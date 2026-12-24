@@ -17,149 +17,296 @@
   <a class="ui-btn" href="../../index.html#/guide/traffic-light">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">traffic-light</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">traffic-light</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-machines">state machines</a><a class="tag chip concept-chip" href="../../index.html#/tag/timers">timers</a><a class="tag chip concept-chip" href="../../index.html#/tag/useeffect">useEffect</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">traffic-light</span><span class="tag chip">About 23 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-machines">state machines</a><a class="tag chip concept-chip" href="../../index.html#/tag/timers">timers</a><a class="tag chip concept-chip" href="../../index.html#/tag/useeffect">useEffect</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
   <h1>Traffic Light</h1>
-  <p class="lede">You will be able to build a traffic light that cycles red, green and yellow with a different duration for each light, using a small state machine and a timer that is cleaned up correctly, with pause and resume, and that is described sensibly to screen reader users.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a traffic light: red 4 s, green 3 s, yellow 1 s, repeating.</li><li>Why setTimeout per state rather than one setInterval?</li><li>How do you add pause and resume?</li><li>What goes wrong if you forget the effect cleanup?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers use this to see how you handle timers in React: setTimeout inside useEffect keyed on the current light, cleanup to avoid leaks and double timers in StrictMode, and modelling the cycle as data (a state machine) instead of nested ifs.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>State machine</dt><dd>A model with a fixed set of states and rules for moving between them, like red → green → yellow → red.</dd></div><div><dt>Config object</dt><dd>Data describing each state: its duration and the next state, so the logic is just 'look it up'.</dd></div><div><dt>setTimeout</dt><dd>Runs a function once after a delay. Used to move to the next light.</dd></div><div><dt>setInterval</dt><dd>Runs a function repeatedly at a fixed delay; awkward when each light lasts a different time.</dd></div><div><dt>useEffect</dt><dd>React hook for side effects like timers; runs after render.</dd></div><div><dt>Cleanup function</dt><dd>The function returned from useEffect, run before the effect re-runs or the component unmounts; here it clears the timer.</dd></div><div><dt>clearTimeout</dt><dd>Cancels a pending timeout.</dd></div><div><dt>StrictMode double effects</dt><dd>In development React mounts, unmounts and remounts once to reveal missing cleanups.</dd></div><div><dt>Pause and resume</dt><dd>Stopping the timer and later continuing, ideally with the remaining time.</dd></div><div><dt>aria-live</dt><dd>Announces changes to screen readers; useful for 'Light is green' but should not be too chatty.</dd></div><div><dt>Drift</dt><dd>Timers are not exact; they can fire late when the tab is busy or hidden.</dd></div><div><dt>Derived state</dt><dd>Values computed from the current state (like which lamp is lit) rather than stored separately.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A recipe card for the lights</h4><p>Instead of remembering complicated rules, the light follows a card: 'Red: wait 4 seconds, then go to Green. Green: wait 3 seconds, then go to Yellow. Yellow: wait 1 second, then go to Red.' The timer is a kitchen timer you set again each time you move to the next line, and throw away if you leave the kitchen (cleanup).</p>
-    <ul><li><b>Config object</b> The recipe card.</li><li><b>setTimeout per state</b> Setting the kitchen timer for each step.</li><li><b>Cleanup</b> Turning the timer off when you leave.</li><li><b>Pause</b> Stopping the timer and noting how long was left.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> Describe the cycle as data: { red: { duration, next }, ... }<small>config as data</small></div><div><b>2</b> Store the current light in state<small>one state value</small></div><div><b>3</b> useEffect on the current light: setTimeout(duration) → next<small>timeout per state</small></div><div><b>4</b> Return clearTimeout as cleanup<small>cleanup</small></div><div><b>5</b> Add pause/resume and accessible text<small>pause</small></div></div>
-    <figcaption>Describe the lights as data (duration and next light), keep the current light in state, and in an effect keyed on that light set one timeout that moves to the next light, returning clearTimeout as cleanup. Pause by not scheduling while paused, and describe the current light in text.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The heart of this exercise is modelling. Instead of writing <code>if (light === 'red') ... else if ...</code>, describe the cycle as data: <code>const LIGHTS = { red: { duration: 4000, next: 'green' }, green: { duration: 3000, next: 'yellow' }, yellow: { duration: 1000, next: 'red' } }</code>. That is a tiny state machine: there is one current state, and each state knows how long it lasts and what comes next. Changing timings or adding a state means editing data, not logic.</p><p>The timer belongs in useEffect. Keep <code>const [light, setLight] = useState('red')</code>. In an effect that depends on <code>light</code>, call <code>setTimeout(() =&gt; setLight(LIGHTS[light].next), LIGHTS[light].duration)</code> and return <code>() =&gt; clearTimeout(id)</code>. Every time the light changes, the old timer is cleared and a new one is set with the right duration. This is easier than setInterval, which assumes a fixed delay, while our lights last different times.</p><p>The cleanup is essential. Without it, unmounting the component leaves a timer running that tries to update state, and React's StrictMode in development, which mounts effects twice, would create two timers that make lights skip. For pause, keep a <code>paused</code> flag and skip scheduling when paused; for a precise resume, remember when the current light started and use the remaining time. For accessibility, render the lamps with a text alternative and a polite live region like 'Light is green', and do not rely on colour alone (position or labels help).</p><h3>Step 1: Model the cycle as data</h3>
-      <p><b>What:</b> <code>const LIGHTS = { red: { duration: 4000, next: 'green' }, green: { duration: 3000, next: 'yellow' }, yellow: { duration: 1000, next: 'red' } };</code> <b>Why:</b> Adding a 'red+amber' state later is just one more entry.</p>
-      
-  
-  
-  
-  <h3>Step 2: Keep one state value</h3>
-      <p><b>What:</b> <code>const [light, setLight] = useState('red');</code> Everything else (which lamp is lit) is derived. <b>Why:</b> One source of truth avoids out-of-sync lamps.</p>
-      
-  
-  
-  
-  <h3>Step 3: Schedule the next light in an effect</h3>
-      <p><b>What:</b> <code>useEffect(() =&gt; { const id = setTimeout(() =&gt; setLight(LIGHTS[light].next), LIGHTS[light].duration); return () =&gt; clearTimeout(id); }, [light]);</code> <b>Why:</b> Each state sets exactly one timer with its own duration.</p>
-      
-  
-  
-  
-  <h4>setTimeout per state versus setInterval</h4><div class="scroll" tabindex="0" role="region" aria-label="setTimeout per state versus setInterval"><table>
-  <thead><tr><td></td><th scope="col">setTimeout per state</th><th scope="col">setInterval</th></tr></thead>
-  <tbody><tr><th scope="row">Different durations per light</th><td>Natural</td><td>Awkward (tick counting)</td></tr><tr><th scope="row">Pause</th><td>Do not schedule</td><td>Clear and recreate</td></tr><tr><th scope="row">Cleanup</th><td>clearTimeout in effect</td><td>clearInterval in effect</td></tr><tr><th scope="row">Readability</th><td>Each state's rule is clear</td><td>Logic spread across ticks</td></tr></tbody></table></div>
-  <p>Both need cleanup; timeout-per-state fits state machines best.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate the cycle over 10 seconds without real timers:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> LIGHTS = {
-  red: { duration: <span class="n">4000</span>, next: <span class="s">'green'</span> },
-  green: { duration: <span class="n">3000</span>, next: <span class="s">'yellow'</span> },
-  yellow: { duration: <span class="n">1000</span>, next: <span class="s">'red'</span> },
+  <p class="lede">In a model village, a small road crosses a bridge that is only one lane wide. Tom, who runs the village, wants a little traffic light beside it: red for 6 seconds, green for 4, yellow for 2, again and again. By the end of this guide you will be able to build it in React with the rules written as data, one timer that is always cleared, a pause button that remembers the time left, a clock that does not fall behind, and a light that somebody can read without seeing colour.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Traffic Light.</p>
+    <ol class="steps"><li>Build a traffic light that shows <b>red, green and yellow</b>, each for <b>its own time</b>.</li><li>Where do the <b>times and the order</b> live, and how would you add a phase?</li><li>What happens to your <b>timer</b> when the component is removed, paused or run in StrictMode?</li><li>How does somebody who <b>cannot tell the colours apart</b> read the light?</li></ol></div>
+    <p>In everyday words: <em>“Something changes by itself after some time, then again, for ever. How do I write this so that it is easy to change, never runs twice, and can be stopped?”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you describe the cycle as <b>data</b>, not as a chain of <code>if</code> statements.</li><li>That you keep <b>one piece of state</b> and calculate the lamps from it.</li><li>That every timer you start in an effect has a <b>cleanup</b> that stops it.</li><li>That you can explain why timers are <b>late</b>, and what to do when being late matters.</li><li>That the light has <b>words</b>, can be <b>paused</b>, and does not talk all the time.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span>: components, state and effects</li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span>: why a setter can take a function</li><li><a href="../web/js-basics.html">JavaScript basics: values, variables, conditions, loops and functions</a> <span class="tag Easy">Easy</span>: functions, objects and conditions</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>State machine</dt><dd>A thing that is always in exactly one of a few states, with fixed rules for moving to the next one.</dd></div><div><dt>Phase</dt><dd>One state of the light, such as red, together with how long it lasts.</dd></div><div><dt>Configuration</dt><dd>Plain data that tells code what to do, so that you can change behaviour without changing code.</dd></div><div><dt><code>setTimeout</code></dt><dd>A browser function that runs your function once, after at least the given number of milliseconds.</dd></div><div><dt><code>setInterval</code></dt><dd>A browser function that runs your function again and again, at a fixed distance.</dd></div><div><dt>Effect</dt><dd>Code that React runs after it has updated the page, started with <code>useEffect</code>.</dd></div><div><dt>Cleanup</dt><dd>The function that an effect returns. React runs it before the effect runs again and when the component goes away.</dd></div><div><dt>StrictMode</dt><dd>A development check in React that runs effects, cleans them and runs them again, to find missing cleanups.</dd></div><div><dt>Drift</dt><dd>A small delay at every step that adds up, so that the clock falls further and further behind.</dd></div><div><dt>Timestamp</dt><dd>A number that names a moment, such as the result of <code>Date.now()</code> in milliseconds.</dd></div><div><dt>Throttling</dt><dd>The browser running timers less often, mostly in tabs that you cannot see.</dd></div><div><dt>Live region</dt><dd>A part of the page whose changes a screen reader reads out, for example with <code>role=&quot;status&quot;</code>.</dd></div><div><dt>WCAG</dt><dd>The Web Content Accessibility Guidelines, the usual standard for accessible web pages.</dd></div><div><dt>Fake timers</dt><dd>A testing tool that replaces the clock, so that a test can jump forward in time at once.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the card beside the switch</h4><p>Imagine that you work the light at the bridge by hand. You have a card: &quot;Red: wait 6 seconds, then green. Green: 4 seconds, then yellow. Yellow: 2 seconds, then red.&quot; You do not think about rules. You read the line you are on, set a kitchen timer, and move your finger when it rings.</p><p>This card is your <b>data</b>, the finger is the <b>state</b>, and the kitchen timer is the <b>timer</b>. Before you set it again, you stop the old one, or two timers would ring and you would jump a line. And if you go for a long coffee, you look at the clock on the wall when you come back, and do not just go on from where your finger was.</p></div><p>A traffic light looks like a question about timers. Most of it is a question about <b>where the knowledge lives</b>. If the order and the times are spread over <code>if</code> statements and counters, each change means reading all the code again.</p><figure class="diagram" id="fig-traffic-light-cycle"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The cycle as a state machine"><svg class="dg" viewBox="0 0 720 208" role="img" aria-labelledby="traffic-light-cycle-t traffic-light-cycle-d" preserveAspectRatio="xMidYMid meet">
+  <title id="traffic-light-cycle-t">The cycle as a state machine</title><desc id="traffic-light-cycle-d">Three boxes in a row: red, 6 seconds; green, 4 seconds; yellow, 2 seconds. Arrows lead from red to green, from green to yellow, and from yellow back to red. The widths of the boxes are in the ratio 6 to 4 to 2.</desc><rect class="f-red" x="12" y="50" width="312" height="64" rx="8"/><text class="d-bold d-mid" x="168" y="78">red: "Red: wait"</text><text class="d-mono d-mid" x="168" y="96">ms: 6000, next: green</text><rect class="f-green" x="360" y="50" width="208" height="64" rx="8"/><text class="d-bold d-mid" x="464" y="78">green</text><text class="d-mono d-mid" x="464" y="96">ms: 4000</text><rect class="f-yellow" x="604" y="50" width="104" height="64" rx="8"/><text class="d-bold d-mid" x="656" y="78">yellow</text><text class="d-mono d-mid" x="656" y="96">2000</text>
+          <path class="d-arrow" d="M324 82 H356"/><path class="d-arrow" d="M568 82 H600"/><path class="d-arrow" d="M656 114 V156 H168 V118"/><text class="d-dim d-small" x="412" y="148">back to red</text><text class="d-dim d-mid" x="360" y="28">one round takes 12 seconds, drawn to scale</text><text class="d-good d-mid" x="360" y="194">a new phase is a new line of data</text></svg></div>
+  <figcaption>Each phase knows <b>how long</b> it lasts and <b>what comes next</b>. That is the whole logic.</figcaption></figure><p>Written as data, the light is a tiny <b>state machine</b>: it is always in one phase, and the phase names the next one. The component then has one job, to wait for the time of the current phase and follow the arrow.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>You have 20 minutes. Say your plan first: &quot;I write the phases as data, keep the current one in state, and use one timeout per phase with a cleanup.&quot; Then build in that order, and add pause and the words under the light after the basic cycle works.</p><h3>Step 1: write the rules as data</h3><p>Make an object with one entry per phase. Each entry holds the duration in milliseconds, the lamps that are lit, the words to show, and the name of the next phase. Put it <b>outside</b> the component, so that it is the same object in every render.</p><p>The lamps are a list, although only one lamp is lit today. Some countries show red and yellow together before green. With a list, that phase needs one new entry and no new code.</p><p>Compare this with the common first attempt: one <code>setInterval</code> that counts seconds, and a chain of <code>if</code> statements that turns the count into a colour.</p><h4>Two ways to build the cycle</h4><div class="scroll" tabindex="0" role="region" aria-label="Two ways to build the cycle"><table>
+  <thead><tr><th scope="col">Question</th><th scope="col">One timeout per phase, rules as data</th><th scope="col">One interval and <code>if</code> statements</th></tr></thead>
+  <tbody><tr><th scope="row">Where are the times?</th><td>In one table</td><td>Inside the conditions, as sums such as 6 + 4</td></tr><tr><th scope="row">Add a phase</th><td>Add one entry and change one <code>next</code></td><td>Rewrite the conditions and the round length</td></tr><tr><th scope="row">Wake-ups in one round</th><td>3</td><td>12, one each second</td></tr><tr><th scope="row">Pause</th><td>Keep the milliseconds left</td><td>Stop the count, and lose the part of a second</td></tr></tbody></table></div>
+  <p>An interval is not wrong for a countdown that shows every second. For a light that changes three times in 12 seconds it does the wrong job.</p><h3>Step 2: keep one value and calculate the rest</h3><figure class="diagram" id="fig-traffic-light-derive"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One value in state, everything else calculated"><svg class="dg" viewBox="0 0 720 226" role="img" aria-labelledby="traffic-light-derive-t traffic-light-derive-d" preserveAspectRatio="xMidYMid meet">
+  <title id="traffic-light-derive-t">One value in state, everything else calculated</title><desc id="traffic-light-derive-d">On the left the state holds the name green, and when the phase ends. Arrows lead to the table of phases, where the line for green gives the lamps and the label. From that line the component draws the lit green lamp and the words Green: go.</desc><rect class="f-purple" x="12" y="70" width="200" height="80" rx="8"/><text class="d-dim d-mid" x="112" y="97">state</text><text class="d-mono d-mid" x="112" y="115">name: "green"</text><text class="d-mono d-mid" x="112" y="133">endsAt: …</text><path class="d-arrow" d="M212 110 H262"/>
+          <rect class="f-blue" x="268" y="34" width="228" height="156" rx="8"/><text class="d-dim d-mid" x="382" y="56">the table</text><text class="d-mono d-small" xml:space="preserve" x="284" y="82">red     lamps: red</text><rect class="f-green" x="276" y="96" width="212" height="28" rx="6"/><text class="d-mono d-small" xml:space="preserve" x="284" y="115">green   lamps: green</text><text class="d-mono d-small" xml:space="preserve" x="284" y="148">yellow  lamps: yellow</text>
+          <path class="d-arrow-good" d="M496 110 H546"/><rect class="f-grey" x="556" y="42" width="56" height="134" rx="10"/><circle class="f-none" cx="584" cy="67" r="12"/><circle class="f-none" cx="584" cy="109" r="12"/><circle class="f-green" cx="584" cy="151" r="18"/><text class="d-bold d-mid d-small" x="660" y="114">Green: go</text></svg></div>
+  <figcaption>The lamps are <b>not</b> state. They cannot disagree with the text.</figcaption></figure><p>The state needs the <b>name</b> of the current phase, and something about time. It does not need <code>isRedOn</code>, <code>isGreenOn</code> and a text. Three booleans can say that red and green are both lit, or that nothing is. One name cannot.</p><p>So during rendering, look up <code>phases[light.name]</code> and draw from it. Draw the three lamps in fixed places, red at the top. The place is a clue of its own for people who do not see the colour.</p><h3>Step 3: start one timer and clean it up</h3><p>Waiting is work that happens outside of rendering, so it belongs in <code>useEffect</code>. The effect starts <b>one</b> <code>setTimeout</code> for the current phase and returns a function that calls <code>clearTimeout</code>. When the state changes, React runs that cleanup and then the effect again.</p><figure class="diagram" id="fig-traffic-light-effect"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One timer at a time"><svg class="dg" viewBox="0 0 720 244" role="img" aria-labelledby="traffic-light-effect-t traffic-light-effect-d" preserveAspectRatio="xMidYMid meet">
+  <title id="traffic-light-effect-t">One timer at a time</title><desc id="traffic-light-effect-d">Top row, with cleanup: the effect for red starts timer 1. When the phase changes, the cleanup stops timer 1, then the effect for green starts timer 2, and later timer 3. Only one is alive at any moment. Bottom row, without cleanup in StrictMode: the effect runs twice at the start, so two timers for red are alive. Both fire after 6 seconds.</desc><text class="d-title" x="12" y="24">with cleanup</text><rect class="f-green" x="12" y="38" width="220" height="56" rx="8"/><text class="d-small d-text d-mid" x="122" y="62">start red</text><text class="d-bold d-small d-mid" x="122" y="80">timer 1</text><path class="d-arrow-good" d="M232 66 H248"/><rect class="f-green" x="250" y="38" width="220" height="56" rx="8"/><text class="d-small d-text d-mid" x="360" y="62">stop 1, start</text><text class="d-bold d-small d-mid" x="360" y="80">timer 2</text><path class="d-arrow-good" d="M470 66 H486"/><rect class="f-green" x="488" y="38" width="220" height="56" rx="8"/><text class="d-small d-text d-mid" x="598" y="62">stop 2, start</text><text class="d-bold d-small d-mid" x="598" y="80">timer 3</text>
+          <path class="d-line" d="M12 112 H708"/><text class="d-title" x="12" y="142">without cleanup, StrictMode in development</text><rect class="f-red" x="12" y="156" width="220" height="34" rx="8"/><text class="d-small d-text d-mid" x="122" y="178">timer A for red</text><rect class="f-red" x="12" y="196" width="220" height="34" rx="8"/><text class="d-small d-text d-mid" x="122" y="218">timer B for red</text><path class="d-arrow-bad" d="M232 173 H340"/><path class="d-arrow-bad" d="M232 213 H340"/><rect class="f-grey" x="346" y="156" width="362" height="74" rx="8"/><text class="d-bold d-mid" x="527" y="189">both fire after 6 s</text><text class="d-dim d-small d-mid" x="527" y="207">with an updater: red, green, yellow at once</text></svg></div>
+  <figcaption>The cleanup runs <b>before</b> the next effect, so there is never a second timer.</figcaption></figure><p>Without the cleanup, two problems appear. In development, StrictMode runs each effect, cleans it up and runs it again when the component appears, so two timers for red are alive. If each one moves &quot;to the next phase&quot; with a function in the setter, the light jumps from red over green to yellow. That was checked with React 19.3.1.</p><p>The second problem happens in production too. After Pause, the timer that was already waiting still fires and changes the paused light. After the component is removed, it still runs.</p><div class="svg-stepper" data-stepper id="stepper-traffic-light-run">
+  <div class="stepper-head"><b>Tom's light, from the start</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Tom's light, from the start"><svg class="dg" viewBox="0 0 720 236" role="img" aria-labelledby="traffic-light-run-t traffic-light-run-d" preserveAspectRatio="xMidYMid meet">
+  <title id="traffic-light-run-t">Tom's light, from the start</title><desc id="traffic-light-run-d">Seven frames, each with the lamp post, the state object and the timer. At 0 seconds red with a timer of 6 seconds. At 6 green. At 8 paused with 2000 milliseconds left and no timer. At 20 resumed. At 22 yellow. At 23 the tab is hidden and the timer may be late. At 85 the tab is seen again and the light jumps to red, ending at 90.</desc><g class="step-frame" data-caption="Step 1: the start. The state says red, ending at second 6. The effect has started one timer for 6 seconds."><text class="d-title d-mid" x="360" y="22">seconds since the start: 0</text><rect class="f-grey" x="40" y="40" width="56" height="134" rx="10"/><circle class="f-red" cx="68" cy="65" r="18"/><circle class="f-none" cx="68" cy="107" r="12"/><circle class="f-none" cx="68" cy="149" r="12"/><text class="d-bold d-small d-mid" x="68" y="196">Red: wait</text>
+    <rect class="f-purple" x="150" y="40" width="270" height="134" rx="8"/><text class="d-dim d-mid" x="285" y="62">state</text><text class="d-mono" x="170" y="92">name: "red"</text><text class="d-mono" x="170" y="118">endsAt: 6 s</text><text class="d-mono" x="170" y="144">left: null</text>
+    <rect class="f-blue" x="440" y="40" width="268" height="134" rx="8"/><text class="d-dim d-mid" x="574" y="62">timer</text><text class="d-small d-text d-mid" x="574" y="100">one timer</text><text class="d-small d-text d-mid" x="574" y="124">fires in 6 s</text>
+    <rect class="f-none" x="150" y="188" width="558" height="36" rx="8"/><text class="d-small d-text d-mid" x="429" y="211">the text and the lamp come from the same line of data</text></g>
+        <g class="step-frame" data-caption="Step 2: the timer fires. The code counts the next end from the last one: 6 + 4 = 10. The cleanup clears the old timer and the effect starts a new one."><text class="d-title d-mid" x="360" y="22">seconds since the start: 6</text><rect class="f-grey" x="40" y="40" width="56" height="134" rx="10"/><circle class="f-none" cx="68" cy="65" r="12"/><circle class="f-none" cx="68" cy="107" r="12"/><circle class="f-green" cx="68" cy="149" r="18"/><text class="d-bold d-small d-mid" x="68" y="196">Green: go</text>
+    <rect class="f-purple" x="150" y="40" width="270" height="134" rx="8"/><text class="d-dim d-mid" x="285" y="62">state</text><text class="d-mono" x="170" y="92">name: "green"</text><text class="d-mono" x="170" y="118">endsAt: 10 s</text><text class="d-mono" x="170" y="144">left: null</text>
+    <rect class="f-blue" x="440" y="40" width="268" height="134" rx="8"/><text class="d-dim d-mid" x="574" y="62">timer</text><text class="d-small d-text d-mid" x="574" y="100">old one cleared</text><text class="d-small d-text d-mid" x="574" y="124">new one: 4 s</text>
+    <rect class="f-none" x="150" y="188" width="558" height="36" rx="8"/><text class="d-small d-text d-mid" x="429" y="211">the new end is the old end plus 4000 ms</text></g>
+        <g class="step-frame" data-caption="Step 3: Tom presses Pause. 2 seconds of green are left. They go into left, endsAt becomes null, the cleanup stops the timer and no new one is started."><text class="d-title d-mid" x="360" y="22">seconds since the start: 8</text><rect class="f-grey" x="40" y="40" width="56" height="134" rx="10"/><circle class="f-none" cx="68" cy="65" r="12"/><circle class="f-none" cx="68" cy="107" r="12"/><circle class="f-green" cx="68" cy="149" r="18"/><text class="d-bold d-small d-mid" x="68" y="196">Green: go</text>
+    <rect class="f-purple" x="150" y="40" width="270" height="134" rx="8"/><text class="d-dim d-mid" x="285" y="62">state</text><text class="d-mono" x="170" y="92">name: "green"</text><text class="d-mono" x="170" y="118">endsAt: null</text><text class="d-mono" x="170" y="144">left: 2000</text>
+    <rect class="f-grey" x="440" y="40" width="268" height="134" rx="8"/><text class="d-dim d-mid" x="574" y="62">timer</text><text class="d-small d-text d-mid" x="574" y="100">no timer</text>
+    <rect class="f-none" x="150" y="188" width="558" height="36" rx="8"/><text class="d-small d-text d-mid" x="429" y="211">the button now says Resume</text></g>
+        <g class="step-frame" data-caption="Step 4: Tom presses Resume. The end is now plus what was left: 20 + 2 = 22. The new timer is for 2 seconds, not for the full 4."><text class="d-title d-mid" x="360" y="22">seconds since the start: 20</text><rect class="f-grey" x="40" y="40" width="56" height="134" rx="10"/><circle class="f-none" cx="68" cy="65" r="12"/><circle class="f-none" cx="68" cy="107" r="12"/><circle class="f-green" cx="68" cy="149" r="18"/><text class="d-bold d-small d-mid" x="68" y="196">Green: go</text>
+    <rect class="f-purple" x="150" y="40" width="270" height="134" rx="8"/><text class="d-dim d-mid" x="285" y="62">state</text><text class="d-mono" x="170" y="92">name: "green"</text><text class="d-mono" x="170" y="118">endsAt: 22 s</text><text class="d-mono" x="170" y="144">left: null</text>
+    <rect class="f-blue" x="440" y="40" width="268" height="134" rx="8"/><text class="d-dim d-mid" x="574" y="62">timer</text><text class="d-small d-text d-mid" x="574" y="100">new one: 2 s</text>
+    <rect class="f-none" x="150" y="188" width="558" height="36" rx="8"/><text class="d-small d-text d-mid" x="429" y="211">the 12 seconds of pause count for nothing</text></g>
+        <g class="step-frame" data-caption="Step 5: the green time is over. Yellow ends 2 seconds after green ended, at second 24."><text class="d-title d-mid" x="360" y="22">seconds since the start: 22</text><rect class="f-grey" x="40" y="40" width="56" height="134" rx="10"/><circle class="f-none" cx="68" cy="65" r="12"/><circle class="f-yellow" cx="68" cy="107" r="18"/><circle class="f-none" cx="68" cy="149" r="12"/><text class="d-bold d-small d-mid" x="68" y="196">Yellow: stop</text>
+    <rect class="f-purple" x="150" y="40" width="270" height="134" rx="8"/><text class="d-dim d-mid" x="285" y="62">state</text><text class="d-mono" x="170" y="92">name: "yellow"</text><text class="d-mono" x="170" y="118">endsAt: 24 s</text><text class="d-mono" x="170" y="144">left: null</text>
+    <rect class="f-blue" x="440" y="40" width="268" height="134" rx="8"/><text class="d-dim d-mid" x="574" y="62">timer</text><text class="d-small d-text d-mid" x="574" y="100">new one: 2 s</text>
+    <rect class="f-none" x="150" y="188" width="558" height="36" rx="8"/><text class="d-small d-text d-mid" x="429" y="211">one value changed, and the screen followed</text></g>
+        <g class="step-frame" data-caption="Step 6: Tom opens another tab. The browser may now run the timer late, in the worst case only once a minute. The state still holds a moment on the clock, so nothing is lost."><text class="d-title d-mid" x="360" y="22">seconds since the start: 23</text><rect class="f-grey" x="40" y="40" width="56" height="134" rx="10"/><circle class="f-none" cx="68" cy="65" r="12"/><circle class="f-yellow" cx="68" cy="107" r="18"/><circle class="f-none" cx="68" cy="149" r="12"/><text class="d-bold d-small d-mid" x="68" y="196">Yellow: stop</text>
+    <rect class="f-purple" x="150" y="40" width="270" height="134" rx="8"/><text class="d-dim d-mid" x="285" y="62">state</text><text class="d-mono" x="170" y="92">name: "yellow"</text><text class="d-mono" x="170" y="118">endsAt: 24 s</text><text class="d-mono" x="170" y="144">left: null</text>
+    <rect class="f-orange" x="440" y="40" width="268" height="134" rx="8"/><text class="d-dim d-mid" x="574" y="62">timer</text><text class="d-small d-text d-mid" x="574" y="100">waiting,</text><text class="d-small d-text d-mid" x="574" y="124">may fire late</text>
+    <rect class="f-none" x="150" y="188" width="558" height="36" rx="8"/><text class="d-small d-text d-mid" x="429" y="211">the tab is hidden</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: at second 85 Tom comes back. The code walks forward from second 24, phase by phase, until the end lies in the future: red, until second 90. The new timer is for 5 seconds."><text class="d-title d-mid" x="360" y="22">seconds since the start: 85</text><rect class="f-grey" x="40" y="40" width="56" height="134" rx="10"/><circle class="f-red" cx="68" cy="65" r="18"/><circle class="f-none" cx="68" cy="107" r="12"/><circle class="f-none" cx="68" cy="149" r="12"/><text class="d-bold d-small d-mid" x="68" y="196">Red: wait</text>
+    <rect class="f-purple" x="150" y="40" width="270" height="134" rx="8"/><text class="d-dim d-mid" x="285" y="62">state</text><text class="d-mono" x="170" y="92">name: "red"</text><text class="d-mono" x="170" y="118">endsAt: 90 s</text><text class="d-mono" x="170" y="144">left: null</text>
+    <rect class="f-green" x="440" y="40" width="268" height="134" rx="8"/><text class="d-dim d-mid" x="574" y="62">timer</text><text class="d-small d-text d-mid" x="574" y="100">new one: 5 s</text>
+    <rect class="f-none" x="150" y="188" width="558" height="36" rx="8"/><text class="d-small d-text d-mid" x="429" y="211">catchUp: the right phase, not the next phase</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: the start. The state says red, ending at second 6. The effect has started one timer for 6 seconds.</li><li>Step 2: the timer fires. The code counts the next end from the last one: 6 + 4 = 10. The cleanup clears the old timer and the effect starts a new one.</li><li>Step 3: Tom presses Pause. 2 seconds of green are left. They go into left, endsAt becomes null, the cleanup stops the timer and no new one is started.</li><li>Step 4: Tom presses Resume. The end is now plus what was left: 20 + 2 = 22. The new timer is for 2 seconds, not for the full 4.</li><li>Step 5: the green time is over. Yellow ends 2 seconds after green ended, at second 24.</li><li>Step 6: Tom opens another tab. The browser may now run the timer late, in the worst case only once a minute. The state still holds a moment on the clock, so nothing is lost.</li><li>Step 7: at second 85 Tom comes back. The code walks forward from second 24, phase by phase, until the end lies in the future: red, until second 90. The new timer is for 5 seconds.</li></ol>
+  <div class="stepper-controls"></div></div><h3>Step 4: do not let the clock fall behind</h3><p><code>setTimeout</code> promises <b>at least</b> the delay, not exactly it. The function runs when the delay has passed and the browser is free. If each new timer starts only when the last one has fired, every small delay stays for ever.</p><figure class="diagram" id="fig-traffic-light-drift"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Thirty changes, each 200 ms late"><svg class="dg" viewBox="0 0 720 224" role="img" aria-labelledby="traffic-light-drift-t traffic-light-drift-d" preserveAspectRatio="xMidYMid meet">
+  <title id="traffic-light-drift-t">Thirty changes, each 200 ms late</title><desc id="traffic-light-drift-d">Three time lines drawn to the same scale. The plan: thirty changes take 120 seconds. A chain of timers, each started when the previous one has fired: every delay is added, so the thirtieth change happens at 126 seconds. Counting each end from the previous planned end: only the last delay remains, so it happens at 120.2 seconds.</desc><text class="d-small d-text" x="12" y="45">plan</text><rect class="f-grey" x="180" y="24" width="432" height="32" rx="4"/><text class="d-text d-small" x="620" y="45">120 s</text><text class="d-small d-text" x="12" y="103">chain of timers</text><rect class="f-red" x="180" y="82" width="453.6" height="32" rx="4"/><text class="d-bad d-small" x="641.6" y="103">126 s</text><text class="d-small d-text" x="12" y="161">from the planned end</text><rect class="f-green" x="180" y="140" width="432.72" height="32" rx="4"/><text class="d-good d-small" x="620.72" y="161">120.2 s</text><path class="d-line d-dash" d="M612 14 V188"/><text class="d-dim d-small d-mid" x="612" y="212">planned: 120 s</text></svg></div>
+  <figcaption>The chain is <b>6 seconds</b> behind, half a round. Counting from the planned end stays within one delay.</figcaption></figure><p>The cure is to store <b>when the phase ends</b>, as a timestamp, and to count the next end from that moment, not from &quot;now&quot;. The timer waits for <code>endsAt - Date.now()</code>. A late timer then makes one change late, and the next one is on time again.</p><p>Hidden tabs make this much worse. Browsers throttle their timers. Chrome can hold timers back until once a minute when a page has been hidden for more than 5 minutes and the timers form a chain, as ours do. So the code does not move &quot;one step&quot;. It calls <code>catchUp</code>, which walks forward until the end lies in the future. It also listens for <code>visibilitychange</code>, so that the light is right as soon as Tom looks at it.</p><div class="callout callout-staff"><h4>Staff lens</h4><p><code>Date.now()</code> follows the computer's clock, so somebody who changes the clock moves the light. <code>performance.now()</code> does not jump with it, but may not count the time while a device sleeps. For a model village, the wall clock is the better choice. Say which one you chose and why.</p></div><h3>Step 5: pause and resume with the time that is left</h3><figure class="diagram" id="fig-traffic-light-pause"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Pause keeps the time that is left"><svg class="dg" viewBox="0 0 720 204" role="img" aria-labelledby="traffic-light-pause-t traffic-light-pause-d" preserveAspectRatio="xMidYMid meet">
+  <title id="traffic-light-pause-t">Pause keeps the time that is left</title><desc id="traffic-light-pause-d">The green phase of 4 seconds drawn as a bar. 2 seconds are used when Tom presses Pause, so 2000 milliseconds are stored as left. The pause lasts 12 seconds and counts for nothing. After Resume, the phase ends 2 seconds later.</desc><text class="d-title" x="12" y="26">green lasts 4000 ms</text><rect class="f-green" x="12" y="50" width="200" height="46" rx="8"/><text class="d-small d-text d-mid" x="112" y="78">used: 2000 ms</text><rect class="f-grey d-dash" x="232" y="50" width="260" height="46" rx="8"/><text class="d-small d-text d-mid" x="362" y="78">paused for 12 s</text><rect class="f-green" x="512" y="50" width="196" height="46" rx="8"/><text class="d-small d-text d-mid" x="610" y="78">left: 2000 ms</text>
+          <path class="d-arrow" d="M222 140 V104"/><text class="d-small d-text d-mid" x="222" y="158">Pause at 8 s</text><path class="d-arrow" d="M502 140 V104"/><text class="d-small d-text d-mid" x="502" y="158">Resume at 20 s</text><rect class="f-purple" x="12" y="164" width="300" height="32" rx="8"/><text class="d-mono d-mid" x="162" y="185">endsAt: null, left: 2000</text><text class="d-end d-good d-small" x="708" y="186">ends at 22 s</text></svg></div>
+  <figcaption>While paused there is <b>no end time and no timer</b>, only the number of milliseconds left.</figcaption></figure><p>Pausing by stopping the timer is easy. The mistake comes at Resume: if the effect simply starts again, green gets its full 4 seconds once more. Press Pause and Resume often enough and green never ends.</p><p>So on Pause, calculate <code>left = endsAt - now</code> and set <code>endsAt</code> to <code>null</code>. The effect sees <code>null</code> and starts nothing. On Resume, set <code>endsAt = now + left</code>. The button is a real <code>&lt;button&gt;</code>, and its name changes between &quot;Pause&quot; and &quot;Resume&quot;. Use either a changing name or <code>aria-pressed</code> with a fixed name, not both, or a screen reader may say &quot;Resume, pressed&quot;, which nobody understands.</p><h3>Step 6: make the light readable and quiet</h3><p>Colour alone is not enough. Red and green are hard to tell apart for many people with colour blindness, and WCAG 1.4.1 says that colour must not be the only way to carry information. Write the phase in words under the post: &quot;Red: wait&quot;. Hide the lamps from screen readers with <code>aria-hidden</code>, because the words already say it.</p><p>Should a screen reader announce each change? Usually <b>not</b>. A normal element has <code>aria-live</code> set to off, which means that changes are silent, and the reader finds the words when it gets there. <code>role=&quot;timer&quot;</code> is silent by default too. A light that speaks every few seconds would talk over the whole page. Here a checkbox, off at the start, sends the words into a <code>role=&quot;status&quot;</code> region for somebody who wants to follow along.</p><h3>Movement and stopping</h3><p>A lamp that switches on is not movement across the screen. The short fade is removed for <code>prefers-reduced-motion</code>. WCAG 2.2.2, &quot;Pause, Stop, Hide&quot;, asks for a way to pause, stop, hide or slow content that <b>updates by itself</b>, starts automatically and sits beside other content, unless the updating is essential. A demonstration light beside other text is not essential in that sense, so the Pause button is part of the job, not a bonus. A real signal on a road is hardware and a different subject.</p><p>In forced colours mode the browser replaces your lamp colours. The style sheet then draws the lit lamp filled and the others as rings, with the system colour <code>CanvasText</code>.</p><h3>Step 7: change the data, then test with a fake clock</h3><p>Now Tom wants a phase for walkers: after red, the road stays closed for 5 seconds and a sign says &quot;cross&quot;. You add one entry, <code>walk</code>, and change <code>red.next</code>. The component is not touched. It shows the walkers line because some phase in the table has <code>walk: true</code>.</p><p>This works for any phase that fits the shape. A light that <b>waits for a button</b> does not: that is an event, and the table would need a new kind of rule. Say so, instead of squeezing it in.</p><p>For tests, replace the clock with <code>vi.useFakeTimers()</code>. Then a test moves 6 seconds in no time. Move <b>one phase at a time</b>, inside <code>act</code>, because React has to render before the effect can start the next timer. Check the change at 5,999 and 6,000 milliseconds, the time left after a pause, the jump after a long sleep, and that no timer is left after <code>unmount</code>.</p><h3>Checklist before you say &quot;done&quot;</h3><ol class="steps"><li>The times and the order are in one table.</li><li>State holds the phase name and the time, nothing you can calculate.</li><li>Every timer has a cleanup.</li><li>Resume continues and does not restart.</li><li>Words under the lamps, silent by default, with a Pause button.</li><li>Fake-timer tests, one of them in StrictMode.</li></ol></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A staff-level answer adds what happens when the light grows: a reusable hook, rules that react to events, data that might be wrong, and two lights that must agree. Here is each point in plain language.</p>
+    <h3>Pull out the machine when there is a second user</h3><p>The logic does not care about lamps. A <code>useTimedPhases(phases, first)</code> hook can return the current name, <code>paused</code> and <code>toggle</code>, and also drive a tutorial or a slide show. I would write it when the second use exists, not before.</p><p>For a few phases, plain state is enough. When events join in, a button for walkers or an emergency vehicle, move to <code>useReducer</code>, where each event has one place. A state machine library is worth its cost only when states nest or need a diagram.</p><h3>Check the data before you trust it</h3><p>As long as the table is in your code, a test can check it: every <code>next</code> names a phase, and every <code>ms</code> is above 0. A duration of 0 would make <code>catchUp</code> loop for ever.</p><div class="callout callout-warn"><h4>The one rule</h4><p>If Tom can edit the times in a settings page, or they come from a server, the check must run when the data arrives, and the old table must stay in use when the new one is bad.</p></div><h3>Two lights at one bridge must not disagree</h3><p>A one-lane bridge needs a light at each end, and both must never be green. Two independent components with their own timers would drift apart. Keep <b>one</b> state and derive both signals from it, so that &quot;both green&quot; cannot be written down. Add a phase where both are red, to let the bridge empty.</p><p>If the two screens are two devices, neither should decide alone. One source sends the phase and the end time, and each screen only displays it. Their clocks may differ, so send the time left or agree on the server's time.</p><h3>Know what a browser cannot promise</h3><p>A web page can be frozen, throttled or closed. It is fine for showing a light and wrong for controlling anything that could hurt somebody.</p><p>Interviewers like to hear where your design stops: &quot;This displays a cycle. A real controller runs on its own hardware with fail-safe rules.&quot;</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JSX</span><span class="what">TrafficLight.jsx: the whole component</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="TrafficLight.jsx: the whole component"><code><span class="c">// TrafficLight.jsx: the rules are data, the component only follows them</span>
+<span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">const</span> BRIDGE = {
+  red:    { ms: <span class="n">6000</span>, lamps: [<span class="s">'red'</span>], label: <span class="s">'Red: wait'</span>, next: <span class="s">'green'</span> },
+  green:  { ms: <span class="n">4000</span>, lamps: [<span class="s">'green'</span>], label: <span class="s">'Green: go'</span>, next: <span class="s">'yellow'</span> },
+  yellow: { ms: <span class="n">2000</span>, lamps: [<span class="s">'yellow'</span>], label: <span class="s">'Yellow: stop'</span>, next: <span class="s">'red'</span> }
 };
-<span class="k">let</span> light = <span class="s">'red'</span>, t = <span class="n">0</span>;
-<span class="k">const</span> log = [];
-<span class="k">while</span> (t &lt; <span class="n">10000</span>) {
-  log.<span class="f">push</span>(t / <span class="n">1000</span> + <span class="s">'s '</span> + light);
-  t += LIGHTS[light].duration;
-  light = LIGHTS[light].next;
+<span class="k">const</span> LAMPS = [<span class="s">'red'</span>, <span class="s">'yellow'</span>, <span class="s">'green'</span>]; <span class="c">// top to bottom</span>
+
+<span class="c">// Which phase is it at the time `now`? Every end is counted from the last end.</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">catchUp</span>(phases, light, now) {
+  <span class="k">let</span> { name, endsAt } = light;
+  <span class="k">while</span> (endsAt &lt;= now) {
+    name = phases[name].next;
+    endsAt += phases[name].ms; <span class="c">// every ms must be above 0</span>
+  }
+  <span class="k">return</span> { name, endsAt, left: <span class="n">null</span> };
 }
-console.<span class="f">log</span>(log.<span class="f">join</span>(<span class="s">' | '</span>));</code></pre>
-  <p class="muted">You should see:</p><pre class="result">0s red | 4s green | 7s yellow | 8s red</pre><p>Each state's duration and next state come from the data; no if/else chain needed.</p></div>
-  <h3>Step 4: Add pause and resume</h3>
-      <p><b>What:</b> Add <code>paused</code> state and <code>if (paused) return;</code> at the top of the effect, with <code>paused</code> in the dependency array. For exact resume, store <code>startedAt</code> and compute the remaining time. <b>Why:</b> Pausing then becomes 'do not schedule'.</p>
-      
-  
-  
-  
-  <h3>Step 5: Render accessibly</h3>
-      <p><b>What:</b> Lamps in fixed positions (red top, yellow middle, green bottom), the active one bright, plus <code>&lt;p aria-live=&quot;polite&quot;&gt;Light is {light}&lt;/p&gt;</code> or a visually hidden equivalent. <b>Why:</b> Position and text mean colour is not the only cue.</p>
-      
-  
-  
-  
-  <h3>Step 6: Test timing without waiting</h3>
-      <p><b>What:</b> Use fake timers (<code>vi.useFakeTimers()</code> in Vitest) and advance time to check each transition. <b>Why:</b> Tests run instantly and deterministically.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> A clean, data-driven cycle with no leaked or duplicate timers, easy to extend and test.</p><p><b>What it does not:</b> Browser timers are not precise; for a real signal system you would use a dedicated controller, not a web page.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>A reusable timed state machine hook</h3><p>Once you're comfortable with the basic version, extract a generic <code>useStateMachine(config)</code> hook that handles timed transitions, pause and resume, reusable for carousels and onboarding tours.</p><h3>Timer throttling in hidden tabs</h3><p>Account for hidden tabs: browsers throttle timers in background tabs, so compute the current state from elapsed time when the tab becomes visible again if accuracy matters.</p><h3>Calm announcements</h3><p>Keep announcements calm: announcing every change every few seconds can be tiring; offer a setting or announce only on user action.</p><h3>Fake-timer and unmount tests</h3><p>Test transitions with fake timers and include an unmount test to prove no timers leak.</p><h3>Build in three steps</h3><ul><li><b>Data.</b> LIGHTS config with duration and next.</li><li><b>Effect.</b> setTimeout keyed on light, clearTimeout cleanup.</li><li><b>Extras.</b> Pause, accessible text, fake-timer test.</li></ul>
-  <h4>Traffic light bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Traffic light bugs"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">Lights skip or change too fast in dev</th><td>No cleanup; StrictMode created two timers</td><td>Return clearTimeout from the effect</td></tr><tr><th scope="row">Warning about updating unmounted component / leak</th><td>Timer survives unmount</td><td>Cleanup</td></tr><tr><th scope="row">All lights same duration</th><td>Single setInterval</td><td>Timeout per state from config</td></tr><tr><th scope="row">Resume restarts the full duration</th><td>Remaining time not tracked</td><td>Store startedAt, compute remaining</td></tr><tr><th scope="row">Colour-blind users cannot tell</th><td>Colour only</td><td>Fixed positions and text</td></tr></tbody></table></div>
-  <p>Model as data, one timer per state, always clean up.</p>
-  
-  <h3>Effect shape</h3><ul><li><b>Dependencies.</b> [light, paused].</li><li><b>Cleanup.</b> clearTimeout(id).</li></ul>
-  <h3>What to measure</h3><ul><li>Unit tests with fake timers for each transition and for pause.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> LIGHTS = { red: <span class="n">4000</span>, green: <span class="n">3000</span>, yellow: <span class="n">1000</span> };
-<span class="k">const</span> cycle = Object.<span class="f">values</span>(LIGHTS).<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);
-console.<span class="f">log</span>(<span class="s">'full cycle:'</span>, cycle / <span class="n">1000</span> + <span class="s">'s'</span>);</code></pre></div><p><b>You should see:</b> <code>full cycle: 8s</code>. Durations live in data, so changing them changes the cycle.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer models the cycle as a config-driven state machine, schedules one timeout per state in an effect keyed on the light, cleans up, supports pause and accurate resume, uses accessible cues beyond colour and tests with fake timers.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/synchronizing-with-effects" target="_blank" rel="noopener noreferrer">React Docs: Synchronizing with Effects</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout" target="_blank" rel="noopener noreferrer">MDN: setTimeout</a></li><li><a href="https://vitest.dev/api/vi.html#vi-usefaketimers" target="_blank" rel="noopener noreferrer">Vitest: Fake timers (vi.useFakeTimers)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Simulate the state machine without waiting:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Config-driven traffic light with timeout per state, cleanup and pause</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
 
-<span class="k">const</span> LIGHTS = {
-  red:    { duration: <span class="n">4000</span>, next: <span class="s">'green'</span> },
-  green:  { duration: <span class="n">3000</span>, next: <span class="s">'yellow'</span> },
-  yellow: { duration: <span class="n">1000</span>, next: <span class="s">'red'</span> },
-};
-<span class="k">const</span> ORDER = [<span class="s">'red'</span>, <span class="s">'yellow'</span>, <span class="s">'green'</span>];   <span class="c">// top to bottom on the pole</span>
-
-<span class="k">export</span> <span class="k">function</span> <span class="f">TrafficLight</span>() {
-  <span class="k">const</span> [light, setLight] = <span class="f">useState</span>(<span class="s">'red'</span>);
-  <span class="k">const</span> [paused, setPaused] = <span class="f">useState</span>(<span class="n">false</span>);
+<span class="k">export</span> <span class="k">function</span> <span class="f">TrafficLight</span>({ phases = BRIDGE, first = <span class="s">'red'</span> }) {
+  <span class="c">// Running: endsAt is a clock time. Paused: endsAt is null and left is in ms.</span>
+  <span class="k">const</span> [light, setLight] = <span class="f">useState</span>(() =&gt; (
+    { name: first, endsAt: Date.<span class="f">now</span>() + phases[first].ms, left: <span class="n">null</span> }
+  ));
+  <span class="k">const</span> [announce, setAnnounce] = <span class="f">useState</span>(<span class="n">false</span>);
+  <span class="k">const</span> paused = light.endsAt === <span class="n">null</span>;
 
   <span class="f">useEffect</span>(() =&gt; {
-    <span class="k">if</span> (paused) <span class="k">return</span>;                       <span class="c">// paused: schedule nothing</span>
-    <span class="k">const</span> id = <span class="f">setTimeout</span>(() =&gt; <span class="f">setLight</span>(LIGHTS[light].next), LIGHTS[light].duration);
-    <span class="k">return</span> () =&gt; <span class="f">clearTimeout</span>(id);            <span class="c">// cleanup: no leaks, no double timers</span>
-  }, [light, paused]);
+    <span class="k">if</span> (light.endsAt === <span class="n">null</span>) <span class="k">return</span>;
+    <span class="k">const</span> update = () =&gt; {
+      <span class="k">const</span> now = Date.<span class="f">now</span>();
+      <span class="f">setLight</span>(l =&gt; (l.endsAt === <span class="n">null</span> ? l : <span class="f">catchUp</span>(phases, l, now)));
+    };
+    <span class="k">const</span> id = <span class="f">setTimeout</span>(update, Math.<span class="f">max</span>(<span class="n">0</span>, light.endsAt - Date.<span class="f">now</span>()));
+    document.<span class="f">addEventListener</span>(<span class="s">'visibilitychange'</span>, update);
+    <span class="k">return</span> () =&gt; {
+      <span class="f">clearTimeout</span>(id);
+      document.<span class="f">removeEventListener</span>(<span class="s">'visibilitychange'</span>, update);
+    };
+  }, [light, phases]);
+
+  <span class="k">function</span> <span class="f">togglePause</span>() {
+    <span class="k">const</span> now = Date.<span class="f">now</span>();
+    <span class="f">setLight</span>(l =&gt; {
+      <span class="k">if</span> (l.endsAt === <span class="n">null</span>) <span class="k">return</span> { name: l.name, endsAt: now + l.left, left: <span class="n">null</span> };
+      <span class="k">const</span> c = <span class="f">catchUp</span>(phases, l, now);
+      <span class="k">return</span> { name: c.name, endsAt: <span class="n">null</span>, left: c.endsAt - now };
+    });
+  }
+
+  <span class="k">const</span> phase = phases[light.name];
+  <span class="k">const</span> walkers = Object.<span class="f">values</span>(phases).<span class="f">some</span>(p =&gt; p.walk);
+  <span class="k">const</span> walkText = phase.walk ? <span class="s">'Walkers: cross'</span> : <span class="s">'Walkers: wait'</span>;
 
   <span class="k">return</span> (
-    <span class="t">&lt;div</span>&gt;
-      <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;pole&quot;</span> <span class="a">role</span>=<span class="s">&quot;img&quot;</span> <span class="a">aria-label</span>={<span class="s">`Traffic light showing ${light}`</span>}&gt;
-        {ORDER.<span class="f">map</span>((c) =&gt; (
-          <span class="t">&lt;span</span> <span class="a">key</span>={c} <span class="a">className</span>={<span class="s">`lamp ${c} ${c === light ? 'on' : ''}`</span>} /&gt;
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;signal&quot;</span>&gt;
+      <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;pole&quot;</span> <span class="a">aria-hidden</span>=<span class="s">&quot;true&quot;</span>&gt;
+        {LAMPS.<span class="f">map</span>(c =&gt; (
+          <span class="t">&lt;span</span> <span class="a">key</span>={c} <span class="a">className</span>={<span class="s">`lamp ${c}${phase.lamps.includes(c) ? ' on' : ''}`</span>} /&gt;
         ))}
       <span class="t">&lt;/div</span>&gt;
-      <span class="t">&lt;p</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;Light is {light}<span class="t">&lt;/p</span>&gt;
-      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">setPaused</span>((p) =&gt; !p)}&gt;
-        {paused ? <span class="s">'Resume'</span> : <span class="s">'Pause'</span>}
-      <span class="t">&lt;/button</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">className</span>=<span class="s">&quot;signal-text&quot;</span>&gt;{phase.label}<span class="t">&lt;/p</span>&gt;
+      {walkers &amp;&amp; <span class="t">&lt;p</span>&gt;{walkText}<span class="t">&lt;/p</span>&gt;}
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={togglePause}&gt;{paused ? <span class="s">'Resume'</span> : <span class="s">'Pause'</span>}<span class="t">&lt;/button</span>&gt;
+      <span class="t">&lt;label</span>&gt;
+        <span class="t">&lt;input</span> <span class="a">type</span>=<span class="s">&quot;checkbox&quot;</span> <span class="a">checked</span>={announce}
+          <span class="a">onChange</span>={e =&gt; <span class="f">setAnnounce</span>(e.target.checked)} /&gt;
+        Announce changes
+      <span class="t">&lt;/label</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span>&gt;
+        {announce ? (walkers ? <span class="s">`${phase.label}. ${walkText}`</span> : phase.label) : <span class="s">''</span>}
+      <span class="t">&lt;/p</span>&gt;
     <span class="t">&lt;/div</span>&gt;
   );
+}</code></pre>
+  <div class="walk-note"><p><code>BRIDGE</code> is the table. <code>catchUp</code> is a plain function, so it can be tested without React.</p><p>State is one object: the phase, its end as a timestamp, and <code>left</code> while paused. The initial value is made by a function, so it is calculated only for the first render.</p><p>The effect depends on <code>light</code>. Each change clears the old timer and starts one for the time that remains. The setter receives a function, and returns the old value when the light is paused.</p><p>The lamps are hidden from screen readers, the words are normal text, and the status region stays empty until the box is checked. It is always in the page, so that its first message can be noticed.</p></div></div><div class="walk"><div class="codebar"><span>CSS</span><span class="what">light.css: lamps, hidden text, motion and forced colours</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="light.css: lamps, hidden text, motion and forced colours"><code><span class="c">/* light.css */</span>
+<span class="t">.pole</span> { <span class="a">display</span>: grid; <span class="a">justify-items</span>: center; <span class="a">gap</span>: <span class="n">8px</span>; <span class="a">width</span>: <span class="n">60px</span>; <span class="a">padding</span>: <span class="n">8px</span>;
+  <span class="a">background</span>: <span class="n">#111827</span>; <span class="a">border-radius</span>: <span class="n">12px</span>; }
+<span class="t">.lamp</span> { <span class="a">width</span>: <span class="n">44px</span>; <span class="a">height</span>: <span class="n">44px</span>; <span class="a">border-radius</span>: <span class="n">50</span>%;
+  <span class="a">opacity</span>: <span class="n">0.2</span>; <span class="a">transition</span>: opacity <span class="n">150ms</span>; }
+<span class="t">.lamp</span>.red { <span class="a">background</span>: <span class="n">#ef4444</span>; }
+<span class="t">.lamp</span>.yellow { <span class="a">background</span>: <span class="n">#facc15</span>; }
+<span class="t">.lamp</span>.green { <span class="a">background</span>: <span class="n">#22c55e</span>; }
+<span class="t">.lamp</span>.on { <span class="a">opacity</span>: <span class="n">1</span>; }
+<span class="t">.signal-text</span> { <span class="a">font-weight</span>: <span class="n">700</span>; <span class="a">font-size</span>: <span class="n">1.25rem</span>; }
+
+<span class="c">/* Hidden from the eye, still there for a screen reader. */</span>
+<span class="t">.visually-hidden</span> { <span class="a">position</span>: absolute; <span class="a">width</span>: <span class="n">1px</span>; <span class="a">height</span>: <span class="n">1px</span>;
+  <span class="a">overflow</span>: hidden; <span class="a">clip-path</span>: <span class="f">inset</span>(<span class="n">50</span>%); <span class="a">white-space</span>: nowrap; }
+
+<span class="k">@media</span> (<span class="a">prefers-reduced-motion</span>: reduce) {
+  <span class="t">.lamp</span> { <span class="a">transition</span>: none; }
 }
 
-<span class="c">/* CSS
-.pole { display: grid; gap: 8px; width: 60px; padding: 8px; background: #111; border-radius: 12px; }
-.lamp { width: 44px; height: 44px; border-radius: 50%; opacity: 0.25; }
-.lamp.red { background: #ef4444; } .lamp.yellow { background: #f59e0b; } .lamp.green { background: #22c55e; }
-.lamp.on { opacity: 1; box-shadow: 0 0 16px currentColor; }
-*/</span></code></pre></div>
-    
-    <div class="notes"><p><code>LIGHTS</code> is the state machine: each light's duration and the next light.</p><p>The effect sets one timeout for the current light and returns clearTimeout, so changing light or unmounting never leaves stray timers.</p><p>When paused, the effect returns early and schedules nothing; resuming re-runs the effect.</p><p>Lamps are drawn in fixed positions with the active one fully opaque; the pole has a text label.</p><p>A polite live region states the current light for screen reader users.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Ten seconds of the cycle</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> LIGHTS = {
-  red: { duration: <span class="n">4000</span>, next: <span class="s">'green'</span> },
-  green: { duration: <span class="n">3000</span>, next: <span class="s">'yellow'</span> },
-  yellow: { duration: <span class="n">1000</span>, next: <span class="s">'red'</span> },
+<span class="c">/* Forced colours replace the lamp colours. Draw &quot;on&quot; as filled, &quot;off&quot; as a ring. */</span>
+<span class="k">@media</span> (<span class="a">forced-colors</span>: active) {
+  <span class="t">.lamp</span> { <span class="a">border</span>: <span class="n">2px</span> solid CanvasText; <span class="a">opacity</span>: <span class="n">1</span>; }
+  <span class="t">.lamp</span>.on { <span class="a">background</span>: CanvasText; }
+}</code></pre>
+  <div class="walk-note"><p>An unlit lamp is the same lamp at 20% opacity, so that the three places are always visible.</p><p><code>.visually-hidden</code> keeps the status text readable for assistive technology while the eye does not see a second copy.</p><p>The forced colours rule was checked in headless Chrome 159: two rings and one filled circle. It was not checked in a real high contrast theme.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Bridge.jsx: the walkers phase, data only</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Bridge.jsx: the walkers phase, data only"><code><span class="c">// Bridge.jsx: a pedestrian phase, added without touching the component</span>
+<span class="k">import</span> { BRIDGE, TrafficLight } <span class="k">from</span> <span class="s">'./TrafficLight.jsx'</span>;
+
+<span class="c">// Outside the component, so that it is the same object on every render.</span>
+<span class="k">const</span> WITH_WALKERS = {
+  ...BRIDGE,
+  red: { ...BRIDGE.red, next: <span class="s">'walk'</span> },
+  walk: { ms: <span class="n">5000</span>, lamps: [<span class="s">'red'</span>], label: <span class="s">'Red: wait'</span>, walk: <span class="n">true</span>, next: <span class="s">'green'</span> }
 };
-<span class="k">let</span> light = <span class="s">'red'</span>, t = <span class="n">0</span>;
-<span class="k">const</span> log = [];
-<span class="k">while</span> (t &lt; <span class="n">10000</span>) {
-  log.<span class="f">push</span>(t / <span class="n">1000</span> + <span class="s">'s '</span> + light);
-  t += LIGHTS[light].duration;   <span class="c">// stay for this light's duration</span>
-  light = LIGHTS[light].next;    <span class="c">// then move to the next</span>
-}
-console.<span class="f">log</span>(log.<span class="f">join</span>(<span class="s">' | '</span>));</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>0s red | 4s green | 7s yellow | 8s red</samp></pre>
-    <div class="notes"><p>Fake timers in tests let you check the real component the same way.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/traffic-light">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Why not setInterval?</h4><p><b>Task:</b> Why is setInterval awkward here?</p>
-      <details><summary>Show a hint</summary><p>Durations differ.</p></details><details><summary>Show the answer</summary><p>Each light lasts a different time; setInterval uses one fixed delay, so you would need to count ticks. A timeout per state uses each duration directly.</p></details></div><div class="exercise"><h4>Exercise 2: Lights skipping in development</h4><p><b>Task:</b> In development, lights sometimes skip yellow. What is the likely bug?</p>
-      <details><summary>Show a hint</summary><p>StrictMode runs effects twice.</p></details><details><summary>Show the answer</summary><p>The effect has no cleanup, so two timers are scheduled. Return () =&gt; clearTimeout(id).</p></details></div><div class="exercise"><h4>Exercise 3: Accurate resume</h4><p><b>Task:</b> Pausing 2 s into a 3 s green, then resuming, should give 1 s more of green. How?</p>
-      <details><summary>Show a hint</summary><p>Track time.</p></details><details><summary>Show the answer</summary><p>Store when the current light started; on pause store the remaining time; on resume schedule a timeout for the remaining time instead of the full duration.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> setInterval is the obvious choice for cycles.</p><p><b>Reality:</b> Different durations per state fit setTimeout per state better.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Cleanup is optional for timers.</p><p><b>Reality:</b> Missing cleanup leaks timers and causes double timers in StrictMode.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Store each lamp's on/off in state.</p><p><b>Reality:</b> Store one current light; derive the lamps.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Timers are exact.</p><p><b>Reality:</b> They can fire late, especially in background tabs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Colour alone is fine for lights.</p><p><b>Reality:</b> Position and text help colour-blind users.</p></div><h3>Mistakes to avoid</h3><ul><li>Nested if/else instead of a config.</li><li>No effect cleanup.</li><li>Multiple pieces of state for lamps.</li><li>setInterval with tick counting.</li><li>Colour-only indication.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>I model the lights as a small state machine in data: each light has a duration and a next light. I keep one piece of state, the current light, and derive the lamps from it. A useEffect keyed on the light schedules one setTimeout for that light's duration that sets the next light, and returns clearTimeout as cleanup, so changing light, unmounting or StrictMode's double-run never leaves extra timers. setTimeout per state fits better than setInterval because the durations differ. Pause is a flag that makes the effect schedule nothing; for exact resume I store when the light started and use the remaining time. I draw lamps in fixed positions with text and a polite live region so colour isn't the only cue, and I test transitions with fake timers.</p><p>Close with: data for the rules, one timer per state, always clean up.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>How would you add a pedestrian button?</summary><p>Add a requested flag; when green ends, go to a 'walk' state if requested, again just data plus one condition.</p></details><details><summary>How do background tabs affect it?</summary><p>Timers are throttled; compute the state from elapsed time on visibilitychange if accuracy matters.</p></details><details><summary>Would useReducer help?</summary><p>Yes for more events (pause, resume, request), with a reducer as the state machine.</p></details><details><summary>What about XState?</summary><p>A library for larger state machines with visualisation; overkill here but useful for complex flows.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> What should the effect return?</summary><h4>Answer</h4><p>A cleanup that clears the timeout.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why keep only one state value?</summary><h4>Answer</h4><p>The lamps can be derived from the current light, avoiding inconsistency.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which hook schedules the timer?</summary><h4>Answer</h4><p>useEffect.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What are the effect's dependencies?</summary><h4>Answer</h4><p>The current light (and paused).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you test timing quickly?</summary><h4>Answer</h4><p>With fake timers, advancing time manually.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What causes double timers in development?</summary><h4>Answer</h4><p>StrictMode running effects twice without cleanup.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Config-driven state machine: duration and next per light.</li><li>One state value; derive the lamps.</li><li>setTimeout per state in useEffect with clearTimeout cleanup.</li><li>Pause by not scheduling; accessible cues beyond colour.</li><li>Track remaining time for accurate resume.</li><li>Test with fake timers.</li></ul><p><b>The one rule to remember:</b> Rules in data, one timer per state, always clean up.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/counter-quantity-stepper.html">Counter / Quantity Stepper (step, min, max)</a> <span class="tag Easy">Easy</span></li><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../react/strictmode-double-effects.html">Why StrictMode runs effects twice in development, and what it is telling you</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Bridge</span>() {
+  <span class="k">return</span> &lt;TrafficLight <span class="a">phases</span>={WITH_WALKERS} /&gt;;
+}</code></pre>
+  <div class="walk-note"><p>The spread <code>...BRIDGE</code> copies the three phases, <code>red</code> gets a new <code>next</code>, and <code>walk</code> is added.</p><p>One round is now 6 + 5 + 4 + 2 = 17 seconds. No line of the component changed.</p><p>The table is created once, outside the component. Created inside, it would be new on every render and the effect would restart each time.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">TickingLight.jsx: the usual mistake</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="TickingLight.jsx: the usual mistake"><code><span class="c">// TickingLight.jsx: the usual first attempt. Do not copy it.</span>
+<span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">TickingLight</span>() {
+  <span class="k">const</span> [tick, setTick] = <span class="f">useState</span>(<span class="n">0</span>);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="f">setInterval</span>(() =&gt; <span class="f">setTick</span>(t =&gt; t + <span class="n">1</span>), <span class="n">1000</span>); <span class="c">// never cleared</span>
+  }, []);
+
+  <span class="k">const</span> second = tick % <span class="n">12</span>;
+  <span class="k">let</span> colour;
+  <span class="k">if</span> (second &lt; <span class="n">6</span>) colour = <span class="s">'Red'</span>;
+  <span class="k">else</span> <span class="k">if</span> (second &lt; <span class="n">10</span>) colour = <span class="s">'Green'</span>;
+  <span class="k">else</span> colour = <span class="s">'Yellow'</span>;
+
+  <span class="k">return</span> &lt;p&gt;{colour}<span class="t">&lt;/p</span>&gt;;
+}</code></pre>
+  <div class="walk-note"><p>The times are hidden in the numbers 6 and 10, and the round length in 12. To make green longer, you must change two numbers, and to make red longer, all three.</p><p>The effect returns nothing. In StrictMode two intervals run, the count goes up twice a second, and the light turns green after 3 seconds. Both go on after the component is gone.</p><p>Add <code>const id = …</code> and <code>return () =&gt; clearInterval(id);</code> and the double speed is cured. The hidden rules remain.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">TrafficLight.test.jsx: seven checks with a fake clock</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="TrafficLight.test.jsx: seven checks with a fake clock"><code><span class="c">// TrafficLight.test.jsx: npx vitest run --environment jsdom</span>
+<span class="k">import</span> { StrictMode } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { render, screen, cleanup, fireEvent, act } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> { afterEach, beforeEach, expect, test, vi } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { TrafficLight } <span class="k">from</span> <span class="s">'./TrafficLight.jsx'</span>;
+<span class="k">import</span> { Bridge } <span class="k">from</span> <span class="s">'./Bridge.jsx'</span>;
+<span class="k">import</span> { TickingLight } <span class="k">from</span> <span class="s">'./TickingLight.jsx'</span>;
+
+<span class="f">beforeEach</span>(() =&gt; vi.<span class="f">useFakeTimers</span>());
+<span class="f">afterEach</span>(() =&gt; { <span class="f">cleanup</span>(); vi.<span class="f">useRealTimers</span>(); });
+
+<span class="k">const</span> strict = ui =&gt; <span class="f">render</span>(<span class="t">&lt;StrictMode</span>&gt;{ui}<span class="t">&lt;/StrictMode</span>&gt;);
+<span class="k">const</span> pass = ms =&gt; <span class="f">act</span>(() =&gt; vi.<span class="f">advanceTimersByTime</span>(ms));
+<span class="k">const</span> shows = text =&gt; screen.<span class="f">queryByText</span>(text, { selector: <span class="s">'p:not([role])'</span> }) !== <span class="n">null</span>;
+<span class="k">const</span> press = name =&gt; fireEvent.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name }));
+
+<span class="f">test</span>(<span class="s">'each phase lasts its own time'</span>, () =&gt; {
+  <span class="f">strict</span>(<span class="t">&lt;TrafficLight</span> /&gt;);
+  <span class="f">pass</span>(<span class="n">5999</span>); <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Red: wait'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+  <span class="f">pass</span>(<span class="n">1</span>);    <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Green: go'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+  <span class="f">pass</span>(<span class="n">4000</span>); <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Yellow: stop'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+  <span class="f">pass</span>(<span class="n">2000</span>); <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Red: wait'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+});
+
+<span class="f">test</span>(<span class="s">'resume gives only the time that was left'</span>, () =&gt; {
+  <span class="f">strict</span>(<span class="t">&lt;TrafficLight</span> /&gt;);
+  <span class="f">pass</span>(<span class="n">6000</span>); <span class="f">pass</span>(<span class="n">2000</span>);      <span class="c">// 2 s of green used</span>
+  <span class="f">press</span>(<span class="s">'Pause'</span>);
+  <span class="f">pass</span>(<span class="n">60000</span>);                 <span class="c">// nothing may happen</span>
+  <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Green: go'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+  <span class="f">press</span>(<span class="s">'Resume'</span>);
+  <span class="f">pass</span>(<span class="n">1999</span>); <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Green: go'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+  <span class="f">pass</span>(<span class="n">1</span>);    <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Yellow: stop'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+});
+
+<span class="f">test</span>(<span class="s">'after a long sleep it jumps to the right phase'</span>, () =&gt; {
+  <span class="f">strict</span>(<span class="t">&lt;TrafficLight</span> /&gt;);
+  vi.<span class="f">setSystemTime</span>(Date.<span class="f">now</span>() + <span class="n">85000</span>); <span class="c">// the clock moves, no timer has run</span>
+  <span class="f">fireEvent</span>(document, <span class="k">new</span> <span class="f">Event</span>(<span class="s">'visibilitychange'</span>));
+  <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Red: wait'</span>)).<span class="f">toBe</span>(<span class="n">true</span>); <span class="c">// 85 s = 7 rounds + 1 s</span>
+  <span class="f">pass</span>(<span class="n">5000</span>);
+  <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Green: go'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+});
+
+<span class="f">test</span>(<span class="s">'silent until the visitor asks'</span>, () =&gt; {
+  <span class="f">strict</span>(<span class="t">&lt;TrafficLight</span> /&gt;);
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent).<span class="f">toBe</span>(<span class="s">''</span>);
+  fireEvent.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'checkbox'</span>, { name: <span class="s">'Announce changes'</span> }));
+  <span class="f">pass</span>(<span class="n">6000</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent).<span class="f">toBe</span>(<span class="s">'Green: go'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'the walkers phase comes from the data'</span>, () =&gt; {
+  <span class="f">strict</span>(<span class="t">&lt;Bridge</span> /&gt;);
+  <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Walkers: wait'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+  <span class="f">pass</span>(<span class="n">6000</span>); <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Walkers: cross'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+  <span class="f">pass</span>(<span class="n">5000</span>); <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Green: go'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+});
+
+<span class="f">test</span>(<span class="s">'no timer is left after unmount'</span>, () =&gt; {
+  <span class="k">const</span> { unmount } = <span class="f">strict</span>(<span class="t">&lt;TrafficLight</span> /&gt;);
+  <span class="f">expect</span>(vi.<span class="f">getTimerCount</span>()).<span class="f">toBe</span>(<span class="n">1</span>);
+  <span class="f">unmount</span>();
+  <span class="f">expect</span>(vi.<span class="f">getTimerCount</span>()).<span class="f">toBe</span>(<span class="n">0</span>);
+});
+
+<span class="f">test</span>(<span class="s">'the first attempt runs twice as fast in StrictMode'</span>, () =&gt; {
+  <span class="k">const</span> { unmount } = <span class="f">strict</span>(<span class="t">&lt;TickingLight</span> /&gt;);
+  <span class="f">expect</span>(vi.<span class="f">getTimerCount</span>()).<span class="f">toBe</span>(<span class="n">2</span>);
+  <span class="f">pass</span>(<span class="n">3000</span>); <span class="f">expect</span>(<span class="f">shows</span>(<span class="s">'Green'</span>)).<span class="f">toBe</span>(<span class="n">true</span>); <span class="c">// should still be red</span>
+  <span class="f">unmount</span>();
+  <span class="f">expect</span>(vi.<span class="f">getTimerCount</span>()).<span class="f">toBe</span>(<span class="n">2</span>); <span class="c">// and both go on for ever</span>
+});</code></pre>
+  <div class="walk-note"><p><code>pass</code> moves the fake clock inside <code>act</code>, so React renders before the next step.</p><p><code>vi.setSystemTime</code> moves the clock <b>without</b> running timers. That imitates a sleeping computer better than advancing the timers.</p><p>All seven tests passed with Vitest 5.1.2, jsdom and React 19.3.1. The last one records the mistake: it expects green where a correct light is still red.</p></div></div>
+    <div class="demo" id="demo-traffic-light-1">
+  <div class="demo-head"><h3>The light at the bridge</h3><p>This is the working component in plain JavaScript, with the same table, timer and texts. Use it with the mouse or with Tab, Space and Enter.</p></div>
+  <style>.tl-check{flex-direction:row!important;align-items:center}.tl-pole{display:grid;justify-items:center;gap:8px;width:60px;padding:8px;background:#111827;border-radius:12px}.tl-lamp{width:44px;height:44px;border-radius:50%;opacity:.2;transition:opacity 150ms}.tl-r{background:#ef4444}.tl-y{background:#facc15}.tl-g{background:#22c55e}.tl-lamp.is-on{opacity:1}.tl-text{font-weight:700;font-size:1.2rem}.tl-info{font-family:ui-monospace,monospace;font-size:.85rem}.tl-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}:root[data-theme="light"] .tl-pole{background:#1f2937}@media (prefers-reduced-motion:reduce){.tl-lamp{transition:none}}@media (forced-colors:active){.tl-lamp{border:2px solid CanvasText;opacity:1}.tl-lamp.is-on{background:CanvasText}}</style><div class="demo-controls"><button type="button" class="tl-pause">Pause</button><label class="tl-check"><input type="checkbox" class="tl-say"> Announce changes</label><label class="tl-check"><input type="checkbox" class="tl-walk"> Add the walkers phase</label></div><div class="demo-stage"><div class="tl-pole" aria-hidden="true"><span class="tl-lamp tl-r"></span><span class="tl-lamp tl-y"></span><span class="tl-lamp tl-g"></span></div><p class="tl-text"></p><p class="tl-walktext"></p><p class="tl-info"></p><p class="tl-status" role="status"></p></div><p class="demo-readout tl-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Press Pause while green has about 2 seconds left, wait, then press Resume: the small line counts on from the same number. The sentence below the box changes only when you do something, never because the light changed. With the walkers phase the round takes 17 seconds.</p></div><div class="demo" id="demo-traffic-light-2">
+  <div class="demo-head"><h3>Late timers: chain or planned end?</h3><p>This is a calculation, not a real timer. Choose how late every timer fires and how many changes to follow, with the times 6, 4 and 2 seconds.</p></div>
+  <style>.dr-rows td{font-variant-numeric:tabular-nums}</style><div class="demo-controls"><label>Each timer is late by (ms) <input type="range" class="dr-late" min="0" max="500" step="50" value="200"></label><label>Changes <input type="range" class="dr-n" min="3" max="60" step="3" value="30"></label></div><div class="demo-stage"><table><thead><tr><th scope="col">Method</th><th scope="col">Last change at</th><th scope="col">Behind by</th></tr></thead><tbody class="dr-rows"></tbody></table></div><p class="demo-readout dr-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">The delay of the chain grows with the number of changes. The delay of the planned end stays the size of one late timer. Real delays are uneven and often much smaller than 200 ms in a visible tab, and much larger in a hidden one.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I use one <code>setInterval</code> and decide the colour with <code>if</code> statements.</p><p><span class="right">Right</span> Write the phases as data and start one timeout per phase. The interval hides the rules in sums.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I start the timer in the effect and that is all. It runs only once anyway.</p><p><span class="right">Right</span> Return <code>clearTimeout</code>. StrictMode runs effects twice in development, and a waiting timer outlives a pause or the component.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I keep <code>isRed</code>, <code>isYellow</code> and <code>isGreen</code> in state.</p><p><span class="right">Right</span> Keep the phase name and calculate the lamps. Impossible mixtures then cannot exist.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> On Resume, the effect starts again and that is fine.</p><p><span class="right">Right</span> It gives the phase its full time again. Store the milliseconds left and use them.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>setTimeout(f, 6000)</code> runs <code>f</code> after exactly 6 seconds.</p><p><span class="right">Right</span> After at least 6 seconds, and much later in a hidden tab. Count from a stored end time.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The lamp colour is enough, everybody knows a traffic light.</p><p><span class="right">Right</span> Add words and fixed places. Some people cannot tell red from green, and some see no page at all.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I put <code>aria-live=&quot;assertive&quot;</code> on the light so that nobody misses a change.</p><p><span class="right">Right</span> It would interrupt all other reading every few seconds. Stay silent by default, and let the visitor turn announcements on.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>“I model the light as data: each phase has a duration, the lamps, a label and the next phase. The component holds only the current phase and when it ends.”</p><p>“One effect starts one timeout for the time left and returns <code>clearTimeout</code>, so StrictMode, pause and unmount cannot leave a second timer behind.”</p><p>“I count each end from the previous end, so delays do not add up, and after a hidden tab I walk forward to the right phase. Pause stores the milliseconds left.”</p><p>“The phase is written in words, the lamps have fixed places, and changes are not announced unless asked for. There is a Pause button because the content updates by itself. I test with fake timers.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Would <code>useReducer</code> be better here?</summary><p>With one timer event and one pause button, <code>useState</code> is short and clear. When I add a walkers button or an emergency mode, a reducer gives every event one place and is easy to test as a plain function. The timer stays in an effect either way, because a reducer must not start timers.</p></details><details class="qa"><summary>Why is <code>phases</code> in the dependency list?</summary><p>The effect reads it, so the list should name it. The module constant never changes, so nothing restarts. If a parent builds the object during rendering, the effect restarts each time, but the end time is stored, so the light stays right. It is still wasted work.</p></details><details class="qa"><summary>Could <code>requestAnimationFrame</code> drive the light?</summary><p>It runs before each repaint, up to the refresh rate, and is paused in most hidden tabs. That is right for smooth animation and wasteful for three changes in 12 seconds. A timeout wakes up only when something happens. For a smooth countdown ring I would add it for the ring only.</p></details><details class="qa"><summary>How would you show a countdown?</summary><p>With the same <code>endsAt</code>, and a second small interval that only redraws the number as <code>endsAt - now</code>. It never decides the phase. I would not put that number in a live region.</p></details><details class="qa"><summary>What if the server renders the page?</summary><p><code>Date.now()</code> in the first state differs between server and browser. The text here would still match, because both start in the same phase, but the end time should be set in the browser. I would start with <code>endsAt</code> as <code>null</code> on the server and begin the cycle in an effect.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Green lasts 4 seconds. Tom pauses after 3 seconds and resumes a minute later. How long does green stay?</summary><h4>Answer</h4><p>1 second. The 1,000 ms left were stored, and the minute of pause does not count.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> The effect has no cleanup. In StrictMode the light goes from red straight to yellow. Why?</summary><h4>Answer</h4><p>Two timers for red were started, and each moved one step forward with an updater function. The cleanup would have cleared the first one.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> The tab was hidden and the light woke up at second 85. The state said yellow until 24. What should it show?</summary><h4>Answer</h4><p>Red, until second 90. New rounds start at 24, 36, 48 and so on. The one that starts at 84 is in its red phase at 85. Simply moving to the next phase after yellow would be right only by chance.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Every timer fires 200 ms late. How far behind is a chain of timers after 30 changes?</summary><h4>Answer</h4><p>6 seconds, which is 30 times 200 ms. Counting from the planned end, only 200 ms.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does a screen reader announce &quot;Green: go&quot; when a normal paragraph changes to it?</summary><h4>Answer</h4><p>Normally no. Without a live region, changes are silent. That is what we want here unless the visitor asks.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which part of the walkers feature needed new component code?</summary><h4>Answer</h4><p>None for the new phase itself. The component already had the line that shows walkers when a phase has <code>walk</code>. A button that requests the phase would need new code.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> A test advances the fake clock by 12,000 ms in one <code>act</code> call, starting at red. What does it see?</summary><h4>Answer</h4><p>Green, not red again. React renders only when <code>act</code> ends, so only the first timer existed. Advance one phase at a time.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Put the order, the times and the words in one table, and let the component follow it.</li><li>Keep the phase in state and calculate the lamps from it.</li><li>An effect that starts a timer must return a function that stops it.</li><li>StrictMode shows a missing cleanup early.</li><li>Store when the phase ends, and count the next end from there.</li><li>Pause keeps the milliseconds left.</li><li>Words and fixed places carry the meaning, not colour alone.</li><li>Changing content stays silent by default and can be paused.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>24 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/learn/synchronizing-with-effects" target="_blank" rel="noopener noreferrer">React Docs: Synchronizing with Effects</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout" target="_blank" rel="noopener noreferrer">MDN: setTimeout, reasons for longer delays</a></li><li><a href="https://developer.chrome.com/blog/timer-throttling-in-chrome-88" target="_blank" rel="noopener noreferrer">Chrome for Developers: timer throttling since Chrome 88</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event" target="_blank" rel="noopener noreferrer">MDN: the visibilitychange event</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-live" target="_blank" rel="noopener noreferrer">MDN: aria-live</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/timer_role" target="_blank" rel="noopener noreferrer">MDN: ARIA timer role</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html" target="_blank" rel="noopener noreferrer">WCAG 2.2: Understanding Pause, Stop, Hide</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html" target="_blank" rel="noopener noreferrer">WCAG 2.2: Understanding criterion 1.4.1, use of colour</a></li><li><a href="https://vitest.dev/api/vi.html" target="_blank" rel="noopener noreferrer">Vitest: fake timers in the vi helper</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li><li><a href="../web/js-basics.html">JavaScript basics: values, variables, conditions, loops and functions</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../machine/progress-bar.html">Progress Bar (determinate and indeterminate)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/stopwatch-laps.html">Stopwatch (start, pause, reset, laps)</a> <span class="tag Easy">Easy</span></li><li><a href="../react/rules-of-hooks.html">What are the rules of hooks, and why?</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/traffic-light">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../machine/progress-bar.html"><small>Previous</small>Progress Bar (determinate and indeterminate)</a><a class="next" href="../machine/password-field.html"><small>Next</small>Password Field (show/hide, rules, strength)</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../machine/progress-bar.html"><small>Previous</small>Progress Bar (determinate and indeterminate)</a><a class="next" href="../machine/password-field.html"><small>Next</small>Password Field (show/hide, rules, strength)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>traffic-light</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -226,6 +373,175 @@ console.<span class="f">log</span>(log.<span class="f">join</span>(<span class="
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-traffic-light-1", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          const base = { red: { ms: 6000, lamp: 'r', label: 'Red: wait', next: 'green' }, green: { ms: 4000, lamp: 'g', label: 'Green: go', next: 'yellow' }, yellow: { ms: 2000, lamp: 'y', label: 'Yellow: stop', next: 'red' } };
+          const walkers = Object.assign({}, base, { red: Object.assign({}, base.red, { next: 'walk' }), walk: { ms: 5000, lamp: 'r', label: 'Red: wait', walk: true, next: 'green' } });
+          let phases = base, light = { name: 'red', endsAt: Date.now() + 6000, left: null }, timer = null;
+          function catchUp(l, now) { let name = l.name, endsAt = l.endsAt; while (endsAt <= now) { name = phases[name].next; endsAt += phases[name].ms; } return { name, endsAt, left: null }; }
+          function info() {
+            const ms = light.endsAt === null ? light.left : Math.max(0, light.endsAt - Date.now());
+            G.put($('.tl-info'), 'phase ' + light.name + ', ' + Math.ceil(ms / 1000) + ' s left' + (light.endsAt === null ? ' (paused)' : ''));
+          }
+          function draw() {
+            const p = phases[light.name], hasWalk = phases !== base;
+            ['r', 'y', 'g'].forEach(c => $('.tl-' + c).classList.toggle('is-on', p.lamp === c));
+            const walk = hasWalk ? (p.walk ? 'Walkers: cross' : 'Walkers: wait') : '';
+            G.put($('.tl-text'), p.label); G.put($('.tl-walktext'), walk);
+            const said = $('.tl-say').checked ? p.label + (walk ? '. ' + walk : '') : '';
+            if ($('.tl-status').textContent !== said) G.put($('.tl-status'), said);
+            info();
+          }
+          function schedule() {
+            clearTimeout(timer);
+            if (light.endsAt === null) return;
+            timer = setTimeout(update, Math.max(0, light.endsAt - Date.now()));
+          }
+          function update() { if (light.endsAt !== null) light = catchUp(light, Date.now()); draw(); schedule(); }
+          $('.tl-pause').addEventListener('click', () => {
+            const now = Date.now();
+            if (light.endsAt === null) light = { name: light.name, endsAt: now + light.left, left: null };
+            else { const c = catchUp(light, now); light = { name: c.name, endsAt: null, left: c.endsAt - now }; }
+            G.put($('.tl-pause'), light.endsAt === null ? 'Resume' : 'Pause');
+            G.put($('.tl-read'), light.endsAt === null ? 'Paused. The time left is kept and no timer is waiting.' : 'Running again, with the time that was left.');
+            draw(); schedule();
+          });
+          $('.tl-say').addEventListener('change', () => { draw(); G.put($('.tl-read'), $('.tl-say').checked ? 'Each change is now sent to a status region.' : 'Changes are silent again.'); });
+          $('.tl-walk').addEventListener('change', () => {
+            phases = $('.tl-walk').checked ? walkers : base;
+            if (!phases[light.name]) light = { name: 'green', endsAt: light.endsAt === null ? null : Date.now() + 4000, left: light.endsAt === null ? 4000 : null };
+            draw(); schedule();
+            G.put($('.tl-read'), phases === base ? 'Three phases: one round takes 12 seconds.' : 'Four phases: one round takes 17 seconds.');
+          });
+          document.addEventListener('visibilitychange', update);
+          setInterval(info, 250);
+          draw(); schedule(); G.put($('.tl-read'), 'Running. One round takes 12 seconds.');
+        });
+Guide.mount("demo-traffic-light-2", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          function update() {
+            const late = Number($('.dr-late').value), n = Number($('.dr-n').value);
+            const plan = n / 3 * 12000, chain = plan + n * late, anchored = plan + late;
+            const s = ms => (ms / 1000).toFixed(1) + ' s';
+            G.put($('.dr-rows'), [['plan', plan], ['chain of timers', chain], ['from the planned end', anchored]].map(([name, at]) => G.el('tr', {}, G.el('th', { scope: 'row' }, name), G.el('td', {}, s(at)), G.el('td', {}, s(at - plan)))));
+            G.put($('.dr-read'), n + ' changes, ' + late + ' ms late each: the chain is ' + s(chain - plan) + ' behind, the planned end ' + s(late) + '.');
+          }
+          $('.dr-late').addEventListener('input', update); $('.dr-n').addEventListener('input', update); update();
+        });
 </script>
 </body>
 </html>

@@ -17,154 +17,346 @@
   <a class="ui-btn" href="../../index.html#/guide/tabs-widget">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">tabs-widget</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">tabs-widget</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/aria">aria</a><a class="tag chip concept-chip" href="../../index.html#/tag/keyboard">keyboard</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">tabs-widget</span><span class="tag chip">About 22 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/aria">aria</a><a class="tag chip concept-chip" href="../../index.html#/tag/keyboard">keyboard</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
   <h1>Tabs</h1>
-  <p class="lede">You will be able to build an accessible tabs component from scratch: a tab list with tab buttons and panels, correct roles and attributes, arrow-key navigation with a single Tab stop (roving tabindex), automatic or manual activation, and optional URL syncing.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a tabs component with three tabs.</li><li>Which roles and attributes are required?</li><li>How should keyboard navigation work?</li><li>What is the difference between automatic and manual activation?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is one of the most common machine-coding prompts. Interviewers check the ARIA tabs pattern (tablist, tab, tabpanel, aria-selected, aria-controls), roving tabindex, arrow/Home/End keys, and whether inactive panels are hidden correctly.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>role=&quot;tablist&quot;</dt><dd>The container that holds the tab buttons.</dd></div><div><dt>role=&quot;tab&quot;</dt><dd>Each clickable tab, usually a button.</dd></div><div><dt>role=&quot;tabpanel&quot;</dt><dd>The content area for a tab.</dd></div><div><dt>aria-selected</dt><dd>true on the active tab, false on the others.</dd></div><div><dt>aria-controls</dt><dd>Points from a tab to its panel's id.</dd></div><div><dt>aria-labelledby</dt><dd>On the panel, points back to its tab so the panel is named.</dd></div><div><dt>Roving tabindex</dt><dd>Only the active tab has tabindex=&quot;0&quot;; others have -1. Tab enters the list once; arrow keys move between tabs.</dd></div><div><dt>Automatic activation</dt><dd>Moving focus with arrows also selects the tab. Good when panels load instantly.</dd></div><div><dt>Manual activation</dt><dd>Arrows move focus; Enter or Space selects. Better when switching is slow (for example fetching data).</dd></div><div><dt>Home and End</dt><dd>Keys that jump to the first and last tab.</dd></div><div><dt>hidden panels</dt><dd>Inactive panels get the hidden attribute so they are not read or focusable.</dd></div><div><dt>aria-orientation</dt><dd>Set to vertical for vertical tab lists, which then use Up/Down instead of Left/Right.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Dividers in a ring binder</h4><p>The tabs sticking out of the binder are the tab list. You flick along them with your thumb (arrow keys) and open the section you want. You only grab the binder once (one Tab stop), then move between dividers without letting go.</p>
-    <ul><li><b>tablist</b> The row of dividers.</li><li><b>tab</b> One divider label.</li><li><b>tabpanel</b> The pages behind a divider.</li><li><b>Roving tabindex</b> Holding the binder once and flicking between dividers.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> Markup: tablist &gt; tab buttons; tabpanels with ids<small>tablist/tab/tabpanel</small></div><div><b>2</b> State: selected index<small>aria-selected</small></div><div><b>3</b> aria-selected, aria-controls, aria-labelledby, hidden<small>one Tab stop</small></div><div><b>4</b> Roving tabindex and arrow/Home/End keys<small>arrow keys</small></div><div><b>5</b> Choose automatic or manual activation<small>hidden panels</small></div></div>
-    <figcaption>Render a role=&quot;tablist&quot; of buttons with role=&quot;tab&quot;, aria-selected and aria-controls, and role=&quot;tabpanel&quot; panels labelled by their tabs, hiding inactive ones. Give only the selected tab tabindex 0, move focus with arrow keys, Home and End, and select automatically on focus unless switching is slow.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Tabs look simple, but most custom implementations miss the keyboard pattern. The structure is: a container with <code>role=&quot;tablist&quot;</code> holding buttons with <code>role=&quot;tab&quot;</code>, and a set of <code>role=&quot;tabpanel&quot;</code> elements. Each tab has <code>aria-selected</code> (true only for the active one) and <code>aria-controls</code> pointing to its panel; each panel has <code>aria-labelledby</code> pointing to its tab. Inactive panels get <code>hidden</code>, so screen readers and Tab skip them.</p><p>The keyboard model is the part interviewers listen for. Pressing Tab should enter the tab list once (landing on the selected tab) and the next Tab should go into the active panel, not through every tab. This is done with roving tabindex: the selected tab has tabindex 0, the rest -1. Inside the list, Left and Right arrows move between tabs (wrapping at the ends), and Home and End jump to the first and last.</p><p>With automatic activation, moving focus with arrows also selects the tab, which feels quick when panels render instantly. If switching is slow, use manual activation: arrows only move focus and Enter or Space selects, so users can browse tab names without triggering expensive loads. Keep the selected index in state; for deep links, sync it with the URL hash or a search param.</p><h3>Step 1: Markup and ids</h3>
-      <p><b>What:</b> <code>&lt;div role=&quot;tablist&quot; aria-label=&quot;Product details&quot;&gt;</code> with <code>&lt;button role=&quot;tab&quot; id=&quot;tab-specs&quot; aria-controls=&quot;panel-specs&quot;&gt;</code>, and <code>&lt;div role=&quot;tabpanel&quot; id=&quot;panel-specs&quot; aria-labelledby=&quot;tab-specs&quot;&gt;</code>. <b>Why:</b> A label on the tablist tells screen readers what the tabs are for.</p>
-      
-  
-  
-  
-  <h3>Step 2: State and attributes</h3>
-      <p><b>What:</b> <code>const [selected, setSelected] = useState(0);</code> then <code>aria-selected={i === selected}</code>, <code>tabIndex={i === selected ? 0 : -1}</code>, and <code>hidden={i !== selected}</code> on panels. <b>Why:</b> Everything derives from one index.</p>
-      
-  
-  
-  
-  <h3>Step 3: Arrow keys</h3>
-      <p><b>What:</b> onKeyDown on the tablist: ArrowRight → (i + 1) % n, ArrowLeft → (i - 1 + n) % n, Home → 0, End → n - 1; then focus that tab via refs. <b>Why:</b> Wrapping at the ends matches user expectations.</p>
-      
-  
-  
-  
-  <h4>Keyboard behaviour</h4><div class="scroll" tabindex="0" role="region" aria-label="Keyboard behaviour"><table>
-  <thead><tr><th scope="col">Key</th><th scope="col">Effect</th></tr></thead>
-  <tbody><tr><th scope="row">Tab</th><td>Moves into the tab list (selected tab), then into the active panel</td></tr><tr><th scope="row">Right / Left arrow</th><td>Next / previous tab, wrapping</td></tr><tr><th scope="row">Home / End</th><td>First / last tab</td></tr><tr><th scope="row">Enter / Space</th><td>Selects the focused tab (manual activation)</td></tr></tbody></table></div>
-  <p>Vertical tab lists use Up/Down and set aria-orientation=&quot;vertical&quot;.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>The arrow-key index maths:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">nextIndex</span>(key, i, n) {
-  <span class="k">if</span> (key === <span class="s">'ArrowRight'</span>) <span class="k">return</span> (i + <span class="n">1</span>) % n;
-  <span class="k">if</span> (key === <span class="s">'ArrowLeft'</span>) <span class="k">return</span> (i - <span class="n">1</span> + n) % n;
+  <p class="lede">A sailing school puts its course online in three pages, Knots, Weather and Harbour rules, with a fourth page that is still locked. By the end of this guide you will be able to build the tabs for it in React in 30 minutes: clicks and arrow keys, one Tab stop, each tab connected to its panel, a note that survives a change of page because you decided so, and tests that prove the focus.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Tabs.</p>
+    <ol class="steps"><li>Build the course pages as tabs. A <b>click</b> and the <b>arrow keys</b> must change the page.</li><li>Which <b>roles and attributes</b> does each part need, and where does the <b>Tab key</b> go?</li><li>Should a tab open when it gets the focus, or only on <b>Enter</b>?</li><li>What happens to a half typed <b>note</b> when the learner changes the tab?</li></ol></div>
+    <p>In everyday words: <em>“Several pages share one space, and a row of labels picks which one you see. Make it work without a mouse, and be clear about what is remembered when you switch.”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you know the roles <b><code>tablist</code>, <code>tab</code> and <code>tabpanel</code></b> and the attributes that connect them.</li><li>That only one tab is in the <b>Tab order</b>, and the arrows move inside the list.</li><li>That you can say why you chose <b>automatic or manual</b> activation.</li><li>That the state of a panel is kept or thrown away <b>on purpose</b>.</li><li>That you can tell <b>tabs from navigation links</b>.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span>: how state and props work</li><li><a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> <span class="tag Easy">Easy</span>: what names, roles and focus are for</li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span>: why the new value of state shows only in the next render</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Tab list</dt><dd>The row (or column) of labels. In the HTML it has <code>role=&quot;tablist&quot;</code>.</dd></div><div><dt>Tab</dt><dd>One label in the row. A button with <code>role=&quot;tab&quot;</code>.</dd></div><div><dt>Tab panel</dt><dd>The box with the content of one tab. It has <code>role=&quot;tabpanel&quot;</code>.</dd></div><div><dt>Selected tab</dt><dd>The tab whose panel is shown. It has <code>aria-selected=&quot;true&quot;</code>.</dd></div><div><dt>Focus</dt><dd>The one element that receives the keys you press.</dd></div><div><dt>Tab order</dt><dd>The order in which the Tab key moves through a page.</dd></div><div><dt><code>tabindex</code></dt><dd>An HTML attribute. <code>0</code> puts an element into the Tab order, <code>-1</code> leaves it out but lets a script focus it.</dd></div><div><dt>Roving tabindex</dt><dd>In a group, only one item has <code>tabindex=&quot;0&quot;</code>. It changes as you move.</dd></div><div><dt>Automatic activation</dt><dd>A tab opens as soon as an arrow key moves the focus to it.</dd></div><div><dt>Manual activation</dt><dd>Arrows only move the focus. Enter or Space opens the tab.</dd></div><div><dt>Unmount</dt><dd>React removes a component and forgets its state.</dd></div><div><dt><code>Activity</code></dt><dd>A React component that hides its children and keeps their state.</dd></div><div><dt>Right to left</dt><dd>The writing direction of languages such as Arabic and Hebrew. The layout is mirrored.</dd></div><div><dt>Query parameter</dt><dd>The part of an address after the <code>?</code>, such as <code>?page=weather</code>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the logbook with coloured markers</h4><p>The sailing school keeps one thick logbook with coloured markers on its side: Knots, Weather, Harbour rules. You see all the markers at once, but only one part of the book is open. To go to another part, you take the book once and run your thumb along the markers. You do not put the book down and pick it up again for every marker.</p><p>That is the <b>Tab key and the arrows</b>. One press of Tab takes you to the book, the arrows move along the markers, and the next Tab goes into the open page. There is also a sheet of paper inside the Knots part, with your own notes. If somebody tears the page out each time you turn away, your notes are gone. If it stays in the book, they are there when you come back. You must <b>choose</b> which of the two you want.</p></div><p>The course has three pages that learners read on the quay: <b>Knots</b>, <b>Weather</b> and <b>Harbour rules</b>. A fourth, <b>Night sailing</b>, is shown but locked until lesson 6. On the Knots page there is a field, &quot;My practice note&quot;. A learner types &quot;bowline ok&quot;, looks at the weather, and comes back. Is the note still there? That is a question for you, and not for React.</p><figure class="diagram" id="fig-tabs-widget-parts"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The parts and their links"><svg class="dg" viewBox="0 0 720 236" role="img" aria-labelledby="tabs-widget-parts-t tabs-widget-parts-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tabs-widget-parts-t">The parts and their links</title><desc id="tabs-widget-parts-d">A tab list with four tabs: Knots, selected; Weather; Harbour rules; and Night sailing, disabled. Below it is the panel of Knots. An arrow from the Knots tab to the panel is labelled aria-controls, and an arrow from the panel back to the tab is labelled aria-labelledby.</desc><rect class="f-none d-dash" x="12" y="30" width="696" height="70" rx="10"/><text class="d-mono" x="24" y="22">role="tablist" aria-label="Course pages"</text><rect class="f-green" x="24" y="42" width="159" height="46" rx="8"/><text class="d-text d-mid" x="103.5" y="70">Knots</text><rect class="f-grey" x="195" y="42" width="159" height="46" rx="8"/><text class="d-text d-mid" x="274.5" y="70">Weather</text><rect class="f-grey" x="366" y="42" width="159" height="46" rx="8"/><text class="d-text d-mid" x="445.5" y="70">Harbour rules</text><rect class="f-none d-dash" x="537" y="42" width="159" height="46" rx="8"/><text class="d-dim d-mid" x="616.5" y="70">Night sailing</text>
+          <rect class="f-blue" x="12" y="162" width="696" height="64" rx="8"/><text class="d-mono d-mid" x="360" y="190">role="tabpanel"</text><text class="d-text d-mid" x="360" y="208">This week: the bowline and the cleat hitch.</text><path class="d-arrow-good" d="M132 88 V158"/><path class="d-arrow" d="M154 162 V92"/><text class="d-mono d-small d-end" x="122" y="132">aria-controls</text><text class="d-mono d-small" x="164" y="132">aria-labelledby</text><text class="d-mono d-small d-end" x="694" y="132">role="tab", aria-selected="true" on Knots</text></svg></div>
+  <figcaption>Each tab <b>points to</b> its panel, and each panel takes its <b>name</b> from its tab.</figcaption></figure><p>Clicking is the easy part: one piece of state says which tab is selected. The work of this task is in the <b>keyboard</b>, in the <b>links between the parts</b> and in deciding what stays.</p><p>A finished guide in this site, <code>tabs-compound-components</code>, designs tabs as a family of components that teams arrange freely. This guide is the other job: one component, data in, built under a clock.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Spend your 30 minutes in this order: state and click (5), roles and ids (5), keys and focus (10), state of the panels (5), tests or questions (5). After the first five minutes something already works.</p><h3>Step 1: agree what you are building</h3><p>Ask three questions before you type. Does a change of tab load data, or is everything on the page already? Must the pages be linkable? May a panel forget what was typed? The answers choose between automatic and manual activation, local state and the address, and unmounting and hiding.</p><p>Then fix the data: an array of tabs, each with an <code>id</code>, a <code>label</code>, a <code>content</code>, and two optional flags, <code>disabled</code> and <code>keep</code>. Use the id as the value of the state, and not the position. A position silently means another page when a tab is added or removed.</p><h3>Step 2: connect the parts with roles and ids</h3><p>The row is a <code>div</code> with <code>role=&quot;tablist&quot;</code> and a name, from <code>aria-label</code> or from a visible heading with <code>aria-labelledby</code>. Each tab is a <code>button</code> with <code>role=&quot;tab&quot;</code>, <code>aria-selected</code> and <code>aria-controls</code>. Each panel is a <code>div</code> with <code>role=&quot;tabpanel&quot;</code> and <code>aria-labelledby</code>.</p><p>All ids come from <code>useId</code> plus the tab id, so two sets of tabs on one page do not collide. Render <b>all</b> panel boxes, and hide the ones that are not selected. Then every <code>aria-controls</code> points at an element that exists.</p><p>Set <code>aria-selected</code> to <code>false</code> on the other tabs, and do not leave it out. A screen reader can then say &quot;Weather, tab, not selected, 2 of 4&quot;, in words like these.</p><h3>Step 3: give the list one Tab stop</h3><p>Without extra work, each button is a stop of its own. With eight tabs, a keyboard user presses Tab eight times to get past them. The pattern asks for one stop: the selected tab has <code>tabindex=&quot;0&quot;</code>, all others <code>-1</code>.</p><figure class="diagram" id="fig-tabs-widget-tabstop"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Where the Tab key goes"><svg class="dg" viewBox="0 0 720 190" role="img" aria-labelledby="tabs-widget-tabstop-t tabs-widget-tabstop-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tabs-widget-tabstop-t">Where the Tab key goes</title><desc id="tabs-widget-tabstop-d">Four boxes in a row joined by arrows labelled Tab: the link before the tabs, the selected tab Knots with tabindex 0, the open panel, and the next control after it. Below the selected tab are the other tabs with tabindex minus 1, reached only with the arrow keys.</desc><rect class="f-grey" x="12" y="30" width="130" height="52" rx="8"/><text class="d-text d-mid" x="77" y="61">link before</text><rect class="f-green" x="202" y="30" width="130" height="52" rx="8"/><text class="d-bold d-mid" x="267" y="52">Knots</text><text class="d-mono d-mid" x="267" y="70">tabindex 0</text><rect class="f-blue" x="392" y="30" width="130" height="52" rx="8"/><text class="d-bold d-mid" x="457" y="52">panel</text><text class="d-text d-mid" x="457" y="70">of Knots</text><rect class="f-grey" x="582" y="30" width="126" height="52" rx="8"/><text class="d-text d-mid" x="645" y="61">next control</text>
+          <path class="d-arrow" d="M142 56 H198"/><path class="d-arrow" d="M332 56 H388"/><path class="d-arrow" d="M522 56 H578"/><text class="d-dim d-small d-mid" x="170" y="46">Tab</text><text class="d-dim d-small d-mid" x="360" y="46">Tab</text><text class="d-dim d-small d-mid" x="550" y="46">Tab</text>
+          <path class="d-arrow-good" d="M267 84 V126"/><text class="d-good" x="280" y="108">arrow keys</text><rect class="f-none d-dash" x="130" y="130" width="148" height="46" rx="8"/><text class="d-dim d-mid" x="204" y="149">Weather</text><text class="d-mono d-small d-mid" x="204" y="167">tabindex -1</text><rect class="f-none d-dash" x="290" y="130" width="148" height="46" rx="8"/><text class="d-dim d-mid" x="364" y="149">Harbour rules</text><text class="d-mono d-small d-mid" x="364" y="167">tabindex -1</text><rect class="f-none d-dash" x="450" y="130" width="148" height="46" rx="8"/><text class="d-dim d-mid" x="524" y="149">Night sailing</text><text class="d-mono d-small d-mid" x="524" y="167">tabindex -1</text></svg></div>
+  <figcaption>The list counts as <b>one stop</b> for Tab. The arrows do the rest.</figcaption></figure><p>In <b>manual</b> mode there is a trap. Say Weather is selected, the learner arrows left to Knots and then presses Tab. If <code>tabindex=&quot;0&quot;</code> stayed on Weather, the next Tab would land on the Weather <b>tab</b>, which comes after Knots, and not on the panel. So our component lets the <code>0</code> <b>follow the focus</b> while the focus is inside the list, and returns it to the selected tab when the focus leaves. Then Tab always goes out, and Shift+Tab comes back to the selected tab.</p><p>The panel itself gets <code>tabindex=&quot;0&quot;</code>. The pattern asks for this when the panel holds nothing that can take the focus, or when its first content is not such an element. The Knots panel starts with a sentence, so a keyboard user can now reach the text and scroll it.</p><h3>Step 4: move with the arrows</h3><p>On a horizontal list, Right goes to the next tab and Left to the previous one, and both <b>wrap</b> at the ends. Home goes to the first tab and End to the last. The pattern marks Home and End as optional, and they cost two lines. Call <code>preventDefault</code> for the keys you handle, or the page scrolls as well. Leave every other key alone.</p><div class="svg-stepper" data-stepper id="stepper-tabs-widget-walk">
+  <div class="stepper-head"><b>A visit with the keyboard only</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: A visit with the keyboard only"><svg class="dg" viewBox="0 0 720 200" role="img" aria-labelledby="tabs-widget-walk-t tabs-widget-walk-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tabs-widget-walk-t">A visit with the keyboard only</title><desc id="tabs-widget-walk-d">Seven frames with four tabs, their tabindex values and the panel. The tabs activate automatically. The learner presses Tab, then the right arrow four times, the last time wrapping from Night sailing to Knots, then Tab again into the panel. On the disabled tab the focus moves but the selection stays on Harbour rules.</desc><g class="step-frame" data-caption="Step 1: the page has loaded. Knots is selected and is the only tab with tabindex 0. The focus is somewhere else."><text class="d-warn" x="12" y="20">key: none</text><rect class="f-green" x="12" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="94.5" y="62">Knots</text><text class="d-mono d-small d-mid" x="94" y="104">tabindex 0</text><rect class="f-grey" x="189" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="271.5" y="62">Weather</text><text class="d-mono d-small d-mid" x="271" y="104">tabindex -1</text><rect class="f-grey" x="366" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="448.5" y="62">Harbour rules</text><text class="d-mono d-small d-mid" x="448" y="104">tabindex -1</text><rect class="f-none d-dash" x="543" y="34" width="165" height="46" rx="8"/><text class="d-dim d-mid" x="625.5" y="62">Night sailing</text><text class="d-mono d-small d-mid" x="625" y="104">tabindex -1</text>
+    <rect class="f-blue" x="12" y="118" width="696" height="44" rx="8"/><text class="d-bold d-mid" x="360" y="145">panel: Knots</text><text class="d-dim d-mid" x="360" y="190">selected: Knots</text></g>
+        <g class="step-frame" data-caption="Step 2: the learner presses Tab. The focus enters the list on the selected tab, which here is Knots."><text class="d-warn" x="12" y="20">key: Tab</text><rect class="f-green" x="12" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="94.5" y="62">Knots</text><rect class="f-none d-line d-dash" x="7" y="29" width="175" height="56" rx="11"/><text class="d-mono d-small d-mid" x="94" y="104">tabindex 0</text><rect class="f-grey" x="189" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="271.5" y="62">Weather</text><text class="d-mono d-small d-mid" x="271" y="104">tabindex -1</text><rect class="f-grey" x="366" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="448.5" y="62">Harbour rules</text><text class="d-mono d-small d-mid" x="448" y="104">tabindex -1</text><rect class="f-none d-dash" x="543" y="34" width="165" height="46" rx="8"/><text class="d-dim d-mid" x="625.5" y="62">Night sailing</text><text class="d-mono d-small d-mid" x="625" y="104">tabindex -1</text>
+    <rect class="f-blue" x="12" y="118" width="696" height="44" rx="8"/><text class="d-bold d-mid" x="360" y="145">panel: Knots</text><text class="d-dim d-mid" x="360" y="190">focus: Knots</text></g>
+        <g class="step-frame" data-caption="Step 3: Right arrow. The focus and the selection move to Weather together, and the tabindex 0 moves with them."><text class="d-warn" x="12" y="20">key: →</text><rect class="f-grey" x="12" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="94.5" y="62">Knots</text><text class="d-mono d-small d-mid" x="94" y="104">tabindex -1</text><rect class="f-green" x="189" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="271.5" y="62">Weather</text><rect class="f-none d-line d-dash" x="184" y="29" width="175" height="56" rx="11"/><text class="d-mono d-small d-mid" x="271" y="104">tabindex 0</text><rect class="f-grey" x="366" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="448.5" y="62">Harbour rules</text><text class="d-mono d-small d-mid" x="448" y="104">tabindex -1</text><rect class="f-none d-dash" x="543" y="34" width="165" height="46" rx="8"/><text class="d-dim d-mid" x="625.5" y="62">Night sailing</text><text class="d-mono d-small d-mid" x="625" y="104">tabindex -1</text>
+    <rect class="f-blue" x="12" y="118" width="696" height="44" rx="8"/><text class="d-bold d-mid" x="360" y="145">panel: Weather</text><text class="d-dim d-mid" x="360" y="190">focus and selection: Weather</text></g>
+        <g class="step-frame" data-caption="Step 4: Right arrow again. Harbour rules gets the focus and opens."><text class="d-warn" x="12" y="20">key: →</text><rect class="f-grey" x="12" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="94.5" y="62">Knots</text><text class="d-mono d-small d-mid" x="94" y="104">tabindex -1</text><rect class="f-grey" x="189" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="271.5" y="62">Weather</text><text class="d-mono d-small d-mid" x="271" y="104">tabindex -1</text><rect class="f-green" x="366" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="448.5" y="62">Harbour rules</text><rect class="f-none d-line d-dash" x="361" y="29" width="175" height="56" rx="11"/><text class="d-mono d-small d-mid" x="448" y="104">tabindex 0</text><rect class="f-none d-dash" x="543" y="34" width="165" height="46" rx="8"/><text class="d-dim d-mid" x="625.5" y="62">Night sailing</text><text class="d-mono d-small d-mid" x="625" y="104">tabindex -1</text>
+    <rect class="f-blue" x="12" y="118" width="696" height="44" rx="8"/><text class="d-bold d-mid" x="360" y="145">panel: Harbour rules</text><text class="d-dim d-mid" x="360" y="190">focus and selection: Harbour rules</text></g>
+        <g class="step-frame" data-caption="Step 5: Right arrow. Night sailing is disabled but still gets the focus, so the learner can find out that it exists. The selection does not move."><text class="d-warn" x="12" y="20">key: →</text><rect class="f-grey" x="12" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="94.5" y="62">Knots</text><text class="d-mono d-small d-mid" x="94" y="104">tabindex -1</text><rect class="f-grey" x="189" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="271.5" y="62">Weather</text><text class="d-mono d-small d-mid" x="271" y="104">tabindex -1</text><rect class="f-green" x="366" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="448.5" y="62">Harbour rules</text><text class="d-mono d-small d-mid" x="448" y="104">tabindex -1</text><rect class="f-none d-dash" x="543" y="34" width="165" height="46" rx="8"/><text class="d-dim d-mid" x="625.5" y="62">Night sailing</text><rect class="f-none d-line d-dash" x="538" y="29" width="175" height="56" rx="11"/><text class="d-mono d-small d-mid" x="625" y="104">tabindex 0</text>
+    <rect class="f-blue" x="12" y="118" width="696" height="44" rx="8"/><text class="d-bold d-mid" x="360" y="145">panel: Harbour rules</text><text class="d-dim d-mid" x="360" y="190">focus: Night sailing, selected: Harbour rules</text></g>
+        <g class="step-frame" data-caption="Step 6: Right arrow on the last tab wraps to the first one. Knots opens again."><text class="d-warn" x="12" y="20">key: →</text><rect class="f-green" x="12" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="94.5" y="62">Knots</text><rect class="f-none d-line d-dash" x="7" y="29" width="175" height="56" rx="11"/><text class="d-mono d-small d-mid" x="94" y="104">tabindex 0</text><rect class="f-grey" x="189" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="271.5" y="62">Weather</text><text class="d-mono d-small d-mid" x="271" y="104">tabindex -1</text><rect class="f-grey" x="366" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="448.5" y="62">Harbour rules</text><text class="d-mono d-small d-mid" x="448" y="104">tabindex -1</text><rect class="f-none d-dash" x="543" y="34" width="165" height="46" rx="8"/><text class="d-dim d-mid" x="625.5" y="62">Night sailing</text><text class="d-mono d-small d-mid" x="625" y="104">tabindex -1</text>
+    <rect class="f-blue" x="12" y="118" width="696" height="44" rx="8"/><text class="d-bold d-mid" x="360" y="145">panel: Knots</text><text class="d-dim d-mid" x="360" y="190">wrapped to Knots</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: the learner presses Tab. The focus leaves the list and lands on the panel, not on the next tab."><text class="d-warn" x="12" y="20">key: Tab</text><rect class="f-green" x="12" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="94.5" y="62">Knots</text><text class="d-mono d-small d-mid" x="94" y="104">tabindex 0</text><rect class="f-grey" x="189" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="271.5" y="62">Weather</text><text class="d-mono d-small d-mid" x="271" y="104">tabindex -1</text><rect class="f-grey" x="366" y="34" width="165" height="46" rx="8"/><text class="d-text d-mid" x="448.5" y="62">Harbour rules</text><text class="d-mono d-small d-mid" x="448" y="104">tabindex -1</text><rect class="f-none d-dash" x="543" y="34" width="165" height="46" rx="8"/><text class="d-dim d-mid" x="625.5" y="62">Night sailing</text><text class="d-mono d-small d-mid" x="625" y="104">tabindex -1</text>
+    <rect class="f-blue" x="12" y="118" width="696" height="44" rx="8"/><text class="d-bold d-mid" x="360" y="145">panel: Knots</text><rect class="f-none d-line d-dash" x="7" y="113" width="706" height="54" rx="11"/><text class="d-dim d-mid" x="360" y="190">focus: the panel of Knots</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: the page has loaded. Knots is selected and is the only tab with tabindex 0. The focus is somewhere else.</li><li>Step 2: the learner presses Tab. The focus enters the list on the selected tab, which here is Knots.</li><li>Step 3: Right arrow. The focus and the selection move to Weather together, and the tabindex 0 moves with them.</li><li>Step 4: Right arrow again. Harbour rules gets the focus and opens.</li><li>Step 5: Right arrow. Night sailing is disabled but still gets the focus, so the learner can find out that it exists. The selection does not move.</li><li>Step 6: Right arrow on the last tab wraps to the first one. Knots opens again.</li><li>Step 7: the learner presses Tab. The focus leaves the list and lands on the panel, not on the next tab.</li></ol>
+  <div class="stepper-controls"></div></div><p>Also leave keys alone when Alt, Ctrl or Command is held. Alt+Left is &quot;back&quot; in many browsers, and your tabs must not take it.</p><p>A <b>vertical</b> list sets <code>aria-orientation=&quot;vertical&quot;</code> and uses Down and Up. It does not take Left and Right, and a horizontal list does not take Up and Down, so that the page can still scroll.</p><p>In a <b>right to left</b> page the row is mirrored: the next tab is on the left. So swap the two arrows. The W3C pattern does not say this in words; it follows from &quot;next&quot; meaning next on screen. Read the direction from the element with <code>getComputedStyle(element).direction</code>, which also works when a parent sets <code>dir=&quot;rtl&quot;</code>.</p><figure class="diagram" id="fig-tabs-widget-keys"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Which arrow means next?"><svg class="dg" viewBox="0 0 720 224" role="img" aria-labelledby="tabs-widget-keys-t tabs-widget-keys-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tabs-widget-keys-t">Which arrow means next?</title><desc id="tabs-widget-keys-d">A table of three layouts. Horizontal left to right: next is ArrowRight, previous is ArrowLeft. Horizontal right to left: next is ArrowLeft, previous is ArrowRight. Vertical: next is ArrowDown, previous is ArrowUp. Home goes to the first tab and End to the last in all three.</desc><text class="d-dim d-mid" x="300" y="24">next tab</text><text class="d-dim d-mid" x="470" y="24">previous tab</text><text class="d-dim d-mid" x="630" y="24">first / last</text><text class="d-bold" x="12" y="70">left to right</text><rect class="f-green" x="226" y="42" width="148" height="48" rx="8"/><text class="d-text d-mid" x="300" y="71">→ arrow</text><rect class="f-grey" x="396" y="42" width="148" height="48" rx="8"/><text class="d-text d-mid" x="470" y="71">← arrow</text><rect class="f-blue" x="564" y="42" width="132" height="48" rx="8"/><text class="d-mono d-mid" x="630" y="71">Home / End</text><text class="d-bold" x="12" y="132">right to left</text><rect class="f-green" x="226" y="104" width="148" height="48" rx="8"/><text class="d-text d-mid" x="300" y="133">← arrow</text><rect class="f-grey" x="396" y="104" width="148" height="48" rx="8"/><text class="d-text d-mid" x="470" y="133">→ arrow</text><rect class="f-blue" x="564" y="104" width="132" height="48" rx="8"/><text class="d-mono d-mid" x="630" y="133">Home / End</text><text class="d-bold" x="12" y="194">vertical list</text><rect class="f-green" x="226" y="166" width="148" height="48" rx="8"/><text class="d-text d-mid" x="300" y="195">↓ arrow</text><rect class="f-grey" x="396" y="166" width="148" height="48" rx="8"/><text class="d-text d-mid" x="470" y="195">↑ arrow</text><rect class="f-blue" x="564" y="166" width="132" height="48" rx="8"/><text class="d-mono d-mid" x="630" y="195">Home / End</text></svg></div>
+  <figcaption>The keys follow what the learner <b>sees</b>, not the order in the code.</figcaption></figure><h3>Step 5: choose automatic or manual activation</h3><p>With <b>automatic</b> activation an arrow moves the focus and opens the tab. It is quick and it is the recommendation of the pattern, <b>as long as the panel appears without noticeable delay</b>. Our course text is already on the page, so this is the default.</p><p>With <b>manual</b> activation the arrows only move the focus, and Enter or Space opens. Choose it when opening costs something: a request to the server, a large chart, or a new entry in the browser history. Otherwise a learner who arrows from Knots to Harbour rules starts the work for Weather on the way.</p><p>You do not need code for Enter and Space. A button turns both into a click, and the click selects the tab. So manual mode is only one <code>if</code> in the key handler.</p><p>A <b>disabled</b> tab needs care. With the <code>disabled</code> attribute the button cannot be focused, and a screen reader user who moves with the keys may never learn that &quot;Night sailing&quot; exists. With <code>aria-disabled=&quot;true&quot;</code> it stays in the arrow order, is announced as unavailable, and your click handler ignores it. The W3C guidance leaves this choice to you; for a locked page of a course, discoverable is the better one.</p><h3>Step 6: decide what each panel remembers</h3><p>This step is where many solutions are wrong by accident. There are three honest choices.</p><figure class="diagram" id="fig-tabs-widget-keep"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: What stays when you leave a panel?"><svg class="dg" viewBox="0 0 720 230" role="img" aria-labelledby="tabs-widget-keep-t tabs-widget-keep-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tabs-widget-keep-t">What stays when you leave a panel?</title><desc id="tabs-widget-keep-d">A table of three ways. Unmount: typed text is lost and effects stop. Hidden attribute only: typed text stays and effects keep running. Activity with mode hidden: typed text stays and effects stop until the panel is shown again.</desc><text class="d-dim d-mid" x="360" y="24">typed note</text><text class="d-dim d-mid" x="580" y="24">timers and other effects</text><text class="d-mono d-bold" x="12" y="68">{open && content}</text><rect class="f-red" x="270" y="40" width="180" height="48" rx="8"/><text class="d-text d-mid" x="360" y="69">lost</text><rect class="f-green" x="480" y="40" width="200" height="48" rx="8"/><text class="d-text d-mid" x="580" y="69">stop</text><text class="d-bold" x="12" y="130">hidden only</text><rect class="f-green" x="270" y="102" width="180" height="48" rx="8"/><text class="d-text d-mid" x="360" y="131">kept</text><rect class="f-orange" x="480" y="102" width="200" height="48" rx="8"/><text class="d-text d-mid" x="580" y="131">keep running</text><text class="d-mono d-bold" x="12" y="192">&lt;Activity&gt;</text><rect class="f-green" x="270" y="164" width="180" height="48" rx="8"/><text class="d-text d-mid" x="360" y="193">kept</text><rect class="f-green" x="480" y="164" width="200" height="48" rx="8"/><text class="d-text d-mid" x="580" y="193">stop, restart later</text></svg></div>
+  <figcaption>Ask two questions: must the <b>input</b> survive, and may the <b>background work</b> go on?</figcaption></figure><p><b>Unmount</b>: render only <code>{open &amp;&amp; content}</code>. It is cheap, and everything inside is new on every visit. That is right for Weather, where you want fresh text.</p><p><b>Keep it in the page</b> with <code>hidden</code>: the typed note stays, but timers, subscriptions and video continue behind your back.</p><p><b>Activity</b>: <code>&lt;Activity mode={open ? 'visible' : 'hidden'}&gt;</code> hides the children, keeps their state and their DOM, and runs the cleanup of their effects. When the panel is shown again, the effects start again. Our Knots page has <code>keep: true</code>, so the note survives.</p><div class="callout callout-version"><h4>Version check</h4><p><code>Activity</code> is in React 19.2 and later. In hidden mode React also renders the children before the first visit, with a low priority, and starts no effects then. Elements with their own behaviour, such as <code>video</code>, keep playing unless a cleanup stops them.</p></div><p>Say the choice aloud: &quot;Knots holds input, so I keep it. The other pages are plain text, so I let them go.&quot;</p><h3>Step 7: handle change: removed tabs and addresses</h3><p>The list of tabs can change. The school withdraws Weather while it is selected. Now your state holds an id that no longer exists, and no panel shows. Do not repair this in an effect. Work out the selected tab while rendering: if the wanted id is gone, take the tab that now stands at the <b>same position</b>, and if there is none or it is disabled, one before it. This is the order that the pattern gives for closing tabs.</p><p>If the removed tab had the focus, the browser moves the focus to the page body. A component that lets users close tabs should therefore focus the neighbour first, usually on the Delete key, which the pattern lists as optional.</p><p>For <b>linkable</b> tabs, keep the page in the address, as in <code>?page=weather</code>. The component then becomes controlled: it gets <code>value</code> and reports with <code>onSelect</code>. An unknown value must not break it, and the same fallback takes care of that.</p><figure class="diagram" id="fig-tabs-widget-links"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Tabs or links?"><svg class="dg" viewBox="0 0 720 214" role="img" aria-labelledby="tabs-widget-links-t tabs-widget-links-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tabs-widget-links-t">Tabs or links?</title><desc id="tabs-widget-links-d">Left: tabs. One page, the content is swapped in place, the arrows move between tabs, roles tablist and tab. Right: links. Each item has its own address and loads its own page, the Tab key visits every link, a nav element with aria-current on the present one.</desc><text class="d-title d-mid" x="180" y="26">tabs</text><text class="d-title d-mid" x="540" y="26">links</text><path class="d-line" d="M360 10 V204"/>
+          <rect class="f-green" x="20" y="42" width="320" height="44" rx="8"/><text class="d-text d-mid" x="180" y="69">one page, content swaps</text><rect class="f-grey" x="20" y="96" width="320" height="44" rx="8"/><text class="d-mono d-mid" x="180" y="123">role="tablist" and "tab"</text><rect class="f-grey" x="20" y="150" width="320" height="44" rx="8"/><text class="d-text d-mid" x="180" y="177">arrows move, one Tab stop</text>
+          <rect class="f-blue" x="380" y="42" width="320" height="44" rx="8"/><text class="d-text d-mid" x="540" y="69">each item has its own address</text><rect class="f-grey" x="380" y="96" width="320" height="44" rx="8"/><text class="d-mono d-mid" x="540" y="123">&lt;nav&gt;, &lt;a&gt;, aria-current="page"</text><rect class="f-grey" x="380" y="150" width="320" height="44" rx="8"/><text class="d-text d-mid" x="540" y="177">Tab visits every link</text></svg></div>
+  <figcaption>If each item is <b>its own page</b>, it is a link, even when it looks like a tab.</figcaption></figure><h4>Where should the selected tab live?</h4><div class="scroll" tabindex="0" role="region" aria-label="Where should the selected tab live?"><table>
+  <thead><tr><th scope="col">Place</th><th scope="col">Survives reload?</th><th scope="col">Can be shared?</th><th scope="col">Use when</th></tr></thead>
+  <tbody><tr><th scope="row">Component state</th><td>no</td><td>no</td><td>small switches inside a page</td></tr><tr><th scope="row">Query parameter</th><td>yes</td><td>yes</td><td>the page is worth a link</td></tr><tr><th scope="row">Separate pages with links</th><td>yes</td><td>yes</td><td>each item loads its own data and is a page</td></tr></tbody></table></div>
+  <p>In the last row you do not use the tab roles at all.</p><h3>The keys, compared with the pattern</h3><h4>What the component does with each key</h4><div class="scroll" tabindex="0" role="region" aria-label="What the component does with each key"><table>
+  <thead><tr><th scope="col">Key</th><th scope="col">The APG pattern</th><th scope="col">This component</th></tr></thead>
+  <tbody><tr><th scope="row">Tab</th><td>enters on the active tab, then leaves the list</td><td>same, with the roving tabindex</td></tr><tr><th scope="row">Left, Right</th><td>previous and next, wrapping</td><td>same, swapped in right to left</td></tr><tr><th scope="row">Up, Down</th><td>for vertical lists</td><td>same</td></tr><tr><th scope="row">Enter, Space</th><td>open the tab in manual mode</td><td>the button click</td></tr><tr><th scope="row">Home, End</th><td>optional</td><td>done</td></tr><tr><th scope="row">Delete</th><td>optional, closes a tab</td><td>not built</td></tr><tr><th scope="row">Shift+F10</th><td>opens the menu of a tab, if it has one</td><td>our tabs have no menu</td></tr></tbody></table></div>
+  <p>Read from the W3C page on 2026-12-24.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A senior answer adds four things: the state is derived and never repaired, the address is treated as input, the cost of a panel is chosen, and the tests follow the focus. Here is each point in plain language.</p>
+    <h3>Derive, do not synchronise</h3><p>The selected id that you render is computed from two things: what somebody asked for, and what exists now. An effect that &quot;fixes&quot; the state after the render shows one broken frame and can loop with a parent that holds the value.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>The component calls its own setter during rendering to remember the last position. React allows this for the state of the same component, behind a condition. It then renders again before it goes on. Use it rarely and comment it.</p></div><h3>The address is input from outside</h3><p>Anybody can type <code>?page=zzz</code>. The component must show something sensible, and the fallback does. With <code>pushState</code>, each opened tab is a step in the history, so the Back button walks through the tabs. With <code>replaceState</code> it leaves the page at once. Choose with the product owner. With automatic activation and <code>pushState</code>, a few arrow presses fill the history, so the version with the address uses manual activation.</p><p>The server does not see <code>window</code>, so the third argument of <code>useSyncExternalStore</code> gives the server its value. In a framework with a router, use the router instead of <code>history</code>.</p><h3>Cost and loading</h3><p>If a panel fetches data, keep the request state inside the panel, so that the tabs stay responsive. Show the loading state in the panel, not on the tab.</p><p>For many heavy panels, keep only the ones that were visited. For a few light ones, the simple code is better.</p><h3>Test the focus, not the classes</h3><p>Find tabs by role and name, press keys, and check which element has the focus and which tab is selected. These two are different things, and each test should name the one it means.</p><p>A simulated browser has no layout. The mirrored order in a right to left page must be looked at once in a real browser.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Tabs.jsx: the complete component</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Tabs.jsx: the complete component"><code><span class="c">// Tabs.jsx: one Tab stop, arrow keys, state kept on purpose</span>
+<span class="k">import</span> { Activity, useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">nextIndex</span>(key, i, count, { vertical, rtl }) {
+  <span class="k">const</span> forward = vertical ? <span class="s">'ArrowDown'</span> : rtl ? <span class="s">'ArrowLeft'</span> : <span class="s">'ArrowRight'</span>;
+  <span class="k">const</span> back = vertical ? <span class="s">'ArrowUp'</span> : rtl ? <span class="s">'ArrowRight'</span> : <span class="s">'ArrowLeft'</span>;
+  <span class="k">if</span> (key === forward) <span class="k">return</span> (i + <span class="n">1</span>) % count;
+  <span class="k">if</span> (key === back) <span class="k">return</span> (i - <span class="n">1</span> + count) % count;
   <span class="k">if</span> (key === <span class="s">'Home'</span>) <span class="k">return</span> <span class="n">0</span>;
-  <span class="k">if</span> (key === <span class="s">'End'</span>) <span class="k">return</span> n - <span class="n">1</span>;
-  <span class="k">return</span> i;
+  <span class="k">if</span> (key === <span class="s">'End'</span>) <span class="k">return</span> count - <span class="n">1</span>;
+  <span class="k">return</span> <span class="n">null</span>;
 }
-console.<span class="f">log</span>(<span class="f">nextIndex</span>(<span class="s">'ArrowRight'</span>, <span class="n">2</span>, <span class="n">3</span>), <span class="f">nextIndex</span>(<span class="s">'ArrowLeft'</span>, <span class="n">0</span>, <span class="n">3</span>), <span class="f">nextIndex</span>(<span class="s">'End'</span>, <span class="n">0</span>, <span class="n">3</span>));</code></pre>
-  <p class="muted">You should see:</p><pre class="result">0 2 2</pre><p>Right from the last tab wraps to the first; Left from the first wraps to the last.</p></div>
-  <h3>Step 4: Activation mode</h3>
-      <p><b>What:</b> Automatic: set selected when focus moves. Manual: track a separate focused index and select on Enter/Space (buttons do this on click). <b>Why:</b> Pick manual if panels fetch data.</p>
-      
-  
-  
-  
-  <h3>Step 5: Make panels focusable when needed</h3>
-      <p><b>What:</b> If a panel has no focusable content, give it tabindex=&quot;0&quot; so keyboard users can reach and scroll it. <b>Why:</b> The ARIA pattern recommends this for text-only panels.</p>
-      
-  
-  
-  
-  <h3>Step 6: Optional URL sync</h3>
-      <p><b>What:</b> Read the initial tab from <code>location.hash</code> and update it on change, so tabs can be linked and survive reloads. <b>Why:</b> Useful for product pages and settings.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> Tabs that work with mouse, keyboard and screen readers in the way users expect, with one Tab stop and fast arrow navigation.</p><p><b>What it does not:</b> Tabs are not navigation. If each tab is a separate page with its own URL, use links and a nav element instead.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>A compound component API</h3><p>Once you're comfortable with the pattern, expose a compound component API (Tabs, Tabs.List, Tabs.Tab, Tabs.Panel) so teams cannot get the structure wrong.</p><h3>Lazy panels that keep state</h3><p>Lazy-render heavy panels on first selection and keep them mounted (or use Activity) to preserve their state.</p><h3>Manual activation for slow panels</h3><p>Use manual activation for data-heavy tabs and show loading states inside the panel.</p><h3>Keyboard tests</h3><p>Test the keyboard pattern with end-to-end tests: Tab lands on the selected tab, arrows move, panels hide.</p><h3>Keyboard checklist</h3><ul><li><b>Tab.</b> One stop in the list, then the panel.</li><li><b>Arrows.</b> Move and wrap; Home/End jump.</li><li><b>Screen reader.</b> 'Specs, tab, selected, 1 of 3'.</li></ul>
-  <h4>Tabs mistakes</h4><div class="scroll" tabindex="0" role="region" aria-label="Tabs mistakes"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">Tab key walks through every tab</th><td>All tabs tabindex 0</td><td>Roving tabindex</td></tr><tr><th scope="row">Screen reader does not know which is active</th><td>No aria-selected</td><td>aria-selected on each tab</td></tr><tr><th scope="row">Hidden panel content still read</th><td>Panels hidden only visually</td><td>hidden attribute</td></tr><tr><th scope="row">Arrows do nothing</th><td>No key handler</td><td>Left/Right/Home/End handling</td></tr><tr><th scope="row">Slow data loads on every arrow press</th><td>Automatic activation</td><td>Manual activation</td></tr></tbody></table></div>
-  <p>Roles, aria-selected, roving tabindex and hidden panels cover the pattern.</p>
-  
-  <h3>Activation</h3><ul><li><b>Automatic.</b> Select on focus; fast panels.</li><li><b>Manual.</b> Select on Enter/Space; slow panels.</li></ul>
-  <h3>What to measure</h3><ul><li>Keyboard and screen reader checks; axe for ARIA errors.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> selected = <span class="n">1</span>;
-<span class="k">const</span> tabs = [<span class="s">'Specs'</span>, <span class="s">'Reviews'</span>, <span class="s">'Shipping'</span>];
-console.<span class="f">log</span>(tabs.<span class="f">map</span>((t, i) =&gt; t + <span class="s">':'</span> + (i === selected ? <span class="n">0</span> : -<span class="n">1</span>)).<span class="f">join</span>(<span class="s">' '</span>));</code></pre></div><p><b>You should see:</b> <code>Specs:-1 Reviews:0 Shipping:-1</code>. Only the selected tab is in the Tab order.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer uses tablist, tab and tabpanel roles with aria-selected, aria-controls and aria-labelledby, hides inactive panels, implements roving tabindex with arrows, Home and End, and chooses automatic or manual activation deliberately.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" target="_blank" rel="noopener noreferrer">W3C WAI: Tabs Pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tab_role" target="_blank" rel="noopener noreferrer">MDN: ARIA tab role</a></li><li><a href="https://react.dev/learn/manipulating-the-dom-with-refs" target="_blank" rel="noopener noreferrer">React Docs: Manipulating the DOM with refs</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The arrow-key maths in isolation:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accessible tabs with roving tabindex and arrow keys</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
 
-<span class="k">export</span> <span class="k">function</span> <span class="f">Tabs</span>({ tabs, label, manual = <span class="n">false</span> }) {
-  <span class="k">const</span> [selected, setSelected] = <span class="f">useState</span>(<span class="n">0</span>);
-  <span class="k">const</span> refs = <span class="f">useRef</span>([]);
+<span class="c">// the first tab that may be opened, from `from` on, then before it</span>
+<span class="k">function</span> <span class="f">nearest</span>(tabs, <span class="k">from</span>) {
+  <span class="k">const</span> after = tabs.<span class="f">findIndex</span>((t, i) =&gt; i &gt;= <span class="k">from</span> &amp;&amp; !t.disabled);
+  <span class="k">return</span> after &gt;= <span class="n">0</span> ? after : tabs.<span class="f">findLastIndex</span>(t =&gt; !t.disabled);
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Tabs</span>({
+  tabs,
+  label,
+  value,
+  onSelect,
+  defaultValue = tabs[<span class="n">0</span>].id,
+  activation = <span class="s">'automatic'</span>,
+  orientation = <span class="s">'horizontal'</span>
+}) {
+  <span class="k">const</span> [own, setOwn] = <span class="f">useState</span>({ id: defaultValue, index: <span class="n">0</span> });
+  <span class="k">const</span> [focusId, setFocusId] = <span class="f">useState</span>(<span class="n">null</span>);
+  <span class="k">const</span> buttons = <span class="f">useRef</span>(<span class="k">new</span> <span class="f">Map</span>());
   <span class="k">const</span> base = <span class="f">useId</span>();
-  <span class="k">const</span> n = tabs.length;
 
-  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
-    <span class="k">const</span> current = refs.current.<span class="f">indexOf</span>(document.activeElement);
-    <span class="k">let</span> next = current;
-    <span class="k">if</span> (e.key === <span class="s">'ArrowRight'</span>) next = (current + <span class="n">1</span>) % n;
-    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowLeft'</span>) next = (current - <span class="n">1</span> + n) % n;
-    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Home'</span>) next = <span class="n">0</span>;
-    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'End'</span>) next = n - <span class="n">1</span>;
-    <span class="k">else</span> <span class="k">return</span>;
+  <span class="k">const</span> wanted = value ?? own.id;
+  <span class="k">let</span> index = tabs.<span class="f">findIndex</span>(t =&gt; t.id === wanted &amp;&amp; !t.disabled);
+  <span class="k">if</span> (index &lt; <span class="n">0</span>) index = <span class="f">nearest</span>(tabs, Math.<span class="f">min</span>(own.index, tabs.length - <span class="n">1</span>));
+  <span class="k">const</span> selected = tabs[index].id;
+  <span class="k">if</span> (own.id !== selected || own.index !== index) <span class="f">setOwn</span>({ id: selected, index });
+  <span class="k">const</span> stop = tabs.<span class="f">some</span>(t =&gt; t.id === focusId) ? focusId : selected;
+
+  <span class="k">function</span> <span class="f">select</span>(tab) {
+    <span class="k">if</span> (tab.disabled || tab.id === selected) <span class="k">return</span>;
+    <span class="f">setOwn</span>({ id: tab.id, index: tabs.<span class="f">indexOf</span>(tab) });
+    onSelect?.(tab.id);
+  }
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e, i) {
+    <span class="k">if</span> (e.altKey || e.ctrlKey || e.metaKey) <span class="k">return</span>;
+    <span class="k">const</span> next = <span class="f">nextIndex</span>(e.key, i, tabs.length, {
+      vertical: orientation === <span class="s">'vertical'</span>,
+      rtl: <span class="f">getComputedStyle</span>(e.currentTarget).direction === <span class="s">'rtl'</span>
+    });
+    <span class="k">if</span> (next === <span class="n">null</span>) <span class="k">return</span>;
     e.<span class="f">preventDefault</span>();
-    refs.current[next].<span class="f">focus</span>();
-    <span class="k">if</span> (!manual) <span class="f">setSelected</span>(next);          <span class="c">// automatic activation</span>
+    buttons.current.<span class="k">get</span>(tabs[next].id).<span class="f">focus</span>();
+    <span class="k">if</span> (activation === <span class="s">'automatic'</span>) <span class="f">select</span>(tabs[next]);
+  }
+
+  <span class="k">function</span> <span class="f">onBlur</span>(e) {
+    <span class="k">if</span> (!e.currentTarget.<span class="f">contains</span>(e.relatedTarget)) <span class="f">setFocusId</span>(<span class="n">null</span>);
   }
 
   <span class="k">return</span> (
-    <span class="t">&lt;div</span>&gt;
-      <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;tablist&quot;</span> <span class="a">aria-label</span>={label} <span class="a">onKeyDown</span>={onKeyDown}&gt;
-        {tabs.<span class="f">map</span>((t, i) =&gt; (
+    <span class="t">&lt;div</span> <span class="a">className</span>={<span class="s">`tabs tabs-${orientation}`</span>}&gt;
+      <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;tablist&quot;</span> <span class="a">aria-label</span>={label} <span class="a">aria-orientation</span>={orientation} <span class="a">onBlur</span>={onBlur}&gt;
+        {tabs.<span class="f">map</span>((tab, i) =&gt; (
           <span class="t">&lt;button</span>
-            <span class="a">key</span>={t.id}
-            <span class="a">ref</span>={(el) =&gt; (refs.current[i] = el)}
-            <span class="a">role</span>=<span class="s">&quot;tab&quot;</span>
+            <span class="a">key</span>={tab.id}
+            <span class="a">ref</span>={node =&gt; {
+              buttons.current.<span class="k">set</span>(tab.id, node);
+              <span class="k">return</span> () =&gt; buttons.current.<span class="k">delete</span>(tab.id);
+            }}
             <span class="a">type</span>=<span class="s">&quot;button&quot;</span>
-            <span class="a">id</span>={<span class="s">`${base}-tab-${i}`</span>}
-            <span class="a">aria-selected</span>={i === selected}
-            <span class="a">aria-controls</span>={<span class="s">`${base}-panel-${i}`</span>}
-            <span class="a">tabIndex</span>={i === selected ? <span class="n">0</span> : -<span class="n">1</span>}   <span class="c">// roving tabindex</span>
-            <span class="a">onClick</span>={() =&gt; <span class="f">setSelected</span>(i)}      <span class="c">// also Enter/Space for manual mode</span>
+            <span class="a">role</span>=<span class="s">&quot;tab&quot;</span>
+            <span class="a">id</span>={<span class="s">`${base}-tab-${tab.id}`</span>}
+            <span class="a">aria-controls</span>={<span class="s">`${base}-panel-${tab.id}`</span>}
+            <span class="a">aria-selected</span>={tab.id === selected}
+            <span class="a">aria-disabled</span>={tab.disabled || <span class="n">undefined</span>}
+            <span class="a">tabIndex</span>={tab.id === stop ? <span class="n">0</span> : -<span class="n">1</span>}
+            <span class="a">onFocus</span>={() =&gt; <span class="f">setFocusId</span>(tab.id)}
+            <span class="a">onClick</span>={() =&gt; <span class="f">select</span>(tab)}
+            <span class="a">onKeyDown</span>={e =&gt; <span class="f">onKeyDown</span>(e, i)}
           &gt;
-            {t.title}
+            {tab.label}
           <span class="t">&lt;/button</span>&gt;
         ))}
       <span class="t">&lt;/div</span>&gt;
-      {tabs.<span class="f">map</span>((t, i) =&gt; (
-        <span class="t">&lt;div</span>
-          <span class="a">key</span>={t.id}
-          <span class="a">role</span>=<span class="s">&quot;tabpanel&quot;</span>
-          <span class="a">id</span>={<span class="s">`${base}-panel-${i}`</span>}
-          <span class="a">aria-labelledby</span>={<span class="s">`${base}-tab-${i}`</span>}
-          <span class="a">hidden</span>={i !== selected}
-          <span class="a">tabIndex</span>={<span class="n">0</span>}
-        &gt;
-          {t.content}
-        <span class="t">&lt;/div</span>&gt;
-      ))}
+      {tabs.<span class="f">map</span>(tab =&gt; {
+        <span class="k">const</span> open = tab.id === selected;
+        <span class="k">return</span> (
+          <span class="t">&lt;div</span>
+            <span class="a">key</span>={tab.id}
+            <span class="a">role</span>=<span class="s">&quot;tabpanel&quot;</span>
+            <span class="a">id</span>={<span class="s">`${base}-panel-${tab.id}`</span>}
+            <span class="a">aria-labelledby</span>={<span class="s">`${base}-tab-${tab.id}`</span>}
+            <span class="a">tabIndex</span>={<span class="n">0</span>}
+            <span class="a">hidden</span>={!open}
+          &gt;
+            {tab.keep ? (
+              <span class="t">&lt;Activity</span> <span class="a">mode</span>={open ? <span class="s">'visible'</span> : <span class="s">'hidden'</span>}&gt;{tab.content}<span class="t">&lt;/Activity</span>&gt;
+            ) : (
+              open &amp;&amp; tab.content
+            )}
+          <span class="t">&lt;/div</span>&gt;
+        );
+      })}
     <span class="t">&lt;/div</span>&gt;
   );
-}</code></pre></div>
-    
-    <div class="notes"><p>One <code>selected</code> index drives aria-selected, tabindex and which panel is visible.</p><p>Only the selected tab has tabindex 0, so Tab enters the list once.</p><p>The key handler moves focus with Left, Right, Home and End, wrapping at the ends, and selects automatically unless <code>manual</code> is set.</p><p>Clicking (or Enter/Space on the focused button) selects a tab.</p><p>Panels are labelled by their tabs, hidden when inactive, and focusable for text-only content.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Next index for each key</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">nextIndex</span>(key, i, n) {
-  <span class="k">if</span> (key === <span class="s">'ArrowRight'</span>) <span class="k">return</span> (i + <span class="n">1</span>) % n;     <span class="c">// wrap to first</span>
-  <span class="k">if</span> (key === <span class="s">'ArrowLeft'</span>) <span class="k">return</span> (i - <span class="n">1</span> + n) % n;  <span class="c">// wrap to last</span>
-  <span class="k">if</span> (key === <span class="s">'Home'</span>) <span class="k">return</span> <span class="n">0</span>;
-  <span class="k">if</span> (key === <span class="s">'End'</span>) <span class="k">return</span> n - <span class="n">1</span>;
-  <span class="k">return</span> i;
+}</code></pre>
+  <div class="walk-note"><p><code>nextIndex</code> is plain arithmetic. Adding <code>count</code> before <code>%</code> keeps the result positive when you go left from the first tab. <code>null</code> means &quot;not my key&quot;.</p><p><code>value ?? own.id</code> makes the component controlled when a parent passes <code>value</code>. The lines after it are the fallback for a tab that was removed, disabled or misspelt.</p><p>The <code>ref</code> function stores each button under its id and removes it again, using the cleanup that React 19 allows. Braces matter here: a ref function may return only a cleanup function or nothing.</p><p><code>stop</code> is the one tab with <code>tabIndex={0}</code>. It follows the focus inside the list and falls back to the selected tab.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Course.jsx and tabs.css: the parent and the look</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Course.jsx and tabs.css: the parent and the look"><code><span class="c">// Course.jsx: the three pages of the sailing course, and one locked page</span>
+<span class="k">import</span> { Tabs } <span class="k">from</span> <span class="s">'./Tabs'</span>;
+<span class="k">import</span> <span class="s">'./tabs.css'</span>;
+
+<span class="k">export</span> <span class="k">const</span> pages = [
+  {
+    id: <span class="s">'knots'</span>,
+    label: <span class="s">'Knots'</span>,
+    keep: <span class="n">true</span>,
+    content: (
+      &lt;&gt;
+        <span class="t">&lt;p</span>&gt;This week: the bowline and the cleat hitch.&lt;/p&gt;
+        <span class="t">&lt;label</span>&gt;My practice note &lt;input /&gt;<span class="t">&lt;/label</span>&gt;
+      &lt;/&gt;
+    )
+  },
+  { id: <span class="s">'weather'</span>, label: <span class="s">'Weather'</span>, content: <span class="t">&lt;p</span>&gt;Force <span class="n">4</span> means <span class="n">11</span> to <span class="n">16</span> knots <span class="k">of</span> wind.&lt;/p&gt; },
+  { id: <span class="s">'rules'</span>, label: <span class="s">'Harbour rules'</span>, content: <span class="t">&lt;p</span>&gt;Inside the harbour: <span class="n">4</span> knots at most.&lt;/p&gt; },
+  { id: <span class="s">'night'</span>, label: <span class="s">'Night sailing'</span>, disabled: <span class="n">true</span>, content: <span class="t">&lt;p</span>&gt;Opens after lesson <span class="n">6</span>.&lt;/p&gt; }
+];
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Course</span>() {
+  <span class="k">return</span> &lt;Tabs <span class="a">label</span>=<span class="s">&quot;Course pages&quot;</span> <span class="a">tabs</span>={pages} /&gt;;
 }
-console.<span class="f">log</span>(<span class="f">nextIndex</span>(<span class="s">'ArrowRight'</span>, <span class="n">2</span>, <span class="n">3</span>), <span class="f">nextIndex</span>(<span class="s">'ArrowLeft'</span>, <span class="n">0</span>, <span class="n">3</span>), <span class="f">nextIndex</span>(<span class="s">'End'</span>, <span class="n">0</span>, <span class="n">3</span>));</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>0 2 2</samp></pre>
-    <div class="notes"><p>Adding n before the modulo keeps the result positive.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/tabs-widget">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Roving tabindex</h4><p><b>Task:</b> Why should only one tab have tabindex 0?</p>
-      <details><summary>Show a hint</summary><p>Think about how many Tab presses it takes to reach the content.</p></details><details><summary>Show the answer</summary><p>So Tab enters the tab list once and the next Tab goes to the panel; arrows move between tabs.</p></details></div><div class="exercise"><h4>Exercise 2: Pick activation</h4><p><b>Task:</b> Each tab fetches data from the server. Automatic or manual activation?</p>
-      <details><summary>Show a hint</summary><p>What happens on every arrow press?</p></details><details><summary>Show the answer</summary><p>Manual: arrows move focus, Enter or Space selects, so data is only fetched for the tab the user chooses.</p></details></div><div class="exercise"><h4>Exercise 3: Tabs or links?</h4><p><b>Task:</b> A site header has 'Home', 'Laptops', 'Phones' that load different pages. Should it use the tabs pattern?</p>
-      <details><summary>Show a hint</summary><p>Different URLs.</p></details><details><summary>Show the answer</summary><p>No; those are navigation links in a nav element, not tabs.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Every tab should be reachable with Tab.</p><p><b>Reality:</b> Use roving tabindex; arrows move between tabs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> aria-selected is optional.</p><p><b>Reality:</b> Screen readers rely on it to announce the active tab.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Tabs and site navigation are the same.</p><p><b>Reality:</b> Page navigation uses links, not the tabs pattern.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Automatic activation is always right.</p><p><b>Reality:</b> Manual is better when switching is slow.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Hiding panels with CSS opacity is enough.</p><p><b>Reality:</b> Use hidden so content is not read or focusable.</p></div><h3>Mistakes to avoid</h3><ul><li>All tabs in the Tab order.</li><li>No arrow key support.</li><li>Missing aria-controls/aria-labelledby links.</li><li>Inactive panels not hidden.</li><li>Using tabs for page navigation.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>I render a role=&quot;tablist&quot; with a label, containing buttons with role=&quot;tab&quot;, aria-selected and aria-controls, and role=&quot;tabpanel&quot; panels labelled by their tabs with aria-labelledby and hidden when inactive. One selected index drives everything. For keyboard use I implement roving tabindex: only the selected tab has tabindex 0, so Tab enters the list once and then moves into the panel, while Left and Right arrows move between tabs with wrapping, and Home and End jump to the ends. With automatic activation arrows also select; if panels are slow, for example fetching data, I use manual activation where Enter or Space selects. Text-only panels get tabindex 0 so keyboard users can reach them, and I can sync the selection with the URL hash for deep links.</p><p>Close with: roles, aria-selected, roving tabindex, hidden panels.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>How do vertical tabs differ?</summary><p>aria-orientation=&quot;vertical&quot; and Up/Down arrows instead of Left/Right.</p></details><details><summary>Should panels stay mounted?</summary><p>Keep them mounted if they hold state (forms); otherwise render only the active one for performance.</p></details><details><summary>How do you test it?</summary><p>Playwright: press Tab, assert the selected tab is focused; press ArrowRight and assert focus and aria-selected.</p></details><details><summary>What about deletable tabs?</summary><p>Add a Delete key handler and move focus to a neighbouring tab after removal.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> Which roles make up the tabs pattern?</summary><h4>Answer</h4><p>tablist, tab and tabpanel.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is roving tabindex?</summary><h4>Answer</h4><p>Only the active item has tabindex 0; others -1; arrows move focus.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does Home do in a tab list?</summary><h4>Answer</h4><p>Moves focus to the first tab.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which attribute links a panel to its tab?</summary><h4>Answer</h4><p>aria-labelledby.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When is manual activation better?</summary><h4>Answer</h4><p>When switching tabs is slow, such as loading data.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How are inactive panels hidden?</summary><h4>Answer</h4><p>With the hidden attribute.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>tablist &gt; tab (aria-selected, aria-controls); tabpanel (aria-labelledby, hidden).</li><li>Roving tabindex: one Tab stop.</li><li>Arrows wrap; Home and End jump.</li><li>Automatic or manual activation by panel cost.</li><li>Focusable text-only panels.</li><li>Links, not tabs, for page navigation.</li></ul><p><b>The one rule to remember:</b> One Tab stop in, arrows between, the selected panel shown.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/tabs-compound-components.html">Design a Tabs component with the compound components pattern</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/accordion.html">Accordion (single or multiple open)</a> <span class="tag Easy">Easy</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+
+<span class="c">/* tabs.css
+[role='tablist'] { display: flex; gap: 4px; border-bottom: 2px solid #8a94a6; }
+[role='tab'] {
+  min-height: 44px; padding: 8px 14px; font: inherit; color: inherit;
+  background: none; border: 0; border-bottom: 4px solid transparent;
+  cursor: pointer;
+}
+[role='tab'][aria-selected='true'] { border-bottom-color: currentColor; font-weight: 700; }
+[role='tab'][aria-disabled='true'] { opacity: 0.55; cursor: default; }
+[role='tab']:focus-visible, [role='tabpanel']:focus-visible {
+  outline: 3px solid #2b6cb0; outline-offset: -3px;
+}
+[role='tabpanel'] { padding: 12px; }
+
+.tabs-vertical { display: flex; align-items: flex-start; }
+.tabs-vertical [role='tablist'] {
+  flex-direction: column; border-bottom: 0; border-inline-end: 2px solid #8a94a6;
+}
+.tabs-vertical [role='tab'] {
+  text-align: start; border-bottom: 0; border-inline-start: 4px solid transparent;
+}
+.tabs-vertical [role='tab'][aria-selected='true'] { border-inline-start-color: currentColor; }
+*/</span></code></pre>
+  <div class="walk-note"><p>The data lives outside the component, so it is the same array on every render.</p><p>The CSS selects by role and state, so a tab cannot look selected without saying it. The selected tab has a line <b>and</b> bold text, so it does not depend on colour.</p><p><code>border-inline-start</code> and <code>text-align: start</code> mirror themselves in a right to left page. <code>left</code> would not. The CSS belongs in its own file; it is shown in a comment here to keep the two together.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Tabs.test.jsx: keys, focus and what stays</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Tabs.test.jsx: keys, focus and what stays"><code><span class="c">// Tabs.test.jsx: keys, focus and what stays on the page</span>
+<span class="k">import</span> { render, screen, cleanup } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> userEvent <span class="k">from</span> <span class="s">'@testing-library/user-event'</span>;
+<span class="k">import</span> { afterEach, expect, test } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { Tabs } <span class="k">from</span> <span class="s">'./Tabs'</span>;
+<span class="k">import</span> { pages } <span class="k">from</span> <span class="s">'./Course'</span>;
+
+<span class="f">afterEach</span>(cleanup);
+
+<span class="k">const</span> tab = name =&gt; screen.<span class="f">getByRole</span>(<span class="s">'tab'</span>, { name });
+<span class="k">const</span> selected = () =&gt; screen.<span class="f">getByRole</span>(<span class="s">'tab'</span>, { selected: <span class="n">true</span> }).textContent;
+<span class="k">const</span> focused = () =&gt; document.activeElement.textContent;
+<span class="k">const</span> setup = props =&gt; {
+  <span class="f">render</span>(<span class="t">&lt;Tabs</span> <span class="a">label</span>=<span class="s">&quot;Course pages&quot;</span> <span class="a">tabs</span>={pages} {...props} /&gt;);
+  <span class="k">return</span> userEvent.<span class="f">setup</span>();
+};
+
+<span class="f">test</span>(<span class="s">'arrows wrap and select, Tab goes to the panel'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = <span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="f">tab</span>();
+  <span class="f">expect</span>(<span class="f">focused</span>()).<span class="f">toBe</span>(<span class="s">'Knots'</span>);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{ArrowLeft}'</span>);       <span class="c">// wraps to the last tab</span>
+  <span class="f">expect</span>(<span class="f">focused</span>()).<span class="f">toBe</span>(<span class="s">'Night sailing'</span>);
+  <span class="f">expect</span>(<span class="f">selected</span>()).<span class="f">toBe</span>(<span class="s">'Knots'</span>);         <span class="c">// it is disabled</span>
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{Home}{ArrowRight}'</span>);
+  <span class="f">expect</span>(<span class="f">selected</span>()).<span class="f">toBe</span>(<span class="s">'Weather'</span>);
+  <span class="k">await</span> user.<span class="f">tab</span>();
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(screen.<span class="f">getByRole</span>(<span class="s">'tabpanel'</span>, { name: <span class="s">'Weather'</span> }));
+});
+
+<span class="f">test</span>(<span class="s">'manual: arrows only move the focus'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = <span class="f">setup</span>({ activation: <span class="s">'manual'</span> });
+  <span class="k">await</span> user.<span class="f">tab</span>();
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{ArrowRight}{ArrowRight}'</span>);
+  <span class="f">expect</span>(<span class="f">focused</span>()).<span class="f">toBe</span>(<span class="s">'Harbour rules'</span>);
+  <span class="f">expect</span>(<span class="f">selected</span>()).<span class="f">toBe</span>(<span class="s">'Knots'</span>);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{Enter}'</span>);
+  <span class="f">expect</span>(<span class="f">selected</span>()).<span class="f">toBe</span>(<span class="s">'Harbour rules'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'manual: Tab leaves the list, Shift+Tab comes back to the selected tab'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = <span class="f">setup</span>({ activation: <span class="s">'manual'</span>, defaultValue: <span class="s">'weather'</span> });
+  <span class="k">await</span> user.<span class="f">tab</span>();
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{ArrowLeft}'</span>);
+  <span class="k">await</span> user.<span class="f">tab</span>();
+  <span class="f">expect</span>(document.activeElement.<span class="f">getAttribute</span>(<span class="s">'role'</span>)).<span class="f">toBe</span>(<span class="s">'tabpanel'</span>);
+  <span class="k">await</span> user.<span class="f">tab</span>({ shift: <span class="n">true</span> });
+  <span class="f">expect</span>(<span class="f">focused</span>()).<span class="f">toBe</span>(<span class="s">'Weather'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'the note stays on the Knots page'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = <span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByRole</span>(<span class="s">'textbox'</span>), <span class="s">'bowline ok'</span>);
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">tab</span>(<span class="s">'Weather'</span>));
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">tab</span>(<span class="s">'Knots'</span>));
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'textbox'</span>).value).<span class="f">toBe</span>(<span class="s">'bowline ok'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'when the open tab is removed, the next one opens'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="k">const</span> { rerender } = <span class="f">render</span>(<span class="t">&lt;Tabs</span> <span class="a">label</span>=<span class="s">&quot;Course pages&quot;</span> <span class="a">tabs</span>={pages} /&gt;);
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">tab</span>(<span class="s">'Weather'</span>));
+  <span class="f">rerender</span>(<span class="t">&lt;Tabs</span> <span class="a">label</span>=<span class="s">&quot;Course pages&quot;</span> <span class="a">tabs</span>={pages.<span class="f">filter</span>(p =&gt; p.id !== <span class="s">'weather'</span>)} /&gt;);
+  <span class="f">expect</span>(<span class="f">selected</span>()).<span class="f">toBe</span>(<span class="s">'Harbour rules'</span>);
+  <span class="f">rerender</span>(<span class="t">&lt;Tabs</span> <span class="a">label</span>=<span class="s">&quot;Course pages&quot;</span> <span class="a">tabs</span>={pages.<span class="f">filter</span>(p =&gt; ![<span class="s">'weather'</span>, <span class="s">'rules'</span>].<span class="f">includes</span>(p.id))} /&gt;);
+  <span class="f">expect</span>(<span class="f">selected</span>()).<span class="f">toBe</span>(<span class="s">'Knots'</span>);        <span class="c">// only a disabled tab follows</span>
+});
+
+<span class="f">test</span>(<span class="s">'right to left: the left arrow goes forward'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="f">render</span>(<span class="t">&lt;div</span> <span class="a">style</span>={{ direction: <span class="s">'rtl'</span> }}&gt;<span class="t">&lt;Tabs</span> <span class="a">label</span>=<span class="s">&quot;Course pages&quot;</span> <span class="a">tabs</span>={pages} <span class="s">/&gt;&lt;/div</span>&gt;);
+  <span class="k">await</span> user.<span class="f">tab</span>();
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{ArrowLeft}'</span>);
+  <span class="f">expect</span>(<span class="f">selected</span>()).<span class="f">toBe</span>(<span class="s">'Weather'</span>);
+});</code></pre>
+  <div class="walk-note"><p>These six tests passed with Vitest 5 and React 19.3.1 in jsdom, also with Strict Mode switched on. The keys were then tried again in Chrome.</p><p>Two helpers, <code>selected</code> and <code>focused</code>, keep the difference clear in every test.</p><p>jsdom has no layout, so the right to left test proves only the key swap, not the picture.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">CourseInUrl.jsx: the open page is part of the address</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="CourseInUrl.jsx: the open page is part of the address"><code><span class="c">// CourseInUrl.jsx: the open page is part of the address</span>
+<span class="k">import</span> { useSyncExternalStore } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { Tabs } <span class="k">from</span> <span class="s">'./Tabs'</span>;
+<span class="k">import</span> { pages } <span class="k">from</span> <span class="s">'./Course'</span>;
+
+<span class="k">const</span> listeners = <span class="k">new</span> <span class="f">Set</span>();
+
+<span class="k">function</span> <span class="f">subscribe</span>(listener) {
+  listeners.<span class="f">add</span>(listener);
+  window.<span class="f">addEventListener</span>(<span class="s">'popstate'</span>, listener);
+  <span class="k">return</span> () =&gt; {
+    listeners.<span class="k">delete</span>(listener);
+    window.<span class="f">removeEventListener</span>(<span class="s">'popstate'</span>, listener);
+  };
+}
+
+<span class="k">const</span> readPage = () =&gt; <span class="k">new</span> <span class="f">URLSearchParams</span>(location.search).<span class="k">get</span>(<span class="s">'page'</span>) ?? <span class="s">'knots'</span>;
+
+<span class="k">function</span> <span class="f">goTo</span>(id) {
+  <span class="k">const</span> url = <span class="k">new</span> <span class="f">URL</span>(location.href);
+  url.searchParams.<span class="k">set</span>(<span class="s">'page'</span>, id);
+  history.<span class="f">pushState</span>(<span class="n">null</span>, <span class="s">''</span>, url);
+  listeners.<span class="f">forEach</span>(listener =&gt; <span class="f">listener</span>());
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CourseInUrl</span>() {
+  <span class="k">const</span> page = <span class="f">useSyncExternalStore</span>(subscribe, readPage, () =&gt; <span class="s">'knots'</span>);
+  <span class="k">return</span> (
+    <span class="t">&lt;Tabs</span> <span class="a">label</span>=<span class="s">&quot;Course pages&quot;</span> <span class="a">tabs</span>={pages} <span class="a">value</span>={page} <span class="a">onSelect</span>={goTo} <span class="a">activation</span>=<span class="s">&quot;manual&quot;</span> /&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p>The address is the only source of truth. There is no second copy in state that could disagree.</p><p><code>popstate</code> fires for Back and Forward, but not for your own <code>pushState</code>. That is why <code>goTo</code> calls the listeners itself.</p><p>Activation is manual, so that arrowing along the row does not add one history entry per tab. In Chrome, Enter on Weather gave <code>?page=weather</code>, and Back showed Knots again.</p></div></div>
+    <div class="demo" id="demo-tabs-widget-1">
+  <div class="demo-head"><h3>The course pages, for your keyboard</h3><p>The same component, rebuilt in plain JavaScript. Press Tab to reach the tabs, then use the arrows, Home and End. Type a note on the Knots page and switch away.</p></div>
+  <style>.tb-check{flex-direction:row!important;align-items:center;gap:6px!important}.tb-list{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid #4a5368}.tb-list button{min-height:44px;padding:8px 12px;font:inherit;color:inherit;background:none;border:0;border-block-end:4px solid transparent;cursor:pointer}.tb-list [aria-selected="true"]{border-color:#7c9cff;font-weight:700}.tb-list [aria-disabled="true"]{opacity:.55;cursor:default}.tb-list button:focus-visible,.tb-panels>div:focus-visible{outline:3px solid #7c9cff;outline-offset:-3px}.tb-panels>div{padding:10px}.tb-v{display:flex;align-items:flex-start;gap:8px}.tb-v .tb-list{flex-direction:column;border-bottom:0}:root[data-theme="light"] .tb-list{border-color:#c3cad8}:root[data-theme="light"] .tb-list [aria-selected="true"]{border-color:#2b4fc7}:root[data-theme="light"] .tb-list button:focus-visible,:root[data-theme="light"] .tb-panels>div:focus-visible{outline-color:#2b4fc7}</style><div class="demo-controls"><label>Activation <select class="tb-act"><option value="automatic">automatic</option><option value="manual">manual</option></select></label><label>Layout <select class="tb-lay"><option value="h">left to right</option><option value="rtl">right to left</option><option value="v">vertical</option></select></label><label class="tb-check"><input type="checkbox" class="tb-keep" checked> keep the note</label></div>
+          <div class="demo-stage"><div class="tb-root"><div class="tb-list" role="tablist" aria-label="Course pages"></div><div class="tb-panels"></div></div></div><p class="demo-readout tb-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">In manual mode the readout can show one tab as focused and another as selected. Untick &quot;keep the note&quot;, type a note, open Weather and come back: the field is empty. Night sailing takes the focus but never opens.</p></div><div class="demo" id="demo-tabs-widget-2">
+  <div class="demo-head"><h3>Remove the open page</h3><p>Select a page, then remove it. The demo applies the fallback rule of the component: the tab at the same place, else the nearest one before it.</p></div>
+  <style>.rm-row span{display:inline-block;margin:0 6px 6px 0;padding:6px 10px;border:1px solid #4a5368;border-radius:6px}.rm-row .is-on{border:3px solid #7c9cff;font-weight:700}.rm-row .is-off{opacity:.55;border-style:dashed}:root[data-theme="light"] .rm-row span{border-color:#c3cad8}:root[data-theme="light"] .rm-row .is-on{border-color:#2b4fc7}</style><div class="demo-controls"><label>Open page <select class="rm-pick"></select></label><button type="button" class="rm-go">Remove the open page</button><button type="button" class="rm-reset">Restore all</button></div>
+          <div class="demo-stage"><p class="rm-row"></p></div><p class="demo-readout rm-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Remove Weather: Harbour rules moves into its place and opens. Remove Harbour rules next: only the locked Night sailing follows, so the rule steps back to Knots. The button stops at one page that can open, because the component needs at least one.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Every tab is a normal button, and Tab walks through them.</p><p><span class="right">Right</span> Use roving tabindex: one stop for the list, arrows inside it.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I keep the number of the selected tab.</p><p><span class="right">Right</span> Keep the id. A number points to another page when a tab is added or removed.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I render only the selected panel box.</p><p><span class="right">Right</span> Then <code>aria-controls</code> of the other tabs points nowhere. Render every box and hide it; render the content only when needed.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Opening on focus is always fine.</p><p><span class="right">Right</span> Only if the panel appears at once. For requests or history entries, use manual activation.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A <code>useEffect</code> picks a new tab when the old one is removed.</p><p><span class="right">Right</span> Work it out during the render. An effect shows a broken frame first.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Hidden panels stop their timers.</p><p><span class="right">Right</span> <code>hidden</code> only hides. Unmount, or use <code>Activity</code>, which cleans up effects.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The site menu at the top is a set of tabs.</p><p><span class="right">Right</span> Items with their own address are links in a <code>nav</code>, with <code>aria-current=&quot;page&quot;</code>.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>“I keep one piece of state, the id of the selected tab, and pass the tabs as data. The list has role tablist and a label, each button is a tab with aria-selected and aria-controls, and each panel is labelled by its tab.”</p><p>“Only one tab is in the Tab order. Arrows move and wrap, Home and End jump, and I swap the arrows in right to left and use Up and Down when vertical. Tab then goes into the panel.”</p><p>“Opening follows the focus, because the content is already here. If a tab loaded data, I would switch to manual activation, where Enter or Space opens.”</p><p>“For state I decide per panel: the page with the note is wrapped in Activity, the others unmount. If the list changes I work out the selected tab while rendering, and for links I move the value into the address.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Why not use radio buttons and CSS only?</summary><p>Radio buttons have the right arrow behaviour, but they tell a screen reader that you are choosing a value in a form, not switching between panels. You would still have to hide and show the panels, and the names would be wrong. For a choice that is sent with a form, radios are right. For pages of content, use tabs.</p></details><details class="qa"><summary>How would you add closing tabs?</summary><p>A close button next to the label cannot sit inside the tab, because the content of a tab is read as plain text. I would support the Delete key on the tab, as the pattern lists, and offer closing in a menu or a separate button outside the list. After closing, I move the focus to the following tab, else the preceding one.</p></details><details class="qa"><summary>What changes for a tab list that does not fit the screen?</summary><p>I let the list scroll sideways and make sure that the focused tab scrolls into view, which <code>focus()</code> does by default. I would not hide tabs in a &quot;more&quot; menu unless design asks, because that changes the keyboard model.</p></details><details class="qa"><summary>Should the panels be rendered on the server?</summary><p>The selected one, yes. A hidden <code>Activity</code> is left out of the server HTML, so text that search engines must see should not depend on it. If each page matters for search, separate pages with links are the better design.</p></details><details class="qa"><summary>How do you test that only one tab is in the Tab order?</summary><p>With the keyboard, as a user would: press Tab and check the focused name, press Tab again and check that the panel has the focus. That covers it without reading <code>tabindex</code> in the test.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> The focus is on the last tab, Night sailing, and the learner presses Right. Where is the focus, and what is selected?</summary><h4>Answer</h4><p>On Knots, and Knots is selected, because the list wraps and activation is automatic.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Manual mode. Knots is selected, the learner presses Right twice. Which panel is shown?</summary><h4>Answer</h4><p>Knots. The focus is on Harbour rules, but nothing opens until Enter or Space.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which tab has <code>tabindex=&quot;0&quot;</code> in the question above?</summary><h4>Answer</h4><p>Harbour rules, while the focus is in the list. When the focus leaves, it returns to Knots.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> The page is right to left. Which key goes to the next tab?</summary><h4>Answer</h4><p>The left arrow, because the next tab stands on the left.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> A panel has a running wind timer and you only add <code>hidden</code>. What happens when the learner leaves it?</summary><h4>Answer</h4><p>The timer keeps running. Use <code>Activity</code> or unmount the content if it must stop.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Weather is selected and is removed from the data. What opens?</summary><h4>Answer</h4><p>Harbour rules, which now stands at the same position.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> Each course page gets its own address and loads its own data from the server. Do you still use <code>role=&quot;tab&quot;</code>?</summary><h4>Answer</h4><p>No. Use links in a <code>nav</code> and mark the present one with <code>aria-current=&quot;page&quot;</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Keep the id of the selected tab; derive the rest.</li><li>tablist, tab and tabpanel are joined by <code>aria-controls</code> and <code>aria-labelledby</code>.</li><li>One tab has <code>tabindex=&quot;0&quot;</code>; arrows move inside the list and wrap.</li><li>Swap the arrows for right to left, use Up and Down for vertical lists.</li><li>Automatic activation for instant panels, manual for slow ones.</li><li>A disabled tab can stay focusable with <code>aria-disabled</code>.</li><li>Decide per panel: unmount, hide, or hide with <code>Activity</code>.</li><li>Items with their own address are links, not tabs.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>24 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" target="_blank" rel="noopener noreferrer">W3C ARIA APG: Tabs pattern</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/" target="_blank" rel="noopener noreferrer">W3C ARIA APG: developing a keyboard interface</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tab_role" target="_blank" rel="noopener noreferrer">MDN: the tab role</a></li><li><a href="https://react.dev/reference/react/Activity" target="_blank" rel="noopener noreferrer">React Docs: Activity</a></li><li><a href="https://react.dev/reference/react/useState" target="_blank" rel="noopener noreferrer">React Docs: useState, storing information from previous renders</a></li><li><a href="https://react.dev/reference/react-dom/components/common" target="_blank" rel="noopener noreferrer">React Docs: ref callbacks</a></li><li><a href="https://react.dev/reference/react/useSyncExternalStore" target="_blank" rel="noopener noreferrer">React Docs: useSyncExternalStore</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event" target="_blank" rel="noopener noreferrer">MDN: popstate</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span></li><li><a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../react/tabs-compound-components.html">Design a Tabs component with the compound components pattern</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/accordion.html">Accordion (single or multiple open)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/todo-list.html">Todo List (add, toggle, edit, delete, filter)</a> <span class="tag Easy">Easy</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tabs-widget">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../machine/accordion.html"><small>Previous</small>Accordion (single or multiple open)</a><a class="next" href="../machine/todo-list.html"><small>Next</small>Todo List (add, toggle, edit, delete, filter)</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../machine/accordion.html"><small>Previous</small>Accordion (single or multiple open)</a><a class="next" href="../machine/todo-list.html"><small>Next</small>Todo List (add, toggle, edit, delete, filter)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>tabs-widget</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -231,6 +423,186 @@ console.<span class="f">log</span>(<span class="f">nextIndex</span>(<span class=
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-tabs-widget-1", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          const data = [['knots', 'Knots', 'This week: the bowline and the cleat hitch.'], ['weather', 'Weather', 'Force 4 means 11 to 16 knots of wind.'], ['rules', 'Harbour rules', 'Inside the harbour: 4 knots at most.'], ['night', 'Night sailing', 'Opens after lesson 6.']];
+          const uid = 'tb' + Math.random().toString(36).slice(2, 7), tabs = [];
+          let sel = 0;
+          const note = () => G.el('label', {}, 'My practice note ', G.el('input', { type: 'text' }));
+          const say = focus => G.put($('.tb-read'), (focus === null ? '' : 'Focus: ' + data[focus][1] + '. ') + 'Selected: ' + data[sel][1] + '.');
+          function show() {
+            tabs.forEach(({ btn, panel, field }, i) => {
+              btn.setAttribute('aria-selected', String(i === sel)); btn.tabIndex = i === sel ? 0 : -1; panel.hidden = i !== sel;
+              if (i === 0 && i === sel && !field.firstChild) field.appendChild(note());
+              if (i === 0 && i !== sel && !$('.tb-keep').checked) G.put(field);
+            });
+          }
+          function select(i) { if (i === 3) return; sel = i; show(); }
+          function key(e, i) {
+            if (e.altKey || e.ctrlKey || e.metaKey) return;
+            const lay = $('.tb-lay').value;
+            const fwd = lay === 'v' ? 'ArrowDown' : lay === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+            const back = lay === 'v' ? 'ArrowUp' : lay === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+            const next = e.key === fwd ? (i + 1) % 4 : e.key === back ? (i + 3) % 4 : e.key === 'Home' ? 0 : e.key === 'End' ? 3 : null;
+            if (next === null) return;
+            e.preventDefault();
+            tabs[next].btn.focus();
+            if ($('.tb-act').value === 'automatic') select(next);
+            tabs.forEach((t, j) => { t.btn.tabIndex = j === next ? 0 : -1; });
+            say(next);
+          }
+          data.forEach(([id, label, text], i) => {
+            const btn = G.el('button', { type: 'button', role: 'tab', id: uid + id + 't', 'aria-controls': uid + id + 'p', 'aria-disabled': i === 3 ? 'true' : null, onclick: () => { select(i); say(i); }, onkeydown: e => key(e, i) }, label);
+            const field = G.el('div', {});
+            const panel = G.el('div', { role: 'tabpanel', id: uid + id + 'p', 'aria-labelledby': uid + id + 't', tabindex: '0' }, G.el('p', {}, text), field);
+            tabs.push({ btn, panel, field });
+            $('.tb-list').appendChild(btn); $('.tb-panels').appendChild(panel);
+          });
+          $('.tb-list').addEventListener('focusout', e => { if (!$('.tb-list').contains(e.relatedTarget)) show(); });
+          $('.tb-lay').addEventListener('change', () => {
+            const lay = $('.tb-lay').value;
+            $('.tb-root').className = 'tb-root' + (lay === 'v' ? ' tb-v' : '');
+            $('.tb-root').dir = lay === 'rtl' ? 'rtl' : 'ltr';
+            $('.tb-list').setAttribute('aria-orientation', lay === 'v' ? 'vertical' : 'horizontal');
+          });
+          show(); say(null);
+        });
+Guide.mount("demo-tabs-widget-2", function js(root, G) {
+          const $ = s => root.querySelector(s), ALL = ['Knots', 'Weather', 'Harbour rules', 'Night sailing'];
+          let tabs, index;
+          const off = n => n === 'Night sailing';
+          const nearest = from => { const after = tabs.findIndex((t, i) => i >= from && !off(t)); if (after >= 0) return after; for (let i = tabs.length - 1; i >= 0; i--) if (!off(tabs[i])) return i; return -1; };
+          function draw(text) {
+            G.clear($('.rm-pick'));
+            tabs.forEach((n, i) => { if (!off(n)) $('.rm-pick').appendChild(G.el('option', { value: String(i), selected: i === index }, n)); });
+            G.put($('.rm-row'), tabs.map((n, i) => G.el('span', { class: i === index ? 'is-on' : off(n) ? 'is-off' : null }, n + (i === index ? ' (open)' : ''))));
+            $('.rm-go').disabled = tabs.filter(n => !off(n)).length < 2;
+            G.put($('.rm-read'), text);
+          }
+          function reset() { tabs = ALL.slice(); index = 1; draw('Weather is open.'); }
+          $('.rm-pick').addEventListener('change', e => { index = Number(e.target.value); draw(tabs[index] + ' is open.'); });
+          $('.rm-go').addEventListener('click', () => {
+            const gone = tabs.splice(index, 1)[0];
+            index = nearest(Math.min(index, tabs.length - 1));
+            draw('Removed ' + gone + '. Now open: ' + tabs[index] + '.' + ($('.rm-go').disabled ? ' Only one page that can open is left.' : ''));
+          });
+          $('.rm-reset').addEventListener('click', reset);
+          reset();
+        });
 </script>
 </body>
 </html>
