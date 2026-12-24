@@ -514,6 +514,7 @@ test('the cursor continues after the same row', () => {
       ['SQLite: Row values, scrolling window queries', 'https://www.sqlite.org/rowvalue.html'],
       ['SQLite: EXPLAIN QUERY PLAN', 'https://www.sqlite.org/eqp.html'],
       ['PostgreSQL: LIMIT and OFFSET', 'https://www.postgresql.org/docs/current/queries-limit.html'],
+      ['PostgreSQL: Row constructor comparison', 'https://www.postgresql.org/docs/current/functions-comparisons.html'],
       ['PostgreSQL: Indexes and ORDER BY', 'https://www.postgresql.org/docs/current/indexes-ordering.html'],
       ['Node.js: node:sqlite', 'https://nodejs.org/api/sqlite.html'],
       ['RFC 4648: base64url', 'https://www.rfc-editor.org/rfc/rfc4648'],
