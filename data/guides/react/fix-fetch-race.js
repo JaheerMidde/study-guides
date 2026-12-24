@@ -260,7 +260,7 @@ export function useOrder(orderId) {
         notes: [
           'This version keeps three states on purpose, because it is what you will meet in existing code. All three setters after the wait are protected by the same question.',
           'Asking `signal.aborted` is safer than comparing `err.name` with "AbortError". A cancelled run can also end with another error, for example if the connection breaks at the same moment.',
-          '`setOrder(null)` removes the previous order at once. The agent never sees the data of 101 under the address of 102, not even while waiting.',
+          '`setOrder(null)` removes the previous order as soon as the effect runs, so the agent does not wait in front of the data of 101. One render with the new id and the old order comes before that. This is why the id check beside Refund is worth having.',
           'A 404 becomes an error through `res.ok`. Without that line, `res.json()` might fail with a confusing message, or deliver an error object as the order.'
         ] },
       { label: 'OrderPage.jsx: with TanStack Query', lang: 'jsx',
