@@ -17,114 +17,284 @@
   <a class="ui-btn" href="../../index.html#/guide/intersection">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/platform">Platform APIs</a></li><li aria-current="page">intersection</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">intersection</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser-apis">browser-apis</a><a class="tag chip concept-chip" href="../../index.html#/tag/dom">dom</a></p>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">intersection</span><span class="tag chip">About 22 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser-apis">browser-apis</a><a class="tag chip concept-chip" href="../../index.html#/tag/dom">dom</a></p>
   <h1>How do you know when something scrolls into view?</h1>
-  <p class="lede">You will be able to <b>detect when elements enter or leave the viewport cleanly</b> using <b><code>IntersectionObserver</code></b> — mastering <b><code>root</code>, <code>rootMargin</code>, <code>threshold</code></b>, <b>why it crushes <code>scroll</code> event listeners</b>, <b>one-shot <code>unobserve()</code> for lazy loading</b>, and <b>its exact limitations (<code>occlusion</code>, <code>0</code> vs <code>1</code> tall elements)</b>.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you know when an element <b>scrolls into view</b> without wrecking performance?</li><li>What do <b><code>root</code></b>, <b><code>rootMargin</code></b>, and <b><code>threshold</code></b> do?</li><li>Why is <b><code>IntersectionObserver</code></b> way faster than a <b><code>scroll</code> event listener</b>?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic Easy browser-API question. Interviewers listen for <b>why <code>scroll</code> listeners + <code>getBoundingClientRect()</code> cause layout thrashing &amp; INP jank</b>, exact <b><code>rootMargin</code> (prefetch) vs <code>threshold</code> (tall-element trap)</b>, <b>one observer watching 100 items</b>, and <b>cleaning up with <code>unobserve()</code> / <code>disconnect()</code></b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt><code>IntersectionObserver</code></dt><dd>Async browser API that notifies you <b>only when an element crosses a visibility threshold</b> — off the hot scroll loop.</dd></div><div><dt>Scroll listener trap</dt><dd>Running <code>getBoundingClientRect()</code> on every <code>scroll</code> tick forces <b>synchronous Layout (reflow)</b> repeatedly — instant jank.</dd></div><div><dt>Layout thrashing</dt><dd>Forcing the browser to recalculate geometry mid-frame by reading layout (<code>getBoundingClientRect</code>) during rapid updates.</dd></div><div><dt><code>root</code></dt><dd>Container element visibility is measured against (defaults to <code>null</code> = <b>browser viewport</b>; set for inner scroll panels).</dd></div><div><dt><code>rootMargin</code></dt><dd>CSS-like margin (<code>'200px 0px'</code>) that <b>grows or shrinks the root box</b> — positive values trigger <b>early prefetch before entering screen</b>.</dd></div><div><dt><code>threshold</code></dt><dd>Visibility fraction (<code>0</code> = any 1 pixel, <code>0.5</code> = 50%, <code>1</code> = 100%, or array <code>[0, 0.5, 1]</code>).</dd></div><div><dt>Tall-element <code>threshold: 1</code> bug</dt><dd>If an element is <b>taller than the viewport</b> (<code>1200px</code> on a <code>700px</code> phone), <code>intersectionRatio</code> <b>never reaches <code>1.0</code></b> — callback NEVER fires.</dd></div><div><dt><code>unobserve(el)</code></dt><dd>Stops watching <em>one</em> element right after it loads (saves CPU for one-shot lazy images/animations).</dd></div><div><dt><code>disconnect()</code></dt><dd>Stops watching <b>every</b> element — always call on React unmount to prevent memory leaks.</dd></div><div><dt><code>entry.isIntersecting</code></dt><dd>Boolean: <code>true</code> when crossing into view — check this first (<b>remember callback also fires once on initial <code>observe()</code>!</b>).</dd></div><div><dt>Occlusion blind spot</dt><dd><code>IntersectionObserver</code> checks <b>box geometry overlap</b>, NOT whether a <b>sticky modal or <code>z-index</code> overlay covers it</b>.</dd></div><div><dt>One observer, many targets</dt><dd>Reuse <b>one</b> <code>IntersectionObserver</code> instance across 100 cards instead of creating 100 separate observers.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A doorbell sensor vs running to the window every 2 seconds</h4><p>Let the browser do the watching for you.</p>
-    <ul><li><b><code>scroll</code> listener</b> Staring out the window <b>60 times per second</b> measuring how close every car is with a tape measure.</li><li><b><code>IntersectionObserver</code></b> A <b>doorbell</b> that rings <em>only</em> when someone actually steps onto the porch.</li><li><b><code>rootMargin: '200px'</code></b> A <b>driveway sensor</b> ringing 20 feet early so the door opens right as they arrive (<b>prefetch</b>).</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Create 1 observer:</b> <code>new IntersectionObserver(cb, { root: null, rootMargin: '200px', threshold: 0 })</code><small>One observer</small></div><div><b>2</b> <b>Attach targets:</b> <code>io.observe(el1); io.observe(el2);</code> (<b>initial callback fires right away</b>)<small>Many elements</small></div><div><b>3</b> <b>React on cross:</b> <code>if (entry.isIntersecting) { load(entry.target); io.unobserve(entry.target); }</code><small>Load, then <code>unobserve</code></small></div><div><b>4</b> <b>Cleanup on unmount:</b> <code>io.disconnect()</code> (zero leaked references)<small><code>disconnect</code></small></div></div>
-    <figcaption><b>Let the browser notify you asynchronously</b> — reuse <b>one observer</b>, use <b><code>rootMargin</code></b> to load early, avoid <b><code>threshold: 1</code> on tall boxes</b>, and <b>clean up with <code>unobserve</code> / <code>disconnect</code></b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The naive way to detect visibility — attaching <code>window.addEventListener('scroll', ...)</code> and calling <code>el.getBoundingClientRect()</code> — fires constantly on the main thread and triggers <b>forced synchronous layout (reflow)</b>, turning silky scrolling into stuttery jank. <b><code>IntersectionObserver</code></b> hands that math straight to the browser's rendering engine, invoking your callback <b>asynchronously only when an element crosses a threshold</b>.</p><p>Master the <b>3 options</b>: <b><code>root</code></b> picks the scroll box (<code>null</code> = viewport, or a specific overflow-scroll <code>&lt;div&gt;</code>). <b><code>rootMargin</code></b> expands or shrinks that box using CSS margin syntax — e.g. <b><code>'400px 0px'</code></b> starts loading images/infinite-scroll pages <b>400px before they appear</b>. <b><code>threshold</code></b> controls <em>how much</em> must be visible (<code>0</code> = first pixel, <code>[0, 0.5, 1]</code> = progress milestones). <b>Watch the classic trap:</b> <b><code>threshold: 1</code></b> on an element <em>taller than the viewport</em> never fires because 100% can never fit on screen at once.</p><p><b>Two more production details:</b> <b>(1)</b> Create <b>one</b> observer instance for 100 list items and use <b><code>entry.target</code></b> + <code>io.unobserve(entry.target)</code> for one-shot work (lazy images, reveal animations). <b>(2)</b> Always check <b><code>entry.isIntersecting</code></b> (the callback fires <em>once immediately</em> on <code>observe()</code> even when off-screen), call <b><code>io.disconnect()</code></b> on React unmount, and remember <code>IntersectionObserver</code> does <b>NOT</b> tell you whether another element visually covers your target (<code>z-index</code> modal occlusion).</p><h3>Step 1: Pick <code>IntersectionObserver</code> (not <code>scroll</code> listeners)</h3>
-      <p><b>What:</b> Use for <b>infinite-scroll sentinels</b>, <b>reveal animations</b>, <b>sticky-header detection</b>, <b>pausing off-screen <code>&lt;video&gt;</code></b>, and <b>viewability analytics</b>. <b>Why:</b> Zero synchronous layout thrashing during rapid scrolling.</p>
-      
-  
-  
-  
-  <h3>Step 2: Configure <b><code>root</code>, <code>rootMargin</code>, and <code>threshold</code></b></h3>
-      <p><b>What:</b> Use <code>rootMargin: '400px 0px'</code> for prefetching early, <code>threshold: 0</code> (or <code>0.5</code> for ad impressions). Remember units (<code>px</code> or <code>%</code>, <b>never unitless <code>200</code>!</b>). <b>Why:</b> Unitless numbers inside <code>rootMargin</code> silently throw a <b><code>SyntaxError</code></b>.</p>
-      
-  
-  
-  
-  <h4><code>IntersectionObserver</code> options at a glance</h4><div class="scroll" tabindex="0" role="region" aria-label="IntersectionObserver options at a glance"><table>
-  <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">Example</th><th scope="col">Classic gotcha</th></tr></thead>
-  <tbody><tr><th scope="row"><b><code>root</code></b></th><td><code>null</code> (viewport)</td><td><code>scrollBoxEl</code></td><td>Target must be a <b>descendant</b> of <code>root</code>!</td></tr><tr><th scope="row"><b><code>rootMargin</code></b></th><td><code>'0px'</code></td><td><code>'400px 0px'</code></td><td>Must include <b><code>px</code> or <code>%</code></b> (no unitless <code>400</code>!)</td></tr><tr><th scope="row"><b><code>threshold</code></b></th><td><code>[0]</code></td><td><code>0.25</code> or <code>[0, 0.5, 1]</code></td><td><code>1</code> <b>never fires</b> if target &gt; root height.</td></tr></tbody></table></div>
-  <p>Want <code>IntersectionObserver</code> to know if a target is actually <b>occluded</b> (v2 <code>trackVisibility</code>)? Still limited — don't rely on it for security.</p><h3>Step 3: Avoid <b><code>threshold: 1</code></b> on tall elements</h3>
-      <p><b>What:</b> An <code>1100px</code> article card inside an <code>800px</code> phone screen maxes out at ratio <code>0.72</code> — <b><code>threshold: 1</code> never triggers.</b> <b>Why:</b> Use <code>threshold: 0</code> or a smaller ratio (<code>0.1–0.25</code>) for variable-height content.</p>
-      
-  
-  
-  
-  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Press F12 (Inspect → Console), paste and scroll down to see <b>one-shot <code>IntersectionObserver</code></b> fire:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> io = <span class="k">new</span> <span class="f">IntersectionObserver</span>(entries =&gt; {
-  <span class="k">for</span> (<span class="k">const</span> e <span class="k">of</span> entries) console.<span class="f">log</span>(<span class="s">'visible:'</span>, e.isIntersecting, <span class="s">'ratio:'</span>, e.intersectionRatio.<span class="f">toFixed</span>(<span class="n">2</span>));
-}, { threshold: [<span class="n">0</span>, <span class="n">0.5</span>] });
-io.<span class="f">observe</span>(document.body);</code></pre>
-  <p>Fires <b>once right away</b> with the initial state, then only when crossing <b><code>0</code></b> or <b><code>0.5</code></b>.</p></div>
-  <p><b>Trade-off:</b> Remember <b><code>io.disconnect()</code></b> to stop watching when you're done.</p><h3>Step 4: Reuse <b>one observer</b> across many elements</h3>
-      <p><b>What:</b> Pass a single callback looping over <code>entries</code> — branch on <code>entry.target</code> (e.g., <code>dataset.id</code>). <b>Why:</b> Far cheaper memory and setup than instantiating 100 separate observers in a feed.</p>
-      
-  
-  
-  
-  <h3>Step 5: Check <b><code>entry.isIntersecting</code></b>, then <b><code>unobserve()</code></b> one-shot work</h3>
-      <p><b>What:</b> The callback fires <b>once immediately</b> when <code>observe()</code> starts (reporting initial state) — guard with <code>if (!entry.isIntersecting) continue;</code>. Unobserve once loaded. <b>Why:</b> Prevents firing analytics twice or wasting observer checks after an image already loaded.</p>
-      
-  
-  
-  
-  <h3>Step 6: Always <b><code>disconnect()</code></b> on unmount (+ know <code>loading='lazy'</code>!)</h3>
-      <p><b>What:</b> For plain below-the-fold <code>&lt;img&gt;</code> tags, native <b><code>&lt;img loading='lazy'&gt;</code></b> beats JS completely. Use <code>IntersectionObserver</code> when you need custom prefetch, video pause, or JS triggers. <b>Why:</b> Zero leaked DOM nodes and less JS to ship.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> Silky 60 fps visibility tracking, early prefetch via <code>rootMargin</code>, and clean multi-element watching with tiny code.</p><p><b>What it does not:</b> Does <b>not</b> detect visual occlusion (covered by a modal/sticky bar) — and is overkill for simple images where <b><code>&lt;img loading='lazy'&gt;</code></b> already works.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>Why <b><code>scroll</code> + <code>getBoundingClientRect()</code></b> thrashes layout</h3><p><b>Check native <code>&lt;img loading='lazy'&gt;</code> first:</b> don't ship custom <code>IntersectionObserver</code> JS just to lazy-load basic images when HTML handles it natively (and remember <b>never</b> lazy-load the LCP hero).</p><h3>The <b><code>threshold: 1</code> tall-element trap</b> &amp; <b><code>rootMargin</code> unit rule</b></h3><p><b>Don't forget <code>rootMargin</code> units:</b> <code>'200'</code> throws <code>SyntaxError</code>; write <b><code>'200px'</code></b> (all 4 CSS sides work: <code>'100px 0px 400px 0px'</code>).</p><h3>3 common <code>IntersectionObserver</code> uses</h3><ul><li><b>Infinite scroll sentinel.</b> <code>rootMargin: '600px'</code> + in-flight lock fetches next page early.</li><li><b>Pause off-screen video.</b> Play on <code>isIntersecting</code>, pause on exit (saves battery &amp; CPU).</li><li><b>One-shot reveal / analytics.</b> Guard <code>entry.isIntersecting</code>, act once, then <b><code>unobserve(target)</code></b>.</li></ul><h3>Native <b><code>&lt;img loading='lazy'&gt;</code></b> vs custom <code>IntersectionObserver</code></h3><p><b>Viewability analytics rule:</b> ad/analytics impressions usually require <code>threshold: 0.5</code> <b>held for &gt;= 1 second</b> (<code>setTimeout</code> started on enter, cleared on exit) — not a 1-pixel flash while scrolling fast.</p><h3>Viewability timers (<code>50%</code> visible for <code>&gt;= 1s</code>) &amp; occlusion blind spot</h3><p><b>Don't trust <code>IntersectionObserver</code> for security / anti-clickjacking:</b> basic IO doesn't report <code>z-index</code> overlays or <code>opacity: 0</code> ancestors covering the target.</p>
-  <h4>Scroll-visibility checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Scroll-visibility checklist"><table>
-  <thead><tr><th scope="col">Concern</th><th scope="col">Best practice</th></tr></thead>
-  <tbody><tr><th scope="row">Plain below-fold <code>&lt;img&gt;</code></th><td>Native <b><code>loading='lazy'</code></b> (never on LCP hero)</td></tr><tr><th scope="row">Prefetch infinite feed</th><td>1 sentinel + <b><code>rootMargin: '600px'</code></b></td></tr><tr><th scope="row">100 cards / animations</th><td><b>1 shared observer</b> + <code>io.unobserve()</code> once done</td></tr><tr><th scope="row">Tall elements</th><td>Avoid <b><code>threshold: 1</code></b> (use <code>0</code> / <code>0.1</code>)</td></tr><tr><th scope="row">React unmount</th><td>Always call <b><code>io.disconnect()</code></b> in cleanup</td></tr></tbody></table></div>
-  <p>Check <b><code>entry.isIntersecting</code></b> because the callback runs <b>once immediately on <code>observe()</code></b>.</p>
-  
-  <h3>Non-obvious gotcha</h3><ul><li><b>CSS <code>transform</code> / <code>overflow</code> clipping.</b> <code>root</code> must be an <b>ancestor</b> of every observed target — observing a sibling container silently fails to intersect.</li></ul>
-  <h3>What to measure</h3><ul><li><b>DevTools check:</b> Performance tab during fast scroll — verify <b>zero repeated Layout/Recalculate Style</b> bars compared to a <code>scroll</code> handler.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> io = <span class="k">new</span> <span class="f">IntersectionObserver</span>(entries =&gt; {
-  <span class="k">for</span> (<span class="k">const</span> e <span class="k">of</span> entries) {
-    <span class="k">if</span> (e.isIntersecting) { <span class="f">reveal</span>(e.target); io.<span class="f">unobserve</span>(e.target); }
+  <p class="lede">A small museum shows 60 old photographs of the harbour town of Skarholm on one long web page. It wants to fetch captions and sound shortly before they are needed, to tell visitors &quot;you have seen 14 of 60&quot;, and to mark the current room in the menu. All three need the same answer: is this thing on the screen? By the end of this guide you will be able to ask the browser with <code>IntersectionObserver</code>, read its answers correctly, avoid its traps, and say what it cannot tell you.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>How do you know when something scrolls into view?</p>
+    <ol class="steps"><li>How can a page <b>find out</b> that an element has come into view?</li><li>What do <b><code>root</code></b>, <b><code>rootMargin</code></b> and <b><code>threshold</code></b> mean?</li><li>Why is this better than listening to <b><code>scroll</code></b> events?</li><li>What can it <b>not</b> tell you?</li></ol></div>
+    <p>In everyday words: <em>“A page wants to do something when a thing becomes visible. How does it learn that, without checking all the time?”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you name <b><code>IntersectionObserver</code></b> and explain its three settings.</li><li>That you know the callback runs <b>once at the start</b> and later only on <b>changes</b>.</li><li>That you spot the trap of a <b>tall element</b> with a high threshold.</li><li>That you say what it cannot see: <b>covering</b> and <b>transparency</b>.</li><li>That content stays visible if the script <b>does not run</b>.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Viewport</dt><dd>The part of the page that you can see in the window.</dd></div><div><dt>IntersectionObserver</dt><dd>A browser tool that tells you when elements start or stop overlapping an area.</dd></div><div><dt>Target</dt><dd>An element that the observer watches.</dd></div><div><dt>Root</dt><dd>The box that targets are compared with. Normally the viewport.</dd></div><div><dt>rootMargin</dt><dd>Makes that box bigger or smaller before the comparison.</dd></div><div><dt>Threshold</dt><dd>The share of the target that must be inside before you hear again. 0 is any part, 1 is all.</dd></div><div><dt>Intersection ratio</dt><dd>The visible share of the target now, from 0 to 1.</dd></div><div><dt>Entry</dt><dd>One report about one target, given to your function.</dd></div><div><dt>Callback</dt><dd>Your function that the browser calls with the entries.</dd></div><div><dt>Asynchronous</dt><dd>It happens later, not in the middle of your running code.</dd></div><div><dt>Sentinel</dt><dd>A small empty element whose only job is to be watched.</dd></div><div><dt>Sticky</dt><dd>An element that scrolls normally and then stays at the edge of the screen.</dd></div><div><dt>Scroll container</dt><dd>A box with its own scroll bar.</dd></div><div><dt>jsdom</dt><dd>A page imitation in Node for tests. It has no layout.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the attendant at the door of each room</h4><p>In a museum you could send a guard round all day to ask every picture: &quot;is somebody looking at you?&quot; That is a lot of walking, and most answers are &quot;no&quot;. Or you could ask one attendant to tell you only when something <b>changes</b>: &quot;a visitor has just reached the boats&quot;.</p><p>Listening to <code>scroll</code> and measuring all 60 photographs is the walking guard. An <b>IntersectionObserver</b> is the attendant. You say which photographs matter, how close counts as close, and what you want to hear about. But the attendant only compares positions. Whether a poster hangs <b>over</b> a photograph, or whether anybody is really looking, the attendant does not know.</p></div><p>The exhibition has four rooms with 15 photographs each: the quay, the boats, the market and the lighthouse. A header with the room menu sticks to the top.</p><p>The old way is to listen to the <code>scroll</code> event and ask every photograph where it is with <code>getBoundingClientRect()</code>. It works, but your code runs at <b>every</b> scroll step, and each question may force the browser to calculate the layout at once, in the middle of your work.</p><p>With an <b>IntersectionObserver</b> you turn the question round. You hand over the elements, and the browser, which calculates positions anyway, calls you when one of them crosses a line that you described.</p><figure class="diagram" id="fig-intersection-margin"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: rootMargin: looking beyond the screen, to scale"><svg class="dg" viewBox="0 0 720 280" role="img" aria-labelledby="intersection-margin-t intersection-margin-d" preserveAspectRatio="xMidYMid meet">
+  <title id="intersection-margin-t">rootMargin: looking beyond the screen, to scale</title><desc id="intersection-margin-d">A column drawn at one tenth of real size. The screen is 800 pixels high. Above and below it a margin of 600 pixels is added. Photographs of 300 pixels: those on the screen and those within the margin are reported as intersecting and get their captions loaded. Those further away are not.</desc><rect class="f-none d-dash" x="200" y="20" width="200" height="60"/><rect class="f-none" x="200" y="80" width="200" height="80" rx="3"/><rect class="f-none d-dash" x="200" y="160" width="200" height="60"/>
+          <rect class="f-green" x="240" y="30" width="120" height="30" rx="3"/><rect class="f-blue" x="240" y="96" width="120" height="30" rx="3"/><rect class="f-blue" x="240" y="130" width="120" height="30" rx="3"/><rect class="f-green" x="240" y="182" width="120" height="30" rx="3"/><rect class="f-grey" x="240" y="236" width="120" height="30" rx="3"/>
+          <text class="d-dim d-small" x="410" y="54">600 px margin</text><text class="d-bold" x="410" y="124">screen, 800 px</text><text class="d-dim d-small" x="410" y="194">600 px margin</text><text class="d-faint d-small" x="410" y="256">too far: not yet loaded</text>
+          <text class="d-good" x="20" y="54">loaded early</text><text class="d-accent" x="20" y="124">on screen</text><text class="d-good" x="20" y="194">loaded early</text></svg></div>
+  <figcaption>With <code>rootMargin: '600px 0px'</code> the observer acts as if the screen were <b>2,000 px</b> high, so captions arrive before you do.</figcaption></figure><p>It has been in all major browsers since 2019. The behaviour described here was tried in Chrome 159. Where the specification or other browsers may differ, the text says so.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The page is <code>harbour.example</code>, in plain JavaScript. We build it up one need at a time: load, count, mark, and continue.</p><h3>Step 1: create one observer and give it the photographs</h3><p>You create an observer with a function and some settings, and then call <code>observe</code> once per element. <b>One</b> observer can watch all 60. You need a second one only for different settings.</p><p>The callback does not run inside <code>observe</code>. It runs <b>later</b>, after the browser has done its layout. In a test, two elements observed together arrived in one call, after the code and its microtasks had finished.</p><p>It also runs <b>once for every newly observed target</b>, even if that target is nowhere near the screen. So never write &quot;called, therefore visible&quot;. Look at <code>isIntersecting</code>.</p><p>The argument is a <b>list</b>. It usually has the targets that changed since the last call, and one target can appear in it twice if it came and went before your function had a turn. Loop over all of them, or take the last one when you watch a single element.</p><h3>Step 2: choose root, rootMargin and threshold</h3><h4>The three settings</h4><div class="scroll" tabindex="0" role="region" aria-label="The three settings"><table>
+  <thead><tr><th scope="col">Setting</th><th scope="col">Question it answers</th><th scope="col">Default</th></tr></thead>
+  <tbody><tr><th scope="row"><code>root</code></th><td>In which box must the target appear?</td><td>the viewport</td></tr><tr><th scope="row"><code>rootMargin</code></th><td>How much bigger or smaller is that box?</td><td><code>0px</code></td></tr><tr><th scope="row"><code>threshold</code></th><td>At which visible shares do you want a report?</td><td><code>0</code></td></tr></tbody></table></div>
+  <p><code>root</code> must be an <b>ancestor</b> of the target, a box around it. In a test, a target outside its root was never reported, with no error.</p><p><code>rootMargin</code> is written like a CSS margin, in <code>px</code> or <code>%</code> only. Positive values look <b>ahead</b>, which is what loading needs. Negative values demand that the target is further inside.</p><p>The margin grows the root, not the scroll boxes between root and target. If your photographs sit in a sideways strip with its own scroll bar, <code>rootMargin</code> does not reach into it. <code>scrollMargin</code> does: it is in Chrome 120, Firefox 141 and Safari 26. Or make the strip itself the root.</p><p><code>threshold</code> can be one number or a list. With <code>[0, 0.5, 1]</code> you hear when the target first touches, when it passes one half and when it is wholly inside, in both directions. Between those lines you hear nothing.</p><div class="callout callout-warn"><h4>The one rule</h4><p>With a threshold of 0.5, Chrome 159 reported <code>isIntersecting: false</code> for an element that was 0.3 visible. The specification text ties <code>isIntersecting</code> to touching the root, not to your threshold. So when the share matters, read <code>intersectionRatio</code> yourself.</p></div><h3>Step 3: watch out for tall and empty targets</h3><p>The ratio is the visible area divided by the <b>target's</b> area. That is why a large target can never reach a high value.</p><figure class="diagram" id="fig-intersection-tall"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The tall panel that is never half visible"><svg class="dg" viewBox="0 0 720 260" role="img" aria-labelledby="intersection-tall-t intersection-tall-d" preserveAspectRatio="xMidYMid meet">
+  <title id="intersection-tall-t">The tall panel that is never half visible</title><desc id="intersection-tall-d">Drawn at one tenth of real size. A screen of 800 pixels and a panel of 2,000 pixels with the list of all boats. Even when the panel fills the whole screen, only 800 of its 2,000 pixels are visible, which is 0.4. A threshold of 0.5 or 1 is never reached.</desc><rect class="f-grey" x="150" y="30" width="120" height="200" rx="3"/><rect class="f-blue" x="150" y="90" width="120" height="80" rx="3"/><rect class="f-none d-dash" x="100" y="90" width="220" height="80"/><text class="d-bold d-mid" x="210" y="136">800 px</text><text class="d-dim d-small d-mid" x="210" y="64">panel</text><text class="d-dim d-small d-mid" x="210" y="204">2,000 px</text>
+          <text class="d-bold" x="380" y="60">threshold 0</text><text class="d-good" x="530" y="60">reported</text><text class="d-bold" x="380" y="100">threshold 0.25</text><text class="d-good" x="530" y="100">reported</text><text class="d-bold" x="380" y="140">threshold 0.5</text><text class="d-bad" x="530" y="140">never</text><text class="d-bold" x="380" y="180">threshold 1</text><text class="d-bad" x="530" y="180">never</text></svg></div>
+  <figcaption>The largest possible ratio is <b>screen height divided by element height</b>: 800 / 2,000 = 0.4.</figcaption></figure><p>In the test, a 2,000 px panel on an 800 px screen with <code>threshold: 0.5</code> gave the first report and then nothing at all, however far the page was scrolled. On a phone held sideways this can happen to quite ordinary pictures.</p><p>For &quot;any part&quot;, use <code>0</code>. If you need &quot;much of the screen is filled by it&quot;, give a list of small steps and compare <code>intersectionRect.height</code> with <code>rootBounds.height</code>.</p><p>The opposite case is a target with <b>no size</b>, for example an image that has not loaded and has no <code>width</code> and <code>height</code>. In view, Chrome reported it as intersecting with ratio 1, so a whole column of empty images can all count at once. An element with <code>display: none</code> is never intersecting. Give your pictures their size.</p><h3>Step 4: load early and then let go</h3><div class="svg-stepper" data-stepper id="stepper-intersection-life">
+  <div class="stepper-head"><b>The life of photograph 14</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The life of photograph 14"><svg class="dg" viewBox="0 0 720 244" role="img" aria-labelledby="intersection-life-t intersection-life-d" preserveAspectRatio="xMidYMid meet">
+  <title id="intersection-life-t">The life of photograph 14</title><desc id="intersection-life-d">Seven frames. The photograph is observed, the first report says it is far away, it comes within the margin and its caption is loaded, it becomes half visible, a timer of one second runs, it is counted as the fourteenth seen, and finally it is no longer watched.</desc><g class="step-frame" data-caption="Step 1: the script calls observe on photograph 14, far down the page. Nothing happens in that line. The report comes later."><rect class="f-none" x="60" y="20" width="150" height="80" rx="3"/><text class="d-dim d-small" x="218" y="36">screen, 800 px</text>
+    <rect class="f-none d-dash" x="60" y="100" width="150" height="60"/><text class="d-dim d-small" x="218" y="118">600 px margin below</text>
+    <rect class="f-grey" x="75" y="190" width="120" height="30" rx="6"/><text class="d-small d-mid" x="135" y="210">photo 14</text>
+    <text class="d-mono" x="400" y="52">observer.observe(photo)</text><text class="d-dim d-mid" x="360" y="232">registered, no answer yet</text></g>
+        <g class="step-frame" data-caption="Step 2: after the next layout the callback runs once, although nothing moved. It says: not intersecting. Every newly observed target gets such a first report."><rect class="f-none" x="60" y="20" width="150" height="80" rx="3"/><text class="d-dim d-small" x="218" y="36">screen, 800 px</text>
+    <rect class="f-none d-dash" x="60" y="100" width="150" height="60"/><text class="d-dim d-small" x="218" y="118">600 px margin below</text>
+    <rect class="f-grey" x="75" y="190" width="120" height="30" rx="6"/><text class="d-small d-mid" x="135" y="210">photo 14</text>
+    <text class="d-mono" x="400" y="52">isIntersecting: false</text><text class="d-mono" x="400" y="80">intersectionRatio: 0</text><text class="d-warn d-mid" x="360" y="232">the first report is about the present state</text></g>
+        <g class="step-frame" data-caption="Step 3: the visitor scrolls and the photograph comes within 600 px of the screen. The loader is told: true. It fetches caption and sound and stops watching with unobserve."><rect class="f-none" x="60" y="20" width="150" height="80" rx="3"/><text class="d-dim d-small" x="218" y="36">screen, 800 px</text>
+    <rect class="f-none d-dash" x="60" y="100" width="150" height="60"/><text class="d-dim d-small" x="218" y="118">600 px margin below</text>
+    <rect class="f-yellow" x="75" y="125" width="120" height="30" rx="6"/><text class="d-small d-mid" x="135" y="145">photo 14</text>
+    <text class="d-mono" x="400" y="52">isIntersecting: true</text><text class="d-text" x="400" y="80">load caption and sound</text><text class="d-mono" x="400" y="108">unobserve(photo)</text><text class="d-good d-mid" x="360" y="232">loader observer: finished with this photo</text></g>
+        <g class="step-frame" data-caption="Step 4: a second observer, for counting, has no margin. When half of the photograph is on the screen, it starts a timer of one second."><rect class="f-none" x="60" y="20" width="150" height="80" rx="3"/><text class="d-dim d-small" x="218" y="36">screen, 800 px</text>
+    <rect class="f-none d-dash" x="60" y="100" width="150" height="60"/><text class="d-dim d-small" x="218" y="118">600 px margin below</text>
+    <rect class="f-blue" x="75" y="65" width="120" height="30" rx="6"/><text class="d-small d-mid" x="135" y="85">photo 14</text>
+    <text class="d-mono" x="400" y="52">ratio 0.50 or more</text><text class="d-text" x="400" y="80">start a timer: 1 s</text><text class="d-dim d-mid" x="360" y="232">seeing takes time, scrolling past is not seeing</text></g>
+        <g class="step-frame" data-caption="Step 5: the photograph stays. If the visitor had scrolled on, or switched to another tab, the timer would have been cancelled."><rect class="f-none" x="60" y="20" width="150" height="80" rx="3"/><text class="d-dim d-small" x="218" y="36">screen, 800 px</text>
+    <rect class="f-none d-dash" x="60" y="100" width="150" height="60"/><text class="d-dim d-small" x="218" y="118">600 px margin below</text>
+    <rect class="f-blue" x="75" y="40" width="120" height="30" rx="6"/><text class="d-small d-mid" x="135" y="60">photo 14</text>
+    <text class="d-mono" x="400" y="52">0.8 s ...</text><text class="d-text" x="400" y="80">still visible, tab visible</text><text class="d-dim d-mid" x="360" y="232">cancel on leaving or hiding</text></g>
+        <g class="step-frame" data-caption="Step 6: after one second the photograph joins the set of seen ones. The page now says: you have seen 14 of 60."><rect class="f-none" x="60" y="20" width="150" height="80" rx="3"/><text class="d-dim d-small" x="218" y="36">screen, 800 px</text>
+    <rect class="f-none d-dash" x="60" y="100" width="150" height="60"/><text class="d-dim d-small" x="218" y="118">600 px margin below</text>
+    <rect class="f-green" x="75" y="30" width="120" height="30" rx="6"/><text class="d-small d-mid" x="135" y="50">photo 14</text>
+    <text class="d-mono" x="400" y="52">seen.add(photo)</text><text class="d-bold" x="400" y="80">you have seen 14 of 60</text><text class="d-good d-mid" x="360" y="232">counted once, even if it comes back</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: the counting observer stops watching it too. When the visitor leaves the page part, disconnect ends all watching."><rect class="f-none" x="60" y="20" width="150" height="80" rx="3"/><text class="d-dim d-small" x="218" y="36">screen, 800 px</text>
+    <rect class="f-none d-dash" x="60" y="100" width="150" height="60"/><text class="d-dim d-small" x="218" y="118">600 px margin below</text>
+    <rect class="f-grey" x="75" y="22" width="120" height="30" rx="6"/><text class="d-small d-mid" x="135" y="42">photo 14</text>
+    <text class="d-mono" x="400" y="52">unobserve(photo)</text><text class="d-mono" x="400" y="80">later: disconnect()</text><text class="d-dim d-mid" x="360" y="232">fewer targets, less work and memory</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: the script calls observe on photograph 14, far down the page. Nothing happens in that line. The report comes later.</li><li>Step 2: after the next layout the callback runs once, although nothing moved. It says: not intersecting. Every newly observed target gets such a first report.</li><li>Step 3: the visitor scrolls and the photograph comes within 600 px of the screen. The loader is told: true. It fetches caption and sound and stops watching with unobserve.</li><li>Step 4: a second observer, for counting, has no margin. When half of the photograph is on the screen, it starts a timer of one second.</li><li>Step 5: the photograph stays. If the visitor had scrolled on, or switched to another tab, the timer would have been cancelled.</li><li>Step 6: after one second the photograph joins the set of seen ones. The page now says: you have seen 14 of 60.</li><li>Step 7: the counting observer stops watching it too. When the visitor leaves the page part, disconnect ends all watching.</li></ol>
+  <div class="stepper-controls"></div></div><p>For captions and sound, the question is &quot;soon needed&quot;, so use a generous margin, here 600 px. When a photograph has been served, call <code>unobserve(photo)</code>. When the whole view goes away, for example in a single-page app, call <code>disconnect()</code>. An observer that still holds removed elements can keep them in memory.</p><p>For pictures themselves you usually need no script: <code>&lt;img loading=&quot;lazy&quot;&gt;</code> lets the browser choose the moment. Use the observer for what the attribute cannot do, such as fetching data, starting something or counting. The guide on lazy loading and code splitting has the measurements.</p><p>The observer also does not promise to report <b>every</b> element. In a test the page jumped from the top to far down, past an element. No report came for it, because at no rendering moment was it in view. That is right for loading, and it matters for counting.</p><h3>Step 5: count only what was really seen</h3><p>&quot;Came into view&quot; is not &quot;was seen&quot;. A visitor who flicks to the end has seen nothing on the way. So the museum counts a photograph after <b>one second</b> with at least half of it on the screen.</p><p>The observer has no clock. You start a timer when a photograph qualifies and clear it when it stops qualifying.</p><p>A <b>hidden tab</b> is the second trap. With the window minimised, the test got no report at all until the window came back. But a timer that was already running goes on. So listen to <code>visibilitychange</code> as well, cancel the timers, and start them again on return.</p><p>Even then the number means &quot;was on a visible screen for a second&quot;, and no more. Nobody knows whether the visitor was looking. Say in your statistics what you counted.</p><h3>Step 6: mark the current room and the stuck header</h3><p>&quot;Which room am I in?&quot; is not the same as &quot;which rooms are visible?&quot;, because two or three can be on the screen together. The trick is to shrink the root to a thin <b>band</b> and see which room crosses it.</p><figure class="diagram" id="fig-intersection-band"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: A narrow band decides the current room"><svg class="dg" viewBox="0 0 720 262" role="img" aria-labelledby="intersection-band-t intersection-band-d" preserveAspectRatio="xMidYMid meet">
+  <title id="intersection-band-t">A narrow band decides the current room</title><desc id="intersection-band-d">A screen with a very thin band 40 percent from the top. Room 2, the boats, crosses the band, so it is marked in the menu. Rooms 1 and 3 are partly on the screen but do not touch the band. A short last room at the end of the page can never climb up to the band.</desc><rect class="f-none" x="60" y="20" width="220" height="200" rx="3"/><rect class="f-grey" x="70" y="24" width="200" height="42" rx="6"/><text class="d-dim d-small d-mid" x="170" y="50">room 1: the quay</text><rect class="f-blue" x="70" y="72" width="200" height="100" rx="6"/><text class="d-bold d-mid" x="170" y="127">room 2: the boats</text><rect class="f-grey" x="70" y="178" width="200" height="38" rx="6"/><text class="d-dim d-small d-mid" x="170" y="202">room 3: the market</text>
+          <rect class="f-red" x="40" y="100" width="260" height="3" rx="3"/><text class="d-bad" x="320" y="104">the band, 40% from the top</text>
+          <rect class="f-green" x="380" y="130" width="300" height="44" rx="6"/><text class="d-bold d-mid" x="530" y="157">menu: The boats</text><path class="d-arrow-good" d="M300 140 H374"/><text class="d-warn d-mid" x="360" y="248">the end of the page needs its own sentinel</text></svg></div>
+  <figcaption><code>rootMargin: '-40% 0px -59% 0px'</code> shrinks the root to a strip <b>1% high</b>. Normally one room at a time crosses it.</figcaption></figure><p>One case is often forgotten. If the last room is short, the page ends before it can climb to the band. In a test with a 300 px last room, the menu stayed on room 3 at the very bottom. A second observer on a sentinel at the end of the page repairs this.</p><p>The <b>sticky header</b> uses the same idea. CSS has no widely usable way to say &quot;style me when I am stuck&quot;. So put a 1 px sentinel just above the header. When the sentinel has left the screen <b>at the top</b>, the header is stuck. The check <code>boundingClientRect.top &lt; 0</code> separates &quot;above the screen&quot; from &quot;not reached yet&quot;.</p><p>Put <code>aria-current=&quot;location&quot;</code> on the current link in the menu, so that a screen reader gets the same information as the eye. Do not move the focus while the person scrolls.</p><h3>Step 7: continue an endless list without stalling</h3><p>After the four rooms, the museum offers further photographs from its archive, page by page. A sentinel after the list asks for the next page when it comes within 400 px.</p><figure class="diagram" id="fig-intersection-stuck"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: A sentinel that stays in view is silent"><svg class="dg" viewBox="0 0 720 220" role="img" aria-labelledby="intersection-stuck-t intersection-stuck-d" preserveAspectRatio="xMidYMid meet">
+  <title id="intersection-stuck-t">A sentinel that stays in view is silent</title><desc id="intersection-stuck-d">Left: the sentinel comes into view, the callback runs once and adds a short page. The sentinel is still in view, so nothing changed and the callback does not run again. The list stops. Right: after loading, stop watching the sentinel and watch it again. The new observation reports its state at once, and loading continues until the sentinel is pushed out of reach.</desc><text class="d-bad d-mid" x="180" y="22">observe once</text><text class="d-good d-mid" x="540" y="22">observe again after each page</text><rect class="f-none" x="40" y="36" width="280" height="140" rx="6"/><rect class="f-none" x="400" y="36" width="280" height="140" rx="6"/>
+          <rect class="f-grey" x="60" y="46" width="240" height="30" rx="6"/><text class="d-dim d-small d-mid" x="180" y="66">page 1</text><rect class="f-red" x="60" y="84" width="240" height="20" rx="6"/><text class="d-small d-mid" x="180" y="99">sentinel: still in view</text><text class="d-bad d-mid" x="180" y="140">no further callback</text>
+          <rect class="f-grey" x="420" y="46" width="240" height="30" rx="6"/><text class="d-dim d-small d-mid" x="540" y="66">page 1</text><rect class="f-grey" x="420" y="82" width="240" height="30" rx="6"/><text class="d-dim d-small d-mid" x="540" y="102">page 2</text><rect class="f-grey" x="420" y="118" width="240" height="30" rx="6"/><text class="d-dim d-small d-mid" x="540" y="138">page 3</text><rect class="f-green" x="420" y="186" width="240" height="24" rx="6"/><text class="d-small d-mid" x="540" y="203">sentinel: pushed out</text></svg></div>
+  <figcaption>You hear about <b>changes</b>. To ask &quot;is it still there?&quot;, observe the sentinel <b>again</b>.</figcaption></figure><p>The bug appears when a page of results is <b>short</b>, or the screen is tall. The sentinel was in view, one page was added, and it is still in view. Nothing changed, so no callback comes, and the list stops for no visible reason. In the test it stopped after one load.</p><p>The repair is to call <code>unobserve</code> before loading and <code>observe</code> afterwards. The new observation reports the present state at once. Also stop for good at the last page, and ignore reports while a load is running.</p><p>Keep a real <b>button</b> as well. Keyboard users can reach it, it can show an error and retry, and without it the footer of an endless page may be impossible to reach. Thousands of entries also need another tool, a virtual list.</p><h3>What it cannot tell you</h3><figure class="diagram" id="fig-intersection-blind"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three things that count as in view"><svg class="dg" viewBox="0 0 720 210" role="img" aria-labelledby="intersection-blind-t intersection-blind-d" preserveAspectRatio="xMidYMid meet">
+  <title id="intersection-blind-t">Three things that count as in view</title><desc id="intersection-blind-d">Three cases that Chrome reports as intersecting with a ratio of 1. A photograph covered completely by a red box in front of it. A photograph with opacity zero. An empty element with zero height that lies inside the screen.</desc><rect class="f-grey" x="20" y="30" width="200" height="100" rx="6"/><rect class="f-red" x="20" y="30" width="200" height="100" rx="6"/><text class="d-bold d-mid" x="120" y="76">cookie notice</text><text class="d-dim d-small d-mid" x="120" y="94">covers the photo</text><rect class="f-none d-dash" x="260" y="30" width="200" height="100" rx="3"/><text class="d-faint d-mid" x="360" y="76">opacity: 0</text><text class="d-dim d-small d-mid" x="360" y="96">nothing to see</text><path class="d-line d-dash" d="M500 80 H700"/><text class="d-faint d-mid" x="600" y="70">height 0</text>
+          <text class="d-mono d-mid" x="120" y="160">isIntersecting: true</text><text class="d-mono d-mid" x="360" y="160">isIntersecting: true</text><text class="d-mono d-mid" x="600" y="160">isIntersecting: true</text><text class="d-mono d-dim d-mid" x="120" y="182">ratio 1</text><text class="d-mono d-dim d-mid" x="360" y="182">ratio 1</text><text class="d-mono d-dim d-mid" x="600" y="182">ratio 1</text></svg></div>
+  <figcaption>The observer compares <b>positions</b>, not what a person can see.</figcaption></figure><p>A photograph behind a cookie notice and a photograph with <code>opacity: 0</code> both count. There is a second version of the API with <code>trackVisibility: true</code>, which needs a <code>delay</code> of at least 100 ms and adds <code>isVisible</code>. In a test it said <code>false</code> for the covered and the transparent photograph. It is only in Chromium browsers, it is cautious and may say <code>false</code> for things you can see, and it costs more. It was made for cases such as checking that a payment button is not hidden under something.</p><p>Inside an <b>iframe</b> from another site, <code>rootMargin</code> is ignored and <code>rootBounds</code> is <code>null</code>. In a test, an element just below the screen edge in such a frame was not reported early, while the same frame from the same site was.</p><h3>Other ways to get there</h3><h4>Choose by the job</h4><div class="scroll" tabindex="0" role="region" aria-label="Choose by the job"><table>
+  <thead><tr><th scope="col">Job</th><th scope="col">Tool</th><th scope="col">Support</th></tr></thead>
+  <tbody><tr><th scope="row">Delay pictures and frames</th><td><code>loading=&quot;lazy&quot;</code></td><td>all major browsers</td></tr><tr><th scope="row">Effect that follows the scroll position</th><td>CSS <code>animation-timeline: view()</code></td><td>all major since October 2026, older versions lack it</td></tr><tr><th scope="row">Do something in JavaScript</th><td><code>IntersectionObserver</code></td><td>all major browsers</td></tr><tr><th scope="row">Exact position at every step</th><td><code>scroll</code> with <code>requestAnimationFrame</code></td><td>everywhere</td></tr></tbody></table></div>
+  <p>A CSS fade with <code>view()</code> needs no script at all. Wrap it in <code>@supports</code> and in <code>prefers-reduced-motion: no-preference</code>, so that old browsers and people who want less motion simply see the picture.</p><h3>Measured against scroll events</h3><p>A test scrolled a page with 60 photographs in 100 steps, with the processor slowed four times. The scroll handler ran 100 times and asked for a position 6,000 times, which took 5.7 ms in total, or 19 ms when it also wrote a style. The observer callbacks took 0.4 ms. That counts only the page's own code, not the browser's work. With 60 items the difference is small. It grows with the number of items and with other code that changes the page between the questions.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A staff-level answer adds four points: design for failure, treat view counting as data with a definition, hide the API behind one small module, and know where the observer is the wrong tool. Here is each point in plain language.</p>
+    <h3>The page must work when the script does not</h3><p>The dangerous pattern is CSS that hides everything, <code>opacity: 0</code>, and a script that reveals it. If the script fails to load, the exhibition is an empty page. Let the <b>script</b> add the hiding class, only to items below the screen.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>I would ask in every review: &quot;what does the reader see if this file never arrives?&quot; It costs a sentence and prevents a blank page.</p></div><h3>A view count is a definition, not a fact</h3><p>Half the area for one second is a choice. Write it next to the number, keep it stable, and test it. If it changes, old and new numbers cannot be compared. Count on the device, and send only totals if you can: which visitor looked at which photograph for how long is personal data.</p><h3>One module owns the observers</h3><p>When ten components each create observers with slightly different settings, nobody can say what &quot;visible&quot; means. A small shared function with a few named presets, &quot;nearly there&quot;, &quot;seen&quot;, &quot;current&quot;, keeps cleanup in one place and gives tests one thing to replace.</p><h3>Know the limits and pick another tool</h3><p>For a progress bar that follows every pixel, use CSS scroll timelines or a <code>scroll</code> handler with <code>requestAnimationFrame</code>. For &quot;is the element covered&quot;, <code>elementFromPoint</code> or the second version of the API. For adverts and payment safety, do not rely on geometry alone.</p><p>For 10,000 rows, watching them all is the wrong start: render fewer.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">photos.js, reveal.js and reveal.css: load early, hide safely</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="photos.js, reveal.js and reveal.css: load early, hide safely"><code><span class="c">// photos.js: caption and sound arrive just before the photograph does</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">watchPhotos</span>(photos, load) {
+  <span class="k">if</span> (!(<span class="s">'IntersectionObserver'</span> <span class="k">in</span> window)) {
+    photos.<span class="f">forEach</span>(load); <span class="c">// no observer: load everything, hide nothing</span>
+    <span class="k">return</span> () =&gt; {};
   }
-}, { rootMargin: <span class="s">'200px 0px'</span>, threshold: <span class="n">0</span> });</code></pre></div><p><b>You should see:</b> One observer, early prefetch margin, zero layout thrash, auto-unobserve after trigger!</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers contrast <b>async <code>IntersectionObserver</code> vs synchronous <code>scroll</code> layout thrashing</b>, catch <b><code>rootMargin</code> unit requirements, <code>threshold: 1</code> tall-element bugs, and initial-fire <code>isIntersecting</code> checks</b>, reuse <b>1 observer</b>, know when <b>native <code>&lt;img loading='lazy'&gt;</code></b> beats JS, and note <b>occlusion blind spots</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API" target="_blank" rel="noopener noreferrer">MDN: Intersection Observer API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Lazy_loading" target="_blank" rel="noopener noreferrer">MDN: Lazy loading images (<code>loading='lazy'</code>)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the <b>tall-element <code>threshold: 1</code> math bug</b>:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: One-shot IntersectionObserver handler</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// One-shot lazy-trigger controller (easy to test + clean unmount!)</span>
-<span class="k">function</span> <span class="f">handleIntersections</span>(entries, io, onEnter) {
-  <span class="k">for</span> (<span class="k">const</span> entry <span class="k">of</span> entries) {
-    <span class="k">if</span> (!entry.isIntersecting) <span class="k">continue</span>;
-    <span class="f">onEnter</span>(entry.target);
-    io.<span class="f">unobserve</span>(entry.target); <span class="c">// stop watching once triggered!</span>
+  <span class="k">const</span> observer = <span class="k">new</span> <span class="f">IntersectionObserver</span>((entries, self) =&gt; {
+    <span class="k">for</span> (<span class="k">const</span> entry <span class="k">of</span> entries) {
+      <span class="k">if</span> (!entry.isIntersecting) <span class="k">continue</span>;
+      self.<span class="f">unobserve</span>(entry.target); <span class="c">// once is enough</span>
+      <span class="f">load</span>(entry.target);
+    }
+  }, { rootMargin: <span class="s">'600px 0px'</span> });
+  photos.<span class="f">forEach</span>(photo =&gt; observer.<span class="f">observe</span>(photo));
+  <span class="k">return</span> () =&gt; observer.<span class="f">disconnect</span>();
+}
+
+<span class="c">// reveal.js: fade photographs in, without ever risking an empty page</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">revealOnScroll</span>(photos) {
+  <span class="k">if</span> (!(<span class="s">'IntersectionObserver'</span> <span class="k">in</span> window)) <span class="k">return</span>;
+  <span class="k">const</span> observer = <span class="k">new</span> <span class="f">IntersectionObserver</span>((entries, self) =&gt; {
+    <span class="k">for</span> (<span class="k">const</span> { target, isIntersecting } <span class="k">of</span> entries) {
+      <span class="k">if</span> (!isIntersecting) <span class="k">continue</span>;
+      target.classList.<span class="f">remove</span>(<span class="s">'is-waiting'</span>);
+      self.<span class="f">unobserve</span>(target);
+    }
+  });
+  <span class="k">for</span> (<span class="k">const</span> photo <span class="k">of</span> photos) {
+    <span class="c">// hide only what is still below the screen, and only from this script</span>
+    <span class="k">if</span> (photo.<span class="f">getBoundingClientRect</span>().top &lt; window.innerHeight) <span class="k">continue</span>;
+    photo.classList.<span class="f">add</span>(<span class="s">'is-waiting'</span>);
+    observer.<span class="f">observe</span>(photo);
   }
 }
 
-<span class="k">const</span> unobserved = [];
-<span class="k">const</span> entered = [];
-<span class="k">const</span> fakeIo = { unobserve: el =&gt; unobserved.<span class="f">push</span>(el.id) };
-<span class="f">handleIntersections</span>(
-  [
-    { isIntersecting: <span class="n">false</span>, target: { id: <span class="s">&quot;card-1&quot;</span> } },
-    { isIntersecting: <span class="n">true</span>, target: { id: <span class="s">&quot;card-2&quot;</span> } },
-  ],
-  fakeIo,
-  el =&gt; entered.<span class="f">push</span>(el.id)
-);
-console.<span class="f">log</span>({ entered, unobserved });</code></pre></div>
-    
-    <div class="notes"><p>Skips <code>card-1</code> cleanly because <code>isIntersecting</code> is <b><code>false</code></b> (important since <code>observe()</code> fires once immediately).</p><p>Runs <code>onEnter</code> for <code>card-2</code> <b>and immediately calls <code>unobserve</code></b> so finished items cost zero future work.</p><p>One shared observer handles <b>hundreds of cards</b> effortlessly.</p><p>Inside React <code>useEffect</code>, return <b><code>() =&gt; io.disconnect()</code></b> to prevent leaked DOM observers.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Why threshold: 1 never fires on tall cards</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> maxRatio = (viewportH, elH) =&gt; Math.<span class="f">min</span>(<span class="n">1</span>, viewportH / elH);
-console.<span class="f">log</span>(<span class="s">'short 300px card in 700px view:'</span>, <span class="f">maxRatio</span>(<span class="n">700</span>, <span class="n">300</span>));
-console.<span class="f">log</span>(<span class="s">'tall 1200px card in 700px view:'</span>, <span class="f">maxRatio</span>(<span class="n">700</span>, <span class="n">1200</span>).<span class="f">toFixed</span>(<span class="n">2</span>));</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>short 300px card in 700px view: 1
-tall 1200px card in 700px view: 0.58</samp></pre>
-    <div class="notes"><p>The tall card maxes out at <b><code>0.58</code></b> — so <b><code>threshold: 1</code></b> stays dead forever.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/intersection">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Why did <b><code>rootMargin: '200'</code></b> crash in Chrome?</h4><p><b>Task:</b> Check valid CSS margin syntax.</p>
-      <details><summary>Show a hint</summary><p>Units required.</p></details><details><summary>Show the answer</summary><p><code>rootMargin</code> requires <b><code>px</code> or <code>%</code></b> (e.g., <b><code>'200px'</code></b> or <code>'200px 0px'</code>) — unitless numbers throw a <code>SyntaxError</code>!</p></details></div><div class="exercise"><h4>Exercise 2: Why does an <b><code>IntersectionObserver</code></b> fire <b>once on page load</b> even before the user scrolls?</h4><p><b>Task:</b> What does the spec report right after <code>observe()</code>?</p>
-      <details><summary>Show a hint</summary><p>Initial state.</p></details><details><summary>Show the answer</summary><p>It always reports the target's <b>initial visibility</b> (<code>isIntersecting: false</code> if off-screen) — always guard with <b><code>if (entry.isIntersecting)</code></b>.</p></details></div><div class="exercise"><h4>Exercise 3: A <code>1500px</code>-tall article card sits on a <code>700px</code> laptop. Will <b><code>threshold: 1.0</code></b> ever trigger?</h4><p><b>Task:</b> What's the maximum fraction visible at once?</p>
-      <details><summary>Show a hint</summary><p>Tall-element bug.</p></details><details><summary>Show the answer</summary><p><b>No.</b> At most <code>700/1500 = 0.47</code> (47%) fits on screen at once — use <code>threshold: 0</code> or <code>0.1</code>!</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Create one <code>IntersectionObserver</code> per card in a 100-item list.</p><p><b>Reality:</b> False — reuse <b>one observer</b> watching all 100 targets (much leaner).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>IntersectionObserver</code> only fires after the user starts scrolling.</p><p><b>Reality:</b> False — fires <b>once immediately</b> on <code>observe()</code> with initial visibility.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>threshold: 1</code> means 'whenever the element enters the screen'.</p><p><b>Reality:</b> False — means <b>100% visible</b>; breaks completely on elements taller than the viewport.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>isIntersecting: true</code> proves no modal or banner covers the element.</p><p><b>Reality:</b> False — basic IO checks <b>box overlap only</b>, NOT visual <code>z-index</code> occlusion.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Always write custom JS <code>IntersectionObserver</code> for plain lazy images.</p><p><b>Reality:</b> False — use native <b><code>&lt;img loading='lazy'&gt;</code></b> for plain below-fold images (never on LCP hero).</p></div><h3>Mistakes to avoid</h3><ul><li>Writing unitless <code>rootMargin: '300'</code> (throws <code>SyntaxError</code>).</li><li>Forgetting <code>io.disconnect()</code> in React <code>useEffect</code> cleanup.</li><li>Forgetting <code>if (!entry.isIntersecting)</code> and triggering loads when items <em>exit</em> the screen.</li><li>Using <code>scroll</code> listeners + <code>getBoundingClientRect()</code> on every scroll event.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>To know when something scrolls into view without causing layout thrashing, I use IntersectionObserver instead of scroll listeners calling getBoundingClientRect. It lets the browser notify me asynchronously only when elements cross a threshold. I configure root for custom scroll containers (or null for the viewport), rootMargin with explicit px or percent units like '400px 0px' to prefetch before elements arrive, and threshold — avoiding threshold: 1 on tall elements that can never fit 100 percent on screen. In production I reuse one observer across many elements, guard with entry.isIntersecting since observe() fires once immediately with initial state, call unobserve() after one-shot triggers, and always disconnect() on unmount. For plain below-the-fold images I prefer native loading='lazy', and remember basic IntersectionObserver checks box geometry rather than visual z-index occlusion.</p><p>For viewability analytics like counting an ad or card impression, I pair threshold: 0.5 with a 1-second timer started on enter and cancelled on exit so fast scroll-bys don't falsely count.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>Why does <code>scroll</code> + <code>getBoundingClientRect()</code> cause <b>jank</b>?</summary><p>Runs synchronously on every scroll tick, forcing repeated <b>Layout (reflow)</b> calculations inside the main thread.</p></details><details><summary>What does <b><code>rootMargin: '0px 0px 400px 0px'</code></b> do?</summary><p>Extends the detection zone <b>400px below the viewport</b>, starting fetches/loads <em>before</em> the user actually scrolls to them.</p></details><details><summary>When should you use <b><code>&lt;img loading='lazy'&gt;</code></b> instead of JS?</summary><p>For straightforward <b>below-the-fold images</b> — zero JS needed (Remember: <b>never</b> put <code>loading='lazy'</code> on the LCP hero image.)</p></details><details><summary>Does <code>IntersectionObserver</code> detect whether a <b>modal covers the element</b>?</summary><p>No — it measures geometric overlap with <code>root</code>, not visual occlusion from higher <code>z-index</code> overlays.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> Why is <b><code>IntersectionObserver</code></b> faster than a <b><code>scroll</code> event + <code>getBoundingClientRect()</code></b>?</summary><h4>Answer</h4><p>Runs <b>asynchronously</b> when thresholds cross, avoiding repeated <b>forced synchronous Layout (reflow)</b> on every scroll tick.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why does <b><code>threshold: 1</code></b> break on a card <b>taller than the viewport</b>?</summary><h4>Answer</h4><p>Its <code>intersectionRatio</code> can <b>never reach <code>1.0</code></b> — use <code>0</code> or a lower ratio.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which option triggers loading <b><code>400px</code> before</b> an element enters the screen?</summary><h4>Answer</h4><p><b><code>rootMargin: '400px'</code></b> (must include <code>px</code> or <code>%</code>!).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should you call after a <b>one-shot lazy load</b> completes for an item?</summary><h4>Answer</h4><p><b><code>io.unobserve(entry.target)</code></b> (and <b><code>io.disconnect()</code></b> on unmount).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does the <code>IntersectionObserver</code> callback fire <b>immediately</b> on <code>observe()</code>?</summary><h4>Answer</h4><p><b>Yes</b> — reporting initial state (always check <b><code>entry.isIntersecting</code></b>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What built-in HTML attribute replaces JS IO for simple <b>below-fold images</b>?</summary><h4>Answer</h4><p><b><code>loading='lazy'</code></b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b><code>IntersectionObserver</code> &gt; <code>scroll</code> listeners:</b> async, zero forced synchronous Layout/reflow.</li><li><b>3 options:</b> <b><code>root</code></b> (ancestor box), <b><code>rootMargin</code></b> (needs <code>px</code>/<code>%</code>!), <b><code>threshold</code></b> (avoid <code>1</code> on tall boxes).</li><li><b>Lifecycle:</b> reuse <b>1 observer</b>, check <b><code>isIntersecting</code></b>, <b><code>unobserve()</code></b> one-shot, <b><code>disconnect()</code></b> on unmount.</li><li><b>Know limits:</b> no <code>z-index</code> occlusion check; prefer native <b><code>&lt;img loading='lazy'&gt;</code></b> for plain images.</li><li>Viewability analytics: require e.g. <code>50%</code> visible <b>held &gt;= 1s</b>.</li><li>Remember <code>root</code> must be an <b>ancestor</b> of every observed target.</li></ul><p><b>The one rule to remember:</b> Let the browser ring the doorbell when elements cross the margin — never stare out the scroll window.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../platform/observer-apis-four.html">The Observer APIs: Intersection, Resize, Mutation and Performance observers</a> <span class="tag Medium">Medium</span></li><li><a href="../design/feed.html">Design an infinite news feed</a> <span class="tag Medium">Medium</span></li><li><a href="../design/responsive-product-image-gallery.html">Design a responsive, fast product image gallery (srcset, sizes, formats, CLS)</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/browser-platform-apis">Browser platform APIs</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+<span class="c">/* reveal.css: photographs are visible unless the script says otherwise */</span>
+.photo { transition: opacity <span class="n">0</span>.4s; }
+.photo.is-waiting { opacity: <span class="n">0</span>; }
+@<span class="f">media</span> (prefers-reduced-motion: reduce) { .photo { transition: none; } }
+@media print { .photo.is-waiting { opacity: <span class="n">1</span>; } }</code></pre>
+  <div class="walk-note"><p><code>watchPhotos</code> loads each photograph's extras once. Without the API it loads everything, which is slower and still complete.</p><p><code>reveal.js</code> hides only photographs that are <b>below</b> the screen, so nothing that is visible blinks away. Without the script no element ever gets the class.</p><p>The CSS ends the fade for people who asked for less motion, and shows everything on paper, where nobody scrolls.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">seen.js: one second on a visible page</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="seen.js: one second on a visible page"><code><span class="c">// seen.js: a photograph counts after one second in view on a visible page</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">countSeen</span>(photos, report, dwell = <span class="n">1000</span>) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(), inView = <span class="k">new</span> <span class="f">Set</span>(), timers = <span class="k">new</span> <span class="f">Map</span>();
+
+  <span class="k">function</span> <span class="f">update</span>(photo) {
+    <span class="k">const</span> wanted = inView.<span class="f">has</span>(photo) &amp;&amp; !document.hidden &amp;&amp; !seen.<span class="f">has</span>(photo);
+    <span class="k">if</span> (wanted &amp;&amp; !timers.<span class="f">has</span>(photo)) {
+      timers.<span class="k">set</span>(photo, <span class="f">setTimeout</span>(() =&gt; {
+        timers.<span class="k">delete</span>(photo);
+        seen.<span class="f">add</span>(photo);
+        observer.<span class="f">unobserve</span>(photo);
+        <span class="f">report</span>(seen.size);
+      }, dwell));
+    } <span class="k">else</span> <span class="k">if</span> (!wanted) {
+      <span class="f">clearTimeout</span>(timers.<span class="k">get</span>(photo));
+      timers.<span class="k">delete</span>(photo);
+    }
+  }
+
+  <span class="k">const</span> observer = <span class="k">new</span> <span class="f">IntersectionObserver</span>(entries =&gt; {
+    <span class="k">for</span> (<span class="k">const</span> { target, isIntersecting, intersectionRatio, intersectionRect, rootBounds } <span class="k">of</span> entries) {
+      <span class="c">// half of the photo, or for a very tall one half of the screen</span>
+      <span class="k">const</span> screen = rootBounds?.height ?? window.innerHeight;
+      <span class="k">const</span> enough = isIntersecting &amp;&amp;
+        (intersectionRatio &gt;= <span class="n">0.5</span> || intersectionRect.height &gt;= screen / <span class="n">2</span>);
+      <span class="k">if</span> (enough) inView.<span class="f">add</span>(target); <span class="k">else</span> inView.<span class="k">delete</span>(target);
+      <span class="f">update</span>(target);
+    }
+  }, { threshold: Array.<span class="k">from</span>({ length: <span class="n">21</span> }, (_, i) =&gt; i / <span class="n">20</span>) });
+
+  <span class="k">const</span> onVisibility = () =&gt; inView.<span class="f">forEach</span>(update);
+  document.<span class="f">addEventListener</span>(<span class="s">'visibilitychange'</span>, onVisibility);
+  photos.<span class="f">forEach</span>(photo =&gt; observer.<span class="f">observe</span>(photo));
+
+  <span class="k">return</span> () =&gt; {
+    observer.<span class="f">disconnect</span>();
+    document.<span class="f">removeEventListener</span>(<span class="s">'visibilitychange'</span>, onVisibility);
+    timers.<span class="f">forEach</span>(clearTimeout);
+  };
+}</code></pre>
+  <div class="walk-note"><p><code>inView</code> holds what qualifies now, <code>timers</code> what is waiting, <code>seen</code> what is done. The last one makes sure that a photograph counts once.</p><p>The 21 thresholds, steps of 0.05, give reports while a tall photograph moves, so the half-screen rule can be checked.</p><p>Hiding the page cancels the timers, and showing it starts a full second again.</p><p>Run in Chrome on the test page, two photographs were counted after just over a second at the top.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">rooms.js: the current room and the stuck header</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="rooms.js: the current room and the stuck header"><code><span class="c">// rooms.js: mark the room you are in, and know when the header sticks</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">markRooms</span>(rooms, pageEnd, setCurrent) {
+  <span class="k">const</span> inBand = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">let</span> atEnd = <span class="n">false</span>;
+  <span class="k">function</span> <span class="f">show</span>() {
+    <span class="k">const</span> room = atEnd ? rooms.<span class="f">at</span>(-<span class="n">1</span>) : rooms.<span class="f">find</span>(r =&gt; inBand.<span class="f">has</span>(r));
+    <span class="k">if</span> (room) <span class="f">setCurrent</span>(room.id);
+  }
+
+  <span class="c">// a band 1% of the screen high, 40% from the top</span>
+  <span class="k">const</span> band = <span class="k">new</span> <span class="f">IntersectionObserver</span>(entries =&gt; {
+    <span class="k">for</span> (<span class="k">const</span> e <span class="k">of</span> entries) {
+      <span class="k">if</span> (e.isIntersecting) inBand.<span class="f">add</span>(e.target); <span class="k">else</span> inBand.<span class="k">delete</span>(e.target);
+    }
+    <span class="f">show</span>();
+  }, { rootMargin: <span class="s">'-40% 0px -59% 0px'</span> });
+  rooms.<span class="f">forEach</span>(room =&gt; band.<span class="f">observe</span>(room));
+
+  <span class="c">// a short last room never reaches the band</span>
+  <span class="k">const</span> bottom = <span class="k">new</span> <span class="f">IntersectionObserver</span>(entries =&gt; {
+    atEnd = entries.<span class="f">at</span>(-<span class="n">1</span>).isIntersecting;
+    <span class="f">show</span>();
+  });
+  bottom.<span class="f">observe</span>(pageEnd);
+
+  <span class="k">return</span> () =&gt; { band.<span class="f">disconnect</span>(); bottom.<span class="f">disconnect</span>(); };
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">watchSticky</span>(marker, header) {
+  <span class="k">const</span> observer = <span class="k">new</span> <span class="f">IntersectionObserver</span>(entries =&gt; {
+    <span class="k">const</span> e = entries.<span class="f">at</span>(-<span class="n">1</span>);
+    header.classList.<span class="f">toggle</span>(<span class="s">'is-stuck'</span>, !e.isIntersecting &amp;&amp; e.boundingClientRect.top &lt; <span class="n">0</span>);
+  });
+  observer.<span class="f">observe</span>(marker); <span class="c">// an empty 1px element just above the header</span>
+  <span class="k">return</span> () =&gt; observer.<span class="f">disconnect</span>();
+}</code></pre>
+  <div class="walk-note"><p>The band observer keeps a set of rooms that cross the strip, because an entry tells only what <b>changed</b>.</p><p><code>atEnd</code> wins over the band, which covers a short last room.</p><p>The caller passes <code>setCurrent</code>, which sets <code>aria-current</code> on the right link and removes it from the others.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">more.js: the next page of the archive</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="more.js: the next page of the archive"><code><span class="c">// more.js: further pages of the archive when the end comes near</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">loadMoreNearEnd</span>(sentinel, button, loadPage) {
+  <span class="k">let</span> busy = <span class="n">false</span>, done = <span class="n">false</span>;
+  <span class="k">const</span> observer = <span class="k">new</span> <span class="f">IntersectionObserver</span>(entries =&gt; {
+    <span class="k">if</span> (entries.<span class="f">at</span>(-<span class="n">1</span>).isIntersecting) <span class="f">next</span>();
+  }, { rootMargin: <span class="s">'400px 0px'</span> });
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">next</span>() {
+    <span class="k">if</span> (busy || done) <span class="k">return</span>;
+    busy = <span class="n">true</span>;
+    observer.<span class="f">unobserve</span>(sentinel);
+    <span class="k">try</span> {
+      done = !(<span class="k">await</span> <span class="f">loadPage</span>()); <span class="c">// false means: that was the last page</span>
+      button.hidden = done;
+      <span class="k">if</span> (!done) observer.<span class="f">observe</span>(sentinel); <span class="c">// asks again: still near?</span>
+    } <span class="k">catch</span> {
+      button.textContent = <span class="s">'Loading failed. Try again'</span>;
+    } <span class="k">finally</span> {
+      busy = <span class="n">false</span>;
+    }
+  }
+
+  button.<span class="f">addEventListener</span>(<span class="s">'click'</span>, next);
+  observer.<span class="f">observe</span>(sentinel);
+  <span class="k">return</span> () =&gt; observer.<span class="f">disconnect</span>();
+}</code></pre>
+  <div class="walk-note"><p><code>busy</code> stops a second load while one runs. <code>done</code> ends the story.</p><p><code>unobserve</code> and then <code>observe</code> is the repair for the sentinel that stays in view.</p><p>After a failure the sentinel is not watched again, so a broken server is not asked in a loop. The button retries.</p><p>In the test page, 5 short pages loaded when the end came near, and then the sentinel was out of reach.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">photos.test.js: testing without a real observer</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="photos.test.js: testing without a real observer"><code><span class="c">// photos.test.js: jsdom has no IntersectionObserver, so the test brings one</span>
+<span class="k">import</span> { test } <span class="k">from</span> <span class="s">'node:test'</span>;
+<span class="k">import</span> assert <span class="k">from</span> <span class="s">'node:assert/strict'</span>;
+<span class="k">import</span> { watchPhotos } <span class="k">from</span> <span class="s">'./photos.js'</span>;
+
+<span class="k">class</span> FakeObserver {
+  <span class="k">static</span> last;
+  watched = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="f">constructor</span>(callback, options) {
+    Object.<span class="f">assign</span>(<span class="k">this</span>, { callback, options });
+    FakeObserver.last = <span class="k">this</span>;
+  }
+  <span class="f">observe</span>(el) { <span class="k">this</span>.watched.<span class="f">add</span>(el); }
+  <span class="f">unobserve</span>(el) { <span class="k">this</span>.watched.<span class="k">delete</span>(el); }
+  <span class="f">disconnect</span>() { <span class="k">this</span>.watched.<span class="f">clear</span>(); }
+  <span class="f">enter</span>(el, isIntersecting = <span class="n">true</span>) { <span class="c">// the test decides what is in view</span>
+    <span class="k">this</span>.<span class="f">callback</span>([{ target: el, isIntersecting }], <span class="k">this</span>);
+  }
+}
+
+<span class="f">test</span>(<span class="s">'loads a photograph once, when it comes near'</span>, () =&gt; {
+  globalThis.window = { IntersectionObserver: FakeObserver };
+  globalThis.IntersectionObserver = FakeObserver;
+  <span class="k">const</span> loaded = [], a = {}, b = {};
+
+  <span class="f">watchPhotos</span>([a, b], photo =&gt; loaded.<span class="f">push</span>(photo));
+  <span class="k">const</span> observer = FakeObserver.last;
+  observer.<span class="f">enter</span>(a, <span class="n">false</span>);
+  assert.<span class="f">equal</span>(loaded.length, <span class="n">0</span>);
+  observer.<span class="f">enter</span>(a);
+  assert.<span class="f">deepEqual</span>(loaded, [a]);
+  assert.<span class="f">equal</span>(observer.watched.<span class="f">has</span>(a), <span class="n">false</span>);
+  assert.<span class="f">equal</span>(observer.options.rootMargin, <span class="s">'600px 0px'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'without an observer everything is loaded'</span>, () =&gt; {
+  globalThis.window = {};
+  <span class="k">const</span> loaded = [];
+  <span class="f">watchPhotos</span>([<span class="n">1</span>, <span class="n">2</span>], photo =&gt; loaded.<span class="f">push</span>(photo));
+  assert.<span class="f">deepEqual</span>(loaded, [<span class="n">1</span>, <span class="n">2</span>]);
+});</code></pre>
+  <div class="walk-note"><p>jsdom, the usual page imitation in tests, has no <code>IntersectionObserver</code> and no layout: every box measures 0.</p><p>So the test brings a <b>fake</b> that records what is watched and lets the test say what is in view. Both tests pass with <code>node --test</code>.</p><p>The fake proves your logic, not your settings. Whether 600 px is the right margin can only be seen in a real browser.</p></div></div>
+    <div class="demo" id="demo-intersection-1">
+  <div class="demo-head"><h3>Change the three settings</h3><p>This box is the root, and a real IntersectionObserver watches the cards in it. Scroll it, and change the settings.</p></div>
+  <style>.io-box{height:204px;overflow:auto;border:2px solid #64748b;border-radius:8px;padding:0 8px}.io-card{height:80px;margin-bottom:8px;border:1px solid #64748b;border-radius:6px;padding:4px 8px;box-sizing:border-box}.io-card.io-tall{height:500px}.io-card.is-in{border-color:#4ade80;background:rgba(74,222,128,.15)}:root[data-theme="light"] .io-card.is-in{border-color:#15803d;background:rgba(21,128,61,.12)}</style><div class="demo-controls"><label>threshold <select class="io-th"><option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option></select></label><label>rootMargin <select class="io-rm"><option value="0px">0px</option><option value="80px 0px">80px above and below</option></select></label><button type="button" class="io-pan">Scroll to the tall panel</button></div>
+          <div class="demo-stage"><div class="io-box" tabindex="0" role="region" aria-label="Scrolling list of photographs"></div></div><p class="demo-readout io-read" aria-live="polite"></p><p class="io-count"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Set the threshold to 0.5 and press the button: the panel fills the whole box, still does not count and brings no new report, because at most 200 of its 500 px fit, which is 0.4. With threshold 0 the ratio 0.40 is reported. With the 80 px margin, cards count although they are just outside the box.</p></div><div class="demo" id="demo-intersection-2">
+  <div class="demo-head"><h3>Seen means one second</h3><p>A counter like seen.js, on a small scroll box. A photograph counts after one second with at least half of it in the box.</p></div>
+  <style>.sn-box{height:124px;overflow:auto;border:2px solid #64748b;border-radius:8px;padding:0 8px}.sn-card{height:120px;box-sizing:border-box;border:1px solid #64748b;border-radius:6px;padding:8px}.sn-card.is-seen{border-color:#38bdf8;border-width:3px}:root[data-theme="light"] .sn-card.is-seen{border-color:#0369a1}</style><div class="demo-controls"><label><input type="checkbox" class="sn-hide"> pretend the tab is hidden</label><button type="button" class="sn-next">Scroll on by one photograph</button><button type="button" class="sn-reset">Start again</button></div>
+          <div class="demo-stage"><div class="sn-box" tabindex="0" role="region" aria-label="Scrolling list for counting"></div></div><p class="demo-readout sn-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Press the button several times quickly: the photographs you pass are not counted, only the one where you stay for a second. While the box is ticked nothing is counted, and after unticking it the second starts again from zero.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The callback ran, so the element is visible.</p><p><span class="right">Right</span> It runs once for every new target. Check <code>isIntersecting</code>, and <code>intersectionRatio</code> if the share matters.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>threshold: 1</code> means &quot;when the user sees it&quot;.</p><p><span class="right">Right</span> It means the whole element is inside the root. A target taller than the root never gets there.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I need one observer for each photograph.</p><p><span class="right">Right</span> One observer watches many targets. Make another only for other settings.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A large <code>rootMargin</code> also reaches into my scrolling strip.</p><p><span class="right">Right</span> It grows the root only. Use <code>scrollMargin</code>, or make the strip the root.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The sentinel loads pages as long as it is visible.</p><p><span class="right">Right</span> You hear only about changes. Observe it again after each page, or check after loading.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> It reports the element, so the person can see it.</p><p><span class="right">Right</span> Covered and transparent elements count too. A view count needs a time rule and page visibility, and is still an estimate.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Hide the items in CSS and let the observer show them.</p><p><span class="right">Right</span> If the script never runs, the page is empty. Add the hiding class from the script.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>“I would use IntersectionObserver. I create one observer with a callback, call observe on each element, and the browser calls me when an element crosses a threshold, so I do not run code on every scroll event or force layout by measuring.”</p><p>“Root is the box I compare with, by default the viewport. rootMargin grows or shrinks it, so I can load things before they appear. threshold says at which visible share I want to hear. The callback also runs once at the start, so I check isIntersecting.”</p><p>“Traps I watch for: a tall element never reaches a high ratio, a sentinel that stays in view gives no second call, and covered or transparent elements still count. I unobserve what is finished and disconnect on teardown.”</p><p>“And the content has to be visible without the script. For plain image loading I would use loading lazy, and for scroll effects CSS scroll timelines where supported.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you implement an endless list?</summary><p>A sentinel after the list, a margin of a few hundred pixels, a flag against double loading, and observing again after each page. I keep a button for keyboard users and for errors. The trade-off is that the footer and the back button become harder, so for some content pages are better.</p></details><details class="qa"><summary>How do you count that an advert or a photograph was viewed?</summary><p>Define it first, for example half the area for one second on a visible page. Then an observer with that threshold, a timer per element, and <code>visibilitychange</code>. Covering is not detected, so for money I would add the second version of the API where it exists and say what the number means.</p></details><details class="qa"><summary>Why is it better than a throttled scroll handler?</summary><p>The browser already knows the positions and tells me only on changes. A throttled handler still runs while nothing relevant happens, and can miss the moment between two runs. The observer is not exact to the pixel, though. It reports at thresholds, at rendering time.</p></details><details class="qa"><summary>What happens in a React component?</summary><p>Create the observer in an effect, observe the node from a ref, and return a cleanup that disconnects. In development Strict Mode runs setup, cleanup and setup again, which is harmless if the cleanup is complete. A custom hook keeps this in one place.</p></details><details class="qa"><summary>How do you test it?</summary><p>Unit tests with a fake observer for my logic, and a few browser tests that scroll a real page for the settings. jsdom has neither the observer nor layout, so it cannot tell me if a margin is right.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> You call <code>observe</code> on an element far below the screen. Is your callback called?</summary><h4>Answer</h4><p>Yes, once, with <code>isIntersecting: false</code>. Every new target gets a first report.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> A 1,600 px article on an 800 px screen has <code>threshold: 0.75</code>. When does it report &quot;enough&quot;?</summary><h4>Answer</h4><p>Never after the first report. At most 800 of 1,600 px are visible, which is 0.5.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Your sentinel is visible, a page of 3 short items loads, and loading stops. Why?</summary><h4>Answer</h4><p>It never left the view, so nothing changed. Unobserve and observe it again after loading.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> The photographs are in a sideways strip with its own scroll bar, and <code>rootMargin: '300px'</code> does not load them early. Why?</summary><h4>Answer</h4><p>The margin grows the root, not the strip that clips them. Use <code>scrollMargin</code> or set the strip as root.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> A cookie notice covers a photograph. Is it &quot;intersecting&quot;?</summary><h4>Answer</h4><p>Yes. Only geometry is compared. The second version with <code>trackVisibility</code> can notice it, in Chromium.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> A visitor jumps from the top to the end. Are the photographs in the middle reported?</summary><h4>Answer</h4><p>No. They were in view at no rendering moment, so they are not loaded or counted.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> A colleague hides all photographs with CSS and reveals them from the callback. What can go wrong?</summary><h4>Answer</h4><p>If the script fails or is blocked, nothing is ever visible. Let the script add the hiding class, and show everything in print and for reduced motion.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>One observer can watch many elements, and calls you when they cross your lines.</li><li>The first report comes for every target, so read <code>isIntersecting</code>.</li><li><code>rootMargin</code> looks ahead, negative values make a narrow band.</li><li>A target taller than the root never reaches a high threshold.</li><li>You hear about changes only: observe a sentinel again to ask once more.</li><li>Covered and transparent elements still count.</li><li>&quot;Seen&quot; needs a time rule and a visible page.</li><li>Content must be visible when the script does not run.</li><li>Unobserve what is done, disconnect at the end.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://www.w3.org/TR/intersection-observer/" target="_blank" rel="noopener noreferrer">W3C: Intersection Observer</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API" target="_blank" rel="noopener noreferrer">MDN: Intersection Observer API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/scrollMargin" target="_blank" rel="noopener noreferrer">MDN: scrollMargin</a></li><li><a href="https://web.dev/articles/intersectionobserver-v2" target="_blank" rel="noopener noreferrer">web.dev: Intersection Observer v2</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Scroll-driven_animations" target="_blank" rel="noopener noreferrer">MDN: CSS scroll-driven animations</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API" target="_blank" rel="noopener noreferrer">MDN: Page Visibility API</a></li><li><a href="https://webstatus.dev/features/intersection-observer" target="_blank" rel="noopener noreferrer">webstatus.dev: Intersection observer</a></li><li><a href="https://webstatus.dev/features/scroll-driven-animations" target="_blank" rel="noopener noreferrer">webstatus.dev: Scroll-driven animations</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../web/dom-events.html">The DOM and events</a> <span class="tag Easy">Easy</span></li><li><a href="../web/async-js.html">Asynchronous JavaScript: callbacks, promises, async/await and fetch</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../design/lazy-loading-code-splitting.html">Lazy loading and code splitting: what to defer, and how</a> <span class="tag Easy">Easy</span></li><li><a href="../react/virtualisation.html">How do you render a list of 10,000 rows?</a> <span class="tag Medium">Medium</span></li><li><a href="../web/dom-events.html">The DOM and events</a> <span class="tag Easy">Easy</span></li><li><a href="../react/cls-regression-nextjs-catalog.html">Fix a CLS regression on a Next.js catalog route from 0.04 to 0.31</a> <span class="tag Hard">Hard</span></li><li><a href="../platform/observer-apis-four.html">The Observer APIs: Intersection, Resize, Mutation and Performance observers</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/browser-platform-apis">Browser platform APIs</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/intersection">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../ai/ai-latency-cost-a11y-eval.html"><small>Previous</small>Making AI features fast, affordable, accessible and trustworthy: latency, cost, a11y and evaluation</a><a class="next" href="../platform/observer-apis-four.html"><small>Next</small>The Observer APIs: Intersection, Resize, Mutation and Performance observers</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../ai/ai-latency-cost-a11y-eval.html"><small>Previous</small>Making AI features fast, affordable, accessible and trustworthy: latency, cost, a11y and evaluation</a><a class="next" href="../platform/observer-apis-four.html"><small>Next</small>The Observer APIs: Intersection, Resize, Mutation and Performance observers</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>intersection</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -191,6 +361,169 @@ tall 1200px card in 700px view: 0.58</samp></pre>
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-intersection-1", function js(root, G) {
+          const $ = s => root.querySelector(s), box = $('.io-box');
+          if (!('IntersectionObserver' in window)) { G.put($('.io-read'), 'This browser has no IntersectionObserver.'); return; }
+          const names = ['1', '2', '3', 'tall panel', '4', '5', '6', '7'];
+          const cards = names.map(n => G.el('div', { class: n === 'tall panel' ? 'io-card io-tall' : 'io-card', 'data-name': n }, n === 'tall panel' ? 'Tall panel: all the boats (500 px)' : 'Photograph ' + n));
+          G.put(box, cards);
+          let observer, calls = 0; const ratios = new Map();
+          function show() {
+            const inside = cards.filter(c => c.classList.contains('is-in')).map(c => c.dataset.name);
+            G.put($('.io-read'), 'In view by your rule: ' + (inside.join(', ') || 'nothing'));
+            G.put($('.io-count'), 'Callback runs: ' + calls + '. Last reported ratio of the tall panel: ' + (ratios.get(cards[3]) || 0).toFixed(2));
+          }
+          function start() {
+            if (observer) observer.disconnect();
+            const th = Number($('.io-th').value); calls = 0;
+            cards.forEach(c => c.classList.remove('is-in'));
+            observer = new IntersectionObserver(entries => {
+              calls++;
+              for (const e of entries) { ratios.set(e.target, e.intersectionRatio); e.target.classList.toggle('is-in', e.isIntersecting && e.intersectionRatio >= th - 0.001); }
+              show();
+            }, { root: box, rootMargin: $('.io-rm').value, threshold: th });
+            cards.forEach(c => observer.observe(c));
+          }
+          $('.io-th').addEventListener('change', start); $('.io-rm').addEventListener('change', start);
+          $('.io-pan').addEventListener('click', () => { box.scrollTop = cards[3].offsetTop - cards[0].offsetTop + 20; });
+          start();
+        });
+Guide.mount("demo-intersection-2", function js(root, G) {
+          const $ = s => root.querySelector(s), box = $('.sn-box');
+          if (!('IntersectionObserver' in window)) { G.put($('.sn-read'), 'This browser has no IntersectionObserver.'); return; }
+          const cards = [1, 2, 3, 4, 5, 6].map(n => G.el('div', { class: 'sn-card' }, 'Photograph ' + n));
+          G.put(box, cards);
+          const seen = new Set(), inView = new Set(), timers = new Map();
+          const say = () => G.put($('.sn-read'), 'You have seen ' + seen.size + ' of 6.');
+          function update(card) {
+            const wanted = inView.has(card) && !$('.sn-hide').checked && !seen.has(card);
+            if (wanted && !timers.has(card)) timers.set(card, setTimeout(() => { timers.delete(card); seen.add(card); card.classList.add('is-seen'); say(); }, 1000));
+            else if (!wanted) { clearTimeout(timers.get(card)); timers.delete(card); }
+          }
+          const observer = new IntersectionObserver(entries => {
+            for (const e of entries) { if (e.isIntersecting && e.intersectionRatio >= 0.5) inView.add(e.target); else inView.delete(e.target); update(e.target); }
+          }, { root: box, threshold: [0, 0.5, 1] });
+          cards.forEach(c => observer.observe(c));
+          let at = 0;
+          $('.sn-next').addEventListener('click', () => { at = Math.min(5, at + 1); box.scrollTop = at * 120; });
+          $('.sn-hide').addEventListener('change', () => cards.forEach(update));
+          $('.sn-reset').addEventListener('click', () => { timers.forEach(clearTimeout); timers.clear(); seen.clear(); cards.forEach(c => c.classList.remove('is-seen')); at = 0; box.scrollTop = 0; say(); cards.forEach(update); });
+          say();
+        });
 </script>
 </body>
 </html>

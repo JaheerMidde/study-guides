@@ -17,156 +17,378 @@
   <a class="ui-btn" href="../../index.html#/guide/redux-flow">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/redux">Redux &amp; React Router</a></li><li aria-current="page">redux-flow</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">redux-flow</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/redux">redux</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-management">state management</a><a class="tag chip concept-chip" href="../../index.html#/tag/reducers">reducers</a><a class="tag chip concept-chip" href="../../index.html#/tag/immutability">immutability</a></p>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">redux-flow</span><span class="tag chip">About 24 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/redux">redux</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-management">state management</a><a class="tag chip concept-chip" href="../../index.html#/tag/reducers">reducers</a><a class="tag chip concept-chip" href="../../index.html#/tag/immutability">immutability</a></p>
   <h1>How does data flow in Redux?</h1>
-  <p class="lede">You will be able to follow one button click all the way through Redux, name each part it passes through, explain why reducers must be pure, and say when Redux is worth using.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Walk me through what happens when a user clicks 'Add to cart'.</li><li>What is a reducer, and why must it be pure?</li><li>Why can't a component change the store directly?</li><li>When would you not use Redux?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants the loop in the right order, the reason it goes in only one direction, and proof that you would not use Redux for everything.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>State</dt><dd>The data your app remembers, such as the items in the cart.</dd></div><div><dt>Store</dt><dd>The single object that holds the Redux state.</dd></div><div><dt>Action</dt><dd>A plain object describing what happened, such as <code>{ type: 'cart/added', payload: 'p1' }</code>.</dd></div><div><dt>Dispatch</dt><dd>Sending an action to the store.</dd></div><div><dt>Reducer</dt><dd>A function that takes the current state and an action, and returns the next state.</dd></div><div><dt>Pure function</dt><dd>A function that gives the same output for the same input and changes nothing outside itself.</dd></div><div><dt>Immutable update</dt><dd>Making a new object with the change instead of editing the old one.</dd></div><div><dt>Selector</dt><dd>A function that reads a piece of state, such as <code>state =&gt; state.cart.items</code>.</dd></div><div><dt>Subscribe</dt><dd>Asking the store to tell you when the state changes.</dd></div><div><dt>One-way data flow</dt><dd>Data moves in one loop: screen, action, reducer, store, screen.</dd></div><div><dt>Payload</dt><dd>The extra data an action carries, such as the product id.</dd></div><div><dt>Provider</dt><dd>The React component that makes the store available to every component inside it.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A bank counter</h4><p>You cannot walk into the vault and move money yourself. You fill in a slip, the clerk follows fixed rules, writes a new balance, and everyone who looks at the account sees the new number.</p>
-    <ul><li><b>The slip</b> An action: what you want, written down.</li><li><b>Handing it over</b> Dispatch.</li><li><b>The clerk with fixed rules</b> The reducer.</li><li><b>The account book</b> The store.</li><li><b>Reading your balance</b> A selector.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> The user clicks, and the component dispatches an action<small>click</small></div><div><b>2</b> The store passes the current state and the action to the reducer<small>action</small></div><div><b>3</b> The reducer returns a new state<small>reducer</small></div><div><b>4</b> The store saves it and tells subscribers<small>store</small></div><div><b>5</b> Components whose selected data changed render again<small>selector</small></div></div>
-    <figcaption>The screen never edits the state. It sends a message (action), one function (reducer) works out the next state, the store keeps it, and the screen reads it again.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Redux is a small library that keeps shared state in one place, called the store. The idea is that the state can only change in one way: you send the store an action, a plain object that says what happened. 'An item was added' is an action. 'Set the number to 3' is usually a weaker one, because it does not tell you why.</p><p>The store gives the action and the current state to a reducer. The reducer returns the next state. It must be pure: no network calls, no random numbers, no editing of the old state. That rule is what makes Redux predictable. If you know the starting state and the list of actions, you can always work out the final state. Tools such as Redux DevTools use this to show each step and even go back in time.</p><p>React components read state with a selector through <code>useSelector</code>, and send actions with <code>useDispatch</code>. When the store changes, each component's selector runs again, and only components whose selected value changed will render. Redux is useful when many distant parts of the app share state that changes in many ways. For a form or an open menu, <code>useState</code> is enough. For data from a server, a data-fetching tool is usually a better fit.</p><h3>Step 1: Describe the state</h3>
-      <p><b>What:</b> Write the starting state as a plain object: <code>{ items: {} }</code>. <b>Why:</b> Deciding the shape first makes the rest simple.</p>
-      
-  
-  
-  
-  <h3>Step 2: Name what can happen</h3>
-      <p><b>What:</b> List events such as <code>cart/added</code> and <code>cart/removed</code>. <b>Why:</b> Actions named after events are easier to understand in a log.</p>
-      
-  
-  
-  
-  <h3>Step 3: Write the reducer</h3>
-      <p><b>What:</b> For each action return a new state. For an unknown action, return the state you were given. <b>Why:</b> Returning the same object tells Redux that nothing changed.</p>
-      
-  
-  
-  
-  <figure class="card seq diagram" style="--lanes:3">
-  <div class="row lanes"><b>Component</b><b>Store</b><b>Reducer</b></div>
-  <div class="group">Change</div>
-    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Component to Store:</span> dispatch: item added</div></div>
-    <div class="row"><div class="msg" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Store to Reducer:</span> Old state + action</div></div>
-    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Reducer to Store:</span> New state</div></div><div class="group">Update</div>
-    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Store to Component:</span> Your value changed</div></div><figcaption>The component never talks to the reducer. Everything goes through the store, which is why one log can show every change.</figcaption></figure><div class="block try code callout callout-tip"><h4>Try it now</h4><p>A reducer must return a new object. Editing the old one hides the change:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> bad = (state) =&gt; { state.count++; <span class="k">return</span> state; };
-<span class="k">const</span> good = (state) =&gt; ({ ...state, count: state.count + <span class="n">1</span> });
-<span class="k">const</span> a = { count: <span class="n">0</span> };
-console.<span class="f">log</span>(<span class="s">'edited, looks changed?'</span>, <span class="f">bad</span>(a) !== a);
-<span class="k">const</span> b = { count: <span class="n">0</span> };
-console.<span class="f">log</span>(<span class="s">'copied, looks changed?'</span>, <span class="f">good</span>(b) !== b);</code></pre>
-  <p class="muted">You should see:</p><pre class="result">edited, looks changed? false
-copied, looks changed? true</pre><p>Redux and React compare object identity. An edited object is still the same object, so the screen may not update.</p></div>
-  <h3>Step 4: Create the store</h3>
-      <p><b>What:</b> Pass the reducer to the store and wrap the app in <code>Provider</code>. <b>Why:</b> There is one store, so there is one source of truth.</p>
-      
-  
-  
-  
-  <h3>Step 5: Read with selectors</h3>
-      <p><b>What:</b> Use <code>useSelector(state =&gt; state.cart.items)</code> and select only what the component needs. <b>Why:</b> Selecting less means rendering less.</p>
-      
-  
-  
-  
-  <h3>Step 6: Send actions</h3>
-      <p><b>What:</b> Use <code>dispatch(added('p1'))</code> in event handlers. <b>Why:</b> The component says what happened. It does not decide how the state changes.</p>
-      
-  
-  
-  
-  <h4>Where should this state live?</h4><div class="scroll" tabindex="0" role="region" aria-label="Where should this state live?"><table>
-  <thead><tr><th scope="col">State</th><th scope="col">Good home</th><th scope="col">Why</th></tr></thead>
-  <tbody><tr><th scope="row">Is this menu open?</th><td><code>useState</code></td><td>Only one component cares</td></tr><tr><th scope="row">Products from an API</th><td>RTK Query or TanStack Query</td><td>It needs caching and refetching</td></tr><tr><th scope="row">Filters in a product list</th><td>The URL</td><td>People can share or bookmark it</td></tr><tr><th scope="row">A cart or editor used across the app</th><td>Redux</td><td>Many distant parts change it in many ways</td></tr></tbody></table></div>
-  <p>Start with the simplest home. Move state only when you feel a real problem.</p><div class="card"><p><b>What this gives you:</b> Every change is visible as a named action, so bugs are easier to repeat and explain.</p><p><b>What it does not:</b> Redux does not fetch data, and it does not make an app faster by itself. It also adds extra steps to every change.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>Actions as events</h3><p>Once you're comfortable with the loop, design actions as events ('order/submitted'), so several slices of state can react to the same action.</p><h3>Keeping server data elsewhere</h3><p>Keep server data out of hand-written reducers. A cache tool already solves loading, errors and refetching.</p><h3>Team rules for shared state</h3><p>Agree on team rules: which state belongs in Redux, how files are arranged by feature, and that selectors are the only way to read state.</p><h3>One store per request on the server</h3><p>With server rendering, create a new store for each request, so one user's state never reaches another user.</p><h3>Say the loop out loud</h3><ul><li><b>Out.</b> Click, action, dispatch.</li><li><b>Work.</b> Reducer returns the next state.</li><li><b>Back.</b> Store notifies, selector reads, screen updates.</li></ul>
-  <h4>Common Redux problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Common Redux problems"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">The screen does not update</th><td>The reducer edited the old state</td><td>Return a new object, or use Redux Toolkit</td></tr><tr><th scope="row">Everything renders on every action</th><td>A selector returns a new object each time</td><td>Select smaller values or memoise the selector</td></tr><tr><th scope="row">A reducer gives different results</th><td>It uses the current time or random ids</td><td>Create those before dispatching</td></tr><tr><th scope="row">Too much code for small features</th><td>Local state was put in Redux</td><td>Move it back to <code>useState</code></td></tr></tbody></table></div>
-  <p>Most Redux bugs come from breaking the 'pure function' rule.</p>
-  
-  <h3>Rules to remember</h3><ul><li><b>One store.</b> One place to look for shared state.</li><li><b>Read-only state.</b> Only actions can lead to a change.</li><li><b>Pure reducers.</b> Same input, same output, no side effects.</li></ul>
-  <h3>What to measure</h3><ul><li>Use Redux DevTools to see each action and what it changed.</li><li>Use React Profiler to see which components rendered.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> actions = [{ <span class="k">type</span>: <span class="s">'add'</span> }, { <span class="k">type</span>: <span class="s">'add'</span> }, { <span class="k">type</span>: <span class="s">'remove'</span> }];
-<span class="k">const</span> reducer = (n, a) =&gt; (a.<span class="k">type</span> === <span class="s">'add'</span> ? n + <span class="n">1</span> : a.<span class="k">type</span> === <span class="s">'remove'</span> ? n - <span class="n">1</span> : n);
-console.<span class="f">log</span>(<span class="s">'replayed state:'</span>, actions.<span class="f">reduce</span>(reducer, <span class="n">0</span>));</code></pre></div><p><b>You should see:</b> <code>replayed state: 1</code>. Replaying the same actions always gives the same state. This is how time travel works.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer follows one click through action, reducer, store and selector, explains purity and immutable updates, and gives examples of state that should not be in Redux.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://redux.js.org/tutorials/essentials/part-1-overview-concepts" target="_blank" rel="noopener noreferrer">Redux: Application Data Flow</a></li><li><a href="https://redux.js.org/understanding/thinking-in-redux/three-principles" target="_blank" rel="noopener noreferrer">Redux: Three Principles</a></li><li><a href="https://redux.js.org/faq/general" target="_blank" rel="noopener noreferrer">Redux FAQ: When should I use Redux?</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Follow three actions through the loop:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: A 12-line Redux store and a cart reducer</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// A tiny Redux, to show that there is no magic</span>
+  <p class="lede">A vet clinic has a screen in its waiting room. It shows who is being seen now, and who is still waiting. Animals arrive, the vet calls one in, a visit ends, and sometimes an emergency goes to the front. By the end you will follow one click through Redux, write a store by hand and with Redux Toolkit, explain why a changed object can freeze the screen, and say when you do not need Redux.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>How does data flow in Redux?</p>
+    <ol class="steps"><li>What happens, in order, between a <b>click</b> and the new screen?</li><li>What is a <b>reducer</b>, and why must it be <b>pure</b>?</li><li>Why can a component not simply <b>change</b> the state?</li><li>When would you <b>not</b> use Redux?</li></ol></div>
+    <p>In everyday words: <em>“A program remembers some things that many parts of the screen need. Redux keeps them in one place and allows only one way to change them. What is that way, step by step, and why is it so strict?”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you give the <b>loop in the right order</b>: action, reducer, store, selector, screen.</li><li>That you can say why the reducer must be <b>pure</b> and where the impure work goes.</li><li>That you know that React notices a change by <b>reference</b>, so that editing an object is a bug.</li><li>That you use <b>Redux Toolkit</b> and can explain why its &quot;changing&quot; code is safe.</li><li>That you can name cases where <code>useState</code>, context, Zustand or a server cache is <b>enough</b>.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span>: components, props and events</li><li><a href="../web/js-objects-arrays.html">JavaScript basics: objects, arrays, destructuring, JSON and modules</a> <span class="tag Easy">Easy</span>: how to copy arrays and objects</li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span>: why a changed object does not redraw a React screen</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>State</dt><dd>The data the app remembers, such as the list of waiting animals.</dd></div><div><dt>Store</dt><dd>The one object that holds the Redux state and lets you read it, change it and listen to it.</dd></div><div><dt>Action</dt><dd>A plain object that says what happened, such as <code>{ type: 'queue/vetCalledNext' }</code>.</dd></div><div><dt>Payload</dt><dd>The extra data inside an action, such as the name of the animal that arrived.</dd></div><div><dt>Dispatch</dt><dd>Handing an action to the store.</dd></div><div><dt>Reducer</dt><dd>A function that takes the current state and an action and returns the next state.</dd></div><div><dt>Pure function</dt><dd>A function whose result depends only on what you pass in, and which changes nothing outside itself.</dd></div><div><dt>Mutation</dt><dd>Editing an existing object or array, such as <code>order.push(id)</code>.</dd></div><div><dt>Immutable update</dt><dd>Making a new object with the change and leaving the old one as it was.</dd></div><div><dt>Reference</dt><dd>What a variable holds for an object: which object it is, not what is inside. <code>===</code> compares references.</dd></div><div><dt>Selector</dt><dd>A function that reads one piece out of the state, such as <code>state =&gt; state.queue.order.length</code>.</dd></div><div><dt>Subscribe</dt><dd>Asking the store to call your function after each dispatch.</dd></div><div><dt>Slice</dt><dd>One feature's part of the state together with its reducer and its actions.</dd></div><div><dt>Thunk</dt><dd>A function you dispatch instead of an action, so that you can do waiting work such as a request.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the board behind the reception desk</h4><p>A whiteboard behind the desk says who is with the vet and who is waiting. If anybody could pick up the pen, at noon nobody could say how the board got like that. So the clinic makes a rule: nobody writes on the board. You hand the receptionist a <b>slip</b> that says what happened, such as &quot;Pepper arrived&quot;.</p><p>The receptionist has a fixed rule book. It says exactly how each kind of slip changes the board. The receptionist writes the <b>new</b> board and keeps every slip. The waiting room screen copies what it needs. In Redux the slip is an <b>action</b>, the rule book is the <b>reducer</b>, the board is the <b>store</b>, and the copying is a <b>selector</b>. Because the rules are fixed and the slips are kept, you can replay the pile and see how the board came to be.</p></div><p>Redux is a small library for <b>shared state</b>: data that several parts of an app need. It keeps that data in one object, the <b>store</b>, and it allows only one way to change it. You describe what happened in an <b>action</b>, and a function called the <b>reducer</b> works out what the state should be next. The screen then reads the new state. </p><figure class="diagram" id="fig-redux-flow-loop"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The one-way loop"><svg class="dg" viewBox="0 0 720 250" role="img" aria-labelledby="redux-flow-loop-t redux-flow-loop-d" preserveAspectRatio="xMidYMid meet">
+  <title id="redux-flow-loop-t">The one-way loop</title><desc id="redux-flow-loop-d">Four boxes joined in a circle. The screen dispatches an action when the user clicks. The action goes to the reducer. The reducer returns the next state to the store. The screen reads the store through selectors. The arrows go one way round only.</desc><rect class="f-blue" x="20" y="160" width="200" height="64" rx="8"/><text class="d-bold d-mid" x="120" y="188">screen</text><text class="d-dim d-small d-mid" x="120" y="206">what the user sees</text><rect class="f-yellow" x="20" y="24" width="200" height="64" rx="8"/><text class="d-bold d-mid" x="120" y="52">action</text><text class="d-dim d-small d-mid" x="120" y="70">what happened</text><rect class="f-purple" x="500" y="24" width="200" height="64" rx="8"/><text class="d-bold d-mid" x="600" y="52">reducer</text><text class="d-dim d-small d-mid" x="600" y="70">works out next state</text><rect class="f-green" x="500" y="160" width="200" height="64" rx="8"/><text class="d-bold d-mid" x="600" y="188">store</text><text class="d-dim d-small d-mid" x="600" y="206">keeps the state</text>
+          <path class="d-arrow" d="M120 156 V94"/><path class="d-arrow" d="M224 56 H494"/><path class="d-arrow" d="M600 92 V154"/><path class="d-arrow" d="M496 192 H226"/>
+          <text class="d-dim" x="132" y="130">1. dispatch</text><text class="d-dim d-mid" x="360" y="46">2. old state + action</text><text class="d-dim d-end" x="588" y="130">3. next state</text><text class="d-dim d-mid" x="360" y="182">4. selectors read</text></svg></div>
+  <figcaption>Data goes <b>one way round</b>. The screen never writes into the store itself.</figcaption></figure><p>Our story: the clinic has three animals in the morning, Biscuit (a dog), Pepper (a cat) and Mango (a rabbit). Later a hamster called Nacho comes in as an emergency. The reception desk has four buttons: Arrived, Emergency, Call next and Visit ended. The waiting room screen shows who is being seen, how many are waiting and their names.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>We build it from the inside out: first the data, then what can happen, then the rules, then the store, and only then React. The code was run with Redux 5.0.1, Redux Toolkit 2.17.0, React Redux 9.3.2 and React 19.3.1.</p><h3>Step 1: decide the shape of the state</h3><p>State is what the app has to <b>remember</b>. Before you write any Redux, write down that data as one plain object. For the clinic we need the animals, their order in the queue, and who is with the vet.</p><p>A first idea is a list of animal objects, each with a flag such as &quot;with the vet&quot;. Then you must search the list, and two animals could both have the flag. A better shape stores each animal once, under its <b>id</b>, and keeps the order as a separate list of ids.</p><figure class="diagram" id="fig-redux-flow-shape"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The shape of the queue state"><svg class="dg" viewBox="0 0 720 240" role="img" aria-labelledby="redux-flow-shape-t redux-flow-shape-d" preserveAspectRatio="xMidYMid meet">
+  <title id="redux-flow-shape-t">The shape of the queue state</title><desc id="redux-flow-shape-d">The state has three parts. byId is a lookup with three animals: a1 is Biscuit the dog, a2 is Pepper the cat, a3 is Mango the rabbit. order is the list of ids still waiting, a2 then a3. inRoom is a1, the animal that is with the vet. Each animal is stored once, and the other two parts only point to it by id.</desc><text class="d-title d-mid" x="360" y="24">byId</text><rect class="f-blue" x="250" y="40" width="220" height="48" rx="8"/><text class="d-mono d-mid" x="360" y="69">a1: Biscuit, dog</text><rect class="f-blue" x="250" y="110" width="220" height="48" rx="8"/><text class="d-mono d-mid" x="360" y="139">a2: Pepper, cat</text><rect class="f-blue" x="250" y="180" width="220" height="48" rx="8"/><text class="d-mono d-mid" x="360" y="209">a3: Mango, rabbit</text>
+          <text class="d-title d-mid" x="615" y="90">order (still waiting)</text><rect class="f-yellow" x="560" y="110" width="110" height="48" rx="8"/><text class="d-mono d-mid" x="615" y="139">a2</text><rect class="f-yellow" x="560" y="180" width="110" height="48" rx="8"/><text class="d-mono d-mid" x="615" y="209">a3</text>
+          <text class="d-title d-mid" x="90" y="24">inRoom (vet)</text><rect class="f-green" x="35" y="40" width="110" height="48" rx="8"/><text class="d-mono d-mid" x="90" y="69">a1</text>
+          <path class="d-arrow-good" d="M149 64 H244"/><path class="d-arrow" d="M556 134 H476"/><path class="d-arrow" d="M556 204 H476"/></svg></div>
+  <figcaption>Each animal is stored <b>once</b> in <code>byId</code>. The order and the room hold only <b>ids</b>.</figcaption></figure><p>So the state of the queue is <code>{ byId: {}, order: [], inRoom: null }</code>. To find an animal you look it up directly with <code>byId[id]</code>. Moving an animal in the queue moves one short string, not an object. The Redux style guide calls this <b>normalised</b> data.</p><p>Notice what is <b>not</b> in the object: the number of waiting animals. It can be worked out from <code>order.length</code>. A stored count could disagree with the list. Keep in the state only what cannot be worked out from the rest.</p><h3>Step 2: describe what happened, not what to set</h3><p>An <b>action</b> is a plain object with a <code>type</code>. Extra information goes into a field usually called <code>payload</code>. For example, <code>{ type: 'queue/animalArrived', payload: { id: 'a1', name: 'Biscuit', kind: 'dog' } }</code> says that Biscuit walked in.</p><p>The <code>type</code> has two parts by convention, <code>area/event</code>. Name the second part as an <b>event in the past</b>: <code>animalArrived</code>, <code>vetCalledNext</code>, <code>visitEnded</code>. Avoid names such as <code>setOrder</code> or <code>setInRoom</code>. With setters, the component works out the new state and Redux only stores it. With events, the component just reports, and the rules stay in one place.</p><p>A log of <code>animalArrived</code> and <code>vetCalledNext</code> also tells the story of the morning, and a billing slice could react to <code>visitEnded</code> without the desk knowing.</p><p><b>Dispatch</b> is the act of handing the action to the store. It is the only way in. Nothing else may change the state.</p><h3>Step 3: write the rules in a reducer, and keep it pure</h3><p>A <b>reducer</b> is a function with the shape <code>(state, action) =&gt; nextState</code>. It looks at the action's type, and it returns a new state for the actions it knows. For every other action it returns the state it was given, unchanged.</p><p>It must be <b>pure</b>: the same state and the same action always give the same result, and it changes nothing outside itself. So inside a reducer there is no <code>Date.now()</code>, no <code>Math.random()</code>, no request to a server, no timer and no write to <code>localStorage</code>. The reason is practical. Tests can check the answer, and the developer tools can replay actions. Neither works if the answer depends on the time of day.</p><p>Where does the arrival time go, then? It is read <b>before</b> the action exists, and travels inside it. Redux Toolkit has a place for this, a <b>prepare callback</b>, which builds the payload when you create the action. Requests to a server go in a thunk, which step 7 explains.</p><figure class="diagram" id="fig-redux-flow-pure"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Where the clock and the random id belong"><svg class="dg" viewBox="0 0 720 226" role="img" aria-labelledby="redux-flow-pure-t redux-flow-pure-d" preserveAspectRatio="xMidYMid meet">
+  <title id="redux-flow-pure-t">Where the clock and the random id belong</title><desc id="redux-flow-pure-d">A prepare callback, which runs when the action is created, reads the clock and makes a random id. It puts both into the action. A thunk does requests and then dispatches actions. The reducer receives only the old state and the action, and returns the next state. It reads no clock, makes no random number and calls no server.</desc><rect class="f-orange" x="10" y="30" width="210" height="70" rx="8"/><text class="d-bold d-mid" x="115" y="61">prepare callback</text><text class="d-dim d-small d-mid" x="115" y="79">time, random id</text><rect class="f-orange" x="10" y="130" width="210" height="70" rx="8"/><text class="d-bold d-mid" x="115" y="161">thunk</text><text class="d-dim d-small d-mid" x="115" y="179">requests, waiting</text>
+          <rect class="f-yellow" x="280" y="80" width="160" height="70" rx="8"/><text class="d-bold d-mid" x="360" y="111">action</text><text class="d-dim d-small d-mid" x="360" y="129">plain data</text><path class="d-arrow" d="M224 66 L276 100"/><path class="d-arrow" d="M224 164 L276 132"/>
+          <rect class="f-purple" x="500" y="80" width="200" height="70" rx="8"/><text class="d-bold d-mid" x="600" y="111">reducer</text><text class="d-dim d-small d-mid" x="600" y="129">state + action only</text><path class="d-arrow" d="M444 115 H496"/>
+          <text class="d-good d-mid" x="600" y="184">same input, same output</text></svg></div>
+  <figcaption>Anything that can differ between two runs is put <b>into the action</b> before the reducer sees it.</figcaption></figure><p>The second rule is <b>immutable updates</b>. The reducer must never edit the old state. It copies what it changes and keeps everything else. The reason is how the screen finds out about changes: it compares references, not contents.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">mutating-reducer.js: what not to write</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="mutating-reducer.js: what not to write"><code><span class="c">// mutating-reducer.js: edits the old state and returns the same object</span>
+<span class="k">function</span> <span class="f">queue</span>(state = { inRoom: <span class="n">null</span>, order: [<span class="s">'Biscuit'</span>, <span class="s">'Pepper'</span>, <span class="s">'Mango'</span>] }, action) {
+  <span class="k">if</span> (action.<span class="k">type</span> === <span class="s">'queue/vetCalledNext'</span>) {
+    state.inRoom = state.order.<span class="f">shift</span>();
+  }
+  <span class="k">return</span> state;
+}</code></pre>
+  <div class="walk-note"><p><code>shift()</code> removes the first item from the existing array, and the assignment writes into the existing object.</p><p>The function returns the object it received, so the store cannot tell that anything happened.</p><p>This was run in a React test with plain Redux: after the click the store held <code>inRoom: &quot;Biscuit&quot;</code>, and the screen still said nobody.</p></div></div><figure class="diagram" id="fig-redux-flow-mutate"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Why a mutation leaves the screen behind"><svg class="dg" viewBox="0 0 720 280" role="img" aria-labelledby="redux-flow-mutate-t redux-flow-mutate-d" preserveAspectRatio="xMidYMid meet">
+  <title id="redux-flow-mutate-t">Why a mutation leaves the screen behind</title><desc id="redux-flow-mutate-d">Left: the reducer edits the old object and returns it. Before and after, the store holds the same object number 1. The comparison old === new is true, so the screen is not redrawn. Right: the reducer returns a copy. Before, the store holds object number 1, after it holds object number 2. The comparison is false, so the screen is redrawn.</desc><text class="d-bad d-mid d-bold" x="180" y="24">edit the old object</text><text class="d-good d-mid d-bold" x="540" y="24">return a copy</text><path class="d-line" d="M360 8 V272"/>
+          <rect class="f-grey" x="60" y="40" width="240" height="56" rx="8"/><text class="d-bold d-mid" x="180" y="64">object #1</text><text class="d-mono d-mid" x="180" y="82">inRoom: null</text><path class="d-arrow-bad" d="M180 100 V130"/><rect class="f-red" x="60" y="134" width="240" height="56" rx="8"/><text class="d-bold d-mid" x="180" y="158">still object #1</text><text class="d-mono d-mid" x="180" y="176">inRoom: a1</text><text class="d-mono d-mid" x="180" y="220">old === new is true</text><text class="d-bad d-mid" x="180" y="250">screen not redrawn</text>
+          <rect class="f-grey" x="420" y="40" width="240" height="56" rx="8"/><text class="d-bold d-mid" x="540" y="64">object #1</text><text class="d-mono d-mid" x="540" y="82">inRoom: null</text><path class="d-arrow-good" d="M540 100 V130"/><rect class="f-green" x="420" y="134" width="240" height="56" rx="8"/><text class="d-bold d-mid" x="540" y="158">object #2</text><text class="d-mono d-mid" x="540" y="176">inRoom: a1</text><text class="d-mono d-mid" x="540" y="220">old === new is false</text><text class="d-good d-mid" x="540" y="250">screen redrawn</text></svg></div>
+  <figcaption>React Redux asks &quot;is it the <b>same object</b>?&quot; and does not look inside.</figcaption></figure><p>The data is right and only the picture is old, until something else redraws it. In development, the Redux Toolkit store threw &quot;A state mutation was detected inside a dispatch&quot; for this very reducer.</p><h3>Step 4: follow one click through the store</h3><p>Now put the pieces together. The store is an object that holds the state and offers three things: <code>getState</code> to read it, <code>dispatch</code> to send an action, and <code>subscribe</code> to be told when something was dispatched. Follow the click on <b>Call next</b> with three animals waiting.</p><div class="svg-stepper" data-stepper id="stepper-redux-flow-click">
+  <div class="stepper-head"><b>One click on &quot;Call next&quot;, step by step</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: One click on &quot;Call next&quot;, step by step"><svg class="dg" viewBox="0 0 720 260" role="img" aria-labelledby="redux-flow-click-t redux-flow-click-d" preserveAspectRatio="xMidYMid meet">
+  <title id="redux-flow-click-t">One click on &quot;Call next&quot;, step by step</title><desc id="redux-flow-click-d">Seven frames. Along the top: the desk button, the action, the reducer and the store. Below: two parts of the screen, Now seeing and Waiting. At the start three animals wait and nobody is seen. The click creates an action, the reducer works out a new state, the store keeps it and tells its subscribers, the selectors read it, and the two parts of the screen show Biscuit and 2.</desc><g class="step-frame" data-caption="Step 1: before the click, three animals are waiting. The store holds order a1 a2 a3, and nobody is in the room."><rect class="f-grey" x="10" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="85" y="63">desk button</text><text class="d-dim d-small d-mid" x="85" y="81">Call next</text>
+      <rect class="f-grey" x="190" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="265" y="63">action</text><text class="d-mono d-mid" x="265" y="81">vetCalledNext</text>
+      <rect class="f-grey" x="370" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="445" y="63">reducer</text><text class="d-mono d-mid" x="445" y="81">queue</text>
+      <rect class="f-blue" x="550" y="30" width="160" height="74" rx="8"/><text class="d-bold d-mid" x="630" y="54">store</text><text class="d-mono d-mid" x="630" y="72">inRoom: null</text><text class="d-mono d-mid" x="630" y="90">order: a1 a2 a3</text>
+      <path class="d-arrow" d="M162 67 H186"/><path class="d-arrow" d="M342 67 H366"/><path class="d-arrow" d="M522 67 H546"/>
+      <rect class="f-grey" x="90" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="215" y="174">Now seeing</text><text class="d-dim d-small d-mid" x="215" y="192">nobody</text>
+      <rect class="f-grey" x="380" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="505" y="174">Waiting</text><text class="d-dim d-small d-mid" x="505" y="192">3</text>
+      <path class="d-line" d="M630 108 V126 H215 V148"/><path class="d-line" d="M505 126 V148"/>
+      <text class="d-dim d-mid" x="360" y="240">Biscuit, Pepper and Mango are waiting</text></g>
+        <g class="step-frame" data-caption="Step 2: the receptionist clicks Call next. The event handler runs. It does not touch the state, and it does not decide who is next."><rect class="f-yellow" x="10" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="85" y="63">desk button</text><text class="d-dim d-small d-mid" x="85" y="81">Call next</text>
+      <rect class="f-grey" x="190" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="265" y="63">action</text><text class="d-mono d-mid" x="265" y="81">vetCalledNext</text>
+      <rect class="f-grey" x="370" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="445" y="63">reducer</text><text class="d-mono d-mid" x="445" y="81">queue</text>
+      <rect class="f-blue" x="550" y="30" width="160" height="74" rx="8"/><text class="d-bold d-mid" x="630" y="54">store</text><text class="d-mono d-mid" x="630" y="72">inRoom: null</text><text class="d-mono d-mid" x="630" y="90">order: a1 a2 a3</text>
+      <path class="d-arrow" d="M162 67 H186"/><path class="d-arrow" d="M342 67 H366"/><path class="d-arrow" d="M522 67 H546"/>
+      <rect class="f-grey" x="90" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="215" y="174">Now seeing</text><text class="d-dim d-small d-mid" x="215" y="192">nobody</text>
+      <rect class="f-grey" x="380" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="505" y="174">Waiting</text><text class="d-dim d-small d-mid" x="505" y="192">3</text>
+      <path class="d-line" d="M630 108 V126 H215 V148"/><path class="d-line" d="M505 126 V148"/>
+      <text class="d-warn d-mid" x="360" y="240">onClick runs</text></g>
+        <g class="step-frame" data-caption="Step 3: the handler dispatches an action. It is a plain object whose type is queue/vetCalledNext. It says what happened."><rect class="f-grey" x="10" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="85" y="63">desk button</text><text class="d-dim d-small d-mid" x="85" y="81">Call next</text>
+      <rect class="f-yellow" x="190" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="265" y="63">action</text><text class="d-mono d-mid" x="265" y="81">vetCalledNext</text>
+      <rect class="f-grey" x="370" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="445" y="63">reducer</text><text class="d-mono d-mid" x="445" y="81">queue</text>
+      <rect class="f-blue" x="550" y="30" width="160" height="74" rx="8"/><text class="d-bold d-mid" x="630" y="54">store</text><text class="d-mono d-mid" x="630" y="72">inRoom: null</text><text class="d-mono d-mid" x="630" y="90">order: a1 a2 a3</text>
+      <path class="d-arrow" d="M162 67 H186"/><path class="d-arrow" d="M342 67 H366"/><path class="d-arrow" d="M522 67 H546"/>
+      <rect class="f-grey" x="90" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="215" y="174">Now seeing</text><text class="d-dim d-small d-mid" x="215" y="192">nobody</text>
+      <rect class="f-grey" x="380" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="505" y="174">Waiting</text><text class="d-dim d-small d-mid" x="505" y="192">3</text>
+      <path class="d-line" d="M630 108 V126 H215 V148"/><path class="d-line" d="M505 126 V148"/>
+      <text class="d-mono d-warn d-mid" x="360" y="240">dispatch({ type: 'queue/vetCalledNext' })</text></g>
+        <g class="step-frame" data-caption="Step 4: the store calls the reducer with the current state and the action. The reducer works out the next state: a1 goes into the room, a2 and a3 keep waiting."><rect class="f-grey" x="10" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="85" y="63">desk button</text><text class="d-dim d-small d-mid" x="85" y="81">Call next</text>
+      <rect class="f-grey" x="190" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="265" y="63">action</text><text class="d-mono d-mid" x="265" y="81">vetCalledNext</text>
+      <rect class="f-yellow" x="370" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="445" y="63">reducer</text><text class="d-mono d-mid" x="445" y="81">queue</text>
+      <rect class="f-blue" x="550" y="30" width="160" height="74" rx="8"/><text class="d-bold d-mid" x="630" y="54">store</text><text class="d-mono d-mid" x="630" y="72">inRoom: null</text><text class="d-mono d-mid" x="630" y="90">order: a1 a2 a3</text>
+      <path class="d-arrow" d="M162 67 H186"/><path class="d-arrow" d="M342 67 H366"/><path class="d-arrow" d="M522 67 H546"/>
+      <rect class="f-grey" x="90" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="215" y="174">Now seeing</text><text class="d-dim d-small d-mid" x="215" y="192">nobody</text>
+      <rect class="f-grey" x="380" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="505" y="174">Waiting</text><text class="d-dim d-small d-mid" x="505" y="192">3</text>
+      <path class="d-line" d="M630 108 V126 H215 V148"/><path class="d-line" d="M505 126 V148"/>
+      <text class="d-mono d-warn d-mid" x="360" y="240">reducer(oldState, action) returns newState</text></g>
+        <g class="step-frame" data-caption="Step 5: the store replaces its old state with the new one and then calls every subscriber. A subscriber is told only that something was dispatched."><rect class="f-grey" x="10" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="85" y="63">desk button</text><text class="d-dim d-small d-mid" x="85" y="81">Call next</text>
+      <rect class="f-grey" x="190" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="265" y="63">action</text><text class="d-mono d-mid" x="265" y="81">vetCalledNext</text>
+      <rect class="f-grey" x="370" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="445" y="63">reducer</text><text class="d-mono d-mid" x="445" y="81">queue</text>
+      <rect class="f-yellow" x="550" y="30" width="160" height="74" rx="8"/><text class="d-bold d-mid" x="630" y="54">store</text><text class="d-mono d-mid" x="630" y="72">inRoom: a1</text><text class="d-mono d-mid" x="630" y="90">order: a2 a3</text>
+      <path class="d-arrow" d="M162 67 H186"/><path class="d-arrow" d="M342 67 H366"/><path class="d-arrow" d="M522 67 H546"/>
+      <rect class="f-grey" x="90" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="215" y="174">Now seeing</text><text class="d-dim d-small d-mid" x="215" y="192">nobody</text>
+      <rect class="f-grey" x="380" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="505" y="174">Waiting</text><text class="d-dim d-small d-mid" x="505" y="192">3</text>
+      <path class="d-line" d="M630 108 V126 H215 V148"/><path class="d-line" d="M505 126 V148"/>
+      <text class="d-warn d-mid" x="360" y="240">state = newState, then call the listeners</text></g>
+        <g class="step-frame" data-caption="Step 6: each selector runs again on the new state. Now seeing gets a new animal, Biscuit. Waiting gets 2 instead of 3. Both values differ from before."><rect class="f-grey" x="10" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="85" y="63">desk button</text><text class="d-dim d-small d-mid" x="85" y="81">Call next</text>
+      <rect class="f-grey" x="190" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="265" y="63">action</text><text class="d-mono d-mid" x="265" y="81">vetCalledNext</text>
+      <rect class="f-grey" x="370" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="445" y="63">reducer</text><text class="d-mono d-mid" x="445" y="81">queue</text>
+      <rect class="f-green" x="550" y="30" width="160" height="74" rx="8"/><text class="d-bold d-mid" x="630" y="54">store</text><text class="d-mono d-mid" x="630" y="72">inRoom: a1</text><text class="d-mono d-mid" x="630" y="90">order: a2 a3</text>
+      <path class="d-arrow" d="M162 67 H186"/><path class="d-arrow" d="M342 67 H366"/><path class="d-arrow" d="M522 67 H546"/>
+      <rect class="f-yellow" x="90" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="215" y="174">Now seeing</text><text class="d-dim d-small d-mid" x="215" y="192">nobody</text>
+      <rect class="f-yellow" x="380" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="505" y="174">Waiting</text><text class="d-dim d-small d-mid" x="505" y="192">3</text>
+      <path class="d-line" d="M630 108 V126 H215 V148"/><path class="d-line" d="M505 126 V148"/>
+      <text class="d-warn d-mid" x="360" y="240">selectors compare new value with old value</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: React redraws the components whose selected value changed. The waiting room screen shows Biscuit as the patient, and 2 waiting."><rect class="f-grey" x="10" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="85" y="63">desk button</text><text class="d-dim d-small d-mid" x="85" y="81">Call next</text>
+      <rect class="f-grey" x="190" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="265" y="63">action</text><text class="d-mono d-mid" x="265" y="81">vetCalledNext</text>
+      <rect class="f-grey" x="370" y="30" width="150" height="74" rx="8"/><text class="d-bold d-mid" x="445" y="63">reducer</text><text class="d-mono d-mid" x="445" y="81">queue</text>
+      <rect class="f-green" x="550" y="30" width="160" height="74" rx="8"/><text class="d-bold d-mid" x="630" y="54">store</text><text class="d-mono d-mid" x="630" y="72">inRoom: a1</text><text class="d-mono d-mid" x="630" y="90">order: a2 a3</text>
+      <path class="d-arrow" d="M162 67 H186"/><path class="d-arrow" d="M342 67 H366"/><path class="d-arrow" d="M522 67 H546"/>
+      <rect class="f-green" x="90" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="215" y="174">Now seeing</text><text class="d-dim d-small d-mid" x="215" y="192">Biscuit</text>
+      <rect class="f-green" x="380" y="150" width="250" height="56" rx="8"/><text class="d-bold d-mid" x="505" y="174">Waiting</text><text class="d-dim d-small d-mid" x="505" y="192">2</text>
+      <path class="d-line" d="M630 108 V126 H215 V148"/><path class="d-line" d="M505 126 V148"/>
+      <text class="d-good d-mid" x="360" y="240">the screen shows Biscuit and 2</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: before the click, three animals are waiting. The store holds order a1 a2 a3, and nobody is in the room.</li><li>Step 2: the receptionist clicks Call next. The event handler runs. It does not touch the state, and it does not decide who is next.</li><li>Step 3: the handler dispatches an action. It is a plain object whose type is queue/vetCalledNext. It says what happened.</li><li>Step 4: the store calls the reducer with the current state and the action. The reducer works out the next state: a1 goes into the room, a2 and a3 keep waiting.</li><li>Step 5: the store replaces its old state with the new one and then calls every subscriber. A subscriber is told only that something was dispatched.</li><li>Step 6: each selector runs again on the new state. Now seeing gets a new animal, Biscuit. Waiting gets 2 instead of 3. Both values differ from before.</li><li>Step 7: React redraws the components whose selected value changed. The waiting room screen shows Biscuit as the patient, and 2 waiting.</li></ol>
+  <div class="stepper-controls"></div></div><p>The button only reports, the reducer alone decides, and the screen only reads. So a wrong screen can be traced: actions, reducer, selector.</p><p>The store is not magic: the first code block writes one in about 20 lines. Real Redux adds checks and extensions.</p><p>A subscriber is not told what changed. It asks <code>getState()</code> and compares, and React Redux does that for you.</p><h3>Step 5: write it with Redux Toolkit</h3><p><b>Redux Toolkit</b> (RTK) is the official, recommended way to write Redux. Two functions do most of the work: <code>configureStore</code> makes the store with sensible checks and the developer tools switched on, and <code>createSlice</code> builds the reducer and the action creators from one object.</p><p>In a slice you write one function for each event. RTK gives it a <b>draft</b> of the state and you &quot;change&quot; it with ordinary code: <code>state.order.push(id)</code>. This looks like the bug from step 3, but it is not. RTK uses a library called <b>Immer</b>. The draft is a stand-in that records your changes. When your function returns, Immer builds a new state with copies of just the parts you touched.</p><p>This is allowed <b>only there</b>: in the reducers of <code>createSlice</code> and <code>createReducer</code>, and functions that they call with the draft. In a component, a thunk or a selector there is no draft, so a mutation is a real mutation. Immer also <b>freezes</b> the state it produces. In a test, <code>order.push('x')</code> on the state read from the store threw <code>TypeError: Cannot add property 1, object is not extensible</code>.</p><p>In one case function, either change the draft or return a new value, never both. A bare <code>return</code> with no change keeps the old state.</p><p>The action creators come from the slice: <code>vetCalledNext()</code> returns <code>{ type: 'queue/vetCalledNext' }</code>. For the arrival you need a time and a random id, so those reducers have a <code>prepare</code> function.</p><h3>Step 6: read the state in React, and read it cheaply</h3><p>In React you wrap the app once in <code>&lt;Provider store={store}&gt;</code>. Components then use two hooks. <code>useSelector(selector)</code> reads a value and subscribes. <code>useDispatch()</code> returns the store's <code>dispatch</code>. If you use TypeScript, create typed versions once with <code>useSelector.withTypes&lt;RootState&gt;()</code> and use those everywhere.</p><p>After a dispatch that changes the state, <code>useSelector</code> runs the selector again and compares the new result with the old one using <code>===</code>. The component is redrawn only if they differ. So choose values that stay the same when nothing relevant happened. A number such as <code>order.length</code> is ideal.</p><p>The trap is a selector that <b>builds something new</b> every time, such as <code>state =&gt; state.queue.order.map(id =&gt; state.queue.byId[id])</code>. <code>map</code> always returns a new array, so <code>===</code> is false even if the animals are the same. In a test with a second slice, two actions that had nothing to do with the queue redrew this component twice more. In development React Redux warns: &quot;Selector unknown returned a different result when called with the same parameters. This can lead to unnecessary rerenders.&quot;</p><p>The cure is <b><code>createSelector</code></b>, which comes with RTK. It runs your combining function again only when an input selector returns something new. In the same test the memoised version redrew nothing.</p><h4>Where should a value come from?</h4><div class="scroll" tabindex="0" role="region" aria-label="Where should a value come from?"><table>
+  <thead><tr><th scope="col">Value on the screen</th><th scope="col">Kept in state?</th><th scope="col">How to get it</th></tr></thead>
+  <tbody><tr><th scope="row">Who is in the room</th><td>Yes, as <code>inRoom</code></td><td>Look up <code>byId[inRoom]</code></td></tr><tr><th scope="row">Number waiting</th><td>No</td><td><code>order.length</code></td></tr><tr><th scope="row">Names in order</th><td>No</td><td><code>createSelector</code> over <code>order</code> and <code>byId</code></td></tr><tr><th scope="row">Is anyone waiting?</th><td>No</td><td><code>order.length &gt; 0</code></td></tr></tbody></table></div>
+  <p>What about several updates at once? React 18 and later collect the updates from one tick and redraw once. In a test, two dispatches inside a <code>setTimeout</code> notified the subscribers twice and redrew the component once. Older advice to wrap them in <code>batch()</code> is no longer needed. Still, one event is clearer than two that always go together.</p><h3>Step 7: wait for a server with a thunk</h3><p>A reducer cannot wait for a server. The answer is <b>middleware</b>: a layer that sees each action on its way to the reducer and may delay it, log it or do something else. RTK's store already includes the <b>thunk</b> middleware. It lets you dispatch a function, which receives <code>dispatch</code> and <code>getState</code> and can do the waiting.</p><p><code>createAsyncThunk</code> writes the usual shape for you. It dispatches <code>pending</code> when it starts, then <code>fulfilled</code> with the result, or <code>rejected</code> with the error. Your slice listens to these three in <code>extraReducers</code> and stores a status, so the screen can say &quot;loading&quot;, show the list or show the error.</p><figure class="diagram" id="fig-redux-flow-thunk"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The three states of a request"><svg class="dg" viewBox="0 0 720 210" role="img" aria-labelledby="redux-flow-thunk-t redux-flow-thunk-d" preserveAspectRatio="xMidYMid meet">
+  <title id="redux-flow-thunk-t">The three states of a request</title><desc id="redux-flow-thunk-d">Loading the bookings starts in status idle. When the thunk starts it dispatches pending and the status is loading. If the request succeeds it dispatches fulfilled and the status is ready. If it fails it dispatches rejected and the status is failed, with an error message.</desc><rect class="f-grey" x="10" y="74" width="130" height="56" rx="8"/><text class="d-mono d-mid" x="75" y="107">idle</text><rect class="f-yellow" x="280" y="74" width="130" height="56" rx="8"/><text class="d-mono d-mid" x="345" y="107">loading</text><rect class="f-green" x="570" y="20" width="130" height="56" rx="8"/><text class="d-mono d-mid" x="635" y="53">ready</text><rect class="f-red" x="570" y="130" width="130" height="56" rx="8"/><text class="d-mono d-mid" x="635" y="163">failed</text>
+          <path class="d-arrow" d="M144 102 H276"/><path class="d-arrow-good" d="M414 92 L566 52"/><path class="d-arrow-bad" d="M414 112 L566 156"/>
+          <text class="d-mono d-mid" x="210" y="90">pending</text><text class="d-mono d-mid d-good" x="470" y="50">fulfilled</text><text class="d-mono d-mid d-bad" x="470" y="172">rejected</text></svg></div>
+  <figcaption>One thunk, <b>two actions</b> per run: <code>pending</code>, then <code>fulfilled</code> or <code>rejected</code>.</figcaption></figure><p>For data that lives on a server, many teams do not write thunks at all. <b>RTK Query</b>, part of Redux Toolkit, lets you describe your endpoints once with <code>createApi</code>. It then generates hooks such as <code>useGetBookingsQuery</code> that fetch, cache, share the result between components and report loading and error states. For an app that mostly shows server data, start there or with TanStack Query.</p><h3>When is Redux worth it?</h3><p>Redux adds steps, and for one open menu they are pure cost. The Redux FAQ says it is most useful when a large amount of state is needed in many places, is updated often by logic that may be complex, and is worked on by many people who need to see how it changed.</p><h4>Choose the smallest home that works</h4><div class="scroll" tabindex="0" role="region" aria-label="Choose the smallest home that works"><table>
+  <thead><tr><th scope="col">State</th><th scope="col">Good home</th><th scope="col">Guide to read</th></tr></thead>
+  <tbody><tr><th scope="row">Is the desk form open?</th><td><code>useState</code></td><td>&quot;Why did my state not update immediately?&quot;</td></tr><tr><th scope="row">A form with many connected fields</th><td><code>useReducer</code></td><td>&quot;Refactor a form with 9 useState calls into a useReducer&quot;</td></tr><tr><th scope="row">A theme or the signed-in user</th><td>context</td><td>&quot;React Context: what it is for, and why every consumer re-renders&quot;</td></tr><tr><th scope="row">A small shared state, little ceremony</th><td>Zustand</td><td>&quot;Stop a Zustand re-render storm in a live device configurator&quot;</td></tr><tr><th scope="row">Bookings that live on a server</th><td>RTK Query or TanStack Query</td><td>&quot;Share TanStack Query state across micro-frontends&quot;</td></tr><tr><th scope="row">A queue with many events used all over the app</th><td>Redux</td><td>this one</td></tr></tbody></table></div>
+  <p>A screen with four buttons does not strictly need Redux. Say so in an interview.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A strong answer adds debugging, testing, servers and team rules. Here is each point in plain language.</p>
+    <h3>Debug with the action log</h3><p>The Redux DevTools browser extension lists every action, the state after it, and the difference. You can jump back to an earlier action and watch the screen follow, which is called <b>time travel</b>. <code>configureStore</code> switches support on by default.</p><p>It restores the store, not the world: a sent request stays sent.</p><h3>Test the rules without a screen</h3><p>A reducer is a plain function, so a test needs no browser. For thunks, make a real store with a fake API, which <code>makeStore</code> allows.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>The Redux documentation prefers integration tests with a real store. Do not mock the hooks, or you test your mock.</p></div><h3>One store per request on a server</h3><p>A server process answers many people, so a store at the top of a file would be shared. Create one for every request. The Zustand cart guide in the React track shows what happens otherwise.</p><h3>Rules a team should agree on</h3><p>Write down what goes into the store and what does not. Keep form text and open menus in components, filters that people share in the URL, and server data in a cache. Put each feature in its own folder with its slice and selectors, and let components read state only through named selectors such as <code>selectWaitingCount</code>. Then a change of shape stays in one file.</p><p>Keep the state <b>serialisable</b>: plain objects, arrays, numbers and strings. A <code>Date</code> or a class instance in the store confuses the developer tools. That is why the arrival time is stored as an ISO string. RTK warns about this in development.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">tiny-store.js: a store in about 20 lines</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="tiny-store.js: a store in about 20 lines"><code><span class="c">// tiny-store.js: a whole store, written by hand</span>
 <span class="k">function</span> <span class="f">createStore</span>(reducer, state) {
   <span class="k">const</span> listeners = <span class="k">new</span> <span class="f">Set</span>();
   <span class="k">return</span> {
     getState: () =&gt; state,
-    <span class="f">subscribe</span>(fn) { listeners.<span class="f">add</span>(fn); <span class="k">return</span> () =&gt; listeners.<span class="k">delete</span>(fn); },
-    <span class="f">dispatch</span>(action) {
-      state = <span class="f">reducer</span>(state, action);   <span class="c">// the only line that changes the state</span>
-      listeners.<span class="f">forEach</span>((fn) =&gt; <span class="f">fn</span>());  <span class="c">// tell everyone who is listening</span>
-      <span class="k">return</span> action;
+    <span class="f">subscribe</span>(listener) {
+      listeners.<span class="f">add</span>(listener);
+      <span class="k">return</span> () =&gt; listeners.<span class="k">delete</span>(listener);
     },
+    <span class="f">dispatch</span>(action) {
+      state = <span class="f">reducer</span>(state, action);
+      listeners.<span class="f">forEach</span>(listener =&gt; <span class="f">listener</span>());
+      <span class="k">return</span> action;
+    }
   };
 }
 
-<span class="c">// The reducer: current state + what happened = next state</span>
-<span class="k">function</span> <span class="f">cart</span>(state = { items: {} }, action) {
+<span class="k">function</span> <span class="f">queue</span>(state, action) {
   <span class="k">switch</span> (action.<span class="k">type</span>) {
-    <span class="k">case</span> <span class="s">'cart/added'</span>: {
-      <span class="k">const</span> id = action.payload;
-      <span class="k">return</span> { ...state, items: { ...state.items, [id]: (state.items[id] ?? <span class="n">0</span>) + <span class="n">1</span> } };
-    }
-    <span class="k">case</span> <span class="s">'cart/removed'</span>: {
-      <span class="k">const</span> { [action.payload]: gone, ...rest } = state.items;
-      <span class="k">return</span> { ...state, items: rest };
+    <span class="k">case</span> <span class="s">'queue/animalArrived'</span>:
+      <span class="k">return</span> { ...state, order: [...state.order, action.payload] };
+    <span class="k">case</span> <span class="s">'queue/vetCalledNext'</span>: {
+      <span class="k">if</span> (state.inRoom || state.order.length === <span class="n">0</span>) <span class="k">return</span> state;
+      <span class="k">const</span> [next, ...rest] = state.order;
+      <span class="k">return</span> { inRoom: next, order: rest };
     }
     <span class="k">default</span>:
-      <span class="k">return</span> state;                     <span class="c">// unknown action: nothing changed</span>
+      <span class="k">return</span> state;
   }
 }
 
-<span class="k">const</span> store = <span class="f">createStore</span>(cart, { items: {} });
-store.<span class="f">subscribe</span>(() =&gt; console.<span class="f">log</span>(store.<span class="f">getState</span>().items));
-store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'cart/added'</span>, payload: <span class="s">'laptop'</span> });
-store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'cart/added'</span>, payload: <span class="s">'laptop'</span> });
-store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'cart/removed'</span>, payload: <span class="s">'laptop'</span> });</code></pre></div>
-    
-    <div class="notes"><p><code>createStore</code> keeps the state in a closure, so nobody outside can edit it directly.</p><p><code>dispatch</code> is the only way in. It asks the reducer for the next state and then notifies listeners.</p><p>The reducer copies the objects it changes and returns the original state for unknown actions.</p><p><code>subscribe</code> returns a function that stops listening, which is what React needs for cleanup.</p><p>The three dispatches log one laptop, two laptops, and then an empty cart.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: State after each action</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cart = (state, action) =&gt;
-  action.<span class="k">type</span> === <span class="s">'added'</span> ? { ...state, count: state.count + <span class="n">1</span> }
-  : action.<span class="k">type</span> === <span class="s">'cleared'</span> ? { ...state, count: <span class="n">0</span> }
-  : state;
-<span class="k">let</span> state = { count: <span class="n">0</span> };
-<span class="k">for</span> (<span class="k">const</span> <span class="k">type</span> <span class="k">of</span> [<span class="s">'added'</span>, <span class="s">'added'</span>, <span class="s">'cleared'</span>, <span class="s">'unknown'</span>]) {
-  <span class="k">const</span> next = <span class="f">cart</span>(state, { <span class="k">type</span> });
-  console.<span class="f">log</span>(<span class="k">type</span> + <span class="s">':'</span>, next.count, next === state ? <span class="s">'(same object)'</span> : <span class="s">'(new object)'</span>);
-  state = next;
-}</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>added: 1 (new object)
-added: 2 (new object)
-cleared: 0 (new object)
-unknown: 0 (same object)</samp></pre>
-    <div class="notes"><p>For the unknown action the same object comes back, so nothing needs to render.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">3 of 3: The same loop in a React component</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useDispatch, useSelector } <span class="k">from</span> <span class="s">'react-redux'</span>;
+<span class="k">const</span> store = <span class="f">createStore</span>(queue, { inRoom: <span class="n">null</span>, order: [] });
+<span class="k">const</span> stop = store.<span class="f">subscribe</span>(() =&gt; console.<span class="f">log</span>(store.<span class="f">getState</span>()));
 
-<span class="k">function</span> <span class="f">AddButton</span>({ id }) {
-  <span class="k">const</span> count = <span class="f">useSelector</span>((state) =&gt; state.cart.items[id] ?? <span class="n">0</span>); <span class="c">// read</span>
+store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'queue/animalArrived'</span>, payload: <span class="s">'Biscuit'</span> });
+store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'queue/animalArrived'</span>, payload: <span class="s">'Pepper'</span> });
+store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'queue/vetCalledNext'</span> });
+<span class="f">stop</span>();</code></pre>
+  <div class="walk-note"><p>Code outside can reach <code>state</code> only through the three methods.</p><p><code>dispatch</code> asks the reducer and then tells the listeners.</p><p>The reducer copies with <code>...</code> and never uses <code>push</code>. For <code>vetCalledNext</code> it takes the first name and keeps the rest.</p><p><code>subscribe</code> returns a function that stops listening. React needs this to clean up.</p><p>Run with Node, it prints the state three times: <code>[ 'Biscuit' ]</code> waiting, then Biscuit and Pepper waiting, then Biscuit in the room and Pepper waiting.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">queueSlice.js and store.js: the same with Redux Toolkit</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="queueSlice.js and store.js: the same with Redux Toolkit"><code><span class="c">// queueSlice.js: the state, the events and the reducer of the waiting room</span>
+<span class="k">import</span> { createSlice, createAsyncThunk, createSelector, nanoid } <span class="k">from</span> <span class="s">'@reduxjs/toolkit'</span>;
+
+<span class="k">export</span> <span class="k">const</span> loadBookings = <span class="f">createAsyncThunk</span>(<span class="s">'queue/loadBookings'</span>, <span class="k">async</span> (_, { extra }) =&gt; {
+  <span class="k">return</span> extra.api.<span class="f">todaysBookings</span>();
+});
+
+<span class="k">const</span> queueSlice = <span class="f">createSlice</span>({
+  name: <span class="s">'queue'</span>,
+  initialState: { byId: {}, order: [], inRoom: <span class="n">null</span>, status: <span class="s">'idle'</span>, error: <span class="n">null</span> },
+  reducers: {
+    animalArrived: {
+      prepare: (name, kind) =&gt; ({
+        payload: { id: <span class="f">nanoid</span>(), name, kind, arrivedAt: <span class="k">new</span> <span class="f">Date</span>().<span class="f">toISOString</span>() }
+      }),
+      <span class="f">reducer</span>(state, action) {
+        state.byId[action.payload.id] = action.payload;
+        state.order.<span class="f">push</span>(action.payload.id);
+      }
+    },
+    emergencyArrived: {
+      prepare: (name, kind) =&gt; ({
+        payload: { id: <span class="f">nanoid</span>(), name, kind, arrivedAt: <span class="k">new</span> <span class="f">Date</span>().<span class="f">toISOString</span>() }
+      }),
+      <span class="f">reducer</span>(state, action) {
+        state.byId[action.payload.id] = action.payload;
+        state.order.<span class="f">unshift</span>(action.payload.id);
+      }
+    },
+    <span class="f">vetCalledNext</span>(state) {
+      <span class="k">if</span> (state.inRoom !== <span class="n">null</span> || state.order.length === <span class="n">0</span>) <span class="k">return</span>;
+      state.inRoom = state.order.<span class="f">shift</span>();
+    },
+    <span class="f">visitEnded</span>(state) {
+      <span class="k">if</span> (state.inRoom === <span class="n">null</span>) <span class="k">return</span>;
+      <span class="k">delete</span> state.byId[state.inRoom];
+      state.inRoom = <span class="n">null</span>;
+    }
+  },
+  extraReducers: builder =&gt; {
+    builder
+      .<span class="f">addCase</span>(loadBookings.pending, state =&gt; {
+        state.status = <span class="s">'loading'</span>;
+        state.error = <span class="n">null</span>;
+      })
+      .<span class="f">addCase</span>(loadBookings.fulfilled, (state, action) =&gt; {
+        state.status = <span class="s">'ready'</span>;
+        <span class="k">for</span> (<span class="k">const</span> animal <span class="k">of</span> action.payload) {
+          <span class="k">if</span> (!state.byId[animal.id]) state.order.<span class="f">push</span>(animal.id);
+          state.byId[animal.id] = animal;
+        }
+      })
+      .<span class="f">addCase</span>(loadBookings.rejected, (state, action) =&gt; {
+        state.status = <span class="s">'failed'</span>;
+        state.error = action.error.message;
+      });
+  }
+});
+
+<span class="k">export</span> <span class="k">const</span> { animalArrived, emergencyArrived, vetCalledNext, visitEnded } = queueSlice.actions;
+<span class="k">export</span> <span class="k">default</span> queueSlice.reducer;
+
+<span class="k">export</span> <span class="k">const</span> selectInRoom = state =&gt; state.queue.byId[state.queue.inRoom] ?? <span class="n">null</span>;
+<span class="k">export</span> <span class="k">const</span> selectWaitingCount = state =&gt; state.queue.order.length;
+<span class="k">export</span> <span class="k">const</span> selectWaiting = <span class="f">createSelector</span>(
+  [state =&gt; state.queue.order, state =&gt; state.queue.byId],
+  (order, byId) =&gt; order.<span class="f">map</span>(id =&gt; byId[id])
+);
+
+<span class="c">// store.js: one store for the whole app</span>
+<span class="k">import</span> { configureStore } <span class="k">from</span> <span class="s">'@reduxjs/toolkit'</span>;
+<span class="k">import</span> queue <span class="k">from</span> <span class="s">'./queueSlice.js'</span>;
+
+<span class="k">export</span> <span class="k">const</span> makeStore = (api, preloadedState) =&gt;
+  <span class="f">configureStore</span>({
+    reducer: { queue },
+    preloadedState,
+    middleware: getDefaultMiddleware =&gt;
+      <span class="f">getDefaultMiddleware</span>({ thunk: { extraArgument: { api } } })
+  });</code></pre>
+  <div class="walk-note"><p>The two arrival events have a <code>prepare</code> function. It runs when the action is created, so the random id and the clock are read <b>outside</b> the reducer.</p><p><code>state.order.push</code> and <code>unshift</code> work on the Immer draft. <code>unshift</code> puts the emergency at the front. A second emergency would go ahead of the first.</p><p><code>extraReducers</code> listens to the three actions of the thunk. The <code>error.message</code> comes from the thrown error. A booking that is already in the queue is not added twice.</p><p><code>selectWaiting</code> is memoised, so it returns the same array until <code>order</code> or <code>byId</code> changes.</p><p><code>makeStore</code> takes the API as an argument, so a test can hand in a fake one.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">App.jsx and main.jsx: the screen and the desk</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="App.jsx and main.jsx: the screen and the desk"><code><span class="c">// App.jsx: the waiting room screen</span>
+<span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { useDispatch, useSelector } <span class="k">from</span> <span class="s">'react-redux'</span>;
+<span class="k">import</span> {
+  animalArrived, emergencyArrived, vetCalledNext, visitEnded,
+  selectInRoom, selectWaiting, selectWaitingCount
+} <span class="k">from</span> <span class="s">'./queueSlice.js'</span>;
+
+<span class="k">function</span> <span class="f">NowSeeing</span>() {
+  <span class="k">const</span> animal = <span class="f">useSelector</span>(selectInRoom);
+  <span class="k">return</span> &lt;h2&gt;Now seeing: {animal ? animal.name : <span class="s">'nobody'</span>}<span class="t">&lt;/h2</span>&gt;;
+}
+
+<span class="k">function</span> <span class="f">WaitingCount</span>() {
+  <span class="k">const</span> count = <span class="f">useSelector</span>(selectWaitingCount);
+  <span class="k">return</span> &lt;p&gt;Waiting: {count}<span class="t">&lt;/p</span>&gt;;
+}
+
+<span class="k">function</span> <span class="f">WaitingList</span>() {
+  <span class="k">const</span> waiting = <span class="f">useSelector</span>(selectWaiting);
+  <span class="k">return</span> &lt;ol&gt;{waiting.<span class="f">map</span>(a =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={a.id}&gt;{a.name} ({a.kind})&lt;/li&gt;)}<span class="t">&lt;/ol</span>&gt;;
+}
+
+<span class="k">function</span> <span class="f">Desk</span>() {
   <span class="k">const</span> dispatch = <span class="f">useDispatch</span>();
+  <span class="k">const</span> [name, setName] = <span class="f">useState</span>(<span class="s">''</span>);
   <span class="k">return</span> (
-    <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'cart/added'</span>, payload: id })}&gt;
-      Add to <span class="f">cart</span> ({count})
-    <span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;form</span> <span class="a">onSubmit</span>={e =&gt; e.<span class="f">preventDefault</span>()}&gt;
+      <span class="t">&lt;label</span>&gt;Name &lt;input <span class="a">value</span>={name} <span class="a">onChange</span>={e =&gt; <span class="f">setName</span>(e.target.value)} <span class="s">/&gt;&lt;/</span>label&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">disabled</span>={!name.<span class="f">trim</span>()} <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>(<span class="f">animalArrived</span>(name, <span class="s">'pet'</span>))}&gt;Arrived&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">disabled</span>={!name.<span class="f">trim</span>()} <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>(<span class="f">emergencyArrived</span>(name, <span class="s">'pet'</span>))}&gt;Emergency&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>(<span class="f">vetCalledNext</span>())}&gt;Call next&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>(<span class="f">visitEnded</span>())}&gt;Visit ended&lt;/button&gt;
+    <span class="t">&lt;/form</span>&gt;
   );
-}</code></pre></div>
-    
-    <div class="notes"><p>The component says what happened and reads the result. It never edits the state.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/redux-flow">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Put it in order</h4><p><b>Task:</b> Order these: reducer runs, button clicked, component renders, action dispatched, store saves state.</p>
-      <details><summary>Show a hint</summary><p>Start with the user.</p></details><details><summary>Show the answer</summary><p>Button clicked, action dispatched, reducer runs, store saves state, component renders.</p></details></div><div class="exercise"><h4>Exercise 2: Find the bug</h4><p><b>Task:</b> <code>case 'added': state.items.push(action.payload); return state;</code> Why does the screen not update?</p>
-      <details><summary>Show a hint</summary><p>Is it a new object?</p></details><details><summary>Show the answer</summary><p>The reducer edits the old array and returns the same object. Return <code>{ ...state, items: [...state.items, action.payload] }</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Redux or not?</h4><p><b>Task:</b> A search box value used by one page. Should it be in Redux?</p>
-      <details><summary>Show a hint</summary><p>Who else needs it?</p></details><details><summary>Show the answer</summary><p>No. Use <code>useState</code>, or the URL if people should be able to share the search.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Every React app needs Redux.</p><p><b>Reality:</b> Many apps are fine with local state and a data-fetching library.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Dispatch changes the state by itself.</p><p><b>Reality:</b> Dispatch sends the action. The reducer works out the next state.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Reducers can call an API.</p><p><b>Reality:</b> Reducers must be pure. API calls belong in middleware or a data tool.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Changing the store renders every component.</p><p><b>Reality:</b> Only components whose selected value changed will render.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Redux means a lot of boilerplate.</p><p><b>Reality:</b> Redux Toolkit, the recommended way today, removes most of it.</p></div><h3>Mistakes to avoid</h3><ul><li>Editing state inside a reducer.</li><li>Putting every piece of state in Redux.</li><li>Calling <code>Date.now()</code> or <code>Math.random()</code> in a reducer.</li><li>Selecting the whole state in a component.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>Redux keeps shared state in a single store, and data moves in one direction. When a user clicks 'Add to cart', the component dispatches an action, a plain object such as cart/added with the product id. The store passes the current state and that action to a reducer, a pure function that returns the next state without editing the old one. The store saves it and notifies subscribers. Each component reads what it needs through a selector, and only those whose selected value changed render again. Because reducers are pure, the same actions always give the same state, which makes bugs easy to repeat and allows time travel in the DevTools. I use Redux when many distant parts of an app share state that changes in many ways. For a menu I use local state, for filters the URL, and for server data a caching tool.</p><p>If you have time, mention that you would write it with Redux Toolkit today.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>Why must reducers be pure?</summary><p>So the same state and action always give the same result. This makes testing, debugging and replaying possible.</p></details><details><summary>How does React know when to render?</summary><p><code>useSelector</code> subscribes to the store, runs the selector after each action, and renders if the result is a different reference.</p></details><details><summary>How is this different from Context?</summary><p>Context passes a value down the tree, and every consumer renders when it changes. Redux adds selectors, middleware and DevTools.</p></details><details><summary>Where do side effects go?</summary><p>In middleware such as thunks or listeners, or in RTK Query. Never in reducers.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> What does a reducer receive, and what does it return?</summary><h4>Answer</h4><p>The current state and an action. It returns the next state.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What should a reducer return for an unknown action?</summary><h4>Answer</h4><p>The same state object it received.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is an action?</summary><h4>Answer</h4><p>A plain object that describes what happened, with a <code>type</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why are updates immutable?</summary><h4>Answer</h4><p>A new object lets Redux and React detect the change by comparing references.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which hook reads state from the store?</summary><h4>Answer</h4><p><code>useSelector</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Name one kind of state that usually does not belong in Redux.</summary><h4>Answer</h4><p>A menu being open, form input, or data from a server.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>One loop: action, reducer, store, selector, screen.</li><li>Reducers are pure and return new objects.</li><li>Only components whose selected value changed render.</li><li>Use Redux for shared state with complex changes, not for everything.</li><li>Name actions after events.</li><li>Write it with Redux Toolkit today.</li></ul><p><b>The one rule to remember:</b> Say what happened, let one pure function work out what is next, then read it back.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../redux/redux-toolkit.html">Redux Toolkit: createSlice, Immer and createAsyncThunk</a> <span class="tag Medium">Medium</span></li><li><a href="../redux/redux-selectors.html">Selectors and reselect: memoisation and avoiding needless re-renders</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/redux-and-routing">Redux and routing</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+}
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">return</span> (&lt;&gt;<span class="t">&lt;NowSeeing</span> /&gt;<span class="t">&lt;WaitingCount</span> /&gt;<span class="t">&lt;WaitingList</span> /&gt;<span class="t">&lt;Desk</span> /&gt;&lt;/&gt;);
+}
+
+<span class="c">// main.jsx: the store is made once and handed to the tree</span>
+<span class="k">import</span> { StrictMode } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { createRoot } <span class="k">from</span> <span class="s">'react-dom/client'</span>;
+<span class="k">import</span> { Provider } <span class="k">from</span> <span class="s">'react-redux'</span>;
+<span class="k">import</span> App <span class="k">from</span> <span class="s">'./App.jsx'</span>;
+<span class="k">import</span> { makeStore } <span class="k">from</span> <span class="s">'./store.js'</span>;
+
+<span class="k">const</span> store = <span class="f">makeStore</span>({ todaysBookings: <span class="k">async</span> () =&gt; [] });
+
+<span class="f">createRoot</span>(document.<span class="f">getElementById</span>(<span class="s">'root'</span>)).<span class="f">render</span>(
+  <span class="t">&lt;StrictMode</span>&gt;
+    <span class="t">&lt;Provider</span> <span class="a">store</span>={store}&gt;
+      <span class="t">&lt;App</span> /&gt;
+    <span class="t">&lt;/Provider</span>&gt;
+  <span class="t">&lt;/StrictMode</span>&gt;
+);</code></pre>
+  <div class="walk-note"><p>The typed name is local state, because no other part needs it.</p><p>Each part of the screen selects only what it shows. The desk selects nothing, so no change to the queue redraws it.</p><p>Under <code>StrictMode</code> this flow was run in a test with no errors and no warnings.</p></div></div><div class="walk"><div class="codebar"><span>TypeScript</span><span class="what">hooks.ts: typed hooks for TypeScript</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="hooks.ts: typed hooks for TypeScript"><code><span class="c">// hooks.ts: typed once, used everywhere</span>
+<span class="k">import</span> { useDispatch, useSelector } <span class="k">from</span> <span class="s">'react-redux'</span>;
+<span class="k">import</span> <span class="k">type</span> { makeStore } <span class="k">from</span> <span class="s">'./store'</span>;
+
+<span class="k">type</span> AppStore = ReturnType&lt;<span class="k">typeof</span> makeStore&gt;;
+<span class="k">export</span> <span class="k">type</span> RootState = ReturnType&lt;AppStore[<span class="s">'getState'</span>]&gt;;
+<span class="k">export</span> <span class="k">type</span> AppDispatch = AppStore[<span class="s">'dispatch'</span>];
+
+<span class="k">export</span> <span class="k">const</span> useAppDispatch = useDispatch.withTypes&lt;AppDispatch&gt;();
+<span class="k">export</span> <span class="k">const</span> useAppSelector = useSelector.withTypes&lt;RootState&gt;();</code></pre>
+  <div class="walk-note"><p>The types are read from what <code>makeStore</code> returns, so they never fall out of step with the reducers.</p><p><code>AppDispatch</code> knows that the store accepts thunks, which the plain <code>useDispatch</code> type does not.</p><p>The <code>.withTypes</code> functions need React Redux 9.1 or later. It assumes that <code>store.js</code> has become <code>store.ts</code>. In plain JavaScript you simply use <code>useSelector</code> and <code>useDispatch</code>.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">queue.test.js: the rules, tested without a screen</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="queue.test.js: the rules, tested without a screen"><code><span class="c">// queue.test.js: the rules of the waiting room, without any screen</span>
+<span class="k">import</span> { test, expect } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> reducer, { vetCalledNext, visitEnded, emergencyArrived, loadBookings } <span class="k">from</span> <span class="s">'../src/queueSlice.js'</span>;
+<span class="k">import</span> { makeStore } <span class="k">from</span> <span class="s">'../src/store.js'</span>;
+
+<span class="k">const</span> start = {
+  byId: { a1: { id: <span class="s">'a1'</span>, name: <span class="s">'Biscuit'</span>, kind: <span class="s">'dog'</span> }, a2: { id: <span class="s">'a2'</span>, name: <span class="s">'Pepper'</span>, kind: <span class="s">'cat'</span> } },
+  order: [<span class="s">'a1'</span>, <span class="s">'a2'</span>], inRoom: <span class="n">null</span>, status: <span class="s">'idle'</span>, error: <span class="n">null</span>
+};
+
+<span class="f">test</span>(<span class="s">'the first one in the queue is called in'</span>, () =&gt; {
+  <span class="k">const</span> next = <span class="f">reducer</span>(start, <span class="f">vetCalledNext</span>());
+  <span class="f">expect</span>(next.inRoom).<span class="f">toBe</span>(<span class="s">'a1'</span>);
+  <span class="f">expect</span>(next.order).<span class="f">toEqual</span>([<span class="s">'a2'</span>]);
+  <span class="f">expect</span>(start.order).<span class="f">toEqual</span>([<span class="s">'a1'</span>, <span class="s">'a2'</span>]); <span class="c">// the old state is untouched</span>
+});
+
+<span class="f">test</span>(<span class="s">'calling while the room is taken changes nothing'</span>, () =&gt; {
+  <span class="k">const</span> busy = <span class="f">reducer</span>(start, <span class="f">vetCalledNext</span>());
+  <span class="f">expect</span>(<span class="f">reducer</span>(busy, <span class="f">vetCalledNext</span>())).<span class="f">toBe</span>(busy);
+});
+
+<span class="f">test</span>(<span class="s">'an emergency goes to the front'</span>, () =&gt; {
+  <span class="k">const</span> next = <span class="f">reducer</span>(start, <span class="f">emergencyArrived</span>(<span class="s">'Nacho'</span>, <span class="s">'hamster'</span>));
+  <span class="f">expect</span>(next.byId[next.order[<span class="n">0</span>]].name).<span class="f">toBe</span>(<span class="s">'Nacho'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'the end of a visit removes the animal'</span>, () =&gt; {
+  <span class="k">const</span> next = <span class="f">reducer</span>(<span class="f">reducer</span>(start, <span class="f">vetCalledNext</span>()), <span class="f">visitEnded</span>());
+  <span class="f">expect</span>(next.inRoom).<span class="f">toBeNull</span>();
+  <span class="f">expect</span>(next.byId.a1).<span class="f">toBeUndefined</span>();
+});
+
+<span class="f">test</span>(<span class="s">'a failed load is recorded'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> store = <span class="f">makeStore</span>({ todaysBookings: <span class="k">async</span> () =&gt; { <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'server down'</span>); } });
+  <span class="k">await</span> store.<span class="f">dispatch</span>(<span class="f">loadBookings</span>());
+  <span class="f">expect</span>(store.<span class="f">getState</span>().queue).<span class="f">toMatchObject</span>({ status: <span class="s">'failed'</span>, error: <span class="s">'server down'</span> });
+});
+
+<span class="f">test</span>(<span class="s">'a good load fills the queue'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> store = <span class="f">makeStore</span>({ todaysBookings: <span class="k">async</span> () =&gt; [{ id: <span class="s">'b1'</span>, name: <span class="s">'Mango'</span>, kind: <span class="s">'rabbit'</span> }] });
+  <span class="k">const</span> promise = store.<span class="f">dispatch</span>(<span class="f">loadBookings</span>());
+  <span class="f">expect</span>(store.<span class="f">getState</span>().queue.status).<span class="f">toBe</span>(<span class="s">'loading'</span>);
+  <span class="k">await</span> promise;
+  <span class="f">expect</span>(store.<span class="f">getState</span>().queue.order).<span class="f">toEqual</span>([<span class="s">'b1'</span>]);
+});</code></pre>
+  <div class="walk-note"><p>The first test also checks that the old state was not edited. That is the immutability rule written as a test.</p><p><code>toBe</code> checks that it is the very same object.</p><p>The thunk tests use a real store with a fake API, so no server is needed. All six pass with Vitest 5.1.2.</p></div></div>
+    <div class="demo" id="demo-redux-flow-1">
+  <div class="demo-head"><h3>The waiting room with its action log</h3><p>Three animals have arrived. Use the desk buttons, then drag the slider back to see any earlier moment of the day.</p></div>
+  <style>.rf-log{margin:0;padding-left:1.6em;font-family:ui-monospace,Menlo,monospace;font-size:.85em}.rf-log li.is-future{opacity:.4}</style><div class="demo-controls"><button type="button" class="rf-arrive">Arrived</button><button type="button" class="rf-urgent">Emergency</button><button type="button" class="rf-call">Call next</button><button type="button" class="rf-end">Visit ended</button><button type="button" class="rf-reset">Start again</button></div>
+          <div class="demo-controls"><label>Show the state after action <input type="range" class="rf-time" min="0" max="3" value="3"></label></div>
+          <div class="demo-stage"><p>Now seeing: <strong class="rf-now"></strong></p><p>Waiting: <strong class="rf-count"></strong> <span class="rf-names"></span></p><ol class="rf-log"></ol></div><p class="demo-readout rf-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">No state is saved for the slider. The screen is rebuilt by running the reducer over the first actions of the log. Pressing Call next while the room is taken adds a line to the log and changes nothing.</p></div><div class="demo" id="demo-redux-flow-2">
+  <div class="demo-head"><h3>Copy or edit: which screen notices?</h3><p>The same button, two reducers. Choose one, press Call next, and compare what is in the store with what is on the screen.</p></div>
+  <style>.rm-screen.is-stale{color:#f87171}:root[data-theme="light"] .rm-screen.is-stale{color:#b91c1c}</style><div class="demo-controls"><label>Reducer <select class="rm-kind"><option value="copy">returns a copy</option><option value="edit">edits the old object</option></select></label><button type="button" class="rm-call">Call next</button><button type="button" class="rm-redraw">Redraw for another reason</button></div>
+          <div class="demo-stage"><p>In the store: <strong class="rm-store"></strong></p><p>On the screen: <strong class="rm-screen"></strong></p></div><p class="demo-readout rm-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">With the editing reducer the store moves on and the screen stays behind, shown in red. A redraw for another reason suddenly brings it up to date, which is why this bug seems to come and go.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Dispatch changes the state.</p><p><span class="right">Right</span> Dispatch only hands the action over. The reducer works out the next state, and the store keeps it.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I changed the object, so the screen will update.</p><p><span class="right">Right</span> React Redux compares references. Return a new object, or change the Immer draft inside <code>createSlice</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> RTK lets me write <code>push</code>, so mutation is fine now.</p><p><span class="right">Right</span> Only inside the slice reducers, where you have a draft. In a component or a thunk it is a real mutation, and the frozen state throws.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A reducer can call <code>Date.now()</code>, it is only a timestamp.</p><p><span class="right">Right</span> Then the same actions give different states. Read the clock in the prepare callback and put it in the action.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> My selector returns a new object each time, but it works.</p><p><span class="right">Right</span> It redraws the component after every change anywhere in the store. Select single values or use <code>createSelector</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> All state in the app belongs in Redux.</p><p><span class="right">Right</span> Keep form text local and server data in a cache.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Redux needs a great deal of boilerplate.</p><p><span class="right">Right</span> That was hand-written Redux. <code>createSlice</code> makes the action types and creators for you.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>“Redux keeps shared state in one store, and data moves in one direction. When a user clicks, say &quot;Call next&quot; at a clinic desk, the component dispatches an action, a plain object that says what happened.”</p><p>“The store passes the current state and the action to the reducer, a pure function that returns the next state without editing the old one. The store saves it and notifies its subscribers.”</p><p>“Components read with <code>useSelector</code>. After a dispatch the selector runs again, and the component is redrawn only if the value it returns is a different reference or a different number or string. That is why updates must be immutable. Today I write this with Redux Toolkit, where Immer lets me write changes on a draft inside the slice.”</p><p>“I would use Redux when many distant parts of an app share state that changes in many ways and I want a clear log of why. For a menu I use local state, and for server data RTK Query or TanStack Query.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Why must reducers be pure?</summary><p>So the same state and action always give the same result, which tests and replay rely on. The price is that time, ids and requests are handled outside.</p></details><details class="qa"><summary>How does React know when to redraw?</summary><p><code>useSelector</code> subscribes to the store. After a change it runs your selector and compares old and new with <code>===</code>. If they differ, the component is redrawn. This costs a selector call per component for each change, which is normally cheap.</p></details><details class="qa"><summary>How is Redux different from context?</summary><p>Each context reader is redrawn when the value changes. Redux adds selectors, middleware and developer tools. For a rarely changing value, context is enough.</p></details><details class="qa"><summary>Where do side effects go?</summary><p>In thunks, listener middleware or RTK Query, never in a reducer. Listeners suit reacting to an action from elsewhere.</p></details><details class="qa"><summary>Can two reducers react to one action?</summary><p>Yes. Each slice may listen to the same action, with <code>extraReducers</code>. The cost is that one reducer no longer shows everything an action does.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> The reducer receives <code>vetCalledNext</code> while the room is taken. What should it return?</summary><h4>Answer</h4><p>The same state. Nothing changed, so no component needs to be redrawn.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> A selector is <code>state =&gt; state.queue.order.length</code>. Pepper is renamed. Is the component redrawn?</summary><h4>Answer</h4><p>No. The number is the same, and <code>===</code> on two equal numbers is true.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> <code>const list = useSelector(s =&gt; s.queue.order.filter(id =&gt; s.queue.byId[id].kind === 'cat'))</code>. What is wrong?</summary><h4>Answer</h4><p><code>filter</code> returns a new array each time, so the component redraws after unrelated changes. Use <code>createSelector</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> A colleague writes <code>state.order.push(id)</code> in a <code>useEffect</code>. Does Immer make it safe?</summary><h4>Answer</h4><p>No. There is no draft outside the slice reducers. The state is frozen, so the call throws a <code>TypeError</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Two dispatches happen in one <code>setTimeout</code>. How often are subscribers told, and how often does React redraw?</summary><h4>Answer</h4><p>Subscribers are told twice. With React 18 or later the component redraws once.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Three animals wait and the room is free. Nacho arrives as an emergency, then the vet calls. Who goes in?</summary><h4>Answer</h4><p>Nacho, because <code>unshift</code> put the emergency at the front. Three animals still wait.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> The clinic wants the list of animals from a server, with loading and caching. What would you reach for?</summary><h4>Answer</h4><p>RTK Query or TanStack Query, which handle caching and loading states.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Data goes one way: action, reducer, store, selector, screen.</li><li>The store is the only place for the shared state, and dispatch is the only way to change it.</li><li>A reducer is pure: no clock, no random numbers, no requests, no edits.</li><li>React Redux notices a change by reference, so always return new objects.</li><li>With Redux Toolkit you may &quot;change&quot; the draft, but only inside slice reducers.</li><li>Select small values, and use <code>createSelector</code> for anything you build.</li><li>Do not store what you can work out, and do not put every value in the store.</li><li>Name actions after events that happened.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://redux.js.org/tutorials/essentials/part-1-overview-concepts" target="_blank" rel="noopener noreferrer">Redux Docs: Overview and concepts</a></li><li><a href="https://redux.js.org/style-guide/" target="_blank" rel="noopener noreferrer">Redux Docs: Style guide</a></li><li><a href="https://redux.js.org/faq/general" target="_blank" rel="noopener noreferrer">Redux Docs: When should I use Redux?</a></li><li><a href="https://redux.js.org/usage/writing-tests" target="_blank" rel="noopener noreferrer">Redux Docs: Writing tests</a></li><li><a href="https://redux-toolkit.js.org/usage/immer-reducers" target="_blank" rel="noopener noreferrer">Redux Toolkit Docs: Writing reducers with Immer</a></li><li><a href="https://redux-toolkit.js.org/api/createSlice" target="_blank" rel="noopener noreferrer">Redux Toolkit Docs: createSlice</a></li><li><a href="https://redux-toolkit.js.org/api/createAsyncThunk" target="_blank" rel="noopener noreferrer">Redux Toolkit Docs: createAsyncThunk</a></li><li><a href="https://redux-toolkit.js.org/rtk-query/overview" target="_blank" rel="noopener noreferrer">Redux Toolkit Docs: RTK Query overview</a></li><li><a href="https://react-redux.js.org/api/hooks" target="_blank" rel="noopener noreferrer">React Redux Docs: Hooks</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span></li><li><a href="../web/js-objects-arrays.html">JavaScript basics: objects, arrays, destructuring, JSON and modules</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../redux/redux-toolkit.html">Redux Toolkit: createSlice, Immer and createAsyncThunk</a> <span class="tag Medium">Medium</span></li><li><a href="../redux/redux-selectors.html">Selectors and reselect: memoisation and avoiding needless re-renders</a> <span class="tag Medium">Medium</span></li><li><a href="../redux/redux-middleware.html">Middleware internals: write one, and thunks versus sagas</a> <span class="tag Hard">Hard</span></li><li><a href="../redux/rtk-query-vs-tanstack-query.html">RTK Query versus TanStack Query: server state versus client state</a> <span class="tag Medium">Medium</span></li><li><a href="../react/react-context-rerenders.html">React Context: what it is for, and why every consumer re-renders</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/redux-and-routing">Redux and routing</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/redux-flow">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../behavioural/beh-production-incident.html"><small>Previous</small>Tell me about a production incident you led or handled</a><a class="next" href="../redux/redux-toolkit.html"><small>Next</small>Redux Toolkit: createSlice, Immer and createAsyncThunk</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../behavioural/beh-production-incident.html"><small>Previous</small>Tell me about a production incident you led or handled</a><a class="next" href="../redux/redux-toolkit.html"><small>Next</small>Redux Toolkit: createSlice, Immer and createAsyncThunk</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>redux-flow</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -233,6 +455,183 @@ unknown: 0 (same object)</samp></pre>
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-redux-flow-1", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          const pets = [['Biscuit', 'dog'], ['Pepper', 'cat'], ['Mango', 'rabbit'], ['Juniper', 'parrot'], ['Olive', 'tortoise'], ['Clover', 'guinea pig']];
+          const urgent = [['Nacho', 'hamster'], ['Waffle', 'puppy'], ['Basil', 'ferret']];
+          let log = [], nP = 0, nU = 0;
+          const reducer = (s, a) => {
+            if (a.type === 'animalArrived') return { ...s, byId: { ...s.byId, [a.id]: a }, order: [...s.order, a.id] };
+            if (a.type === 'emergencyArrived') return { ...s, byId: { ...s.byId, [a.id]: a }, order: [a.id, ...s.order] };
+            if (a.type === 'vetCalledNext') { if (s.inRoom || !s.order.length) return s; const [first, ...rest] = s.order; return { ...s, inRoom: first, order: rest }; }
+            if (a.type === 'visitEnded') { if (!s.inRoom) return s; const byId = { ...s.byId }; delete byId[s.inRoom]; return { ...s, byId, inRoom: null }; }
+            return s;
+          };
+          const stateAt = n => log.slice(0, n).reduce(reducer, { byId: {}, order: [], inRoom: null });
+          const label = a => a.name ? a.type + ' (' + a.name + ')' : a.type;
+          function show(n, note) {
+            const s = stateAt(n), slider = $('.rf-time');
+            slider.max = String(log.length); slider.value = String(n);
+            G.put($('.rf-now'), s.inRoom ? s.byId[s.inRoom].name : 'nobody');
+            G.put($('.rf-count'), String(s.order.length));
+            G.put($('.rf-names'), s.order.length ? '(' + s.order.map(id => s.byId[id].name).join(', ') + ')' : '');
+            G.put($('.rf-log'), log.map((a, i) => G.el('li', { class: i >= n ? 'is-future' : null }, label(a))));
+            G.put($('.rf-read'), note);
+          }
+          function dispatch(action) {
+            const before = stateAt(log.length), after = reducer(before, action); log.push(action);
+            show(log.length, after === before ? action.type + ' was logged, but the reducer returned the same state.' : action.type + ' gave a new state.');
+          }
+          function arrive(list, i, type) { if (i >= list.length) { G.put($('.rf-read'), 'No more animals in this demo. Press Start again.'); return false; } dispatch({ type, id: type + i, name: list[i][0] }); return true; }
+          $('.rf-arrive').addEventListener('click', () => { if (arrive(pets, nP, 'animalArrived')) nP++; });
+          $('.rf-urgent').addEventListener('click', () => { if (arrive(urgent, nU, 'emergencyArrived')) nU++; });
+          $('.rf-call').addEventListener('click', () => dispatch({ type: 'vetCalledNext' }));
+          $('.rf-end').addEventListener('click', () => dispatch({ type: 'visitEnded' }));
+          $('.rf-time').addEventListener('input', e => { const n = Number(e.target.value); show(n, n === log.length ? 'This is the present.' : 'This is the state after ' + n + ' of ' + log.length + ' actions, worked out again by the reducer.'); });
+          function reset() { log = []; nP = 0; nU = 0; for (let i = 0; i < 3; i++) { log.push({ type: 'animalArrived', id: 'animalArrived' + i, name: pets[i][0] }); nP++; } show(3, 'Three animals are waiting. Press Call next.'); }
+          $('.rf-reset').addEventListener('click', reset);
+          reset();
+        });
+Guide.mount("demo-redux-flow-2", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          let state, seen;
+          const text = s => 'room: ' + (s.inRoom || 'nobody') + ', waiting: ' + s.order.join(', ');
+          const reducers = {
+            copy(s) { if (s.inRoom || !s.order.length) return s; const [first, ...rest] = s.order; return { inRoom: first, order: rest }; },
+            edit(s) { if (s.inRoom || !s.order.length) return s; s.inRoom = s.order.shift(); return s; }
+          };
+          let shown = '';
+          function draw() { seen = state; shown = text(state); }
+          function paint(note) {
+            const now = text(state), stale = now !== shown, el = $('.rm-screen');
+            G.put($('.rm-store'), now); G.put(el, shown); el.className = 'rm-screen' + (stale ? ' is-stale' : '');
+            G.put($('.rm-read'), note);
+          }
+          function reset() { state = { inRoom: null, order: ['Biscuit', 'Pepper', 'Mango'] }; draw(); paint('Press Call next.'); }
+          $('.rm-call').addEventListener('click', () => {
+            const before = state; state = reducers[$('.rm-kind').value](state);
+            const same = before === state;
+            if (state !== seen) draw();
+            paint(before === state && before.inRoom && shown === text(state) ? 'The room is taken, so nothing changed.' : 'old === new is ' + same + (same ? ', so the screen was not redrawn.' : ', so the screen was redrawn.'));
+          });
+          $('.rm-redraw').addEventListener('click', () => { draw(); paint('Something else redrew the screen. It now reads the store as it is.'); });
+          $('.rm-kind').addEventListener('change', reset);
+          reset();
+        });
 </script>
 </body>
 </html>
