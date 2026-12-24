@@ -1,335 +1,462 @@
-registerGuide("error-boundaries-suspense", {
-  id: "error-boundaries-suspense",
-  track: "react",
-  order: 19,
-  level: "Medium",
-  title: "Compose Error Boundaries and Suspense so one broken widget does not blank the page",
-  concepts: ["react", "errors", "suspense", "resilience"],
-  goal: "You will be able to compose `<ErrorBoundary>` and `<Suspense>` at granular widget and route boundaries so one failing widget renders a local Retry card instead of blanking the whole app — knowing the 4 blind spots Error Boundaries miss, why nesting order matters, and how `resetKeys` recovers cleanly. The running example is a seller dashboard at `dash.example`.",
-  verified: "2026-12-20",
-  expects: "This is a React resilience filter. A weak answer drops one `<ErrorBoundary>` at `<App />` or expects it to catch `onClick` throws. A strong candidate wraps `<Suspense>` inside `<ErrorBoundary>`, names all 4 blind spots (event handlers, async callbacks, SSR, self), resets tripped boundaries with `resetKeys` or `QueryErrorResetBoundary`, and logs `componentStack` in `componentDidCatch`.",
-  ask: [
-    "Why does **one** uncaught JS error inside a widget unmount the **entire** React app by default?",
-    "List 3 things an **Error Boundary does NOT catch**.",
-    "Should `<ErrorBoundary>` wrap `<Suspense>`, or the other way around — and why?",
-    "How do you let a user **retry** a failed widget cleanly without refreshing the whole browser tab?"
-  ],
-  words: [
-    ["Error Boundary", "A React **class component** implementing `static getDerivedStateFromError()` and `componentDidCatch()` — catches JS errors during **render, lifecycle, and constructors** below it."],
-    ["`getDerivedStateFromError`", "Static lifecycle returning next fallback state (pure, runs during render) — switches broken subtree to a fallback UI."],
-    ["`componentDidCatch(err, info)`", "Side-effect lifecycle (runs after commit) used to report `err` + `info.componentStack` to **Sentry / Datadog**."],
-    ["`<Suspense fallback={...}>`", "Built-in boundary catching **pending Promises** thrown by `React.lazy`, `use()`, or Suspense-enabled queries (like TanStack Query `useSuspenseQuery`)."],
-    ["Nesting order", "**`<ErrorBoundary>` OUTSIDE `<Suspense>`**: when a lazy chunk or suspended fetch **rejects**, it re-throws straight up into the outer Error Boundary."],
-    ["Uncaught error white-screen", "Since React 16, any uncaught render error **unmounts the entire React tree** (better than showing corrupted half-broken state)."],
-    ["`react-error-boundary`", "Tiny, standard library providing `<ErrorBoundary FallbackComponent={...} resetKeys={[id]} onError={...}>` so you never hand-write boilerplate classes."],
-    ["`resetErrorBoundary` / `resetKeys`", "Resets a tripped Error Boundary back to `hasError: false` when the user clicks **Retry** OR when the active `id`/route prop changes."],
-    ["Blast-radius isolation", "Placing granular boundaries around independent widgets (Chart, Recommendations, Chat) so **one crash kills only one card**, leaving Checkout alive."],
-    ["Errors NOT caught", "**4 blind spots**: event handlers (`onClick`), async callbacks (`setTimeout`/unawaited `fetch`), SSR, and errors thrown *inside the boundary itself*."],
-    ["Next.js `error.tsx` & `loading.tsx`", "App Router file conventions that literally compile down to `<ErrorBoundary>` wrapping `<Suspense>` around each route segment."],
-    ["`QueryErrorResetBoundary`", "TanStack Query wrapper ensuring clicking **Retry** also clears the failed query cache so the fetch actually re-runs instead of throwing cached error again."]
-  ],
-  like: [
-    "Watertight bulkheads inside a ship",
-    "This makes granular Error Boundaries + Suspense unforgettable.",
-    [
-      ["No Error Boundaries", "One tiny hole in the Recommendations widget floods the **entire ship** (blank white screen)."],
-      ["Granular `<ErrorBoundary>` + `<Suspense>`", "Watertight doors seal off **just that one cabin** with a friendly *'Retry'* button — Header, Cart, and Checkout keep sailing smoothly."],
-      ["Why `<ErrorBoundary>` wraps `<Suspense>`", "`<Suspense>` handles *'still loading'* (pending); `<ErrorBoundary>` sits right outside to catch *'loading exploded'* (rejected)."]
-    ]
-  ],
-  flow: [
-    "Outer: **`<ErrorBoundary resetKeys={[id]}>`** (catches render & rejected Suspense errors)",
-    "Inner: **`<Suspense fallback={<Skeleton />}>`** (catches pending lazy/data Promises)",
-    "Child widget renders -> pending? shows `<Skeleton />`",
-    "Child throws / Promise rejects? **outer `<ErrorBoundary>` catches**, logs to Sentry, shows Retry.",
-    "User switches `id` or clicks **Retry** -> resets cleanly."
-  ],
-  who: ["outer `ErrorBoundary`", "inner `Suspense`", "4 blind spots", "`resetKeys` / Retry", "Sentry `componentStack`"],
-  read: "Wrap **`<Suspense>` inside `<ErrorBoundary>`** around independent widgets (not just `<App />`) — log via **`componentDidCatch`**, recover via **`resetKeys`**, and handle **event-handler errors** with `try/catch`.",
-  explain: [
-    "Since React 16, **one uncaught render error anywhere unmounts the ENTIRE React tree** (a blank white screen) to avoid displaying dangerously corrupted UI. Placing **granular `<ErrorBoundary>` + `<Suspense>` pairs** around independent widgets (revenue chart, recommendations, notifications) shrinks the blast radius to **just that card**, keeping navigation and checkout completely alive.",
-    "Nest **`<ErrorBoundary>` OUTSIDE `<Suspense>`**: `<Suspense>` catches *pending* Promises (showing a skeleton while a `React.lazy` chunk or Suspense query loads). If that chunk download fails or the query **rejects**, Suspense re-throws the error up to the **outer `<ErrorBoundary>`**, which logs `componentStack` to Sentry and renders a friendly **Retry** fallback.",
-    "Always memorize the **4 things Error Boundaries do NOT catch**: (1) **event handlers** (`onClick`, `onSubmit` — use `try/catch` + local state), (2) **async code** (`setTimeout`, unawaited Promises — handle rejections or pass into render), (3) **Server-Side Rendering (SSR)**, and (4) **errors thrown inside the Error Boundary itself**. And because React still has no built-in hook equivalent to `getDerivedStateFromError`, most teams use the tiny **`react-error-boundary`** package."
-  ],
-  steps: [
-    [
-      "Wrap `<Suspense>` inside `<ErrorBoundary>`",
-      "`<ErrorBoundary fallback={...}><Suspense fallback={<Skeleton />}><Widget /></Suspense></ErrorBoundary>`.",
-      "If `<Suspense>` were *outside*, a rejected chunk or fetch would escape `<Suspense>` with nothing catching it inside."
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
+  const M = 'd-mono', S = 'd-dim d-small';
+  // One stepper frame: the nest of components on the left, the page with four cards on the right.
+  const fr = (b, s, f, bt, st, ft, card, ck) => `${T(170, 22, 'the components', 'd-dim d-mid')}${T(540, 22, 'the page', 'd-dim d-mid')}<rect class="${b}" x="14" y="34" width="312" height="156" rx="8"/>${T(28, 54, 'ErrorBoundary: ' + bt, 'd-mono d-small')}<rect class="${s}" x="34" y="66" width="272" height="112" rx="8"/>${T(48, 86, 'Suspense: ' + st, 'd-mono d-small')}${B(54, 98, 232, 66, f, ['Forecast', 'd-bold'], [ft, S])}${A('M326 112 H364')}
+    ${B(372, 34, 160, 72, 'f-green', ['Temperature', 'd-text'], ['24 °C', S])}${B(546, 34, 160, 72, 'f-green', ['Humidity', 'd-text'], ['61%', S])}${B(372, 118, 160, 72, ck, ...card)}${B(546, 118, 160, 72, 'f-green', ['Watering', 'd-text'], ['at 18:00', S])}`;
+
+  registerGuide('error-boundaries-suspense', {
+    schema: 2,
+    id: 'error-boundaries-suspense', track: 'react', order: 19, level: 'Medium',
+    title: 'Compose Error Boundaries and Suspense so one broken widget does not blank the page',
+    concepts: ['react', 'errors', 'suspense', 'resilience'],
+    verified: '2026-12-24',
+    goal: 'A nursery controls its greenhouse from a web page with four cards. One morning the forecast service sends a field that is missing, and the whole page is white. The gardener can no longer open the windows, although only the weather was broken. By the end of this guide you will know why React removes everything, how an error boundary keeps the damage in one card, which errors it never sees, in which order to nest it with Suspense, and how to build a "Try again" that really tries again.',
+    question: ['Compose Error Boundaries and Suspense so one broken widget does not blank the page.'],
+    ask: [
+      'Why does **one** uncaught JS error inside a widget unmount the **entire** React app by default?',
+      'List 3 things an **Error Boundary does NOT catch**.',
+      'Should `<ErrorBoundary>` wrap `<Suspense>`, or the other way around, and why?',
+      'How do you let a user **retry** a failed widget cleanly without refreshing the whole browser tab?'
     ],
-    [
-      "Place boundaries at 2–3 intentional levels (blast radius)",
-      "1. **App root** (last-resort friendly crash page + reload). 2. **Route/layout level** (keeps sidebar & header alive). 3. **Independent risky widgets** (charts, ads, AI summary, third-party embeds).",
-      "Don't wrap every single `<button>` — pick meaningful user-facing boundaries."
+    plain: 'Something on the page will break one day. How do you make sure that only this one thing disappears, that the user is told, and that they can have another go?',
+    expects: [
+      'That you know React **removes** the interface on purpose when nobody catches a rendering error.',
+      'That you can name the **gaps**: event handlers, later async code, the server, the boundary itself.',
+      'That you keep two questions apart: **"not ready yet"** is for Suspense, and **"has failed"** is for the boundary.',
+      'That your retry removes the **cause**, and does not simply show the broken part again.',
+      'That you decide **where** boundaries go by what the user can still do.'
     ],
-    [
-      "Know all 4 Error Boundary blind spots",
-      "1. Event handlers (`onClick` -> use `try/catch`). 2. Async code (`setTimeout`, `requestAnimationFrame`, raw `fetch().then()`). 3. Server-Side Rendering (SSR). 4. Errors inside the boundary's own render/fallback.",
-      "Bonus: React 19 lets you re-throw async errors cleanly using `use()` + Suspense, **or** `const [, setErr] = useState(); setErr(() => { throw err; });` (rarely needed)."
+    words: [
+      ['Uncaught error', 'An error that no code has dealt with.'],
+      ['Error boundary', 'A component that catches errors from the components below it and shows something else instead.'],
+      ['Fallback', 'What is shown in place of the real content, such as "Forecast not available".'],
+      ['`getDerivedStateFromError`', 'A method of a class component. It turns an error into state, so that the fallback is shown.'],
+      ['`componentDidCatch`', 'A second method, which runs afterwards. It is the place for reporting the error.'],
+      ['Class component', 'The older way to write components. For error boundaries React still needs it.'],
+      ['Suspense', 'A component that shows a fallback while something below it is still loading.'],
+      ['To suspend', 'A component says while rendering: "I am not ready, try again later."'],
+      ['Promise', 'An object for a result that comes later. It is fulfilled or rejected.'],
+      ['Reset', 'To clear the error in the boundary, so that its children are rendered again.'],
+      ['`resetKeys`', 'Values that a boundary watches. If one of them changes, it resets itself.'],
+      ['Unmount', 'React removes a component and its state from the page.'],
+      ['Component stack', 'The list of components in which the error happened, from the inside to the outside.'],
+      ['Blast radius', 'How much of the page is lost when one part breaks.']
     ],
-    [
-      "Log useful diagnostics in `componentDidCatch` / `onError`",
-      "Send `error` + **`info.componentStack`** + `widgetName` + `release SHA` to Sentry/Datadog so you know *exactly* which component tree crashed in production.",
-      "Never put side effects inside `getDerivedStateFromError` (it runs during render)."
-    ],
-    [
-      "Make failures recoverable with `Retry` & `resetKeys`",
-      "Once an Error Boundary catches an error, it stays stuck showing the fallback **even if the user navigates to a new item** — unless you reset it via **`resetKeys={[userId]}`** (or `key={pathname}`).",
-      "With TanStack Query, wrap inside `<QueryErrorResetBoundary>` so Retry also resets the failed query cache."
-    ],
-    [
-      "Explain why it's still a class (or `react-error-boundary`)",
-      "React still exposes `getDerivedStateFromError` and `componentDidCatch` **only on class components** — in modern apps, import `<ErrorBoundary>` from **`react-error-boundary`** (and in Next.js App Router, `error.tsx` + `loading.tsx` wire this automatically).",
-      "It answers the usual follow-up question, and a tested package saves you from writing the class yourself."
-    ]
-  ],
-  detail: {
-    gives: "Zero full-page white-screens from broken widgets, clean loading skeletons, actionable Sentry traces, and one-click Retry recovery.",
-    not: "Error Boundaries do **not** catch errors inside `onClick` handlers, `setTimeout`, or SSR — always handle those separately."
-  },
-  tables: [
-    {
-      at: 3,
-      title: "What Error Boundaries CATCH vs DO NOT CATCH",
-      head: ["Where the error throws", "Caught by Error Boundary?", "Right fix"],
-      rows: [
-        ["Component **render** (`user.name.toUpperCase()`)", "**Yes**", "Granular `<ErrorBoundary>`"],
-        ["`useEffect` / `componentDidMount` sync throw", "**Yes**", "Granular `<ErrorBoundary>`"],
-        ["`React.lazy` chunk failure / rejected `use()`", "**Yes** (when outer to `<Suspense>`!)", "`<ErrorBoundary>` + Retry"],
-        ["**Event handler** (`onClick`, `onSubmit`)", "**No.**", "`try/catch` + local error state"],
-        ["**`setTimeout` / raw async callback**", "**No.**", "Catch promise / handle error state"],
-        ["**Inside the boundary's own fallback**", "**No.**", "Keep fallback dead-simple + root boundary"]
-      ],
-      note: "Keep fallback UI super minimal — a crashing fallback cascades up to the parent boundary."
-    }
-  ],
-  more: {
-    1: {
-      how: "Verify boundary routing logic (pending vs rejected vs caught):",
-      lang: "js",
-      code: "function routeOutcome(kind) {\n  if (kind === 'pending-promise') return 'Caught by <Suspense> -> shows Skeleton';\n  if (kind === 'render-error' || kind === 'rejected-promise') return 'Caught by outer <ErrorBoundary> -> shows Retry + logs Sentry';\n  if (kind === 'onclick-throw') return 'MISSED by ErrorBoundary -> handle with try/catch!';\n}\nconsole.log(routeOutcome('pending-promise'));\nconsole.log(routeOutcome('rejected-promise'));\nconsole.log(routeOutcome('onclick-throw'));",
-      out: "Caught by <Suspense> -> shows Skeleton\nCaught by outer <ErrorBoundary> -> shows Retry + logs Sentry\nMISSED by ErrorBoundary -> handle with try/catch!",
-      see: "Every outcome lands in the exact right safety net."
-    }
-  },
-  staff: [
-    "**Failure mode: stuck Error Boundaries on navigation.** On `dash.example`, if a route boundary catches an error on `/orders/bad`, clicking `/orders/good` keeps showing the old crash screen unless you pass `resetKeys={[orderId]}` (or `key={pathname}`).",
-    "**Trade-off: retry mechanics for `React.lazy`.** Browsers may cache a rejected dynamic `import()`, so a naive state reset immediately fails again — fall back to reload or a cache-busting loader for chunk errors.",
-    "**React 19 root telemetry:** `createRoot(el, { onUncaughtError, onCaughtError, onRecoverableError })` centralizes reporting across all boundaries.",
-    "**Operational hygiene:** tag Sentry events with `boundary: 'revenue-chart'` so alerts route directly to the owning team without hiding unrelated healthy cards."
-  ],
-  deeper: {
-    titles: [
-      "Preventing stuck Error Boundaries with `resetKeys={[pathname]}`",
-      "Combining `QueryErrorResetBoundary` with TanStack Query Suspense",
-      "React 19 `onCaughtError` / `onUncaughtError` root hooks",
-      "Mapping `<ErrorBoundary><Suspense>` to Next.js `error.tsx` & `loading.tsx`"
-    ],
-    next: ["react-lazy-code-splitting", "useeffect-deps-cleanup", "strictmode-double-effects"]
-  },
-  practice: {
-    title: "Resilient dashboard layout pattern",
-    after: 1,
-    points: [
-      ["Shell stays outside widget boundaries", "Header, sidebar & navigation remain interactive when a widget explodes."],
-      ["`<ErrorBoundary>` wraps `<Suspense>`", "Pending → skeleton; crash/reject → local Retry fallback."],
-      ["Reset on navigation", "Pass `resetKeys={[routeId]}` so switching records recovers automatically."]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "Multi-layer React fault isolation",
-      head: ["Layer", "Fallback", "Protects"],
-      rows: [
-        ["App root boundary", "Friendly full-page error + Reload", "Catastrophic shell bugs"],
-        ["Route boundary (`error.tsx`)", "Page error + Back/Retry", "Keeps nav/sidebar/header alive"],
-        ["Widget boundary + `<Suspense>`", "Inline card Retry + Skeleton", "Keeps other dashboard cards & checkout alive."],
-        ["Event handlers (`onClick`)", "`try/catch` + inline alert/toast", "Error Boundaries don't catch handlers."]
-      ],
-      note: "Keep fallback components **tiny and zero-fetch** so the fallback itself can never crash."
-    },
-    groups: [
-      [
-        "Non-obvious mistake",
-        [
-          ["Forgetting `QueryErrorResetBoundary`", "Clicking Retry on a failed `useSuspenseQuery` immediately re-throws the cached error unless you reset the query cache too."]
-        ]
+    prereqs: [['what-causes-rerender', 'what rendering means'], ['fix-fetch-race', 'how loading data can fail'], ['async-js', 'promises and errors in async code']],
+    analogy: {
+      title: 'the fuse box',
+      paras: [
+        'In a very old house there is one fuse for everything. The toaster has a fault, there is a click, and the whole house is dark: the fridge, the lamp in the cellar, the clock in the hall. The fuse did the right thing, because a wire that glows is worse than darkness. But the toaster took everybody with it.',
+        'A modern house has a box with many fuses. The kitchen socket goes off, and the light stays on. There is a label at each fuse, and when the toaster is unplugged, you push the switch up again. An error boundary is such a fuse. React\'s behaviour without one is the old house. Two things follow from the picture: you do not put a fuse at every single lamp, and pushing the switch up **while the toaster is still plugged in** only makes it click again.'
       ]
-    ],
-    measure: [
-      "**Chaos check:** temporarily `throw new Error('boom')` inside one widget and confirm **only that card** shows Retry while the rest of the page works smoothly."
-    ],
-    code: {
-      lang: "js",
-      src: "const boundary = { hasError: true };\nconst reset = (prevKey, nextKey) => (prevKey !== nextKey ? { hasError: false } : boundary);\nconsole.log('Same route:', reset('/a', '/a'), '| New route:', reset('/a', '/b'));",
-      see: "`Same route: { hasError: true } | New route: { hasError: false }` — `resetKeys` auto-recovers on navigation."
     },
-    add: "Senior engineers place **granular `<ErrorBoundary><Suspense>` pairs**, name **all 4 blind spots**, use **`resetKeys` / `QueryErrorResetBoundary`**, log **`componentStack` via `componentDidCatch`**, note **React 19 root error callbacks**, and keep fallbacks dead-simple."
-  },
-  sources: [
-    ["React Docs: Catching Rendering Errors with an Error Boundary", "https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary"],
-    ["React Docs: `<Suspense>`", "https://react.dev/reference/react/Suspense"],
-    ["GitHub: `react-error-boundary`", "https://github.com/bvaughn/react-error-boundary"]
-  ],
-  code: `import { Component, Suspense } from 'react';
+    figures: [
+      {
+        id: 'climb', viewBox: '0 0 720 300', title: 'An error climbs until somebody catches it',
+        desc: 'Two trees with App, Page, Card and Forecast. On the left there is no boundary. The error from Forecast climbs through all levels and leaves at the top, and React removes everything, shown in red. On the right there is an ErrorBoundary around Forecast. The error stops there, Page and App stay green, and a fallback is shown.',
+        caption: 'React looks **upwards** for a boundary. If it finds none, the whole root is removed.',
+        svg: `${T(175, 24, 'no boundary', 'd-title d-mid')}${T(545, 24, 'one boundary', 'd-title d-mid')}${L('M360 10 V290')}
+          ${['App', 'Page', 'Card', 'Forecast'].map((n, i) => B(80, 40 + i * 62, 180, 42, 'f-red', [n, i === 3 ? 'd-bold' : 'd-text']) + (i ? A(`M170 ${40 + i * 62} V${86 + (i - 1) * 62}`, '-bad') : '')).join('')}${T(274, 252, 'throws', 'd-bad d-small')}${T(274, 66, 'removed', 'd-bad d-small')}
+          ${[['App', 'f-green'], ['Page', 'f-green'], ['ErrorBoundary', 'f-orange'], ['Forecast', 'f-red']].map(([n, k], i) => B(450, 40 + i * 62, 180, 42, k, [n, i > 1 ? 'd-bold' : 'd-text'])).join('')}${L('M540 82 V102 M540 144 V164')}${A('M540 226 V212', '-bad')}${T(642, 252, 'throws', 'd-bad d-small')}${T(642, 190, 'stops it', 'd-good d-small')}${T(642, 66, 'stays', 'd-good d-small')}`
+      },
+      {
+        id: 'gaps', viewBox: '0 0 720 256', title: 'What a boundary sees, and what it does not',
+        desc: 'On the left in green are the errors that a boundary catches: while rendering, in an effect, in a lazy component whose file does not load, and in a transition action. On the right in red are the errors that it does not catch: in a click handler, in a timer or an unhandled promise, on the server, and in the boundary itself.',
+        caption: 'A boundary guards the work that **React** does. Code that the browser calls later goes past it.',
+        svg: `${T(175, 24, 'caught', 'd-title d-mid')}${T(545, 24, 'not caught', 'd-title d-mid')}${L('M360 10 V246')}
+          ${[['while rendering', 'data.days[0].max'], ['in an effect', 'the function itself throws'], ['a rejected promise read with use', 'and a lazy file that fails'], ['an action in startTransition', 'React 19, also async']].map(([a, b], i) => B(14, 38 + i * 52, 330, 44, 'f-green', a, [b, S])).join('')}
+          ${[['in a click handler', 'use try and catch'], ['in a timer or a loose promise', 'nobody is waiting for it'], ['while rendering on the server', 'the framework handles it'], ['in the boundary or its fallback', 'the next one above catches it']].map(([a, b], i) => B(376, 38 + i * 52, 330, 44, 'f-red', a, [b, S])).join('')}`
+      },
+      {
+        id: 'nest', viewBox: '0 0 720 270', title: 'Two questions, two components',
+        desc: 'Forecast can end in three ways. If it is not ready, it suspends, and the Suspense around it shows a skeleton. If it fails, the error goes past Suspense to the ErrorBoundary, which shows a message with a Try again button. If it is ready, the content is shown.',
+        caption: '`Suspense` answers "**not yet**", and the boundary answers "**no**". With the boundary outside, it guards both the content and the skeleton.',
+        svg: `<rect class="f-orange" x="14" y="20" width="410" height="230" rx="10"/>${T(30, 44, 'ErrorBoundary', 'd-mono d-bold')}<rect class="f-purple" x="40" y="58" width="358" height="172" rx="10"/>${T(56, 82, 'Suspense', 'd-mono d-bold')}${B(70, 110, 180, 92, 'f-blue', ['Forecast', 'd-bold'], ['renders', S])}
+          ${A('M250 126 H452 V70 H470')}${T(330, 118, 'not ready', S + ' d-mid')}${A('M250 154 H470', '-good')}${T(330, 150, 'ready', S + ' d-mid')}${A('M250 186 H452 V234 H470', '-bad')}${T(330, 180, 'failed', S + ' d-mid')}
+          ${B(476, 40, 230, 60, 'f-grey', ['a grey skeleton', 'd-text'], ['from Suspense', S])}${B(476, 122, 230, 60, 'f-green', ['the forecast', 'd-text'])}${B(476, 204, 230, 60, 'f-red', ['"not available", Try again', 'd-text'], ['from the boundary', S])}`
+      },
+      {
+        id: 'where', viewBox: '0 0 720 300', title: 'Three rings of protection',
+        desc: 'Nested frames. The outer ring is the whole app with a simple page that says something went wrong. Inside is the route ring: the navigation stays usable. Inside that are four cards. The two about weather share nothing and have their own boundary. The card for opening the windows is marked as important.',
+        caption: 'Place a boundary where the user can **go on working** without the lost part.',
+        svg: `<rect class="f-grey" x="12" y="12" width="696" height="276" rx="10"/>${T(28, 36, 'app: the last net', 'd-bold')}${T(690, 36, 'a plain page with a reload link', S + ' d-end')}
+          <rect class="f-blue" x="32" y="50" width="656" height="222" rx="10"/>${T(48, 74, 'route: /greenhouse/3', 'd-bold')}${T(670, 74, 'the menu stays usable', S + ' d-end')}
+          ${[['Temperature', 'f-green', 'own boundary'], ['Forecast', 'f-red', 'lost, the others stay'], ['Diary', 'f-green', 'own boundary']].map(([n, k, s], i) => B(52 + i * 210, 92, 196, 66, k, [n, 'd-bold'], [s, S])).join('')}
+          ${B(52, 176, 616, 78, 'f-yellow', ['Open the windows', 'd-bold'], ['must never disappear without a clear message', 'd-text'], ['so its fallback names the telephone number', S])}`
+      },
+      {
+        id: 'retry', viewBox: '0 0 720 262', title: 'A retry that only looks like one',
+        desc: 'Two rows. In the top row Try again only resets the boundary. The component renders again, reads the same rejected promise, throws again, and the message is back, in red. In the bottom row Try again first removes the stored answer and then resets the boundary. A new request is sent, and the content appears, in green.',
+        caption: 'A reset renders the same thing again. First remove what **caused** the error.',
+        svg: `${T(12, 26, 'reset only', 'd-bold')}${B(12, 38, 130, 60, 'f-grey', 'Try again')}${A('M142 68 H172')}${B(178, 38, 150, 60, 'f-orange', ['boundary', 'd-text'], ['is reset', S])}${A('M328 68 H358', '-bad')}${B(364, 38, 180, 60, 'f-red', ['the same rejected', 'd-text'], ['promise is read', 'd-text'])}${A('M544 68 H574', '-bad')}${B(580, 38, 128, 60, 'f-red', 'fails at once')}
+          ${L('M12 124 H708')}
+          ${T(12, 154, 'forget the old answer, then reset', 'd-bold')}${B(12, 166, 130, 60, 'f-grey', 'Try again')}${A('M142 196 H172', '-good')}${B(178, 166, 150, 60, 'f-green', ['stored answer', 'd-text'], ['is removed', S])}${A('M328 196 H358', '-good')}${B(364, 166, 180, 60, 'f-green', ['a new request', 'd-text'], ['Suspense waits', S])}${A('M544 196 H574', '-good')}${B(580, 166, 128, 60, 'f-green', 'the forecast')}`
+      }
+    ],
+    steppers: [{
+      id: 'morning', viewBox: '0 0 720 204', title: 'The morning on which the forecast fails',
+      desc: 'Seven frames with the nested components on the left and the page with four cards on the right. The forecast loads and Suspense shows a skeleton. The data arrives without a field, Forecast throws, the error passes Suspense and is caught by the boundary, which shows a message. The other three cards stay. Then the gardener presses Try again, the skeleton is shown again, and the forecast appears.',
+      svg: `<g class="step-frame" data-caption="Step 1: the page opens. Three cards have their data. The forecast is still under way, so Forecast suspends, and Suspense shows a grey skeleton in its place.">${fr('f-grey', 'f-purple', 'f-yellow', 'quiet', 'waiting', 'is not ready', [['loading…', 'd-dim']], 'f-grey')}</g>
+        <g class="step-frame" data-caption="Step 2: the answer arrives, and Forecast renders. The service has forgotten a field. The code reads data.days[0], and days is undefined.">${fr('f-grey', 'f-grey', 'f-red', 'quiet', 'done', 'throws a TypeError', [['loading…', 'd-dim']], 'f-grey')}</g>
+        <g class="step-frame" data-caption="Step 3: the error climbs. Suspense lets it pass, because it cares only about waiting. The boundary is the next one that can catch it.">${fr('f-orange', 'f-grey', 'f-red', 'catches it', 'lets it pass', 'threw an error', [['loading…', 'd-dim']], 'f-grey')}</g>
+        <g class="step-frame" data-caption="Step 4: getDerivedStateFromError sets the state, and the boundary renders its fallback. Forecast and Suspense are gone. The other three cards have not even been rendered again.">${fr('f-orange', 'f-none', 'f-none', 'shows the fallback', 'removed', 'removed', [['not available', 'd-bad'], ['[ Try again ]', M]], 'f-red')}</g>
+        <g class="step-frame" data-caption="Step 5: componentDidCatch sends a report with the name of the card. The gardener opens the windows as on any other day.">${fr('f-orange', 'f-none', 'f-none', 'reports the error', 'removed', 'removed', [['not available', 'd-bad'], ['[ Try again ]', M]], 'f-red')}</g>
+        <g class="step-frame" data-caption="Step 6: ten minutes later the gardener presses Try again. The stored answer is removed and the boundary is reset. Forecast starts from the beginning, sends a new request, and suspends.">${fr('f-grey', 'f-purple', 'f-yellow', 'quiet again', 'waiting', 'is not ready', [['loading…', 'd-dim']], 'f-grey')}</g>
+        <g class="step-frame" data-caption="Step 7: this time the field is there. The card is back, and nobody had to reload the page. The half-written entry in the diary is still there too.">${fr('f-grey', 'f-grey', 'f-green', 'quiet', 'done', 'has rendered', [['Forecast', 'd-text'], ['31 °C, sunny', S]], 'f-green')}</g>`
+    }],
+    bigPicture: [
+      'When a component throws while rendering, React has a problem. It asked for a piece of the page and got none. It could leave the old piece standing, but that might show wrong data, for example the balance of the previous customer. So React decides for the strict way: whatever nobody has caught is removed, up to the root.',
+      { figure: 'climb' },
+      'A boundary is an agreement with React: "If something below me breaks, show **this** instead." Everything beside it and above it goes on. You decide with the position of the boundary how much is lost.'
+    ],
+    stepsIntro: ['The page is `greenhouse.example`. It has four cards: temperature, humidity, forecast and watering, and a button that opens the windows. The forecast comes from another company.'],
+    steps: [
+      {
+        title: 'understand why the page is white',
+        body: [
+          'The forecast card contains `data.days[0].max`. On that morning `days` was missing. JavaScript throws a `TypeError`, and because it happens while rendering, it lands in React and not in your code.',
+          'Without a boundary React unmounts the whole root. The page is empty, and all state is lost with it: the open dialog, the half-written diary entry. In development you see a large error overlay. Your users see white.',
+          'You cannot repair this with `try` and `catch` around the JSX. `<Forecast />` only creates a description. The component is called later, by React, when your `try` block has long been left.'
+        ]
+      },
+      {
+        title: 'build the boundary',
+        body: [
+          'A boundary is a class component, because there are no hooks for the two methods it needs. You write it once, or you take the small package `react-error-boundary`.',
+          '`static getDerivedStateFromError(error)` returns the new state, for example `{ error }`. It must be pure and only decides **what is shown**. `componentDidCatch(error, info)` runs afterwards and is the place for the **report**. `info.componentStack` tells you in which component it happened.',
+          'The fallback deserves as much care as the card. It should say what is missing, what still works, and what one can do. "Something went wrong" helps nobody. And keep it simple: if the fallback itself throws, the error climbs to the next boundary.'
+        ]
+      },
+      {
+        title: 'know the gaps',
+        body: [
+          'The name promises more than the thing does. A boundary catches errors from the work that React does **while rendering and in effects**.',
+          { figure: 'gaps' },
+          'A click handler is called by the browser. When it throws, the page is still complete, so there is nothing to replace. The user presses the button, and nothing happens. There you need `try` and `catch`, and a state that shows a message.',
+          'The same is true for `setTimeout` and for a `fetch` in an effect without `catch`. The effect itself has ended without an error, and the promise fails later, when nobody is waiting.',
+          'If you want such an error to appear in the boundary, hand it over: set it as state and throw it during the next render, or use `showBoundary(error)` from the package. In React 19, errors from a function in `startTransition` reach the boundary by themselves, even if it is async.'
+        ]
+      },
+      {
+        title: 'put Suspense inside the boundary',
+        body: [
+          'A card that loads data has three outcomes: not ready, failed, ready. Suspense handles the first and the boundary the second.',
+          { figure: 'nest' },
+          'Suspense does not catch errors. When a promise is rejected, or the file of a lazy component does not load, the component **throws**, and the error goes past Suspense to the next boundary.',
+          'So the usual order is boundary outside, Suspense inside. The retry then also has a pleasant effect: after the reset, Suspense is mounted again and shows the skeleton while the second attempt is running. In the other order the boundary would be inside the waiting area. That also catches errors of the content, but not a fault in the skeleton.'
+        ]
+      },
+      {
+        title: 'watch one failure from start to finish',
+        body: [
+          { stepper: 'morning' },
+          'Notice frame 4. The three other cards were not touched. Their state, their scroll position and their timers are as before.',
+          'Notice frame 6 too. Everything **inside** the boundary starts afresh. Something the user has typed there is lost. If that matters, keep the text above the boundary.'
+        ]
+      },
+      {
+        title: 'build a retry that removes the cause',
+        body: [
+          'The simplest button calls `this.setState({ error: null })`. React renders the children again. That helps if the cause has disappeared by itself.',
+          { figure: 'retry' },
+          'Often it has not. If the answer sits in a cache as a rejected promise, the component reads the same failure and throws again, faster than the eye can see. The user presses the button three times and thinks that it is broken.',
+          'So the reset has two parts: first `onReset` removes the old answer or starts a new request, and then the boundary is cleared. With TanStack Query you use `QueryErrorResetBoundary` for that. A `React.lazy` component remembers a failed file for good, so a reset alone never helps there. The guide on code splitting deals with that case.',
+          'Do not offer a retry when it is pointless. For a missing permission or a deleted greenhouse, a link to the overview is more honest.'
+        ]
+      },
+      {
+        title: 'reset when the user goes somewhere else',
+        body: [
+          'Greenhouse 3 is broken, and the fallback is shown. The gardener clicks on greenhouse 4. The address changes, the data is fine, and the message is still there. Why? For React it is the same boundary at the same place, and its state still says "error".',
+          'Tell it what the error belonged to: `resetKeys={[greenhouseId]}`. When the value changes, the boundary resets itself. Or give it `key={greenhouseId}`, and React builds a new one. The key is shorter, but it also throws away the state of all children on **each** change, even without an error.',
+          { figure: 'where' },
+          'The picture also answers the question of how many boundaries you need: one for the app, one per route, and one for each part that people can do without. Not one per component. A page with twenty small error messages is not more robust, only harder to understand.'
+        ]
+      }
+    ],
+    stepsAfter: [
+      { h3: 'Where should this error be handled?' },
+      { ordered: ['Did it happen in a click or a timer? Handle it there, with `try` and `catch` and a message near the button.', 'Is the data incomplete in a way you expect? Check it when it arrives, and show "no data". That is not an error.', 'Can the user go on without this part? Give it its own boundary.', 'Does the rest make no sense without it, such as the total of an order? Then let the larger area fail together.', 'Can a second attempt succeed? Offer one that removes the cause.', 'Will somebody hear about it? Without a report a boundary only hides the fault.'] }
+    ],
+    staffIntro: 'A staff-level answer adds four points: some things must fail together, reports need an owner, boundaries must be tested, and an error is different on the server.',
+    staffPoints: [
+      { title: 'Sometimes less is safer', body: [
+        'It is tempting to protect every line on its own. Imagine a payment page on which the row "discount" fails and disappears, while the total and the Pay button remain. The user would pay an amount that nobody can explain.',
+        { callout: { kind: 'staff', paras: ['Ask of each boundary: "Is the page still **true** without this part?" If the answer is no, the boundary belongs further out, around everything that has to agree. Isolation is for independent parts, and prices, totals and payment are not independent.'] } }
+      ] },
+      { title: 'A caught error is quieter than a white page', body: [
+        'After you add boundaries, there are fewer complaints. That can also mean that a card has been missing for three weeks. So report every caught error, with the name of the boundary, the release and the route, and count them.',
+        'React 19 has options on `createRoot` for this: `onCaughtError`, `onUncaughtError` and `onRecoverableError`. With them you report from one place, and no team can forget it. Send the name of the card along, so that the message reaches the team that owns it.'
+      ] },
+      { title: 'Break it on purpose', body: [
+        'An error boundary that has never been triggered is a guess. Write a test in which the card throws, and check that the others are still there and that "Try again" works. In a test environment you can add a hidden switch that breaks a card.',
+        'Take a look at the fallback on a phone, in a long language and with a screen reader. It is a page of its own, only that nobody has ever designed it. `role="alert"` makes sure that the message is announced.'
+      ] },
+      { title: 'On the server the rules differ', body: [
+        'Boundaries do not catch errors while HTML is made on the server. But Suspense plays a part there: if a component inside `<Suspense>` throws on the server, React sends the fallback and tries again in the browser. Only if that fails too does the boundary show its message.',
+        { callout: { kind: 'version', paras: ['In the App Router of Next.js, `loading.js` becomes a Suspense boundary and `error.js` an error boundary for the route segment. `error.js` does not catch errors in the `layout.js` of the **same** segment, because the layout is outside it. For the outermost layout there is `global-error.js`.'] } }
+      ] }
+    ],
+    walks: [
+      { label: 'ErrorBoundary.jsx: small, with reset and report', lang: 'jsx',
+        code: `// ErrorBoundary.jsx: the one class component in the project
+import { Component } from 'react';
 
-// Reusable class Error Boundary (or import from 'react-error-boundary'!)
-export class WidgetErrorBoundary extends Component {
-  state = { hasError: false, error: null };
+export class ErrorBoundary extends Component {
+  state = { error: null };
 
-  // Pure: switch UI to fallback state during render
   static getDerivedStateFromError(error) {
-    return { hasError: true, error };
+    return { error };
   }
 
-  // Side effects: log full error + componentStack to Sentry/Datadog
   componentDidCatch(error, info) {
-    console.error('Widget crashed:', this.props.name, error, info.componentStack);
-    this.props.onError?.(error, info);
+    report(error, { card: this.props.name, stack: info.componentStack });
   }
 
-  // Auto-recover when resetKey changes (e.g. user picks a different order/route!)
   componentDidUpdate(prevProps) {
-    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false, error: null });
+    if (this.state.error !== null && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ error: null });
     }
   }
 
-  handleRetry = () => {
+  retry = () => {
     this.props.onReset?.();
-    this.setState({ hasError: false, error: null });
+    this.setState({ error: null });
   };
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div role="alert">
-          <p>{this.props.name} failed to load.</p>
-          <button type="button" onClick={this.handleRetry}>Retry</button>
-        </div>
-      );
-    }
-    return this.props.children;
+    if (this.state.error === null) return this.props.children;
+    return (
+      <div role="alert" className="card card-failed">
+        <p>{this.props.name} is not available at the moment.</p>
+        <button type="button" onClick={this.retry}>Try again</button>
+      </div>
+    );
   }
-}
-
-// Composition: ErrorBoundary OUTSIDE, Suspense INSIDE!
-export function SafeWidget({ name, resetKey, onReset, children }) {
+}`,
+        notes: [
+          '`getDerivedStateFromError` is called while React is still rendering, so it must not send anything. `componentDidCatch` runs after the commit and may.',
+          '`componentDidUpdate` resets the boundary when `resetKey` has changed. The check for an existing error prevents needless updates.',
+          '`retry` first calls `onReset`, so that the owner of the data can remove the failed answer. Only then are the children rendered again.',
+          'If something throws `null`, this version would not notice. The package `react-error-boundary` handles such cases as well and is a good choice for real projects.'
+        ] },
+      { label: 'GreenhousePage.jsx: one card, one boundary', lang: 'jsx',
+        code: `// GreenhousePage.jsx: the cards fail one by one, the control does not vanish
+function Card({ name, id, onReset, children }) {
   return (
-    <WidgetErrorBoundary name={name} resetKey={resetKey} onReset={onReset}>
-      <Suspense fallback={<div aria-busy="true">Loading {name}...</div>}>
+    <ErrorBoundary name={name} resetKey={id} onReset={onReset}>
+      <Suspense fallback={<CardSkeleton label={name} />}>
         {children}
       </Suspense>
-    </WidgetErrorBoundary>
+    </ErrorBoundary>
+  );
+}
+
+export function GreenhousePage({ id }) {
+  return (
+    <main>
+      <WindowControl id={id} />
+      <Card name="Temperature" id={id}><Temperature id={id} /></Card>
+      <Card name="Forecast" id={id} onReset={() => forecastCache.delete(id)}>
+        <Forecast id={id} />
+      </Card>
+      <Card name="Watering" id={id}><Watering id={id} /></Card>
+    </main>
   );
 }`,
-  walk: [
-    "`getDerivedStateFromError` is pure (updates `hasError: true`); **`componentDidCatch`** handles telemetry logging with `info.componentStack`.",
-    "`componentDidUpdate` resets the boundary automatically whenever `resetKey` (e.g. `orderId` or `pathname`) changes — zero stuck crash screens.",
-    "`SafeWidget` puts **`WidgetErrorBoundary` OUTSIDE `<Suspense>`** so pending loads show a skeleton and rejected chunks/queries fall right into the Retry UI.",
-    "One broken `<SafeWidget name='Recommendations' />` never takes down the Header, Cart, or Checkout."
-  ],
-  blocks: {
-    main: ["jsx", "Composable WidgetErrorBoundary + Suspense"],
-    intro: "In a real dashboard, isolate risky widgets independently (and keep a last-resort root boundary):",
-    blocks: [
-      "main",
-      {
-        lang: "jsx",
-        title: "Granular widget isolation on a Dashboard",
-        src: "<main>\n  <SafeWidget name=\"Orders\" resetKey={userId}><OrdersTable /></SafeWidget>\n  <SafeWidget name=\"Recommendations\" resetKey={userId}><RecsPanel /></SafeWidget>\n  <SafeWidget name=\"Live Chart\" resetKey={userId}><RevenueChart /></SafeWidget>\n</main>",
         notes: [
-          "If `RevenueChart` throws `TypeError: Cannot read properties of undefined`, **Orders** and **Recommendations** stay 100% interactive."
-        ]
-      }
-    ]
-  },
-  demo: {
-    read: "Before switching widget state on `dash.example`, predict which errors the outer `<ErrorBoundary>` catches and which escape straight past it.",
-    controls: [
-      { id: "state", label: "Widget state (0=ok, 1=loading/suspended, 2=render crash, 3=onClick throw)", min: 0, max: 3, value: 2 },
-      { id: "hasBoundary", label: "Granular boundary? (1=yes, 0=none)", min: 0, max: 1, value: 1 }
-    ],
-    run: v => {
-      if (v.state === 0) return "Widget renders normally; rest of page healthy.";
-      if (v.state === 1) return "<b>Caught by inner <code>&lt;Suspense&gt;</code>:</b> shows local Skeleton while rest of page stays interactive.";
-      if (v.state === 3) return "<b>Not caught by Error Boundary.</b> Handle <code>onClick</code> errors with <code>try/catch</code> + local alert state.";
-      return v.hasBoundary
-        ? "<b class='is-good'>Caught by outer <code>&lt;ErrorBoundary&gt;</code>:</b> shows local <b>Retry</b> card + logs to Sentry; <b>rest of page stays alive.</b>"
-        : "<b class='is-bad'>Uncaught.</b> React unmounts the <b>entire app (blank white screen).</b>";
-    }
-  },
-  exercises: [
-    [
-      "Why wrap `<Suspense>` inside `<ErrorBoundary>` (not reverse)?",
-      "A `React.lazy` chunk fails with `ChunkLoadError`. Compare `<ErrorBoundary><Suspense>` vs `<Suspense><ErrorBoundary>`.",
-      "Where does a rejected lazy chunk throw?",
-      "Inside `<Suspense>` — putting `<ErrorBoundary>` **outside** catches failed chunk loads cleanly. Reversing leaves errors escaping above `<Suspense>`."
-    ],
-    [
-      "Name 3 errors an Error Boundary will NEVER catch",
-      "Quick check — don't miss the classic interview trio.",
-      "Events, async, SSR, self.",
-      "1. **Event handlers** (`onClick`), 2. **Async callbacks** (`setTimeout`, unawaited Promises), 3. **SSR**, 4. Errors thrown **inside the Error Boundary itself**."
-    ],
-    [
-      "Why is the crash screen still stuck after navigating?",
-      "User hits `/orders/broken` (Error Boundary catches it), then clicks `/orders/healthy` in the sidebar — still sees the crash UI. Fix it.",
-      "State inside the boundary class.",
-      "The boundary's `state.hasError` is still `true`. Pass **`resetKeys={[orderId]}`** (or `key={pathname}`) so it resets on navigation."
-    ]
-  ],
-  myths: [
-    ["Error Boundaries catch errors thrown inside `onClick` handlers.", "False — use `try/catch` + state inside event handlers."],
-    ["You should put one single `<ErrorBoundary>` at `<App />` and call it done.", "That still wipes the entire page on a tiny widget crash — place **granular** boundaries at route & widget levels too."],
-    ["Hooks can now implement Error Boundaries natively without a class.", "React still requires a class component for `getDerivedStateFromError`/`componentDidCatch` (use **`react-error-boundary`**)."],
-    ["An Error Boundary automatically resets when the user clicks a different link.", "Only if you wire **`resetKeys={[pathname]}`** (or change its `key`)."],
-    ["`componentDidCatch` should call `setState` to switch to the fallback UI.", "Prefer pure **`static getDerivedStateFromError()`** for fallback state and **`componentDidCatch`** for error logging."]
-  ],
-  mistakes: [
-    "Expecting `<ErrorBoundary>` to catch `onClick` throws or unhandled `setTimeout` errors.",
-    "Putting only one root boundary around `<App />` (losing the whole shell).",
-    "Forgetting `resetKeys` / `key={pathname}` (users stay trapped on error screen).",
-    "Writing a complex fallback component that itself fetches data and can crash."
-  ],
-  say: "On `dash.example`, one uncaught render error unmounts the whole React tree, so I nest `<ErrorBoundary>` outside `<Suspense>` at root, route, and risky-widget levels. `<Suspense>` shows skeletons for pending Promises, while rejected lazy chunks or queries bubble into the outer `<ErrorBoundary>` — updating fallback state in `getDerivedStateFromError` and logging `componentStack` in `componentDidCatch`. I pass `resetKeys` so navigation clears crashed states, and handle the four blind spots (event handlers, async callbacks, SSR, and errors inside the boundary itself) explicitly.",
-  follow: [
-    "When pairing with TanStack Query Suspense hooks, I wrap with QueryErrorResetBoundary so clicking Retry actually clears the failed query cache instead of immediately re-throwing the cached error. In React 19 I also wire onCaughtError and onUncaughtError on createRoot for centralized telemetry.",
-    ["Difference between `getDerivedStateFromError` and `componentDidCatch`?", "`getDerivedStateFromError` is pure and returns fallback state during render; `componentDidCatch` runs after commit for side effects like logging to Sentry."],
-    ["Why does a failed `React.lazy` chunk need `<ErrorBoundary>` outside `<Suspense>`?", "`<Suspense>` handles the pending Promise; when the dynamic import rejects, the error propagates outward to `<ErrorBoundary>`."],
-    ["How do you prevent users getting stuck on an Error Boundary after clicking another nav link?", "Pass `resetKeys={[pathname]}` (using `react-error-boundary` or `componentDidUpdate`) or change the boundary's `key`."],
-    ["How do Next.js App Router files map to these two primitives?", "`loading.tsx` maps to `<Suspense>`, and `error.tsx` maps to `<ErrorBoundary>` wrapping it."]
-  ],
-  check: [
-    ["What breaks on `dash.example` if you nest `<Suspense>` outside `<ErrorBoundary>` and a `React.lazy` chart chunk rejects?", "The rejected import escapes `<Suspense>` with no boundary outside to catch it, unmounting the entire dashboard."],
-    ["Why does an `onClick` handler throwing inside a widget on `dash.example` bypass `<ErrorBoundary>`?", "Error Boundaries catch render, lifecycle, and constructor errors only — wrap event handlers in `try/catch` and store local error state."]
-  ],
-  quiz: [
-    ["Why does clicking Retry on a failed `useSuspenseQuery` immediately crash again without `QueryErrorResetBoundary`?", "The query cache still holds the rejected error state, so re-rendering throws it again until `QueryErrorResetBoundary` resets the cache."],
-    ["How do you prevent a crashed `/orders/bad` boundary from staying stuck when the user navigates to `/orders/good`?", "Pass `resetKeys={[orderId]}` (or change the boundary's `key`) so `hasError` resets automatically on navigation."],
-    ["Why should `componentDidCatch` log telemetry while `getDerivedStateFromError` returns fallback state?", "`getDerivedStateFromError` runs purely during render (no side effects); `componentDidCatch` runs after commit where reporting to Sentry is safe."],
-    ["When should you add a root `<ErrorBoundary>` in addition to widget-level boundaries on `dash.example`?", "Always — widget boundaries isolate risky cards while the root boundary catches catastrophic shell or fallback crashes."]
-  ],
-  keys: [
-    "Always nest **`<ErrorBoundary>` OUTSIDE `<Suspense>`** around root, routes & risky widgets.",
-    "`getDerivedStateFromError` = fallback state; `componentDidCatch` = Sentry + **`componentStack`**.",
-    "**4 blind spots:** event handlers, async callbacks, SSR, and errors inside the boundary itself.",
-    "Always add **`resetKeys`** (or `key`) for recovery; keep fallbacks dead-simple."
-  ],
-  moreKeys: [
-    "In TanStack Query Suspense, pair with `QueryErrorResetBoundary` so Retry actually refetches.",
-    "Next.js `error.tsx` + `loading.tsx` map directly onto `<ErrorBoundary><Suspense>`."
-  ],
-  rule: "Put Error Boundaries outside Suspense, isolate risky widgets, reset on navigation, and keep fallbacks tiny.",
-  portal: {
-    good: [
-      "`<ErrorBoundary>` OUTSIDE `<Suspense>` isolates crashes (pending → skeleton; crash → Retry).",
-      "4 blind spots: event handlers, async callbacks, SSR, self. Reset cleanly with `resetKeys`."
-    ],
-    code: {
-      lang: "jsx",
-      tags: ["react", "errors", "suspense"],
-      src: "<WidgetErrorBoundary name=\"Chart\" resetKey={id}>\n  <Suspense fallback={<Skeleton />}><Chart /></Suspense>\n</WidgetErrorBoundary>"
+          '`Card` puts the pair together once, in the right order. Nobody has to remember it when the fifth card is added.',
+          'Each card has its own Suspense. The temperature appears as soon as it is there and does not wait for the slow forecast.',
+          '`WindowControl` has no small boundary here. If it breaks, the boundary of the route should show a page with the telephone number, and not a grey box that somebody overlooks.',
+          'The fallback sits in the same place and has a similar size, so that the page does not jump.'
+        ] },
+      { label: 'Forecast.jsx: reading data that may fail', lang: 'jsx',
+        code: `// Forecast.jsx: a rejected promise becomes an error in the boundary
+import { use } from 'react';
+
+export const forecastCache = new Map();
+
+function getForecast(id) {
+  if (!forecastCache.has(id)) {
+    forecastCache.set(id, fetch('/api/forecast/' + id).then(res => {
+      if (!res.ok) throw new Error('Forecast: HTTP ' + res.status);
+      return res.json();
+    }));
+  }
+  return forecastCache.get(id);
+}
+
+export function Forecast({ id }) {
+  const data = use(getForecast(id));
+  if (!data.days?.length) return <p>No forecast for today.</p>;
+  return <p>{data.days[0].max} °C, {data.days[0].sky}</p>;
+}`,
+        notes: [
+          '`use` suspends as long as the promise is open. If it is rejected, `use` throws the error, and the boundary takes over.',
+          'The promise is stored outside the component. Without the `Map`, each render would create a new promise, and the card would load for ever.',
+          'That is also why the retry has to delete the entry. The rejected promise would otherwise be read again and again.',
+          'The missing field from that morning is no longer an error. It is a case that one can expect from another company, so the component answers it itself.'
+        ] },
+      { label: 'OpenWindows.jsx: the errors a boundary never sees', lang: 'jsx',
+        code: `// OpenWindows.jsx: an event handler looks after itself
+function OpenWindows({ id }) {
+  const [problem, setProblem] = useState(null);
+
+  async function open() {
+    setProblem(null);
+    try {
+      const res = await fetch('/api/windows/' + id + '/open', { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+    } catch (error) {
+      report(error, { card: 'windows' });
+      setProblem('The windows did not open. Please use the hand crank.');
     }
   }
-});
+
+  return (
+    <>
+      <button type="button" onClick={open}>Open the windows</button>
+      {problem && <p role="alert">{problem}</p>}
+    </>
+  );
+}`,
+        notes: [
+          'Without `try` and `catch` the button would do nothing visible, and the boundary would not notice either.',
+          'The button stays. After an error in a handler, the interface is intact, so it would be wrong to replace it with a fallback.',
+          'The message says what to do now. For a greenhouse at 40 degrees this is more useful than an error number.',
+          'The error is reported here by hand, because it never reaches the central report of the boundaries.'
+        ] }
+    ],
+    demos: [
+      {
+        title: 'Break the greenhouse',
+        intro: 'Choose where the error happens and how the page is protected. Then press Break it, and try the button that appears.',
+        markup: `<div class="demo-controls"><label>The error happens <select class="eb-where"><option value="render">while Forecast renders</option><option value="promise">in a promise that Forecast reads</option><option value="click">in a click handler of Forecast</option><option value="timer">in a setTimeout in Forecast</option></select></label><label>Boundary <select class="eb-prot"><option value="none">none</option><option value="page">one around the page</option><option value="card">one per card</option></select></label><label>Try again <select class="eb-retry"><option value="reset">resets the boundary</option><option value="full">removes the cause as well</option></select></label></div>
+          <div class="demo-controls"><button type="button" class="eb-break">Break it</button><button type="button" class="eb-start">Start again</button></div>
+          <div class="demo-stage"><div class="eb-page"></div></div><p class="demo-readout eb-read" aria-live="polite"></p>`,
+        css: '.eb-page{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;min-height:90px}.eb-page>div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.eb-page>div.is-lost{border-color:#f87171}.eb-page p{margin:0 0 6px}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), names = ['Temperature: 24 °C', 'Humidity: 61%', 'Forecast: 31 °C, sunny', 'Watering at 18:00'];
+          let state, tries;
+          const lost = (text, cls) => { const b = G.el('button', { type: 'button', class: 'eb-again', onclick: again }, 'Try again'); return G.el('div', { class: 'is-lost ' + (cls || ''), role: 'alert' }, G.el('p', {}, text), b); };
+          function draw(note) {
+            const page = $('.eb-page');
+            if (state === 'white') G.put(page);
+            else if (state === 'page') G.put(page, lost('This page is not available.'));
+            else G.put(page, names.map((n, i) => i === 2 && state === 'card' ? lost('Forecast is not available.') : G.el('div', {}, G.el('p', {}, n))));
+            G.put($('.eb-read'), note);
+          }
+          function start() { state = 'fine'; tries = 0; draw('All four cards are there.'); }
+          function again() {
+            tries++;
+            const cured = $('.eb-retry').value === 'full';
+            if (cured) { state = 'fine'; draw('The stored answer was removed, a new one arrived, and the page is complete.'); }
+            else draw('Attempt ' + tries + ': the same data was read again, and it failed at once.');
+          }
+          $('.eb-break').addEventListener('click', () => {
+            const where = $('.eb-where').value, prot = $('.eb-prot').value; tries = 0;
+            if (where === 'click' || where === 'timer') { state = 'fine'; draw('The page stays complete, and no boundary reacts. The error is only in the console, and the user sees nothing at all.'); return; }
+            state = prot === 'none' ? 'white' : prot;
+            draw(prot === 'none' ? 'Nobody caught the error. React has removed all four cards.' : prot === 'page' ? 'The boundary caught it, but it is so far out that four cards are gone.' : 'Three of four cards are still working.');
+          });
+          $('.eb-start').addEventListener('click', start); ['.eb-where', '.eb-prot', '.eb-retry'].forEach(s => $(s).addEventListener('change', start)); start();
+        },
+        read: 'The click handler is the case that people forget. Nothing is broken on the page, and that is exactly why nobody notices that the button does not work.'
+      },
+      {
+        title: 'Which net catches it?',
+        intro: 'Put the nets in the order you like. The forecast takes a moment to load. Then choose how it ends.',
+        markup: `<div class="demo-controls"><label>Order <select class="en-order"><option value="be">ErrorBoundary outside, Suspense inside</option><option value="se">Suspense outside, ErrorBoundary inside</option><option value="s">only Suspense</option></select></label><label>What goes wrong <select class="en-what"><option value="none">nothing</option><option value="content">Forecast fails</option><option value="skeleton">the skeleton itself throws</option></select></label></div>
+          <div class="demo-stage"><ol class="en-log"></ol></div><p class="demo-readout en-read" aria-live="polite"></p>`,
+        js(root, G) {
+          const $ = s => root.querySelector(s);
+          // Renders the nest for real: each layer is a function that may throw an error or the word "wait".
+          function run(ready) {
+            const order = $('.en-order').value, what = $('.en-what').value, log = [];
+            const forecast = () => { if (!ready) { log.push('Forecast is not ready and suspends'); throw 'wait'; } if (what === 'content') { log.push('Forecast throws an error'); throw new Error('no days'); } log.push('Forecast renders'); return 'the forecast'; };
+            const suspense = child => () => { try { return child(); } catch (e) { if (e !== 'wait') { log.push('Suspense lets the error pass'); throw e; } if (what === 'skeleton') { log.push('the skeleton throws an error'); throw new Error('skeleton'); } log.push('Suspense shows the skeleton'); return 'the skeleton'; } };
+            const boundary = child => () => { try { return child(); } catch (e) { if (e === 'wait') { log.push('ErrorBoundary lets the waiting pass'); throw e; } log.push('ErrorBoundary shows its message'); return 'the message'; } };
+            const tree = order === 'be' ? boundary(suspense(forecast)) : order === 'se' ? suspense(boundary(forecast)) : suspense(forecast);
+            let shown; try { shown = tree(); } catch (e) { log.push('nobody catches it, React removes the page'); shown = 'a white page'; }
+            return { log, shown };
+          }
+          function draw() {
+            const a = run(false), stop = a.shown === 'a white page' || a.shown === 'the message', b = stop ? { log: [], shown: a.shown } : run(true);
+            G.put($('.en-log'), a.log.concat(b.log).map(l => G.el('li', {}, l)));
+            G.put($('.en-read'), 'The user sees ' + a.shown + (stop ? '.' : ', and then ' + b.shown + '.'));
+          }
+          ['.en-order', '.en-what'].forEach(s => $(s).addEventListener('change', draw)); draw();
+        },
+        read: 'For a failure of the forecast both orders work. The difference shows when the skeleton is at fault, and after a retry, because only the outer boundary starts Suspense again.'
+      }
+    ],
+    mistakes: [
+      { wrong: 'I have one boundary at the top of the app, so I am protected.', right: 'It replaces the white page by a page with a message. Everything is still gone. Add boundaries for each route and for each independent part.' },
+      { wrong: 'The boundary also catches the error in my `onClick`.', right: 'Event handlers are not part of rendering. Use `try` and `catch` and show the message near the button.' },
+      { wrong: '`try { return <Forecast /> } catch { … }` does the same without a class.', right: 'The component runs later, when React calls it. Your `try` block is over by then.' },
+      { wrong: 'Suspense shows its fallback when loading fails.', right: 'It shows it only while something is waiting. A failure passes through to the nearest error boundary.' },
+      { wrong: 'My Try again button sets the error to `null`, that is enough.', right: 'If the failed answer is still stored, the card fails again at once. Remove the cause first.' },
+      { wrong: 'After changing the page the message disappears by itself.', right: 'The boundary stays mounted and keeps its state. Give it `resetKeys`, or a `key` with the id.' },
+      { wrong: 'There are no more white pages, so the problem is solved.', right: 'Now errors are quieter. Report each one with the name of the card, and watch how often users see a fallback.' }
+    ],
+    say: [
+      'If a component throws while rendering and nobody catches it, React removes the whole root. It does that on purpose, because a half-broken interface could show wrong data. An error boundary catches such errors from the components below it and shows a fallback, so only this part is lost.',
+      'It does not catch errors in event handlers, in timers or promises that nobody reads, on the server, or in itself. In a handler I use try and catch and show a message. In React 19 an action inside startTransition is covered.',
+      'I put the boundary outside and Suspense inside. Suspense answers "not ready yet", and the boundary answers "failed". A rejected promise passes through Suspense, and after a reset Suspense shows the skeleton again.',
+      'The retry has to remove the cause, for example the stored failed answer, and only then reset the boundary. When the user goes to another item, resetKeys clears it. I place boundaries per app, per route and per independent widget, but never inside things that belong together, such as prices and totals. And every caught error is reported.'
+    ],
+    follow: [
+      ['Would you write the class yourself or use `react-error-boundary`?', 'I would use the package. It is small, handles details such as thrown values that are not errors, and offers `resetKeys` and a hook to hand over errors from handlers. In an interview I write the class, to show that I know both methods. The price of the package is one more dependency, so I would wrap it in a component of my own.'],
+      ['What is the difference between `getDerivedStateFromError` and `componentDidCatch`?', 'The first one is called while React is rendering and returns the state for the fallback. It must be pure. The second one is called after the commit and is there for side effects such as reporting. If I leave out the first, there is no fallback. If I leave out the second, nobody hears about the error, unless the root options report it.'],
+      ['How do you handle a component from another team or another company?', 'It always gets its own boundary, because I do not control its quality. I also check the data at the border and give it a time limit, since a boundary does not help against something that never answers. The cost is a fallback that somebody has to design. For really foreign code I would think about an iframe, because a boundary does not protect global state or styles.'],
+      ['Should a failed request always end in the boundary?', 'No. If it is the first load and there is nothing to show, the boundary is right. If old data is already on the page and a refresh fails, I keep the old data and show a small note. Replacing something useful with an error message is a loss. TanStack Query, for example, lets me decide this for each query.'],
+      ['How do you test it without filling the console with errors?', 'I render a component that throws, check the fallback and the neighbours, and then click Try again. React writes caught errors to the console, so I replace `console.error` for this one test and check that it was called. I would not switch it off for all tests, because real problems would be hidden. A single end-to-end test with a blocked request completes the picture.']
+    ],
+    quiz: [
+      ['A page has one boundary around a list of 50 orders. One order has broken data. What does the user see?', 'The fallback instead of all 50. If a single order can be left out without harm, put a boundary around each row, or better, check the data when it arrives.'],
+      ['An effect contains `fetch(url).then(r => r.json()).then(setData)`, and the network is down. Does the boundary show its fallback?', 'No. The promise is rejected later, when React is no longer involved. Catch the error and store it, or read the promise with `use`.'],
+      ['`<Suspense fallback={<Skeleton />}><Chart /></Suspense>` without any boundary, and the file of the lazy `Chart` cannot be loaded. What happens?', 'The skeleton is shown first. Then the import fails, the error passes Suspense, and since nobody catches it, the whole page disappears.'],
+      ['The fallback of a card calls `error.message.toUpperCase()`, and something threw a plain string. What happens?', '`message` is undefined, so the fallback throws. A boundary does not catch its own errors. The next one further out takes over.'],
+      ['The boundary has `key={id}`. A user has opened a filter in the card and goes from greenhouse 3 to 4, without any error. What is lost?', 'The open filter. A new key builds everything below it again. With `resetKeys` this happens only after an error.'],
+      ['Where do you put the boundary on a page with order lines, discount, total and a Pay button?', 'Around all of it. If the discount disappears and the total stays, the page is no longer true. These parts must fail together.'],
+      ['The number of white pages falls to zero, and sales of the "similar plants" card fall as well. What do you check?', 'The reports of the caught errors for this card. The boundary may have been hiding a card that is broken for many users.']
+    ],
+    takeaways: [
+      'An error while rendering that nobody catches removes the whole React root.',
+      'An error boundary limits the loss to the part below it, so its position decides what survives.',
+      'Boundaries do not see errors in event handlers, timers, loose promises, the server or themselves.',
+      'Suspense is for "not ready", the boundary is for "failed", and the boundary goes outside.',
+      'A retry must remove the stored failure before it resets the boundary.',
+      'Use `resetKeys` so that the message disappears when the user moves to another item.',
+      'Parts that only make sense together must fail together.',
+      'Report every caught error with the name of the part, because a boundary makes failures quiet.'
+    ],
+    related: ['react-lazy-code-splitting', 'use-hook-suspense', 'async-errors-boundaries', 'mfe-fault-isolation-degradation', 'frontend-error-monitoring'],
+    staff: [
+      'Before you isolate a part, ask whether the page is still true without it. Prices and totals fail together.',
+      'Report from the root with `onCaughtError` and `onUncaughtError`, and add the name of the card so that the owner is alerted.',
+      'Trigger each boundary on purpose in a test, and design its fallback like any other page.',
+      'Remember that an error on the server inside Suspense is tried again in the browser before the boundary shows anything.'
+    ],
+    sources: [
+      ['React Docs: Catching rendering errors with an Error Boundary', 'https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary'],
+      ['React Docs: Suspense', 'https://react.dev/reference/react/Suspense'],
+      ['React Docs: createRoot, error options', 'https://react.dev/reference/react-dom/client/createRoot'],
+      ['react-error-boundary', 'https://github.com/bvaughn/react-error-boundary'],
+      ['Next.js Docs: error.js', 'https://nextjs.org/docs/app/api-reference/file-conventions/error']
+    ],
+    portal: {
+      good: [
+        'Boundary outside, Suspense inside: waiting shows the skeleton, and a failure shows a message with a retry in this one card.',
+        'It misses handlers, timers, the server and itself. Reset with `resetKeys`, and remove the stored failure before you retry.'
+      ],
+      code: { lang: 'jsx', tags: ['react', 'errors', 'suspense'], src: "<ErrorBoundary name=\"Forecast\" resetKey={id} onReset={() => cache.delete(id)}>\n  <Suspense fallback={<Skeleton />}><Forecast id={id} /></Suspense>\n</ErrorBoundary>" }
+    }
+  });
+})();
