@@ -17,203 +17,406 @@
   <a class="ui-btn" href="../../index.html#/guide/autocomplete-build">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">autocomplete-build</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">autocomplete-build</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/debounce">debounce</a><a class="tag chip concept-chip" href="../../index.html#/tag/abortcontroller">abortcontroller</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/combobox">combobox</a></p>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">autocomplete-build</span><span class="tag chip">About 25 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/debounce">debounce</a><a class="tag chip concept-chip" href="../../index.html#/tag/abortcontroller">abortcontroller</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/combobox">combobox</a></p>
   <h1>Build an autocomplete box</h1>
-  <p class="lede">You will be able to build a search box that shows suggestions as the user types: debounced requests, cancelled stale requests so old answers never overwrite new ones, loading, empty and error states, keyboard navigation with arrow keys, Enter and Escape, and the ARIA combobox pattern so screen readers can use it.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a search input that suggests products as you type.</li><li>What happens if the reply for 'lap' arrives after the reply for 'laptop'?</li><li>How do keyboard users choose a suggestion?</li><li>Which ARIA attributes make it a combobox?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is the classic medium machine-coding round. Interviewers watch your plan (states first), how you handle async problems (debounce, abort, races, caching), and whether the result is usable without a mouse. A working, well-explained basic version beats an unfinished clever one.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>Autocomplete / typeahead</dt><dd>A text input that shows matching suggestions while you type.</dd></div><div><dt>Debounce</dt><dd>Waiting until the user pauses typing (for example 250 ms) before sending a request.</dd></div><div><dt>AbortController</dt><dd>A browser API to cancel a fetch that is no longer needed.</dd></div><div><dt>Race condition</dt><dd>An older, slower response arriving after a newer one and replacing the right results with wrong ones.</dd></div><div><dt>Request state</dt><dd>What the widget is doing: idle, loading, success, empty or error.</dd></div><div><dt>Cache</dt><dd>Remembering results per query so typing back to a previous query is instant.</dd></div><div><dt>Combobox</dt><dd>The ARIA role for an input that controls a popup list of options.</dd></div><div><dt>Listbox and option</dt><dd>The popup list (role=&quot;listbox&quot;) and its items (role=&quot;option&quot;).</dd></div><div><dt>aria-activedescendant</dt><dd>On the input, points to the id of the highlighted option, so focus stays in the input while screen readers read the option.</dd></div><div><dt>aria-expanded</dt><dd>On the input: true when the suggestion list is open.</dd></div><div><dt>Highlighting</dt><dd>Bold text for the part of a suggestion that matches the query.</dd></div><div><dt>Minimum characters</dt><dd>Only searching after, say, 2 characters to avoid useless requests.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A helpful shop assistant</h4><p>You start describing what you want. A good assistant lets you finish your sentence before searching (debounce), forgets your first idea when you change your mind (abort), says 'we don't have that' instead of staring blankly (empty state), and lets you point at an item without walking over (keyboard selection).</p>
-    <ul><li><b>Debounce</b> Letting you finish the sentence.</li><li><b>Abort</b> Dropping the first search when you change your mind.</li><li><b>Empty state</b> 'Sorry, nothing matches.'</li><li><b>aria-activedescendant</b> Pointing at an item while still talking to the assistant.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> Input → debounce the query<small>states first</small></div><div><b>2</b> Cancel the previous request, start a new one (check cache first)<small>debounce</small></div><div><b>3</b> Show loading, results, empty or error<small>abort and races</small></div><div><b>4</b> Arrow keys move the highlight, Enter selects, Escape closes<small>keyboard</small></div><div><b>5</b> Combobox ARIA: aria-expanded, aria-controls, aria-activedescendant<small>combobox ARIA</small></div></div>
-    <figcaption>Debounce the input, cancel the previous request with AbortController (and ignore any stale reply), cache results, show loading, empty and error states, let arrow keys move a highlight with Enter to select and Escape to close, and use the combobox pattern with aria-activedescendant so focus stays in the input.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Begin by naming the states out loud: idle (nothing typed), loading, results, empty (no matches) and error. It shows the interviewer you have a plan, and each state needs something on screen. Then build the simplest version: an input and a hard-coded list that filters as you type. Now you have something working within minutes.</p><p>Next connect real data and handle the async problems. Debounce the query so typing 'laptop' sends one request instead of six. Before sending a new request, abort the previous one with AbortController; this saves bandwidth and, combined with a check that the reply belongs to the latest query, prevents the classic race where the slow reply for 'lap' arrives after 'laptop' and replaces the correct results. Cache results by query in a Map so going back to a previous query is instant. Skip requests below two characters.</p><p>Finally make it usable without a mouse. Focus stays in the input. ArrowDown and ArrowUp move a highlighted index through the options, Enter selects the highlighted one, Escape closes the list (and a second Escape can clear the input). For screen readers use the combobox pattern: the input has role=&quot;combobox&quot;, aria-expanded, aria-controls pointing to the listbox, aria-autocomplete=&quot;list&quot; and aria-activedescendant pointing to the highlighted option's id; the list has role=&quot;listbox&quot; and each item role=&quot;option&quot; with aria-selected. A polite live region can announce '5 results available'.</p><h3>Step 1: Static version first</h3>
-      <p><b>What:</b> Render an input and a filtered list from a local array. Clicking an option fills the input and closes the list. <b>Why:</b> You have a working demo in five minutes and a base to improve.</p>
-      
-  
-  
-  
-  <h3>Step 2: Debounce the query</h3>
-      <p><b>What:</b> <code>const debounced = useDebouncedValue(query, 250);</code> and fetch in an effect that depends on <code>debounced</code>. <b>Why:</b> One request per pause instead of per keystroke.</p>
-      
-  
-  
-  
-  <h3>Step 3: Abort and guard against races</h3>
-      <p><b>What:</b> In the effect: <code>const controller = new AbortController(); fetch(url, { signal: controller.signal })...; return () =&gt; controller.abort();</code>. Ignore AbortError. <b>Why:</b> The cleanup aborts the old request whenever the query changes, so stale replies never update state.</p>
-      
-  
-  
-  
-  <figure class="card seq diagram" style="--lanes:3">
-  <div class="row lanes"><b>User</b><b>Page</b><b>Server</b></div>
-  <div class="group">First search</div>
-    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">User to Page:</span> Types “a”</div></div>
-    <div class="row"><div class="msg" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Page to Server:</span> Search “a” (slow)</div></div><div class="group">Second search</div>
-    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">User to Page:</span> Types “ap”</div></div>
-    <div class="row"><div class="msg" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Page to Server:</span> Search “ap”</div></div>
-    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Server to Page:</span> Results for “ap”</div></div>
-    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Page to User:</span> Shows them</div></div><div class="group">Too late</div>
-    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Server to Page:</span> Results for “a”: ignore</div></div><figcaption>The older reply arrives last. Without a cancel or a check, it would replace the right results.</figcaption></figure><h4>Async problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Async problems and fixes"><table>
-  <thead><tr><th scope="col">Problem</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">A request on every keystroke</th><td>Debounce (and a minimum length)</td></tr><tr><th scope="row">Old reply overwrites new results</th><td>AbortController in effect cleanup, or ignore stale replies</td></tr><tr><th scope="row">Repeat queries refetch</th><td>Cache by query</td></tr><tr><th scope="row">Slow or failing network</th><td>Loading and error states with retry</td></tr><tr><th scope="row">Flashing spinner on fast replies</th><td>Delay showing loading by ~150 ms</td></tr></tbody></table></div>
-  <p>Name these before coding; it frames the whole answer.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model the race and the guard: only the latest query's reply may update the results:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> latest = <span class="n">0</span>;
-<span class="k">let</span> shown = <span class="n">null</span>;
-<span class="k">function</span> <span class="f">send</span>(query) {
-  <span class="k">const</span> id = ++latest;
-  <span class="k">return</span> (reply) =&gt; { <span class="k">if</span> (id === latest) shown = reply; };   <span class="c">// stale replies ignored</span>
-}
-<span class="k">const</span> replyLap = <span class="f">send</span>(<span class="s">'lap'</span>);
-<span class="k">const</span> replyLaptop = <span class="f">send</span>(<span class="s">'laptop'</span>);
-<span class="f">replyLaptop</span>([<span class="s">'Laptop stand'</span>, <span class="s">'Laptop bag'</span>]);
-<span class="f">replyLap</span>([<span class="s">'Lapel pin'</span>, <span class="s">'Lap tray'</span>]);   <span class="c">// arrives late</span>
-console.<span class="f">log</span>(<span class="s">'shown:'</span>, shown);</code></pre>
-  <p class="muted">You should see:</p><pre class="result">shown: [ 'Laptop stand', 'Laptop bag' ]</pre><p>The late reply for 'lap' is ignored because a newer request was sent after it.</p></div>
-  <h3>Step 4: Cache and minimum length</h3>
-      <p><b>What:</b> Keep <code>const cache = useRef(new Map())</code>; if <code>cache.current.has(q)</code>, use it without fetching. Do nothing for fewer than 2 characters. <b>Why:</b> Instant results when users backspace.</p>
-      
-  
-  
-  
-  <h3>Step 5: Keyboard navigation</h3>
-      <p><b>What:</b> Track <code>active</code> index. ArrowDown: <code>(active + 1) % results.length</code>, ArrowUp: wrap backwards, Enter: select <code>results[active]</code>, Escape: close. Prevent default on arrows so the cursor does not jump. <b>Why:</b> Mouse hover can also set the active index.</p>
-      
-  
-  
-  
-  <h3>Step 6: Combobox ARIA and states</h3>
-      <p><b>What:</b> Input: role=&quot;combobox&quot;, aria-expanded, aria-controls, aria-autocomplete=&quot;list&quot;, aria-activedescendant. List: role=&quot;listbox&quot;; items: role=&quot;option&quot;, id, aria-selected. Show 'Loading…', 'No results' and 'Something went wrong, try again'. <b>Why:</b> Screen reader users hear the highlighted option while typing continues.</p>
-      
-  
-  
-  
-  <h4>Combobox attributes</h4><div class="scroll" tabindex="0" role="region" aria-label="Combobox attributes"><table>
-  <thead><tr><th scope="col">Element</th><th scope="col">Attributes</th></tr></thead>
-  <tbody><tr><th scope="row">Input</th><td>role=combobox, aria-expanded, aria-controls, aria-autocomplete=list, aria-activedescendant</td></tr><tr><th scope="row">List</th><td>role=listbox, id</td></tr><tr><th scope="row">Option</th><td>role=option, id, aria-selected</td></tr><tr><th scope="row">Status</th><td>aria-live=polite region: 'N results available'</td></tr></tbody></table></div>
-  <p>Focus never leaves the input; aria-activedescendant tells screen readers which option is active.</p><div class="card"><p><b>What this gives you:</b> A fast, correct autocomplete that never shows results for an old query, handles slow and failing networks, and works with keyboard and screen readers.</p><p><b>What it does not:</b> Debouncing alone does not prevent races; you still need to abort or ignore stale responses.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>Using a data library for fetching</h3><p>Once you're comfortable with the component, move fetching into a data library (TanStack Query with the query as part of the key and an abort signal) to get caching, deduplication and cancellation for free.</p><h3>Measuring and tuning debounce</h3><p>Measure: track time to first suggestion and request volume, and tune debounce delay and minimum length with real data.</p><h3>Build in 45 minutes</h3><ul><li><b>10 min.</b> Static filter list with click to select.</li><li><b>15 min.</b> Debounce, abort, loading/empty/error, cache.</li><li><b>15 min.</b> Keyboard and combobox ARIA; 5 min to talk through edge cases.</li></ul><h3>Accent-insensitive matching</h3><p>Handle internationalisation: normalise accents for matching, and highlight with Intl-aware comparisons.</p><h3>Server support for fast suggestions</h3><p>Consider server-side support: prefix indexes or a search service, rate limiting per user, and returning top results only.</p>
-  <h4>Autocomplete bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Autocomplete bugs"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">Wrong results flash</th><td>Stale response overwrites newer one</td><td>Abort in cleanup / ignore stale replies</td></tr><tr><th scope="row">Server overloaded</th><td>Request per keystroke</td><td>Debounce + minimum length + cache</td></tr><tr><th scope="row">Arrow keys move the text cursor</th><td>No preventDefault</td><td>preventDefault on ArrowUp/Down</td></tr><tr><th scope="row">Screen reader silent while arrowing</th><td>No aria-activedescendant</td><td>Set it to the highlighted option's id</td></tr><tr><th scope="row">List stays open after selecting</th><td>No close on select/Escape/blur</td><td>Close in those handlers</td></tr></tbody></table></div>
-  <p>Async correctness and keyboard support are where most candidates lose points.</p>
-  
-  <h3>Debounce versus abort</h3><ul><li><b>Debounce.</b> Fewer requests.</li><li><b>Abort / stale guard.</b> Correct results.</li></ul>
-  <h3>What to measure</h3><ul><li>Requests per search, time to first suggestion, error rate.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> keystrokes = <span class="s">'laptop'</span>.length;
-<span class="k">const</span> requestsWithDebounce = <span class="n">1</span>;
-console.<span class="f">log</span>(<span class="s">'requests:'</span>, keystrokes, <span class="s">'-&gt;'</span>, requestsWithDebounce);</code></pre></div><p><b>You should see:</b> <code>requests: 6 -&gt; 1</code>. Debouncing typing 'laptop' in one burst.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer plans the states, debounces, aborts stale requests and guards races, caches, shows loading, empty and error, supports arrows, Enter and Escape with focus in the input, and implements the combobox pattern with aria-activedescendant.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/" target="_blank" rel="noopener noreferrer">W3C WAI: Combobox Pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController" target="_blank" rel="noopener noreferrer">MDN: AbortController</a></li><li><a href="https://react.dev/learn/synchronizing-with-effects#fetching-data" target="_blank" rel="noopener noreferrer">React Docs: Fetching data with Effects (race conditions)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The race condition and its guard, in miniature:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Debounced, abortable, cached, keyboard-accessible combobox</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+  <p class="lede">Ruben counts moths at night. He writes &quot;el&quot;, pauses, and writes one more letter. For a second the box shows the right two names, and then two wrong ones join them. By the end of this guide you will be able to build an autocomplete box in 50 minutes that never does this: requests after a pause, answers that stay with their own question, clear messages, arrow keys, and roles that a screen reader understands.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Build an autocomplete box.</p>
+    <ol class="steps"><li>Build a search box that suggests moth names from a server <b>while you type</b>.</li><li>What happens if the answer for <code>el</code> arrives <b>after</b> the answer for <code>ele</code>?</li><li>How does somebody choose a name with the <b>keyboard only</b>?</li><li>Which <b>ARIA attributes</b> make it a combobox?</li></ol></div>
+    <p>In everyday words: <em>“You type the beginning of a name and a list helps you to finish it. The list must always belong to what stands in the box now, and you must be able to use it without a mouse and without seeing it.”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you <b>name the states</b> first: nothing asked, loading, found, nothing found, failed.</li><li>That a pause before the request and a protection against <b>late answers</b> are two different things.</li><li>That the focus <b>stays in the text box</b> while the marked row moves.</li><li>That Enter, Escape and a click do <b>not surprise</b> anybody: no form is sent, no extra request goes out.</li><li>That you have something <b>working after ten minutes</b> and improve it from there.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../react/custom-hooks-debounce-fetch.html">Write custom hooks: useDebouncedValue and a small, correct useFetch</a> <span class="tag Medium">Medium</span>: the pause and the request as two small hooks</li><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span>: why an old answer can win, explained slowly</li><li><a href="../machine/tabs-widget.html">Tabs</a> <span class="tag Easy">Easy</span>: roles, arrow keys and tests in an easier component</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Autocomplete</dt><dd>A text box that suggests ways to finish what you are typing.</dd></div><div><dt>Combobox</dt><dd>The ARIA role for a text box with a popup of values.</dd></div><div><dt>Listbox, option</dt><dd>The ARIA roles for the popup list and for each row in it.</dd></div><div><dt>Popup</dt><dd>The part that appears and disappears. Here it is the list.</dd></div><div><dt>Debounce</dt><dd>To wait until nothing has happened for a while, and only then act.</dd></div><div><dt>Race</dt><dd>Two things run at the same time and the result depends on which one ends last.</dd></div><div><dt>Late answer</dt><dd>An answer to a question that nobody asks any more.</dd></div><div><dt><code>AbortController</code></dt><dd>A browser object that cancels a request. It hands out a <code>signal</code>, and <code>fetch</code> listens to it.</dd></div><div><dt>Cache</dt><dd>A store of answers that you already have.</dd></div><div><dt>Derived state</dt><dd>A value that you work out while rendering, so it cannot disagree with its source.</dd></div><div><dt>DOM focus</dt><dd>The one element that receives the keys you press.</dd></div><div><dt><code>aria-activedescendant</code></dt><dd>An attribute on the focused element. It holds the id of the row that counts as active.</dd></div><div><dt>Live region</dt><dd>A part of the page whose changes a screen reader reads out, for example <code>role=&quot;status&quot;</code>.</dd></div><div><dt>Composition</dt><dd>The time in which an input method builds one character from several keys, as in Japanese.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the drawers with labels</h4><p>Ruben has a friend with a big book of moths. Ruben calls out some letters, and the friend looks them up and brings a card with names. Looking up &quot;el&quot; takes long, because there are many pages. Looking up &quot;ele&quot; is quick. If the friend simply puts each card on the table, on top of the last one, the slow card for &quot;el&quot; ends up on top, although Ruben has moved on.</p><p>Now give the friend a cabinet with <b>labelled drawers</b>. Each card goes into the drawer with its own letters, and Ruben only opens the drawer with the letters that he has said last. A slow card may arrive whenever it likes: it lands in the drawer &quot;el&quot;, and nobody is looking there. If Ruben goes back to &quot;el&quot;, the card is already waiting. This cabinet is the plan for our component: it repairs the race and is a cache at the same time.</p></div><p>On warm nights Ruben hangs up a lamp behind a sheet, and moths come and sit on it. Each one goes into a list, <b>NightLog</b>, and the names are long: &quot;Setaceous Hebrew Character&quot; is a real one. So the page helps. Ruben types two letters, and a server returns the names that contain them.</p><figure class="diagram" id="fig-autocomplete-build-race"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The slow answer comes last"><svg class="dg" viewBox="0 0 720 236" role="img" aria-labelledby="autocomplete-build-race-t autocomplete-build-race-d" preserveAspectRatio="xMidYMid meet">
+  <title id="autocomplete-build-race-t">The slow answer comes last</title><desc id="autocomplete-build-race-d">A time line from 0 to 1,200 milliseconds. At 0 the text is el. At 250 the request for el leaves, and its answer arrives at 1,150. At 400 a third letter is typed. At 650 the request for ele leaves, and its answer arrives at 850. The answer for el therefore arrives 300 milliseconds after the answer for ele.</desc><path class="d-line" d="M60 200 H700"/><path class="d-line" d="M60 194 V206"/><text class="d-dim d-small d-mid" x="60" y="224">0</text><path class="d-line" d="M192.5 194 V206"/><text class="d-dim d-small d-mid" x="192.5" y="224">250</text><path class="d-line" d="M272 194 V206"/><text class="d-dim d-small d-mid" x="272" y="224">400</text><path class="d-line" d="M404.5 194 V206"/><text class="d-dim d-small d-mid" x="404.5" y="224">650</text><path class="d-line" d="M510.5 194 V206"/><text class="d-dim d-small d-mid" x="510.5" y="224">850</text><path class="d-line" d="M669.5 194 V206"/><text class="d-dim d-small d-mid" x="669.5" y="224">1,150 ms</text>
+          <text class="d-text" x="60" y="28">types "el"</text><text class="d-text d-mid" x="272" y="28">types "e"</text><path class="d-line d-dash" d="M60 34 V194"/><path class="d-line d-dash" d="M272 34 V194"/>
+          <rect class="f-orange" x="192.5" y="58" width="477" height="40" rx="6"/><text class="d-text d-mid" x="431" y="83">question "el": 900 ms</text>
+          <rect class="f-green" x="404.5" y="120" width="106" height="40" rx="6"/><text class="d-text d-mid" x="457" y="145">"ele"</text><text class="d-dim d-end" x="396" y="145">200 ms</text>
+          <text class="d-good" x="522" y="145">2 names, right</text><text class="d-bad d-end" x="669" y="50">4 names, too late</text></svg></div>
+  <figcaption>Waiting for a pause did not help: Ruben <b>did</b> pause. The older question simply had the slower answer.</figcaption></figure><p>The picture shows the bug from the beginning of this page. The time to look up &quot;el&quot; is 900 ms, and &quot;ele&quot; needs 200 ms. (These are the numbers of our story; real ones change with every request.) The older question wins because it answers last.</p><figure class="diagram" id="fig-autocomplete-build-drawers"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One slot, or one drawer for each question"><svg class="dg" viewBox="0 0 720 226" role="img" aria-labelledby="autocomplete-build-drawers-t autocomplete-build-drawers-d" preserveAspectRatio="xMidYMid meet">
+  <title id="autocomplete-build-drawers-t">One slot, or one drawer for each question</title><desc id="autocomplete-build-drawers-d">Left: one slot called results. First ele writes two names into it, then el overwrites them with four names, while the box says ele. Right: a map with two entries. The entry el holds four names, the entry ele holds two names. The screen reads the entry of the present text, ele.</desc><path class="d-line" d="M360 8 V216"/><text class="d-title d-mid" x="180" y="26">one slot</text><text class="d-title d-mid" x="540" y="26">one drawer each</text>
+          <rect class="f-blue" x="24" y="44" width="120" height="40" rx="8"/><text class="d-mono d-mid" x="84" y="69">box: "ele"</text><rect class="f-red" x="196" y="44" width="144" height="40" rx="8"/><text class="d-text d-mid" x="268" y="69">results: 4 names</text>
+          <rect class="f-green" x="24" y="116" width="120" height="36" rx="8"/><text class="d-text d-mid" x="84" y="139">answer "ele"</text><rect class="f-orange" x="24" y="168" width="120" height="36" rx="8"/><text class="d-text d-mid" x="84" y="191">answer "el"</text><path class="d-arrow" d="M146 134 H232 V88"/><path class="d-arrow-bad" d="M146 186 H300 V88"/><text class="d-dim d-small d-end" x="224" y="128">1st</text><text class="d-dim d-small d-end" x="292" y="180">2nd</text>
+          <rect class="f-blue" x="384" y="44" width="120" height="40" rx="8"/><text class="d-mono d-mid" x="444" y="69">box: "ele"</text><rect class="f-green" x="556" y="116" width="144" height="36" rx="8"/><text class="d-text d-mid" x="628" y="139">"ele": 2 names</text><rect class="f-grey" x="556" y="168" width="144" height="36" rx="8"/><text class="d-text d-mid" x="628" y="191">"el": 4 names</text>
+          <path class="d-arrow-good" d="M506 64 H628 V112"/><text class="d-good d-mid" x="566" y="56">opens</text><text class="d-dim" x="384" y="140">each answer goes</text><text class="d-dim" x="384" y="158">under its own</text><text class="d-dim" x="384" y="176">question</text><path class="d-arrow" d="M500 158 L552 180"/><path class="d-arrow" d="M500 146 L552 134"/></svg></div>
+  <figcaption>With one drawer for each question, a late answer has <b>nowhere to do harm</b>.</figcaption></figure><p>Two guides on this site explain the pause and the race one at a time. Here you put them together under a clock, and you add what an interviewer looks at next: states, keys and roles.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A plan for 50 minutes: states and a fixed list (10), the request with its pause (10), late answers and errors (10), keys (10), roles and a test (10). Say the plan aloud. If the time runs out, you still have a box that works.</p><h3>Step 1: name the states and build the still picture</h3><p>Before typing code, write down what the box can be: <b>idle</b>, <b>loading</b>, <b>found</b>, <b>nothing found</b>, <b>failed</b>. Many solutions forget the last two, and then a wrong word looks the same as a broken server.</p><figure class="diagram" id="fig-autocomplete-build-states"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Five states, and what each one shows"><svg class="dg" viewBox="0 0 720 246" role="img" aria-labelledby="autocomplete-build-states-t autocomplete-build-states-d" preserveAspectRatio="xMidYMid meet">
+  <title id="autocomplete-build-states-t">Five states, and what each one shows</title><desc id="autocomplete-build-states-d">Five boxes. Idle: fewer than two letters or box closed, shows nothing. Loading: shows Searching. Found: shows the list and a count. Nothing found: shows a sentence with the text. Failed: shows a sentence and a Try again button. Arrows lead from idle to loading, from loading to the other three, and from failed back to loading.</desc><rect class="f-grey" x="12" y="92" width="150" height="62" rx="8"/><text class="d-bold d-mid" x="87" y="119">idle</text><text class="d-dim d-small d-mid" x="87" y="137">nothing</text><rect class="f-blue" x="232" y="92" width="150" height="62" rx="8"/><text class="d-bold d-mid" x="307" y="119">loading</text><text class="d-dim d-small d-mid" x="307" y="137">Searching…</text>
+          <rect class="f-green" x="470" y="12" width="238" height="62" rx="8"/><text class="d-bold d-mid" x="589" y="39">found</text><text class="d-dim d-small d-mid" x="589" y="57">list, "2 moths found"</text><rect class="f-yellow" x="470" y="92" width="238" height="62" rx="8"/><text class="d-bold d-mid" x="589" y="119">nothing found</text><text class="d-dim d-small d-mid" x="589" y="137">No moth matches "elx"</text><rect class="f-red" x="470" y="172" width="238" height="62" rx="8"/><text class="d-bold d-mid" x="589" y="199">failed</text><text class="d-dim d-small d-mid" x="589" y="217">sentence and Try again</text>
+          <path class="d-arrow" d="M164 123 H228"/><text class="d-dim d-small d-mid" x="196" y="114">types</text><path class="d-arrow" d="M384 110 L466 50"/><path class="d-arrow" d="M384 123 H466"/><path class="d-arrow" d="M384 136 L466 190"/><path class="d-arrow" d="M468 216 H307 V158"/><text class="d-dim d-small d-mid" x="385" y="234">Try again</text></svg></div>
+  <figcaption>Draw this before you write code. <b>Each state needs something on the screen</b>, except the first.</figcaption></figure><p>Then ask three questions. Is free text allowed, or must it be a name from the list? (Allowed: Ruben may meet a moth that the server does not know.) How many rows come back? (At most eight.) What happens after a choice? (The name goes into the log.)</p><p>Now build the still picture: a label, an input and a list from an array in the file. A click on a row puts the name into the box. This is no waste. All the later work, the requests and the keys, attaches to exactly these elements.</p><h3>Step 2: ask after a pause</h3><p>A request for each letter is too many. Somebody who types &quot;elephant&quot; in one go would send seven of them, from the second letter on. So start a timer of 250 ms with each letter, and clear the old one. Only a pause lets the timer run out. This is <b>debounce</b>, and here it sends one request instead of seven.</p><p>In React this needs no library. An effect starts the timer, and its cleanup clears it. React runs the cleanup before the effect runs again, so each new letter removes the timer of the letter before.</p><p>Two more savings cost one line each. Skip the request below <b>two letters</b>. And clean the text first, with <code>trim()</code> and <code>toLowerCase()</code>, so that &quot;El &quot; and &quot;el&quot; are one question. Be careful with the minimum in other languages: in Chinese a single character is often a whole word.</p><div class="callout callout-warn"><h4>What a pause does not do</h4><p>Debounce makes <b>fewer</b> requests. It does not put the answers in order. Ruben paused for 400 ms after &quot;el&quot;, so both requests were sent, and the race was on.</p></div><h3>Step 3: give each answer its own drawer</h3><p>The usual code has one piece of state, <code>results</code>, and every answer writes into it. Then you must stop the wrong ones from writing. You can turn this round: store each answer <b>under its question</b>, in a <code>Map</code>, and while rendering read only <code>answers.get(query)</code>. A late answer for &quot;el&quot; lands under &quot;el&quot;. The box says &quot;ele&quot;, so nobody reads it.</p><p>This gives you three things at once. The race is gone by design, and not by a check that somebody may forget. Going back from &quot;ele&quot; to &quot;el&quot; shows the four names <b>at once</b>, without a request. And most of the status is <b>derived</b>: if the drawer of the present question is filled, you are done; if not, you are loading.</p><p>Cancel the request as well. The cleanup calls <code>controller.abort()</code>, and <code>fetch</code> stops. This is no longer needed for correctness, but it saves data on a phone and work for the browser. (The server may still finish the work it has begun.)</p><h4>Three tools, three jobs</h4><div class="scroll" tabindex="0" role="region" aria-label="Three tools, three jobs"><table>
+  <thead><tr><th scope="col">Tool</th><th scope="col">What it is for</th><th scope="col">What it does not do</th></tr></thead>
+  <tbody><tr><th scope="row">Pause of 250 ms</th><td>fewer requests</td><td>bring answers into order</td></tr><tr><th scope="row">One drawer for each question</th><td>the list always fits the text, and no second request</td><td>stop a request that is running</td></tr><tr><th scope="row"><code>AbortController</code></th><td>stop old requests</td><td>help if a function ignores the signal</td></tr></tbody></table></div>
+  <p>Aborting in the cleanup also prevents the race, as long as every setter after it is protected. The drawers protect you even when one is not.</p><h3>Step 4: tell people what is going on</h3><p>While a question has no answer, show &quot;Searching…&quot;. When the answer is empty, show the text that was searched for: &quot;No moth matches “elx”&quot;. People see their typing mistake at once. When the request fails, say so and offer <b>Try again</b>.</p><p>A failure needs more thought than a success. We do <b>not</b> put it into the drawers, or the box would remember a short network problem for ever. A single value, <code>failed</code>, holds the question that went wrong. The next request clears it, so somebody who types something else and comes back gets a fresh try.</p><p>Remember also that <code>fetch</code> does not fail for a 404 or a 500. Check <code>res.ok</code> and throw, or an error page reaches your list as if it were data.</p><p>Where do these messages go? Not into the list. A listbox may only contain options (and groups of options). Our messages stand below it, and the list is shown only when it has rows.</p><figure class="diagram" id="fig-autocomplete-build-click"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Why the click on &quot;Try again&quot; does nothing"><svg class="dg" viewBox="0 0 720 194" role="img" aria-labelledby="autocomplete-build-click-t autocomplete-build-click-d" preserveAspectRatio="xMidYMid meet">
+  <title id="autocomplete-build-click-t">Why the click on &quot;Try again&quot; does nothing</title><desc id="autocomplete-build-click-d">Two rows of events. Without protection: mousedown, then blur closes the box and removes the button, then mouseup finds no button, so there is no click. With preventDefault on mousedown: mousedown, no blur, mouseup, click arrives and the request is repeated.</desc><text class="d-bad" x="12" y="24">without protection</text><rect class="f-grey" x="12" y="36" width="160" height="42" rx="8"/><text class="d-text d-mid" x="92" y="62">mousedown</text><path class="d-arrow" d="M173 57 H187"/><rect class="f-red" x="190" y="36" width="160" height="42" rx="8"/><text class="d-text d-mid" x="270" y="62">blur: box closes</text><path class="d-arrow" d="M351 57 H365"/><rect class="f-red" x="368" y="36" width="160" height="42" rx="8"/><text class="d-text d-mid" x="448" y="62">button is gone</text><path class="d-arrow" d="M529 57 H543"/><rect class="f-red" x="546" y="36" width="160" height="42" rx="8"/><text class="d-text d-mid" x="626" y="62">no click</text>
+          <text class="d-good" x="12" y="118">preventDefault() on mousedown</text><rect class="f-grey" x="12" y="130" width="160" height="42" rx="8"/><text class="d-text d-mid" x="92" y="156">mousedown</text><path class="d-arrow" d="M173 151 H187"/><rect class="f-green" x="190" y="130" width="160" height="42" rx="8"/><text class="d-text d-mid" x="270" y="156">no blur</text><path class="d-arrow" d="M351 151 H365"/><rect class="f-green" x="368" y="130" width="160" height="42" rx="8"/><text class="d-text d-mid" x="448" y="156">mouseup</text><path class="d-arrow" d="M529 151 H543"/><rect class="f-green" x="546" y="130" width="160" height="42" rx="8"/><text class="d-text d-mid" x="626" y="156">click: asks again</text></svg></div>
+  <figcaption>The focus moves on <b>mousedown</b>, before the click exists. Prevent that, and the click can happen.</figcaption></figure><p>The button has a trap. The box closes when the focus leaves it. Pressing the mouse on a row, or in Safari also on a button, takes the focus away and gives it to nothing in the box. So the box closes, and the button is gone before the click is complete. <code>preventDefault()</code> on <code>mousedown</code> keeps the focus where it is. The rows need the same line.</p><h3>Step 5: let the keys work without moving the focus</h3><p>In the easier guide about tabs, the arrow keys moved the focus. Here the focus must stay, because Ruben wants to type on at any moment. So the component remembers a number, <code>active</code>: which row is marked, or <code>-1</code> for none.</p><div class="svg-stepper" data-stepper id="stepper-autocomplete-build-walk">
+  <div class="stepper-head"><b>Ruben finds the small one, without a mouse</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Ruben finds the small one, without a mouse"><svg class="dg" viewBox="0 0 720 222" role="img" aria-labelledby="autocomplete-build-walk-t autocomplete-build-walk-d" preserveAspectRatio="xMidYMid meet">
+  <title id="autocomplete-build-walk-t">Ruben finds the small one, without a mouse</title><desc id="autocomplete-build-walk-d">Seven frames with the text box, the rows and two attributes. Two letters bring four rows, one more letter brings two rows, arrows mark a row, Enter puts the name into the box and closes the list. The DOM focus stays in the text box all the time.</desc><g class="step-frame" data-caption="Step 1: Ruben types e and l. The box waits 250 ms for another key. There is no list yet."><text class="d-warn" x="12" y="22">key: e, l</text>
+    <rect class="f-blue" x="12" y="36" width="320" height="38" rx="6"/><text class="d-mono" x="24" y="60">el|</text>
+    
+    <text class="d-mono" x="372" y="60">aria-expanded</text><text class="d-mono d-dim" x="590" y="60">false</text>
+    <text class="d-mono" x="372" y="92">aria-activedescendant</text><text class="d-mono d-dim" x="590" y="92">not set</text>
+    <text class="d-text" x="372" y="124">DOM focus</text><text class="d-text" x="590" y="124">the text box</text><text class="d-text" x="372" y="156">on screen</text><text class="d-dim" x="470" y="156">Searching…</text></g>
+        <g class="step-frame" data-caption="Step 2: the answer is here. Four names contain the letters el: in the word yellow, too. No row is marked, so Enter would still mean Ruben's own text."><text class="d-warn" x="12" y="22">key: none</text>
+    <rect class="f-blue" x="12" y="36" width="320" height="38" rx="6"/><text class="d-mono" x="24" y="60">el|</text>
+    <rect class="f-grey" x="12" y="82" width="320" height="30" rx="4"/><text class="d-text" x="24" y="102">Elephant Hawk-moth</text><rect class="f-grey" x="12" y="116" width="320" height="30" rx="4"/><text class="d-text" x="24" y="136">Small Elephant Hawk-moth</text><rect class="f-grey" x="12" y="150" width="320" height="30" rx="4"/><text class="d-text" x="24" y="170">Large Yellow Underwing</text><rect class="f-grey" x="12" y="184" width="320" height="30" rx="4"/><text class="d-text" x="24" y="204">Lesser Yellow Underwing</text>
+    <text class="d-mono" x="372" y="60">aria-expanded</text><text class="d-mono d-good" x="590" y="60">true</text>
+    <text class="d-mono" x="372" y="92">aria-activedescendant</text><text class="d-mono d-dim" x="590" y="92">not set</text>
+    <text class="d-text" x="372" y="124">DOM focus</text><text class="d-text" x="590" y="124">the text box</text><text class="d-text" x="372" y="156">on screen</text><text class="d-dim" x="470" y="156">4 moths found</text></g>
+        <g class="step-frame" data-caption="Step 3: Down arrow marks the first row. The attribute now names this row, and the cursor is still in the text."><text class="d-warn" x="12" y="22">key: ↓</text>
+    <rect class="f-blue" x="12" y="36" width="320" height="38" rx="6"/><text class="d-mono" x="24" y="60">el|</text>
+    <rect class="f-green" x="12" y="82" width="320" height="30" rx="4"/><text class="d-bold" x="24" y="102">Elephant Hawk-moth</text><rect class="f-grey" x="12" y="116" width="320" height="30" rx="4"/><text class="d-text" x="24" y="136">Small Elephant Hawk-moth</text><rect class="f-grey" x="12" y="150" width="320" height="30" rx="4"/><text class="d-text" x="24" y="170">Large Yellow Underwing</text><rect class="f-grey" x="12" y="184" width="320" height="30" rx="4"/><text class="d-text" x="24" y="204">Lesser Yellow Underwing</text>
+    <text class="d-mono" x="372" y="60">aria-expanded</text><text class="d-mono d-good" x="590" y="60">true</text>
+    <text class="d-mono" x="372" y="92">aria-activedescendant</text><text class="d-mono d-good" x="590" y="92">row 1</text>
+    <text class="d-text" x="372" y="124">DOM focus</text><text class="d-text" x="590" y="124">the text box</text><text class="d-text" x="372" y="156">on screen</text><text class="d-dim" x="470" y="156">4 moths found</text></g>
+        <g class="step-frame" data-caption="Step 4: Ruben simply types on. The mark goes away at once, because the old rows no longer belong to the text."><text class="d-warn" x="12" y="22">key: e</text>
+    <rect class="f-blue" x="12" y="36" width="320" height="38" rx="6"/><text class="d-mono" x="24" y="60">ele|</text>
+    
+    <text class="d-mono" x="372" y="60">aria-expanded</text><text class="d-mono d-dim" x="590" y="60">false</text>
+    <text class="d-mono" x="372" y="92">aria-activedescendant</text><text class="d-mono d-dim" x="590" y="92">not set</text>
+    <text class="d-text" x="372" y="124">DOM focus</text><text class="d-text" x="590" y="124">the text box</text><text class="d-text" x="372" y="156">on screen</text><text class="d-dim" x="470" y="156">Searching…</text></g>
+        <g class="step-frame" data-caption="Step 5: two names are left for ele."><text class="d-warn" x="12" y="22">key: none</text>
+    <rect class="f-blue" x="12" y="36" width="320" height="38" rx="6"/><text class="d-mono" x="24" y="60">ele|</text>
+    <rect class="f-grey" x="12" y="82" width="320" height="30" rx="4"/><text class="d-text" x="24" y="102">Elephant Hawk-moth</text><rect class="f-grey" x="12" y="116" width="320" height="30" rx="4"/><text class="d-text" x="24" y="136">Small Elephant Hawk-moth</text>
+    <text class="d-mono" x="372" y="60">aria-expanded</text><text class="d-mono d-good" x="590" y="60">true</text>
+    <text class="d-mono" x="372" y="92">aria-activedescendant</text><text class="d-mono d-dim" x="590" y="92">not set</text>
+    <text class="d-text" x="372" y="124">DOM focus</text><text class="d-text" x="590" y="124">the text box</text><text class="d-text" x="372" y="156">on screen</text><text class="d-dim" x="470" y="156">2 moths found</text></g>
+        <g class="step-frame" data-caption="Step 6: Down arrow twice. The second row is marked. A third press would leave the rows and go back to the text."><text class="d-warn" x="12" y="22">key: ↓ ↓</text>
+    <rect class="f-blue" x="12" y="36" width="320" height="38" rx="6"/><text class="d-mono" x="24" y="60">ele|</text>
+    <rect class="f-grey" x="12" y="82" width="320" height="30" rx="4"/><text class="d-text" x="24" y="102">Elephant Hawk-moth</text><rect class="f-green" x="12" y="116" width="320" height="30" rx="4"/><text class="d-bold" x="24" y="136">Small Elephant Hawk-moth</text>
+    <text class="d-mono" x="372" y="60">aria-expanded</text><text class="d-mono d-good" x="590" y="60">true</text>
+    <text class="d-mono" x="372" y="92">aria-activedescendant</text><text class="d-mono d-good" x="590" y="92">row 2</text>
+    <text class="d-text" x="372" y="124">DOM focus</text><text class="d-text" x="590" y="124">the text box</text><text class="d-text" x="372" y="156">on screen</text><text class="d-dim" x="470" y="156">2 moths found</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: Enter. The name stands in the box, the list is closed, and no request goes out for the full name."><text class="d-warn" x="12" y="22">key: Enter</text>
+    <rect class="f-blue" x="12" y="36" width="320" height="38" rx="6"/><text class="d-mono" x="24" y="60">Small Elephant Hawk-moth|</text>
+    
+    <text class="d-mono" x="372" y="60">aria-expanded</text><text class="d-mono d-dim" x="590" y="60">false</text>
+    <text class="d-mono" x="372" y="92">aria-activedescendant</text><text class="d-mono d-dim" x="590" y="92">not set</text>
+    <text class="d-text" x="372" y="124">DOM focus</text><text class="d-text" x="590" y="124">the text box</text><text class="d-text" x="372" y="156">on screen</text><text class="d-dim" x="470" y="156">nothing more</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: Ruben types e and l. The box waits 250 ms for another key. There is no list yet.</li><li>Step 2: the answer is here. Four names contain the letters el: in the word yellow, too. No row is marked, so Enter would still mean Ruben's own text.</li><li>Step 3: Down arrow marks the first row. The attribute now names this row, and the cursor is still in the text.</li><li>Step 4: Ruben simply types on. The mark goes away at once, because the old rows no longer belong to the text.</li><li>Step 5: two names are left for ele.</li><li>Step 6: Down arrow twice. The second row is marked. A third press would leave the rows and go back to the text.</li><li>Step 7: Enter. The name stands in the box, the list is closed, and no request goes out for the full name.</li></ol>
+  <div class="stepper-controls"></div></div><p><b>Down</b> and <b>Up</b> move the mark, and at both ends it goes back to the text. This gives a way out: Ruben can go back to the own words without Escape. Call <code>preventDefault()</code>, or the arrow also moves the text cursor to the beginning or the end.</p><p><b>Enter</b> chooses, but only if a row is marked. Otherwise we leave the key alone, and a form around the box is sent as usual. <b>Escape</b> closes the list; a second Escape empties the box. <b>Left, Right, Home and End</b> belong to the text. We only take the mark away, and the browser moves the cursor.</p><p>Every change of the text sets <code>active</code> back to <code>-1</code>. If you forget it, row 3 of the old list becomes row 3 of the new one, and Enter chooses a moth that Ruben never saw marked.</p><div class="callout callout-version"><h4>Typing Japanese or Chinese</h4><p>An input method uses Enter and the arrows to choose characters. During this time <code>event.isComposing</code> is true, and our handler does nothing. In React you find it at <code>e.nativeEvent.isComposing</code>. We could check this only by reading the documentation, not with a real input method.</p></div><h3>Step 6: add the roles, and check each one</h3><p>The input gets <code>role=&quot;combobox&quot;</code>. Then it needs four attributes: <code>aria-expanded</code> says whether the list is visible, <code>aria-controls</code> holds the id of the list, <code>aria-autocomplete=&quot;list&quot;</code> says that suggestions come as a list, and <code>aria-activedescendant</code> holds the id of the marked row.</p><figure class="diagram" id="fig-autocomplete-build-focus"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The focus stays, the pointer moves"><svg class="dg" viewBox="0 0 720 200" role="img" aria-labelledby="autocomplete-build-focus-t autocomplete-build-focus-d" preserveAspectRatio="xMidYMid meet">
+  <title id="autocomplete-build-focus-t">The focus stays, the pointer moves</title><desc id="autocomplete-build-focus-d">A text box with role combobox holds the DOM focus. Two attributes point from it to the list: aria-controls points to the element with role listbox, and aria-activedescendant points to the second option. Only the second option has aria-selected true.</desc><rect class="f-blue" x="12" y="40" width="250" height="56" rx="8"/><text class="d-mono d-mid" x="137" y="64">role="combobox"</text><text class="d-dim d-small d-mid" x="137" y="82">has the DOM focus</text><rect class="f-none d-dash" x="420" y="14" width="288" height="172" rx="10"/><text class="d-mono" x="434" y="36">role="listbox"</text>
+          <rect class="f-grey" x="434" y="48" width="260" height="38" rx="8"/><text class="d-text d-mid" x="564" y="72">Elephant Hawk-moth</text><rect class="f-green" x="434" y="92" width="260" height="38" rx="8"/><text class="d-bold d-mid" x="564" y="116">Small Elephant Hawk-moth</text><rect class="f-grey" x="434" y="136" width="260" height="38" rx="8"/><text class="d-text d-mid" x="564" y="160">Large Yellow Underwing</text>
+          <path class="d-arrow" d="M264 52 H416"/><text class="d-mono d-small" x="272" y="44">aria-controls</text><path class="d-arrow-good" d="M264 84 L430 110"/><text class="d-mono d-small" x="246" y="124">aria-activedescendant</text><text class="d-good d-small" x="246" y="142">moves with the arrows</text></svg></div>
+  <figcaption>The keys always go to the <b>text box</b>. One attribute tells the screen reader which row is meant.</figcaption></figure><p>The list has <code>role=&quot;listbox&quot;</code> and a name, each row has <code>role=&quot;option&quot;</code> and a unique id. The marked row has <code>aria-selected=&quot;true&quot;</code>, all others <code>false</code>. The ids start with <code>useId()</code>, so that two boxes on one page do not mix.</p><p>With the focus in the input, the browser does <b>not</b> scroll the marked row into view. You must do it. The attribute <code>ref={i === active ? showIt : null}</code> calls <code>scrollIntoView({ block: 'nearest' })</code> when a row becomes marked, and <code>nearest</code> scrolls only if it has to.</p><p>A <code>p</code> with <code>role=&quot;status&quot;</code> reads out &quot;2 moths found&quot;. It is in the page from the beginning and only its text changes, because many screen readers do not notice a live region that appears together with its text. &quot;Searching…&quot; stands outside of it: hearing it after each letter helps nobody.</p><h3>Step 7: close it without an after-effect</h3><p>After a choice the box holds &quot;Small Elephant Hawk-moth&quot;. That is a new text, so the effect would ask the server for it, and the list would open again with one row. The cause is that text and question are taken as the same thing.</p><p>So our box asks only while it is <b>open</b>: <code>const query = open ? clean(text) : ''</code>. Choosing, Escape and leaving the box all close it, and a closed box has no question. This one line also cancels a running request when Ruben leaves.</p><p>To close on leaving, listen to <code>onBlur</code> on the element around everything, and look at <code>relatedTarget</code>, the element that gets the focus next. If it is inside, as with &quot;Try again&quot;, stay open.</p><p>Last comes the highlight. Split the name into three pieces, before, match and after, and put a <code>mark</code> around the match. Never build this with an HTML string. A name from a server would then be able to bring its own tags.</p><h3>The keys, compared with the pattern</h3><h4>What the box does with each key</h4><div class="scroll" tabindex="0" role="region" aria-label="What the box does with each key"><table>
+  <thead><tr><th scope="col">Key</th><th scope="col">The APG combobox pattern</th><th scope="col">This box</th></tr></thead>
+  <tbody><tr><th scope="row">Down</th><td>goes to the first row</td><td>same; opens a closed box</td></tr><tr><th scope="row">Up</th><td>optional: goes to the last row</td><td>same</td></tr><tr><th scope="row">Down on the last row</th><td>back to the text, or nothing</td><td>back to the text</td></tr><tr><th scope="row">Enter</th><td>accepts the marked row</td><td>same; without a mark the key is left alone</td></tr><tr><th scope="row">Escape</th><td>closes; clearing the text is optional</td><td>closes, then clears</td></tr><tr><th scope="row">Alt+Down, Alt+Up</th><td>optional: open and close</td><td>done</td></tr><tr><th scope="row">Left, Right</th><td>move the text cursor</td><td>same, and the mark goes away</td></tr><tr><th scope="row">Home, End</th><td>optional: move the text cursor</td><td>same</td></tr><tr><th scope="row">Tab</th><td>list is not in the Tab order</td><td>same; leaving closes the list</td></tr></tbody></table></div>
+  <p>Read from the W3C page on 2026-12-25.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A senior answer adds four things: when to stop writing this yourself, how matching works for real names, what the server needs, and which numbers to watch. Here is each point in plain language.</p>
+    <h3>A query library already has the drawers</h3><p>TanStack Query and SWR store answers under a key. If the query is part of the key, you have our <code>Map</code>, plus a limit for old entries, plus shared requests between components. You still write the pause, the keys and the roles.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>In an interview, write the small hook and say: &quot;In our product this is <code>useQuery</code> with the text in the key, and it passes me the signal.&quot; Our <code>Map</code> never forgets anything, which is fine for one evening of typing. For a page that stays open for days, keep only the last 50 or so.</p></div><h3>Matching is a product decision</h3><p>Our server finds &quot;el&quot; in the middle of &quot;yellow&quot;. For names, many teams prefer the <b>beginning of words</b>, and put those rows first. Accents are a question too: should &quot;cafe&quot; find &quot;Café&quot;? <code>normalize('NFD')</code> splits a letter from its accent, so that you can compare without it.</p><p>The same rule must then apply to the highlight. If the server ignores accents and the browser does not, a row appears without any marked letters. Better: let the server send the positions of the match.</p><h3>The server has a share in this</h3><p>A search in the middle of words cannot use an ordinary index, so it reads many rows. A prefix search can use one. The answer should be small: at most eight rows, and only the fields that the list shows.</p><p>Put the question into the address as a <code>GET</code>, so that caches can keep it. Limit the requests per person, because a script does not wait 250 ms. And do not log every typed text without a reason: people type private things into search boxes.</p><h3>Measure the pause instead of guessing it</h3><p>How long the pause should be depends on your people and your network. Watch the time from the last key to the first row, the number of requests for each choice, and how often somebody leaves without a choice. If you make the pause shorter, the first number falls and the second one rises.</p><p>Then test with a slow line and with a server that fails. Those two decide what people think of the box, and on a developer's laptop you see neither.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JSX</span><span class="what">useSuggestions.js: the pause, the drawers, the failure</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="useSuggestions.js: the pause, the drawers, the failure"><code><span class="c">// useSuggestions.js: ask after a pause, keep each answer under its own question</span>
+<span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
 
-<span class="k">function</span> <span class="f">useDebouncedValue</span>(value, delay) {
-  <span class="k">const</span> [v, setV] = <span class="f">useState</span>(value);
-  <span class="f">useEffect</span>(() =&gt; {
-    <span class="k">const</span> id = <span class="f">setTimeout</span>(() =&gt; <span class="f">setV</span>(value), delay);
-    <span class="k">return</span> () =&gt; <span class="f">clearTimeout</span>(id);
-  }, [value, delay]);
-  <span class="k">return</span> v;
-}
+<span class="k">const</span> MIN = <span class="n">2</span>;      <span class="c">// letters before the first request</span>
+<span class="k">const</span> WAIT = <span class="n">250</span>;   <span class="c">// milliseconds without a key</span>
 
-<span class="k">export</span> <span class="k">function</span> <span class="f">Autocomplete</span>({ onSelect }) {
-  <span class="k">const</span> [query, setQuery] = <span class="f">useState</span>(<span class="s">''</span>);
-  <span class="k">const</span> [results, setResults] = <span class="f">useState</span>([]);
-  <span class="k">const</span> [status, setStatus] = <span class="f">useState</span>(<span class="s">'idle'</span>);     <span class="c">// idle | loading | done | error</span>
-  <span class="k">const</span> [open, setOpen] = <span class="f">useState</span>(<span class="n">false</span>);
-  <span class="k">const</span> [active, setActive] = <span class="f">useState</span>(-<span class="n">1</span>);
-  <span class="k">const</span> cache = <span class="f">useRef</span>(<span class="k">new</span> <span class="f">Map</span>());
-  <span class="k">const</span> debounced = <span class="f">useDebouncedValue</span>(query.<span class="f">trim</span>(), <span class="n">250</span>);
-  <span class="k">const</span> listId = <span class="f">useId</span>();
+<span class="k">export</span> <span class="k">function</span> <span class="f">useSuggestions</span>(query, load) {
+  <span class="k">const</span> [answers, setAnswers] = <span class="f">useState</span>(() =&gt; <span class="k">new</span> <span class="f">Map</span>());
+  <span class="k">const</span> [failed, setFailed] = <span class="f">useState</span>(<span class="n">null</span>);     <span class="c">// the question that went wrong</span>
+  <span class="k">const</span> [attempt, setAttempt] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> known = answers.<span class="f">has</span>(query);
 
   <span class="f">useEffect</span>(() =&gt; {
-    <span class="k">if</span> (debounced.length &lt; <span class="n">2</span>) { <span class="f">setResults</span>([]); <span class="f">setStatus</span>(<span class="s">'idle'</span>); <span class="k">return</span>; }
-    <span class="k">if</span> (cache.current.<span class="f">has</span>(debounced)) {
-      <span class="f">setResults</span>(cache.current.<span class="k">get</span>(debounced)); <span class="f">setStatus</span>(<span class="s">'done'</span>); <span class="k">return</span>;
-    }
+    <span class="k">if</span> (query.length &lt; MIN || known) <span class="k">return</span>;
     <span class="k">const</span> controller = <span class="k">new</span> <span class="f">AbortController</span>();
-    <span class="f">setStatus</span>(<span class="s">'loading'</span>);
-    <span class="f">fetch</span>(<span class="s">`/api/search?q=${encodeURIComponent(debounced)}`</span>, { signal: controller.signal })
-      .<span class="f">then</span>((r) =&gt; { <span class="k">if</span> (!r.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Request failed'</span>); <span class="k">return</span> r.<span class="f">json</span>(); })
-      .<span class="f">then</span>((data) =&gt; {
-        cache.current.<span class="k">set</span>(debounced, data);
-        <span class="f">setResults</span>(data); <span class="f">setStatus</span>(<span class="s">'done'</span>); <span class="f">setActive</span>(-<span class="n">1</span>);
-      })
-      .<span class="k">catch</span>((err) =&gt; { <span class="k">if</span> (err.name !== <span class="s">'AbortError'</span>) <span class="f">setStatus</span>(<span class="s">'error'</span>); });
-    <span class="k">return</span> () =&gt; controller.<span class="f">abort</span>();               <span class="c">// stale request cancelled</span>
-  }, [debounced]);
+    <span class="k">const</span> timer = <span class="f">setTimeout</span>(<span class="k">async</span> () =&gt; {
+      <span class="f">setFailed</span>(<span class="n">null</span>);
+      <span class="k">try</span> {
+        <span class="k">const</span> items = <span class="k">await</span> <span class="f">load</span>(query, controller.signal);
+        <span class="f">setAnswers</span>(old =&gt; <span class="k">new</span> <span class="f">Map</span>(old).<span class="k">set</span>(query, items));
+      } <span class="k">catch</span> {
+        <span class="k">if</span> (!controller.signal.aborted) <span class="f">setFailed</span>(query);
+      }
+    }, WAIT);
+    <span class="k">return</span> () =&gt; {
+      <span class="f">clearTimeout</span>(timer);
+      controller.<span class="f">abort</span>();
+    };
+  }, [query, known, load, attempt]);
 
-  <span class="k">function</span> <span class="f">choose</span>(item) {
-    <span class="f">setQuery</span>(item.name); <span class="f">setOpen</span>(<span class="n">false</span>); <span class="f">setActive</span>(-<span class="n">1</span>); onSelect?.(item);
+  <span class="k">const</span> status =
+    query.length &lt; MIN ? <span class="s">'idle'</span> : known ? <span class="s">'done'</span> : failed === query ? <span class="s">'error'</span> : <span class="s">'loading'</span>;
+  <span class="k">return</span> { status, items: answers.<span class="k">get</span>(query) ?? [], retry: () =&gt; <span class="f">setAttempt</span>(n =&gt; n + <span class="n">1</span>) };
+}</code></pre>
+  <div class="walk-note"><p>The effect depends on <code>known</code>, a yes or no, and not on the whole map. Otherwise an answer to another question would restart the timer of the present one.</p><p>All the work happens inside the timer. The cleanup clears the timer <b>and</b> aborts the request: whichever of the two exists at that moment is stopped, and the other call does no harm.</p><p><code>new Map(old).set(query, items)</code> makes a copy, because React compares by identity and would not notice a change inside the old map.</p><p>The <code>catch</code> has one question: did we cancel this ourselves? Then it is no failure. <code>retry</code> raises a counter in the dependency list, so the effect runs again for the same question.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">MothBox.jsx: text, keys and roles</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="MothBox.jsx: text, keys and roles"><code><span class="c">// MothBox.jsx: an editable combobox with a list of suggestions</span>
+<span class="k">import</span> { useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { useSuggestions } <span class="k">from</span> <span class="s">'./useSuggestions'</span>;
+
+<span class="k">const</span> clean = text =&gt; text.<span class="f">trim</span>().<span class="f">toLowerCase</span>();
+<span class="k">const</span> showIt = node =&gt; node?.<span class="f">scrollIntoView</span>({ block: <span class="s">'nearest'</span> });
+
+<span class="k">function</span> <span class="f">Name</span>({ text, query }) {
+  <span class="k">const</span> at = text.<span class="f">toLowerCase</span>().<span class="f">indexOf</span>(query);
+  <span class="k">if</span> (at &lt; <span class="n">0</span>) <span class="k">return</span> text;
+  <span class="k">const</span> end = at + query.length;
+  <span class="k">return</span> &lt;&gt;{text.<span class="f">slice</span>(<span class="n">0</span>, at)}<span class="t">&lt;mark</span>&gt;{text.<span class="f">slice</span>(at, end)}<span class="t">&lt;/mark</span>&gt;{text.<span class="f">slice</span>(end)}&lt;/&gt;;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">MothBox</span>({ label, load, onSelect }) {
+  <span class="k">const</span> [text, setText] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> [open, setOpen] = <span class="f">useState</span>(<span class="n">false</span>);
+  <span class="k">const</span> [active, setActive] = <span class="f">useState</span>(-<span class="n">1</span>);       <span class="c">// -1: no row, only the text</span>
+  <span class="k">const</span> input = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> id = <span class="f">useId</span>();
+
+  <span class="k">const</span> query = open ? <span class="f">clean</span>(text) : <span class="s">''</span>;          <span class="c">// a closed box asks nothing</span>
+  <span class="k">const</span> { status, items, retry } = <span class="f">useSuggestions</span>(query, load);
+  <span class="k">const</span> shown = items.length &gt; <span class="n">0</span>;
+  <span class="k">const</span> current = items[active];
+
+  <span class="k">function</span> <span class="f">close</span>() {
+    <span class="f">setOpen</span>(<span class="n">false</span>);
+    <span class="f">setActive</span>(-<span class="n">1</span>);
+  }
+
+  <span class="k">function</span> <span class="f">choose</span>(moth) {
+    <span class="f">setText</span>(moth.name);
+    <span class="f">close</span>();
+    onSelect?.(moth);
   }
 
   <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
-    <span class="k">if</span> (e.key === <span class="s">'ArrowDown'</span> &amp;&amp; results.length) { e.<span class="f">preventDefault</span>(); <span class="f">setOpen</span>(<span class="n">true</span>); <span class="f">setActive</span>((a) =&gt; (a + <span class="n">1</span>) % results.length); }
-    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowUp'</span> &amp;&amp; results.length) { e.<span class="f">preventDefault</span>(); <span class="f">setActive</span>((a) =&gt; (a - <span class="n">1</span> + results.length) % results.length); }
-    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Enter'</span> &amp;&amp; active &gt;= <span class="n">0</span>) { e.<span class="f">preventDefault</span>(); <span class="f">choose</span>(results[active]); }
-    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Escape'</span>) { <span class="f">setOpen</span>(<span class="n">false</span>); <span class="f">setActive</span>(-<span class="n">1</span>); }
+    <span class="k">if</span> (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey) <span class="k">return</span>;
+    <span class="k">if</span> (e.key === <span class="s">'ArrowDown'</span>) {
+      e.<span class="f">preventDefault</span>();
+      <span class="k">if</span> (!open) {
+        <span class="f">setOpen</span>(<span class="n">true</span>);
+        <span class="f">setActive</span>(e.altKey ? -<span class="n">1</span> : <span class="n">0</span>);
+      } <span class="k">else</span> <span class="k">if</span> (!e.altKey &amp;&amp; shown) {
+        <span class="f">setActive</span>(active === items.length - <span class="n">1</span> ? -<span class="n">1</span> : active + <span class="n">1</span>);
+      }
+    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowUp'</span>) {
+      e.<span class="f">preventDefault</span>();
+      <span class="k">if</span> (e.altKey) <span class="f">close</span>();
+      <span class="k">else</span> <span class="k">if</span> (shown) <span class="f">setActive</span>(active === -<span class="n">1</span> ? items.length - <span class="n">1</span> : active - <span class="n">1</span>);
+    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Enter'</span> &amp;&amp; current) {
+      e.<span class="f">preventDefault</span>();                          <span class="c">// choose, do not send the form</span>
+      <span class="f">choose</span>(current);
+    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Escape'</span> &amp;&amp; (open || text)) {
+      e.<span class="f">preventDefault</span>();
+      <span class="k">if</span> (open) <span class="f">close</span>();
+      <span class="k">else</span> <span class="f">setText</span>(<span class="s">''</span>);
+    } <span class="k">else</span> <span class="k">if</span> ([<span class="s">'ArrowLeft'</span>, <span class="s">'ArrowRight'</span>, <span class="s">'Home'</span>, <span class="s">'End'</span>].<span class="f">includes</span>(e.key)) {
+      <span class="f">setActive</span>(-<span class="n">1</span>);                               <span class="c">// the keys work in the text again</span>
+    }
   }
 
-  <span class="k">const</span> expanded = open &amp;&amp; debounced.length &gt;= <span class="n">2</span>;
+  <span class="k">const</span> message =
+    status === <span class="s">'error'</span> ? <span class="s">'The search failed.'</span> :
+    status !== <span class="s">'done'</span> ? <span class="s">''</span> :
+    shown ? <span class="s">`${items.length} moths found`</span> : <span class="s">`No moth matches “${query}”`</span>;
 
   <span class="k">return</span> (
-    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;autocomplete&quot;</span>&gt;
-      <span class="t">&lt;label</span> <span class="a">htmlFor</span>={listId + <span class="s">'-input'</span>}&gt;Search products&lt;/label&gt;
+    <span class="t">&lt;div</span>
+      <span class="a">className</span>=<span class="s">&quot;mb&quot;</span>
+      <span class="a">onBlur</span>={e =&gt; { <span class="k">if</span> (!e.currentTarget.<span class="f">contains</span>(e.relatedTarget)) <span class="f">close</span>(); }}
+    &gt;
+      <span class="t">&lt;label</span> <span class="a">htmlFor</span>={id}&gt;{label}<span class="t">&lt;/label</span>&gt;
       <span class="t">&lt;input</span>
-        <span class="a">id</span>={listId + <span class="s">'-input'</span>}
+        <span class="a">ref</span>={input}
+        <span class="a">id</span>={id}
+        <span class="a">type</span>=<span class="s">&quot;text&quot;</span>
         <span class="a">role</span>=<span class="s">&quot;combobox&quot;</span>
-        <span class="a">aria-expanded</span>={expanded}
-        <span class="a">aria-controls</span>={listId}
         <span class="a">aria-autocomplete</span>=<span class="s">&quot;list&quot;</span>
-        <span class="a">aria-activedescendant</span>={active &gt;= <span class="n">0</span> ? <span class="s">`${listId}-opt-${active}`</span> : <span class="n">undefined</span>}
-        <span class="a">value</span>={query}
-        <span class="a">onChange</span>={(e) =&gt; { <span class="f">setQuery</span>(e.target.value); <span class="f">setOpen</span>(<span class="n">true</span>); }}
+        <span class="a">aria-expanded</span>={shown}
+        <span class="a">aria-controls</span>={<span class="s">`${id}-list`</span>}
+        <span class="a">aria-activedescendant</span>={current ? <span class="s">`${id}-${current.id}`</span> : <span class="n">undefined</span>}
+        <span class="a">autoComplete</span>=<span class="s">&quot;off&quot;</span>
+        <span class="a">spellCheck</span>={<span class="n">false</span>}
+        <span class="a">value</span>={text}
+        <span class="a">onChange</span>={e =&gt; { <span class="f">setText</span>(e.target.value); <span class="f">setOpen</span>(<span class="n">true</span>); <span class="f">setActive</span>(-<span class="n">1</span>); }}
         <span class="a">onKeyDown</span>={onKeyDown}
-        <span class="a">onBlur</span>={() =&gt; <span class="f">setTimeout</span>(() =&gt; <span class="f">setOpen</span>(<span class="n">false</span>), <span class="n">100</span>)}
       /&gt;
-      {expanded &amp;&amp; (
-        <span class="t">&lt;ul</span> <span class="a">id</span>={listId} <span class="a">role</span>=<span class="s">&quot;listbox&quot;</span>&gt;
-          {status === <span class="s">'loading'</span> &amp;&amp; <span class="t">&lt;li</span> <span class="a">role</span>=<span class="s">&quot;presentation&quot;</span>&gt;Loading…<span class="t">&lt;/li</span>&gt;}
-          {status === <span class="s">'error'</span> &amp;&amp; <span class="t">&lt;li</span> <span class="a">role</span>=<span class="s">&quot;presentation&quot;</span>&gt;Something went wrong. Try again.&lt;/li&gt;}
-          {status === <span class="s">'done'</span> &amp;&amp; results.length === <span class="n">0</span> &amp;&amp; <span class="t">&lt;li</span> <span class="a">role</span>=<span class="s">&quot;presentation&quot;</span>&gt;No results <span class="k">for</span> “{debounced}”<span class="t">&lt;/li</span>&gt;}
-          {results.<span class="f">map</span>((item, i) =&gt; (
-            <span class="t">&lt;li</span> <span class="a">key</span>={item.id} <span class="a">id</span>={<span class="s">`${listId}-opt-${i}`</span>} <span class="a">role</span>=<span class="s">&quot;option&quot;</span> <span class="a">aria-selected</span>={i === active}
-              <span class="a">onMouseDown</span>={(e) =&gt; e.<span class="f">preventDefault</span>()}   <span class="c">// keep focus in the input</span>
-              <span class="a">onClick</span>={() =&gt; <span class="f">choose</span>(item)} <span class="a">onMouseEnter</span>={() =&gt; <span class="f">setActive</span>(i)}&gt;
-              {item.name}
-            <span class="t">&lt;/li</span>&gt;
-          ))}
-        <span class="t">&lt;/ul</span>&gt;
+      <span class="t">&lt;ul</span> <span class="a">id</span>={<span class="s">`${id}-list`</span>} <span class="a">role</span>=<span class="s">&quot;listbox&quot;</span> <span class="a">aria-label</span>={label} <span class="a">hidden</span>={!shown}&gt;
+        {items.<span class="f">map</span>((moth, i) =&gt; (
+          <span class="t">&lt;li</span>
+            <span class="a">key</span>={moth.id}
+            <span class="a">id</span>={<span class="s">`${id}-${moth.id}`</span>}
+            <span class="a">role</span>=<span class="s">&quot;option&quot;</span>
+            <span class="a">aria-selected</span>={i === active}
+            <span class="a">ref</span>={i === active ? showIt : <span class="n">null</span>}
+            <span class="a">onMouseDown</span>={e =&gt; e.<span class="f">preventDefault</span>()}  <span class="c">// the focus stays in the box</span>
+            <span class="a">onClick</span>={() =&gt; <span class="f">choose</span>(moth)}
+          &gt;
+            <span class="t">&lt;Name</span> <span class="a">text</span>={moth.name} <span class="a">query</span>={query} /&gt;
+          <span class="t">&lt;/li</span>&gt;
+        ))}
+      <span class="t">&lt;/ul</span>&gt;
+      {status === <span class="s">'loading'</span> &amp;&amp; <span class="t">&lt;p</span>&gt;Searching…<span class="t">&lt;/p</span>&gt;}
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;{message}<span class="t">&lt;/p</span>&gt;
+      {status === <span class="s">'error'</span> &amp;&amp; (
+        <span class="t">&lt;button</span>
+          <span class="a">type</span>=<span class="s">&quot;button&quot;</span>
+          <span class="a">onMouseDown</span>={e =&gt; e.<span class="f">preventDefault</span>()}
+          <span class="a">onClick</span>={() =&gt; { <span class="f">retry</span>(); input.current.<span class="f">focus</span>(); }}
+        &gt;
+          Try again
+        <span class="t">&lt;/button</span>&gt;
       )}
-      <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;
-        {status === <span class="s">'done'</span> &amp;&amp; expanded ? <span class="s">`${results.length} results available`</span> : <span class="s">''</span>}
-      <span class="t">&lt;/div</span>&gt;
     <span class="t">&lt;/div</span>&gt;
   );
-}</code></pre></div>
-    
-    <div class="notes"><p><code>useDebouncedValue</code> waits 250 ms after typing stops before the query is used.</p><p>The effect skips short queries, uses the cache when possible, and otherwise fetches with an AbortController; its cleanup aborts the old request whenever the query changes, so stale replies never update state.</p><p>Status drives loading, error and empty messages.</p><p>Arrow keys move the active index with wrapping, Enter chooses, Escape closes; preventDefault stops the cursor jumping.</p><p>The input is a combobox with aria-expanded, aria-controls and aria-activedescendant; options have ids and aria-selected; a live region announces the result count.</p><p>onMouseDown preventDefault on options keeps focus in the input so clicks register before blur closes the list.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Only the latest reply wins</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> latest = <span class="n">0</span>;
-<span class="k">let</span> shown = <span class="n">null</span>;
-<span class="k">function</span> <span class="f">send</span>(query) {
-  <span class="k">const</span> id = ++latest;
-  <span class="k">return</span> (reply) =&gt; { <span class="k">if</span> (id === latest) shown = reply; };   <span class="c">// stale replies ignored</span>
+}</code></pre>
+  <div class="walk-note"><p>Only three pieces of state: the text, open or closed, and the marked row. Everything else is worked out from them: the question, the status, the visible list.</p><p><code>current</code> is <code>items[active]</code>. If there is no such row, it is <code>undefined</code>, and then neither <code>aria-activedescendant</code> nor Enter can point at something that does not exist.</p><p><code>ref={i === active ? showIt : null}</code> calls the function when a row becomes the marked one. The same function gets <code>null</code> when the mark leaves, hence the <code>?.</code>.</p><p>The list is always in the page and only <code>hidden</code>, so <code>aria-controls</code> always points at an element.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">NightLog.jsx: the page that uses it</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="NightLog.jsx: the page that uses it"><code><span class="c">// NightLog.jsx: the list of one night, and the request it uses</span>
+<span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { MothBox } <span class="k">from</span> <span class="s">'./MothBox'</span>;
+<span class="k">import</span> <span class="s">'./moths.css'</span>;
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">findMoths</span>(query, signal) {
+  <span class="k">const</span> url = <span class="s">`/api/moths?q=${encodeURIComponent(query)}`</span>;
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(url, { signal });
+  <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`HTTP ${res.status}`</span>);
+  <span class="k">return</span> res.<span class="f">json</span>();
 }
-<span class="k">const</span> replyLap = <span class="f">send</span>(<span class="s">'lap'</span>);
-<span class="k">const</span> replyLaptop = <span class="f">send</span>(<span class="s">'laptop'</span>);
-<span class="f">replyLaptop</span>([<span class="s">'Laptop stand'</span>, <span class="s">'Laptop bag'</span>]);
-<span class="f">replyLap</span>([<span class="s">'Lapel pin'</span>, <span class="s">'Lap tray'</span>]);   <span class="c">// arrives late</span>
-console.<span class="f">log</span>(<span class="s">'shown:'</span>, shown);</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>shown: [ 'Laptop stand', 'Laptop bag' ]</samp></pre>
-    <div class="notes"><p>AbortController in the effect cleanup achieves the same and also saves bandwidth.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/autocomplete-build">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Debounce is not enough</h4><p><b>Task:</b> You added a 300 ms debounce, but users still sometimes see results for an older query. Why?</p>
-      <details><summary>Show a hint</summary><p>Network speed varies.</p></details><details><summary>Show the answer</summary><p>An older request can still finish later than a newer one. Abort the previous request in the effect cleanup or ignore replies whose query is not the latest.</p></details></div><div class="exercise"><h4>Exercise 2: Keep focus</h4><p><b>Task:</b> Why use aria-activedescendant instead of moving focus to the options?</p>
-      <details><summary>Show a hint</summary><p>Where does the user keep typing?</p></details><details><summary>Show the answer</summary><p>Focus stays in the input so typing continues, while screen readers announce the highlighted option.</p></details></div><div class="exercise"><h4>Exercise 3: States</h4><p><b>Task:</b> List the UI states and what each shows.</p>
-      <details><summary>Show a hint</summary><p>Think network.</p></details><details><summary>Show the answer</summary><p>Idle (hint or nothing), loading (spinner/text), results (list), empty ('No results for …'), error (message and retry).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Debouncing prevents race conditions.</p><p><b>Reality:</b> It reduces requests; you still need abort or stale checks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Moving focus into the list is the accessible way.</p><p><b>Reality:</b> The combobox pattern keeps focus in the input with aria-activedescendant.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Empty results need no message.</p><p><b>Reality:</b> Always say nothing matched.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Caching is premature optimisation.</p><p><b>Reality:</b> A tiny Map makes backspacing instant and cuts requests.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mouse support is enough for a demo.</p><p><b>Reality:</b> Keyboard support is expected in interviews.</p></div><h3>Mistakes to avoid</h3><ul><li>No abort or stale-response guard.</li><li>Request on every keystroke.</li><li>No loading, empty or error states.</li><li>Arrow keys not prevented from moving the cursor.</li><li>Missing combobox ARIA.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I start by naming the states, idle, loading, results, empty and error, and build a static filtered list first. Then I debounce the query, skip queries under two characters, and fetch in an effect keyed on the debounced value, creating an AbortController and aborting it in the cleanup, so a slow reply for an older query can never overwrite newer results; I also cache results per query in a Map. Loading, empty and error each get a message. For keyboard use, focus stays in the input: ArrowDown and ArrowUp move a highlighted index with wrapping and preventDefault, Enter selects, and Escape closes. I implement the combobox pattern: the input has role combobox, aria-expanded, aria-controls, aria-autocomplete=list and aria-activedescendant pointing to the highlighted option, the list is a listbox of options with aria-selected, and a polite live region announces the result count.</p><p>Close with: debounce for volume, abort for correctness, combobox ARIA for access.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>How would TanStack Query help?</summary><p>Use the query as part of the key and pass the signal to fetch; it caches, dedupes and cancels for you.</p></details><details><summary>Why onMouseDown preventDefault on options?</summary><p>So clicking an option does not blur the input and close the list before the click fires.</p></details><details><summary>How do you highlight the matched text?</summary><p>Split the label around the match index and wrap the match in a &lt;mark&gt; or &lt;strong&gt;.</p></details><details><summary>What about recent searches?</summary><p>Show them when the input is focused and empty, stored per user, as a separate group in the listbox.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> What stops stale replies from showing?</summary><h4>Answer</h4><p>Aborting the previous request (or ignoring replies for non-latest queries).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which attribute tells screen readers which option is highlighted?</summary><h4>Answer</h4><p>aria-activedescendant on the input.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does debounce reduce?</summary><h4>Answer</h4><p>The number of requests sent while typing.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What role does the input get?</summary><h4>Answer</h4><p>combobox.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which keys must work?</summary><h4>Answer</h4><p>ArrowDown, ArrowUp, Enter and Escape.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Where can you cache results?</summary><h4>Answer</h4><p>A Map keyed by query (for example in a ref).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Plan states: idle, loading, results, empty, error.</li><li>Debounce, minimum length, cache.</li><li>Abort stale requests in effect cleanup.</li><li>Arrows/Enter/Escape with combobox ARIA and aria-activedescendant.</li><li>Keep focus in the input.</li><li>Announce result counts politely.</li></ul><p><b>The one rule to remember:</b> Debounce the typing, cancel the stale, keep the keyboard in charge.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span></li><li><a href="../react/custom-hooks-debounce-fetch.html">Write custom hooks: useDebouncedValue and a small, correct useFetch</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/tabs-widget.html">Tabs</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">NightLog</span>() {
+  <span class="k">const</span> [rows, setRows] = <span class="f">useState</span>([]);
+  <span class="k">return</span> (
+    <span class="t">&lt;main</span>&gt;
+      <span class="t">&lt;h1</span>&gt;Moths <span class="k">in</span> the trap, <span class="n">14</span> July&lt;/h1&gt;
+      <span class="t">&lt;MothBox</span>
+        <span class="a">label</span>=<span class="s">&quot;Which moth?&quot;</span>
+        <span class="a">load</span>={findMoths}
+        <span class="a">onSelect</span>={moth =&gt; <span class="f">setRows</span>(old =&gt; [...old, moth.name])}
+      /&gt;
+      <span class="t">&lt;ol</span>&gt;{rows.<span class="f">map</span>((name, i) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={i}&gt;{name}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ol</span>&gt;
+    <span class="t">&lt;/main</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><code>findMoths</code> stands <b>outside</b> the component. An arrow function written inside the JSX would be new in each render of NightLog, and the effect depends on <code>load</code>: each render would throw away the timer and the running request.</p><p><code>encodeURIComponent</code> protects the address. Without it, a text such as &quot;a&amp;b&quot; would end the parameter in the middle.</p><p>The index as a key is right here: rows are only added at the end and hold no state.</p></div></div><div class="walk"><div class="codebar"><span>CSS</span><span class="what">moths.css: a list that stays on top</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="moths.css: a list that stays on top"><code><span class="c">/* moths.css */</span>
+<span class="t">.mb</span> { <span class="a">position</span>: relative; <span class="a">max-width</span>: <span class="n">26rem</span>; }
+<span class="t">.mb</span> label { <span class="a">display</span>: block; <span class="a">font-weight</span>: <span class="n">600</span>; }
+<span class="t">.mb</span> input { <span class="a">width</span>: <span class="n">100</span>%; <span class="a">box-sizing</span>: border-box; <span class="a">font</span>: inherit; <span class="a">padding</span>: <span class="n">0.6rem</span>; }
+<span class="t">.mb</span> ul {
+  <span class="a">position</span>: absolute; <span class="a">inset-inline</span>: <span class="n">0</span>; <span class="a">z-index</span>: <span class="n">1</span>;
+  <span class="a">max-height</span>: <span class="n">14rem</span>; <span class="a">overflow-y</span>: auto;
+  <span class="a">margin</span>: <span class="n">0</span>; <span class="a">padding</span>: <span class="n">0</span>; <span class="a">list-style</span>: none;
+  <span class="a">background</span>: Canvas; <span class="a">color</span>: CanvasText; <span class="a">border</span>: <span class="n">1px</span> solid GrayText;
+}
+<span class="t">.mb</span> li { <span class="a">padding</span>: <span class="n">0.6rem</span>; <span class="a">cursor</span>: pointer; }
+<span class="t">.mb</span> li:hover { <span class="a">text-decoration</span>: underline; }
+<span class="t">.mb</span> [aria-selected=<span class="s">'true'</span>] { <span class="a">background</span>: Highlight; <span class="a">color</span>: HighlightText; }
+<span class="t">.mb</span> mark { <span class="a">background</span>: none; <span class="a">color</span>: inherit; <span class="a">font-weight</span>: <span class="n">700</span>; }</code></pre>
+  <div class="walk-note"><p><code>Canvas</code>, <code>Highlight</code> and their partners are system colours. They follow the settings of the reader, also in forced colours mode.</p><p>Hovering only underlines a row. It does not move the mark. If it did, a mouse that lies still under the opening list would mark a row that nobody chose.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">MothBox.test.jsx: the race, the keys, and silence afterwards</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="MothBox.test.jsx: the race, the keys, and silence afterwards"><code><span class="c">// MothBox.test.jsx: the race, the keys, and what must not be sent</span>
+<span class="k">import</span> { act, fireEvent, render, screen } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> { afterEach, beforeEach, expect, test, vi } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { MothBox } <span class="k">from</span> <span class="s">'./MothBox'</span>;
+
+<span class="k">const</span> NAMES = [<span class="s">'Elephant Hawk-moth'</span>, <span class="s">'Small Elephant Hawk-moth'</span>,
+  <span class="s">'Large Yellow Underwing'</span>, <span class="s">'Lesser Yellow Underwing'</span>, <span class="s">'Garden Tiger'</span>];
+<span class="k">const</span> find = q =&gt; NAMES.<span class="f">filter</span>(n =&gt; n.<span class="f">toLowerCase</span>().<span class="f">includes</span>(q)).<span class="f">map</span>(name =&gt; ({ id: NAMES.<span class="f">indexOf</span>(name), name }));
+
+<span class="k">let</span> calls;                                        <span class="c">// every request, still open</span>
+<span class="k">const</span> load = (query, signal) =&gt; <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+  calls.<span class="f">push</span>({ query, signal, answer: () =&gt; <span class="f">resolve</span>(<span class="f">find</span>(query)), fail: () =&gt; <span class="f">reject</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'500'</span>)) });
+});
+<span class="k">const</span> box = () =&gt; screen.<span class="f">getByRole</span>(<span class="s">'combobox'</span>);
+<span class="k">const</span> options = () =&gt; screen.<span class="f">queryAllByRole</span>(<span class="s">'option'</span>).<span class="f">map</span>(o =&gt; o.textContent);
+<span class="k">const</span> <span class="k">type</span> = text =&gt; fireEvent.<span class="f">change</span>(<span class="f">box</span>(), { target: { value: text } });
+<span class="k">const</span> key = (name, more) =&gt; fireEvent.<span class="f">keyDown</span>(<span class="f">box</span>(), { key: name, ...more });
+<span class="k">const</span> pause = () =&gt; <span class="f">act</span>(() =&gt; vi.<span class="f">advanceTimersByTimeAsync</span>(<span class="n">250</span>));
+<span class="k">const</span> settle = fn =&gt; <span class="f">act</span>(<span class="k">async</span> () =&gt; <span class="f">fn</span>());
+<span class="k">const</span> activeName = () =&gt; {
+  <span class="k">const</span> id = <span class="f">box</span>().<span class="f">getAttribute</span>(<span class="s">'aria-activedescendant'</span>);
+  <span class="k">return</span> id ? document.<span class="f">getElementById</span>(id).textContent : <span class="n">null</span>;
+};
+
+<span class="f">beforeEach</span>(() =&gt; {
+  calls = [];
+  vi.<span class="f">useFakeTimers</span>();
+  Element.prototype.scrollIntoView = () =&gt; {};    <span class="c">// jsdom has no layout</span>
+});
+<span class="f">afterEach</span>(() =&gt; vi.<span class="f">useRealTimers</span>());
+
+<span class="f">test</span>(<span class="s">'one request for one pause'</span>, <span class="k">async</span> () =&gt; {
+  <span class="f">render</span>(<span class="t">&lt;MothBox</span> <span class="a">label</span>=<span class="s">&quot;Moth&quot;</span> <span class="a">load</span>={load} /&gt;);
+  <span class="k">for</span> (<span class="k">const</span> text <span class="k">of</span> [<span class="s">'e'</span>, <span class="s">'el'</span>, <span class="s">'ele'</span>, <span class="s">'elep'</span>]) <span class="k">type</span>(text);
+  <span class="k">await</span> <span class="f">pause</span>();
+  <span class="f">expect</span>(calls.<span class="f">map</span>(c =&gt; c.query)).<span class="f">toEqual</span>([<span class="s">'elep'</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'a late answer never shows under a newer question'</span>, <span class="k">async</span> () =&gt; {
+  <span class="f">render</span>(<span class="t">&lt;MothBox</span> <span class="a">label</span>=<span class="s">&quot;Moth&quot;</span> <span class="a">load</span>={load} /&gt;);
+  <span class="k">type</span>(<span class="s">'el'</span>);
+  <span class="k">await</span> <span class="f">pause</span>();
+  <span class="k">type</span>(<span class="s">'ele'</span>);
+  <span class="k">await</span> <span class="f">pause</span>();
+  <span class="f">expect</span>(calls[<span class="n">0</span>].signal.aborted).<span class="f">toBe</span>(<span class="n">true</span>);
+  <span class="k">await</span> <span class="f">settle</span>(calls[<span class="n">1</span>].answer);
+  <span class="k">await</span> <span class="f">settle</span>(calls[<span class="n">0</span>].answer);                  <span class="c">// this load ignores the signal</span>
+  <span class="f">expect</span>(<span class="f">options</span>()).<span class="f">toEqual</span>([<span class="s">'Elephant Hawk-moth'</span>, <span class="s">'Small Elephant Hawk-moth'</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'keys: down, wrap over the text, enter, and no request afterwards'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> onSelect = vi.<span class="f">fn</span>();
+  <span class="f">render</span>(<span class="t">&lt;MothBox</span> <span class="a">label</span>=<span class="s">&quot;Moth&quot;</span> <span class="a">load</span>={load} <span class="a">onSelect</span>={onSelect} /&gt;);
+  <span class="k">type</span>(<span class="s">'ele'</span>);
+  <span class="k">await</span> <span class="f">pause</span>();
+  <span class="k">await</span> <span class="f">settle</span>(calls[<span class="n">0</span>].answer);
+  <span class="f">key</span>(<span class="s">'ArrowDown'</span>);
+  <span class="f">key</span>(<span class="s">'ArrowDown'</span>);
+  <span class="f">expect</span>(<span class="f">activeName</span>()).<span class="f">toBe</span>(<span class="s">'Small Elephant Hawk-moth'</span>);
+  <span class="f">key</span>(<span class="s">'ArrowDown'</span>);
+  <span class="f">expect</span>(<span class="f">activeName</span>()).<span class="f">toBe</span>(<span class="n">null</span>);
+  <span class="f">key</span>(<span class="s">'ArrowUp'</span>);
+  <span class="f">key</span>(<span class="s">'Enter'</span>);
+  <span class="f">expect</span>(onSelect).<span class="f">toHaveBeenCalledWith</span>({ id: <span class="n">1</span>, name: <span class="s">'Small Elephant Hawk-moth'</span> });
+  <span class="f">expect</span>(<span class="f">box</span>().value).<span class="f">toBe</span>(<span class="s">'Small Elephant Hawk-moth'</span>);
+  <span class="k">await</span> <span class="f">pause</span>();
+  <span class="f">expect</span>(calls).<span class="f">toHaveLength</span>(<span class="n">1</span>);
+  <span class="f">expect</span>(<span class="f">box</span>().<span class="f">getAttribute</span>(<span class="s">'aria-expanded'</span>)).<span class="f">toBe</span>(<span class="s">'false'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'a failure can be repeated, and the focus comes back'</span>, <span class="k">async</span> () =&gt; {
+  <span class="f">render</span>(<span class="t">&lt;MothBox</span> <span class="a">label</span>=<span class="s">&quot;Moth&quot;</span> <span class="a">load</span>={load} /&gt;);
+  <span class="k">type</span>(<span class="s">'ele'</span>);
+  <span class="k">await</span> <span class="f">pause</span>();
+  <span class="k">await</span> <span class="f">settle</span>(calls[<span class="n">0</span>].fail);
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent).<span class="f">toBe</span>(<span class="s">'The search failed.'</span>);
+  fireEvent.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Try again'</span> }));
+  <span class="k">await</span> <span class="f">pause</span>();
+  <span class="k">await</span> <span class="f">settle</span>(calls[<span class="n">1</span>].answer);
+  <span class="f">expect</span>(<span class="f">options</span>()).<span class="f">toHaveLength</span>(<span class="n">2</span>);
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(<span class="f">box</span>());
+});
+
+<span class="f">test</span>(<span class="s">'going back to an old question costs nothing'</span>, <span class="k">async</span> () =&gt; {
+  <span class="f">render</span>(<span class="t">&lt;MothBox</span> <span class="a">label</span>=<span class="s">&quot;Moth&quot;</span> <span class="a">load</span>={load} /&gt;);
+  <span class="k">type</span>(<span class="s">'el'</span>);
+  <span class="k">await</span> <span class="f">pause</span>();
+  <span class="k">await</span> <span class="f">settle</span>(calls[<span class="n">0</span>].answer);
+  <span class="k">type</span>(<span class="s">'ele'</span>);
+  <span class="k">await</span> <span class="f">pause</span>();
+  <span class="k">await</span> <span class="f">settle</span>(calls[<span class="n">1</span>].answer);
+  <span class="k">type</span>(<span class="s">'el'</span>);
+  <span class="f">expect</span>(<span class="f">options</span>()).<span class="f">toHaveLength</span>(<span class="n">4</span>);              <span class="c">// at once, without a timer</span>
+  <span class="f">expect</span>(calls).<span class="f">toHaveLength</span>(<span class="n">2</span>);
+});</code></pre>
+  <div class="walk-note"><p>These five tests passed with Vitest 5.1.2 and React 19.3.1 in jsdom. <code>load</code> hands out promises that the test answers by hand, in any order it likes. That is the only honest way to test a race.</p><p>In the second test the function ignores the signal on purpose. The box is still right, which shows that the drawers do the work and not the cancelling.</p><p>The third test ends with a pause and counts the requests again. This is the check for &quot;no after-effect&quot;.</p><p>The answers appear without a real server and without a real clock, so the five tests need well under a second.</p></div></div>
+    <div class="demo" id="demo-autocomplete-build-1">
+  <div class="demo-head"><h3>Try the box, and read its log</h3><p>The same component in plain JavaScript, with a pretend server that needs 600 ms. Type &quot;el&quot;, then &quot;e&quot;. Use the arrows, Enter and Escape. Tick &quot;the server fails&quot; to see the button.</p></div>
+  <style>.ac-check{flex-direction:row!important;align-items:center;gap:6px!important}.ac-box{max-width:24rem}.ac-box label{display:block;font-weight:600;margin-bottom:4px}.ac-box input{width:100%;box-sizing:border-box;min-height:44px;font:inherit;padding:8px 10px}.ac-box ul{list-style:none;margin:4px 0 0;padding:0;border:1px solid #4a5368;border-radius:6px;max-height:13rem;overflow-y:auto}.ac-box li{padding:10px;margin:0;cursor:pointer}.ac-box li:hover{text-decoration:underline}.ac-box [aria-selected="true"]{background:#2b3f7a;color:#fff}.ac-box mark{background:none;color:inherit;font-weight:800;text-decoration:underline}.ac-box p{margin:8px 0 0}:root[data-theme="light"] .ac-box ul{border-color:#c3cad8}:root[data-theme="light"] .ac-box [aria-selected="true"]{background:#2b4fc7}</style><div class="demo-controls"><label>Pause before asking <select class="ac-wait"><option value="250">250 ms</option><option value="0">none</option></select></label><label class="ac-check"><input type="checkbox" class="ac-fail"> the server fails</label></div>
+          <div class="demo-stage"><div class="ac-box"></div></div><p class="demo-readout ac-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Type &quot;garden&quot; quickly with the pause, then clear the box and type &quot;carpet&quot; without it, and compare the counters. Go back to a text that you had before: the list is there at once and the first counter does not move. Choose a name and wait: no request follows.</p></div><div class="demo" id="demo-autocomplete-build-2">
+  <div class="demo-head"><h3>Two questions, one winner</h3><p>The box asks &quot;el&quot; and, 400 ms later, &quot;ele&quot;. Choose how long each answer takes and what the code does with it. Press Run and watch what stands in the list at the end.</p></div>
+  <style>.ra-log{min-height:7.5rem;margin:0;padding-inline-start:1.4rem}.ra-log li{margin:4px 0}</style><div class="demo-controls"><label>Answer for "el" <select class="ra-one"><option value="900">900 ms</option><option value="200">200 ms</option></select></label><label>Answer for "ele" <select class="ra-two"><option value="200">200 ms</option><option value="900">900 ms</option></select></label><label>The code <select class="ra-how"><option value="slot">one slot for results</option><option value="drawer">one drawer for each question</option><option value="abort">one slot, old request cancelled</option></select></label><button type="button" class="ra-go">Run</button></div>
+          <div class="demo-stage"><ol class="ra-log"></ol></div><p class="demo-readout ra-read" aria-live="polite">Nothing has run yet.</p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">With one slot, the result is wrong only when &quot;el&quot; takes 900 ms and &quot;ele&quot; takes 200 ms. That is why this bug hides on a fast office network. The other two choices are right with all four combinations of times.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I debounce, so answers cannot get mixed up.</p><p><span class="right">Right</span> Debounce lowers the number of requests. Two requests with a pause between them can still answer in the wrong order.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The arrow keys move the focus into the list.</p><p><span class="right">Right</span> Then typing stops working. Keep the focus in the input and point with <code>aria-activedescendant</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> After a choice I set the text, and the effect does the rest.</p><p><span class="right">Right</span> The effect asks for the full name and opens the list again. Ask only while the box is open.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> On blur I close the list after 100 ms, so that the click still works.</p><p><span class="right">Right</span> A timer is a guess, and a slow finger loses. Prevent the default action of <code>mousedown</code>, and check <code>relatedTarget</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;No results&quot; is a row in the list.</p><p><span class="right">Right</span> A listbox holds options. Put messages next to it, in an element with <code>role=&quot;status&quot;</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>catch</code> shows an error message.</p><p><span class="right">Right</span> Cancelling a request also ends in <code>catch</code>. Check the signal first, or people see an error after each letter.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I store failures in the cache, too.</p><p><span class="right">Right</span> Then one bad second on the train breaks that word for the whole visit. Keep failures apart, and let them expire.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>“I start with the states: idle, loading, found, nothing found and failed. Then I build an input with a fixed list, so that something works after ten minutes.”</p><p>“For the requests I use one effect. It waits 250 milliseconds after the last key, skips texts under two letters, and aborts in the cleanup. I store each answer under its question and render only the one for the present text. So a late answer cannot replace the right one, and going back is instant.”</p><p>“The focus stays in the input. Down and Up move an active index, Enter takes the marked row, Escape closes and then clears. I reset the index on every change of the text.”</p><p>“For screen readers it is the combobox pattern: aria-expanded, aria-controls, aria-autocomplete and aria-activedescendant on the input, a listbox with options, and a status line with the number of results. In a product I would replace my cache with a query library and keep the rest.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would TanStack Query change your code?</summary><p>The hook becomes <code>useQuery</code> with the text in the key, <code>enabled</code> for the two letters, and a query function that passes the signal to <code>fetch</code>. I still debounce the text before it goes into the key. I would also keep the old rows visible while the next ones load, and dim them. The trade-off is one more dependency, which is worth it when more than one place in the app loads data.</p></details><details class="qa"><summary>Should the first row be marked automatically?</summary><p>The pattern allows it and calls it automatic selection. It is quick when the first row is nearly always right, as with countries. With free text it is dangerous: somebody types &quot;tiger&quot;, presses Enter, and gets &quot;Garden Tiger&quot;. Here I leave the first row unmarked.</p></details><details class="qa"><summary>What do you do with 10,000 countries, streets or names?</summary><p>I do not render them. The server returns at most eight or ten, and the person types one more letter. If a product needs a long list, I render only the visible rows, and set <code>aria-setsize</code> and <code>aria-posinset</code>, because the screen reader can no longer count.</p></details><details class="qa"><summary>Could you use the <code>datalist</code> element instead?</summary><p>For a small fixed list, yes: an <code>input</code> with <code>list</code> gives suggestions without any script. But browsers draw and filter it in their own ways, you can hardly style it, and I would have to manage a list from a server myself. For this task I build the box and mention <code>datalist</code> as the cheap version.</p></details><details class="qa"><summary>How do you show recent searches?</summary><p>When the box is empty and gets the focus, I open the list with a group &quot;Recent&quot;. It is a <code>div</code> with <code>role=&quot;group&quot;</code> and a name, inside the listbox. The keys work the same way, because they only count options. Recent searches are private, so I would keep them on the device and offer a way to clear them.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Ruben types &quot;elephant&quot; without a pause. How many requests go out, with and without the 250 ms?</summary><h4>Answer</h4><p>One with the pause, seven without it, because the first letter alone is too short.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> The box says &quot;ele&quot;. The answer for &quot;el&quot; arrives now. What changes on the screen?</summary><h4>Answer</h4><p>Nothing. It goes into the drawer &quot;el&quot;, and the screen shows the drawer &quot;ele&quot;.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which element has the DOM focus while the second row is marked?</summary><h4>Answer</h4><p>The input. Only <code>aria-activedescendant</code> points at the row.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> No row is marked and Ruben presses Enter. What does the box do?</summary><h4>Answer</h4><p>Nothing. The key is left alone, so a form around the box would be sent with the typed text.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why does the effect depend on <code>known</code> and not on <code>answers</code>?</summary><h4>Answer</h4><p>Because an answer to any other question would restart the timer of the present one.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> A parent writes <code>load={q =&gt; fetch(q)}</code> in its JSX and renders five times a second. What happens?</summary><h4>Answer</h4><p>The function is new each time, so the effect starts again each time. With a pause of 250 ms the request may never leave.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> The request fails, Ruben types another letter and deletes it again. Is the old error shown for ever?</summary><h4>Answer</h4><p>No. The next request clears it, and the question is asked again, because failures are not stored in the drawers.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Name five states before you write code: idle, loading, found, nothing found, failed.</li><li>A pause saves requests; it does not put answers in order.</li><li>Store each answer under its question, and render only the one for the present text.</li><li>Cancel old requests in the cleanup, and do not report a cancelled request as an error.</li><li>Keep the focus in the input; move <code>aria-activedescendant</code> with the arrows.</li><li>Set the marked row back on every change of the text.</li><li>Ask only while the box is open, so that a choice does not start a new search.</li><li>Prevent the default of <code>mousedown</code> on rows and on the retry button.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/" target="_blank" rel="noopener noreferrer">W3C ARIA APG: Combobox pattern</a></li><li><a href="https://w3c.github.io/aria/#combobox" target="_blank" rel="noopener noreferrer">W3C: WAI-ARIA, combobox role</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-activedescendant" target="_blank" rel="noopener noreferrer">MDN: aria-activedescendant</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort" target="_blank" rel="noopener noreferrer">MDN: AbortController.abort()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing" target="_blank" rel="noopener noreferrer">MDN: KeyboardEvent.isComposing</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView" target="_blank" rel="noopener noreferrer">MDN: Element.scrollIntoView()</a></li><li><a href="https://react.dev/learn/synchronizing-with-effects#fetching-data" target="_blank" rel="noopener noreferrer">React Docs: Synchronizing with Effects, fetching data</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../react/custom-hooks-debounce-fetch.html">Write custom hooks: useDebouncedValue and a small, correct useFetch</a> <span class="tag Medium">Medium</span></li><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/tabs-widget.html">Tabs</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../react/custom-hooks-debounce-fetch.html">Write custom hooks: useDebouncedValue and a small, correct useFetch</a> <span class="tag Medium">Medium</span></li><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span></li><li><a href="../js/debounce-throttle-full.html">Implement debounce and throttle, with cancel, flush and leading/trailing options</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/tabs-widget.html">Tabs</a> <span class="tag Easy">Easy</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/autocomplete-build">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../machine/stopwatch-laps.html"><small>Previous</small>Stopwatch (start, pause, reset, laps)</a><a class="next" href="../machine/dropdown-menu-button.html"><small>Next</small>Dropdown Menu Button</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../machine/stopwatch-laps.html"><small>Previous</small>Stopwatch (start, pause, reset, laps)</a><a class="next" href="../machine/dropdown-menu-button.html"><small>Next</small>Dropdown Menu Button</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>autocomplete-build</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -280,6 +483,198 @@ console.<span class="f">log</span>(<span class="s">'shown:'</span>, shown);</cod
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-autocomplete-build-1", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          const NAMES = ['Angle Shades', 'Brimstone Moth', 'Buff-tip', 'Burnished Brass', 'Elephant Hawk-moth', 'Small Elephant Hawk-moth', 'Garden Carpet', 'Garden Tiger', 'Green Carpet', 'Large Yellow Underwing', 'Lesser Yellow Underwing', 'Merveille du Jour', 'Peppered Moth', 'Poplar Hawk-moth', 'Privet Hawk-moth', 'Setaceous Hebrew Character', 'Silver Y', 'Swallow-tailed Moth'];
+          const uid = 'ac' + Math.random().toString(36).slice(2, 7), answers = new Map();
+          let open = false, active = -1, failed = null, timer = 0, reply = 0, sent = 0, stopped = 0, busy = false;
+          const find = q => { const hit = NAMES.filter(n => n.toLowerCase().includes(q)); return hit.filter(n => n.toLowerCase().startsWith(q)).concat(hit.filter(n => !n.toLowerCase().startsWith(q))).slice(0, 8); };
+          const input = G.el('input', { type: 'text', id: uid, role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': uid + 'l', autocomplete: 'off', spellcheck: 'false' });
+          const list = G.el('ul', { id: uid + 'l', role: 'listbox', 'aria-label': 'Which moth?' });
+          const wait = G.el('p', {}, 'Searching…'), status = G.el('p', { role: 'status' });
+          const again = G.el('button', { type: 'button' }, 'Try again');
+          const box = $('.ac-box');
+          box.append(G.el('label', { for: uid }, 'Which moth?'), input, list, wait, status, again);
+          const query = () => open ? input.value.trim().toLowerCase() : '';
+          const items = () => answers.get(query()) || [];
+          function stop() { clearTimeout(timer); clearTimeout(reply); if (busy) stopped++; busy = false; }
+          function count() { G.put($('.ac-read'), 'Requests sent: ' + sent + '. Stopped on the way: ' + stopped + '.'); }
+          function ask() {
+            stop(); count();
+            const q = query();
+            if (q.length < 2 || answers.has(q)) return;
+            timer = setTimeout(() => {
+              failed = null; sent++; busy = true; count(); draw();
+              const bad = $('.ac-fail').checked;
+              reply = setTimeout(() => { busy = false; if (bad) failed = q; else answers.set(q, find(q)); draw(); }, 600);
+            }, Number($('.ac-wait').value));
+          }
+          function draw() {
+            const q = query(), rows = items(), known = answers.has(q), state = q.length < 2 ? 'idle' : known ? 'done' : failed === q ? 'error' : 'loading';
+            G.put(list, rows.map((name, i) => { const at = name.toLowerCase().indexOf(q); return G.el('li', { role: 'option', id: uid + 'o' + i, 'aria-selected': String(i === active), onmousedown: e => e.preventDefault(), onclick: () => choose(name) }, name.slice(0, at), G.el('mark', {}, name.slice(at, at + q.length)), name.slice(at + q.length)); }));
+            list.hidden = !rows.length; wait.hidden = state !== 'loading'; again.hidden = state !== 'error';
+            input.setAttribute('aria-expanded', String(rows.length > 0));
+            if (rows[active]) { input.setAttribute('aria-activedescendant', uid + 'o' + active); const li = list.children[active]; if (li.offsetTop + li.offsetHeight > list.scrollTop + list.offsetTop + list.clientHeight || li.offsetTop - list.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop - list.offsetTop; } else input.removeAttribute('aria-activedescendant');
+            const text = state === 'error' ? 'The search failed.' : state !== 'done' ? '' : rows.length ? rows.length + (rows.length === 1 ? ' moth found' : ' moths found') : 'No moth matches “' + q + '”';
+            if (status.textContent !== text) status.textContent = text;
+          }
+          function close() { open = false; active = -1; ask(); draw(); }
+          function choose(name) { input.value = name; close(); }
+          input.addEventListener('input', () => { open = true; active = -1; ask(); draw(); });
+          input.addEventListener('keydown', e => {
+            if (e.isComposing || e.ctrlKey || e.metaKey) return;
+            const n = items().length;
+            if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) { open = true; active = e.altKey ? -1 : 0; ask(); } else if (!e.altKey && n) active = active === n - 1 ? -1 : active + 1; draw(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); if (e.altKey) close(); else if (n) { active = active === -1 ? n - 1 : active - 1; draw(); } }
+            else if (e.key === 'Enter' && items()[active]) { e.preventDefault(); choose(items()[active]); }
+            else if (e.key === 'Escape' && (open || input.value)) { e.preventDefault(); if (open) close(); else input.value = ''; }
+            else if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { active = -1; draw(); }
+          });
+          again.addEventListener('mousedown', e => e.preventDefault());
+          again.addEventListener('click', () => { failed = null; ask(); draw(); input.focus(); });
+          box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) close(); });
+          count(); draw();
+        });
+Guide.mount("demo-autocomplete-build-2", function js(root, G) {
+          const $ = s => root.querySelector(s), FOUND = { el: 4, ele: 2 };
+          let timers = [];
+          $('.ra-go').addEventListener('click', () => {
+            timers.forEach(clearTimeout); timers = [];
+            const how = $('.ra-how').value, log = $('.ra-log'), slot = { q: null }, drawers = new Map();
+            let now = null, waiting = [];
+            const note = s => log.appendChild(G.el('li', {}, s));
+            const later = (ms, fn) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+            G.clear(log); G.put($('.ra-read'), 'Running…');
+            const ask = (q, ms) => {
+              if (how === 'abort' && waiting.length) { waiting.forEach(w => { clearTimeout(w.t); note('“' + w.q + '” is cancelled'); }); waiting = []; }
+              now = q; note('asks “' + q + '”');
+              const w = { q };
+              w.t = later(ms, () => { waiting = waiting.filter(x => x !== w); slot.q = q; drawers.set(q, FOUND[q]); note('answer for “' + q + '”: ' + FOUND[q] + ' names'); });
+              waiting.push(w);
+            };
+            const one = Number($('.ra-one').value), two = Number($('.ra-two').value);
+            ask('el', one);
+            later(400, () => ask('ele', two));
+            later(Math.max(one, 400 + two) + 60, () => {
+              const shown = how === 'drawer' ? now : slot.q;
+              G.put($('.ra-read'), 'The box says “ele”. The list shows the ' + FOUND[shown] + ' names for “' + shown + '”. ' + (shown === now ? 'Right.' : 'Wrong.'));
+            });
+          });
+        });
 </script>
 </body>
 </html>
