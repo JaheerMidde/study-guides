@@ -2,7 +2,7 @@
   // Small drawing helpers for this file's diagrams. Text is already escaped.
   const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
   const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
   const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
   const M = 'd-mono', S = 'd-dim d-small', R = 'd-small';
