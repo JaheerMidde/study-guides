@@ -348,7 +348,9 @@ console.log('await ticks:', out.join(' | '));
           const kinds = [['log', 'console.log (sync)', 0], ['micro', 'queueMicrotask', 1], ['then', 'Promise.resolve().then', 1], ['await', 'await in an async function', 1], ['timeout', 'setTimeout(…, 0)', 2], ['message', 'MessageChannel message', 2], ['frame', 'requestAnimationFrame', 2]];
           const start = [0, 4, 1, 5];
           root.querySelectorAll('.bp-s').forEach((s, i) => G.put(s, kinds.map((k, j) => G.el('option', { value: String(j), selected: j === start[i] }, k[1]))));
+          let runId = 0;
           function run() {
+            const id = ++runId;
             const picks = [...root.querySelectorAll('.bp-s')].map((s, i) => [i + 1, kinds[Number(s.value)]]);
             const pred = [0, 1, 2].map(rank => picks.filter(p => p[1][2] === rank).map(p => p[0]));
             const open = pred[2].length > 1;
@@ -367,6 +369,7 @@ console.log('await ticks:', out.join(' | '));
             }
             G.put($('.bp-real'), 'running…');
             function finish() {
+              if (id !== runId) return;   // a newer run has started
               G.put($('.bp-real'), real.join(', '));
               const fixed = [...pred[0], ...pred[1]].join(',') === real.slice(0, pred[0].length + pred[1].length).join(',');
               G.put($('.bp-read'), (fixed ? 'The fixed part matched the rules. ' : 'The fixed part did not match: please tell the author. ') + (open ? 'The tasks and frames ran in this order this time; run again or switch tabs and it may change.' : ''));
