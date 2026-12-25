@@ -143,7 +143,7 @@
         body: [
           '`useState` in the component is the default. If a brother needs the value as well, move it to the parent of both, and not to the top of the app. The higher it lives, the more is rendered when it changes.',
           { figure: 'renders' },
-          'Look at the first two lines. With the bag at the top and plain props, 200 cards rendered for one click. With `memo` around the card and simple props, it was one. No library was needed. The React Compiler does this for you in many cases. So before you install a store because of slow rendering, try this first.',
+          'Look at the first two lines. With the bag at the top and plain props, 200 cards rendered for one click. With `memo` around the card and simple props, it was one. No library was needed. So before you install a store because of slow rendering, try this first.',
           'A store solves a different problem: that the value has to travel through many components which do not care about it. That is a good reason. "Our app is getting big" is not.'
         ]
       },
@@ -405,7 +405,7 @@ function Booking({ bag }) {
     follow: [
       ['Your team already has everything in Redux. What do you do on Monday?', 'I would not remove Redux. I would take the slice with the most server data, move it to RTK Query behind the same hook, and compare the amount of code and the bugs. RTK Query fits because the team knows the tools around it. Then nothing new goes into the old slices. After a few months, it is clear what is left.'],
       ['Is Context slow?', 'Reading it is not slow. The point is that every reader renders when the value changes. With ten readers and a change once a minute, nobody notices. With 200 readers and a change on every key, everybody does. I would measure with the profiler before I change anything.'],
-      ['Does the React Compiler make selectors unnecessary?', 'No. It avoids work for components whose inputs did not change. A component that reads the whole store has a changed input each time. The compiler helps with the other half: state at the top with simple props to many children.'],
+      ['Does the React Compiler make selectors unnecessary?', 'No. It reuses results whose inputs did not change. A component that reads the whole store has a changed input each time. And in a list, the compiler still called every card when I measured it, but it did not render their contents again. So it makes such renders cheaper, and the selector avoids them.'],
       ['Would you put the signed-in user into a store?', 'The user is server data: the name and the rights can change there. So the copy belongs in the server cache, and many components can ask for it with the same key. If only an id is needed everywhere, Context is fine. I would never trust the rights in the browser, wherever they are kept.'],
       ['What about signals?', 'They are good at many small updates, because the value knows its readers. In React they need an extra package, since React has no signals of its own, and they work differently from everything else in the code. I would use them for one part with a proven need, and not as the standard for the whole app.']
     ],
