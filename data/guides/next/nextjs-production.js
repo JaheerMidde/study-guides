@@ -1,351 +1,440 @@
-registerGuide("nextjs-production", {
-  id: "nextjs-production",
-  track: "next",
-  order: 9,
-  level: "Hard",
-  title: "Running Next.js in production: deployment targets, self-hosting, observability and migrating from the Pages Router",
-  concepts: ["nextjs", "deployment", "self-hosting", "docker", "observability", "migration"],
-  goal: "You will be able to explain the ways to deploy a Next.js app (a managed platform, a Node.js server, a Docker image with standalone output, or a static export), what you must handle yourself when self-hosting (shared caches, images, environment variables, version skew), how to see what the app is doing in production, and how to migrate from the Pages Router safely.",
-  expects: "This is an operations question for senior roles. The interviewer wants to see that you know 'it works on my laptop' is not the same as running many instances behind a load balancer, and that you plan for caching, configuration, monitoring and gradual migration.",
-  ask: [
-    "What are the main ways to deploy a Next.js app, and what does each give up?",
-    "What breaks when you run several self-hosted instances, and how do you fix it?",
-    "How do you monitor a Next.js app in production?",
-    "How would you migrate a large Pages Router app to the App Router?"
-  ],
-  words: [
-    ["Deployment target", "Where and how the app runs: a managed platform such as Vercel, your own Node.js server, a container, or static files on a CDN."],
-    ["next start", "The command that runs the production Node.js server after `next build`. It supports all Next.js features."],
-    ["Standalone output", "`output: 'standalone'` makes the build copy only the files and dependencies needed to run, ideal for small Docker images."],
-    ["Static export", "`output: 'export'` produces plain HTML, CSS and JS files. No server, so no SSR, Server Actions, ISR or proxy at request time."],
-    ["Load balancer", "A service that spreads requests across several copies (instances) of your app."],
-    ["Cache handler", "A plug-in that stores Next.js's server cache in a shared store such as Redis, so all instances see the same cached data and invalidations."],
-    ["Version skew", "Users still running JavaScript from an old deploy while the server has a new one, which can break navigation or Server Actions."],
-    ["Build-time vs runtime env vars", "`NEXT_PUBLIC_` variables are written into the JavaScript at build time; other variables are read on the server when it runs."],
-    ["instrumentation.ts", "A file whose `register()` function runs when the server starts, used to set up monitoring such as OpenTelemetry."],
-    ["OpenTelemetry", "An open standard for traces, metrics and logs, so you can see how long each request and data call takes."],
-    ["onRequestError", "A hook in instrumentation.ts that receives server errors with context, for sending to an error tracker."],
-    ["Incremental migration", "Moving from the Pages Router to the App Router route by route, with both routers working in the same app meanwhile."]
-  ],
-  like: [
-    "Opening more branches of a restaurant",
-    "One restaurant can keep its notes on its own whiteboard. Open three branches and each has a different whiteboard, so a price change written in one is unknown in the others. You need a shared noticeboard (shared cache), the same menu printed for everyone at the same time (versioning), and a manager who can see how every branch is doing (observability).",
-    [
-      ["Single instance", "One restaurant with its own whiteboard."],
-      ["Several instances", "Branches that must share a noticeboard (cache handler)."],
-      ["Version skew", "A customer ordering from last week's menu."],
-      ["Observability", "A manager's dashboard showing every branch's queues and problems."]
-    ]
-  ],
-  flow: [
-    "Choose a target: managed platform, Node server, Docker standalone, or static export",
-    "When self-hosting several instances: shared cache handler, image setup, consistent build ID",
-    "Separate build-time from runtime configuration",
-    "Add observability: instrumentation, traces, error reporting, Web Vitals",
-    "Migrate from the Pages Router route by route"
-  ],
-  who: ["pick a target", "shared cache", "env vars", "instrumentation", "route-by-route migration"],
-  read: "Pick a deployment target that supports the features you use. When self-hosting more than one instance, share the cache, handle images and version skew, and know which environment variables are fixed at build time. Add instrumentation for traces and errors, and migrate from the Pages Router one route at a time.",
-  explain: [
-    "There are four common ways to run Next.js. A managed platform such as Vercel supports every feature with little setup. A Node.js server running `next start` also supports every feature, and you manage it. A Docker image built with `output: 'standalone'` is the usual way to self-host on Kubernetes or a cloud container service, because it contains only what is needed to run. A static export (`output: 'export'`) is just files on a CDN: very cheap, but there is no server, so request-time features such as SSR, Server Actions, ISR, cookies and the proxy are not available.",
-    "Self-hosting gets interesting when you run more than one instance. Each instance has its own in-memory cache by default, so when you call `revalidateTag` on one instance, the others keep serving old data. The fix is a cache handler that stores the cache in a shared store such as Redis. You also need image optimisation to work (Next.js uses the `sharp` library), a consistent build across instances, and a plan for version skew: users with an old tab open may load JavaScript from a previous deploy, so keep old assets available for a while and use the same build ID across instances. Remember that `NEXT_PUBLIC_` variables are baked in at build time, so changing them requires a rebuild, while server-only variables can differ per environment at runtime.",
-    "Then you need to see what is happening. `instrumentation.ts` runs when the server starts; register OpenTelemetry there to get traces of each request, including data calls and render time, and implement `onRequestError` to send server errors to your error tracker. Report real-user Web Vitals from the browser. For migration, the Pages Router and App Router can live side by side, so move one route at a time, starting with a low-risk page: replace `getServerSideProps` with async Server Components, `_app` and `_document` with the root layout, and `next/router` with `next/navigation`, measuring each step."
-  ],
-  steps: [
-    [
-      "Choose the target by the features you use",
-      "List features: SSR, ISR, Server Actions, proxy, image optimisation. If you need them, use a managed platform, `next start`, or Docker standalone. If the site is fully static, `output: 'export'` on a CDN is simplest.",
-      "Choosing static export and later needing Server Actions means re-platforming, so decide early."
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
+  // Stepper frame: two servers behind the balancer, an old tab in a browser, and a line of text.
+  const fr = (a, b, tab, note, k = 'd-dim') => `${T(130, 20, 'server A', S + ' d-mid')}${T(370, 20, 'server B', S + ' d-mid')}${T(605, 20, 'a tab opened before', S + ' d-mid')}${[[a, 20, 220], [b, 260, 220], [tab, 500, 208]].map(([v, x, w]) => B(x, 32, w, 74, v[0], [v[1], 'd-bold'], [v[2], S])).join('')}${T(360, 142, note, k + ' d-mid')}`;
+
+  registerGuide('nextjs-production', {
+    schema: 2,
+    id: 'nextjs-production', track: 'next', order: 9, level: 'Hard',
+    title: 'Running Next.js in production: deployment targets, self-hosting, observability and migrating from the Pages Router',
+    concepts: ['nextjs', 'deployment', 'self-hosting', 'docker', 'observability', 'migration'],
+    verified: '2026-12-25',
+    goal: 'A tram company runs its website on one server, and everything is fine. For the summer it adds a second one. From that day on, half of the passengers see an old departure time, a form fails now and then, and an open tab breaks after each release. The code has not changed at all. By the end of this guide you will be able to choose where a Next.js app should run, make several servers behave like one, release a new version without breaking open tabs, see errors before the passengers report them, and move an old app to the App Router in small steps.',
+    question: ['Running Next.js in production: deployment targets, self-hosting, observability and migrating from the Pages Router.'],
+    ask: [
+      'Which ways are there to run a Next.js app, and what does each one **give up**?',
+      'What breaks when you run **several servers**, and how do you repair it?',
+      'How do you find out what is happening in **production**?',
+      'How do you move a large app from the **Pages Router** to the App Router?'
     ],
-    [
-      "Build a small Docker image with standalone output",
-      "Set `output: 'standalone'` in next.config, build in a multi-stage Dockerfile, and copy `.next/standalone`, `.next/static` and `public` into the final image. Run `node server.js`.",
-      "This avoids shipping all of `node_modules`, keeping images small and starts fast."
+    plain: 'On your computer there is one server, one version and one user. In production there are several servers, for some minutes two versions, and people whose tab is open since yesterday. What do you have to prepare so that nobody notices any of this?',
+    expects: [
+      'That you choose the target by the **features** you need, and then by cost.',
+      'That you name the three things that several servers must **share**: the cache, the build and the key for the actions.',
+      'That you think of the tabs that are **already open** when you release.',
+      'That you know which values are fixed during the **build** and which are read later.',
+      'That you migrate **route by route**, and can stop at any time.'
     ],
-    [
-      "Share the cache across instances",
-      "Configure a cache handler (for example backed by Redis) so cached data and tag invalidations are shared. Make sure every instance uses the same build and build ID.",
-      "Without this, one instance shows the new price and another the old one, depending on which the load balancer picks."
+    words: [
+      ['Self-hosting', 'You run the servers yourself, or rent them empty, instead of using a platform that is made for Next.js.'],
+      ['Instance', 'One running copy of your server.'],
+      ['Load balancer', 'A machine in front that gives each request to one of the instances.'],
+      ['Container, image', 'A package with your app and all it needs. An image is the file, a container is the running copy.'],
+      ['`output: \'standalone\'`', 'The build puts everything that is needed to run into one small folder.'],
+      ['Static export', 'The build writes only files. There is no server afterwards.'],
+      ['Cache handler', 'A file of yours that tells Next.js where to store cached results.'],
+      ['Version skew', 'Two versions are in use at the same time, for example an old tab and a new server.'],
+      ['`deploymentId`', 'A name for a release. Server and browser can compare it.'],
+      ['Rolling release', 'The instances are replaced one after the other, not all at once.'],
+      ['Graceful shutdown', 'A server that has to stop first finishes the requests it has begun.'],
+      ['`instrumentation.js`', 'A file with code that runs when the server starts, and when an error happens.'],
+      ['Digest', 'A number for an error. The visitor gets only the number, and the log has the whole story.'],
+      ['Trace', 'The way of one request through the system, with the time of each part.']
     ],
-    [
-      "Separate build-time and runtime configuration",
-      "Keep secrets and per-environment server settings in runtime environment variables. Remember `NEXT_PUBLIC_` values are compiled into the client bundle, so build once per environment or move those values to a runtime config endpoint if you want one image for all environments.",
-      "Never put secrets in `NEXT_PUBLIC_` variables."
-    ],
-    [
-      "Add observability",
-      "Create `instrumentation.ts` with `register()` that sets up OpenTelemetry (for example `registerOTel({ serviceName: 'shop-web' })` from `@vercel/otel`), and an `onRequestError` that reports errors. In the browser, report Web Vitals with `useReportWebVitals` or the `web-vitals` library.",
-      "Traces show which data call made a page slow; Web Vitals show what users actually feel."
-    ],
-    [
-      "Migrate from the Pages Router route by route",
-      "Create `app/layout.js`, then move one page: data from `getServerSideProps` into an async Server Component, client-only parts into small Client Components, `next/router` hooks into `next/navigation`. Ship it, compare metrics, continue.",
-      "Both routers work together, so there is no need for a risky big-bang rewrite."
-    ]
-  ],
-  detail: {
-    gives: "A production setup where every instance serves the same, fresh data, configuration is predictable, problems are visible quickly, and migrations happen safely in small steps.",
-    not: "Self-hosting is not just running `next start`. Caching, images, scaling, version skew and monitoring are your job when you do not use a managed platform."
-  },
-  tables: [
-    {
-      at: 1,
-      title: "Deployment targets compared",
-      head: ["Target", "Features supported", "You manage"],
-      rows: [
-        ["Managed platform (for example Vercel)", "All", "Little: config and costs"],
-        ["Node.js server (`next start`)", "All", "Servers, scaling, caching, images"],
-        ["Docker with standalone output", "All", "Containers, scaling, shared cache, image optimisation"],
-        ["Static export (`output: 'export'`)", "Static only: no SSR, Server Actions, ISR or proxy", "Just a CDN"]
-      ],
-      note: "Pick by required features first, cost and control second."
-    },
-    {
-      at: 3,
-      title: "Self-hosting checklist for multiple instances",
-      head: ["Concern", "Problem if ignored", "Fix"],
-      rows: [
-        ["Server cache", "Instances disagree after revalidation", "Shared cache handler (for example Redis)"],
-        ["Build ID", "Mismatched assets between instances", "Same build artifact everywhere"],
-        ["Version skew", "Old tabs break after deploy", "Keep old static assets available for a while"],
-        ["Images", "Slow or failing image optimisation", "Install sharp, or use an image CDN loader"],
-        ["Env vars", "Wrong public values per environment", "Know that NEXT_PUBLIC_ is build-time"]
-      ],
-      note: "Most self-hosting incidents come from the first row."
-    }
-  ],
-  more: {
-    3: {
-      how: "Model why separate in-memory caches disagree after an invalidation:",
-      lang: "js",
-      code: "const instanceA = new Map([['price', 999]]);\nconst instanceB = new Map([['price', 999]]);\n// The price changes; revalidation only runs on the instance that received the request\ninstanceA.set('price', 899);\nconsole.log('user hits A:', instanceA.get('price'));\nconsole.log('user hits B:', instanceB.get('price'));\nconst shared = new Map([['price', 899]]);\nconsole.log('with a shared cache, both see:', shared.get('price'));",
-      out: "user hits A: 899\nuser hits B: 999\nwith a shared cache, both see: 899",
-      see: "Two in-memory caches give two answers; a shared cache handler gives one."
-    }
-  },
-  staff: [
-    "Once you're comfortable with deployment, build once and promote the same artifact through staging and production, so what you tested is what you ship; handle per-environment public values deliberately.",
-    "Plan for version skew: keep previous deploys' static assets for at least a day, and roll out gradually so you can roll back quickly.",
-    "Set service-level objectives for the web app (for example 99.9% of requests under 1 s at the server, field LCP under 2.5 s at p75) and alert on them, not on raw CPU.",
-    "Run migrations as a programme: inventory routes, migrate the simplest first to build patterns, keep a shared checklist, and track Web Vitals per migrated route."
-  ],
-  deeper: {
-    titles: [
-      "Build once, promote the same artifact",
-      "Planning for version skew",
-      "Service-level objectives for a web app",
-      "Running a Pages to App Router migration programme"
-    ],
-    next: ["gssp-to-app-router", "caching-revalidation-next16", "lighthouse-ci-pipeline"]
-  },
-  practice: {
-    title: "Is it production-ready?",
-    after: 3,
-    points: [
-      ["Two instances", "Does a price edit show the same on both?"],
-      ["New deploy", "Do open tabs from the old version still navigate?"],
-      ["A slow page", "Can you see which data call was slow in traces?"]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "Production problems and fixes",
-      head: ["Symptom", "Cause", "Fix"],
-      rows: [
-        ["Some users see old data after edits", "Per-instance in-memory cache", "Shared cache handler"],
-        ["Errors right after deploys", "Version skew: old JS calling new server", "Keep old assets, consistent build ID, gradual rollout"],
-        ["Public config wrong in production", "NEXT_PUBLIC_ value baked in at build", "Rebuild per environment or runtime config endpoint"],
-        ["Server Actions missing on the CDN site", "Static export chosen", "Use a server target"],
-        ["Slow pages with no explanation", "No tracing", "OpenTelemetry via instrumentation.ts"]
-      ],
-      note: "Production issues are rarely React bugs; they are infrastructure assumptions."
-    },
-    groups: [
-      [
-        "Migration mapping",
-        [
-          ["Data", "getServerSideProps / getStaticProps -> async Server Components with explicit caching."],
-          ["Shell and navigation", "_app and _document -> app/layout.js; next/router -> next/navigation."]
-        ]
+    prereqs: [['caching-revalidation-next16', 'what the server cache keeps and how it is invalidated'], ['rendering-modes', 'static and dynamic pages'], ['auth-security-nextjs', 'Server Actions as public addresses']],
+    analogy: {
+      title: 'a second ticket office',
+      paras: [
+        'The tram company has one ticket office. Behind the counter hangs a board with the departures. When something changes, Ingrid wipes the line and writes the new one. Now a second office opens at the other end of the valley. Ingrid still wipes one board. The people at the other counter get the old time, and nobody there has done anything wrong.',
+        'So the two offices need one common list. They need the same forms, or a form from office A is not accepted at office B. And when a new kind of ticket comes, there are still people with the old ones in their pockets. A good company thinks of them, and does not turn them away at the door.'
       ]
-    ],
-    measure: [
-      "Server latency percentiles and error rates per route.",
-      "Field Web Vitals per route before and after migration."
-    ],
-    code: {
-      lang: "js",
-      src: "const routes = 120;\nconst migrated = 45;\nconsole.log('App Router migration:', Math.round((migrated / routes) * 100) + '% of routes');",
-      see: "`App Router migration: 38% of routes`. Track progress and metrics per migrated route."
     },
-    add: "A strong answer matches the deployment target to required features, covers shared caching, images, build IDs, version skew and build-time variables for self-hosting, adds tracing, error reporting and Web Vitals, and migrates route by route with measurements."
-  },
-  sources: [
-    ["Next.js Docs: Deploying", "https://nextjs.org/docs/app/getting-started/deploying"],
-    ["Next.js Docs: Self-Hosting", "https://nextjs.org/docs/app/guides/self-hosting"],
-    ["Next.js Docs: OpenTelemetry", "https://nextjs.org/docs/app/guides/open-telemetry"]
-  ],
-  code: `// next.config.js
-module.exports = {
-  output: 'standalone',                         // minimal files for Docker
-  // cacheHandler: require.resolve('./cache-handler.js'), // shared cache (e.g. Redis)
-};
-
-// Dockerfile (multi-stage)
-// FROM node:22-alpine AS build
-// WORKDIR /app
-// COPY . .
-// RUN npm ci && npm run build
-//
-// FROM node:22-alpine
-// WORKDIR /app
-// ENV NODE_ENV=production
-// COPY --from=build /app/.next/standalone ./
-// COPY --from=build /app/.next/static ./.next/static
-// COPY --from=build /app/public ./public
-// CMD ["node", "server.js"]
-
-// instrumentation.ts — runs once when the server starts
-import { registerOTel } from '@vercel/otel';
-
-export function register() {
-  registerOTel({ serviceName: 'shop-web' });    // traces for requests and data calls
-}
-
-export async function onRequestError(error, request, context) {
-  await reportToErrorTracker(error, {
-    path: request.path,
-    routeType: context.routeType,               // 'render', 'action', 'route' ...
-  });
-}
-
-// app/web-vitals.jsx — real-user metrics from the browser
-'use client';
-import { useReportWebVitals } from 'next/web-vitals';
-
-export function WebVitals() {
-  useReportWebVitals((metric) => {
-    navigator.sendBeacon('/api/vitals', JSON.stringify(metric));
-  });
-  return null;
-}`,
-  walk: [
-    "`output: 'standalone'` makes the build produce a minimal server and dependency set for a small container image.",
-    "The Dockerfile builds in one stage and copies only the standalone server, static assets and public files into the final image.",
-    "The commented `cacheHandler` line is where a shared cache (for example Redis) plugs in when running several instances.",
-    "`register()` in instrumentation.ts sets up OpenTelemetry so each request and data call shows up in traces.",
-    "`onRequestError` sends server errors with their path and route type to an error tracker.",
-    "`WebVitals` reports real users' LCP, INP and CLS back to your server."
-  ],
-  blocks: {
-    main: ["js", "Standalone output, Docker, instrumentation and Web Vitals"],
-    intro: "Why multiple instances need a shared cache, in a small model:",
-    blocks: [
-      "main",
+    figures: [
       {
-        lang: "js",
-        title: "Two instances, two caches",
-        src: "const instanceA = new Map([['price', 999]]);\nconst instanceB = new Map([['price', 999]]);\n// revalidation ran only on the instance that received the edit\ninstanceA.set('price', 899);\nconsole.log('user hits A:', instanceA.get('price'));\nconsole.log('user hits B:', instanceB.get('price'));\nconst shared = new Map([['price', 899]]);\nconsole.log('with a shared cache, both see:', shared.get('price'));",
-        out: "user hits A: 899\nuser hits B: 999\nwith a shared cache, both see: 899",
-        notes: [
-          "Which price a user sees would depend on which instance the load balancer chose."
+        id: 'targets', viewBox: '0 0 720 262', title: 'Four ways to run the app',
+        desc: 'Platform for Next.js: all features, you look after the cost. Node server with next start: all features, you look after servers and updates. Container with standalone output: all features, you look after scaling, shared cache and keys. Static export: no server features, you look after only files on a CDN.',
+        caption: 'The first three can do **the same**. They differ in how much of the work is yours. Only the fourth one gives up features.',
+        svg: `${T(262, 22, 'features', 'd-bold d-small')}${T(450, 22, 'what is left for you', 'd-bold d-small')}
+          ${[['a platform for Next.js', 'all', 'settings and the bill', 'f-green'], ['next start on a server', 'all', 'machine, updates, restarts', 'f-blue'], ['container, standalone', 'all', 'the same, and all that is shared', 'f-blue'], ['static export', 'no cookies, no actions', 'files on a CDN', 'f-orange']].map(([a, b, c, k], i) => `${B(12, 36 + i * 56, 230, 44, k, [a, 'd-bold d-small'])}${T(262, 63 + i * 56, b, i === 3 ? 'd-warn d-small' : R)}${T(450, 63 + i * 56, c, R)}`).join('')}`
+      },
+      {
+        id: 'shared', viewBox: '0 0 720 262', title: 'Two servers, one memory',
+        desc: 'Both servers read and write cache entries in a common store. The webhook reaches server A. It writes the time of the invalidation of the tag into the store. Before its next answer, server B reads the tags from the store and sees that its entry is too old. Both show 10:35.',
+        caption: 'Entries **and** tags must be in the common store. If only the entries are shared, B does not learn that one of them is out of date.',
+        svg: `${B(12, 30, 120, 50, 'f-orange', ['webhook', 'd-bold d-small'])}${A('M132 55 H196')}${B(200, 20, 170, 70, 'f-green', ['server A', 'd-bold d-small'], ['shows 10:35', S])}${B(200, 172, 170, 70, 'f-green', ['server B', 'd-bold d-small'], ['shows 10:35', S])}
+          ${B(480, 70, 228, 122, 'f-blue', ['common store', 'd-bold d-small'], ['for example Redis', S], ['entry: notice', M], ['tag: old since 09:02', M])}
+          ${A('M370 46 C430 46 440 84 476 92')}${T(440, 46, 'writes the tag', R)}${A('M476 170 C440 176 430 206 374 208')}${T(420, 230, 'reads the tags, before it answers', R)}`
+      },
+      {
+        id: 'when', viewBox: '0 0 720 224', title: 'Which value is fixed when?',
+        desc: 'Two columns. During the build: variables with NEXT_PUBLIC, everything that a prerendered page reads, and the key for actions. When the server runs: variables read in a part that is rendered for each request, and in Route Handlers. In the test, NEXT_PUBLIC_CITY was changed at the start and the page still showed Kestrel, while REGION showed the new value north.',
+        caption: 'If one image should run in testing and in production, everything that differs must be in the **right** column.',
+        svg: `${B(12, 34, 336, 172, 'f-orange', ['NEXT_PUBLIC_CITY', 'd-mono d-small'], ['all that a page made in advance reads', R], ['the key for the actions', R], ['', R], ['changed at the start: still "Kestrel"', 'd-warn d-small'])}${T(180, 22, 'fixed during the build', 'd-bold d-small d-mid')}
+          ${B(372, 34, 336, 172, 'f-green', ['REGION', 'd-mono d-small'], ['read in a part made for each request', R], ['or in a Route Handler', R], ['', R], ['changed at the start: "north"', 'd-good d-small'])}${T(540, 22, 'read while the server runs', 'd-bold d-small d-mid')}`
+      },
+      {
+        id: 'stop', viewBox: '0 0 720 214', title: 'A server is told to stop',
+        desc: 'A time line from the test. At 0 a request begins that needs 1.5 seconds. At 0.3 seconds the server gets the signal SIGTERM. A new request is refused at once. At 1.5 seconds the slow answer arrives completely. Then the work in after runs for half a second. The process ended after 4.5 seconds.',
+        caption: 'The signal is a request, not a blow. The server finishes its work, if the environment gives it the **time**.',
+        svg: `${B(80, 34, 330, 40, 'f-green', ['a slow request', 'd-bold d-small'])}${T(424, 59, '1.5 s: full answer, 200', R)}${B(410, 86, 110, 40, 'f-green', ['after()', M])}${T(534, 111, 'the work afterwards', R)}
+          ${A('M146 178 V132', '-bad')}${T(146, 200, '0.3 s: stop signal', 'd-bad d-small d-mid')}${B(216, 138, 190, 36, 'f-red', ['new request: refused', 'd-bold d-small'])}${T(640, 200, '4.5 s: process ended', S + ' d-mid')}${T(80, 24, '0', S)}`
+      },
+      {
+        id: 'error', viewBox: '0 0 720 224', title: 'One error, two readers',
+        desc: 'A Server Component throws the error database password wrong for user tram. The visitor gets a page with only the digest, a number. The function onRequestError in instrumentation gets the message, the same digest, the path, the route and the kind of rendering, and sends it to the error service. Support can match the two by the number.',
+        caption: 'The number connects both sides. Show it on your error page, so that a passenger can **read it out**.',
+        svg: `${B(12, 82, 200, 60, 'f-red', ['error on the server', 'd-bold d-small'], ['in a Server Component', S])}${A('M212 98 C250 80 260 58 296 54')}${A('M212 126 C250 144 260 168 296 172')}
+          ${B(300, 20, 408, 68, 'f-blue', ['the visitor', 'd-bold d-small'], ['digest 2861041425', M])}${B(300, 124, 408, 88, 'f-green', ['onRequestError', 'd-mono d-small'], ['digest 2861041425, GET /broken, render', M], ['password wrong for user tram', M])}`
+      }
+    ],
+    steppers: [{
+      id: 'release', viewBox: '0 0 720 156', title: 'A release, with a tab that is already open',
+      desc: 'Seven frames with server A, server B and an open tab. 1: both servers run version 1. 2: B gets version 2, the tab has version 1. 3: the tab asks for a file of version 1 and lands on B: 404. 4: the tab sends a form and lands on B: failed to find the action, 409. 5: with the old files kept in a common place, the file is found. 6: with a fixed key, the action runs on both. 7: with a deployment id, server and browser can see that the versions differ, and the browser loads the page again.',
+      svg: `<g class="step-frame" data-caption="Step 1: two servers run version 1. Somebody opens the site and leaves the tab open. The page in this tab knows the names of its JavaScript files, and the id of the Server Action behind its button.">${fr(['f-green', 'version 1', ''], ['f-green', 'version 1', ''], ['f-green', 'version 1', 'open since 9 o\'clock'], 'all the same')}</g>
+        <g class="step-frame" data-caption="Step 2: a new version is released, one server after the other. For some minutes, both versions run at the same time. The tab belongs to the old one, and it can stay open for days.">${fr(['f-green', 'version 1', ''], ['f-blue', 'version 2', 'just started'], ['f-green', 'version 1', 'does not know it'], 'this moment comes with every release')}</g>
+        <g class="step-frame" data-caption="Step 3: the tab needs one more JavaScript file. The request lands on server B, which has only the files of version 2. In the test, one of seven files of the old page was missing on the new server: 404.">${fr(['f-green', 'version 1', ''], ['f-red', 'version 2', '404: no such file'], ['f-red', 'version 1', 'a button does nothing'], 'missing file', 'd-bad')}</g>
+        <g class="step-frame" data-caption="Step 4: the tab sends a form. Server B does not know the id of the action, and answers 409 with the message Failed to find Server Action. This happened in the test even when the code was the same and had only been built twice.">${fr(['f-green', 'version 1', 'would accept it'], ['f-red', 'version 2', '409: unknown action'], ['f-red', 'version 1', 'the report is lost'], 'failed to find Server Action', 'd-bad')}</g>
+        <g class="step-frame" data-caption="Step 5: the first repair. The files of the last releases stay in one place that all versions use, for example on the CDN. Their names contain a hash of the content, so they never get in each other's way.">${fr(['f-green', 'version 1', ''], ['f-green', 'version 2', 'old files are still there'], ['f-green', 'version 1', 'file found'], 'keep the files of old releases', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 6: the second repair. All builds get the same key for the Server Actions as a variable. In the test, an action from the page of one build then ran on the other one, even after a change in another file.">${fr(['f-green', 'version 1', 'key K'], ['f-green', 'version 2', 'key K'], ['f-green', 'version 1', '200: report arrived'], 'one key for all builds', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 7: the third repair. Each release has a deployment id. The files carry it, and the server sends its own id along. If the ids differ at the next click on a link, the browser loads the whole page again, and gets the new version.">${fr(['f-blue', 'version 2', 'id v2'], ['f-blue', 'version 2', 'id v2'], ['f-blue', 'version 2', 'loaded again at a click'], 'ids differ: load the page again', 'd-good')}</g>`
+    }],
+    bigPicture: [
+      '"It works" on your computer means: one server, one version, and nobody was there before. Production takes away all three. So there are three groups of questions. **Where** does it run, and which features exist there? What must several servers **share**? And what happens in the minutes when the **old and the new** version are both in use?',
+      { figure: 'targets' },
+      'A platform that is made for Next.js answers most of these questions for you, and you pay for that. If you host it yourself, the answers are your work. It is not magic and it is not very much. But each point that you leave out shows up as a strange error that nobody can repeat, because on every single server everything is right.'
+    ],
+    stepsIntro: ['Kestrel Valley Tram shows its departures at `tram.example`. Ingrid changes the notices, and Marek runs the site. For this guide, a small version was built with Next.js 16.5.3, React 19.3.1 and Node 24.24.0, and started several times side by side on one computer. A small program took the place of the database and of the common store. The numbers come from requests to these servers. **Not tested**: a real container platform, a real Redis, a CDN, and the behaviour in a browser.'],
+    steps: [
+      {
+        title: 'choose the target by the features',
+        body: [
+          'Write down what the app needs: cookies, Server Actions, pages that renew themselves, the proxy, optimised images. If any of these is on the list, you need a server. Then a platform, `next start` or a container are all possible.',
+          'If nothing is on the list, `output: \'export\'` writes plain files. The result can lie on any web space and hardly ever fails. But decide early. In the test, the first Server Action stopped the build: "Server Actions are not supported with static export". A page that reads a cookie stopped it as well.',
+          'After the features, ask who will look after it. A cheap server that nobody updates is not cheap.'
         ]
       },
       {
-        lang: "js",
-        title: "Build-time public variables",
-        src: "// In a Client Component\nconsole.log(process.env.NEXT_PUBLIC_API_URL);\n// After next build this line becomes a fixed string in the bundle, e.g.\n// console.log(\"https://api.staging.example\");\n// Changing the variable on the server later does NOT change it: rebuild.",
-        notes: [
-          "Server-only variables (without NEXT_PUBLIC_) are read at runtime instead."
+        title: 'build one small package',
+        body: [
+          'With `output: \'standalone\'`, the build collects what is really needed to run. In the test, `node_modules` had 360 MB, and the finished folder 39 MB. It started in about 0.3 seconds with `node server.js`.',
+          'Two folders are **not** in it: `.next/static` and `public`. You copy them yourself, or put them on the CDN. If you forget it, the page appears without styles, and no button works.',
+          'Build **once**, and start the same package everywhere. Do not build on each server. The reason follows in step 4: two builds of the same code are not the same.'
+        ]
+      },
+      {
+        title: 'give the servers a common memory',
+        body: [
+          'By default, each server keeps its cache for itself. In the test, the departure changed from 10:20 to 10:35, and the webhook reached server A. A showed 10:35, and B still showed 10:20. With the profile of this page, that can last for an hour or longer.',
+          { figure: 'shared' },
+          'The repair is a cache handler. It is a file with five functions: get an entry, set an entry, and three for the tags. In the test it needed about 40 lines, and both servers showed 10:35 with the next request. The database was read once and not twice.',
+          'In production, you would use Redis and a ready-made handler. It must also forget old entries, and it must not fail when the store is away: then it answers "I have nothing", and the page is made the slow way.',
+          { callout: { kind: 'version', paras: ['There are two settings with nearly the same name. `cacheHandlers`, plural, is for `\'use cache\'` in version 16. `cacheHandler`, singular, is for the older cache: pages that renew themselves and `fetch` with `revalidate`. An app in the middle of a migration may need both.'] } }
+        ]
+      },
+      {
+        title: 'think of the tabs that are already open',
+        body: [
+          { stepper: 'release' },
+          'Three settings solve this together. Keep the files of the last releases. Set `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` to the same value for all builds. And give each release a `deploymentId`, so that server and browser notice when they do not fit together.',
+          'The second one surprises most people. The same code was built twice in the test, without the key. The files of both builds had the same names, but the action of the one page failed on the other server with 409. With the key, it ran.',
+          'What is typed into a form is lost when the page loads again. So store longer inputs in between.'
+        ]
+      },
+      {
+        title: 'know when a value is read',
+        body: [
+          { figure: 'when' },
+          'Variables with `NEXT_PUBLIC_` are not read at the start. They are replaced by their value during the build, like with "search and replace". In the test, the value was changed when the server started, and the page still showed the old one.',
+          'The same applies to every page that is made in advance: it contains what was true during the build. If a value should come from the running server, read it in a part that is made for each request, for example after `await connection()`.',
+          'So for one package in several environments: no address and no switch with `NEXT_PUBLIC_`, if it differs between them. Give such values to the browser from the server, as a prop or from a small handler.'
+        ]
+      },
+      {
+        title: 'see what happens, and stop cleanly',
+        body: [
+          { figure: 'error' },
+          'In production, the browser does not get the message of a server error, only a number. That protects your secrets, and it leaves you blind if you do nothing. The function `onRequestError` in `instrumentation.js` gets everything: message, number, path and route. Send it to your error service from there.',
+          'In the test, the response had the status 200, although a part of the page had failed. The page was already on its way when the error came. So do not look only at status codes.',
+          { figure: 'stop' },
+          'At the end of a release, the old servers get a signal to stop. In the test, a request that had begun was answered completely, and the work in `after()` ran. New requests were refused at once. So the load balancer must stop sending requests **before** the signal, and the environment must wait long enough. The documentation recommends 10 to 30 seconds.'
+        ]
+      },
+      {
+        title: 'move from the Pages Router one route at a time',
+        body: [
+          'Both routers work in one app. In the test, a page in `pages/` with `getServerSideProps` and the new pages in `app/` came from the same server. So nobody has to rewrite everything at once.',
+          { table: { title: 'What becomes what', head: ['Pages Router', 'App Router', 'Watch out'], rows: [
+            ['`_app` and `_document`', '`app/layout.js`', 'both exist until the last page has moved'],
+            ['`getServerSideProps`', '`await` in the page', 'one slow request after the other, if you are not careful'],
+            ['`getStaticProps`, `revalidate`', '`\'use cache\'`, `cacheLife`', 'nothing is cached unless you write it'],
+            ['`next/router`', '`next/navigation`', 'no `query` object, there are several hooks'],
+            ['`pages/api`', '`app/.../route.js`', 'can stay for a long time']
+          ] } },
+          'Begin with a page that is small and not important. Then take a group of pages that people walk through together. A click from one router to the other loads the whole page, so a path that goes back and forth feels slow. Compare the numbers of each step with the ones before, and only then take the next one.'
         ]
       }
-    ]
+    ],
+    stepsAfter: ['Marek now tries every release with two servers and one tab that he opened before. It takes three minutes. It has found more mistakes than all the tests that run against one fresh server.'],
+    staffIntro: 'A staff-level answer adds four points: when self-hosting is worth it, how to go back, what to measure, and how a migration does not get stuck.',
+    staffPoints: [
+      { title: 'Count people, not only servers', body: [
+        'A platform costs money every month. Your own servers cost nights, updates and knowledge. Good reasons for hosting it yourself are rules about where data may lie, an existing container platform with a team, or very high traffic. "The bill is too high" is a reason only if you have counted the working hours, too.',
+        'Keep the exit open in both directions. If you use few special features of a platform, you can still move in two years.'
+      ] },
+      { title: 'Plan the way back', body: [
+        'A release must be easy to undo. That works if the old package is still there, and if the old code can work with the new database. So change a table in two releases: first add, then remove.',
+        'Remember the cache in the common store. After a step back, it may hold entries that the new version has written. For `\'use cache\'`, a changed function gets new keys by itself. Data that you store yourself needs the same care.'
+      ] },
+      { title: 'Four numbers on one screen', body: [
+        'How many requests fail? How long do the slowest five per cent take? How many hits does the cache have? Which version do people use? Mark every release on these charts. Most problems begin at such a mark.',
+        { callout: { kind: 'staff', paras: ['Traces connect the parts: this page took two seconds, and 1.8 of them were one query. Next.js creates such traces itself when OpenTelemetry is set up in `register`. And measure with real visitors as well, because a fast server does not help if the script is too big for an old phone.'] } }
+      ] },
+      { title: 'A migration needs an end', body: [
+        'Many teams move the first ten pages quickly, and then keep two routers for three years. Each change then has to be made twice. So agree on a list, a date, and a rule: new pages only in `app/`. And count the pages that are left where all can see it.'
+      ] }
+    ],
+    walks: [
+      { label: 'the settings and the package', lang: 'js',
+        code: `// next.config.mjs
+import path from 'node:path';
+
+export default {
+  output: 'standalone',
+  cacheComponents: true,
+  partialPrefetching: true,
+  deploymentId: process.env.DEPLOYMENT,                             // for example the short commit hash
+  cacheHandlers: { default: path.resolve('cache-handler.cjs') }
+};
+
+// Dockerfile, shortened (not run for this guide)
+//   FROM node:24-slim AS build
+//   WORKDIR /app
+//   COPY package.json package-lock.json ./
+//   RUN npm ci
+//   COPY . .
+//   RUN npx next build          # DEPLOYMENT and the key for the actions must be set here
+//
+//   FROM node:24-slim
+//   WORKDIR /app
+//   COPY --from=build /app/.next/standalone ./
+//   COPY --from=build /app/.next/static ./.next/static
+//   COPY --from=build /app/public ./public
+//   USER node
+//   CMD ["node", "server.js"]
+
+// measured without a container:
+//   node_modules 360 MB     .next/standalone 39 MB     .next/static 1 MB     start 0.3 s`,
+        notes: [
+          'Pass secrets to the build with the secret function of your build tool. A value in an `ENV` line of the Dockerfile stays readable in the image.',
+          'The server listens on `PORT` and `HOSTNAME`. In a container, the host name usually has to be `0.0.0.0`.'
+        ] },
+      { label: 'a cache handler for several servers', lang: 'js',
+        code: `// cache-handler.cjs: the version used in the test, with plain HTTP in place of Redis
+let tags = {};                                                      // copy of the common list
+
+module.exports = {
+  async get(key) {
+    try {
+      const e = await store.read(key);
+      if (!e) return undefined;
+      let revalidate = e.revalidate;
+      for (const t of e.tags) {
+        const { stale = 0, expired = 0 } = tags[t] ?? {};
+        if (expired > e.timestamp && expired <= Date.now()) return undefined;   // gone: make a new one
+        if (stale > e.timestamp) revalidate = -1;                               // old: show it, and renew
+      }
+      return { ...e, revalidate, value: new Blob([Buffer.from(e.value, 'base64')]).stream() };
+    } catch { return undefined; }                                   // the store is away: a miss, no crash
   },
-  demo: {
-    controls: [
-      { id: "target", label: "Target (0 managed, 1 Node/Docker self-hosted, 2 static export)", min: 0, max: 2, value: 1 },
-      { id: "instances", label: "Instances", min: 1, max: 6, value: 3 },
-      { id: "shared", label: "Shared cache handler (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
-    ],
-    run: v => {
-      if (v.target === 0) return "<b class='is-good'>Managed:</b> all features; caching across regions is handled by the platform.";
-      if (v.target === 2) return "<b class='is-warn'>Static export:</b> cheap and fast, but no SSR, Server Actions, ISR or proxy.";
-      if (v.instances > 1 && !v.shared) return `<b class='is-bad'>${v.instances} instances, ${v.instances} separate caches.</b> Users may see different data after an edit.`;
-      return `<b class='is-good'>${v.instances} instance${v.instances > 1 ? 's' : ''}, consistent cache.</b> Remember images, build ID and version skew.`;
-    }
+  async set(key, pending) {
+    const e = await pending;
+    const value = Buffer.from(await new Response(e.value).arrayBuffer()).toString('base64');
+    await store.write(key, { ...e, value });
   },
-  exercises: [
-    [
-      "Which target?",
-      "A marketing site has no logins, no forms that save data, and content changes weekly. Which deployment target is simplest?",
-      "Which features does it need at request time?",
-      "Static export to a CDN, rebuilding when content changes (or a server target if you want ISR instead of rebuilds)."
-    ],
-    [
-      "Inconsistent prices",
-      "After scaling from one to four containers, editors report that price changes appear only sometimes. Why?",
-      "Where is the cache stored?",
-      "Each container has its own in-memory cache and invalidation only reaches one. Configure a shared cache handler."
-    ],
-    [
-      "Wrong API URL in production",
-      "One Docker image is promoted from staging to production, but the browser still calls the staging API. Why?",
-      "When is NEXT_PUBLIC_ resolved?",
-      "NEXT_PUBLIC_API_URL was inlined at build time with the staging value. Build per environment, or load public config at runtime from the server."
-    ]
-  ],
-  myths: [
-    ["Self-hosting is just next start.", "With several instances you must share caches and handle images, builds and version skew."],
-    ["Static export supports everything with less cost.", "It drops request-time features such as SSR, Server Actions, ISR and the proxy."],
-    ["NEXT_PUBLIC_ variables can be changed at runtime.", "They are inlined at build time."],
-    ["You must rewrite the whole app to move to the App Router.", "Both routers coexist; migrate route by route."],
-    ["Server logs are enough observability.", "You need traces, error reporting and real-user Web Vitals."]
-  ],
-  mistakes: [
-    "Running multiple instances with in-memory caches.",
-    "Choosing static export and later needing server features.",
-    "Putting secrets in NEXT_PUBLIC_ variables.",
-    "Deleting old static assets immediately after a deploy.",
-    "Big-bang migrations without metrics."
-  ],
-  say: "I choose the deployment target by the features we need: a managed platform or next start support everything, Docker with standalone output is the standard self-hosted option, and static export is just files on a CDN with no SSR, Server Actions, ISR or proxy. When self-hosting several instances I configure a shared cache handler, for example Redis, so revalidation reaches every instance; ensure image optimisation works with sharp; use one build artifact and build ID; and handle version skew by keeping old assets during rollouts. I remember NEXT_PUBLIC_ variables are baked in at build time while server variables are runtime. For observability, instrumentation.ts registers OpenTelemetry for traces and onRequestError reports server errors, and the browser reports Web Vitals. Migrating from the Pages Router, I add a root layout and move routes one at a time, getServerSideProps to async Server Components, _app to the layout, next/router to next/navigation, comparing metrics as I go.",
-  follow: [
-    "Close with: match the target to your features, share state between instances, and measure everything.",
-    ["What does output: 'standalone' include?", "A minimal server.js and only the node_modules files the app actually needs; static assets are copied separately."],
-    ["How do you handle skew protection on Vercel?", "The platform can route old clients to the matching old deployment; self-hosted, you approximate it by keeping old assets and rolling out gradually."],
-    ["Where do you configure a cache handler?", "In next.config (cacheHandler, and cacheHandlers for 'use cache' in newer versions)."],
-    ["What should you migrate first?", "A simple, low-risk route, to establish patterns before high-traffic pages."]
-  ],
-  check: [
-    ["Which features does a static export lose?", "Request-time features: SSR, Server Actions, ISR, cookies/headers and the proxy."],
-    ["Why do multiple self-hosted instances need a cache handler?", "Each instance otherwise has its own cache, so invalidations do not reach the others."]
-  ],
-  quiz: [
-    ["Which next.config option produces a minimal Docker-friendly build?", "output: 'standalone'."],
-    ["When are NEXT_PUBLIC_ variables resolved?", "At build time; they are inlined into the bundle."],
-    ["Which file sets up OpenTelemetry in Next.js?", "instrumentation.ts (register function)."],
-    ["Can the Pages Router and App Router run in the same app?", "Yes, which allows route-by-route migration."]
-  ],
-  keys: [
-    "Choose the target by required features: managed, Node, Docker standalone or static export.",
-    "Self-hosting many instances: shared cache handler, images, one build, version skew.",
-    "NEXT_PUBLIC_ is build-time; secrets stay runtime and server-only.",
-    "instrumentation.ts for traces and errors; migrate route by route."
-  ],
-  moreKeys: [
-    "Keep old assets after deploys.",
-    "Track Web Vitals per migrated route."
-  ],
-  rule: "Match the target to the features, share the cache, watch everything, migrate in steps.",
-  portal: {
-    good: [
-      "Targets: managed, next start, Docker output standalone, static export (no SSR/actions/ISR/proxy); self-hosting needs shared cache handler, sharp, one build ID, skew handling.",
-      "NEXT_PUBLIC_ is build-time; instrumentation.ts for OpenTelemetry and onRequestError; migrate Pages to App Router route by route."
-    ],
-    code: {
-      lang: "js",
-      tags: ["nextjs", "deployment", "observability"],
-      src: "// next.config.js\nmodule.exports = { output: 'standalone' };\n// instrumentation.ts\nexport function register() { registerOTel({ serviceName: 'shop-web' }); }"
-    }
+  async refreshTags() { tags = await store.readTags(); },           // before the first read of a request
+  async getExpiration(list) { return Math.max(0, ...list.map(t => tags[t]?.expired ?? 0)); },
+  async updateTags(list, d) {
+    const now = Date.now(), change = {};
+    for (const t of list) change[t] = d ? { stale: now, expired: now + d.expire * 1000 } : { expired: now };
+    Object.assign(tags, change);
+    await store.addTags(change);
   }
-});
+};
+
+// notice changed to 10:35, webhook to A         A        B       database reads
+// each server for itself                        10:35    10:20   3 (B still old)
+// with this handler                             10:35    10:35   2 (one before, one after)`,
+        notes: [
+          'It is shortened: `set` and the tag functions need the same `try` as `get`. Eviction is missing completely. Give each entry an end date in the store.',
+          'The clocks of the servers matter here, because times are compared. Keep them in step with the usual time service.'
+        ] },
+      { label: 'open tabs: what the test showed', lang: 'text',
+        code: `page loaded from build 1, then requests to build 2
+
+                                   files missing     action sent to build 2
+code changed, nothing set          1 of 7            409  Failed to find Server Action
+same code, built twice             0 of 7            409  Failed to find Server Action
+code changed, same key             1 of 7            200  the action ran
+
+with deploymentId:
+  file in the page of build 1      /_next/static/chunks/0cz1d0mv5g_q7.js?dpl=v1
+  answer of the server v2          x-nextjs-deployment-id: v2
+
+how to make the key, once, and store it with your other secrets:
+  openssl rand -base64 32
+  NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=...  next build`,
+        notes: [
+          'The key protects values that an action has taken from the page. Change it from time to time, and expect that open tabs then have to load again.',
+          'That the browser loads the page again when the ids differ is from the documentation. The test only looked at the headers.'
+        ] },
+      { label: 'errors, start and stop', lang: 'js',
+        code: `// instrumentation.js
+export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs') await startTracing();  // for example OpenTelemetry
+}
+
+export async function onRequestError(error, request, context) {
+  await sendToErrorService({
+    message: error.message, digest: error.digest,
+    path: request.path, route: context.routePath, kind: context.routeType
+  });
+}
+
+// what arrived in the test for a page with a broken part
+// { "message": "database password wrong for user tram", "digest": "2861041425",
+//   "path": "/broken", "method": "GET", "routerKind": "App Router", "routePath": "/broken",
+//   "routeType": "render", "renderSource": "react-server-components" }
+// in the page for the visitor: the digest, not the message. Status of the response: 200.
+
+// stop signal (SIGTERM) 0.3 s after the start of a slow request
+//   slow request:        200, complete, after 1.5 s
+//   work in after():     ran
+//   new request:         ECONNREFUSED
+//   end of the process:  after 4.5 s, exit code 143`,
+        notes: [
+          'Exit code 143 means "ended by SIGTERM". Some systems report this as a crash. Here it is normal.',
+          'Before you send errors away, remove what is private: a path can contain a customer number, and a message a mail address.'
+        ] }
+    ],
+    demos: [
+      {
+        title: 'Two servers behind one door',
+        intro: 'Ingrid changes the departure. The balancer sends your requests to A and B in turn. Switch the common store on and off.',
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="tm-shared"> common store for entries and tags</label><button type="button" class="tm-change">Departure 5 minutes later, webhook to A</button><button type="button" class="tm-load">Load the page</button></div>
+          <div class="demo-stage"><p>True departure: <strong class="tm-true"></strong></p><p>Server A: <strong class="tm-a"></strong> &nbsp; Server B: <strong class="tm-b"></strong></p><p>Reads of the database: <strong class="tm-reads"></strong></p></div><ol class="tm-log"></ol><p class="demo-readout tm-read" aria-live="polite"></p>`,
+        css: '.tm-log{font-size:.9rem;padding-left:1.6em;min-height:5em}',
+        js(root, G) {
+          const $ = s => root.querySelector(s);
+          let min = 20, turn = 0, reads = 0, own = { A: null, B: null }, common = null, log = [];
+          const time = m => `${10 + Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, on = () => $('.tm-shared').checked, val = s => on() ? common : own[s];
+          function show(text) {
+            G.put($('.tm-true'), time(min)); G.put($('.tm-reads'), String(reads));
+            for (const s of ['A', 'B']) G.put($('.tm-' + s.toLowerCase()), val(s) === null ? 'nothing stored' : time(val(s)));
+            G.put($('.tm-log'), log.slice(-5).map(l => G.el('li', {}, l))); G.put($('.tm-read'), text);
+          }
+          $('.tm-change').addEventListener('click', () => { min += 5; if (on()) common = null; else own.A = null; show(on() ? 'The tag is in the common list. Both servers will see it.' : 'Server A has forgotten its entry. Server B was not told.'); });
+          $('.tm-load').addEventListener('click', () => {
+            const s = 'AB'[turn++ % 2]; let from = 'from the cache';
+            if (val(s) === null) { reads++; from = 'from the database'; if (on()) common = min; else own[s] = min; }
+            log.push(`Server ${s}: ${time(val(s))}, ${from}`);
+            show(val(s) === min ? `Server ${s} is right.` : `Server ${s} shows ${time(val(s))}, but the tram leaves at ${time(min)}. The next click may show the right time again.`);
+          });
+          $('.tm-shared').addEventListener('change', () => { own = { A: null, B: null }; common = null; reads = 0; log = []; turn = 0; show(on() ? 'Both servers use one store.' : 'Each server has its own memory.'); });
+          show('Each server has its own memory. Load the page a few times.');
+        },
+        read: 'Without the common store, load twice, change, and load four times. The answers alternate. Count the reads as well: two servers ask twice for the same thing.'
+      },
+      {
+        title: 'Where can this app run?',
+        intro: 'Tick what the app needs and what the company has. The proposal follows the rules of this guide.',
+        markup: `<fieldset class="dt-set"><legend>The app needs</legend><label><input type="checkbox" class="dt-cookies"> login with cookies</label><label><input type="checkbox" class="dt-actions"> Server Actions</label><label><input type="checkbox" class="dt-renew"> pages that renew themselves</label></fieldset>
+          <fieldset class="dt-set"><legend>The company has</legend><label><input type="checkbox" class="dt-team"> a container platform and people for it</label><label><input type="checkbox" class="dt-many"> traffic for more than one server</label></fieldset>
+          <div class="demo-stage"><p>Proposal: <strong class="dt-out"></strong></p><ul class="dt-todo"></ul></div><p class="demo-readout dt-read" aria-live="polite"></p>`,
+        css: '.dt-set{border:1px solid currentColor;border-radius:8px;display:flex;flex-wrap:wrap;gap:12px;margin:0 0 10px}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), on = k => $('.dt-' + k).checked;
+          function run() {
+            const need = ['cookies', 'actions', 'renew'].filter(on), team = on('team'), many = on('many');
+            const out = !need.length ? 'static export on a CDN' : team ? 'container with standalone output' : 'a platform for Next.js';
+            const todo = !need.length ? ['build again when the content changes'] : team ? ['copy static and public into the image', 'send errors with onRequestError', 'keep the files of old releases, set a deploymentId'] : ['set a limit for the cost', 'send errors with onRequestError'];
+            if (need.length && team && many) { if (on('renew')) todo.push('cache handler with a common store'); if (on('actions')) todo.push('the same key for the actions in all builds'); }
+            G.put($('.dt-out'), out); G.put($('.dt-todo'), todo.map(t => G.el('li', {}, t)));
+            G.put($('.dt-read'), !need.length ? 'Nothing here needs a server. Files hardly ever fail.' : !team && many ? 'Several servers without people for them are a risk. Let the platform do it.' : team && many ? 'Now the servers have to share things. Look at the last lines of the list.' : 'One server can do all of this. The work begins with the second one.');
+          }
+          for (const k of ['cookies', 'actions', 'renew', 'team', 'many']) $('.dt-' + k).addEventListener('change', run);
+          run();
+        },
+        read: 'Start with nothing ticked. Then add one Server Action and see how the answer jumps.'
+      }
+    ],
+    mistakes: [
+      { wrong: 'We have the standalone folder, so the image is complete.', right: '`.next/static` and `public` are not in it. Copy them, or put them on the CDN.' },
+      { wrong: 'Each server builds the app when it starts.', right: 'Two builds of the same code have different keys. Build once, and start the same package everywhere.' },
+      { wrong: 'The webhook calls `revalidateTag`, so all visitors see the new time.', right: 'Only the server that was called knows it. Several servers need a common store for entries and tags.' },
+      { wrong: 'I set `NEXT_PUBLIC_API` in the container.', right: 'It was fixed during the build. Read a normal variable on the server, and pass on the value.' },
+      { wrong: 'After a release, I delete the old files.', right: 'Open tabs still ask for them. Keep the files of the last releases.' },
+      { wrong: 'All answers have the status 200, so there are no errors.', right: 'With streaming, a part can fail after the status has been sent. Report errors with `onRequestError`.' },
+      { wrong: 'We stop all work for two months and migrate.', right: 'Both routers run side by side. Move one route, measure, and go on.' }
+    ],
+    say: [
+      'I choose by features first. If nothing needs a server, I export plain files. Otherwise there are three ways with the same features: a platform, next start on a server, or a container with standalone output. The question is then how much of the work we want to do ourselves.',
+      'With several servers, three things have to be the same. The cache needs a common store, for the entries and for the tags. The build is made once and started everywhere. And the key for the Server Actions is fixed. I have tried it: the same code, built twice, and the form from one server failed on the other with 409.',
+      'At a release, I think of open tabs. I keep the files of the last versions, and I set a deployment id, so that an old tab loads the new page at the next click. The old server gets a stop signal and time to finish.',
+      'I report server errors in instrumentation with onRequestError. The visitor sees only a number, and in our error service I find the message for this number. And from the Pages Router I move route by route, because both routers work in one app. I start with a small page and compare the numbers.'
+    ],
+    follow: [
+      ['What if Redis is down?', 'The handler catches the error and says that it has nothing. The pages are then made the slow way, but they appear. I set a short time limit for each look, or a slow Redis is worse than none. And I check with a test that the database survives this extra load, or I limit it there.'],
+      ['Would you put a CDN in front?', 'Yes, at least for the files under `/_next/static`. Their names change with the content, so they can be kept for a year. For the pages it depends. Pages with personal parts are sent with `private, no-store` and must not be stored. For static pages it works well, but then I also have to clear the CDN when something changes.'],
+      ['How do you test version skew?', 'I start the old and the new package side by side. A script loads a page from the old one, and then asks the new one for all files of this page and sends its form. That takes a few seconds, and it runs before every release.'],
+      ['Which page do you migrate first?', 'One that is simple, has some visitors and is not in the way of a sale, for example the opening hours. With it I solve the general things: layout, fonts, analytics, login in the header. After that I take whole paths that people walk through, so that they seldom change between the routers.'],
+      ['How many servers do you need?', 'At least two, so that a release or a broken machine does not take the site down. For more I look at measurements: with how many requests per second does the slowest answer become too slow? Then I plan so that the load still fits when one server is missing.']
+    ],
+    quiz: [
+      ['Which target cannot run Server Actions?', 'The static export. The build stops with an error.'],
+      ['Which two folders do you have to add to the standalone folder?', '`.next/static` and `public`.'],
+      ['Half of the visitors see an old value after a change. What do you suspect?', 'Several servers with separate caches. Only one of them heard of the change.'],
+      ['The same code is built twice. Why does a form fail on the other server?', 'Each build makes its own key for the Server Actions, if none is set.'],
+      ['`NEXT_PUBLIC_CITY` is changed when the server starts. What does the page show?', 'The old value. It was put in during the build.'],
+      ['A visitor reports the number 2861041425. What do you do?', 'Look for this digest in the error service. The message is stored there with it.'],
+      ['How do you begin the move to the App Router?', 'With one small page. Both routers run in the same app.']
+    ],
+    takeaways: [
+      'Choose by features, then by the work that you want to do yourself.',
+      'Build once, and start the same package everywhere.',
+      'Several servers share a store for entries and tags.',
+      'One key for the Server Actions, in all builds.',
+      'Old tabs are normal: keep old files and set a `deploymentId`.',
+      '`NEXT_PUBLIC_` is fixed during the build.',
+      'The visitor gets the digest, `onRequestError` gets the story.',
+      'Migrate route by route, with an end date.'
+    ],
+    related: ['caching-revalidation-next16', 'rendering-modes', 'app-router-rendering', 'real-user-monitoring', 'auth-security-nextjs'],
+    staff: [
+      'Count the working hours before you decide for your own servers.',
+      'Try each release with two servers and a tab that was opened before.',
+      'Keep the way back open: old package, and tables that fit both versions.',
+      'Mark releases on the charts, and give the migration an end date.'
+    ],
+    sources: [
+      ['Next.js: Self-Hosting', 'https://nextjs.org/docs/app/guides/self-hosting'],
+      ['Next.js: cacheHandlers', 'https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheHandlers'],
+      ['Next.js: output', 'https://nextjs.org/docs/app/api-reference/config/next-config-js/output'],
+      ['Next.js: deploymentId', 'https://nextjs.org/docs/app/api-reference/config/next-config-js/deploymentId'],
+      ['Next.js: instrumentation.js', 'https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation'],
+      ['Next.js: Static Exports', 'https://nextjs.org/docs/app/guides/static-exports'],
+      ['Next.js: Migrating to the App Router', 'https://nextjs.org/docs/app/guides/migrating/app-router-migration']
+    ],
+    portal: {
+      good: [
+        'Several instances must share three things: a cache store for entries and tags (`cacheHandlers`), one build, and one `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`. Two builds of the same code without it: the form of one page fails on the other server (409).',
+        'Old tabs: keep the static files of past releases and set `deploymentId`. `NEXT_PUBLIC_` is fixed at build time. `onRequestError` in instrumentation gets the message, the visitor only the digest. Static export: no actions, cookies or proxy.'
+      ],
+      code: { lang: 'js', tags: ['nextjs', 'self-hosting', 'docker', 'deployment'], src: "// next.config.mjs\nexport default {\n  output: 'standalone',              // copy .next/static and public yourself\n  deploymentId: process.env.DEPLOYMENT,\n  cacheHandlers: { default: path.resolve('cache-handler.cjs') }  // shared store\n};\n// build once with NEXT_SERVER_ACTIONS_ENCRYPTION_KEY set, start it everywhere" }
+    }
+  });
+})();
