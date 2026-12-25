@@ -141,7 +141,7 @@
           'The row of players need not be an array. It may be a generator that reads names from an open file, one after the other. If we stop in the middle, somebody has to tell the generator, so that it can close the file. This message is the method `return()` of the iterator.',
           'When do we stop in the middle? Not when a player says no. A rejection comes later, when the loop has long finished. The built-in always reads the list to its end, and an endless list would hang it. We stop only if `resolve` or `then` **throws** during the walk. A fault in the list itself, in `next()`, is different: a broken list is not closed.',
           'This needs no code of its own, because `for...of` follows exactly these rules. If the body of the loop throws, it calls `return()`. If `next()` throws, it does not.',
-          'Many published answers begin with `Array.from(iterable)`. For a normal array you see no difference. With a generator and a `resolve` that fails for the horn, the log shows it: the built-in reads cornet, horn, and closes. The version with `Array.from` first reads all four names. With an endless list it never comes back.'
+          'A common answer begins with `Array.from(iterable)`. For a normal array you see no difference. With a generator and a `resolve` that fails for the horn, the log shows it: the built-in reads cornet, horn, and closes. The version with `Array.from` first reads all four names. With an endless list it never comes back.'
         ]
       },
       {
