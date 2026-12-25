@@ -49,7 +49,7 @@
     analogy: {
       title: 'the board in the hall',
       paras: [
-        'In the hall of the toy library hangs a board. When Beatrix at the shelf changes something in a bag, she pins up a card: "Bag, number 7: three toys". She does not call Verity at the entrance and say "write a three". Verity looks at the board, and so does whoever else is interested. If somebody comes back late from lunch, the card still hangs there.',
+        'In the hall of the toy library hangs a board. When Beatrix at the shelf changes something in a bag, up goes a card: "Bag, number 7: three toys". Beatrix does not call Verity at the entrance and say "write a three". Verity looks at the board, and so does whoever else is interested. If somebody comes back late from lunch, the card still hangs there.',
         'The first version was different. Beatrix rang a bell for each toy, and Verity made a mark. Whoever was not in the room did not hear it. When Beatrix rang twice to be on the safe side, there were two marks. And after a while, the marks and the bag had nothing to do with each other any more. A card with the **state** and a **number** cannot do that.'
       ]
     },

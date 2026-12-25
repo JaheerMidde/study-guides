@@ -48,7 +48,7 @@
     analogy: {
       title: 'one castle, four stewards',
       paras: [
-        'Ravenscar has one gate and four stewards: one for the courtyard, one for tickets, one for the shop, one for the members\' tower. At the gate hangs a plan that says which door belongs to whom. Whoever asks for "tickets" is taken to Rosamund, whatever door she has built inside.',
+        'Ravenscar has one gate and four stewards: one for the courtyard, one for tickets, one for the shop, one for the members\' tower. At the gate hangs a plan that says which door belongs to whom. Whoever asks for "tickets" is taken to Rosamund, whatever doors there are inside.',
         'Last spring, the tickets moved from the courtyard into a house of their own. The sign on the plan was changed. But the old ticket office in the courtyard still stood there, with the lights on. And because visitors pass the courtyard first, they went in there and bought at the old price. The plan was right. Only nobody had looked whether there was still an **old door** somewhere.'
       ]
     },
@@ -185,7 +185,7 @@
         'Four apps, one header, with the number of things in the basket. As a package, it is quick and safe, but after a change four teams have to release. Put together at the gate, it is the same everywhere at once, but the gate now does more than it should. I would begin with the package and let the number in the basket come from the browser. If the header changes more than once a month, I ask why first.'
       ] },
       { title: 'Developing without starting four apps', body: [
-        'Rosamund wants to start the tickets on her computer and nothing else. So the gate can also run locally: her zone from her own computer, all others from the test environment. This only works if the zones find each other by the table and not by fixed addresses in the code. It is a day of work and decides whether people like the setup.'
+        'Rosamund wants to start only the tickets, and nothing else. So the gate can also run locally: the tickets from the own computer, all others from the test environment. This only works if the zones find each other by the table and not by fixed addresses in the code. It is a day of work and decides whether people like the setup.'
       ] }
     ],
     walks: [
