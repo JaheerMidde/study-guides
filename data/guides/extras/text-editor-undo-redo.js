@@ -134,7 +134,7 @@
         title: 'find out what happened',
         body: [
           'A field does not report "x was inserted at 4". It says: here is my new content. Many try to derive the change from the pressed key. That fails with pasting, dropping, autocorrect, dictation and on nearly every phone.',
-          'It is better to **compare** the old and the new text. What is the same at the front and at the back stays out, and what is left in the middle is the change. With 500 KB, this took 3 ms.',
+          'It is better to **compare** the old and the new text. What is the same at the front and at the back stays out, and what is left in the middle is the change. With 500 KB, this took about 2 ms.',
           'There is one trap. If somebody types an `a` in the middle of `aaa`, the comparison alone cannot tell which `a` is new. The caret knows: it stands directly behind the change. So we compare from the caret backwards.'
         ]
       },
