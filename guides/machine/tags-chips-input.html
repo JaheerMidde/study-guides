@@ -17,184 +17,323 @@
   <a class="ui-btn" href="../../index.html#/guide/tags-chips-input">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">tags-chips-input</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">tags-chips-input</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/validation">validation</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">tags-chips-input</span><span class="tag chip">About 22 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/validation">validation</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
   <h1>Tags / Chips Input (invite by email)</h1>
-  <p class="lede">You will be able to build an 'invite people' field where typed email addresses turn into removable chips on Enter, comma or paste, invalid and duplicate emails are flagged, Backspace removes the last chip, each chip has an accessible remove button, and the values submit with a form.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build an input where emails become chips.</li><li>What separators do you support, and what happens when someone pastes a list?</li><li>How do you show invalid emails and stop duplicates?</li><li>How do keyboard and screen reader users remove a chip?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers check parsing (separators and pasted lists), validation and de-duplication, keyboard behaviour (Enter, comma, Backspace), accessible chips and announcements, limits, and how the values are submitted.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>Chip (tag)</dt><dd>A small pill showing one value, usually with a remove (×) button.</dd></div><div><dt>Draft</dt><dd>The text currently being typed, not yet turned into a chip.</dd></div><div><dt>Separators</dt><dd>Keys or characters that finish a chip: Enter, comma, semicolon, space or newline.</dd></div><div><dt>Tokenise</dt><dd>Split pasted or typed text into individual values.</dd></div><div><dt>Normalise</dt><dd>Trim and lowercase emails so 'Ana@Example.com ' equals 'ana@example.com'.</dd></div><div><dt>Validation</dt><dd>Checking each value looks like an email; mark invalid chips rather than silently dropping them.</dd></div><div><dt>De-duplication</dt><dd>Ignoring values already added.</dd></div><div><dt>Backspace to remove</dt><dd>Backspace in an empty input removes (or first highlights) the last chip.</dd></div><div><dt>Remove button label</dt><dd>An accessible name like 'Remove ana@example.com'.</dd></div><div><dt>Live region</dt><dd>Announces 'ana@example.com added' or 'removed' politely.</dd></div><div><dt>Hidden inputs</dt><dd>One <code>&lt;input type=&quot;hidden&quot; name=&quot;emails&quot;&gt;</code> per chip, or a joined value, so the form submits them.</dd></div><div><dt>Limit</dt><dd>A maximum number of chips, such as 20 invites.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Writing names on sticky notes for a seating plan</h4><p>You write a name, press it onto the board as a sticky note (chip), and move on to the next. If you write one with a typo, it is marked in red so you can fix it. If someone hands you a printed list, you split it into separate notes at once (paste). Each note has a little tear-off corner to remove it.</p>
-    <ul><li><b>Draft</b> The note you are writing.</li><li><b>Separator</b> Pressing the note onto the board.</li><li><b>Paste tokenising</b> Cutting a printed list into separate notes.</li><li><b>Remove button</b> The tear-off corner.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> State: chips array and draft text<small>chips + draft</small></div><div><b>2</b> Commit on Enter, comma, Tab or blur; split pasted text<small>separators and paste</small></div><div><b>3</b> Normalise, validate, de-duplicate, enforce a limit<small>normalise and validate</small></div><div><b>4</b> Render chips with labelled remove buttons; Backspace removes last<small>accessible remove</small></div><div><b>5</b> Announce changes; submit via hidden inputs<small>submit values</small></div></div>
-    <figcaption>Keep chips in an array and the typed text in a draft. Commit the draft on Enter, comma or blur, split pasted text on separators, normalise and validate each email, skip duplicates, show invalid chips clearly, let Backspace remove the last chip, label each remove button, announce changes and submit with hidden inputs.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A chips input has two pieces of state: the list of chips (each with a value and a valid flag) and the draft text in the input. When the user presses Enter or types a comma, you commit the draft: trim it, lowercase it for emails, check it is not empty or a duplicate, validate it, and add it as a chip. Prevent the default for Enter so the surrounding form is not submitted, and commit on blur too so nothing typed is lost.</p><p>Paste is where many implementations fail. People paste lists like 'ana@x.com, bo@y.com; cy@z.com' or one email per line. Handle onPaste: split the text on commas, semicolons, spaces and newlines, process each token the same way, and add them all. Invalid emails should not disappear silently; add them as invalid chips styled in red with an error message, so the user can fix them. Keep a limit (for example 20) and tell users when they reach it.</p><p>For keyboard users, Backspace in an empty input removes the last chip (some designs highlight it first, then remove on a second press). Each chip's remove button needs a name like 'Remove ana@example.com' and should be a real button. After removing, move focus back to the input. Announce additions and removals with a polite live region, and connect error messages with aria-describedby. Finally, the form needs the values: render a hidden input per valid chip with the same name, or a single hidden input with a comma-separated value, and validate again on the server before sending invites.</p><h3>Step 1: State</h3>
-      <p><b>What:</b> <code>const [chips, setChips] = useState([]); const [draft, setDraft] = useState('');</code> each chip <code>{ value, valid }</code>. <b>Why:</b> Draft and chips are separate so typing does not disturb existing chips.</p>
-      
-  
-  
-  
-  <h3>Step 2: Commit function</h3>
-      <p><b>What:</b> <code>addMany(texts)</code> builds a new array from the current chips: for each text, trim and lowercase it, skip empties, duplicates (tracked in a Set) and anything over the limit, then push <code>{ value, valid: EMAIL.test(value) }</code> and save it with setChips. <b>Why:</b> One function handles typing, blur and paste.</p>
-      
-  
-  
-  
-  <h3>Step 3: Keyboard</h3>
-      <p><b>What:</b> onKeyDown: Enter or ',' → preventDefault, addMany([draft]), clear draft. Backspace with empty draft → remove last chip. <b>Why:</b> Tab can also commit if the draft is not empty.</p>
-      
-  
-  
-  
-  <h4>Input handling</h4><div class="scroll" tabindex="0" role="region" aria-label="Input handling"><table>
-  <thead><tr><th scope="col">Input</th><th scope="col">Result</th></tr></thead>
-  <tbody><tr><th scope="row">Type 'ana@x.com' + Enter</th><td>Chip added, draft cleared</td></tr><tr><th scope="row">Type 'Ana@X.com' when already added</th><td>Ignored (duplicate after normalising)</td></tr><tr><th scope="row">Paste 'a@x.com, b@y.com; bad'</th><td>Two valid chips, one invalid chip</td></tr><tr><th scope="row">Backspace in empty input</th><td>Last chip removed</td></tr><tr><th scope="row">Blur with text in draft</th><td>Draft committed</td></tr></tbody></table></div>
-  <p>Prevent default on Enter so the form does not submit early.</p><h3>Step 4: Paste</h3>
-      <p><b>What:</b> onPaste: <code>e.preventDefault(); addMany(e.clipboardData.getData('text').split(/[\s,;]+/));</code> <b>Why:</b> Whole lists become chips in one go.</p>
-      
-  
-  
-  
-  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Tokenise, normalise, validate and de-duplicate in one pure function:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> EMAIL = <span class="s">/^[^\s@]+@[^\s@]+\.[^\s@]+$/</span>;
-<span class="k">function</span> <span class="f">addMany</span>(prev, texts, max = <span class="n">20</span>) {
-  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(prev.<span class="f">map</span>((c) =&gt; c.value));
-  <span class="k">const</span> next = [...prev];
-  <span class="k">for</span> (<span class="k">const</span> t <span class="k">of</span> texts) {
-    <span class="k">const</span> v = t.<span class="f">trim</span>().<span class="f">toLowerCase</span>();
-    <span class="k">if</span> (!v || seen.<span class="f">has</span>(v) || next.length &gt;= max) <span class="k">continue</span>;
-    seen.<span class="f">add</span>(v);
-    next.<span class="f">push</span>({ value: v, valid: EMAIL.<span class="f">test</span>(v) });
-  }
-  <span class="k">return</span> next;
+  <p class="lede">Odalys gives a dinner at which somebody is murdered, in play, and eight guests must find out who did it. The addresses stand in an old mail. Odalys pastes them into the invitation page, and one long nonsense word appears: all addresses stuck together. By the end of this guide you will be able to build a field that collects addresses in 40 minutes: by typing, by comma and by pasting real lists, with clear words about what is wrong, and without losing a single guest.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Tags / chips input (invite by email).</p>
+    <ol class="steps"><li>Build a field in which each address becomes a <b>chip</b> that can be removed.</li><li>Which <b>separators</b> do you accept, and what happens to a <b>pasted list</b>?</li><li>What do you do with a <b>wrong</b> address, one that is there <b>twice</b>, and the ninth guest at a table for eight?</li><li>How does somebody remove a chip with the <b>keyboard</b>, and where is the focus after that?</li></ol></div>
+    <p>In everyday words: <em>“You write one address after the other, and each one turns into a small label with a cross. A whole list can be pasted. If something is not accepted, the field says what and why.”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you keep the <b>finished values</b> and the <b>text being typed</b> apart.</li><li>That one function handles typing, pasting and leaving the field.</li><li>That you know why pasting <b>several lines</b> breaks, and catch it.</li><li>That <b>nothing disappears silently</b>: not a wrong address, not a double one, not one too many.</li><li>That Enter does not send the form by accident, and that a held Backspace does not clear the list.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../machine/todo-list.html">Todo List (add, toggle, edit, delete, filter)</a> <span class="tag Easy">Easy</span>: a list in state, with adding and removing</li><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span>: what a form sends, and when Enter sends it</li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span>: who owns a value, the parent or the field</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Chip</dt><dd>A small label for one value, usually with a cross to remove it. Also called tag or token.</dd></div><div><dt>Draft</dt><dd>The text that is being typed and is no chip yet.</dd></div><div><dt>Separator</dt><dd>A character that ends one value: a comma, a semicolon, a space or a new line.</dd></div><div><dt>To commit</dt><dd>To turn the draft into a chip.</dd></div><div><dt>Duplicate</dt><dd>A value that is already in the list.</dd></div><div><dt>Validation</dt><dd>To check whether a value has the right form.</dd></div><div><dt>Clipboard</dt><dd>The place where a copied text waits until you paste it.</dd></div><div><dt>Regular expression</dt><dd>A pattern for text.</dd></div><div><dt><code>Set</code></dt><dd>A JavaScript collection in which each value exists only once.</dd></div><div><dt>Controlled component</dt><dd>A component whose value lives in the parent and comes in as a prop.</dd></div><div><dt>Hidden input</dt><dd>A form field that nobody sees and that is sent with the form.</dd></div><div><dt><code>FormData</code></dt><dd>A browser object with all values of a form.</dd></div><div><dt>Live region</dt><dd>A part of the page whose changes a screen reader reads out, here <code>role=&quot;status&quot;</code>.</dd></div><div><dt><code>event.repeat</code></dt><dd>True when a key event comes from holding the key down.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: place cards for the table</h4><p>Odalys sits at a table with blank place cards and a pencil. On a sheet of paper a name is being written: that is the <b>draft</b>. When it is finished, it goes onto a card, and the card goes to a chair. The sheet is empty again and ready for the next name. Nobody writes on a card while it is still unclear how the name ends.</p><p>Then a friend sends a whole list, with commas, new lines and &quot;Ana Lima&quot; in front of the address. A good helper reads the list <b>name by name</b>. One card is there already: &quot;I leave that one out.&quot; One is unreadable: &quot;Please look at this one.&quot; And for the ninth name there is no chair: &quot;I have kept it on the sheet.&quot; A bad helper throws the three away and says &quot;Done&quot;. Our field must be the good helper.</p></div><p>The page is called &quot;Murder at the Moon Inn&quot;. There are <b>eight chairs</b>. Odalys has some addresses in mind, some in an old mail and some in a table. So people will type, and they will paste, and they will paste things that nobody has cleaned.</p><figure class="diagram" id="fig-tags-chips-input-two"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two pieces of state"><svg class="dg" viewBox="0 0 720 206" role="img" aria-labelledby="tags-chips-input-two-t tags-chips-input-two-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tags-chips-input-two-t">Two pieces of state</title><desc id="tags-chips-input-two-d">On the left four events: Enter, a comma, pasting, leaving the field. All lead to one function, commit. It takes the draft and gives new guests to the list. The list belongs to the parent, the draft to the field.</desc><rect class="f-grey" x="12" y="10" width="150" height="38" rx="8"/><text class="d-text d-mid" x="87" y="34">Enter</text><path class="d-arrow" d="M164 29 L226 84"/><rect class="f-grey" x="12" y="58" width="150" height="38" rx="8"/><text class="d-text d-mid" x="87" y="82">a comma</text><path class="d-arrow" d="M164 77 L226 96"/><rect class="f-grey" x="12" y="106" width="150" height="38" rx="8"/><text class="d-text d-mid" x="87" y="130">pasting</text><path class="d-arrow" d="M164 125 L226 108"/><rect class="f-grey" x="12" y="154" width="150" height="38" rx="8"/><text class="d-text d-mid" x="87" y="178">leaving the field</text><path class="d-arrow" d="M164 173 L226 120"/><rect class="f-yellow" x="230" y="70" width="130" height="64" rx="8"/><text class="d-mono d-bold d-mid" x="295" y="98">commit()</text><text class="d-dim d-small d-mid" x="295" y="116">split, add</text><path class="d-arrow-good" d="M362 88 L424 56"/><path class="d-arrow" d="M362 116 L424 150"/>
+          <rect class="f-green" x="428" y="24" width="280" height="64" rx="8"/><text class="d-bold d-mid" x="568" y="52">guests: the chips</text><text class="d-dim d-small d-mid" x="568" y="70">state of the page</text><rect class="f-blue" x="428" y="118" width="280" height="64" rx="8"/><text class="d-bold d-mid" x="568" y="146">draft: what is left over</text><text class="d-dim d-small d-mid" x="568" y="164">state of the field</text></svg></div>
+  <figcaption>Four events, <b>one</b> function. The list belongs to the page, the draft to the field.</figcaption></figure><p>The most important decision comes first: there are <b>two</b> pieces of state. The finished guests are a list and belong to the page, which will send them. The draft is a text and belongs to the field. If you mix the two, for example in one long string with commas, every small change becomes a puzzle.</p><figure class="diagram" id="fig-tags-chips-input-sort"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Every address ends up somewhere"><svg class="dg" viewBox="0 0 720 262" role="img" aria-labelledby="tags-chips-input-sort-t tags-chips-input-sort-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tags-chips-input-sort-t">Every address ends up somewhere</title><desc id="tags-chips-input-sort-d">Four outcomes for an address from the list. New and complete becomes a chip. New but not complete becomes a marked chip with an explanation. Already there: no new chip, but a message with its name. No chair left: stays in the text field with a message.</desc><rect class="f-blue" x="12" y="100" width="130" height="60" rx="8"/><text class="d-bold d-mid" x="77" y="126">one address</text><text class="d-dim d-small d-mid" x="77" y="144">from the list</text><path class="d-arrow" d="M144 112 L206 35"/><rect class="f-grey" x="210" y="12" width="190" height="46" rx="8"/><text class="d-text d-mid" x="305" y="40">new and complete</text><path class="d-arrow" d="M402 35 H430"/><rect class="f-green" x="434" y="12" width="274" height="46" rx="8"/><text class="d-text d-mid" x="571" y="40">a chip</text><path class="d-arrow" d="M144 124 L206 99"/><rect class="f-grey" x="210" y="76" width="190" height="46" rx="8"/><text class="d-text d-mid" x="305" y="104">new, not complete</text><path class="d-arrow" d="M402 99 H430"/><rect class="f-red" x="434" y="76" width="274" height="46" rx="8"/><text class="d-text d-mid" x="571" y="104">a marked chip, to be corrected</text><path class="d-arrow" d="M144 136 L206 163"/><rect class="f-grey" x="210" y="140" width="190" height="46" rx="8"/><text class="d-text d-mid" x="305" y="168">already on the list</text><path class="d-arrow" d="M402 163 H430"/><rect class="f-yellow" x="434" y="140" width="274" height="46" rx="8"/><text class="d-text d-mid" x="571" y="168">no chip, a message with the address</text><path class="d-arrow" d="M144 148 L206 227"/><rect class="f-grey" x="210" y="204" width="190" height="46" rx="8"/><text class="d-text d-mid" x="305" y="232">no chair left</text><path class="d-arrow" d="M402 227 H430"/><rect class="f-orange" x="434" y="204" width="274" height="46" rx="8"/><text class="d-text d-mid" x="571" y="232">stays in the text field</text></svg></div>
+  <figcaption>There is no arrow to the bin. <b>Say what happened</b> to each address.</figcaption></figure><p>The second decision is an attitude. A field that quietly drops an address causes a guest who is never invited. So for every address there is an answer to the question &quot;Where did it go?&quot;</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A plan for 40 minutes: questions (3), the two functions for text and list (10), typing, Enter and comma (7), pasting (5), removing and the focus (7), messages (5), the form (3).</p><h3>Step 1: ask about the list before you draw chips</h3><p>Four questions help. Are free values allowed, or only known people? (Free addresses here. With known people, this field becomes an autocomplete box with chips.) Is there a limit? (Eight.) Is a wrong value refused, or shown and marked? (Marked.) And who needs the result, a normal form or a script?</p><p>For wrong values both answers are possible. We show a marked chip, because in a pasted list of eight it is much easier to correct one marked entry than to find out which one is missing.</p><h3>Step 2: read a list the way people paste it</h3><p>Splitting at commas is not enough. Real lists come with semicolons, spaces and new lines. Mail programs write <code>Ana Lima &lt;ana@mail.example&gt;</code>, or even <code>&quot;Lima, Ana&quot; &lt;ana@mail.example&gt;</code>, with a comma inside the name.</p><p><code>split</code> works in three steps. It removes everything in quotation marks. If there is an address in angle brackets, it keeps that and drops the name in front of it. Then it cuts at all separators.</p><p>Our first version of the second step had a mistake. In <code>cy@mail.example Ana Lima &lt;ana@mail.example&gt;</code> it took everything before the bracket for a name, and <b>Cy was gone</b>, without a word. We found it with 20,000 random lists, not by thinking. So now a word with an <code>@</code> in it is never treated as part of a name.</p><h4>What people paste, and what comes out</h4><div class="scroll" tabindex="0" role="region" aria-label="What people paste, and what comes out"><table>
+  <thead><tr><th scope="col">Pasted</th><th scope="col">Addresses</th></tr></thead>
+  <tbody><tr><th scope="row"><code>ana@…, bo@…</code></th><td>2</td></tr><tr><th scope="row"><code>ana@…;bo@…;</code></th><td>2, the last separator is ignored</td></tr><tr><th scope="row">three lines with an empty one between them</th><td>3</td></tr><tr><th scope="row"><code>Ana Lima &lt;ana@…&gt;, Bo &lt;bo@…&gt;</code></th><td>2, without the names</td></tr><tr><th scope="row"><code>&quot;Lima, Ana&quot; &lt;ana@…&gt;</code></th><td>1, the comma in the name does no harm</td></tr><tr><th scope="row"><code>cy@… Ana Lima &lt;ana@…&gt;</code></th><td>2</td></tr></tbody></table></div>
+  <p>All of these are in the test in the walkthrough, with full addresses.</p><h3>Step 3: add with a function that reports</h3><p><code>add(guests, texts, max)</code> returns three lists: the new guests, those that are there <b>twice</b>, and those for which there is <b>no chair</b>. The function does not decide what to show. It only makes sure that no address is lost on the way.</p><p>For the comparison we use small letters, because <code>Ana@mail.example</code> and <code>ana@mail.example</code> reach the same person in practice. We <b>keep</b> the address as it was written, though.</p><p>A <code>Set</code> with the known addresses makes the check quick, and it must also grow inside the loop. Otherwise two equal addresses in the <b>same</b> pasted list both get in.</p><h3>Step 4: commit on Enter, on a comma and on leaving</h3><div class="svg-stepper" data-stepper id="stepper-tags-chips-input-walk">
+  <div class="stepper-head"><b>Odalys invites the first guests</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Odalys invites the first guests"><svg class="dg" viewBox="0 0 720 168" role="img" aria-labelledby="tags-chips-input-walk-t tags-chips-input-walk-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tags-chips-input-walk-t">Odalys invites the first guests</title><desc id="tags-chips-input-walk-d">Seven frames with the chips, the text field and the message. Ana is added with a comma, the same address again is refused with a message, a list from a mail with names adds two guests, a half-finished address becomes a marked chip when the field is left, it is removed with its cross, and Backspace removes the last guest.</desc><g class="step-frame" data-caption="Step 1: Odalys types the first address. It is only a draft. Nothing is checked yet, because everybody's address is wrong while it is being typed."><text class="d-warn" x="12" y="22">types</text><rect class="f-none d-dash" x="12" y="34" width="696" height="92" rx="10"/><text class="d-mono" x="24" y="108">ana@mail.example|</text><text class="d-dim" x="12" y="154">says: nothing</text></g>
+        <g class="step-frame" data-caption="Step 2: the comma ends the address. The draft becomes a chip, and the field is empty again."><text class="d-warn" x="12" y="22">comma</text><rect class="f-none d-dash" x="12" y="34" width="696" height="92" rx="10"/><rect class="f-green" x="24" y="44" width="64" height="30" rx="15"/><text class="d-text" x="36" y="64">ana</text><text class="d-dim" x="68" y="64">×</text><text class="d-mono" x="24" y="108">|</text><text class="d-dim" x="12" y="154">says: ana@mail.example added</text></g>
+        <g class="step-frame" data-caption="Step 3: Ana is typed again, with a capital letter. For a mail address that is the same person. No second chip appears, and the reason is said."><text class="d-warn" x="12" y="22">Ana@mail.example and a comma</text><rect class="f-none d-dash" x="12" y="34" width="696" height="92" rx="10"/><rect class="f-green" x="24" y="44" width="64" height="30" rx="15"/><text class="d-text" x="36" y="64">ana</text><text class="d-dim" x="68" y="64">×</text><text class="d-mono" x="24" y="108">|</text><text class="d-dim" x="12" y="154">says: Already on the list: Ana@mail.example</text></g>
+        <g class="step-frame" data-caption="Step 4: a pasted line from an old mail: Bo with a name in front, and Cy. The names are dropped, the addresses become chips."><text class="d-warn" x="12" y="22">pastes: Bo Reed &lt;bo@mail.example&gt;; cy@mail.example</text><rect class="f-none d-dash" x="12" y="34" width="696" height="92" rx="10"/><rect class="f-green" x="24" y="44" width="64" height="30" rx="15"/><text class="d-text" x="36" y="64">ana</text><text class="d-dim" x="68" y="64">×</text><rect class="f-green" x="96" y="44" width="56" height="30" rx="15"/><text class="d-text" x="108" y="64">bo</text><text class="d-dim" x="132" y="64">×</text><rect class="f-green" x="160" y="44" width="56" height="30" rx="15"/><text class="d-text" x="172" y="64">cy</text><text class="d-dim" x="196" y="64">×</text><text class="d-mono" x="24" y="108">|</text><text class="d-dim" x="12" y="154">says: 2 guests added</text></g>
+        <g class="step-frame" data-caption="Step 5: Odalys types dee@mail and clicks somewhere else. Leaving the field commits the draft. It is not complete, so the chip is marked."><text class="d-warn" x="12" y="22">types dee@mail and leaves the field</text><rect class="f-none d-dash" x="12" y="34" width="696" height="92" rx="10"/><rect class="f-green" x="24" y="44" width="64" height="30" rx="15"/><text class="d-text" x="36" y="64">ana</text><text class="d-dim" x="68" y="64">×</text><rect class="f-green" x="96" y="44" width="56" height="30" rx="15"/><text class="d-text" x="108" y="64">bo</text><text class="d-dim" x="132" y="64">×</text><rect class="f-green" x="160" y="44" width="56" height="30" rx="15"/><text class="d-text" x="172" y="64">cy</text><text class="d-dim" x="196" y="64">×</text><rect class="f-red" x="224" y="44" width="64" height="30" rx="15"/><text class="d-text" x="236" y="64">dee</text><text class="d-dim" x="268" y="64">×</text><text class="d-mono" x="24" y="108">|</text><text class="d-dim" x="12" y="154">says: Not a complete address: dee@mail</text></g>
+        <g class="step-frame" data-caption="Step 6: the cross of dee. There is no chip behind it, so the focus goes to the cross of cy."><text class="d-warn" x="12" y="22">presses the cross of dee</text><rect class="f-none d-dash" x="12" y="34" width="696" height="92" rx="10"/><rect class="f-green" x="24" y="44" width="64" height="30" rx="15"/><text class="d-text" x="36" y="64">ana</text><text class="d-dim" x="68" y="64">×</text><rect class="f-green" x="96" y="44" width="56" height="30" rx="15"/><text class="d-text" x="108" y="64">bo</text><text class="d-dim" x="132" y="64">×</text><rect class="f-green" x="160" y="44" width="56" height="30" rx="15"/><text class="d-text" x="172" y="64">cy</text><text class="d-dim" x="196" y="64">×</text><rect class="f-none d-line d-dash" x="156" y="40" width="64" height="38" rx="19"/><text class="d-mono" x="24" y="108"></text><text class="d-dim" x="12" y="154">says: dee@mail removed</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: back in the empty field, one press of Backspace removes the last guest. One press, one guest."><text class="d-warn" x="12" y="22">Backspace in the empty field</text><rect class="f-none d-dash" x="12" y="34" width="696" height="92" rx="10"/><rect class="f-green" x="24" y="44" width="64" height="30" rx="15"/><text class="d-text" x="36" y="64">ana</text><text class="d-dim" x="68" y="64">×</text><rect class="f-green" x="96" y="44" width="56" height="30" rx="15"/><text class="d-text" x="108" y="64">bo</text><text class="d-dim" x="132" y="64">×</text><text class="d-mono" x="24" y="108">|</text><text class="d-dim" x="12" y="154">says: cy@mail.example removed</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: Odalys types the first address. It is only a draft. Nothing is checked yet, because everybody's address is wrong while it is being typed.</li><li>Step 2: the comma ends the address. The draft becomes a chip, and the field is empty again.</li><li>Step 3: Ana is typed again, with a capital letter. For a mail address that is the same person. No second chip appears, and the reason is said.</li><li>Step 4: a pasted line from an old mail: Bo with a name in front, and Cy. The names are dropped, the addresses become chips.</li><li>Step 5: Odalys types dee@mail and clicks somewhere else. Leaving the field commits the draft. It is not complete, so the chip is marked.</li><li>Step 6: the cross of dee. There is no chip behind it, so the focus goes to the cross of cy.</li><li>Step 7: back in the empty field, one press of Backspace removes the last guest. One press, one guest.</li></ol>
+  <div class="stepper-controls"></div></div><p><b>Enter</b> normally sends the form. So prevent that, but only if there is a draft. With an empty field, Enter may send: that is what people expect. During the composition of Japanese or Chinese text, Enter belongs to the input method, so check <code>isComposing</code>.</p><p>Look for the <b>comma</b> in the text and not in the key. On many phones the key event of the screen keyboard does not say which character was typed. But <code>onChange</code> always gets the new text. If there is a separator in it, commit.</p><p><b>Leaving</b> the field commits as well. Otherwise somebody types the last address, presses &quot;Send&quot;, and seven invitations go out instead of eight. The <code>blur</code> event comes before the click on the button, so the last guest is already in the list when the form is sent.</p><p>If you accept a space as a separator while typing, be careful: people type &quot;Ana Lima&quot; and get two wrong chips. We split at spaces only in pasted and finished texts.</p><h3>Step 5: catch the pasted list before the field does</h3><p>Here is the bug from the beginning. A one-line <code>input</code> cannot hold a line break. The browser <b>removes</b> all of them when a text is pasted, and <code>ana@mail.example</code> and <code>bo@mail.example</code> become one word. <code>onChange</code> comes too late: the breaks are already gone.</p><figure class="diagram" id="fig-tags-chips-input-lines"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: What a text field does with new lines"><svg class="dg" viewBox="0 0 720 214" role="img" aria-labelledby="tags-chips-input-lines-t tags-chips-input-lines-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tags-chips-input-lines-t">What a text field does with new lines</title><desc id="tags-chips-input-lines-d">The clipboard holds two addresses on two lines. If the browser pastes them into a one-line text field, the line break is removed and both stick together: ana@mail.examplebo@mail.example. If onPaste reads the clipboard first, the text is split at the line break and gives two chips.</desc><rect class="f-grey" x="12" y="66" width="180" height="76" rx="8"/><text class="d-mono d-mid" x="102" y="100">ana@mail.example</text><text class="d-mono d-mid" x="102" y="118">bo@mail.example</text><text class="d-dim d-mid" x="102" y="56">clipboard, two lines</text><path class="d-arrow-bad" d="M194 88 L262 52"/><path class="d-arrow-good" d="M194 122 L262 158"/>
+          <rect class="f-red" x="266" y="24" width="442" height="50" rx="8"/><text class="d-mono d-mid" x="487" y="54">ana@mail.examplebo@mail.example</text><text class="d-bad" x="266" y="92">the field pastes by itself: one wrong word</text>
+          <rect class="f-green" x="266" y="134" width="210" height="50" rx="8"/><text class="d-mono d-mid" x="371" y="164">ana@mail.example</text><rect class="f-green" x="498" y="134" width="210" height="50" rx="8"/><text class="d-mono d-mid" x="603" y="164">bo@mail.example</text><text class="d-good" x="266" y="204">onPaste reads the clipboard first: two chips</text></svg></div>
+  <figcaption>A one-line field <b>deletes</b> line breaks. Read the clipboard before the field does.</figcaption></figure><p>So read the clipboard in <code>onPaste</code>, prevent the default action and commit. If the pasted text is a <b>single</b> address, do nothing special and let the browser paste it. Then the person can still correct it, and undo works.</p><p>The table has eight chairs. If ten addresses are pasted, eight become chips, and the other two <b>stay in the field</b>. The message says why. So Odalys can decide who has to go.</p><h3>Step 6: remove without falling into a hole</h3><p>Each chip has a real button. Its name is &quot;Remove ana@mail.example&quot; and not &quot;×&quot;, because a screen reader would read eight times &quot;times, button&quot;.</p><figure class="diagram" id="fig-tags-chips-input-focus"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Where does the focus go when a chip is removed?"><svg class="dg" viewBox="0 0 720 166" role="img" aria-labelledby="tags-chips-input-focus-t tags-chips-input-focus-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tags-chips-input-focus-t">Where does the focus go when a chip is removed?</title><desc id="tags-chips-input-focus-d">Three chips: ana, bo, cy. The cross of bo is pressed. The focus goes to the cross of cy, the next one. If there is no next chip, it goes to the previous one, and if no chip is left, to the text field.</desc><text class="d-dim" x="12" y="24">before</text><rect class="f-green" x="16" y="38" width="64" height="30" rx="15"/><text class="d-text" x="28" y="58">ana</text><text class="d-dim" x="60" y="58">×</text><rect class="f-green" x="88" y="38" width="56" height="30" rx="15"/><text class="d-text" x="100" y="58">bo</text><text class="d-dim" x="124" y="58">×</text><rect class="f-none d-line d-dash" x="84" y="34" width="64" height="38" rx="19"/><rect class="f-green" x="152" y="38" width="56" height="30" rx="15"/><text class="d-text" x="164" y="58">cy</text><text class="d-dim" x="188" y="58">×</text><path class="d-arrow" d="M250 53 H300"/><text class="d-dim" x="320" y="24">after</text><rect class="f-green" x="324" y="38" width="64" height="30" rx="15"/><text class="d-text" x="336" y="58">ana</text><text class="d-dim" x="368" y="58">×</text><rect class="f-green" x="396" y="38" width="56" height="30" rx="15"/><text class="d-text" x="408" y="58">cy</text><text class="d-dim" x="432" y="58">×</text><rect class="f-none d-line d-dash" x="392" y="34" width="64" height="38" rx="19"/>
+          <text class="d-text" x="12" y="120">last chip removed: the focus goes to the one before it</text><text class="d-text" x="12" y="146">only chip removed: the focus goes to the text field</text></svg></div>
+  <figcaption>Move the focus <b>before</b> the button disappears: next chip, else previous, else the field.</figcaption></figure><p>After a press the button disappears, and with it the focus. Move the focus first: to the next chip, else to the one before, else to the text field. Then somebody can remove three guests in a row with three presses.</p><p><b>Backspace</b> in the empty field removes the last chip. It is quick and people know it from mail programs. But think of somebody who holds the key down to clear a long address.</p><figure class="diagram" id="fig-tags-chips-input-hold"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One second on Backspace"><svg class="dg" viewBox="0 0 720 196" role="img" aria-labelledby="tags-chips-input-hold-t tags-chips-input-hold-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tags-chips-input-hold-t">One second on Backspace</title><desc id="tags-chips-input-hold-d">A time line. The key goes down with the draft bo@ma in the field. The text gets shorter with each repeated event, and after six events it is empty. The key is still held. Without a check, the next repeated events remove three chips. With the check for event.repeat they do nothing.</desc><path class="d-line" d="M12 170 H700"/><rect class="f-blue" x="12" y="52" width="52" height="34" rx="8"/><text class="d-mono d-small d-mid" x="38" y="74">bo@ma</text><rect class="f-blue" x="70" y="52" width="52" height="34" rx="8"/><text class="d-mono d-small d-mid" x="96" y="74">bo@m</text><rect class="f-blue" x="128" y="52" width="52" height="34" rx="8"/><text class="d-mono d-small d-mid" x="154" y="74">bo@</text><rect class="f-blue" x="186" y="52" width="52" height="34" rx="8"/><text class="d-mono d-small d-mid" x="212" y="74">bo</text><rect class="f-blue" x="244" y="52" width="52" height="34" rx="8"/><text class="d-mono d-small d-mid" x="270" y="74">b</text><rect class="f-none" x="302" y="52" width="52" height="34" rx="8"/><text class="d-mono d-small d-mid" x="328" y="74"></text><text class="d-dim" x="12" y="40">the text gets shorter</text>
+          <text class="d-warn" x="372" y="40">the key is still down</text><rect class="f-red" x="372" y="52" width="100" height="34" rx="8"/><text class="d-small d-mid" x="422" y="74">chip 1 gone</text><rect class="f-green" x="372" y="108" width="100" height="34" rx="8"/><text class="d-small d-mid" x="422" y="130">ignored</text><rect class="f-red" x="484" y="52" width="100" height="34" rx="8"/><text class="d-small d-mid" x="534" y="74">chip 2 gone</text><rect class="f-green" x="484" y="108" width="100" height="34" rx="8"/><text class="d-small d-mid" x="534" y="130">ignored</text><rect class="f-red" x="596" y="52" width="100" height="34" rx="8"/><text class="d-small d-mid" x="646" y="74">chip 3 gone</text><rect class="f-green" x="596" y="108" width="100" height="34" rx="8"/><text class="d-small d-mid" x="646" y="130">ignored</text><text class="d-dim d-small" x="360" y="73"></text><text class="d-good" x="12" y="130">with a check for event.repeat:</text><text class="d-dim d-small" x="12" y="190">key goes down</text><text class="d-dim d-small d-end" x="700" y="190">about one second</text></svg></div>
+  <figcaption>People hold the key to clear the <b>text</b>. The chips must wait for a fresh press.</figcaption></figure><p><code>event.repeat</code> is true for all events that come from holding. Ignore them for the chips. A fresh press is a decision; a held key is not. Some designs go further: the first press marks the last chip, and the second one removes it.</p><h3>Step 7: explain, and hand the list to the form</h3><p>There are two places for words. Under the field stands a sentence that is always true: how to add a guest, how many places are taken, or which address is not complete. A second one, only for screen readers, tells what has just happened: &quot;2 guests added. Already on the list: ana@mail.example&quot;.</p><p>A marked chip needs more than a red border. Ours has a dashed border and the hidden words &quot;not complete&quot;.</p><p>For the form, each chip contains a hidden input with the <b>same name</b>. <code>new FormData(form).getAll('guest')</code> then gives the list, and a server gets it in the same way without any script of yours.</p><p>How strict should the check be? Something, an @, something, a dot, something: more is not useful. No pattern can tell whether an address exists. Only a mail that arrives can do that, so the server must be able to say which ones have failed. Our page then keeps <b>exactly those</b> as chips.</p><h3>What each key and event does</h3><h4>The rules on one page</h4><div class="scroll" tabindex="0" role="region" aria-label="The rules on one page"><table>
+  <thead><tr><th scope="col">Event</th><th scope="col">Field is empty</th><th scope="col">There is a draft</th></tr></thead>
+  <tbody><tr><th scope="row">Enter</th><td>the form is sent</td><td>the draft becomes a chip</td></tr><tr><th scope="row">comma or semicolon</th><td>nothing, it is removed</td><td>the draft becomes a chip</td></tr><tr><th scope="row">Backspace</th><td>the last chip goes, if the key is not held</td><td>a letter goes, as always</td></tr><tr><th scope="row">paste one address</th><td>the browser pastes it</td><td>the browser pastes it</td></tr><tr><th scope="row">paste a list</th><td>chips</td><td>the draft and the list become chips</td></tr><tr><th scope="row">leaving the field</th><td>nothing</td><td>the draft becomes a chip</td></tr><tr><th scope="row">Tab</th><td>on to the next button</td><td>the draft becomes a chip, and on</td></tr></tbody></table></div>
+  <p>Write this table first, before the code. The interviewer can then correct a rule while it is still cheap.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A senior answer adds four things: the case of partly failed sending, long lists, abuse, and how the field becomes a building block. Here is each point in plain language.</p>
+    <h3>Seven sent, one failed</h3><p>Sending eight invitations is not one action that works or does not work. The answer of the server is a list with a result for each address. The page removes those that worked and leaves the rest with a reason.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>Then somebody presses &quot;Send&quot; twice. Give each invitation a key made of the dinner and the address, and let the server ignore a key that it has seen. It is cheap, and Ana does not get two mails.</p></div><h3>From eight guests to eight hundred</h3><p>With eight chips, eight extra Tab stops are fine. With eighty they are not. Then the chips become one stop: arrow keys move between them, and Delete removes one. The roles <code>listbox</code> or <code>grid</code> describe this, and it is a good deal of work. Ask first whether eighty values belong into chips at all, or into a table with a filter.</p><p>For long pasted lists, do the checking in one pass, as <code>add</code> does, and do not call the setter once for each address.</p><h3>A field that sends mail to strangers</h3><p>Anybody who can type addresses here can send mail through your server. Limit the number for each person and day, on the server. Do not let people write free text into the subject. And do not answer &quot;this address is already a member&quot;: that tells strangers who uses your service.</p><h3>One field for many kinds of values</h3><p>Tags for a blog, skills in a profile, colours in a filter: only two things change, how a text is split and what counts as correct. Pass these two functions as props, and keep the rest.</p><p>Leave the list in the parent. A form library, an undo button or a &quot;remove all&quot; can then work with it, and your field does not need to know them.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">guests.js: from any text to a clean list</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="guests.js: from any text to a clean list"><code><span class="c">// guests.js: from any text to a clean list of addresses (no React here)</span>
+<span class="k">const</span> ADDRESS = <span class="s">/^[^\s@&lt;&gt;&quot;]+@[^\s@&lt;&gt;&quot;]+\.[^\s@&lt;&gt;&quot;]+$/</span>;
+
+<span class="k">export</span> <span class="k">const</span> isAddress = text =&gt; ADDRESS.<span class="f">test</span>(text);
+<span class="k">const</span> same = text =&gt; text.<span class="f">toLowerCase</span>();          <span class="c">// Ana@mail.example is ana@mail.example</span>
+
+<span class="c">// '&quot;Lima, Ana&quot; &lt;ana@mail.example&gt;; bo@mail.example' gives ['ana@mail.example', 'bo@mail.example']</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">split</span>(text) {
+  <span class="k">const</span> withAt = words =&gt; words.<span class="f">split</span>(<span class="s">/\s+/</span>).<span class="f">filter</span>(word =&gt; word.<span class="f">includes</span>(<span class="s">'@'</span>)).<span class="f">join</span>(<span class="s">' '</span>);
+  <span class="k">return</span> text
+    .<span class="f">replace</span>(<span class="s">/&quot;[^&quot;]*&quot;/g</span>, <span class="s">' '</span>)                     <span class="c">// names in quotes may hold a comma</span>
+    .<span class="f">replace</span>(<span class="s">/([^,;&lt;&gt;\n]*)&lt;([^&lt;&gt;]*)&gt;/g</span>, (all, before, address) =&gt; <span class="s">`${withAt(before)} ${address} `</span>)
+    .<span class="f">split</span>(<span class="s">/[\s,;]+/</span>)
+    .<span class="f">filter</span>(Boolean);
 }
-<span class="k">const</span> chips = <span class="f">addMany</span>([{ value: <span class="s">'ana@x.com'</span>, valid: <span class="n">true</span> }], <span class="s">'Ana@X.com, bo@y.com; nope\ncy@z.io'</span>.<span class="f">split</span>(<span class="s">/[\s,;]+/</span>));
-console.<span class="f">log</span>(chips.<span class="f">map</span>((c) =&gt; (c.valid ? <span class="s">''</span> : <span class="s">'!'</span>) + c.value).<span class="f">join</span>(<span class="s">' | '</span>));</code></pre>
-  <p class="muted">You should see:</p><pre class="result">ana@x.com | bo@y.com | !nope | cy@z.io</pre><p>The duplicate is skipped after lowercasing, and the invalid value is kept but flagged.</p></div>
-  <h3>Step 5: Render chips accessibly</h3>
-      <p><b>What:</b> A list of chips; invalid ones with an error style and visually hidden 'invalid' text; each has <code>&lt;button type=&quot;button&quot; aria-label={'Remove ' + value}&gt;×&lt;/button&gt;</code> that removes it and refocuses the input. <b>Why:</b> Use a live region to announce 'Added 3 people' or 'Removed ana@example.com'.</p>
-      
-  
-  
-  
-  <h3>Step 6: Submit</h3>
-      <p><b>What:</b> Render <code>&lt;input type=&quot;hidden&quot; name=&quot;emails&quot; value={c.value} /&gt;</code> for valid chips, disable submit while there are invalid chips, and validate again on the server. <b>Why:</b> The server also checks limits and permissions to invite.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> A fast way to add many recipients by typing or pasting, with clear validation, easy removal and correct form submission.</p><p><b>What it does not:</b> A regex cannot prove an email exists; the server confirms by sending an invite or verification.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>Suggestions with the combobox pattern</h3><p>Once you're comfortable with the component, add suggestions from contacts or teammates using the combobox pattern, so users can pick instead of type.</p><h3>Editable chips</h3><p>Make chips editable (double-click or Enter on a focused chip) for fixing typos without deleting and retyping.</p><h3>Server-side limits and partial failures</h3><p>Rate-limit and authorise invites on the server, and handle partial failures (some invites sent, some failed) clearly.</p><h3>Pasting from real sources</h3><p>Test pasting from spreadsheets and email clients, which use different separators and quoted names like 'Ana &lt;ana@x.com&gt;'.</p><h3>Paste test</h3><ul><li><b>Paste.</b> 'a@x.com, b@y.com; bad' → 2 valid, 1 invalid.</li><li><b>Duplicate.</b> 'A@X.com' ignored.</li><li><b>Remove.</b> Backspace and × buttons work; focus returns to input.</li></ul>
-  <h4>Chips input problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Chips input problems"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">Enter submits the form</th><td>Default not prevented</td><td>preventDefault on Enter</td></tr><tr><th scope="row">Pasted list becomes one chip</th><td>No tokenising</td><td>Split on commas, semicolons, spaces, newlines</td></tr><tr><th scope="row">Same person invited twice</th><td>No normalising before de-dup</td><td>trim + lowercase, Set of values</td></tr><tr><th scope="row">Typos silently dropped</th><td>Invalid values discarded</td><td>Show invalid chips with errors</td></tr><tr><th scope="row">Screen reader hears '×' only</th><td>Unlabelled remove buttons</td><td>aria-label 'Remove &lt;email&gt;'</td></tr></tbody></table></div>
-  <p>One addMany function handles typing, blur and paste consistently.</p>
-  
-  <h3>Submitting</h3><ul><li><b>Hidden inputs.</b> One per valid chip, same name.</li><li><b>Server.</b> Validate, de-duplicate, limit and authorise again.</li></ul>
-  <h3>What to measure</h3><ul><li>Invite completion rate; invalid email rate.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> text = <span class="s">'a@x.com,b@y.com;c@z.com\nd@w.com'</span>;
-console.<span class="f">log</span>(text.<span class="f">split</span>(<span class="s">/[\s,;]+/</span>).length, <span class="s">'tokens'</span>);</code></pre></div><p><b>You should see:</b> <code>4 tokens</code>. One regex handles commas, semicolons and newlines.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer separates chips and draft, commits on Enter, comma and blur, tokenises pastes, normalises, validates and de-duplicates with a limit, keeps invalid chips visible, supports Backspace and labelled remove buttons, announces changes and submits with hidden inputs plus server validation.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/paste_event" target="_blank" rel="noopener noreferrer">MDN: Element paste event</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/email" target="_blank" rel="noopener noreferrer">MDN: &lt;input type=&quot;email&quot;&gt; validation</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/" target="_blank" rel="noopener noreferrer">W3C WAI: Grid and list patterns (removable items)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The core processing as a pure function:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Invite-by-email chips input with paste, validation and accessible removal</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
 
-<span class="k">const</span> EMAIL = <span class="s">/^[^\s@]+@[^\s@]+\.[^\s@]+$/</span>;
-<span class="k">const</span> MAX = <span class="n">20</span>;
-
-<span class="k">export</span> <span class="k">function</span> <span class="f">InviteInput</span>({ name = <span class="s">'emails'</span> }) {
-  <span class="k">const</span> [chips, setChips] = <span class="f">useState</span>([]);
-  <span class="k">const</span> [draft, setDraft] = <span class="f">useState</span>(<span class="s">''</span>);
-  <span class="k">const</span> [announcement, setAnnouncement] = <span class="f">useState</span>(<span class="s">''</span>);
-  <span class="k">const</span> inputRef = <span class="f">useRef</span>(<span class="n">null</span>);
-  <span class="k">const</span> id = <span class="f">useId</span>();
-
-  <span class="k">function</span> <span class="f">addMany</span>(texts) {
-    <span class="c">// Compute from current chips (keeps the updater pure; no side effects inside it)</span>
-    <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(chips.<span class="f">map</span>((c) =&gt; c.value));
-    <span class="k">const</span> next = [...chips];
-    <span class="k">for</span> (<span class="k">const</span> t <span class="k">of</span> texts) {
-      <span class="k">const</span> v = t.<span class="f">trim</span>().<span class="f">toLowerCase</span>();
-      <span class="k">if</span> (!v || seen.<span class="f">has</span>(v) || next.length &gt;= MAX) <span class="k">continue</span>;
-      seen.<span class="f">add</span>(v);
-      next.<span class="f">push</span>({ value: v, valid: EMAIL.<span class="f">test</span>(v) });
+<span class="c">// Adds what is new, and says what it did not add.</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">add</span>(guests, texts, max) {
+  <span class="k">const</span> known = <span class="k">new</span> <span class="f">Set</span>(guests.<span class="f">map</span>(same));
+  <span class="k">const</span> next = [...guests];
+  <span class="k">const</span> twice = [];
+  <span class="k">const</span> over = [];
+  <span class="k">for</span> (<span class="k">const</span> text <span class="k">of</span> texts) {
+    <span class="k">if</span> (known.<span class="f">has</span>(<span class="f">same</span>(text))) twice.<span class="f">push</span>(text);
+    <span class="k">else</span> <span class="k">if</span> (next.length &gt;= max) over.<span class="f">push</span>(text);
+    <span class="k">else</span> {
+      known.<span class="f">add</span>(<span class="f">same</span>(text));
+      next.<span class="f">push</span>(text);
     }
-    <span class="f">setChips</span>(next);
-    <span class="f">setAnnouncement</span>(<span class="s">`${next.length - chips.length} added`</span>);
+  }
+  <span class="k">return</span> { guests: next, twice, over };
+}</code></pre>
+  <div class="walk-note"><p>The function in <code>replace</code> gets the whole match, the part before the bracket and the address. From the part before it keeps only words with an <code>@</code>.</p><p><code>/[\s,;]+/</code> treats any mix of spaces, line breaks, commas and semicolons as <b>one</b> cut. <code>filter(Boolean)</code> drops the empty pieces at the ends.</p><p><code>add</code> changes nothing that it was given. It returns a new list, so React sees a change, and the test is one line.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">GuestField.jsx: draft, chips and messages</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="GuestField.jsx: draft, chips and messages"><code><span class="c">// GuestField.jsx: a text field that collects addresses</span>
+<span class="k">import</span> { useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { add, isAddress, split } <span class="k">from</span> <span class="s">'./guests'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">GuestField</span>({ label, name, guests, onChange, max }) {
+  <span class="k">const</span> [draft, setDraft] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> [news, setNews] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> input = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> list = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> id = <span class="f">useId</span>();
+  <span class="k">const</span> wrong = guests.<span class="f">filter</span>(guest =&gt; !<span class="f">isAddress</span>(guest));
+
+  <span class="k">function</span> <span class="f">commit</span>(text) {
+    <span class="k">const</span> texts = <span class="f">split</span>(text);
+    <span class="k">const</span> result = <span class="f">add</span>(guests, texts, max);
+    <span class="k">const</span> count = result.guests.length - guests.length;
+    <span class="f">onChange</span>(result.guests);
+    <span class="f">setDraft</span>(result.over.<span class="f">join</span>(<span class="s">', '</span>));             <span class="c">// no room: keep it, do not lose it</span>
+    <span class="f">setNews</span>([
+      count === <span class="n">1</span> &amp;&amp; <span class="s">`${result.guests.at(-1)} added`</span>,
+      count &gt; <span class="n">1</span> &amp;&amp; <span class="s">`${count} guests added`</span>,
+      result.twice.length &gt; <span class="n">0</span> &amp;&amp; <span class="s">`Already on the list: ${result.twice.join(', ')}`</span>,
+      result.over.length &gt; <span class="n">0</span> &amp;&amp; <span class="s">`The table is full, ${max} guests at most`</span>
+    ].<span class="f">filter</span>(Boolean).<span class="f">join</span>(<span class="s">'. '</span>));
   }
 
-  <span class="k">function</span> <span class="f">remove</span>(value) {
-    <span class="f">setChips</span>((prev) =&gt; prev.<span class="f">filter</span>((c) =&gt; c.value !== value));
-    <span class="f">setAnnouncement</span>(<span class="s">`${value} removed`</span>);
-    inputRef.current?.<span class="f">focus</span>();
+  <span class="k">function</span> <span class="f">remove</span>(at) {
+    <span class="f">onChange</span>(guests.<span class="f">filter</span>((_, i) =&gt; i !== at));
+    <span class="f">setNews</span>(<span class="s">`${guests[at]} removed`</span>);
+  }
+
+  <span class="k">function</span> <span class="f">removeWithButton</span>(at) {
+    <span class="k">const</span> buttons = [...list.current.<span class="f">querySelectorAll</span>(<span class="s">'button'</span>)];
+    (buttons[at + <span class="n">1</span>] ?? buttons[at - <span class="n">1</span>] ?? input.current).<span class="f">focus</span>();   <span class="c">// before the button goes</span>
+    <span class="f">remove</span>(at);
   }
 
   <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
-    <span class="k">if</span> ((e.key === <span class="s">'Enter'</span> || e.key === <span class="s">','</span>) &amp;&amp; draft.<span class="f">trim</span>()) {
-      e.<span class="f">preventDefault</span>();
-      <span class="f">addMany</span>([draft]);
-      <span class="f">setDraft</span>(<span class="s">''</span>);
-    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Backspace'</span> &amp;&amp; !draft &amp;&amp; chips.length) {
-      <span class="f">remove</span>(chips[chips.length - <span class="n">1</span>].value);
+    <span class="k">if</span> (e.nativeEvent.isComposing) <span class="k">return</span>;
+    <span class="k">if</span> (e.key === <span class="s">'Enter'</span> &amp;&amp; draft.<span class="f">trim</span>()) {
+      e.<span class="f">preventDefault</span>();                         <span class="c">// add the guest, do not send the form</span>
+      <span class="f">commit</span>(draft);
+    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Backspace'</span> &amp;&amp; draft === <span class="s">''</span> &amp;&amp; !e.repeat &amp;&amp; guests.length) {
+      <span class="f">remove</span>(guests.length - <span class="n">1</span>);
     }
   }
 
-  <span class="k">const</span> invalid = chips.<span class="f">filter</span>((c) =&gt; !c.valid);
-
   <span class="k">return</span> (
-    <span class="t">&lt;div</span>&gt;
-      <span class="t">&lt;label</span> <span class="a">htmlFor</span>={id}&gt;Invite people by email&lt;/label&gt;
-      <span class="t">&lt;ul</span> <span class="a">className</span>=<span class="s">&quot;chips&quot;</span>&gt;
-        {chips.<span class="f">map</span>((c) =&gt; (
-          <span class="t">&lt;li</span> <span class="a">key</span>={c.value} <span class="a">className</span>={c.valid ? <span class="s">'chip'</span> : <span class="s">'chip invalid'</span>}&gt;
-            {c.value}{!c.valid &amp;&amp; <span class="t">&lt;span</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span>&gt; (invalid)&lt;/span&gt;}
-            <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-label</span>={<span class="s">`Remove ${c.value}`</span>} <span class="a">onClick</span>={() =&gt; <span class="f">remove</span>(c.value)}&gt;×<span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;guests&quot;</span> <span class="a">onClick</span>={e =&gt; { <span class="k">if</span> (e.target === e.currentTarget) input.current.<span class="f">focus</span>(); }}&gt;
+      <span class="t">&lt;label</span> <span class="a">htmlFor</span>={id}&gt;{label}<span class="t">&lt;/label</span>&gt;
+      <span class="t">&lt;ul</span> <span class="a">ref</span>={list} <span class="a">aria-label</span>=<span class="s">&quot;Guests so far&quot;</span>&gt;
+        {guests.<span class="f">map</span>((guest, i) =&gt; (
+          <span class="t">&lt;li</span> <span class="a">key</span>={guest} <span class="a">data-wrong</span>={!<span class="f">isAddress</span>(guest) || <span class="n">undefined</span>}&gt;
+            {guest}
+            {!<span class="f">isAddress</span>(guest) &amp;&amp; <span class="t">&lt;span</span> <span class="a">className</span>=<span class="s">&quot;hidden&quot;</span>&gt; (not complete)&lt;/span&gt;}
+            <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-label</span>={<span class="s">`Remove ${guest}`</span>} <span class="a">onClick</span>={() =&gt; <span class="f">removeWithButton</span>(i)}&gt;×<span class="t">&lt;/button</span>&gt;
+            <span class="t">&lt;input</span> <span class="a">type</span>=<span class="s">&quot;hidden&quot;</span> <span class="a">name</span>={name} <span class="a">value</span>={guest} /&gt;
           <span class="t">&lt;/li</span>&gt;
         ))}
       <span class="t">&lt;/ul</span>&gt;
       <span class="t">&lt;input</span>
-        <span class="a">ref</span>={inputRef}
+        <span class="a">ref</span>={input}
         <span class="a">id</span>={id}
         <span class="a">type</span>=<span class="s">&quot;text&quot;</span>
         <span class="a">inputMode</span>=<span class="s">&quot;email&quot;</span>
+        <span class="a">autoComplete</span>=<span class="s">&quot;off&quot;</span>
+        <span class="a">autoCapitalize</span>=<span class="s">&quot;none&quot;</span>
+        <span class="a">aria-describedby</span>={<span class="s">`${id}-help`</span>}
         <span class="a">value</span>={draft}
-        <span class="a">onChange</span>={(e) =&gt; <span class="f">setDraft</span>(e.target.value.<span class="f">replace</span>(<span class="s">','</span>, <span class="s">''</span>))}
+        <span class="a">onChange</span>={e =&gt; {
+          <span class="k">const</span> text = e.target.value;
+          <span class="k">if</span> (<span class="s">/[,;]/</span>.<span class="f">test</span>(text)) <span class="f">commit</span>(text);    <span class="c">// works with every keyboard, also on a phone</span>
+          <span class="k">else</span> <span class="f">setDraft</span>(text);
+        }}
+        <span class="a">onPaste</span>={e =&gt; {
+          <span class="k">const</span> text = e.clipboardData.<span class="f">getData</span>(<span class="s">'text'</span>);
+          <span class="k">if</span> (!<span class="s">/[\s,;&lt;]/</span>.<span class="f">test</span>(text.<span class="f">trim</span>())) <span class="k">return</span>;   <span class="c">// a single address: an ordinary paste</span>
+          e.<span class="f">preventDefault</span>();                     <span class="c">// the field itself would delete the line breaks</span>
+          <span class="f">commit</span>(<span class="s">`${draft},${text}`</span>);
+        }}
         <span class="a">onKeyDown</span>={onKeyDown}
-        <span class="a">onPaste</span>={(e) =&gt; { e.<span class="f">preventDefault</span>(); <span class="f">addMany</span>(e.clipboardData.<span class="f">getData</span>(<span class="s">'text'</span>).<span class="f">split</span>(<span class="s">/[\s,;]+/</span>)); }}
-        <span class="a">onBlur</span>={() =&gt; { <span class="k">if</span> (draft.<span class="f">trim</span>()) { <span class="f">addMany</span>([draft]); <span class="f">setDraft</span>(<span class="s">''</span>); } }}
-        <span class="a">aria-describedby</span>={invalid.length ? id + <span class="s">'-error'</span> : <span class="n">undefined</span>}
-        <span class="a">disabled</span>={chips.length &gt;= MAX}
+        <span class="a">onBlur</span>={() =&gt; { <span class="k">if</span> (draft.<span class="f">trim</span>()) <span class="f">commit</span>(draft); }}
       /&gt;
-      {invalid.length &gt; <span class="n">0</span> &amp;&amp; <span class="t">&lt;p</span> <span class="a">id</span>={id + <span class="s">'-error'</span>} <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{invalid.length} <span class="f">email</span>(s) look invalid. Fix or remove them.&lt;/p&gt;}
-      <span class="t">&lt;p</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{announcement}<span class="t">&lt;/p</span>&gt;
-      {chips.<span class="f">filter</span>((c) =&gt; c.valid).<span class="f">map</span>((c) =&gt; <span class="t">&lt;input</span> <span class="a">key</span>={c.value} <span class="a">type</span>=<span class="s">&quot;hidden&quot;</span> <span class="a">name</span>={name} <span class="a">value</span>={c.value} /&gt;)}
+      <span class="t">&lt;p</span> <span class="a">id</span>={<span class="s">`${id}-help`</span>}&gt;
+        {wrong.length &gt; <span class="n">0</span>
+          ? <span class="s">`Not a complete address: ${wrong.join(', ')}`</span>
+          : <span class="s">`Enter or a comma adds a guest. ${guests.length} of ${max} places taken.`</span>}
+      <span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span> <span class="a">className</span>=<span class="s">&quot;hidden&quot;</span>&gt;{news}<span class="t">&lt;/p</span>&gt;
     <span class="t">&lt;/div</span>&gt;
   );
-}</code></pre></div>
-    
-    <div class="notes"><p>Chips and the draft are separate state; <code>addMany</code> normalises, de-duplicates, validates and limits for typing, blur and paste alike.</p><p>Enter or comma commits the draft without submitting the form; Backspace in an empty input removes the last chip.</p><p>Paste splits text on spaces, commas, semicolons and newlines.</p><p>Invalid chips stay visible with an error style, hidden 'invalid' text and an alert message linked by aria-describedby.</p><p>Each chip has a real remove button named 'Remove &lt;email&gt;', and focus returns to the input after removal.</p><p>A polite live region announces changes, and hidden inputs submit the valid emails.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Tokenise, normalise, validate, de-duplicate</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> EMAIL = <span class="s">/^[^\s@]+@[^\s@]+\.[^\s@]+$/</span>;
-<span class="k">function</span> <span class="f">addMany</span>(prev, texts, max = <span class="n">20</span>) {
-  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(prev.<span class="f">map</span>((c) =&gt; c.value));
-  <span class="k">const</span> next = [...prev];
-  <span class="k">for</span> (<span class="k">const</span> t <span class="k">of</span> texts) {
-    <span class="k">const</span> v = t.<span class="f">trim</span>().<span class="f">toLowerCase</span>();
-    <span class="k">if</span> (!v || seen.<span class="f">has</span>(v) || next.length &gt;= max) <span class="k">continue</span>;
-    seen.<span class="f">add</span>(v);
-    next.<span class="f">push</span>({ value: v, valid: EMAIL.<span class="f">test</span>(v) });
+}</code></pre>
+  <div class="walk-note"><p><code>commit</code> is the only way in. It builds its message from what <code>add</code> reports, and it puts the guests without a chair back into the field.</p><p>The <code>key</code> of a chip is the address itself. It is unique, because <code>add</code> lets nothing in twice.</p><p>In <code>removeWithButton</code> the focus moves first and the list changes second. The list of buttons is read from the page at that moment.</p><p>The handler on the outer <code>div</code> only helps the mouse: a click next to the chips goes into the field. For the keyboard there is nothing to do there.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Invitation.jsx: the page that sends</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Invitation.jsx: the page that sends"><code><span class="c">// Invitation.jsx: a dinner for eight, and one of them did it</span>
+<span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { GuestField } <span class="k">from</span> <span class="s">'./GuestField'</span>;
+<span class="k">import</span> { isAddress } <span class="k">from</span> <span class="s">'./guests'</span>;
+<span class="k">import</span> <span class="s">'./guests.css'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Invitation</span>({ send }) {
+  <span class="k">const</span> [guests, setGuests] = <span class="f">useState</span>([]);
+  <span class="k">const</span> [answer, setAnswer] = <span class="f">useState</span>(<span class="s">''</span>);
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">onSubmit</span>(e) {
+    e.<span class="f">preventDefault</span>();
+    <span class="k">const</span> to = <span class="k">new</span> <span class="f">FormData</span>(e.currentTarget).<span class="f">getAll</span>(<span class="s">'guest'</span>);
+    <span class="k">if</span> (to.length === <span class="n">0</span>) <span class="k">return</span> <span class="f">setAnswer</span>(<span class="s">'Please invite somebody.'</span>);
+    <span class="k">if</span> (!to.<span class="f">every</span>(isAddress)) <span class="k">return</span> <span class="f">setAnswer</span>(<span class="s">'Please correct the marked addresses first.'</span>);
+    <span class="k">const</span> failed = <span class="k">await</span> <span class="f">send</span>(to);                <span class="c">// the addresses that did not work</span>
+    <span class="f">setGuests</span>(failed);
+    <span class="f">setAnswer</span>(failed.length ? <span class="s">`${to.length - failed.length} sent. Please check the rest.`</span> : <span class="s">`${to.length} invitations sent.`</span>);
   }
-  <span class="k">return</span> next;
-}
-<span class="k">const</span> chips = <span class="f">addMany</span>([{ value: <span class="s">'ana@x.com'</span>, valid: <span class="n">true</span> }], <span class="s">'Ana@X.com, bo@y.com; nope\ncy@z.io'</span>.<span class="f">split</span>(<span class="s">/[\s,;]+/</span>));
-console.<span class="f">log</span>(chips.<span class="f">map</span>((c) =&gt; (c.valid ? <span class="s">''</span> : <span class="s">'!'</span>) + c.value).<span class="f">join</span>(<span class="s">' | '</span>));</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>ana@x.com | bo@y.com | !nope | cy@z.io</samp></pre>
-    <div class="notes"><p>The '!' marks the invalid chip that the UI shows in red.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/tags-chips-input">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Paste a list</h4><p><b>Task:</b> A user pastes 'ana@x.com\nbo@y.com\ncy@z.com'. What should happen?</p>
-      <details><summary>Show a hint</summary><p>Split on newlines too.</p></details><details><summary>Show the answer</summary><p>Three chips are added, one per line, after trimming and validating.</p></details></div><div class="exercise"><h4>Exercise 2: Duplicate check</h4><p><b>Task:</b> 'Ana@X.com ' is entered when 'ana@x.com' exists. Should it be added?</p>
-      <details><summary>Show a hint</summary><p>Normalise first.</p></details><details><summary>Show the answer</summary><p>No; after trim and lowercase it is a duplicate and is ignored.</p></details></div><div class="exercise"><h4>Exercise 3: Accessible removal</h4><p><b>Task:</b> How do keyboard users remove the third chip?</p>
-      <details><summary>Show a hint</summary><p>Each chip has a button.</p></details><details><summary>Show the answer</summary><p>Tab to its 'Remove …' button and press Enter or Space; focus then returns to the input. Backspace in the input removes the last chip.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Invalid entries should be dropped.</p><p><b>Reality:</b> Keep them visible and flagged so users can fix typos.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Enter is harmless in a form.</p><p><b>Reality:</b> It submits the form unless prevented.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A regex proves an email is real.</p><p><b>Reality:</b> Only sending a message confirms it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Paste is an edge case.</p><p><b>Reality:</b> Pasting lists is very common for invites.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> × is a fine button label.</p><p><b>Reality:</b> Use 'Remove &lt;email&gt;' as the accessible name.</p></div><h3>Mistakes to avoid</h3><ul><li>No paste tokenising.</li><li>Case-sensitive duplicate checks.</li><li>Silently dropping invalid values.</li><li>Unlabelled remove buttons.</li><li>Values not submitted with the form.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I keep chips as an array of { value, valid } and the typed text as a draft. One addMany function trims and lowercases each value, skips empties, duplicates and anything over the limit, validates it, and adds it, keeping invalid ones as visibly flagged chips rather than dropping them. Enter or comma commits the draft with preventDefault so the form doesn't submit, blur commits too, and paste is intercepted and split on commas, semicolons, spaces and newlines so whole lists become chips. Backspace in an empty input removes the last chip, and each chip has a real button labelled 'Remove ana@example.com' that returns focus to the input. A polite live region announces changes, errors are linked with aria-describedby, and hidden inputs submit the valid emails, which the server validates, de-duplicates and rate-limits again.</p><p>Close with: one addMany for every path, visible errors, labelled removal, values in the form.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>How would you parse 'Ana &lt;ana@x.com&gt;'?</summary><p>Extract the part inside angle brackets with a small regex before validating.</p></details><details><summary>Should Backspace delete immediately?</summary><p>Some designs first highlight the last chip and delete on a second press to avoid accidents.</p></details><details><summary>How do you add suggestions?</summary><p>Combine with the combobox pattern: arrow keys pick a contact, Enter adds it as a chip.</p></details><details><summary>How do you handle the limit?</summary><p>Disable the input or show a message when the maximum is reached, and enforce it on the server.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> What happens to pasted lists?</summary><h4>Answer</h4><p>They are split on separators and each item becomes a chip.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How are duplicates detected?</summary><h4>Answer</h4><p>Compare normalised (trimmed, lowercased) values.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why preventDefault on Enter?</summary><h4>Answer</h4><p>To stop the form submitting while adding a chip.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should invalid emails look like?</summary><h4>Answer</h4><p>Visible chips marked invalid, with an error message.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does Backspace in an empty input do?</summary><h4>Answer</h4><p>Removes (or highlights then removes) the last chip.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How are values submitted?</summary><h4>Answer</h4><p>Hidden inputs for each valid chip (or one joined value).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Chips array plus draft; one addMany for typing, blur and paste.</li><li>Normalise, validate, de-duplicate, limit.</li><li>Invalid chips visible; labelled remove buttons; Backspace removes last.</li><li>Announce changes; hidden inputs; server re-validates.</li><li>Split pastes on commas, semicolons, spaces and newlines.</li><li>Prevent Enter from submitting.</li></ul><p><b>The one rule to remember:</b> Every path through one function, errors visible, removal labelled.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/autocomplete-build.html">Build an autocomplete box</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/textarea-character-counter.html">Textarea with Character Counter</a> <span class="tag Easy">Easy</span></li><li><a href="../next/server-actions-route-handlers.html">Server Actions and Route Handlers: mutations, forms, validation and when to use which</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+
+  <span class="k">return</span> (
+    <span class="t">&lt;form</span> <span class="a">onSubmit</span>={onSubmit}&gt;
+      <span class="t">&lt;h1</span>&gt;Murder at the Moon Inn, <span class="n">31</span> January&lt;/h1&gt;
+      <span class="t">&lt;GuestField</span> <span class="a">label</span>=<span class="s">&quot;Who is coming?&quot;</span> <span class="a">name</span>=<span class="s">&quot;guest&quot;</span> <span class="a">guests</span>={guests} <span class="a">onChange</span>={setGuests} <span class="a">max</span>={<span class="n">8</span>} /&gt;
+      <span class="t">&lt;button</span>&gt;Send the invitations&lt;/button&gt;
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{answer}<span class="t">&lt;/p</span>&gt;
+    <span class="t">&lt;/form</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p>The page owns the list. After sending it sets the list to the addresses that have failed, and this is the whole code for &quot;seven sent, one failed&quot;.</p><p><code>to</code> comes from the form and not from the state. In this moment both are the same, but the form is what a server without your script would get.</p></div></div><div class="walk"><div class="codebar"><span>CSS</span><span class="what">guests.css: one frame around everything</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="guests.css: one frame around everything"><code><span class="c">/* guests.css */</span>
+<span class="t">.guests</span> { <span class="a">border</span>: <span class="n">1px</span> solid GrayText; <span class="a">border-radius</span>: <span class="n">8px</span>; <span class="a">padding</span>: <span class="n">8px</span>; <span class="a">cursor</span>: text; }
+<span class="t">.guests</span> ul { <span class="a">display</span>: flex; <span class="a">flex-wrap</span>: wrap; <span class="a">gap</span>: <span class="n">6px</span>; <span class="a">margin</span>: <span class="n">0</span>; <span class="a">padding</span>: <span class="n">0</span>; <span class="a">list-style</span>: none; }
+<span class="t">.guests</span> li { <span class="a">display</span>: flex; <span class="a">align-items</span>: center; <span class="a">max-width</span>: <span class="n">100</span>%; <span class="a">padding-inline-start</span>: <span class="n">10px</span>;
+  <span class="a">border</span>: <span class="n">1px</span> solid GrayText; <span class="a">border-radius</span>: <span class="n">999px</span>; <span class="a">overflow-wrap</span>: anywhere; }
+<span class="t">.guests</span> li[data-wrong] { <span class="a">border</span>: <span class="n">2px</span> dashed <span class="n">#b91c1c</span>; }
+<span class="t">.guests</span> li button { <span class="a">min-width</span>: <span class="n">36px</span>; <span class="a">min-height</span>: <span class="n">36px</span>; <span class="a">border</span>: <span class="n">0</span>; <span class="a">background</span>: none; <span class="a">color</span>: inherit; <span class="a">font</span>: inherit; }
+<span class="t">.guests</span> &gt; input { <span class="a">width</span>: <span class="n">100</span>%; <span class="a">box-sizing</span>: border-box; <span class="a">padding</span>: <span class="n">8px</span>; <span class="a">border</span>: <span class="n">0</span>; <span class="a">font</span>: inherit; }
+<span class="t">.hidden</span> { <span class="a">position</span>: absolute; <span class="a">width</span>: <span class="n">1px</span>; <span class="a">height</span>: <span class="n">1px</span>; <span class="a">overflow</span>: hidden; <span class="a">clip-path</span>: <span class="f">inset</span>(<span class="n">50</span>%); }</code></pre>
+  <div class="walk-note"><p>The frame belongs to the outer box, so chips and text look like one field. Give this box a visible outline with <code>:focus-within</code> in your own colours.</p><p><code>overflow-wrap: anywhere</code> breaks a very long address instead of pushing the page to the side.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">guests.test.jsx: lists as people really paste them</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="guests.test.jsx: lists as people really paste them"><code><span class="c">// guests.test.jsx: lists as people really paste them</span>
+<span class="k">import</span> { fireEvent, render, screen, within } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> userEvent <span class="k">from</span> <span class="s">'@testing-library/user-event'</span>;
+<span class="k">import</span> { expect, test, vi } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { add, isAddress, split } <span class="k">from</span> <span class="s">'./guests'</span>;
+<span class="k">import</span> { Invitation } <span class="k">from</span> <span class="s">'./Invitation'</span>;
+
+test.<span class="f">each</span>([
+  [<span class="s">'ana@mail.example, bo@mail.example'</span>, [<span class="s">'ana@mail.example'</span>, <span class="s">'bo@mail.example'</span>]],
+  [<span class="s">'ana@mail.example;bo@mail.example;'</span>, [<span class="s">'ana@mail.example'</span>, <span class="s">'bo@mail.example'</span>]],
+  [<span class="s">'ana@mail.example\nbo@mail.example\r\n\ncy@mail.example'</span>, [<span class="s">'ana@mail.example'</span>, <span class="s">'bo@mail.example'</span>, <span class="s">'cy@mail.example'</span>]],
+  [<span class="s">'Ana Lima &lt;ana@mail.example&gt;, Bo &lt;bo@mail.example&gt;'</span>, [<span class="s">'ana@mail.example'</span>, <span class="s">'bo@mail.example'</span>]],
+  [<span class="s">'&quot;Lima, Ana&quot; &lt;ana@mail.example&gt;; bo@mail.example'</span>, [<span class="s">'ana@mail.example'</span>, <span class="s">'bo@mail.example'</span>]],
+  [<span class="s">'cy@mail.example Ana Lima &lt;ana@mail.example&gt;'</span>, [<span class="s">'cy@mail.example'</span>, <span class="s">'ana@mail.example'</span>]],
+  [<span class="s">'  '</span>, []],
+  [<span class="s">'ana'</span>, [<span class="s">'ana'</span>]]
+])(<span class="s">'split %j'</span>, (text, expected) =&gt; <span class="f">expect</span>(<span class="f">split</span>(text)).<span class="f">toEqual</span>(expected));
+
+<span class="f">test</span>(<span class="s">'add: once each, and not more than there are chairs'</span>, () =&gt; {
+  <span class="f">expect</span>(<span class="f">add</span>([<span class="s">'ana@mail.example'</span>], [<span class="s">'ANA@mail.example'</span>, <span class="s">'bo@mail.example'</span>, <span class="s">'cy@mail.example'</span>], <span class="n">2</span>))
+    .<span class="f">toEqual</span>({ guests: [<span class="s">'ana@mail.example'</span>, <span class="s">'bo@mail.example'</span>], twice: [<span class="s">'ANA@mail.example'</span>], over: [<span class="s">'cy@mail.example'</span>] });
+  <span class="f">expect</span>([<span class="s">'ana@mail.example'</span>, <span class="s">'ana@mail'</span>, <span class="s">'ana mail.example'</span>, <span class="s">'@mail.example'</span>].<span class="f">map</span>(isAddress))
+    .<span class="f">toEqual</span>([<span class="n">true</span>, <span class="n">false</span>, <span class="n">false</span>, <span class="n">false</span>]);
+});
+
+<span class="k">const</span> setup = (send = vi.<span class="f">fn</span>(<span class="k">async</span> () =&gt; [])) =&gt; {
+  <span class="f">render</span>(<span class="t">&lt;Invitation</span> <span class="a">send</span>={send} /&gt;);
+  <span class="k">return</span> { user: userEvent.<span class="f">setup</span>(), send };
+};
+<span class="k">const</span> field = () =&gt; screen.<span class="f">getByRole</span>(<span class="s">'textbox'</span>, { name: <span class="s">'Who is coming?'</span> });
+<span class="k">const</span> names = () =&gt; <span class="f">within</span>(screen.<span class="f">getByRole</span>(<span class="s">'list'</span>)).<span class="f">queryAllByRole</span>(<span class="s">'listitem'</span>).<span class="f">map</span>(li =&gt; li.firstChild.data);
+<span class="k">const</span> news = () =&gt; screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent;
+
+<span class="f">test</span>(<span class="s">'Enter adds and does not send; a second Enter sends'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user, send } = <span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="k">type</span>(<span class="f">field</span>(), <span class="s">'ana@mail.example{Enter}'</span>);
+  <span class="f">expect</span>(<span class="f">names</span>()).<span class="f">toEqual</span>([<span class="s">'ana@mail.example'</span>]);
+  <span class="f">expect</span>(send).not.<span class="f">toHaveBeenCalled</span>();
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{Enter}'</span>);
+  <span class="f">expect</span>(send).<span class="f">toHaveBeenCalledWith</span>([<span class="s">'ana@mail.example'</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'a comma adds, and twice is explained'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="k">type</span>(<span class="f">field</span>(), <span class="s">'ana@mail.example,Ana@mail.example,'</span>);
+  <span class="f">expect</span>(<span class="f">names</span>()).<span class="f">toEqual</span>([<span class="s">'ana@mail.example'</span>]);
+  <span class="f">expect</span>(<span class="f">news</span>()).<span class="f">toBe</span>(<span class="s">'Already on the list: Ana@mail.example'</span>);
+  <span class="f">expect</span>(<span class="f">field</span>().value).<span class="f">toBe</span>(<span class="s">''</span>);
+});
+
+<span class="f">test</span>(<span class="s">'a pasted list keeps its line breaks, and nobody gets lost'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">field</span>());
+  <span class="k">await</span> user.<span class="f">paste</span>(Array.<span class="k">from</span>({ length: <span class="n">10</span> }, (_, i) =&gt; <span class="s">`guest${i + 1}@mail.example`</span>).<span class="f">join</span>(<span class="s">'\n'</span>));
+  <span class="f">expect</span>(<span class="f">names</span>()).<span class="f">toHaveLength</span>(<span class="n">8</span>);
+  <span class="f">expect</span>(<span class="f">field</span>().value).<span class="f">toBe</span>(<span class="s">'guest9@mail.example, guest10@mail.example'</span>);
+  <span class="f">expect</span>(<span class="f">news</span>()).<span class="f">toBe</span>(<span class="s">'8 guests added. The table is full, 8 guests at most'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'Backspace takes the last one, but not while the key is held down'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="k">type</span>(<span class="f">field</span>(), <span class="s">'ana@mail.example,bo@mail.example,'</span>);
+  fireEvent.<span class="f">keyDown</span>(<span class="f">field</span>(), { key: <span class="s">'Backspace'</span>, repeat: <span class="n">true</span> });
+  <span class="f">expect</span>(<span class="f">names</span>()).<span class="f">toHaveLength</span>(<span class="n">2</span>);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{Backspace}'</span>);
+  <span class="f">expect</span>(<span class="f">names</span>()).<span class="f">toEqual</span>([<span class="s">'ana@mail.example'</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'the focus goes to the neighbour when a guest is removed'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="k">type</span>(<span class="f">field</span>(), <span class="s">'a@x.example,b@x.example,c@x.example,'</span>);
+  <span class="k">await</span> user.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Remove b@x.example'</span> }));
+  <span class="f">expect</span>(document.activeElement.<span class="f">getAttribute</span>(<span class="s">'aria-label'</span>)).<span class="f">toBe</span>(<span class="s">'Remove c@x.example'</span>);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{Enter}{Enter}'</span>);
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(<span class="f">field</span>());
+});
+
+<span class="f">test</span>(<span class="s">'a half-finished address is not lost and not sent'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user, send } = <span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="k">type</span>(<span class="f">field</span>(), <span class="s">'ana@mail.example,bo@mail'</span>);
+  <span class="k">await</span> user.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Send the invitations'</span> }));
+  <span class="f">expect</span>(send).not.<span class="f">toHaveBeenCalled</span>();
+  <span class="f">expect</span>(<span class="f">names</span>()).<span class="f">toEqual</span>([<span class="s">'ana@mail.example'</span>, <span class="s">'bo@mail'</span>]);
+  <span class="f">expect</span>(screen.<span class="f">getByText</span>(<span class="s">'Not a complete address: bo@mail'</span>)).<span class="f">toBeTruthy</span>();
+});</code></pre>
+  <div class="walk-note"><p>These 15 tests passed with Vitest 5.1.2, React 19.3.1 and jsdom 31.3.0.</p><p>The test with ten addresses counts all of them: eight chips and two in the field. A test that only looks at the chips would not notice a lost guest.</p><p>In the last test the click on the button first takes the focus from the field. So it proves that the last address is committed <b>before</b> the form is sent.</p></div></div>
+    <div class="demo" id="demo-tags-chips-input-1">
+  <div class="demo-head"><h3>Invite eight guests</h3><p>Type addresses with Enter or a comma, or press &quot;Paste a messy list&quot;. Then remove chips with the crosses and with Backspace.</p></div>
+  <style>.ch-check{flex-direction:row!important;align-items:center;gap:6px!important}.ch-box{border:1px solid #8791a7;border-radius:8px;padding:10px;cursor:text}.ch-label{font-weight:600}.ch-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;padding:0;list-style:none}.ch-chips li{display:flex;align-items:center;margin:0;padding-inline-start:12px;border:1px solid #4ade80;border-radius:999px;overflow-wrap:anywhere}.ch-chips li.is-wrong{border:2px dashed #f87171}.ch-chips button{min-width:36px;min-height:36px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:1.1rem;cursor:pointer}.ch-in{width:100%;box-sizing:border-box;min-height:42px;padding:8px;font:inherit}:root[data-theme="light"] .ch-chips li{border-color:#15803d}:root[data-theme="light"] .ch-chips li.is-wrong{border-color:#b91c1c}</style><div class="demo-controls"><button type="button" class="ch-list">Paste a messy list</button><label class="ch-check"><input type="checkbox" class="ch-hold" checked> a held Backspace stops at the chips</label></div>
+          <div class="demo-stage"><div class="ch-box"><label class="ch-label">Who is coming?</label><ul class="ch-chips" aria-label="Guests so far"></ul><input type="text" class="ch-in" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false"></div><p class="ch-help"></p></div><p class="demo-readout ch-read" aria-live="polite">Nobody is invited yet.</p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">The messy list has six entries: four good ones, one that is not complete, and Ana, who is there already. Each one is accounted for. Untick the box, type some letters and hold Backspace: the text goes, and then the guests go, too.</p></div><div class="demo" id="demo-tags-chips-input-2">
+  <div class="demo-head"><h3>Cut the list yourself</h3><p>Change the text, and compare three ways to read it. The first one is what a one-line field does by itself.</p></div>
+  <style>.sp-label{width:100%}.sp-text{width:100%;box-sizing:border-box;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}.sp-out dt{font-weight:700;margin-top:8px}.sp-out dd{margin:2px 0 0;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}.sp-out .is-no{color:#f87171}:root[data-theme="light"] .sp-out .is-no{color:#b91c1c}</style><div class="demo-controls"><label class="sp-label">A copied text <textarea class="sp-text" rows="4" cols="46" spellcheck="false"></textarea></label></div>
+          <div class="demo-stage"><dl class="sp-out"></dl></div><p class="demo-readout sp-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">With the text that stands there at the beginning, the first way finds one of three guests, the second one finds two and some rubbish, and our function finds all three. Red pieces are not complete addresses. Write a list of your own and try to break it.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I keep one string with commas and split it when I draw.</p><p><span class="right">Right</span> Then each removal is text surgery. Keep a list for the chips and a text for the draft.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I listen for the comma in <code>onKeyDown</code>.</p><p><span class="right">Right</span> On many phones the key event does not name the character. Look for it in the new text.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Pasting works: I tried it with commas.</p><p><span class="right">Right</span> Try it with one address on each line. The field deletes the breaks unless you handle <code>onPaste</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A wrong address is ignored.</p><p><span class="right">Right</span> Then a guest is missing, and nobody knows who. Show it, mark it and name it.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Enter adds a chip, always.</p><p><span class="right">Right</span> With an empty field, Enter should send the form. Prevent it only when there is a draft.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Backspace in the empty field removes a chip, finished.</p><p><span class="right">Right</span> A held key then clears the whole list. Ignore events with <code>repeat</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The cross is a <code>span</code> with a click handler.</p><p><span class="right">Right</span> Nobody can reach it with the keyboard. Use a button with the name &quot;Remove ana@mail.example&quot;.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>“I keep two things apart: the list of finished values, which belongs to the page, and the draft, which belongs to the field.”</p><p>“One function commits text. Enter, a comma, pasting and leaving the field all call it. It splits at commas, semicolons, spaces and line breaks, and takes the address out of angle brackets. I read the clipboard in onPaste, because a one-line field deletes line breaks.”</p><p>“Adding returns three lists: new, already there, and no room. I tell the user about each of them. A wrong address becomes a marked chip, and the ones without a place stay in the text field.”</p><p>“Each chip has a real button with a full name. When it goes, I move the focus to the next chip first. Backspace in the empty field removes the last one, but not when the key is held. For the form I add a hidden input for each value.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you add suggestions?</summary><p>The text field becomes a combobox: the list of suggestions opens under it, and the focus stays in the field. Enter then has two meanings, so the marked suggestion wins, and without one the draft is committed. I would take the finished autocomplete box and put the chips in front of it, and leave out people who are already chosen.</p></details><details class="qa"><summary>Should clicking on a chip let me edit it?</summary><p>It is a nice touch for marked ones: the address goes back into the field and the chip disappears. The text of the chip must then be a button, too, and each chip has two stops for the keyboard. I would first commit whatever stands in the field, or that text would be overwritten.</p></details><details class="qa"><summary>Why not <code>type=&quot;email&quot;</code> with <code>multiple</code>?</summary><p>The browser offers exactly this: one field with addresses separated by commas, checked for you. For an internal tool it is perfect and costs nothing. It has no chips, no message for duplicates, and pasting several lines fails as before. I mention it, and build the chips if the product wants them.</p></details><details class="qa"><summary>How do you test the held key?</summary><p>In the test I send a <code>keydown</code> with <code>repeat: true</code> and check that nothing is removed. By hand I hold the key for two seconds. What the test cannot tell me is the order of events on a real phone, where holding the delete key works differently, so I try it there once.</p></details><details class="qa"><summary>Who decides whether an address is valid?</summary><p>In the page I only look for the rough form, to catch typing mistakes. The truth comes from the mail server, seconds or hours later. So the list of guests needs a state such as &quot;sent&quot;, &quot;opened&quot; or &quot;came back&quot;, and that is a second page, not a stricter pattern.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> There is one chip, and the field is empty. Odalys presses Enter. What happens?</summary><h4>Answer</h4><p>The form is sent. There is no draft, so our handler leaves the key alone.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Two addresses, one on each line, are pasted, and there is no <code>onPaste</code>. What stands in the field?</summary><h4>Answer</h4><p>One long word. The field removes the line break, and the two addresses stick together.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Six guests are on the list, and four new addresses are pasted. Where are they?</summary><h4>Answer</h4><p>Two are chips, and two stay in the text field with the message that the table is full.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Somebody pastes the same new address twice in one list. How many chips appear?</summary><h4>Answer</h4><p>One. The <code>Set</code> grows inside the loop, so the second one counts as already there.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Three chips: ana, bo, cy. The cross of cy is pressed. Where is the focus?</summary><h4>Answer</h4><p>On the cross of bo. There is no next chip, so it goes to the previous one.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> The field holds &quot;dee@mail&quot; and somebody clicks on &quot;Send&quot;. Is the form sent?</summary><h4>Answer</h4><p>No. Leaving the field makes a marked chip of it, and the page asks to correct it first.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> Why does the comma check look at the text and not at the key?</summary><h4>Answer</h4><p>Because the key event of a screen keyboard often does not say which character was typed, and the new text always does.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Two states: the list of finished values and the draft.</li><li>One <code>commit</code> for Enter, comma, paste and leaving the field.</li><li>A one-line field deletes line breaks, so read the clipboard in <code>onPaste</code>.</li><li>Take addresses out of angle brackets, and test the splitting with random lists.</li><li>Nothing disappears silently: new, twice, wrong and too many each get an answer.</li><li>Prevent Enter only when there is a draft.</li><li>Move the focus before a chip disappears, and ignore a held Backspace.</li><li>A hidden input for each chip lets the form send the list.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search)" target="_blank" rel="noopener noreferrer">HTML Standard: text state of input, value sanitisation</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/paste_event" target="_blank" rel="noopener noreferrer">MDN: paste event</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/repeat" target="_blank" rel="noopener noreferrer">MDN: KeyboardEvent.repeat</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing" target="_blank" rel="noopener noreferrer">MDN: KeyboardEvent.isComposing</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/FormData/getAll" target="_blank" rel="noopener noreferrer">MDN: FormData.getAll()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/email" target="_blank" rel="noopener noreferrer">MDN: input type=&quot;email&quot;, multiple</a></li><li><a href="https://react.dev/reference/react-dom/components/common" target="_blank" rel="noopener noreferrer">React Docs: common components, clipboard and keyboard events</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../machine/todo-list.html">Todo List (add, toggle, edit, delete, filter)</a> <span class="tag Easy">Easy</span></li><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../machine/todo-list.html">Todo List (add, toggle, edit, delete, filter)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/autocomplete-build.html">Build an autocomplete box</a> <span class="tag Medium">Medium</span></li><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/otp-input.html">OTP / Verification Code Input</a> <span class="tag Medium">Medium</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tags-chips-input">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../machine/otp-input.html"><small>Previous</small>OTP / Verification Code Input</a><a class="next" href="../machine/image-carousel.html"><small>Next</small>Image Carousel (autoplay, pause, swipe)</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../machine/otp-input.html"><small>Previous</small>OTP / Verification Code Input</a><a class="next" href="../machine/image-carousel.html"><small>Next</small>Image Carousel (autoplay, pause, swipe)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>tags-chips-input</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -261,6 +400,166 @@ console.<span class="f">log</span>(chips.<span class="f">map</span>((c) =&gt; (c
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-tags-chips-input-1", function js(root, G) {
+          const $ = s => root.querySelector(s), MAX = 8, input = $('.ch-in'); let guests = ['ana@mail.example'];
+          input.id = 'ch' + Math.random().toString(36).slice(2, 7); $('.ch-label').htmlFor = input.id;
+          const ok = t => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(t), same = t => t.toLowerCase();
+          const split = t => t.replace(/"[^"]*"/g, ' ').replace(/([^,;<>\n]*)<([^<>]*)>/g, (all, b, a) => b.split(/\s+/).filter(x => x.includes('@')).join(' ') + ' ' + a + ' ').split(/[\s,;]+/).filter(Boolean);
+          function draw() {
+            G.put($('.ch-chips'), guests.map((g, i) => G.el('li', { class: ok(g) ? null : 'is-wrong' }, g, G.el('button', { type: 'button', 'aria-label': 'Remove ' + g, onclick: () => { const b = [...$('.ch-chips').querySelectorAll('button')]; const n = b.length > 1 ? (i < b.length - 1 ? i : i - 1) : -1; remove(i); (n < 0 ? input : $('.ch-chips').querySelectorAll('button')[n]).focus(); } }, '×'))));
+            const wrong = guests.filter(g => !ok(g));
+            G.put($('.ch-help'), wrong.length ? 'Not a complete address: ' + wrong.join(', ') : 'Enter or a comma adds a guest. ' + guests.length + ' of ' + MAX + ' places taken.');
+          }
+          function commit(text) {
+            const known = new Set(guests.map(same)), twice = [], over = [], before = guests.length;
+            split(text).forEach(t => { if (known.has(same(t))) twice.push(t); else if (guests.length >= MAX) over.push(t); else { known.add(same(t)); guests.push(t); } });
+            input.value = over.join(', '); draw();
+            const n = guests.length - before;
+            G.put($('.ch-read'), [n && n + (n === 1 ? ' guest added' : ' guests added'), twice.length && 'already on the list: ' + twice.join(', '), over.length && 'no chair left for: ' + over.join(', ')].filter(Boolean).join('; ') + '.');
+          }
+          function remove(i) { const g = guests[i]; guests.splice(i, 1); draw(); G.put($('.ch-read'), g + ' removed.'); }
+          input.addEventListener('keydown', e => {
+            if (e.isComposing) return;
+            if (e.key === 'Enter' && input.value.trim()) { e.preventDefault(); commit(input.value); }
+            else if (e.key === 'Backspace' && input.value === '' && guests.length && !(e.repeat && $('.ch-hold').checked)) remove(guests.length - 1);
+          });
+          input.addEventListener('input', () => { if (/[,;]/.test(input.value)) commit(input.value); });
+          input.addEventListener('paste', e => { const t = e.clipboardData.getData('text'); if (!/[\s,;<]/.test(t.trim())) return; e.preventDefault(); commit(input.value + ',' + t); });
+          input.addEventListener('blur', () => { if (input.value.trim()) commit(input.value); });
+          $('.ch-box').addEventListener('click', e => { if (e.target === e.currentTarget) input.focus(); });
+          $('.ch-list').addEventListener('click', () => commit('Bo Reed <bo@mail.example>; ANA@mail.example\ncy@mail.example "Dee, D." <dee@mail>\n\neli@mail.example, fay@mail.example'));
+          draw();
+        });
+Guide.mount("demo-tags-chips-input-2", function js(root, G) {
+          const $ = s => root.querySelector(s), ok = t => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(t);
+          $('.sp-text').value = 'ana@mail.example\n"Reed, Bo" <bo@mail.example>, cy@mail.example';
+          const ways = [
+            ['the field pastes, then split at commas', t => t.replace(/[\r\n]/g, '').split(',').map(s => s.trim()).filter(Boolean)],
+            ['split at every separator', t => t.split(/[\s,;]+/).filter(Boolean)],
+            ['our function', t => t.replace(/"[^"]*"/g, ' ').replace(/([^,;<>\n]*)<([^<>]*)>/g, (all, b, a) => b.split(/\s+/).filter(x => x.includes('@')).join(' ') + ' ' + a + ' ').split(/[\s,;]+/).filter(Boolean)]
+          ];
+          function draw() {
+            const text = $('.sp-text').value, good = [];
+            G.clear($('.sp-out'));
+            ways.forEach(([name, fn]) => { const list = fn(text); good.push(list.filter(ok).length + ' of ' + list.length); $('.sp-out').append(G.el('dt', {}, name), G.el('dd', {}, list.length ? list.map((s, i) => [i ? '  |  ' : '', G.el('span', { class: ok(s) ? null : 'is-no' }, s)]) : 'nothing')); });
+            G.put($('.sp-read'), 'Complete addresses among the pieces: ' + good.join(', ') + '.');
+          }
+          $('.sp-text').addEventListener('input', draw); draw();
+        });
 </script>
 </body>
 </html>
