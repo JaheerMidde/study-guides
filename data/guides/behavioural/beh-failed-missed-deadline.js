@@ -1,292 +1,392 @@
-registerGuide("beh-failed-missed-deadline", {
-  id: "beh-failed-missed-deadline",
-  track: "behavioural",
-  order: 4,
-  level: "Medium",
-  title: "Tell me about a time you failed or missed a deadline",
-  concepts: ["behavioural", "communication", "leadership"],
-  goal: "You will be able to tell an **honest, high-trust failure / missed-deadline story** that **actually boosts your candidacy** — **picking a real mistake (zero humble-brags), taking clear ownership with zero blaming, showing fast mitigation & early comms, and proving a *lasting behavioral or systemic change* afterward.**",
-  expects: "Character & self-awareness test. Interviewers immediately spot **fake humble-brags** (*'I worked too hard'*) and **blame-shifters** (*'Backend ruined it'*). Great answers own a **real consequential mistake**, recover calmly, **never deflect blame**, and prove **you built a habit/system so it never happened again**.",
-  ask: [
-    "Tell me about a **time you failed** or made a **big mistake**.",
-    "Tell me about a **time you missed a deadline**.",
-    "What **changed** in how you work **because of that failure**?"
-  ],
-  words: [
-    ["Real failure (no humble-brag)", "A **genuine misjudgment, bad estimate, broken release, or missed commitment** — NOT *'I cared too much and worked late'*."],
-    ["Clear ownership (no excuses)", "Saying **`'I missed X because I assumed Y instead of checking'`** — **zero** blaming PM, backend, or QA."],
-    ["Fast containment / recovery", "What *you* did right after realizing it: **flagged early, rolled back, cut scope transparently, apologized cleanly**."],
-    ["Early warning rule", "For missed deadlines: showing you **raised the flag as soon as risk appeared** with options (never hid it until launch day)."],
-    ["Systemic / behavioral change", "The **real payoff** of the question: a **concrete habit, checklist, spike, or CI check** you STILL use today."],
-    ["Appropriate blast radius", "Real enough to sting (`missed Q2 milestone by 2 wks`, `shipped regression`), **not** unrecovered catastrophic negligence (`lost company DB & didn't care`)."],
-    ["No scapegoating", "Even if another team slipped too, focus **100% on *your* missed check, assumption, or communication**."],
-    ["Hindsight clarity", "Naming the **exact false assumption** cleanly (*'I estimated off happy path and skipped a spike on legacy auth'*)."],
-    ["Proof the fix stuck", "Naming a **later project** where the new habit **prevented the exact same miss.**"],
-    ["Emotional composure", "Calm, matter-of-fact tone — no guilt spiral, no defensiveness, no laughing it off."],
-    ["Accountability > perfection", "Interviewers know every senior dev breaks prod or slips a date — they hire people who **learn fast & own it**."],
-    ["Avoid repeat patterns", "Don't tell a failure that directly contradicts a core job requirement without clear lasting proof of turnaround."]
-  ],
-  like: [
-    "Showing how a flat tire taught you to always carry a spare and check tread before a road trip",
-    "Never say *'My worst flaw is I drive too safely'* — tell the real flat tire story and show the spare in your trunk today.",
-    [
-      ["Real mistake + ownership", "*'I assumed the bridge was open without checking — **my call, my miss**.'*"],
-      ["Calm recovery", "Flagging base camp **early**, taking the safe detour, keeping everyone informed."],
-      ["Permanent fix", "**Adding a 1-day route check** that saved our next 3 launches."]
-    ]
-  ],
-  flow: [
-    "**Own it straight away (1 line):** *'I missed a launch date / shipped a bad bug when I [exact real mistake].'*",
-    "**Quick context (`20s`):** stakes + **the false assumption *I* made** (ZERO blaming others)",
-    "**Recovery (`40s`):** flagged early / mitigated fast / offered honest **scope-vs-date options** / stayed accountable",
-    "**Permanent change (`40s` — THE GOLD):** concrete **habit or automated guardrail** I built + **later proof it worked.**"
-  ],
-  who: ["A real miss", "Your part, no blame", "Fast recovery", "Lasting fix + proof"],
-  read: "**Pick a real mistake, own your part with zero excuses, show calm recovery, and prove the exact habit or guardrail that prevents repeats today.**",
-  explain: [
-    "Every experienced engineer has missed a date, mis-scoped an API, or shipped a painful bug. So when interviewers ask about failure, **they aren't hunting for perfection — they're testing honesty, accountability, and learning velocity.** Two traps fail immediately: **(1) fake humble-brags** (*'I care too much'*) and **(2) blame-shifting** (*'My PM kept changing scope and Backend was late'*).",
-    "**Pick a real, bounded failure from your own work** — e.g., *underestimating hidden frontend integration work and slipping a target by 2 weeks*, *shipping an unflagged refactor causing a bug*, or *trusting an assumed API shape without a spike*. State **`'I made the mistake of…'`** cleanly in the first 20 seconds.",
-    "**Spend most of your closing energy on Recovery + Permanent Change:** show *how* you owned communication (**flagged early with concrete options**, mitigated users first), **what specific systemic habit or guardrail you changed** (time-boxed spikes, explicit assumptions, contract tests, feature flags, mid-sprint checkpoints), and **one brief sentence proving it worked on a later project**."
-  ],
-  steps: [
-    [
-      "Pick a **real, meaningful mistake** (zero humble-brags)",
-      "Good: **missed estimate by 2 wks**, **skipped spike & hit integration cliff**, **shipped unflagged breaking change**, **didn't surface risk early enough**.",
-      "Shows genuine self-awareness and confidence — safe enough to hold real responsibility."
-    ],
-    [
-      "Own **100% of *your* part** (zero scapegoating)",
-      "Even if external deps shifted, focus on **what *you* missed**: *'I didn't verify the contract in Week 1 and waited too long to escalate yellow status.'*",
-      "Deflecting blame onto PM/Backend/QA is an instant red flag in any interview."
-    ],
-    [
-      "Show **fast, calm recovery**",
-      "Mitigated customer impact first (rollback/flag) or went straight to stakeholders with **honest impact + options (cut V2 vs shift date)** + apologized plainly.",
-      "Proves you stay steady and trustworthy when things go sideways."
-    ],
-    [
-      "Name the **exact root assumption** you got wrong",
-      "Example: *'I estimated happy-path UI and assumed the legacy endpoint handled pagination — skipping a 1-day spike.'*",
-      "Precision proves you actually analyzed the mistake instead of shrugging."
-    ],
-    [
-      "Install a **concrete, lasting habit or guardrail**",
-      "Not *'I try harder now'* — name **1 specific tool/habit** (*'1–2 day discovery spikes, written assumptions, OpenAPI checks, feature flags, Friday RAG updates'*).",
-      "Systems beat willpower — proves this mistake **permanently leveled you up**."
-    ],
-    [
-      "Prove the **new habit worked later.**",
-      "Add 1 line: *'On our next Q4 launch, that exact Week-1 spike caught a similar gap 5 weeks early and we hit the date cleanly.'*",
-      "Turns a past failure into one of the **strongest growth stories** in your whole interview."
-    ]
-  ],
-  detail: {
-    gives: "High interviewer trust — proves emotional maturity, zero-ego accountability, and real learning velocity.",
-    not: "Don't pick an **unaddressed flaw** or a story where you **still seem bitter** about someone else."
-  },
-  tables: [
-    {
-      at: 2,
-      title: "Failure answers that fail vs failure answers that win",
-      head: ["Avoid ❌", "**Strong ✅**"],
-      rows: [
-        ["'Honestly I'm a perfectionist / work too hard.'", "**Real miss** (e.g. skipped spike, slipped launch by 2 wks)"],
-        ["'Backend screwed up the API so we missed.'", "'**I** didn't confirm the API contract in Week 1 & flagged late.'"],
-        ["'I learned to be more careful.'", "'I now run **1–2d spikes + contract checks + weekly RAG status**.'"],
-        ["*(no follow-through)*", "'On the **next launch**, that habit caught a blocker **4 wks early.**'"]
-      ],
-      note: "The **final row (proof the fix stuck)** is what closes the loop brilliantly."
-    }
-  ],
-  more: {
-    5: {
-      how: "Score your failure story for **the 4 trust signals** interviewers listen for:",
-      lang: "js",
-      code: "function auditFailureStory(s) {\n  const flags = [];\n  if (s.isHumbleBrag) flags.push('Fake humble-brag — pick a real mistake!');\n  if (s.blamesOthers) flags.push('Blames others — focus 100% on YOUR part!');\n  if (!s.systemicChange) flags.push('Add a concrete habit/guardrail, not just \"try harder\"');\n  if (!s.laterProof) flags.push('Add 1 sentence showing the change worked later!');\n  return flags.length ? flags : ['HIGH-TRUST FAILURE STORY!'];\n}\nconsole.log(auditFailureStory({ isHumbleBrag: false, blamesOthers: false, systemicChange: true, laterProof: true }));",
-      out: "[ 'HIGH-TRUST FAILURE STORY!' ]",
-      see: "Real miss + full ownership + **concrete guardrail** + **proof it stuck** = instant credibility.",
-      trade: "Stay calm and concise — own it cleanly without over-apologizing for 3 minutes."
-    }
-  },
-  staff: [
-    "**Don't pick a tiny trivial typo** (*'Once I misspelled a button label'*) — it feels evasive. Pick something **real enough to sting** (a slipped milestone, broken release, bad scoping call, or ignored warning sign).",
-    "**Skip the guilt spiral.** Own the error clearly, explain recovery & the lasting change, and sound **proud of how much sharper it made you**.",
-    "**For Staff roles, extra points if your fix helped the *whole team*.** E.g., turning your personal missed estimate into a **team RFC pre-flight template** or **shared Playwright contract gate**.",
-    "**Never recycle a 'failure' that secretly blames your boss** — even if your boss *was* unreasonable, own **your** communication or pushback gap."
-  ],
-  deeper: {
-    titles: [
-      "Avoiding **humble-brags** & **subtle blame-shifting**",
-      "Framing a **missed deadline** with early options & ownership",
-      "Replacing *'I'll be more careful'* with a **permanent habit/guardrail**",
-      "Adding the **'Next project proof'** closing sentence"
-    ],
-    next: ["star", "beh-conflict-peer-senior", "staff-incident-blameless-postmortem"]
-  },
-  practice: {
-    title: "4-beat failure formula",
-    after: 1,
-    points: [
-      ["Real + Own it", "Genuine mistake (**no humble-brag**), **zero blaming others**."],
-      ["Recover calmly", "Mitigate/flag early + honest **options** + clean apology."],
-      ["Fix + Prove it", "**Concrete guardrail/habit** + **later win proving it stuck**."]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "High-trust failure anatomy",
-      head: ["Beat", "Goal", "Litmus check"],
-      rows: [
-        ["**1. Real mistake**", "Authentic stakes", "Did it actually sting? (Not a humble-brag)"],
-        ["**2. Ownership**", "Zero deflection", "Could a teammate read this & nod fairly?"],
-        ["**3. Recovery**", "Mature composure", "Did you protect users / flag stakeholders early?"],
-        ["**4. Systemic fix**", "Lasting habit/tool", "Concrete guardrail (NOT `'try harder'`)."],
-        ["**5. Proof**", "Growth verified", "1 later example where it **stopped a repeat.**"]
-      ],
-      note: "Staff bonus: your fix upgraded the **whole team's** process, not just yours."
-    },
-    groups: [
-      [
-        "Non-obvious mistake",
-        [
-          ["Still sounding defensive", "Adding *'to be fair, the specs were really bad'* undoes all your ownership — drop the *'to be fair'*."]
-        ]
-      ]
-    ],
-    measure: [
-      "**Self-test:** remove every phrase starting with *'to be fair…'* or *'they didn't…'* from your story."
-    ],
-    code: {
-      lang: "text",
-      src: "Own:      'I missed our target by 2 weeks because I skipped a Week-1 API spike.'\nRecover:  'As soon as I spotted it, I flagged yellow w/ Option A (cut V2) vs B.'\nFix:      'Now I run 1–2d spikes + written assumptions + weekly RAG status.'\nProof:    'On our next launch, that caught a schema gap 5 weeks early!'",
-      see: "Zero excuses, real maturity, unmistakable growth!"
-    },
-    add: "Strong answers pick a **real mistake (never a humble-brag)**, drop every `'to be fair'` **blame deflection**, show **calm fast recovery + early options**, build a **concrete lasting guardrail (NOT 'try harder')**, and **close with 1 later project proving it worked**."
-  },
-  sources: [
-    ["Harvard Business Review: How to Talk About Your Failures in an Interview", "https://hbr.org/"],
-    ["Google SRE: Blameless Postmortem Culture", "https://sre.google/sre-book/postmortem-culture/"]
-  ],
-  code: `// Quick phrasing scrubber: catch sneaky blame-deflection words!
-function checkOwnership(text) {
-  const leaks = [];
-  if (/to be fair|they never|not my fault|backend ruined|pm kept/i.test(text)) {
-    leaks.push("BLAME LEAK: drop deflection & focus purely on YOUR choice/check!");
-  }
-  if (/perfectionist|work too hard|care too much/i.test(text)) {
-    leaks.push("HUMBLE-BRAG: pick a real mistake that actually stung!");
-  }
-  return leaks.length ? leaks : ["CLEAN FULL OWNERSHIP!"];
-}
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const S = 'd-dim d-small', no = 'f-none d-dash', gr = 'f-grey', ok = 'f-green', bad = 'f-red', ye = 'f-yellow', bl = 'f-blue';
+  // One stepper frame: the date, what Jorun knows, what Oksana knows, how many ways are still open.
+  const fr = (day, me, you, ways, note) => `${T(12, 22, day, 'd-warn')}${B(12, 34, 340, 52, bl, ['Jorun knows', S], [me, 'd-small'])}${B(368, 34, 340, 52, you === me ? ok : gr, ['Oksana knows', S], [you, 'd-small'])}${T(12, 116, 'ways that are still open', S)}${[0, 1, 2, 3, 4, 5].map(i => `<circle class="${i < ways ? 'f-green' : 'f-none d-dash'}" cx="${200 + i * 34}" cy="112" r="11"/>`).join('')}${T(12, 154, note)}`;
 
-console.log(checkOwnership("To be fair, backend never sent the schema, so I missed it."));
-console.log(checkOwnership("I assumed the schema matched without verifying it in Week 1."));`,
-  walk: [
-    "Removes subtle deflection phrases (`'to be fair'`, `'they never'`) that silently sink failure stories.",
-    "Always focus on **what *you* could have checked, flagged, or scoped differently**.",
-    "Follow recovery with a **permanent guardrail** (spike, contract check, flag, weekly status).",
-    "Finish with **one line proving that guardrail worked on a later project.**"
-  ],
-  blocks: {
-    main: ["js", "Failure-story ownership & humble-brag detector"],
-    intro: "Compare the **exact tone difference** when another team *also* contributed:",
-    blocks: [
-      "main",
+  registerGuide('beh-failed-missed-deadline', {
+    schema: 2,
+    id: 'beh-failed-missed-deadline', track: 'behavioural', order: 4, level: 'Medium',
+    title: 'Tell me about a time you failed or missed a deadline',
+    concepts: ['behavioural', 'communication', 'leadership'],
+    verified: '2026-12-25',
+    goal: 'It is the question that nobody likes. You are supposed to make a good impression, and then somebody asks what you have ruined. By the end of this guide you will be able to choose a failure that is real and still bearable, tell it calmly in two minutes, without excuses and without tearing yourself down, and show what you have done differently ever since. The example belongs to Jorun, an invented developer. Jorun promised a booking page for walks on a glacier by 1 April, and it was not ready.',
+    question: ['Tell me about a time you failed, made a big mistake, or missed a deadline.'],
+    ask: [
+      'What was **your** part in it?',
+      'When did you **notice**, and when did you **say** it?',
+      'What did you do **then**?',
+      'What has **changed** in the way you work, and does it hold?'
+    ],
+    plain: 'You can tell somebody about a mistake without your voice shaking. The other person thinks: "I would like to work with somebody who says such things so early and so clearly."',
+    expects: [
+      'A **real** failure, with a cost. Not "I am too thorough".',
+      'One sentence with "that was my mistake", and no "but" after it.',
+      'That you say how long you **waited**. This is where the lesson often lies.',
+      'That you helped the people who were hit by it.',
+      'A change that one can **see**: a habit, a check, a rule.',
+      'A proof: the next time, it worked.'
+    ],
+    words: [
+      ['Failure', 'Something had a goal, you did not reach it, and you had a part in it.'],
+      ['Ownership', 'To say what was yours, without being asked.'],
+      ['Humble brag', 'Boasting that is dressed up as a weakness.'],
+      ['Mitigation', 'What you do at once so that the damage stays small.'],
+      ['Stakeholder', 'Somebody who counts on the result.'],
+      ['Estimate', 'What you think it will take. Not a promise, until somebody plans with it.'],
+      ['Planning fallacy', 'The habit of all people to plan too little time.'],
+      ['Buffer', 'Time that is left free on purpose.'],
+      ['Early signal', 'The first sign that it will be tight.'],
+      ['Spike', 'A short attempt, in order to learn something and not to keep it.'],
+      ['Scope', 'What belongs to it. Often one can take something away.'],
+      ['Root cause', 'The reason behind the reason.'],
+      ['Guardrail', 'Something that catches the same mistake the next time.'],
+      ['Proof', 'The later case in which the new habit helped.']
+    ],
+    prereqs: [
+      ['star', 'the shape of a two-minute story'],
+      ['staff-incident-blameless-postmortem', 'looking for causes without blaming anybody'],
+      ['staff-estimating-roadmapping', 'giving a date with a range']
+    ],
+    analogy: {
+      title: 'the borrowed bicycle',
+      paras: [
+        'You borrow a friend’s bicycle, and the front wheel gets bent. There are four ways to give it back. You put it in the cellar and say **nothing**. You say: "The road was really bad." You say: "I am such an idiot, I always break everything", until the friend has to comfort **you**. Or you ring the bell on the same evening and say: "I rode into a hole, I was looking at my phone. The wheel is bent. Tomorrow at nine it will be in the workshop, and until then you can have mine."',
+        'With the fourth friend, one is hardly angry at all. One would even lend out the bicycle again. It is the same wheel in all four cases. What makes the difference is how **early** you came, whether you named your part, and whether you had thought about the next morning. And when you tell a year later that the phone now stays in your bag while you ride, everybody believes you.'
+      ]
+    },
+    figures: [
       {
-        lang: "text",
-        title: "Taking accountability without throwing peers under the bus",
-        src: "BAD:  'The API team slipped 2 weeks so our launch failed.'\nGOOD: 'The API dependency shifted late — and my miss was not building a contract\n       check and fallback mock in Week 1 or flagging risk until Week 5.'",
-        notes: [
-          "Instant Senior/Staff trust signal — **zero bitterness, 100% agency.**"
+        id: 'choose', viewBox: '0 0 720 226', title: 'Which failure do you take?',
+        desc: 'A scale with three zones. Left, too small: a typing error, too thorough, one hour late. Middle, right: a missed date, a mistake that users saw, a project estimated wrongly, a colleague not informed. Right, too large or not suitable: something dishonest, harassment, a secret of the company, something that still hurts you.',
+        caption: 'The middle is broad enough. If you are unsure, ask: would I tell it to a new colleague over **lunch**?',
+        svg: `${[['too small', gr, ['a typing error', '"too much of a perfectionist"', 'one hour late'], 'sounds like an evasion'], ['right', ok, ['a missed date', 'a mistake that users saw', 'told somebody too late'], 'real, cost something, is over'], ['not here', bad, ['something dishonest', 'a secret of the company', 'what still hurts you'], 'closes the door, or harms you']].map(([t, f, l, u], i) => { const x = 12 + i * 236; return `${B(x, 12, 224, 160, f)}${T(x + 112, 42, t, 'd-bold d-mid')}${l.map((s, k) => T(x + 112, 80 + k * 28, s, 'd-small d-mid')).join('')}${T(x + 112, 198, u, S + ' d-mid')}`; }).join('')}`
+      },
+      {
+        id: 'late', viewBox: '0 0 720 210', title: 'What the nine days have cost',
+        desc: 'A time line from 18 February to 1 April. On 3 March Jorun notices that it is getting tight, on 12 March Jorun says it. In between are nine silent days. On 3 March there were still six ways, on 12 March only two.',
+        caption: 'The wrong estimate was the first mistake. The **silence** was the more expensive one.',
+        svg: `<path class="d-line" d="M12 90 H708"/>${[[40, '18 Feb', 'start'], [350, '3 March', 'notices it'], [470, '12 March', 'says it'], [690, '1 April', 'season']].map(([x, d, t]) => `<circle class="f-blue" cx="${x}" cy="90" r="8"/>${T(x, 72, d, 'd-small d-bold d-mid')}${T(x, 122, t, S + ' d-mid')}`).join('')}${B(360, 80, 100, 20, bad)}${T(410, 44, 'nine silent days', 'd-warn d-mid')}
+          ${T(350, 156, 'six ways', 'd-bold d-mid')}${T(350, 178, 'get help, cut, move, ask', S + ' d-mid')}${T(530, 156, 'two ways', 'd-warn d-mid')}${T(530, 178, 'cut or move', S + ' d-mid')}`
+      },
+      {
+        id: 'arc', viewBox: '0 0 720 172', title: 'How much time for what?',
+        desc: 'A bar divided by the words of the example: the failure 21, what was at stake 39, my mistake 73, what I did then 62, what it cost 24, since then 71. Together 290 words, about two minutes.',
+        caption: 'Mistake, repair and change are about **equally** long. Whoever talks for 90 seconds about the circumstances sounds like an excuse.',
+        svg: `${[['the failure', 21, bad], ['at stake', 39, gr], ['my mistake', 73, bad], ['what I did then', 62, ye], ['cost', 24, gr], ['since then', 71, ok]].reduce(([o, x], [t, n, f], i) => { const w = n * 2.35; return [o + B(x, 36, w - 3, 50, f, [String(n), 'd-bold']) + T(x + w / 2, i % 2 ? 128 : 106, t, 'd-small d-mid'), x + w]; }, ['', 18])[0]}${T(12, 22, 'words for each part', S)}${T(12, 162, '290 words, about two minutes at a calm pace', 'd-dim')}`
+      },
+      {
+        id: 'why', viewBox: '0 0 720 224', title: 'Dig until you find a habit',
+        desc: 'A chain of questions going down. The date was missed. Why? The connection took 13 days and not 3. Why? I had never tried it, only read about it. Why did nobody react in time? I waited nine days. Why? I hoped to catch up and was ashamed. From the last two come two habits: try the unknown first, and tell on the same day.',
+        caption: '"I have to communicate better" stands at the top. The habit stands at the **bottom**.',
+        svg: `${[['We missed the date.', gr], ['The connection took 13 days, and not 3.', gr], ['I had only read about it, and never tried it.', bad], ['And I hoped to catch up, and was silent for nine days.', bad]].map(([s, f], i) => `${B(12, 12 + i * 54, 400, 40, f, [s, 'd-small'])}${i < 2 ? T(424, 60 + i * 54, 'why?', S) : ''}`).join('')}${A('M420 140 H470')}${B(478, 120, 230, 40, ok, ['the unknown part first', 'd-small'])}${A('M420 194 H470')}${B(478, 174, 230, 40, ok, ['tell it on the same day', 'd-small'])}`
+      },
+      {
+        id: 'tone', viewBox: '0 0 720 190', title: 'Three voices, and only one of them helps',
+        desc: 'Three boxes with the same event. Defending: to be fair, the documentation was old. Tearing down: it was a catastrophe, I was so stupid. Calm: I had never tried it out. That was my mistake. Under each what the listener thinks.',
+        caption: 'The calm voice is the **shortest**. It says it once, and then goes on.',
+        svg: `${[['defending', '"To be fair, the', 'documentation was old."', 'So it was the others.', bad], ['tearing down', '"A catastrophe. I was', 'so stupid."', 'Now I have to comfort.', ye], ['calm', '"I had never tried it.', 'That was my mistake."', 'I can work with that.', ok]].map(([t, a, b, c, f], i) => { const x = 12 + i * 236; return `${B(x, 12, 224, 110, f)}${T(x + 112, 40, t, 'd-bold d-mid')}${T(x + 112, 74, a, 'd-small d-mid')}${T(x + 112, 96, b, 'd-small d-mid')}${T(x + 112, 150, 'the listener thinks:', S + ' d-mid')}${T(x + 112, 172, c, 'd-small d-mid')}`; }).join('')}`
+      }
+    ],
+    steppers: [{
+      id: 'days', viewBox: '0 0 720 170', title: 'What really happened, from February to the next spring',
+      desc: 'Seven frames. Each shows what Jorun knows, what Oksana knows and how many ways are still open, as six dots. The dots become fewer while Jorun is silent. After the talk both know the same. The last frame shows the new habit a year later, with all six ways open.',
+      svg: `<g class="step-frame" data-caption="Step 1: the estimate. Three days for a system that Jorun has only read about. All of the others plan with it.">${fr('18 February', 'six weeks, and 3 days for the avalanche check', 'six weeks', 6, 'An estimate has become a promise, without anybody noticing.')}</g>
+        <g class="step-frame" data-caption="Step 2: the first attempt. The answers of the system look quite different from the documentation.">${fr('3 March', '"This takes 13 days, not 3."', 'six weeks', 6, 'Now there are still six ways. This would have been the moment.')}</g>
+        <g class="step-frame" data-caption="Step 3: Jorun works in the evenings, and tells nobody. This is the part that is hard to tell, and that makes the story good.">${fr('8 March', '"Perhaps I can catch up."', 'six weeks', 4, 'The silence takes ways away from Oksana, too.')}</g>
+        <g class="step-frame" data-caption="Step 4: Jorun goes to Oksana, with the mistake and with two ways.">${fr('12 March', 'late by about two weeks', 'late by about two weeks', 2, 'It was unpleasant for ten minutes. After that, two people were thinking.')}</g>
+        <g class="step-frame" data-caption="Step 5: the season begins on time, without the automatic check. Jorun has called the guides in person.">${fr('1 April', 'the check is missing', 'the check is missing', 1, 'The guides telephone, about nine times a day. Nobody is surprised.')}</g>
+        <g class="step-frame" data-caption="Step 6: finished, sixteen days late. Jorun and Oksana talk about what they will do differently.">${fr('17 April', 'done. Two new habits', 'done. Two new habits', 1, '"Tell me earlier the next time." This is all that Oksana said.')}</g>
+        <g class="step-frame" data-caption="Step 7: the proof. A payment provider, tried out on the first two days, and told on the second.">${fr('a year later, day 2', 'three weeks, not one', 'three weeks, not one', 6, 'The date was moved before anybody had promised it. No drama at all.')}</g>`
+    }],
+    bigPicture: [
+      'Why do they ask this? Not to catch you. Everybody who does something makes mistakes. They want to know three things. Do you **see** your own part? Do you **say** it in time, or do others have to find out? And does something **change** afterwards?',
+      'So the failure is only the stage. The story is about what you did in the hours after it, and in the year after it. A person who can tell this calmly has more to offer than one to whom nothing has ever happened.',
+      { figure: 'choose' },
+      'With missed dates there is a comforting piece of research. In a study from 1994, 37 students were asked how long they would need for their final thesis. On average, they said 34 days. If everything went badly: 49. In fact it took 56 days. So even the pessimistic guess was too short. It happens to all of us, and this is why it needs a **habit** and not a good intention.'
+    ],
+    stepsIntro: [
+      'First find the right story, then dig for its core, and only then work on the sentences.'
+    ],
+    steps: [
+      {
+        title: 'take a real one, of the right size',
+        body: [
+          'It must have cost something, and you must have had a part in it. "I am too much of a perfectionist" has been heard so often that it closes the ears. Career advisers at universities warn about it by name.',
+          'It should be **over**. If your voice still shakes, take another one. This is an interview and not a therapy, and you do not owe anybody your deepest wound.',
+          'Three kinds do not belong here: something dishonest, something that violates the secrets of your company, and a mistake in exactly the thing that this position is about, if it was last month. Everything else is possible. Prepare **two**: one about a date, and one about a mistake that users saw.'
+        ]
+      },
+      {
+        title: 'put the failure into the first sentence',
+        body: [
+          '"I once promised a date that I could not keep. We missed it by sixteen days, and it was my estimate." With that it is out. The listener relaxes, because they do not have to wait for it any more. And you do too.',
+          'If you begin with the circumstances instead, each sentence sounds like preparation for an excuse. "So, it was a difficult time, there had been a reorganisation…"',
+          { figure: 'arc' }
+        ]
+      },
+      {
+        title: 'name your part, without a "but"',
+        body: [
+          { figure: 'tone' },
+          'Often others had a share in it. The documentation of the avalanche service was old. That is true, and Jorun still says nothing about it, because Jorun could have found out in one hour. If somebody **asks** about it, there is one calm sentence.',
+          'Listen for the small words: "to be fair", "actually", "unfortunately", "we". "Mistakes were made" has nobody in it. Say "I estimated it without having tried it".',
+          'And do not go to the other side. "I was so stupid" makes the listener feel uncomfortable. They have to console you, and there is no time for that. Say it once, in a normal voice.'
+        ]
+      },
+      {
+        title: 'dig until you reach a habit',
+        body: [
+          { figure: 'why' },
+          'The first answer to "why?" is mostly too general: "bad communication", "too little time". Ask further. In our case, two causes lie at the bottom, and they are different. One is about work: an estimate without a try. The other one is about courage: nine days of silence.',
+          'Tell the second one. Hardly anybody does this, and it is the most believable sentence in the whole story. "I saw it, and I thought I could catch up. I told nobody for nine days."',
+          { figure: 'late' }
+        ]
+      },
+      {
+        title: 'show what you did on that day',
+        body: [
+          'Three things count. You told it **yourself**, before others found it. You brought **ways out**, and not only the bad news. And you helped the people who had to bear it: Jorun called the guides in person.',
+          'The message below shows how short it can be. What is wrong, that it was my fault, what works, what is missing, two ways, my recommendation, and until when I need an answer. No sentence about how bad I feel.',
+          'If your story is about a mistake in a running system, it is the same: first stop the damage, then tell people, and only then look for the cause.'
+        ]
+      },
+      {
+        title: 'say what it cost',
+        body: [
+          'Many people leave it out, or say "but in the end everything was fine". Then it was no failure. Give one number: sixteen days, 140 phone calls. It is short, and it shows that you looked at it afterwards.',
+          'The cost for **people** is stronger than the cost in money. The guides had to do for two weeks what Jorun had promised to spare them. Who has seen this will remember it at the next estimate.'
+        ]
+      },
+      {
+        title: 'end with a proof, and not with a resolution',
+        body: [
+          { stepper: 'days' },
+          '"I have learnt that communication is important" is a resolution. Nobody can check it. A habit has a **when** and a **what**: "I try out the part that I know least in the first two days, before I name a date." "If I lose more than two days, I say so on the same day."',
+          'Then the proof: a later case in which it helped. "A year later, with a payment provider, I found on the second day that it would take three weeks and not one." This turns a sad story into a good one, without your having to say so.',
+          'There has not been a later case yet? Then say what you have changed, and since when. Do not invent one.'
         ]
       }
-    ]
-  },
-  demo: {
-    controls: [
-      { id: "real", label: "Real mistake? (0=humble-brag, 1=genuine miss)", min: 0, max: 1, value: 1 },
-      { id: "own", label: "Zero blame deflection? (0=blames others, 1=100% owned)", min: 0, max: 1, value: 1 },
-      { id: "proof", label: "Shows lasting guardrail + later proof? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
-    run: v => {
-      if (!v.real) return "<b class='is-bad'>INSTANT EYE-ROLL:</b> Drop the humble-brag! Pick a real miss (bad estimate, unflagged bug, skipped spike)!";
-      if (!v.own) return "<b class='is-bad'>RED FLAG:</b> Sounds defensive / blame-shifting — drop <i>'to be fair'</i> &amp; own <b>your</b> missed check/comms!";
-      return v.proof
-        ? "<b class='is-good'>HIGH-TRUST HIRE SIGNAL!</b> Honest ownership + calm recovery + permanent fix + proof it stuck!"
-        : "<b class='is-warn'>ADD THE PAYOFF:</b> End w/ the <b>concrete guardrail</b> you built + 1 later win where it prevented a repeat!";
+    stepsAfter: [
+      { h3: 'The same question in other clothes' },
+      { table: { title: 'What they ask, and what you stress', head: ['The question', 'What it is about', 'Your weight'], rows: [['"Tell me about a missed deadline."', 'when did you say it?', 'the first sign, and the talk'], ['"A mistake that users saw?"', 'how quickly was it repaired?', 'stopping it, then the check that catches it'], ['"Feedback that hurt?"', 'can you hear something?', 'what you thought at first, and what later'], ['"A project that failed?"', 'when does one stop?', 'the sign that you overlooked'], ['"What is your weakness?"', 'do you know yourself?', 'one real one, and what you do about it'], ['"What would your last boss say?"', 'is it honest?', 'what the boss really said']] } },
+      { callout: { kind: 'staff', paras: ['Some people prepare a failure that is really the fault of another team, wrapped in "I should have asked earlier". Interviewers hear this at once. Test: take away all other people from your story. Is there still a mistake left? If not, look for another one.'] } }
+    ],
+    staffIntro: 'The more responsibility you have, the less it is about your own slip, and the more about what you had arranged so that such things come to light.',
+    staffPoints: [
+      { title: 'Tell a failure of judgement', body: [
+        'At the beginning, "I overlooked something" is a good story. Later on, people want to hear about a **decision** that was wrong: the wrong thing built for half a year, the wrong person put on it, a warning not taken seriously. Say what you knew then, what you could have known, and why you decided like that anyway. "With the same information I would decide in the same way today" is also possible, if you can explain it. Then it was bad luck, and you say so.'
+      ] },
+      { title: 'Make it easy for others to tell you', body: [
+        'If somebody in your group is silent for nine days, it is seldom only their mistake. How did you react the last time somebody brought bad news? A good story at this level is: "Someone was silent, and I found out that it was because of me. Since then I ask in each talk: what are you worried about? And when somebody names something, I say thank you first." This is a system, and not a character trait.'
+      ] },
+      { title: 'Give a range, and say what it depends on', body: [
+        'The students in the study became better when they looked at how long earlier work had **really** taken. The same works for teams. Take the last five similar things, and write down the estimate and the real time. If it was always half as much again, plan with that. And name dates with their condition: "Mid April, if the avalanche service answers as described. I will know on Tuesday." So a change is no broken promise.'
+      ] },
+      { title: 'Protect the team in your story', body: [
+        'If you led it, you say "I" for the mistake and "we" for the repair. Name nobody who can be recognised. And do not tell anything that the public does not know, for example a security hole or the loss of a customer. "There was an incident, I may not say which, but I can tell you about my part in it" is acceptable everywhere. Whoever tells on others here will do it again at the next place.'
+      ] }
+    ],
+    walks: [
+      { label: 'spoken.txt: the whole answer (invented)', lang: 'text',
+        code: `[THE FAILURE, FIRST]
+"I once promised a date that I could not keep. We missed it by
+sixteen days, and it was my estimate."
+
+[WHAT WAS AT STAKE]
+"I worked for a company that runs guided walks on a glacier. The new
+booking page had to be ready on 1 April, when the season begins. I
+had estimated six weeks for it, and everybody planned with that."
+
+[WHAT I DID WRONG]
+"The page had to ask the system of the avalanche service whether a
+walk may start. I had never tried that system. I had only read
+its documentation, and I wrote down three days. That was the first
+mistake. The second one was worse. On 3 March I saw that the
+answers looked quite different from what I had read. I thought I
+could catch up, and I told nobody for nine days."
+
+[WHAT I DID THEN]
+"On 12 March I went to Oksana, who led the season. I said: we will
+not make it, this is my mistake, and here are two ways. Either
+everything comes two weeks later, or we start on time without the
+avalanche check, and the guides do it by phone as before. Oksana took
+the second one. I called the four guides myself."
+
+[WHAT IT COST]
+"The avalanche check came sixteen days late. In this time the guides
+made about 140 phone calls that I had promised to spare them."
+
+[WHAT IS DIFFERENT SINCE THEN]
+"Two things. I try out the part that I know least in the first two
+days, before I name a date. And I have a rule: if I lose more than
+two days, I say so on the same day. A year later, with a payment
+provider, I found on the second day that it would take three weeks
+and not one. We moved the date before anybody had promised it."`,
+        notes: [
+          '290 words, about two minutes at 140 words a minute. The headings are not spoken.',
+          'Count the excuses: there are none. The old documentation does not occur.',
+          'The strongest sentence: "I told nobody for nine days."'
+        ] },
+      { label: 'weak.txt: how it often sounds (invented)', lang: 'text',
+        code: `"My biggest failure? Probably that I am too much of a
+perfectionist. Once we missed a deadline, but to be fair, the
+requirements were not clear and the backend team delivered late.
+I had actually warned them. In the end we worked a few weekends and
+everything was fine. So I learnt that communication is important."`,
+        notes: [
+          'A strength that is dressed up as a weakness, and two others who are to blame.',
+          '"Everything was fine" and "communication is important": no cost, and no change.'
+        ] },
+      { label: 'message.txt: what Jorun wrote on 12 March (invented)', lang: 'text',
+        code: `To: Oksana     12 March, 9:10
+
+The booking page will not be complete on 1 April. That is my
+mistake: I estimated the connection to the avalanche service without
+having tried it. I have known for nine days that it is tight, and I
+should have told you then.
+
+What works      booking, payment, vouchers, the mails
+What is missing the automatic avalanche check, 10 to 15 more days
+
+Two ways
+A  everything on 15 April. We lose two weeks of online booking.
+B  start on 1 April without the check. The guides go on
+   checking by phone, about 9 calls a day, until mid April.
+
+I would take B. I need your answer by tomorrow noon, then I will
+call the guides myself. Do you have ten minutes today at 11?`,
+        notes: [
+          'Such a message also helps you in real life, not only in the interview.',
+          'The apology is one sentence. All the rest helps Oksana to decide.'
+        ] },
+      { label: 'card.txt: for practising (invented)', lang: 'text',
+        code: `FAILURE     my estimate, 16 days late
+STAKES      start of the season, 1 April, all planned with it
+MISTAKES    1 never tried the avalanche system  2 silent for 9 days
+THEN        12 March, Oksana, two ways, called the guides myself
+COST        140 phone calls
+SINCE THEN  unknown part first, two days / more than 2 days lost:
+            say so the same day / proof: payment provider
+
+IF ASKED
+Why did you wait nine days?    I was ashamed, and I hoped.
+What did Oksana say?           "Tell me earlier the next time."
+Who else had a share in it?    The documentation was old. But I
+                               could have found out in one hour.
+Did it happen again?           Once I was late by four days. All
+                               knew it on the first of them.`,
+        notes: [
+          'The lower half is more important than the upper one. These questions come.',
+          '"I was ashamed, and I hoped." An honest reason needs no decoration.'
+        ] }
+    ],
+    demos: [
+      {
+        title: 'Is there an excuse in it?',
+        intro: 'Paste your story, or load one of the two examples. The demo looks for words that often weaken it. Nothing is stored or sent.',
+        markup: `<div class="demo-controls"><button type="button" class="ex-bad">Load the weak one</button><button type="button" class="ex-good">Load the good one</button></div>
+          <div class="demo-stage"><label class="ex-label">Your story <textarea class="ex-text" rows="7"></textarea></label><ul class="ex-list"></ul></div><p class="demo-readout ex-read" aria-live="polite"></p>`,
+        css: '.ex-label{display:block}.ex-text{display:block;width:100%;box-sizing:border-box;margin-top:4px}.ex-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}.ex-list li{border-left:4px solid #fbbf24;padding-left:10px}.ex-list li.ex-ok{border-color:#34d399}:root[data-theme="light"] .ex-list li{border-color:#b45309}:root[data-theme="light"] .ex-list li.ex-ok{border-color:#047857}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), BAD = 'My biggest failure? Probably that I am too much of a perfectionist. Once we missed a deadline, but to be fair, the requirements were not clear and the backend team delivered late. In the end everything was fine. So I learnt that communication is important.', GOOD = 'I once promised a date that I could not keep. We missed it by sixteen days, and it was my estimate. I saw it early in March, and I told nobody for nine days. That was my mistake. Then I went to Oksana with two ways. It cost the guides 140 phone calls. Since then I try out the unknown part in the first two days, before I name a date. A year later this helped with a payment provider.';
+          const LOOK = [[/\b(to be fair|actually|unfortunately|in my defen[cs]e|not really my)\b/gi, 'sounds like defending'], [/\b(perfectionist|work too hard|care too much|too thorough)\b/gi, 'a strength in disguise'], [/\b(other|backend|design|qa|product) team\b|\bthey (delivered|did not|didn.t|failed)\b|\bmy (boss|manager) (did|should)/gi, 'points at others'], [/\bmistakes were made\b|\bit (was|got) (missed|overlooked|forgotten)\b/gi, 'nobody did it'], [/\beverything (was|turned out|went) (fine|well|ok|okay)\b|\bno harm\b/gi, 'then what did it cost?'], [/\b(stupid|idiot|terrible|catastrophe|awful|ashamed of myself)\b/gi, 'tears yourself down'], [/\bcommunication is (important|key)\b|\bI (have )?(learnt|learned) (to|that) (communicate|plan) better\b/gi, 'a resolution, not a habit']];
+          const HAVE = [['your own part', /\b(my (mistake|estimate|fault|decision|call)|I (promised|estimated|assumed|forgot|overlooked|told nobody|had not|did not))\b/i], ['a number', /\b(\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|sixteen|twenty) (days?|weeks?|hours?|calls?|people|users|phone calls?|customers|orders|minutes)\b/i], ['a habit since then', /\b(since then|today I|now I|from then on|ever since)\b/i], ['a later proof', /\b(later|the next time|months after|since then it has)\b/i]];
+          function check() {
+            const t = $('.ex-text').value.trim(); if (!t) { G.put($('.ex-list')); G.put($('.ex-read'), 'No text yet.'); return; }
+            const found = LOOK.flatMap(([re, why]) => [...new Set((t.match(re) || []).map(s => s.toLowerCase()))].map(s => [s, why])), have = HAVE.filter(([, re]) => re.test(t)), n = t.split(/\s+/).length;
+            G.put($('.ex-list'), ...found.map(([s, why]) => G.el('li', {}, '"' + s + '": ' + why)), ...HAVE.map(([name, re]) => G.el('li', { class: re.test(t) ? 'ex-ok' : '' }, (re.test(t) ? 'found: ' : 'not found: ') + name)));
+            G.put($('.ex-read'), n + ' words, about ' + Math.round(n / 140 * 60) + ' seconds. ' + (found.length ? found.length + (found.length === 1 ? ' place' : ' places') + ' to look at again. ' : 'No typical excuse found. ') + have.length + ' of ' + HAVE.length + ' important parts found.');
+          }
+          $('.ex-text').addEventListener('input', check); $('.ex-bad').addEventListener('click', () => { $('.ex-text').value = BAD; check(); }); $('.ex-good').addEventListener('click', () => { $('.ex-text').value = GOOD; check(); }); check();
+        },
+        read: 'It only searches for words. "Actually" can be quite harmless. Read your story aloud to somebody: this person hears the excuse at once.'
+      },
+      {
+        title: 'What does each silent day cost?',
+        intro: 'You notice that you will need more time. Choose when you say it, and see what is still possible.',
+        markup: `<div class="demo-controls"><label>Days until the date, when you notice it <input type="range" class="si-left" min="5" max="40" value="29"></label><label>Days that are missing <input type="range" class="si-gap" min="2" max="20" value="10"></label><label>Silent days <input type="range" class="si-wait" min="0" max="30" value="9"></label></div>
+          <div class="demo-stage"><ul class="si-ways"></ul></div><p class="demo-readout si-read" aria-live="polite"></p>`,
+        css: '.si-ways{list-style:none;margin:0;padding:0;display:grid;gap:6px}.si-ways li{border:1px solid #34d399;border-radius:8px;padding:6px 10px}.si-ways li.si-gone{border:1px dashed #8791a7;text-decoration:line-through;opacity:.7}:root[data-theme="light"] .si-ways li{border-color:#047857}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), v = s => +$(s).value, WAYS = [['Move the date, before others plan with it', 21], ['Get a second person who still has to learn it', 15], ['Leave something out, chosen in peace', 10], ['Ask somebody who has done it before', 5], ['Leave something out, in a hurry', 2], ['Say that it will be late', 0]];
+          function draw() {
+            const left = v('.si-left'), gap = v('.si-gap'), wait = Math.min(v('.si-wait'), left), rest = left - wait; const open = WAYS.filter(w => rest >= w[1]).length, first = WAYS.filter(w => left >= w[1]).length;
+            G.put($('.si-ways'), ...WAYS.map(([t, d]) => G.el('li', { class: rest >= d ? '' : 'si-gone' }, t + (d ? ' (needs about ' + d + ' days)' : ''))));
+            G.put($('.si-read'), 'You say it ' + (wait ? 'after ' + wait + (wait === 1 ? ' day' : ' days') : 'on the same day') + ', ' + rest + ' days before the date, with ' + gap + ' days missing. ' + open + ' of ' + first + ' ways are left. ' + (wait === 0 ? 'This is the cheapest moment.' : rest === 0 ? 'Now it is no longer news, it is a surprise.' : open < first ? 'The silence has cost ' + (first - open) + '.' : 'Nothing is lost yet. Say it today.'));
+          }
+          root.querySelectorAll('input').forEach(i => i.addEventListener('input', draw)); draw();
+        },
+        read: 'The numbers of days are only a rough picture. But the direction is always the same: ways disappear, and none comes back.'
+      }
+    ],
+    mistakes: [
+      { wrong: '"My failure is that I am a perfectionist."', right: 'A real failure, with a cost.' },
+      { wrong: 'One minute about the circumstances.', right: 'The failure in the first sentence.' },
+      { wrong: '"To be fair, the other team…"', right: 'Your own part. The others only if somebody asks.' },
+      { wrong: '"In the end, everything was fine."', right: 'Say what it cost, with a number.' },
+      { wrong: '"I was so stupid."', right: 'Say it once, calmly, and go on to what you did.' },
+      { wrong: '"I learnt that communication is important."', right: 'A habit with a when and a what, and the case in which it helped.' },
+      { wrong: 'Leave out that you were silent for a long time.', right: 'Tell it. It is the most believable sentence.' }
+    ],
+    say: [
+      'I say the failure in the first sentence, and that my estimate was the reason for it.',
+      'Then my part: I had not tried out the most uncertain piece, and when I noticed it, I was silent for nine days.',
+      'I went there myself, with two ways and a recommendation, and I called the people who had to bear it.',
+      'Since then I try the unknown part first, and I tell it on the same day when I lose more than two days. A year later, this worked.'
+    ],
+    follow: [
+      ['What if my failure was much more serious, for example lost data?', 'It can be told if you have learnt from it and it is over. Say plainly how large it was, and do not make it smaller: "For six hours, 300 people had no access to their bookings." Then the order: what you did first, whom you informed, what you could save. Most of the time should go to what now prevents it: a backup that is really tried out each month, a second person for dangerous commands. Do not name customers. If it is in the news or before a court, take something else.'],
+      ['The interviewer digs: "But was it not really the fault of the others?" What do I say?', 'Sometimes this is a trap, sometimes honest. Name the facts in one sentence, and then come back: "The documentation was old, that is true. But I could have found out in an hour, and I did not try." You may be fair to yourself. You do not have to take on what was not yours. What is watched for is whether you become louder or bitter when you talk about others.'],
+      ['I honestly cannot think of a failure. What now?', 'Look in three places. In your messages: when did you write "sorry"? In your calendar: which date was moved? And with a colleague: "What did I make harder for you last year?" If you have only just started, take something from your studies or a club: the group work in which you took on too much, the event to which only five people came. "I have never failed" means for the listener: does not notice it, or does not say it.'],
+      ['How do I talk about a missed date if the date was unrealistic from the start?', 'Then your part is mostly the yes. "I had doubts on the first day, and I said them only to a colleague, and not to the person who had set the date." This is a good story, because it is so common. Say what you do today: you say the doubt on the same day, with a range and with what could be left out. The guide on pushing back deals with this. "The date was nonsense" alone is a complaint and not a story.'],
+      ['Should I say that I was unwell or that there were private reasons?', 'You do not have to, and nobody may demand it. "I was working with less strength than usual at that time, and I should have said so earlier" is enough, if you want to mention it at all. Then the story is about saying something in time, and not about your health. If the private part is the real core, take another story. You decide how much of yourself you show.']
+    ],
+    quiz: [
+      ['What belongs into the first sentence?', 'The failure itself, and that it was yours.'],
+      ['Which failure is better: too thorough, or an estimate that was sixteen days off?', 'The estimate. It is real, it cost something, and it is over.'],
+      ['The documentation was really old. Do you mention it?', 'Only when somebody asks, in one sentence.'],
+      ['What was the more expensive mistake of Jorun?', 'The nine silent days. The number of ways fell from six to two.'],
+      ['What belongs into the message to Oksana, besides the bad news?', 'What works, two ways, a recommendation, and until when an answer is needed.'],
+      ['Turn "I will communicate better" into a habit.', 'For example: "If I lose more than two days, I say so on the same day."'],
+      ['How do you prove that you have really learnt it?', 'With a later case in which the new habit helped.']
+    ],
+    takeaways: [
+      'Real, of the right size, and over.',
+      'The failure comes first.',
+      'Your part, without a "but".',
+      'Say how long you were silent.',
+      'Ways out, not only bad news.',
+      'What did it cost, and whom?',
+      'A habit, not a resolution.',
+      'The proof is the end.'
+    ],
+    related: ['star', 'beh-push-back-scope', 'staff-incident-blameless-postmortem', 'beh-production-incident', 'staff-estimating-roadmapping'],
+    staff: [
+      'Tell a wrong decision, with what you knew then.',
+      'Ask in each talk what worries people, and thank them for it.',
+      'Compare old estimates with the real time.',
+      '"I" for the mistake, "we" for the repair.'
+    ],
+    sources: [
+      ['targetjobs: What has been your biggest failure?', 'https://targetjobs.co.uk/careers-advice/interviews-and-assessment-centres/what-has-been-your-biggest-failure-tricky-graduate-interview-question'],
+      ['Elon University: Failure versus perfectionism', 'https://www.elon.edu/u/news/2021/04/07/failure-vs-perfectionism-navigating-the-interview-question-that-exposes-your-flaws/'],
+      ['Buehler, Griffin and Ross, 1994: Exploring the planning fallacy (PDF)', 'https://bear.warrington.ufl.edu/brenner/mar7588/Papers/buehler-et-al-1994.pdf'],
+      ['Wikipedia: Planning fallacy', 'https://en.wikipedia.org/wiki/Planning_fallacy'],
+      ['World Economic Forum: How to answer "tell me about a time you failed"', 'https://www.weforum.org/stories/jobs-and-the-future-of-work/how-to-answer-tell-me-about-a-time-you-failed/'],
+      ['Hays: Tell me about a failure', 'https://www.hays.co.uk/career-advice/article/tell-me-about-a-failure-interview-question']
+    ],
+    portal: {
+      good: [
+        'Real, cost something, over; not a disguised strength, nothing dishonest or confidential. Failure and "my mistake" in sentence one, no "but". About equal time for the mistake, the repair and the change. Say how long you stayed silent.',
+        'On the day: tell it yourself, bring two ways and a recommendation, look after those who bear it. Name the cost with a number. End with a habit (when + what) and a later case in which it worked. Know your answer to "why did you wait?" and "whose fault was it really?".'
+      ],
+      code: { lang: 'text', tags: ['behavioural', 'communication'], src: "THE STORY (2 minutes, about 280 words)\nFIRST SENTENCE  what failed, by how much, \"and it was my ...\"\nAT STAKE        who counted on it\nMY PART         what I did or did not do; how long I said nothing\nTHEN            told whom, which ways, who was helped\nCOST            one number, for people\nSINCE THEN      \"I do <what>, <when>.\"  + the later case\n\nTHE MESSAGE WHEN IT HAPPENS (send it on the same day)\n<X> will not be ready on <date>. That is my mistake: <one reason>.\nWorks: ...    Missing: ..., <range> more days\nA) ... costs ...     B) ... costs ...\nI would take <A/B>. I need your answer by <day, hour>.\n\nWORDS TO CROSS OUT\nto be fair, actually, unfortunately, mistakes were made, everything was fine, perfectionist, so stupid" }
     }
-  },
-  exercises: [
-    [
-      "Why do interviewers dislike *'My biggest failure is I'm a perfectionist who takes on too much'*?",
-      "What does it signal?",
-      "Dodging honesty.",
-      "Reads as **evasive and low self-awareness**. A real, modest mistake owned cleanly builds **10× more trust**."
-    ],
-    [
-      "Rewrite: *'To be fair, PM changed requirements mid-sprint so we missed the date.'*",
-      "Focus on *your* agency.",
-      "Drop `'to be fair'`!",
-      "*'Mid-sprint changes hit us, and **my miss** was saying yes to the extra scope without immediately proposing what to drop — so we slipped. Now I always confirm Iron Triangle trade-offs in writing right away.'*"
-    ],
-    [
-      "Why is adding **'On the next project…'** at the end so powerful?",
-      "What does it prove?",
-      "Learning stuck.",
-      "Turns a vague promise (*'I learned a lot'*) into **hard evidence** that the mistake **permanently improved your engineering**."
-    ]
-  ],
-  myths: [
-    ["Hide real mistakes — tell a tiny typo or humble-brag instead.", "False — interviewers see right through it. Pick a **real, meaningful miss** you recovered from."],
-    ["Explaining how other teams also messed up makes you look fairer.", "False — sounds like **blame-shifting**. Own **100% of your part** calmly."],
-    ["Ending with `'I learned to be more careful'` is enough.", "False — name a **concrete habit, spike, test, or process guardrail**."],
-    ["Never tell a story where a launch actually slipped.", "False — owning a slip + **early recovery + permanent fix** impresses Senior/Staff interviewers."],
-    ["Spend 3 minutes apologizing to show humility.", "False — calm, factual, **matter-of-fact accountability** feels dramatically stronger."]
-  ],
-  mistakes: [
-    "Saying `'to be fair…'` or blaming PM, Backend, or QA.",
-    "Choosing a trivial fake failure with zero real stakes.",
-    "Skipping what changed permanently afterward.",
-    "Sounding emotional or bitter about a past project."
-  ],
-  say: "Earlier in my career, I caused us to slip a Q2 frontend milestone by two weeks because I estimated purely off the happy-path UI and skipped verifying a legacy API contract up front. By week four, we discovered pagination and error shapes didn't match our mocks, forcing late rework. My miss was clear: I assumed instead of spiking in week one, and I stayed optimistic too long before raising a yellow flag. As soon as the gap hit, I owned it directly with our PM and stakeholders — bringing two clear options: cut a secondary CSV export to fast-follow or move the full launch by two weeks — and we agreed on cutting V2 scope to ship the core safely. Afterward, I changed how I run projects: I always kick off with a one-to-two-day discovery spike on the riskiest dependency, write down explicit assumptions with OpenAPI contract checks, and send concise weekly RAG updates. On our very next major launch, that exact spike caught a schema gap five weeks early, and we shipped on time with zero surprises.",
-  follow: [
-    "Even when I tell a story involving other teams shifting dates, I keep the spotlight squarely on the check, assumption, or communication I owned — because that's the part I control next time.",
-    ["What if I get asked about a **production bug I personally caused**?", "Follow the **exact same 4 beats**: real bug → **fast mitigation/rollback** → zero excuses → **automated test/canary guardrail added** + proof it prevented repeats."],
-    ["Should I mention **how stakeholders reacted**?", "Briefly, yes — honest early comms almost always show stakeholders appreciated transparency (*'they thanked us for flagging early with options'*)."],
-    ["Why avoid **'to be fair'** phrases?", "They subtly undo accountability and sound like you're still defending yourself instead of extracting the lesson."],
-    ["What if I don't want to hurt myself by picking *too huge* a disaster?", "Choose a **moderate, real sting** (2-wk slip, avoidable SEV2, bad scoping call) — **real enough to matter**, **fully recovered**, **permanently fixed**."]
-  ],
-  check: [
-    ["What two traps **instantly ruin** a failure / missed-deadline story?", "**Fake humble-brags** (*'I care too much'*) and **blame-shifting** (*'Backend / PM ruined it'*)."],
-    ["What ending **turns a failure story into a strong hire signal**?", "A **concrete lasting habit/guardrail** (spike, CI gate, flag) **+ 1 later project proving it worked**."]
-  ],
-  quiz: [
-    ["What should you do **immediately** upon realizing a deadline is slipping?", "**Flag it early** with transparent impact and **2–3 concrete options** (cut V2 vs move date)."],
-    ["Why drop phrases like **`'to be fair, specs changed'`**?", "They sound **defensive & blame-shifting** — own **your** missed scope negotiation instead."],
-    ["What replaces the weak lesson **`'I try to be more careful now'`**?", "A **specific repeatable system** (1–2d spike, contract check, feature flag, weekly RAG)."],
-    ["What tone works best when recounting a real mistake?", "**Calm, factual, zero-ego accountability** — proud of how much stronger the fix made you."]
-  ],
-  keys: [
-    "**Real miss (no humble-brag)** + **100% ownership** (drop every `'to be fair'`!).",
-    "**Calm recovery:** mitigate/rollback or **flag early w/ concrete options**.",
-    "**Concrete guardrail** — spike, test, flag, contract check (**never `'try harder'`!**).",
-    "**Proof it stuck:** 1 later sentence showing the fix **prevented a repeat**."
-  ],
-  moreKeys: [
-    "Staff bonus: turn your lesson into a **team-wide guardrail or template**.",
-    "Never tell a failure story with zero recovery or lingering bitterness."
-  ],
-  rule: "Own the real mistake without a single excuse, show how you recovered calmly, and prove the guardrail you built stopped it from happening again.",
-  portal: {
-    good: [
-      "Pick a **real miss** (zero humble-brags), **own 100%** (no `'to be fair'` / blame), recover calmly w/ **early options**.",
-      "End with a **concrete lasting guardrail** (spike, CI check, flag) + **1 later project proving it worked.**"
-    ],
-    code: {
-      lang: "text",
-      tags: ["behavioural", "communication", "leadership"],
-      src: "Real miss -> 100% Own -> Early recovery(options) -> Guardrail -> Proof it stuck!"
-    }
-  }
-});
+  });
+})();
