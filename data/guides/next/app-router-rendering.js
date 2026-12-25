@@ -1,353 +1,528 @@
-registerGuide("app-router-rendering", {
-  id: "app-router-rendering",
-  track: "next",
-  order: 3,
-  level: "Medium",
-  title: "Rendering in the App Router: static, dynamic and streaming, and what decides which",
-  concepts: ["nextjs", "app router", "rendering", "streaming", "suspense", "partial prerendering"],
-  goal: "You will be able to explain how the App Router decides whether a route is rendered once ahead of time (static) or on every request (dynamic), which lines of code tip it one way or the other, and how streaming with `loading.js` and Suspense sends a page in pieces so users see content sooner.",
-  verified: "2026-12-20",
-  expects: "The interviewer wants to know you can predict and control rendering, not just describe it. Name the things that make a route dynamic, explain why that matters for speed and cost, and show how streaming and a static shell with dynamic parts give you the best of both.",
-  ask: [
-    "How does Next.js decide whether a route is static or dynamic?",
-    "Name code that makes a route dynamic.",
-    "What does streaming mean, and how do `loading.js` and Suspense enable it?",
-    "How can one page have a static shell and dynamic parts?"
-  ],
-  words: [
-    ["Static rendering", "The route is rendered ahead of time (at build or after revalidation) and the same HTML is served to everyone from a cache."],
-    ["Dynamic rendering", "The route is rendered on the server for each request, because it needs request-specific information."],
-    ["Dynamic APIs", "Functions that read the incoming request: `cookies()`, `headers()`, `draftMode()`, the `searchParams` prop and `connection()`. Using them makes rendering dynamic."],
-    ["Uncached data", "Data loaded without caching, such as `fetch(url, { cache: 'no-store' })`. It must be fetched per request."],
-    ["Route segment config", "Exports in a page or layout, such as `export const dynamic = 'force-dynamic'` or `export const revalidate = 60`, that override the automatic choice."],
-    ["Streaming", "Sending HTML in pieces: the server sends what is ready first and the rest as it finishes, in the same response."],
-    ["loading.js", "A file that wraps a route in a Suspense boundary with an instant loading UI."],
-    ["Suspense boundary", "`<Suspense fallback={...}>` around a slow component, so the rest of the page does not wait for it."],
-    ["Static shell", "The parts of a page that are the same for everyone (header, layout, product text), which can be prerendered and sent instantly."],
-    ["Partial Prerendering (PPR)", "Serving a prerendered static shell immediately and streaming dynamic holes into it. In Next.js 16 this comes with the Cache Components model."],
-    ["Cache Components", "A Next.js 16 option (`cacheComponents: true`) where data is dynamic by default and you mark cacheable parts with `'use cache'`; dynamic parts go inside Suspense."],
-    ["next build output", "The summary after building that marks each route as static or dynamic, the fastest way to check what Next.js decided."]
-  ],
-  like: [
-    "A printed newspaper with a live scoreboard",
-    "Most of the paper is printed once in the morning (static). One box shows live football scores, updated whenever you look (dynamic). Streaming is the delivery person handing you the paper straight away and then sliding in the scoreboard page as soon as the match data arrives.",
-    [
-      ["Static route", "The printed pages: made once, handed to everyone."],
-      ["Dynamic API like cookies()", "Writing your name on the front page, so it must be printed just for you."],
-      ["Streaming with Suspense", "Getting the paper now and the scoreboard page a moment later."],
-      ["Partial Prerendering", "A printed paper with a gap where the live scoreboard is slotted in."]
-    ]
-  ],
-  flow: [
-    "By default, Next.js tries to render each route statically",
-    "Dynamic APIs (cookies, headers, searchParams, connection) or uncached data make it dynamic",
-    "Route segment config can force static or dynamic",
-    "Suspense boundaries and loading.js stream slow parts after the fast parts",
-    "With Cache Components, a static shell is served instantly and dynamic parts stream into it"
-  ],
-  who: ["static by default", "dynamic APIs", "uncached data", "streaming", "static shell + holes"],
-  read: "Routes are static unless they read the request (cookies, headers, searchParams, connection) or use uncached data, which makes them dynamic. Streaming with loading.js and Suspense sends fast parts first. Newer Next.js combines both: a prerendered static shell with dynamic parts streamed in.",
-  explain: [
-    "In the App Router you do not usually say 'make this page SSR'. Next.js looks at what your route does. If it only uses data that can be cached and never looks at the incoming request, the route can be rendered once and the same HTML served to everyone. That is static rendering, and it is the fastest and cheapest option. As soon as your code reads something request-specific, such as `cookies()`, `headers()`, the `searchParams` prop, or data fetched with `cache: 'no-store'`, Next.js cannot reuse one HTML for everyone, so the route becomes dynamic and is rendered on every request.",
-    "You can see the result in `next build`, which lists each route as static or dynamic. You can also override the automatic choice with route segment config: `export const dynamic = 'force-dynamic'` to always render per request, or `export const revalidate = 60` for a static page refreshed every minute. A common surprise: reading `cookies()` in a shared layout, for example to show the user's name in the header, makes every page under that layout dynamic.",
-    "Dynamic does not have to mean slow. With streaming, the server sends HTML in pieces. `loading.js` wraps the page in a Suspense boundary, so a loading UI appears instantly, and individual `<Suspense>` boundaries let fast parts render while slow parts (reviews, recommendations) arrive later in the same response. Next.js 16's Cache Components model goes a step further: it prerenders a static shell for the route, serves it instantly, and streams the dynamic parts, which must sit inside Suspense, into the holes. The page is mostly static and partly personal."
-  ],
-  steps: [
-    [
-      "Check what Next.js decided",
-      "Run `next build` and read the route list. Static routes are marked as prerendered; dynamic ones as rendered on demand.",
-      "Do this before optimising anything; your assumptions about which pages are static may be wrong."
-    ],
-    [
-      "Find what makes a route dynamic",
-      "Search the route, its layouts and the components they render for `cookies()`, `headers()`, `draftMode()`, `searchParams`, `connection()` and `cache: 'no-store'` fetches.",
-      "One of these in a shared layout makes everything below it dynamic."
-    ],
-    [
-      "Move personal parts down the tree",
-      "Instead of reading cookies in the root layout for a greeting, render a small `<UserGreeting />` component that reads them, wrapped in Suspense, or load the name in a Client Component. The rest of the layout stays static.",
-      "Why: the smaller the dynamic part, the more of the page can be prerendered."
-    ],
-    [
-      "Stream slow sections",
-      "Add `loading.js` for an instant route-level loading state, and wrap slow components (reviews, recommendations) in `<Suspense fallback={<Skeleton />}>` so the title and price appear first.",
-      "Put the LCP element (main image or heading) outside slow boundaries so it is not delayed."
-    ],
-    [
-      "Use segment config deliberately",
-      "`export const revalidate = 300` for content that can be a few minutes old; `export const dynamic = 'force-dynamic'` only when you truly need per-request rendering and cannot use dynamic APIs to signal it.",
-      "Prefer letting your code's behaviour decide; forcing modes hides the reason from the next developer."
-    ],
-    [
-      "Adopt the static shell model where available",
-      "In Next.js 16, enabling Cache Components (`cacheComponents: true`) gives you prerendered shells with dynamic holes. Mark cacheable functions or components with `'use cache'`, and wrap request-specific parts in Suspense; the build tells you if uncached data is read outside a boundary.",
-      "This combines the speed of static pages with personal content, without choosing one mode per route."
-    ]
-  ],
-  detail: {
-    gives: "Routes that are static wherever possible, dynamic only where they must be, and stream so that users see the important content first.",
-    not: "Streaming does not make slow data faster; it stops slow data from delaying everything else."
-  },
-  tables: [
-    {
-      at: 2,
-      title: "What tips a route to dynamic",
-      head: ["Code", "Why it is dynamic"],
-      rows: [
-        ["`cookies()`", "Depends on the visitor's cookies"],
-        ["`headers()`", "Depends on request headers"],
-        ["`searchParams` prop", "Depends on the query string"],
-        ["`connection()`", "Explicitly waits for a real request"],
-        ["`fetch(url, { cache: 'no-store' })`", "Data must be fetched per request"],
-        ["`export const dynamic = 'force-dynamic'`", "Forced by configuration"]
-      ],
-      note: "Anything in a layout affects every page below it."
-    },
-    {
-      at: 4,
-      title: "Without and with streaming",
-      head: ["Section", "Ready after", "Visible without streaming", "Visible with streaming"],
-      rows: [
-        ["Header and title", "50 ms", "1200 ms", "50 ms"],
-        ["Price", "200 ms", "1200 ms", "200 ms"],
-        ["Reviews", "1200 ms", "1200 ms", "1200 ms (skeleton until then)"]
-      ],
-      note: "Total time is the same; what changes is how soon users see useful content."
-    }
-  ],
-  more: {
-    2: {
-      how: "A small model of how Next.js classifies a route:",
-      lang: "js",
-      code: "const dynamicApis = ['cookies', 'headers', 'searchParams', 'connection', 'no-store'];\nfunction classify(usedInRouteAndLayouts) {\n  return usedInRouteAndLayouts.some((x) => dynamicApis.includes(x)) ? 'dynamic' : 'static';\n}\nconsole.log('/blog:', classify(['cached fetch']));\nconsole.log('/account:', classify(['cookies']));\nconsole.log('/search:', classify(['searchParams', 'cached fetch']));",
-      out: "/blog: static\n/account: dynamic\n/search: dynamic",
-      see: "Using any request-specific API anywhere in the route or its layouts makes the whole route dynamic."
-    }
-  },
-  staff: [
-    "Once you're comfortable with the rules, add a CI check on `next build` output: fail or warn when a route expected to be static becomes dynamic, because that often means a costly accidental regression.",
-    "Design pages as a static shell plus small dynamic islands, and agree with product which parts may appear slightly later; boundary placement is a UX decision.",
-    "Keep personalisation out of shared layouts. Common culprits are auth checks, A/B test cookies and locale detection added at the root.",
-    "When adopting Cache Components in Next.js 16, migrate route by route: the model changes the default from cached to dynamic, so audit each route's data calls and add 'use cache' where content is shared."
-  ],
-  deeper: {
-    titles: [
-      "Guarding static routes in CI",
-      "Static shell plus dynamic islands as a design approach",
-      "Keeping personalisation out of shared layouts",
-      "Migrating route by route to Cache Components"
-    ],
-    next: ["rendering-modes", "use-hook-suspense", "gssp-to-app-router"]
-  },
-  practice: {
-    title: "Predict static or dynamic",
-    after: 2,
-    points: [
-      ["Blog post with cached fetch", "Static."],
-      ["Search results reading searchParams", "Dynamic."],
-      ["Home page whose root layout reads cookies()", "Dynamic, and so is every other page."]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "Rendering surprises",
-      head: ["Symptom", "Cause", "Fix"],
-      rows: [
-        ["Every route is dynamic", "cookies() or headers() in the root layout", "Move personal UI into a small Suspense-wrapped component"],
-        ["Page waits for the slowest data", "No Suspense boundaries", "loading.js and Suspense around slow parts"],
-        ["LCP is late on a streamed page", "Main image inside a slow boundary", "Render the LCP element outside it"],
-        ["Content is stale", "Static with no revalidation", "revalidate or on-demand revalidateTag"],
-        ["Build error about uncached data outside Suspense", "Cache Components enabled, dynamic data not wrapped", "Wrap in Suspense or mark with 'use cache'"]
-      ],
-      note: "Find what made a route dynamic before trying to optimise it."
-    },
-    groups: [
-      [
-        "Controls you have",
-        [
-          ["Automatic", "Dynamic APIs and uncached fetches."],
-          ["Explicit", "Route segment config: dynamic, revalidate; 'use cache' with Cache Components."]
-        ]
-      ]
-    ],
-    measure: [
-      "next build: static versus dynamic route list.",
-      "TTFB and LCP per route; server renders per minute for dynamic routes."
-    ],
-    code: {
-      lang: "js",
-      src: "const routes = { '/': 'static', '/laptops': 'static', '/account': 'dynamic', '/search': 'dynamic' };\nconst staticShare = Object.values(routes).filter((r) => r === 'static').length / Object.keys(routes).length;\nconsole.log('static routes:', staticShare * 100 + '%');",
-      see: "`static routes: 50%`. Tracking this share over time catches accidental dynamic routes."
-    },
-    add: "A strong answer explains static by default, the dynamic APIs and uncached data that switch a route to dynamic, how layouts spread that choice, streaming with loading.js and Suspense, and the static shell with dynamic holes model in newer Next.js."
-  },
-  sources: [
-    ["Next.js Docs: Server and Client Components / Rendering", "https://nextjs.org/docs/app/getting-started/server-and-client-components"],
-    ["Next.js Docs: Route Segment Config", "https://nextjs.org/docs/app/api-reference/file-conventions/route-segment-config"],
-    ["Next.js Docs: Cache Components", "https://nextjs.org/docs/app/getting-started/cache-components"]
-  ],
-  code: `// app/layout.js — keep it static: no cookies() here
-import { Suspense } from 'react';
-import { UserGreeting } from './UserGreeting';
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
+  const S = 'd-dim d-small', s = 'd-text d-small', bold = 'd-bold d-small';
+  // One stepper frame: Berit's screen on the left, the one answer of the server on the right.
+  const fr = (time, screen, pieces, note, k = 'd-dim') => `${T(12, 24, time, 'd-bold')}${T(176, 24, 'the screen of Berit', S + ' d-mid')}${T(530, 24, 'the answer of the server', S + ' d-mid')}
+    <rect class="f-none" x="12" y="34" width="328" height="146" rx="8"/>
+    ${screen.map(([c, t], i) => (t ? B(24, 44 + i * 44, 304, 36, c, [t, i === 1 ? 'd-bold' : 'd-text']) : '')).join('')}
+    ${pieces.map(([c, a, b], i) => B(360, 34 + i * 38, 340, 32, c) + T(372, 55 + i * 38, a, bold) + T(688, 55 + i * 38, b, S + ' d-end')).join('')}${T(360, 206, note, k + ' d-mid')}`;
+  // A time line with parts to scale: x0 190, 0.56 units for one millisecond.
+  const tx = ms => 190 + ms * 0.56;
+  const seg = (y, a, b, c, label) => `<rect class="${c}" x="${tx(a)}" y="${y}" width="${Math.max(3, tx(b) - tx(a))}" height="26" rx="3"/>${label ? T((tx(a) + tx(b)) / 2, y + 18, label, s + ' d-mid') : ''}`;
+  const axis = (y0, y1) => [0, 200, 400, 600, 800].map(m => L(`M${tx(m)} ${y0} V${y1}`, '') + T(tx(m), y1 + 16, m + ' ms', S + ' d-mid')).join('');
 
-export default function RootLayout({ children }) {
+  registerGuide('app-router-rendering', {
+    schema: 2,
+    id: 'app-router-rendering', track: 'next', order: 3, level: 'Medium',
+    title: 'Rendering in the App Router: static, dynamic and streaming, and what decides which',
+    concepts: ['nextjs', 'app router', 'rendering', 'streaming', 'suspense', 'partial prerendering'],
+    verified: '2026-12-25',
+    goal: 'A tidal swimming pool has a small web site: the opening rules, the tide table, the number of people in the water, and a greeting for season ticket holders. One day somebody adds the greeting, and every page is suddenly made anew for every visitor. Nothing warns the team. By the end of this guide you will be able to say which line decides how a page is rendered, put a waiting part in the right place, and stop such an accident before it is released.',
+    question: [
+      'Which lines make a route **dynamic**, and which only look as if they do?',
+      'What changes with **Cache Components**, and what does the build then refuse?',
+      'Where must a **Suspense boundary** be, so that the page does not wait?',
+      'What happens to the **status code** when a page has begun to stream?'
+    ],
+    ask: [
+      'How does Next.js **decide** whether a route is static or dynamic?',
+      'We added a greeting to the **layout**, and the whole site became dynamic. Why, and how do you repair it?',
+      'What is the difference between **`loading.js`** and your own `<Suspense>`?',
+      'How do you make sure in **CI** that a page stays static?'
+    ],
+    plain: 'Which part of a page can be made before anybody asks, which part must wait for the visitor, and who decides that: you, or a line you did not notice?',
+    expects: [
+      'That you explain the rule by its reason: some values exist only **in a request**.',
+      'That you know the older model decides for the **whole route**, and Cache Components for each **part**.',
+      'That you read the marks of **`next build`** and do not guess.',
+      'That you put the boundary **above the component that waits**.',
+      'That you know a stream has already sent **status 200**.'
+    ],
+    words: [
+      ['Static', 'Made before anybody asks, then sent to everybody.'],
+      ['Dynamic', 'Made on the server for each request.'],
+      ['Route', 'One address of the site, with its page and all the layouts around it.'],
+      ['Prerender', 'Run the components before a visitor comes, and store the HTML.'],
+      ['Request API', '`cookies()`, `headers()`, `searchParams` and `connection()`: things that need a real visitor.'],
+      ['Segment config', 'An exported line such as `export const revalidate = 60` in a page or layout.'],
+      ['Cache Components', 'The present caching model, switched on with `cacheComponents: true`.'],
+      ['Static shell', 'The stored part of a page, with placeholders where something is still missing.'],
+      ['Suspense boundary', 'The place of `<Suspense>` in the tree. What is inside may come later.'],
+      ['Fallback', 'What a boundary shows while its content is not ready.'],
+      ['Streaming', 'Sending one answer in several pieces, each as soon as it is ready.'],
+      ['Status code', 'The number at the start of an answer: 200 is fine, 404 is not found.'],
+      ['Prefetch', 'Load something for a link before it is clicked.'],
+      ['CI', 'The automatic checks that run before a release.']
+    ],
+    prereqs: [
+      ['nextjs-from-zero', 'pages, layouts, and `loading.js` as a file'],
+      ['rendering-modes', 'what static, ISR and per request mean for a visitor'],
+      ['use-hook-suspense', 'how `<Suspense>` works in React itself']
+    ],
+    analogy: {
+      title: 'the board at the pool gate',
+      paras: [
+        'At the gate of the Penhallow tidal pool stands a board with the rules and the tide table, printed long before you came, with one empty window. When you arrive, somebody counts the swimmers and puts the number 23 into it. You read the rules at once and see the number a moment later. That is a **stored shell with a streamed part**.',
+        'Now somebody wants the board to say "Hello, Berit". In the older way of working, one personal word means that the **whole board** is printed again for each visitor. In the new way you must cut a window for the word, or the printer refuses the job.'
+      ]
+    },
+    figures: [
+      {
+        id: 'models', viewBox: '0 0 720 250', title: 'The unit of the decision',
+        desc: 'Left, the older model: the page of today is one block. Greeting, tide and number are all made at each visit, because one of them needs the visitor. Right, Cache Components: the tide heading is stored in the shell. The greeting and the number are two windows, filled at each visit.',
+        caption: 'Older model: **one** line decides for the whole route. Cache Components: each part is decided **alone**.',
+        svg: `${T(176, 24, 'older model: the whole route', 'd-title d-mid')}${T(544, 24, 'Cache Components: each part', 'd-title d-mid')}${L('M360 10 V240')}
+          <rect class="f-orange" x="16" y="38" width="320" height="196" rx="10"/>${T(176, 62, '/ is made at each visit', bold + ' d-mid')}${B(34, 74, 284, 40, 'f-none', 'Hello, Berit')}${B(34, 124, 284, 40, 'f-none', 'High tide at 05:48 and 18:14')}${B(34, 174, 284, 40, 'f-none', '23 people in the water')}
+          <rect class="f-green" x="384" y="38" width="320" height="196" rx="10"/>${T(544, 62, 'the shell is stored', bold + ' d-mid')}${B(402, 74, 284, 40, 'f-orange', 'Hello, Berit')}${T(544, 149, 'High tide at 05:48 and 18:14', 'd-text d-mid')}${B(402, 174, 284, 40, 'f-orange', '23 people in the water')}`
+      },
+      {
+        id: 'layout', viewBox: '0 0 720 300', title: 'One greeting in the layout, three pages',
+        desc: 'A table of build marks for three pages: today, rules and one tide page. Older model without it: dynamic, static, static. Greeting in the layout, with or without Suspense: all three dynamic. Greeting fetched by the browser: dynamic, static, static again. Cache Components: greeting without a boundary, the build stops. Greeting in Suspense: all three are partly prerendered. Greeting fetched by the browser: partly prerendered, static, static.',
+        caption: 'The marks come from seven builds of the same site. `/` shows the live number, so it is not static in any of them.',
+        svg: `${T(420, 22, '/', 'd-bold d-mid')}${T(526, 22, '/rules', 'd-bold d-mid')}${T(642, 22, '/tides/2027-06-12', bold + ' d-mid')}
+          ${[['Older model, no greeting', 'ƒ○●'], ['Older model, greeting in the layout', 'ƒƒƒ'], ['Older model, greeting in Suspense', 'ƒƒƒ'], ['Older model, the browser asks for it', 'ƒ○●'], ['Cache Components, no boundary', ''], ['Cache Components, greeting in Suspense', '◐◐◐'], ['Cache Components, the browser asks', '◐○○']].map(([t, m], i) => { const y = 34 + i * 37; return T(12, y + 20, t) + (m ? [...m].map((c, j) => B(372 + j * 110, y, 100, 30, c === 'ƒ' ? 'f-orange' : c === '◐' ? 'f-cyan' : 'f-green', [c, 'd-bold'])).join('') : B(372, y, 320, 30, 'f-red', 'the build stops')); }).join('')}`
+      },
+      {
+        id: 'boundary', viewBox: '0 0 720 262', title: 'The same boundary in two places',
+        desc: 'Two component trees. Left: the page Today itself waits 800 milliseconds for the number, and the Suspense boundary is inside it, below the wait. The first piece arrives after 829 milliseconds. Right: the boundary is above the component Swimmers, which waits. The first piece arrives after 28 milliseconds.',
+        caption: 'React can show a fallback only for something that waits **below** the boundary.',
+        svg: `${T(176, 22, 'the wait is above', 'd-bad d-mid')}${T(544, 22, 'the wait is below', 'd-good d-mid')}${L('M360 10 V252')}
+          ${B(46, 34, 260, 50, 'f-red', ['Today', 'd-bold'], ['await getSwimmers()', 'd-mono d-small'])}${A('M176 84 V104')}${B(46, 106, 260, 40, 'f-grey', '&lt;Suspense&gt;')}${A('M176 146 V166')}${B(46, 168, 260, 40, 'f-grey', 'a paragraph, waits for nothing')}${T(176, 238, 'first piece: 829 ms', 'd-bad d-mid')}
+          ${B(414, 34, 260, 50, 'f-green', ['Today', 'd-bold'], ['shows the heading', s])}${A('M544 84 V104')}${B(414, 106, 260, 40, 'f-cyan', '&lt;Suspense&gt;')}${A('M544 146 V166')}${B(414, 168, 260, 50, 'f-orange', ['Swimmers', 'd-bold'], ['await getSwimmers()', 'd-mono d-small'])}${T(544, 244, 'first piece: 28 ms', 'd-good d-mid')}`
+      },
+      {
+        id: 'pieces', viewBox: '0 0 720 246', title: 'What the visitor has, and when',
+        desc: 'Four time lines, drawn to scale, from 0 to about 830 milliseconds. No boundary: white until 830 milliseconds, then everything. loading.js: a loading text from 31 milliseconds, heading and number at 823. Own Suspense around the number: heading from 28, number at 828. Cache Components: the stored shell with the heading from 23, number at 826.',
+        caption: 'The number comes at the same time in all four. The difference is what stands there **before** it.',
+        svg: `${axis(14, 212)}${[['no boundary', [[0, 830, 'f-grey', 'nothing']]], ['loading.js', [[0, 31, 'f-grey'], [31, 823, 'f-yellow', 'only a loading text']]], ['own Suspense', [[0, 28, 'f-grey'], [28, 828, 'f-green', 'heading, number still missing']]], ['stored shell', [[0, 23, 'f-grey'], [23, 826, 'f-green', 'heading, number still missing']]]].map(([n, p], i) => { const y = 24 + i * 46; return T(12, y + 18, n, 'd-bold') + p.map(q => seg(y, q[0], q[1], q[2], q[3])).join('') + T(tx(840), y + 18, '23', 'd-good'); }).join('')}`
+      },
+      {
+        id: 'click', viewBox: '0 0 720 290', title: 'After a click on a link',
+        desc: 'Five time lines, drawn to scale, after a click with 200 milliseconds of network delay. Rules, static: complete after 6 milliseconds. Dynamic with loading.js: loading text after 8, content at 815. Dynamic with own Suspense only: the old page stays until 215, then the heading, number at 810. Dynamic without a boundary: the old page stays until 815. Cache Components, today: heading after 6, number at 814.',
+        caption: 'Grey means that the **old page** is still there and nothing seems to happen.',
+        svg: `${axis(14, 258)}${[['○ /rules', [[0, 6, 'f-green'], [6, 830, 'f-green', 'complete page']]], ['ƒ with loading.js', [[0, 8, 'f-grey'], [8, 815, 'f-yellow', 'only a loading text']]], ['ƒ own Suspense', [[0, 215, 'f-grey', 'old page'], [215, 810, 'f-green', 'heading, number missing']]], ['ƒ no boundary', [[0, 815, 'f-grey', 'old page']]], ['◐ stored shell', [[0, 6, 'f-grey'], [6, 814, 'f-green', 'heading, number still missing']]]].map(([n, p], i) => { const y = 24 + i * 46; return T(12, y + 18, n, 'd-bold') + p.map(q => seg(y, q[0], q[1], q[2], q[3])).join('') + (i ? T(tx(840), y + 18, '23', 'd-good') : ''); }).join('')}`
+      }
+    ],
+    steppers: [{
+      id: 'visit', viewBox: '0 0 720 222', title: 'One visit, one answer, several pieces',
+      desc: 'Seven frames. The build stores the shell of the page. Berit opens the page. After 23 milliseconds the shell arrives with status 200. Two questions run at the same time. After 325 milliseconds the greeting arrives, after 826 the number of swimmers, and after 830 the answer ends.',
+      svg: `<g class="step-frame" data-caption="Step 1: the build. Next.js runs the page without any visitor. It keeps the heading, and at each boundary it stops and keeps the fallback. This is the shell.">${fr('next build', [['f-grey', 'Season tickets'], ['f-green', 'High tide at 05:48 and 18:14'], ['f-grey', 'Counting swimmers…']], [['f-green', 'the shell', 'stored']], 'nobody has asked yet')}</g>
+        <g class="step-frame" data-caption="Step 2: Berit opens the page. The browser sends the cookie ticket=berit. The screen is still white.">${fr('0 ms', [], [['f-grey', 'request for /', 'cookie: ticket=berit']], 'one request, and it will be the only one for this HTML')}</g>
+        <g class="step-frame" data-caption="Step 3: after 23 ms the shell arrives. The status line has gone out with it, so it is 200 from now on, whatever happens later.">${fr('23 ms', [['f-grey', 'Season tickets'], ['f-green', 'High tide at 05:48 and 18:14'], ['f-grey', 'Counting swimmers…']], [['f-green', 'status 200 and the shell', '23 ms']], 'the heading can be read')}</g>
+        <g class="step-frame" data-caption="Step 4: behind the shell, the server renders the two windows. Both questions run at the same time, because neither component stands above the other: 300 ms for the ticket, 800 ms for the swimmers.">${fr('about 25 ms', [['f-grey', 'Season tickets'], ['f-green', 'High tide at 05:48 and 18:14'], ['f-grey', 'Counting swimmers…']], [['f-green', 'status 200 and the shell', '23 ms'], ['f-orange', 'whose ticket is this?', 'takes 300 ms'], ['f-orange', 'how many swimmers?', 'takes 800 ms']], 'the answer stays open')}</g>
+        <g class="step-frame" data-caption="Step 5: after 325 ms the greeting is ready. It arrives as hidden HTML at the end of the same answer, with a small script that puts it in the place of its fallback.">${fr('325 ms', [['f-orange', 'Hello, Berit'], ['f-green', 'High tide at 05:48 and 18:14'], ['f-grey', 'Counting swimmers…']], [['f-green', 'status 200 and the shell', '23 ms'], ['f-orange', 'the greeting', '325 ms'], ['f-orange', 'how many swimmers?', 'still open']], 'the faster part did not wait for the slower one')}</g>
+        <g class="step-frame" data-caption="Step 6: after 826 ms the number arrives in the same way.">${fr('826 ms', [['f-orange', 'Hello, Berit'], ['f-green', 'High tide at 05:48 and 18:14'], ['f-orange', '23 people in the water']], [['f-green', 'status 200 and the shell', '23 ms'], ['f-orange', 'the greeting', '325 ms'], ['f-orange', 'the number', '826 ms']], 'the page is complete')}</g>
+        <g class="step-frame" data-caption="Step 7: after 830 ms the answer ends. If the counting had failed at 826 ms, the error would sit inside a page with status 200.">${fr('830 ms', [['f-orange', 'Hello, Berit'], ['f-green', 'High tide at 05:48 and 18:14'], ['f-orange', '23 people in the water']], [['f-green', 'status 200 and the shell', '23 ms'], ['f-orange', 'the greeting', '325 ms'], ['f-orange', 'the number', '826 ms'], ['f-grey', 'end of the answer', '830 ms']], 'one answer, four moments', 'd-good')}</g>`
+    }],
+    bigPicture: [
+      'You do not tell Next.js "make this page static". During `next build` it simply **runs your components without a visitor**. If they finish, the HTML can be stored. If they ask for something that only a visitor has, it cannot.',
+      { figure: 'models' },
+      'Then the older model gives up the whole route. Cache Components keeps everything that was finished, and wants you to mark the rest.'
+    ],
+    stepsIntro: ['Corin looks after the pool site. It was built in both models with **Next.js 16.5.3** (Turbopack) and React 19.3.1 on Node 26. The counting machine at the gate needs 800 ms, the ticket list 300 ms. Times are the middle of several runs of `next start` on one computer. When to **want** which mode is the subject of "CSR, SSR, SSG and ISR: which and when?". Here we look at what **decides** it.'],
+    steps: [
+      {
+        title: 'read the marks, and know what tips a route',
+        body: [
+          'We made one small page for each cause and built them in the older model. The table at the end of `next build` has a mark for each route: `○` static, `●` static from a list, `ƒ` dynamic.',
+          { table: { title: 'Lines that gave the mark ƒ (older model)', head: ['Line in the page', 'Why it cannot be made earlier'], rows: [['`await cookies()`, `await headers()`', 'They belong to one request'], ['`await searchParams`', 'The part after `?` is known only when somebody asks'], ['`await connection()`', 'It means: wait for a visitor'], ['`fetch(url, { cache: \'no-store\' })` or `next: { revalidate: 0 }`', 'You forbid a stored answer'], ['`export const dynamic = \'force-dynamic\'` or `revalidate = 0`', 'You order it'], ['`[day]` without `generateStaticParams`', 'The build does not know the days']] } },
+          'The mark belongs to the **route**: the page, every layout above it, and every component that is rendered. One such line anywhere is enough. It does not help to put it in `try` and `catch`, or inside `<Suspense>`: both probes were still `ƒ`.'
+        ]
+      },
+      {
+        title: 'throw away the wrong beliefs',
+        body: [
+          'These lines are often blamed, and all of them gave `○`:',
+          { table: { title: 'Lines that did not tip the route (older model)', head: ['Line', 'What really happens'], rows: [['`\'use client\'` with `useState`', 'Client components are prerendered too'], ['`searchParams` in the signature, never awaited', 'Only reading it counts'], ['A component with `cookies()` that is not rendered', 'Next.js runs code, it does not search the text'], ['A server action that reads a cookie', 'It runs later, in its own request'], ['`loading.js` alone', 'A fallback is not a reason'], ['`new Date()`, `Math.random()`', 'Static: the time of the **build** stays in the page'], ['`fetch(url)` without options, or a database call', 'Static: the answer of the build stays in the page']] } },
+          'The last two rows are the opposite accident. Corin first wrote the page with a plain `fetch` to the counting machine. The build asked it once, and the site said "23 people in the water" day and night. No warning, only `○` in the table. In `next dev` it had looked right, because pages are rendered at each request there.',
+          'So **an uncached request is not automatically dynamic** in the older model. If the value must be live, say it: `cache: \'no-store\'` for a `fetch`, or `await connection()` before a database call.',
+          '`useSearchParams` in a client component does not tip the route, but it needs a boundary. Without one the build stops.'
+        ]
+      },
+      {
+        title: 'learn the new rule: finished, stored, or behind a boundary',
+        body: [
+          'With `cacheComponents: true`, live data is no longer frozen in silence. When the prerender meets something that waits for a request or for the network, there are two ways out: store it with `\'use cache\'`, or put it behind `<Suspense>`. If you do neither, the build stops. This is what it says about a cookie in the layout without a boundary:',
+          { callout: { kind: 'warn', paras: ['`Error: Route "/rules": Next.js encountered uncached or runtime data during prerendering.`', 'The text goes on: "`fetch(...)`, `cookies()`, `headers()`, `params`, `searchParams`, or `connection()` accessed outside of `<Suspense>` prevents the route from being prerendered, blocking the page load and leading to a slower user experience." Then it names three repairs: **[stream]**, **[cache]** and **[block]**. The last one is `export const instant = false`, which makes the route `ƒ`.'] } },
+          { table: { title: 'The same line in both models', head: ['Line', 'Older model', 'Cache Components, no boundary', 'Inside `<Suspense>`'], rows: [['`cookies()`, `searchParams`, `connection()`', '`ƒ`', 'Build stops', '`◐`'], ['plain `fetch(url)`', '`○`, frozen', 'Build stops', '`◐`'], ['`fetch` in a `\'use cache\'` function', 'not available', '`○`', '`○`'], ['`new Date()`', '`○`, frozen', 'Build stops', 'Build stops'], ['`dynamic`, `dynamicParams`, `revalidate`', 'Work', 'Not allowed', 'Not allowed']], note: '◐ means: a stored shell with parts that are streamed at each visit.' } },
+          'For `new Date()` a boundary alone is not enough, because the build cannot know that you want the time of the visit. Write `await connection()` before it, inside the boundary, and the mark is `◐`.',
+          '`next build --debug-prerender` adds the file and line to the error. How long stored data lives is the subject of the guide "Caching and revalidation in Next.js 16".'
+        ]
+      },
+      {
+        title: 'find the accident in the layout, and repair it',
+        body: [
+          'In spring Corin added `<Greeting />` to the root layout. It reads the ticket cookie and says "Hello, Berit". The build passed. But the layout is part of **every** route, so now even the rules were made anew at each visit and sent with `no-store`.',
+          { figure: 'layout' },
+          'Look at the third row. Many people advise `<Suspense>` around the greeting, so that the rest stays static. In the older model that is **not true**: the page is still `ƒ`. In the new model it is half true: the shell is stored, but every page becomes `◐`. The server still works at each visit, and the answer still says `no-store`.',
+          'The repair that brings `○` back is to take the visitor **out of the HTML**. The greeting becomes a small client component, which asks `/api/ticket` after the page is there. The price: one more request, and a name that comes later. For a page that is personal anyway, streaming from the server is better.',
+          'To find such a line, compare the build table with the one of the last release. If **many** routes changed at once, look in the layouts first. For one route, add `export const dynamic = \'error\'` for a moment. The build then stops and names the cause: "because it used `cookies()`".'
+        ]
+      },
+      {
+        title: 'put the boundary above the wait',
+        body: [
+          'A `<Suspense>` helps only if the component that waits is **inside** it. When the page itself awaits, React has not even reached the boundary that the page returns.',
+          { figure: 'boundary' },
+          'So move the `await` into a small component, and wrap that component. A file `loading.js` is the same thing, done by Next.js: one boundary around the whole page. But it hides everything, also the heading that was ready long ago. And it does not cover the layout beside it: with Cache Components, a cookie in the layout stopped the build although the page had a `loading.js`.',
+          { figure: 'pieces' },
+          'Use `loading.js` for a page where nothing is ready early, and your own boundaries where something is. Give the fallback the size of the content, or the page jumps.',
+          { stepper: 'visit' }
+        ]
+      },
+      {
+        title: 'decide about unknown days before the first piece leaves',
+        body: [
+          '`/tides/[day]` lists two days in `generateStaticParams`, so the build makes these two pages. In the older model every other day is made at its first visit and then stored. An empty list `[]` means "store all of them, but build none", and `export const dynamicParams = false` means "404 for all others". With Cache Components the list must have at least one entry, and `dynamicParams` is refused.',
+          'What if somebody asks for a day without a tide table? The page calls `notFound()`. But a status code travels in front of the first piece and cannot be called back:',
+          { table: { title: 'A day that does not exist, first visit', head: ['Page', 'First piece', 'Status'], rows: [['Older model, no boundary', '227 ms', '**404**'], ['Older model, with `loading.js`', '28 ms', '**200**, and `noindex` at 230 ms'], ['Cache Components', 'status at 20 ms, HTML at 227 ms', '**200** with `noindex`; 404 from the second visit'], ['Cache Components, `ensureStatic`', '292 ms', '**404**']] } },
+          'The visitor sees the not-found page each time, and `noindex` keeps it out of search engines. But a script that reads only the status believes that all is well. `redirect()` inside a boundary became status 200 with a `<meta>` refresh, not a real 307. An error after the first piece is status 200 as well, and `error.js` takes over in the browser.',
+          'So if the status matters, decide "exists or not" **before** the first boundary. With Cache Components that is not enough: our tides page had no boundary at all, and the 200 still left first. `ensureStatic`, which you meet in the next step, made the server wait.'
+        ]
+      },
+      {
+        title: 'test the click, and guard the result in CI',
+        body: [
+          'Many page changes are clicks, not first visits. In a production build, `<Link>` loads something in advance when it becomes visible. For a static route that is the page. For a dynamic one in the older model it is only the part up to `loading.js`.',
+          { figure: 'click' },
+          'Here `loading.js` wins: with your own `<Suspense>` alone, the first visit is good, but after a click nothing moves for 215 ms. With both, the loading text came after 9 ms and the heading after 315 ms: once a loading text is shown, React keeps it for about 0.3 s, so that nothing flickers. With Cache Components and `partialPrefetching: true`, the shell is there at once. What the browser keeps for the way back is the subject of "Make back/forward instant".',
+          'Last, make sure that nobody repeats the accident. Three guards, from the source to the running site:',
+          { list: ['**Cache Components:** `export const ensureStatic = \'navigation\'` in the page (new in 16.4). With the greeting in the layout, the build stopped: "encountered uncached or runtime data on a route that must be fully static".', '**Older model:** `export const dynamic = \'error\'`. It stops the build for a cookie. It does **not** find a plain `fetch`: that probe was built as `○`.', '**Both:** a script that visits the built site with a cookie and reads `Cache-Control`. It also sees what a proxy or a header rule did.'] },
+          { callout: { kind: 'version', paras: ['Do not read `.next/prerender-manifest.json` for this. In 16.5.3 its field `renderingMode` said `PARTIALLY_STATIC` for fully static pages too.'] } }
+        ]
+      }
+    ],
+    stepsAfter: [
+      { h3: 'The order for an interview' },
+      { ordered: ['Say which model the project uses.', 'Read the mark of the route in `next build`.', 'Look for the line: first the layouts, then the page, then its components.', 'Decide for this part: store it, stream it, or let the browser ask.', 'Put the boundary above the wait, and settle the status before it.', 'Add a guard, so that the answer stays true.'] }
+    ],
+    staffIntro: 'A staff-level answer adds four points: a promise with an owner, failures inside a 200, the whole way to the browser, and a calm move to the new model.',
+    staffPoints: [
+      { title: 'Make "static" a written promise', body: [
+        'Everybody can change the layout, so everybody can break every page. I would write down which routes must be static, put the guard into those pages, and let the check fail with the name of the route.',
+        { callout: { kind: 'staff', paras: ['Say why it matters in numbers of the product. For the pool: on the first hot Saturday everybody opens the rules. As a dynamic page, that is one server render for each visitor.'] } }
+      ] },
+      { title: 'Watch for errors that say 200', body: [
+        'With streaming, a graph of status codes stays green while the counting machine is down. So report errors from the server render and from `error.js`, and count how often a visitor saw only the fallback.'
+      ] },
+      { title: 'Check the whole way, not only Next.js', body: [
+        'A proxy that collects the answer before it passes it on turns streaming back into waiting. The documentation says that nginx does this by default, and shows the header `X-Accel-Buffering: no` against it. So run the script with the pieces against the public address.'
+      ] },
+      { title: 'Move to Cache Components with a list', body: [
+        'The switch is for the whole project, and the build then stops at each open question. Each stop is a decision that nobody had made. `instant = false` is the way to postpone a route. I would keep those routes in a list with owners, or the exception becomes the rule.'
+      ] }
+    ],
+    walks: [
+      { label: 'The probes and the real build table', lang: 'text',
+        code: `// app/t/cookies/page.js: one small page for each cause
+import { cookies } from 'next/headers';
+
+export default async function P() {
+  const c = await cookies();
+  return <p>{c.get('ticket')?.value}</p>;
+}
+
+$ next build        (older model, some lines left out)
+
+Route (app)                      Revalidate  Expire
+├ ƒ /t/connection
+├ ƒ /t/cookies
+├ ○ /t/cookies-notrendered
+├ ƒ /t/cookies-suspense
+├ ƒ /t/cookies-trycatch
+├ ○ /t/date-random
+├ ○ /t/fetch-plain
+├ ○ /t/fetch-revalidate60                1m      1y
+├ ƒ /t/force-dynamic
+├ ƒ /t/headers
+├ ○ /t/loading-only
+├ ƒ /t/nostore
+├ ƒ /t/revalidate0
+├ ƒ /t/searchparams
+├ ○ /t/searchparams-declared
+├   /t/slug-listed/[slug]
+│ ├ ● /t/slug-listed/a
+│ └ ● /t/slug-listed/b
+├ ƒ /t/slug-none/[slug]`,
+        notes: [
+          'Each page has only the line in its name. `cookies-notrendered` contains a component with `cookies()`, but never shows it.',
+          '`date-random` and `fetch-plain` are static. Their values were fixed by the build.',
+          '`slug-listed` has two entries in `generateStaticParams`, `slug-none` has no such function.',
+          '`1m` and `1y`: how long the stored page is good, and when it is thrown away.'
+        ] },
+      { label: 'The greeting: before, and the repair', lang: 'jsx',
+        code: `// app/layout.js: before, one line for the whole site
+import Link from 'next/link';
+import { Greeting } from './greeting';
+
+export default function Layout({ children }) {
   return (
     <html lang="en">
       <body>
-        <header>
-          My Shop
-          <Suspense fallback={<span>Hello</span>}>
-            <UserGreeting />        {/* only this small part is dynamic */}
-          </Suspense>
-        </header>
+        <nav><Link href="/">Today</Link> <Link href="/rules">Rules</Link> <Greeting /></nav>
         {children}
       </body>
     </html>
   );
 }
 
-// app/UserGreeting.js — reads the request, so it renders per request
+// app/greeting.js: the only part of the frame that needs a visitor
 import { cookies } from 'next/headers';
-export async function UserGreeting() {
-  const name = (await cookies()).get('name')?.value ?? 'there';
-  return <span>Hello, {name}</span>;
+import { getTicket } from '@/lib/pool';
+
+export async function Greeting() {
+  const id = (await cookies()).get('ticket')?.value;
+  const ticket = id && await getTicket(encodeURIComponent(id));
+  return <span>{ticket ? \`Hello, \${ticket.name}\` : 'Season tickets'}</span>;
 }
 
-// app/laptops/[id]/page.js — static product, streamed reviews
-import { Suspense } from 'react';
-export const revalidate = 300;   // static, refreshed at most every 5 minutes
+// app/greeting.js: the browser asks after the page is there
+'use client';
+import { useEffect, useState } from 'react';
 
-export default async function Laptop({ params }) {
-  const { id } = await params;
-  const laptop = await getLaptop(id);          // cached data
+export function Greeting() {
+  const [name, setName] = useState(null);
+  useEffect(() => {
+    fetch('/api/ticket')
+      .then(res => (res.ok ? res.json() : null))
+      .then(ticket => setName(ticket?.name ?? null), () => {});
+  }, []);
+  return <span>{name ? \`Hello, \${name}\` : 'Season tickets'}</span>;
+}
+
+// app/api/ticket/route.js: one small answer for one person
+import { cookies } from 'next/headers';
+import { getTicket } from '@/lib/pool';
+
+export async function GET() {
+  const id = (await cookies()).get('ticket')?.value;
+  const ticket = id && await getTicket(encodeURIComponent(id));
+  if (!ticket) return Response.json({}, { status: 401 });
+  return Response.json({ name: ticket.name });
+}`,
+        notes: [
+          'The first two files are the accident. The layout looks innocent: the cookie is one file away.',
+          'The third file **replaces** the second. The layout does not change.',
+          'Marks before: `ƒ /`, `ƒ /rules`, `ƒ /tides/[day]`. After: `ƒ /`, `○ /rules`, `● /tides/2027-06-12`.',
+          'The cookie here is a short name, which is enough for a test. A real site checks a signed session in the route handler.',
+          'If the request fails, the text "Season tickets" stays. For a greeting that is enough.'
+        ] },
+      { label: 'Cache Components: today at the pool', lang: 'jsx',
+        code: `// lib/pool.js: three questions, each with its own rule
+import { cacheLife } from 'next/cache';
+
+async function ask(path) {
+  const res = await fetch(process.env.GATE_URL + path);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(\`the pool answered \${res.status}\`);
+  return res.json();
+}
+
+export async function getTides(day) {            // the same for everybody, known long before
+  'use cache';
+  cacheLife('days');
+  return ask(\`/tides/\${day}\`);
+}
+
+export const getSwimmers = () => ask('/swimmers');        // must be true now: 800 ms
+export const getTicket = id => ask(\`/tickets/\${id}\`);     // one person: 300 ms
+
+// app/page.js: today at the pool
+import { Suspense } from 'react';
+import { getSwimmers, getTides } from '@/lib/pool';
+
+const TODAY = '2027-06-12';                      // fixed, so that every test sees the same day
+
+async function Swimmers() {
+  const { now } = await getSwimmers();
+  return <p>{now} people in the water</p>;
+}
+
+export default async function Today() {
+  const tides = await getTides(TODAY);
   return (
     <main>
-      <h1>{laptop.name}</h1>                       {/* LCP: outside slow boundary */}
-      <Suspense fallback={<p>Loading reviews…</p>}>
-        <Reviews id={id} />                        {/* streams in later */}
+      <h1>High tide at {tides.high.join(' and ')}</h1>
+      <Suspense fallback={<p>Counting swimmers…</p>}>
+        <Swimmers />
       </Suspense>
     </main>
   );
-}
-
-// app/laptops/[id]/loading.js — instant UI during navigation
-export default function Loading() {
-  return <p>Loading laptop…</p>;
 }`,
-  walk: [
-    "The root layout does not read cookies, so it does not force every page to be dynamic.",
-    "`UserGreeting` reads `cookies()` and sits inside Suspense, so only that small piece depends on the request; with Partial Prerendering the rest of the layout can be part of the static shell.",
-    "The laptop page uses cached data and `revalidate = 300`, so it is static and refreshed at most every 5 minutes.",
-    "The heading is outside the reviews boundary, so the main content appears first and reviews stream in afterwards.",
-    "`loading.js` gives an instant loading state when navigating to a laptop."
-  ],
-  blocks: {
-    main: ["jsx", "Static layout with a small dynamic greeting, static product page with streamed reviews"],
-    intro: "Model how the presence of request-specific APIs decides the rendering:",
-    blocks: [
-      "main",
-      {
-        lang: "js",
-        title: "Static or dynamic?",
-        src: "const dynamicApis = ['cookies', 'headers', 'searchParams', 'connection', 'no-store'];\n// A route is dynamic if it, or any layout above it, uses one of these\nfunction classify(usedInRouteAndLayouts) {\n  return usedInRouteAndLayouts.some((x) => dynamicApis.includes(x)) ? 'dynamic' : 'static';\n}\nconsole.log('/blog:', classify(['cached fetch']));\nconsole.log('/account:', classify(['cookies']));\nconsole.log('/search:', classify(['searchParams', 'cached fetch']));",
-        out: "/blog: static\n/account: dynamic\n/search: dynamic",
         notes: [
-          "Remember to include layouts: a cookies() call at the root counts for every route."
-        ]
+          '`getTides` is stored, so the page may await it above the boundary. The build finishes that part.',
+          '`getSwimmers` is not stored. It is awaited in `Swimmers`, below the boundary.',
+          'Without the `<Suspense>` the build stops with the error of step 3.',
+          'The mark is `◐ /`, with `1d` and `1w` from `cacheLife(\'days\')`.'
+        ] },
+      { label: 'Two scripts: when do the pieces come, and is it still static?', lang: 'js',
+        code: `// chunks.mjs: when does which piece of the page arrive?
+const [url, cookie = '', agent = 'Mozilla/5.0'] = process.argv.slice(2);
+const words = ['High tide at', 'Counting swimmers', 'people in the water', 'Season tickets', 'Hello, Berit', 'noindex'];
+
+const start = performance.now();
+const ms = () => String(Math.round(performance.now() - start)).padStart(5) + ' ms';
+const res = await fetch(url, { headers: { cookie, 'user-agent': agent, 'accept-encoding': 'identity' } });
+console.log(ms(), 'status', res.status, res.headers.get('cache-control'));
+
+const decoder = new TextDecoder();
+for await (const piece of res.body) {
+  const text = decoder.decode(piece, { stream: true }).replace(/<!--.*?-->/g, '').replace(/<script>self\\.__next_f[\\s\\S]*?<\\/script>/g, '');
+  console.log(ms(), String(piece.length).padStart(6) + ' bytes', words.filter(w => text.includes(w)).join(' | '));
+}
+console.log(ms(), 'end');
+
+// check-static.mjs: these pages must come from the store, or the release stops
+const site = process.argv[2] ?? 'http://localhost:3000';
+const mustBeStored = ['/rules', '/tides/2027-06-12', '/tides/2027-06-13'];
+let failed = 0;
+
+for (const path of mustBeStored) {
+  const res = await fetch(site + path, { headers: { cookie: 'ticket=berit' } });
+  const rule = res.headers.get('cache-control') ?? '';
+  const stored = res.status === 200 && rule.includes('s-maxage') && !rule.includes('no-store');
+  if (!stored) failed++;
+  console.log(\`\${stored ? 'ok  ' : 'FAIL'} \${path}  \${res.status}  \${rule}\`);
+}
+process.exit(failed ? 1 : 0);`,
+        notes: [
+          '`node chunks.mjs http://localhost:3000/ ticket=berit` printed `22 ms status 200`, `22 ms 1166 bytes High tide at | Counting swimmers | Season tickets`, `328 ms 987 bytes Hello, Berit` and `827 ms 97 bytes people in the water`, with some smaller pieces between.',
+          'The second script printed `FAIL /rules  200  private, no-cache, no-store, …` before the repair and ended with 1. After it: `ok   /rules  200  s-maxage=31536000`, and 0.',
+          'In CI: `next build`, start `next start` in the background, wait until it answers, run the script.'
+        ] }
+    ],
+    demos: [
+      {
+        title: 'What will the build say?',
+        intro: 'Put one line into the pool site and build it. The answers are those of real builds with Next.js 16.5.3.',
+        markup: `<div class="demo-controls"><label>Model <select class="rb-model"><option value="old">older model</option><option value="cc">Cache Components</option></select></label><label>Line <select class="rb-line"><option value="cookies">await cookies()</option><option value="search">await searchParams</option><option value="connection">await connection()</option><option value="plain">fetch, no options</option><option value="nostore">fetch with no-store</option><option value="usecache">fetch in a 'use cache' function</option><option value="date">new Date()</option><option value="state">'use client' and useState</option></select></label></div>
+          <div class="demo-controls"><label>Place <select class="rb-place"><option value="page">the page /rules</option><option value="layout">the root layout</option></select></label><label class="rb-check"><input type="checkbox" class="rb-susp"> inside &lt;Suspense&gt;</label></div>
+          <div class="demo-stage"><p class="rb-mark"></p><p class="rb-who"></p></div><p class="demo-readout rb-read" aria-live="polite"></p>`,
+        css: '.demo-controls .rb-check{flex-direction:row;align-items:center}.rb-mark{font-family:ui-monospace,Menlo,monospace;font-size:1.15em;font-weight:700;margin:0 0 .4em}.rb-mark.is-good{color:#4ade80}.rb-mark.is-mid{color:#67e8f9}.rb-mark.is-dyn{color:#fdba74}.rb-mark.is-bad{color:#f87171}:root[data-theme="light"] .rb-mark.is-good{color:#166534}:root[data-theme="light"] .rb-mark.is-mid{color:#155e75}:root[data-theme="light"] .rb-mark.is-dyn{color:#9a3412}:root[data-theme="light"] .rb-mark.is-bad{color:#b91c1c}',
+        js(root, G) {
+          const $ = q => root.querySelector(q);
+          function draw() {
+            const old = $('.rb-model').value === 'old', line = $('.rb-line').value, layout = $('.rb-place').value === 'layout', susp = $('.rb-susp').checked;
+            const request = ['cookies', 'search', 'connection'].includes(line);
+            let mark, cls, text;
+            if (line === 'search' && layout) { mark = 'not possible'; cls = 'is-bad'; text = 'A layout gets no searchParams. Only a page does.'; }
+            else if (old && line === 'usecache') { mark = 'build stops'; cls = 'is-bad'; text = 'The build asks you to enable the feature flag cacheComponents first.'; }
+            else if (line === 'state') { mark = '○ static'; cls = 'is-good'; text = 'Client components are prerendered as well. State changes nothing about it.'; }
+            else if (line === 'usecache') { mark = '○ static'; cls = 'is-good'; text = 'The answer is stored, so the prerender can finish. A boundary is not needed.'; }
+            else if (old && (request || line === 'nostore')) { mark = 'ƒ dynamic'; cls = 'is-dyn'; text = (request ? 'The value exists only in a request.' : 'You forbid a stored answer.') + (susp ? ' The boundary lets the page stream, but the mark stays.' : ' The older model gives up the whole route.'); }
+            else if (old) { mark = '○ static'; cls = 'is-good'; text = 'Careful: the ' + (line === 'date' ? 'time' : 'answer') + ' of the build is now fixed in the page. If it must be live, this is a bug without a message.'; }
+            else if (line === 'date') { mark = 'build stops'; cls = 'is-bad'; text = 'An unstable value while prerendering. ' + (susp ? 'The boundary alone is not enough: write await connection() before it.' : 'Store it, or make it wait for the visitor behind a boundary.'); }
+            else if (susp) { mark = '◐ partly prerendered'; cls = 'is-mid'; text = 'The shell with the fallback is stored. This part is made at each visit.'; }
+            else { mark = 'build stops'; cls = 'is-bad'; text = 'Uncached or runtime data during prerendering, outside of Suspense.'; }
+            const m = $('.rb-mark'); m.textContent = mark; m.className = 'rb-mark ' + cls;
+            $('.rb-who').textContent = mark === 'not possible' ? 'Choose the page.' : layout ? 'This is true for every page under the layout.' : 'This is true for /rules only.';
+            $('.rb-read').textContent = text;
+          }
+          ['.rb-model', '.rb-line', '.rb-place', '.rb-susp'].forEach(q => $(q).addEventListener('change', draw));
+          draw();
+        },
+        read: 'Choose `await cookies()` in the root layout and tick the box: in the older model the mark stays `ƒ` for every page. Then choose the plain fetch: the older model freezes it without a word, and Cache Components stops the build. `new Date()` stops the new build even inside a boundary.'
       },
       {
-        lang: "jsx",
-        title: "The layout mistake",
-        src: "// app/layout.js\nimport { cookies } from 'next/headers';\nexport default async function RootLayout({ children }) {\n  const name = (await cookies()).get('name')?.value; // makes EVERY route dynamic\n  return <html><body><header>Hello {name}</header>{children}</body></html>;\n}",
-        notes: [
-          "Move the greeting into its own component wrapped in Suspense, as in the main example."
-        ]
+        title: 'Where does the boundary go?',
+        intro: 'A page in the older model: the heading is ready at once, the number takes time. The bars follow a simple calculation close to the measured times: 28 ms for a first piece, 200 ms of network after a click.',
+        markup: `<div class="demo-controls"><label>Boundary <select class="wb-where"><option value="none">none</option><option value="load">loading.js</option><option value="own">own, around the number</option><option value="inside">own, but the page itself awaits</option></select></label><label>The visitor <select class="wb-how"><option value="visit">opens the address</option><option value="click">clicks a link</option></select></label></div>
+          <div class="demo-controls"><label>Counting takes <input type="range" class="wb-slow" min="100" max="2000" step="100" value="800"> <span class="wb-ms"></span></label></div>
+          <div class="demo-stage"><div class="wb-rows"></div><p class="wb-status"></p></div><p class="demo-readout wb-read" aria-live="polite"></p>`,
+        css: '.wb-row{display:grid;grid-template-columns:8.5em 1fr 5.5em;gap:.6em;align-items:center;margin:.35em 0}.wb-track{height:14px;border-radius:4px;background:rgba(127,127,127,.22)}.wb-bar{height:14px;border-radius:4px;background:#fbbf24}.wb-row.is-first .wb-bar{background:#38bdf8}:root[data-theme="light"] .wb-bar{background:#b45309}:root[data-theme="light"] .wb-row.is-first .wb-bar{background:#0369a1}@media (max-width:520px){.wb-row{grid-template-columns:1fr 5em}.wb-track{grid-column:1/-1;order:3}}',
+        js(root, G) {
+          const $ = q => root.querySelector(q);
+          function draw() {
+            const where = $('.wb-where').value, click = $('.wb-how').value === 'click', slow = Number($('.wb-slow').value);
+            const ready = click ? Math.max(200, slow) + 15 : slow + 28, piece = click ? 215 : 28;
+            const waits = where === 'none' || where === 'inside';
+            const first = waits ? ready : where === 'load' && click ? 8 : piece;
+            const heading = where === 'own' ? piece : ready;
+            $('.wb-ms').textContent = slow + ' ms';
+            G.put($('.wb-rows'), [['First change', first, true], ['Heading', heading], ['Number', ready]].map(([name, ms, f]) => G.el('div', { class: 'wb-row' + (f ? ' is-first' : '') },
+              G.el('span', {}, name), G.el('div', { class: 'wb-track' }, G.el('div', { class: 'wb-bar', style: 'width:' + Math.max(1, ms / 2028 * 100) + '%' })), G.el('span', {}, ms + ' ms'))));
+            $('.wb-status').textContent = click ? 'After a click there is no page status to look at.' : waits ? 'If the page then calls notFound(): status 404, nothing has been sent yet.' : 'If the slow part then calls notFound(): status 200, it has already been sent.';
+            $('.wb-read').textContent = where === 'none' ? 'Everything waits for the slowest part.'
+              : where === 'inside' ? 'The same times as without a boundary: the wait is above it.'
+              : where === 'load' ? (click ? 'The loading text was prefetched, so the click is answered at once. The heading waits with the number.' : 'Something is there early, but the heading is hidden behind the loading text.')
+              : (click ? 'The heading does not wait for the number, but the click waits for the network first.' : 'The heading is there early. Only the number waits.');
+          }
+          ['.wb-where', '.wb-how'].forEach(q => $(q).addEventListener('change', draw)); $('.wb-slow').addEventListener('input', draw);
+          draw();
+        },
+        read: 'With "none" and with "the page itself awaits" the bars are the same: that boundary does nothing. For a first visit, your own boundary wins. For a click, `loading.js` gives the first change, but only your own boundary shows the heading early.'
       }
-    ]
-  },
-  demo: {
-    controls: [
-      { id: "layoutCookies", label: "Root layout reads cookies() (0 = no, 1 = yes)", min: 0, max: 1, value: 1 },
-      { id: "suspense", label: "Reviews in Suspense (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
-    run: v => {
-      const mode = v.layoutCookies ? "<b class='is-bad'>Every route dynamic</b> (rendered per request)" : "<b class='is-good'>Product route static</b> (served from cache)";
-      const first = v.suspense ? 'Title visible at about 50 ms; reviews stream in at 1200 ms.' : 'Nothing visible until reviews finish at about 1200 ms.';
-      return `${mode}.<br>${first}`;
+    mistakes: [
+      { wrong: 'The page is dynamic because it has `\'use client\'`.', right: 'Client components are prerendered too. Look for a line that needs the request.' },
+      { wrong: 'I use `fetch` without a cache option, so the number is live.', right: 'In the older model such a page is static, and the number is from the build. Add `cache: \'no-store\'`.' },
+      { wrong: 'I put the cookie part in `<Suspense>`, so the rest is static.', right: 'Older model: the whole route stays `ƒ`. Cache Components: the shell is stored, but the route is `◐`, not `○`.' },
+      { wrong: 'There is a `<Suspense>` in the page, so it streams.', right: 'Only if the waiting component is **inside** it. An `await` in the page itself is above it.' },
+      { wrong: 'Unknown days give a 404, I call `notFound()`.', right: 'After the first piece the status is 200. Check before the first boundary.' },
+      { wrong: 'I tested it in `next dev`, it is dynamic.', right: 'In development pages are rendered at each request. Only `next build` shows the decision.' },
+      { wrong: 'The build stops, so I write `instant = false`.', right: 'That gives the stored shell away. First ask: can this part be stored, or can it wait behind a boundary?' }
+    ],
+    say: [
+      'Next.js runs the page in the build without a visitor. If it finishes, the route is static. Cookies, headers, searchParams, connection, a no-store fetch or a config line make it dynamic. The build table shows it.',
+      'In the older model the decision is for the whole route, and Suspense does not change it. With Cache Components it is for each part: finished parts are the shell, stored data needs use cache, and everything else must be behind Suspense, or the build stops.',
+      'The boundary must be above the component that waits. loading.js is one boundary around the page, and it also answers a click at once. My own boundaries let the heading come early. After the first piece, the status is fixed at 200.',
+      'If a whole site becomes dynamic, I look in the layout. I let the browser ask for the personal bit, and add a guard: ensureStatic or dynamic error, and a script that reads the headers of the built site.'
+    ],
+    follow: [
+      ['Is a dynamic page slow?', 'Not by itself: with a good boundary the first piece came after 28 ms, almost like the stored shell on the same computer. But the server works for each visitor, and no shared cache helps.'],
+      ['Would you always use Cache Components?', 'For a new project yes: it does not freeze live data in silence, and one page can mix stored and live parts. For an old project I would first count the build errors.'],
+      ['Why not stream the greeting instead of a client component?', 'In a project with Cache Components that is a good choice when most pages have personal parts anyway. If the public pages should come from a CDN as complete files, one streamed word in the layout is too expensive.'],
+      ['Do search engines get the streamed parts?', 'They are in the same HTML answer. Next.js also knows some robots by name. With the name of the Twitter robot, our page came without the stored shell: the first piece after 230 ms, the number later in the same answer.'],
+      ['What is wrong with one big boundary around everything?', 'Then nothing useful is in the shell. The build passes, and the visitor looks at a loading text for as long as before.']
+    ],
+    quiz: [
+      ['A page has `cookies()` inside `try` and `catch`. Static or dynamic in the older model?', 'Dynamic. The build notices the call, whether you catch something or not.'],
+      ['The table says `○` for a page with the number of swimmers. Good news?', 'No. A live number in a static page is frozen. It must be `no-store`, or come from the browser.'],
+      ['After a pull request all routes are `ƒ`. Where do you look first?', 'In the root layout and the components it renders. It is part of every route.'],
+      ['With Cache Components you write `<Suspense><p>{new Date().toISOString()}</p></Suspense>`. What does the build do?', 'It stops. Put it into a component that first does `await connection()`, inside the boundary.'],
+      ['`/tides/2031-01-01` answers with 200 and shows the not-found page. Why?', 'The answer had already begun. The status goes out first, and `notFound()` came later.'],
+      ['The first visit streams well, but after a click nothing happens for 200 ms. What is missing?', 'In the older model a `loading.js`. Its fallback is prefetched, the one of your own boundary is not.'],
+      ['Two parts of a page need 300 and 800 ms. When is the page complete?', 'After about 800 ms if each has its own component and boundary. After about 1,100 ms if one component awaits both, one after the other.']
+    ],
+    takeaways: [
+      'The build runs your page without a visitor. What needs a visitor decides.',
+      'Older model: one line tips the whole route, also from a layout, also inside Suspense.',
+      'Older model: a plain fetch or `new Date()` is frozen, without a warning.',
+      'Cache Components: store it, or put it behind a boundary, or the build stops.',
+      'The boundary belongs above the component that waits.',
+      '`loading.js` answers the click, your own boundaries show the content early.',
+      'The status goes out with the first piece. Decide 404 and redirects before it.',
+      'Guard static pages in the build and with a script on the running site.'
+    ],
+    related: ['rendering-modes', 'caching-revalidation-next16', 'use-hook-suspense', 'instant-back-forward', 'gssp-to-app-router'],
+    staff: [
+      'Write down which routes must be static, and let the build enforce it.',
+      'Report errors inside streamed pages. Their status is 200.',
+      'Test the pieces through the real proxy and CDN.',
+      'Keep a list with owners for every `instant = false`.'
+    ],
+    sources: [
+      ['Next.js Docs: Caching (Previous Model)', 'https://nextjs.org/docs/app/guides/caching-without-cache-components'],
+      ['Next.js Docs: Caching with Cache Components', 'https://nextjs.org/docs/app/getting-started/caching'],
+      ['Next.js Docs: Uncached data outside Suspense (error page)', 'https://nextjs.org/docs/messages/blocking-prerender-dynamic'],
+      ['Next.js Docs: Streaming', 'https://nextjs.org/docs/app/guides/streaming'],
+      ['Next.js Docs: loading.js', 'https://nextjs.org/docs/app/api-reference/file-conventions/loading'],
+      ['Next.js Docs: generateStaticParams', 'https://nextjs.org/docs/app/api-reference/functions/generate-static-params'],
+      ['Next.js Docs: Keeping pages static', 'https://nextjs.org/docs/app/guides/keeping-pages-static'],
+      ['Next.js Docs: Prefetching', 'https://nextjs.org/docs/app/guides/prefetching'],
+      ['React: Suspense', 'https://react.dev/reference/react/Suspense']
+    ],
+    portal: {
+      good: [
+        'Next.js prerenders a route unless it needs the request or data that you forbid to store. In the older model one such line makes the whole route dynamic. With Cache Components it must be behind Suspense, and the rest is a stored shell.',
+        'Put the Suspense boundary above the component that waits. After the first piece the status is fixed at 200, so decide about 404 and redirects before it.'
+      ],
+      code: { lang: 'jsx', tags: ['nextjs', 'streaming', 'suspense'], src: "async function Swimmers() {              // the wait is in here\n  const { now } = await getSwimmers();\n  return <p>{now} people in the water</p>;\n}\n\nexport default async function Today() {\n  const tides = await getTides(TODAY);   // stored with 'use cache'\n  return (\n    <main>\n      <h1>High tide at {tides.high.join(' and ')}</h1>\n      <Suspense fallback={<p>Counting swimmers…</p>}>\n        <Swimmers />\n      </Suspense>\n    </main>\n  );\n}" }
     }
-  },
-  exercises: [
-    [
-      "Why did the whole site go dynamic?",
-      "After adding a personalised greeting to the header, `next build` shows every route as dynamic. What happened and how do you fix it?",
-      "Where is the greeting?",
-      "The greeting reads cookies() in the root layout, which makes everything dynamic. Move it into a small component inside Suspense (or load it client-side)."
-    ],
-    [
-      "Speed up a dynamic page",
-      "A dynamic product page waits 1.5 s for recommendations before showing anything. What do you change?",
-      "Streaming.",
-      "Wrap recommendations in Suspense with a skeleton (and add loading.js), keeping the title, image and price outside the boundary."
-    ],
-    [
-      "Static or dynamic?",
-      "A search page reads `searchParams.q` and fetches results with a cached fetch. Static or dynamic?",
-      "Does it depend on the request?",
-      "Dynamic, because searchParams depends on each request's query string."
-    ]
-  ],
-  myths: [
-    ["You choose SSR or SSG per page with a setting.", "Next.js decides from what your code uses; settings are overrides."],
-    ["Dynamic pages cannot be fast.", "Streaming and a static shell make dynamic pages show content quickly."],
-    ["Streaming makes slow data faster.", "It stops slow data from blocking the rest of the page."],
-    ["A cookies() call only affects the component that makes it.", "It makes the whole route dynamic, and in a layout, every route below it (unless isolated in a Suspense boundary under Partial Prerendering)."],
-    ["loading.js is just a spinner.", "It creates a Suspense boundary that enables instant navigation and streaming for the route."]
-  ],
-  mistakes: [
-    "Reading cookies or headers in shared layouts.",
-    "Putting the LCP element inside a slow Suspense boundary.",
-    "Forcing dynamic rendering instead of finding the real cause.",
-    "No loading.js on routes with slow data.",
-    "Never checking next build output."
-  ],
-  say: "In the App Router, routes are static by default: if a route and its layouts only use cacheable data, Next.js renders it once and serves the same HTML to everyone. Reading the request with cookies(), headers(), draftMode(), connection() or the searchParams prop, or using uncached data like fetch with no-store, makes the route dynamic, rendered per request. I check the next build output to see what was decided, and watch for request APIs in shared layouts, which make every route below dynamic. Route segment config like revalidate or dynamic can override the choice. To keep dynamic routes fast I stream: loading.js gives an instant boundary, and Suspense around slow sections lets fast parts arrive first, with the LCP element outside slow boundaries. In Next.js 16, Cache Components combine both: a prerendered static shell served instantly with dynamic parts, wrapped in Suspense, streamed into it, and 'use cache' marking shared data.",
-  follow: [
-    "Close with: static by default, dynamic only where the request matters, and stream the slow parts.",
-    ["What does connection() do?", "It tells Next.js to wait for a real request before rendering, making that part dynamic without reading cookies or headers."],
-    ["What does generateStaticParams change?", "It lists dynamic segment values to prerender at build time."],
-    ["What does 'use cache' do?", "With Cache Components, it marks a function or component as cacheable so its result can be part of the static shell."],
-    ["Does streaming hurt SEO?", "No; crawlers receive the full streamed HTML in the same response."]
-  ],
-  check: [
-    ["Name two things that make an App Router route dynamic.", "Any two of: cookies(), headers(), searchParams, connection(), draftMode(), fetch with cache: 'no-store'."],
-    ["What does loading.js do?", "Creates a Suspense boundary with an instant loading UI for the route."]
-  ],
-  quiz: [
-    ["Where can you see whether each route is static or dynamic?", "In the next build output."],
-    ["Why can a cookies() call in the root layout be costly?", "It makes every route under that layout dynamic."],
-    ["What is a static shell?", "The prerendered parts of a page that are the same for everyone, served instantly."],
-    ["Where should the LCP element be relative to slow Suspense boundaries?", "Outside them, so it is not delayed."]
-  ],
-  keys: [
-    "Routes are static unless they read the request or use uncached data.",
-    "Request APIs in layouts make every route below dynamic.",
-    "Stream with loading.js and Suspense; keep LCP content outside slow boundaries.",
-    "Newer Next.js serves a static shell and streams dynamic holes."
-  ],
-  moreKeys: [
-    "Check next build output first.",
-    "Use segment config deliberately, not as a fix for unknown causes."
-  ],
-  rule: "Static shell first, dynamic only where the request matters, stream the slow parts.",
-  portal: {
-    good: [
-      "Static by default; cookies(), headers(), searchParams, connection() or no-store data make a route dynamic (layouts affect all children).",
-      "Stream with loading.js and Suspense; Next.js 16 Cache Components give a static shell with dynamic holes."
-    ],
-    code: {
-      lang: "jsx",
-      tags: ["nextjs", "rendering", "streaming"],
-      src: "<Suspense fallback={<Skeleton />}>\n  <UserGreeting /> {/* reads cookies(): dynamic hole */}\n</Suspense>"
-    }
-  }
-});
+  });
+})();
