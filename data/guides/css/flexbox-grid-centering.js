@@ -17,7 +17,7 @@
     schema: 2,
     id: 'flexbox-grid-centering', track: 'css', order: 5, level: 'Easy',
     title: 'Flexbox vs Grid, and how to centre anything',
-    concepts: ['css', 'flexbox', 'grid', 'layout', 'centering'],
+    concepts: ['css', 'flexbox', 'grid', 'layout', 'centring'],
     verified: '2026-12-24',
     goal: 'A flea market publishes a page with its stalls. The row of signs gets squashed on a phone, one stall with a long web address takes half the row, and the "Closed today" sticker will not sit in the middle of its box. By the end of this guide you will know when to use Flexbox and when Grid, work out what each item gets by hand, centre things in every sensible way, and keep content reachable when it is bigger than its box.',
     question: ['Flexbox vs Grid, and how to centre anything.'],
