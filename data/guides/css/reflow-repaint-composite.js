@@ -152,7 +152,7 @@
         title: 'leave the main thread',
         body: [
           'The third version has no script. A CSS animation goes from the top to the bottom of the field. The percentage in `translateY(…)` refers to the lantern itself, and `100cqh` is the height of the field. So `100cqh - 100%` is the free room, and nobody has to measure anything.',
-          'Once the animation runs, the **compositor thread** moves the finished layers alone. The main thread worked less than 3 ms per second for all 120 lanterns. With the repaired script it was 229.',
+          'Once the animation runs, the **compositor thread** moves the finished layers alone. The main thread worked less than 3 ms per second for all 120 lanterns. With the repaired script it was about 200.',
           { figure: 'blocked' },
           'This is the real reason for "animate `transform` and `opacity`". They go on while a script or an advertisement keeps the main thread busy. In Chrome 159, `background-color` and `clip-path` went on as well, which older articles deny. An animated `blur()` did not, and nor did `box-shadow`.',
           { callout: { kind: 'warn', paras: ['One wrong property spoils the others. With `transform` and `left` in **the same** `@keyframes`, everything stood still in the blocked second. With two separate animations on the element, the transform went on. And the **start** always needs the main thread: a transition that was triggered during the blocked second began only after it.'] } },
