@@ -17,169 +17,328 @@
   <a class="ui-btn" href="../../index.html#/guide/otp-input">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">otp-input</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">otp-input</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/focus-management">focus management</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">otp-input</span><span class="tag chip">About 22 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/focus-management">focus management</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
   <h1>OTP / Verification Code Input</h1>
-  <p class="lede">You will be able to build a six-digit code input that moves focus automatically as digits are typed, handles Backspace and arrow keys, accepts a pasted code into all boxes at once, supports SMS autofill on phones, and stays accessible, or use the simpler single-input approach and explain the trade-off.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a 6-digit OTP input with one box per digit.</li><li>What happens when the user pastes '123456' into the first box?</li><li>How should Backspace behave in an empty box?</li><li>How do you make SMS autofill work on phones?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want careful focus management, paste handling, input restrictions (digits only), mobile autofill (autocomplete=&quot;one-time-code&quot; and inputMode=&quot;numeric&quot;), accessible labelling, and a clean way to submit when complete. Mentioning the single-input alternative shows maturity.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>OTP</dt><dd>One-time password: a short code sent by SMS, email or an app to verify the user.</dd></div><div><dt>Segmented input</dt><dd>One input box per digit.</dd></div><div><dt>Single input</dt><dd>One input with letter spacing styled to look like boxes; simpler and very robust.</dd></div><div><dt>Auto-advance</dt><dd>Moving focus to the next box after a digit is typed.</dd></div><div><dt>Backspace behaviour</dt><dd>In an empty box, Backspace moves to the previous box and clears it.</dd></div><div><dt>Paste handling</dt><dd>Reading the clipboard text, keeping digits, and filling all boxes.</dd></div><div><dt>autocomplete=&quot;one-time-code&quot;</dt><dd>Lets iOS and Android suggest the code from an SMS above the keyboard.</dd></div><div><dt>inputMode=&quot;numeric&quot;</dt><dd>Shows a number keypad on phones without the quirks of type=&quot;number&quot;.</dd></div><div><dt>WebOTP API</dt><dd><code>navigator.credentials.get({ otp: { transport: ['sms'] } })</code> reads a specially formatted SMS on Android Chrome.</dd></div><div><dt>aria-label per box</dt><dd>'Digit 1 of 6' so screen reader users know where they are.</dd></div><div><dt>role=&quot;group&quot;</dt><dd>Groups the boxes with a single label like 'Verification code'.</dd></div><div><dt>Auto-submit</dt><dd>Submitting when all digits are filled, while still offering a button.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Filling in a row of boxes on a form</h4><p>When you write a code into boxes on a paper form, your pen moves to the next box after each digit. If you make a mistake, you go back one box. If someone hands you a sticker with the whole code, you stick it across all the boxes at once.</p>
-    <ul><li><b>Auto-advance</b> Pen moving to the next box.</li><li><b>Backspace</b> Going back one box to fix a mistake.</li><li><b>Paste</b> The sticker covering all boxes.</li><li><b>one-time-code autofill</b> The code already printed on the sticker by your phone.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> State: array of 6 digits<small>digits array</small></div><div><b>2</b> Typing a digit: store it, focus next<small>auto-advance</small></div><div><b>3</b> Backspace: clear current, or move back if empty; arrows move<small>Backspace back</small></div><div><b>4</b> Paste: take digits, fill boxes, focus the last filled<small>paste fills all</small></div><div><b>5</b> When complete: call onComplete; autofill and a11y attributes<small>one-time-code</small></div></div>
-    <figcaption>Keep the code as an array of digits, advance focus on each digit, go back on Backspace in an empty box, fill all boxes from a paste, restrict to digits, add autocomplete=&quot;one-time-code&quot; and inputMode=&quot;numeric&quot;, label the group and boxes, and call onComplete when all are filled.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>There are two designs. The segmented version shows one input per digit and needs careful focus code. The single-input version is one <code>&lt;input&gt;</code> with <code>maxLength={6}</code>, wide letter spacing and a background drawing boxes; it gets paste, autofill, selection and screen reader behaviour right automatically. In interviews, building the segmented version and mentioning the single-input trade-off is a strong answer.</p><p>For segmented inputs, keep <code>digits</code> as an array of six strings and refs to each box. On input, keep only the last digit typed (<code>value.replace(/\D/g, '').slice(-1)</code>), store it, and focus the next box. On Backspace, if the current box has a digit, clear it; if it is empty, move to the previous box and clear that. ArrowLeft and ArrowRight move between boxes. On paste, prevent the default, read <code>clipboardData.getData('text')</code>, keep the digits, spread them across the boxes starting at the current one, and focus the box after the last filled digit. When every box has a digit, call <code>onComplete(code)</code>.</p><p>Mobile and accessibility details matter here. Put <code>autocomplete=&quot;one-time-code&quot;</code> on the first box (or the single input) so iOS and Android offer the SMS code above the keyboard; when it is chosen, the whole code arrives as one input event in the first box, which your paste-like logic should handle. Use <code>inputMode=&quot;numeric&quot;</code> and <code>pattern=&quot;[0-9]*&quot;</code> rather than type=&quot;number&quot;. Wrap the boxes in <code>role=&quot;group&quot;</code> with a label 'Verification code', and give each box an aria-label like 'Digit 2 of 6'. Show errors clearly with aria-describedby, and offer a Resend button with a countdown.</p><h3>Step 1: State and refs</h3>
-      <p><b>What:</b> <code>const [digits, setDigits] = useState(Array(6).fill('')); const refs = useRef([]);</code> <b>Why:</b> An array keeps each box's value and makes filling from paste easy.</p>
-      
-  
-  
-  
-  <h4>Segmented versus single input</h4><div class="scroll" tabindex="0" role="region" aria-label="Segmented versus single input"><table>
-  <thead><tr><td></td><th scope="col">Segmented boxes</th><th scope="col">Single input styled as boxes</th></tr></thead>
-  <tbody><tr><th scope="row">Code complexity</th><td>Higher (focus, paste)</td><td>Low</td></tr><tr><th scope="row">Paste and autofill</th><td>Must be handled</td><td>Works natively</td></tr><tr><th scope="row">Screen readers</th><td>Needs labels per box</td><td>One labelled field</td></tr><tr><th scope="row">Visual control</th><td>Full</td><td>Good with letter-spacing</td></tr></tbody></table></div>
-  <p>Both are acceptable; explain why you chose one.</p><h3>Step 2: Typing</h3>
-      <p><b>What:</b> onChange: <code>const d = e.target.value.replace(/\D/g, '');</code> If more than one digit arrived (autofill), treat it like a paste. Otherwise set <code>digits[i] = d.slice(-1)</code> and focus <code>i + 1</code>. <b>Why:</b> Only digits are accepted.</p>
-      
-  
-  
-  
-  <h3>Step 3: Backspace and arrows</h3>
-      <p><b>What:</b> onKeyDown: Backspace on an empty box → focus <code>i - 1</code> and clear it; ArrowLeft/ArrowRight → move focus. <b>Why:</b> Matches what users expect from paper-style boxes.</p>
-      
-  
-  
-  
-  <h4>Key and event handling</h4><div class="scroll" tabindex="0" role="region" aria-label="Key and event handling"><table>
-  <thead><tr><th scope="col">Event</th><th scope="col">In a box with a digit</th><th scope="col">In an empty box</th></tr></thead>
-  <tbody><tr><th scope="row">Type digit</th><td>Replace and move next</td><td>Fill and move next</td></tr><tr><th scope="row">Backspace</th><td>Clear this box</td><td>Move back and clear previous</td></tr><tr><th scope="row">ArrowLeft / ArrowRight</th><td>Move focus</td><td>Move focus</td></tr><tr><th scope="row">Paste '123456'</th><td>Fill from here onward</td><td>Fill from here onward</td></tr><tr><th scope="row">Non-digit key</th><td>Ignored</td><td>Ignored</td></tr></tbody></table></div>
-  <p>SMS autofill arrives like a paste in the first box.</p><h3>Step 4: Paste</h3>
-      <p><b>What:</b> onPaste: <code>e.preventDefault(); const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6 - i);</code> Fill from i onward, then focus the next empty box or the last. <b>Why:</b> Users often copy the code from email.</p>
-      
-  
-  
-  
-  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Distribute a pasted code into the boxes starting at the focused index:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">applyPaste</span>(digits, index, text) {
-  <span class="k">const</span> incoming = text.<span class="f">replace</span>(<span class="s">/\D/g</span>, <span class="s">''</span>).<span class="f">slice</span>(<span class="n">0</span>, digits.length - index).<span class="f">split</span>(<span class="s">''</span>);
+  <p class="lede">A tool library lends drills and ladders. In the evening nobody is there, and the door opens with a code that arrives by text message. Sanna stands in the rain, copies the code, and pastes it. One digit appears, five boxes stay empty. By the end of this guide you will be able to build a code input in 40 minutes that takes typing, pasting and the offer of the phone, forgives mistakes, explains a wrong code, and you will know when one simple field is the better answer.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>OTP / verification code input.</p>
+    <ol class="steps"><li>Build an input for a code of <b>six digits</b>, with one box for each digit.</li><li>What happens when somebody <b>pastes</b> the whole code, and what when the <b>phone</b> offers it?</li><li>How does <b>Backspace</b> behave in a full box and in an empty one?</li><li>What does somebody hear who cannot see the boxes, and what do they hear when the code is <b>wrong</b>?</li></ol></div>
+    <p>In everyday words: <em>“Six little boxes should feel like one field. You type and it goes on by itself, you correct something and it goes back, and a copied code lands in all of the boxes at once.”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That one function puts text into the boxes, for <b>typing, pasting and autofill</b> alike.</li><li>That you never set <b><code>maxLength={1}</code></b>, and can say what it breaks.</li><li>That the code is a <b>text</b> and not a number, because it can begin with 0.</li><li>That a wrong code, an old code and a lost connection are <b>three different answers</b>.</li><li>That you offer <b>one real field</b> as the simpler design, and compare honestly.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span>: labels, fieldsets and what a form sends</li><li><a href="../machine/password-field.html">Password Field (show/hide, rules, strength)</a> <span class="tag Easy">Easy</span>: the attributes that help password managers</li><li><a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> <span class="tag Medium">Medium</span>: the countdown beside &quot;Send a new code&quot;</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>OTP</dt><dd>One-time password: a short code that is valid once and for a short time.</dd></div><div><dt>Second factor</dt><dd>A second proof, besides the password, that you are the right person.</dd></div><div><dt>Segmented input</dt><dd>Several small fields that look and behave like one.</dd></div><div><dt>Focus</dt><dd>The one element that receives the keys you press.</dd></div><div><dt>Clipboard</dt><dd>The place where a copied text waits until you paste it.</dd></div><div><dt>Autofill</dt><dd>The browser or the phone fills in a field for you.</dd></div><div><dt><code>autocomplete=&quot;one-time-code&quot;</code></dt><dd>Tells the browser that this field expects such a code.</dd></div><div><dt><code>inputmode=&quot;numeric&quot;</code></dt><dd>Asks a phone for the keyboard with digits. The field stays a text field.</dd></div><div><dt><code>fieldset</code> and <code>legend</code></dt><dd>HTML elements for a group of fields and its name.</dd></div><div><dt><code>aria-describedby</code></dt><dd>Points to a text that is read out in addition, for example an error.</dd></div><div><dt><code>role=&quot;alert&quot;</code></dt><dd>A place whose new text is read out at once.</dd></div><div><dt>Regular expression</dt><dd>A pattern for text. <code>/\D/g</code> finds everything that is not a digit.</dd></div><div><dt>Pure function</dt><dd>A function whose result depends only on its arguments.</dd></div><div><dt>Phishing</dt><dd>A false page that asks for your password or your code.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the egg box with six places</h4><p>Somebody hands you six eggs, and you have a box with six places. If the eggs come one at a time, you put each one into the next place. If you get all six in a bag, you do not put the whole bag into the first place and press. You take the eggs out and <b>spread</b> them. And if a feather is between them, you leave it out.</p><p>Our function <code>fill</code> does this. It gets some text and the place where it arrived. It throws away everything that is no digit, and puts the rest into the boxes, one after the other. It does not care whether the text came from a finger, from the clipboard or from the phone. The bug at the door of the tool library was a box that took the bag and <b>kept only the first egg</b>.</p></div><p>The member types a phone number, the server sends &quot;<b>Your code is 482 913</b>&quot;, and the page shows six boxes. This looks like the easiest task in the list. Then you notice how many ways there are to put six digits into six boxes, and that each of them must work with cold, wet fingers.</p><figure class="diagram" id="fig-otp-input-three"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three ways in, one function"><svg class="dg" viewBox="0 0 720 224" role="img" aria-labelledby="otp-input-three-t otp-input-three-d" preserveAspectRatio="xMidYMid meet">
+  <title id="otp-input-three-t">Three ways in, one function</title><desc id="otp-input-three-d">On the left three sources: typing one digit, pasting the text 482 913, and the phone that writes 482913 into the first box. All three arrows lead to the function fill. From there one arrow leads to six boxes with the digits 4 8 2 9 1 3.</desc><rect class="f-grey" x="12" y="12" width="190" height="56" rx="8"/><text class="d-text d-mid" x="107" y="36">typing: "4"</text><text class="d-mono d-small d-mid" x="107" y="54">onChange</text><path class="d-arrow" d="M204 40 L254 98"/><rect class="f-grey" x="12" y="82" width="190" height="56" rx="8"/><text class="d-text d-mid" x="107" y="106">pasting: "482 913"</text><text class="d-mono d-small d-mid" x="107" y="124">onPaste</text><path class="d-arrow" d="M204 110 L254 110"/><rect class="f-grey" x="12" y="152" width="190" height="56" rx="8"/><text class="d-text d-mid" x="107" y="176">the phone: "482913"</text><text class="d-mono d-small d-mid" x="107" y="194">onChange</text><path class="d-arrow" d="M204 180 L254 122"/><rect class="f-yellow" x="258" y="78" width="120" height="64" rx="8"/><text class="d-mono d-bold d-mid" x="318" y="106">fill()</text><text class="d-dim d-small d-mid" x="318" y="124">digits only</text><path class="d-arrow" d="M380 110 H396"/><rect class="f-green" x="402" y="86" width="44" height="48" rx="8"/><text class="d-title d-mid" x="424" y="115">4</text><rect class="f-green" x="454" y="86" width="44" height="48" rx="8"/><text class="d-title d-mid" x="476" y="115">8</text><rect class="f-green" x="506" y="86" width="44" height="48" rx="8"/><text class="d-title d-mid" x="528" y="115">2</text><rect class="f-green" x="568" y="86" width="44" height="48" rx="8"/><text class="d-title d-mid" x="590" y="115">9</text><rect class="f-green" x="620" y="86" width="44" height="48" rx="8"/><text class="d-title d-mid" x="642" y="115">1</text><rect class="f-green" x="672" y="86" width="44" height="48" rx="8"/><text class="d-title d-mid" x="694" y="115">3</text></svg></div>
+  <figcaption>Write the spreading <b>once</b>. Then pasting and autofill are not special cases any more.</figcaption></figure><p>Most solutions start with a handler for typing, then add one for pasting, then one for the phone. Each has its own small loop and its own mistakes. We begin with the <b>function that spreads text over boxes</b>, and all the ways in become calls of it.</p><p>There is also a rule behind this. WCAG asks that logging in must not depend on memory or on copying by hand. The explanation of the W3C names our case as a failure: six fields in which a pasted code fills only the first one.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A plan for 40 minutes: the function and its table of cases (8), boxes and typing (8), Backspace and arrows (6), pasting and the phone (5), the answer of the server (8), one field as an alternative (5). Say early that you know the alternative.</p><h3>Step 1: ask what the code looks like</h3><p>Ask four questions. How many characters, and are they always digits? Is there a gap, as in &quot;482 913&quot;? What happens when the last digit is in: does the check start by itself? And how long is the code valid?</p><p>Keep the code as <b>text</b>. <code>Number('048213')</code> is 48213, and the 0 is gone. For the same reason <code>type=&quot;number&quot;</code> is wrong. It also shows little arrows and accepts a minus sign and an &quot;e&quot;. Use <code>type=&quot;text&quot;</code> with <code>inputMode=&quot;numeric&quot;</code>: a phone shows its digits, and the text stays a text.</p><p>The state is an array of six short strings, for example <code>['4', '8', '', '', '', '']</code>. One string &quot;48&quot; would not be enough, because box 3 may be empty while box 4 is full.</p><h3>Step 2: write the function that spreads digits</h3><p><code>fill(digits, at, text)</code> gets the boxes, the number of the box that was used, and the text that arrived there. It returns the new boxes and the box that should get the focus.</p><p>Inside there are four short steps. Throw away everything that is no digit. If six digits arrived, start at the first box, no matter where the person pasted. If nothing is left, empty this one box. Otherwise put one digit into each box, and stop at the last one.</p><p>The rule with the six digits is easy to forget. Sanna has typed two digits, is in box 3, and pastes the whole code. Without the rule the boxes hold &quot;11&quot; and the first four digits of the code. Nobody wants that.</p><p>Because the function knows nothing about React, you can test it with a table. That takes three minutes and saves you from clicking through all cases by hand.</p><h3>Step 3: type forwards</h3><p>Each box calls <code>fill</code> from its <code>onChange</code>, and then moves the focus to the box that the function names.</p><div class="svg-stepper" data-stepper id="stepper-otp-input-walk">
+  <div class="stepper-head"><b>Sanna types with cold fingers</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Sanna types with cold fingers"><svg class="dg" viewBox="0 0 720 116" role="img" aria-labelledby="otp-input-walk-t otp-input-walk-d" preserveAspectRatio="xMidYMid meet">
+  <title id="otp-input-walk-t">Sanna types with cold fingers</title><desc id="otp-input-walk-d">Seven frames with six boxes. The digits 4, 8, 2, 9 go into the boxes and the focus moves on. Backspace in the empty fifth box empties the fourth. Then the arrow goes back to the third box, a 7 replaces the 2 by mistake and is corrected. At the end the whole code is pasted over everything and the check begins.</desc><g class="step-frame" data-caption="Step 1: the first digit. The box is full, so the focus goes on to box 2."><text class="d-warn" x="12" y="22">types 4</text><rect class="f-grey" x="16" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="38" y="73">4</text><rect class="f-blue" x="68" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="90" y="73"></text><rect class="f-none d-line d-dash" x="64" y="40" width="52" height="56" rx="9"/><rect class="f-none" x="120" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="142" y="73"></text><rect class="f-none" x="182" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="204" y="73"></text><rect class="f-none" x="234" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="256" y="73"></text><rect class="f-none" x="286" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="308" y="73"></text><text class="d-text" x="372" y="64">digits[0] = 4</text><text class="d-dim" x="372" y="88">focus: box 2</text></g>
+        <g class="step-frame" data-caption="Step 2: three more digits. Each key press fills one box and moves one box on."><text class="d-warn" x="12" y="22">types 8, 2, 9</text><rect class="f-grey" x="16" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="38" y="73">4</text><rect class="f-grey" x="68" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="90" y="73">8</text><rect class="f-grey" x="120" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="142" y="73">2</text><rect class="f-grey" x="182" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="204" y="73">9</text><rect class="f-blue" x="234" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="256" y="73"></text><rect class="f-none d-line d-dash" x="230" y="40" width="52" height="56" rx="9"/><rect class="f-none" x="286" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="308" y="73"></text><text class="d-text" x="372" y="64">four boxes are full</text><text class="d-dim" x="372" y="88">focus: box 5</text></g>
+        <g class="step-frame" data-caption="Step 3: Backspace. Box 5 is empty, so the focus goes back to box 4 and empties it. One press, one digit."><text class="d-warn" x="12" y="22">Backspace</text><rect class="f-grey" x="16" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="38" y="73">4</text><rect class="f-grey" x="68" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="90" y="73">8</text><rect class="f-grey" x="120" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="142" y="73">2</text><rect class="f-blue" x="182" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="204" y="73"></text><rect class="f-none d-line d-dash" x="178" y="40" width="52" height="56" rx="9"/><rect class="f-none" x="234" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="256" y="73"></text><rect class="f-none" x="286" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="308" y="73"></text><text class="d-text" x="372" y="64">digits[3] = empty</text><text class="d-dim" x="372" y="88">focus: box 4</text></g>
+        <g class="step-frame" data-caption="Step 4: the left arrow goes to box 3 and changes nothing. Its content is selected, so the next digit will replace it."><text class="d-warn" x="12" y="22">left arrow</text><rect class="f-grey" x="16" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="38" y="73">4</text><rect class="f-grey" x="68" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="90" y="73">8</text><rect class="f-blue" x="120" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="142" y="73">2</text><rect class="f-none d-line d-dash" x="116" y="40" width="52" height="56" rx="9"/><rect class="f-none" x="182" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="204" y="73"></text><rect class="f-none" x="234" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="256" y="73"></text><rect class="f-none" x="286" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="308" y="73"></text><text class="d-text" x="372" y="64">nothing has changed</text><text class="d-dim" x="372" y="88">focus: box 3, content selected</text></g>
+        <g class="step-frame" data-caption="Step 5: a wrong key. The 7 replaces the 2, and the focus goes on."><text class="d-warn" x="12" y="22">types 7</text><rect class="f-grey" x="16" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="38" y="73">4</text><rect class="f-grey" x="68" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="90" y="73">8</text><rect class="f-grey" x="120" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="142" y="73">7</text><rect class="f-blue" x="182" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="204" y="73"></text><rect class="f-none d-line d-dash" x="178" y="40" width="52" height="56" rx="9"/><rect class="f-none" x="234" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="256" y="73"></text><rect class="f-none" x="286" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="308" y="73"></text><text class="d-text" x="372" y="64">digits[2] = 7</text><text class="d-dim" x="372" y="88">focus: box 4</text></g>
+        <g class="step-frame" data-caption="Step 6: Sanna gives up typing, copies the code from the message and pastes it into box 4. A whole code belongs into all the boxes, so the function begins at box 1."><text class="d-warn" x="12" y="22">pastes 482 913 into box 4</text><rect class="f-grey" x="16" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="38" y="73">4</text><rect class="f-grey" x="68" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="90" y="73">8</text><rect class="f-grey" x="120" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="142" y="73">2</text><rect class="f-grey" x="182" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="204" y="73">9</text><rect class="f-grey" x="234" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="256" y="73">1</text><rect class="f-blue" x="286" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="308" y="73">3</text><rect class="f-none d-line d-dash" x="282" y="40" width="52" height="56" rx="9"/><text class="d-text" x="372" y="64">six digits: start at box 1</text><text class="d-dim" x="372" y="88">focus: box 6</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: all six boxes are full. The component reports the code once, and the page asks the server."><text class="d-warn" x="12" y="22">all boxes are full</text><rect class="f-grey" x="16" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="38" y="73">4</text><rect class="f-grey" x="68" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="90" y="73">8</text><rect class="f-grey" x="120" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="142" y="73">2</text><rect class="f-grey" x="182" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="204" y="73">9</text><rect class="f-grey" x="234" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="256" y="73">1</text><rect class="f-blue" x="286" y="44" width="44" height="48" rx="8"/><text class="d-title d-mid" x="308" y="73">3</text><rect class="f-none d-line d-dash" x="282" y="40" width="52" height="56" rx="9"/><text class="d-text" x="372" y="64">onComplete(482913)</text><text class="d-dim" x="372" y="88">called once</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: the first digit. The box is full, so the focus goes on to box 2.</li><li>Step 2: three more digits. Each key press fills one box and moves one box on.</li><li>Step 3: Backspace. Box 5 is empty, so the focus goes back to box 4 and empties it. One press, one digit.</li><li>Step 4: the left arrow goes to box 3 and changes nothing. Its content is selected, so the next digit will replace it.</li><li>Step 5: a wrong key. The 7 replaces the 2, and the focus goes on.</li><li>Step 6: Sanna gives up typing, copies the code from the message and pastes it into box 4. A whole code belongs into all the boxes, so the function begins at box 1.</li><li>Step 7: all six boxes are full. The component reports the code once, and the page asks the server.</li></ol>
+  <div class="stepper-controls"></div></div><p><b>Do not</b> write <code>maxLength={1}</code>. It looks right, and it is the reason why pasting and autofill fail: the browser cuts the text to one character before your code sees it.</p><figure class="diagram" id="fig-otp-input-maxlength"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: What maxLength does with a pasted code"><svg class="dg" viewBox="0 0 720 210" role="img" aria-labelledby="otp-input-maxlength-t otp-input-maxlength-d" preserveAspectRatio="xMidYMid meet">
+  <title id="otp-input-maxlength-t">What maxLength does with a pasted code</title><desc id="otp-input-maxlength-d">Two cases. Six boxes with maxLength 1: the pasted text 482913 is cut to 4, one box is full and five are empty. One field with maxLength 6: the pasted text 482 913 with a space is cut to 482 91, and the last digit is lost.</desc><text class="d-bad" x="12" y="24">six boxes, maxLength={1}</text><rect class="f-grey" x="12" y="40" width="130" height="48" rx="8"/><text class="d-mono d-mid" x="77" y="69">"482913"</text><path class="d-arrow" d="M144 64 H184"/><rect class="f-red" x="192" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="214" y="69">4</text><rect class="f-none" x="244" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="266" y="69"></text><rect class="f-none" x="296" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="318" y="69"></text><rect class="f-none" x="358" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="380" y="69"></text><rect class="f-none" x="410" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="432" y="69"></text><rect class="f-none" x="462" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="484" y="69"></text><text class="d-bad" x="530" y="60">five digits</text><text class="d-bad" x="530" y="80">are gone</text>
+          <text class="d-bad" x="12" y="130">one field, maxLength={6}</text><rect class="f-grey" x="12" y="146" width="130" height="48" rx="8"/><text class="d-mono d-mid" x="77" y="175">"482 913"</text><path class="d-arrow" d="M144 170 H184"/><rect class="f-red" x="192" y="146" width="318" height="48" rx="8"/><text class="d-mono d-bold d-mid" x="351" y="175">482 91</text><text class="d-bad" x="530" y="166">the space took</text><text class="d-bad" x="530" y="186">a place</text></svg></div>
+  <figcaption>The browser cuts the text <b>before</b> your code sees it. So leave the attribute out, and clean the text yourself.</figcaption></figure><p>Without the limit there is a new case. Box 1 holds a 4, and somebody types a 7. The box now says &quot;47&quot; or &quot;74&quot;, depending on where the cursor was. The small function <code>typed</code> takes the old digit out and keeps the new one. Usually this is not even needed, because <code>onFocus</code> selects the content, and typing replaces a selection. But a second click into the same box removes the selection.</p><h3>Step 4: go backwards</h3><p>In one normal field, Backspace removes the character on the left. In our boxes that means two different things.</p><figure class="diagram" id="fig-otp-input-back"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Backspace means two things"><svg class="dg" viewBox="0 0 720 216" role="img" aria-labelledby="otp-input-back-t otp-input-back-d" preserveAspectRatio="xMidYMid meet">
+  <title id="otp-input-back-t">Backspace means two things</title><desc id="otp-input-back-d">First row: the third box holds a 2 and has the focus. Backspace empties it, and the focus stays. Second row: the third box is empty and has the focus. Backspace goes to the second box and empties that one.</desc><text class="d-text" x="12" y="24">the box is full: empty it</text><rect class="f-grey" x="16" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="38" y="69">4</text><rect class="f-grey" x="68" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="90" y="69">8</text><rect class="f-blue" x="120" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="142" y="69">2</text><rect class="f-none d-line d-dash" x="116" y="36" width="52" height="56" rx="9"/><rect class="f-none" x="182" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="204" y="69"></text><rect class="f-none" x="234" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="256" y="69"></text><rect class="f-none" x="286" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="308" y="69"></text><path class="d-arrow" d="M346 64 H380"/><rect class="f-grey" x="390" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="412" y="69">4</text><rect class="f-grey" x="442" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="464" y="69">8</text><rect class="f-blue" x="494" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="516" y="69"></text><rect class="f-none d-line d-dash" x="490" y="36" width="52" height="56" rx="9"/><rect class="f-none" x="556" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="578" y="69"></text><rect class="f-none" x="608" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="630" y="69"></text><rect class="f-none" x="660" y="40" width="44" height="48" rx="8"/><text class="d-title d-mid" x="682" y="69"></text>
+          <text class="d-text" x="12" y="130">the box is empty: go back and empty that one</text><rect class="f-grey" x="16" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="38" y="175">4</text><rect class="f-grey" x="68" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="90" y="175">8</text><rect class="f-blue" x="120" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="142" y="175"></text><rect class="f-none d-line d-dash" x="116" y="142" width="52" height="56" rx="9"/><rect class="f-none" x="182" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="204" y="175"></text><rect class="f-none" x="234" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="256" y="175"></text><rect class="f-none" x="286" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="308" y="175"></text><path class="d-arrow" d="M346 170 H380"/><rect class="f-grey" x="390" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="412" y="175">4</text><rect class="f-blue" x="442" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="464" y="175"></text><rect class="f-none d-line d-dash" x="438" y="142" width="52" height="56" rx="9"/><rect class="f-none" x="494" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="516" y="175"></text><rect class="f-none" x="556" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="578" y="175"></text><rect class="f-none" x="608" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="630" y="175"></text><rect class="f-none" x="660" y="146" width="44" height="48" rx="8"/><text class="d-title d-mid" x="682" y="175"></text></svg></div>
+  <figcaption>Press it several times, and the digits disappear from right to left, as in <b>one</b> field.</figcaption></figure><p>If the box is <b>full</b>, do nothing special: the browser empties it, and <code>onChange</code> reports an empty text. If the box is <b>empty</b>, there is no change, so there is no <code>onChange</code>. You must catch the key in <code>onKeyDown</code>, go one box back and empty that one.</p><p>The left and right arrows move from box to box, Home goes to the first and End to the last. Prevent the default action, or the arrow also moves the cursor inside the box and removes the selection. And leave the keys alone when Shift, Ctrl or Command is held. People use them to select and to paste.</p><h3>Step 5: take the whole code at once</h3><p>For <b>pasting</b>, read the text from the clipboard, prevent the default action and call <code>fill</code>. People do not copy cleanly. &quot;482 913&quot;, &quot;482-913&quot; and even &quot;Your code is 482 913.&quot; all work, because only the digits count.</p><p>The <b>phone</b> needs one attribute: <code>autoComplete=&quot;one-time-code&quot;</code> on the first box. The keyboard of the phone can then offer the code from the message. A tap on it writes the whole code into the first box, and this arrives as a normal <code>onChange</code> with six digits. We already have the function for it.</p><p>The other boxes get <code>autoComplete=&quot;off&quot;</code>, so that a browser does not offer old codes for them.</p><div class="callout callout-version"><h4>Version check</h4><p>We tested the case &quot;six digits arrive in box 1&quot; in a simulated browser. We could not test a real phone with a real message. Do this once on an iPhone and once on an Android phone before you ship; phones do not all fill split fields in the same way.</p></div><h3>Step 6: report the full code, and listen to the answer</h3><p>When a change makes the last box full, call <code>onComplete</code> with the code. Do this in the same handler that has filled the box, and not in an effect that watches the boxes. An effect would also fire when the page draws again with a full code.</p><p>Starting the check by itself is a surprise for some people. WCAG allows it if you <b>say it before</b>. So the page says: &quot;The door opens as soon as the sixth digit is in.&quot; There is also a normal button, because somebody may want to look once more, and because a check can fail.</p><figure class="diagram" id="fig-otp-input-answers"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three ways to fail"><svg class="dg" viewBox="0 0 720 232" role="img" aria-labelledby="otp-input-answers-t otp-input-answers-d" preserveAspectRatio="xMidYMid meet">
+  <title id="otp-input-answers-t">Three ways to fail</title><desc id="otp-input-answers-d">The code is checked by the server. Wrong: the boxes are emptied, the focus goes to box 1, the text says look at the newest message. Expired: the same, but the text says ask for a new one. No connection: the code stays, the text says press Open to try again.</desc><rect class="f-blue" x="12" y="84" width="130" height="60" rx="8"/><text class="d-bold d-mid" x="77" y="110">server</text><text class="d-dim d-small d-mid" x="77" y="128">checks 482913</text><path class="d-arrow" d="M144 100 L196 44"/><rect class="f-red" x="200" y="14" width="130" height="58" rx="8"/><text class="d-bold d-mid" x="265" y="48">wrong</text><path class="d-arrow" d="M332 43 H362"/><rect class="f-grey" x="366" y="14" width="342" height="58" rx="8"/><text class="d-text d-mid" x="537" y="39">empty the boxes</text><text class="d-dim d-mid" x="537" y="57">"Look at the newest message."</text><path class="d-arrow" d="M144 114 L196 116"/><rect class="f-orange" x="200" y="86" width="130" height="58" rx="8"/><text class="d-bold d-mid" x="265" y="120">too old</text><path class="d-arrow" d="M332 115 H362"/><rect class="f-grey" x="366" y="86" width="342" height="58" rx="8"/><text class="d-text d-mid" x="537" y="111">empty the boxes</text><text class="d-dim d-mid" x="537" y="129">"Ask for a new one."</text><path class="d-arrow" d="M144 128 L196 188"/><rect class="f-yellow" x="200" y="158" width="130" height="58" rx="8"/><text class="d-bold d-mid" x="265" y="192">no connection</text><path class="d-arrow" d="M332 187 H362"/><rect class="f-grey" x="366" y="158" width="342" height="58" rx="8"/><text class="d-text d-mid" x="537" y="183">keep the code</text><text class="d-dim d-mid" x="537" y="201">"Press Open to try again."</text></svg></div>
+  <figcaption>Empty the boxes only if the code is <b>useless</b>. After a lost connection it may still be right.</figcaption></figure><p>After a wrong or an old code, empty the boxes and go to box 1. In React the simplest way is a new <code>key</code>: the old component goes, a new one comes. After a lost connection, <b>keep</b> the code. It may be right, and nobody likes to look it up again.</p><p>While a check is running, ignore a second one. Otherwise the sixth digit and an impatient Enter send the same code twice. Many servers count this as two attempts, or refuse the second because the code has been used.</p><h3>Step 7: give six boxes one name</h3><p>Somebody who listens meets six fields. Put them into a <code>fieldset</code> with a <code>legend</code>: &quot;Code from the text message&quot;. Each box has its own short name, &quot;Digit 1 of 6&quot;. A screen reader can then say where you are and how many are left.</p><p>The error belongs to the group. <code>aria-describedby</code> on the fieldset points to it, <code>role=&quot;alert&quot;</code> has it read out at once, and <code>aria-invalid</code> marks the boxes. The text says what to <b>do</b>: &quot;Look at the newest message&quot;, because people often type the code from the first of two messages.</p><p>Keep the row from left to right with <code>dir=&quot;ltr&quot;</code>, also on an Arabic or Hebrew page. Numbers are written from left to right there as well.</p><p>And now the honest question: do you need six fields at all?</p><figure class="diagram" id="fig-otp-input-onefield"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Six fields or one?"><svg class="dg" viewBox="0 0 720 196" role="img" aria-labelledby="otp-input-onefield-t otp-input-onefield-d" preserveAspectRatio="xMidYMid meet">
+  <title id="otp-input-onefield-t">Six fields or one?</title><desc id="otp-input-onefield-d">Left: six fields. They need code for moving, Backspace, pasting, autofill and replacing, and a screen reader meets six stops. Right: one field. Moving, Backspace, selecting and undo are done by the browser, and there is one stop. Both show the same code.</desc><path class="d-line" d="M360 10 V186"/><rect class="f-grey" x="20" y="24" width="44" height="48" rx="8"/><text class="d-title d-mid" x="42" y="53">4</text><rect class="f-grey" x="72" y="24" width="44" height="48" rx="8"/><text class="d-title d-mid" x="94" y="53">8</text><rect class="f-grey" x="124" y="24" width="44" height="48" rx="8"/><text class="d-title d-mid" x="146" y="53">2</text><rect class="f-grey" x="186" y="24" width="44" height="48" rx="8"/><text class="d-title d-mid" x="208" y="53">9</text><rect class="f-grey" x="238" y="24" width="44" height="48" rx="8"/><text class="d-title d-mid" x="260" y="53">1</text><rect class="f-grey" x="290" y="24" width="44" height="48" rx="8"/><text class="d-title d-mid" x="312" y="53">3</text><rect class="f-green" x="392" y="24" width="312" height="48" rx="8"/><text class="d-mono d-bold d-mid" x="548" y="53">4 8 2 9 1 3</text><text class="d-bad" x="20" y="108">you write: move, go back, spread, replace</text><text class="d-bad" x="20" y="134">six stops for a screen reader</text><text class="d-bad" x="20" y="160">no undo across the boxes</text><text class="d-good" x="380" y="108">the browser does: move, go back, select, undo</text><text class="d-good" x="380" y="134">one stop with one name</text><text class="d-good" x="380" y="160">you write: throw away the non-digits</text></svg></div>
+  <figcaption>The boxes are a matter of <b>looks</b>. One field gives you most of the behaviour for nothing.</figcaption></figure><p>One field with wide spacing can look nearly the same, and the browser does the moving, the deleting, the selecting and the undo. I would build the six boxes when design asks for them, and offer the one field first.</p><h3>What arrives, and what the boxes show</h3><h4>Cases for the test</h4><div class="scroll" tabindex="0" role="region" aria-label="Cases for the test"><table>
+  <thead><tr><th scope="col">Boxes before</th><th scope="col">What happens</th><th scope="col">Boxes after</th><th scope="col">Focus</th></tr></thead>
+  <tbody><tr><th scope="row">empty</th><td>&quot;4&quot; in box 1</td><td>4</td><td>box 2</td></tr><tr><th scope="row">empty</th><td>&quot;482 913&quot; in box 1</td><td>482913</td><td>box 6</td></tr><tr><th scope="row">11</th><td>&quot;482913&quot; in box 2</td><td>482913</td><td>box 6</td></tr><tr><th scope="row">48</th><td>&quot;29&quot; in box 3</td><td>4829</td><td>box 5</td></tr><tr><th scope="row">482913</th><td>box 3 is emptied</td><td>48, gap, 913</td><td>box 3</td></tr><tr><th scope="row">empty</th><td>&quot;abc&quot; in box 1</td><td>empty</td><td>box 1</td></tr></tbody></table></div>
+  <p>These rows are in the test at the end of the walkthrough.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A senior answer adds four things: what the server must do, how the message itself can help, which second factor is better, and what to watch after the release. Here is each point in plain language.</p>
+    <h3>The safety is on the server</h3><p>Six digits are only a million possibilities. A program tries them all if you let it. So the server limits the attempts for each code (five is common), lets a code expire after some minutes, accepts it once, and limits how often a new one can be sent.</p><p>The page must know the difference between &quot;wrong&quot; and &quot;too many attempts&quot;, but it should not say whether a phone number is known at all.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>Never write the code into a log, an analytics event or an address. A code in <code>?code=482913</code> ends up in the history of the browser and in the logs of every server on the way.</p></div><h3>The message can carry the address</h3><p>If the last line of the message is <code>@tools.example #482913</code>, the code is <b>bound</b> to this site. It is the format that the WebOTP API asks for. With this API a page can ask for the code itself, after the person has agreed. MDN marks it as experimental and not widely supported, so it can only be an extra.</p><p>The bound address also helps against phishing: a page with another address does not get the offer.</p><h3>A code by text message is the weakest second factor</h3><p>Messages can be redirected, phone numbers are given to new people, and a person can read a code to a stranger on the phone. A passkey has none of these problems, and nobody has to type anything. If you design the login, offer a passkey first and the code as a way back in.</p><p>Codes from an authenticator app are better than messages. They can be typed into the same component; only the sentence above the boxes changes.</p><h3>Watch where people give up</h3><p>Count how often a code is sent again, how often it is wrong, and how long it takes from the message to the open door. If many first attempts are wrong and the second ones are right, two messages have probably crossed. If many people never finish, the message probably comes too late.</p><p>Next to the boxes stands &quot;Send a new code&quot;, with a countdown before it can be pressed. Tell people that the old code stops working at this moment, if it does.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">fill.js: from a text to the boxes</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="fill.js: from a text to the boxes"><code><span class="c">// fill.js: put new text into the boxes, starting at one of them</span>
+<span class="k">export</span> <span class="k">const</span> LENGTH = <span class="n">6</span>;
+<span class="k">export</span> <span class="k">const</span> onlyDigits = text =&gt; text.<span class="f">replace</span>(<span class="s">/\D/g</span>, <span class="s">''</span>);
+
+<span class="c">// digits: ['4', '8', '', '', '', '']. at: the box that was used. text: what arrived there.</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">fill</span>(digits, at, text) {
+  <span class="k">const</span> fresh = <span class="f">onlyDigits</span>(text);
   <span class="k">const</span> next = [...digits];
-  incoming.<span class="f">forEach</span>((d, k) =&gt; { next[index + k] = d; });
-  <span class="k">const</span> focus = Math.<span class="f">min</span>(index + incoming.length, digits.length - <span class="n">1</span>);
-  <span class="k">return</span> { next, focus };
+  <span class="k">if</span> (fresh.length &gt;= LENGTH) at = <span class="n">0</span>;             <span class="c">// a whole code belongs into all the boxes</span>
+  <span class="k">if</span> (fresh === <span class="s">''</span>) next[at] = <span class="s">''</span>;
+  <span class="k">for</span> (<span class="k">const</span> digit <span class="k">of</span> fresh.<span class="f">slice</span>(<span class="n">0</span>, LENGTH - at)) next[at++] = digit;
+  <span class="k">return</span> { digits: next, focus: Math.<span class="f">min</span>(at, LENGTH - <span class="n">1</span>) };
 }
-console.<span class="f">log</span>(<span class="f">applyPaste</span>(<span class="f">Array</span>(<span class="n">6</span>).<span class="f">fill</span>(<span class="s">''</span>), <span class="n">0</span>, <span class="s">' 123-456 '</span>));
-console.<span class="f">log</span>(<span class="f">applyPaste</span>([<span class="s">'9'</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>], <span class="n">1</span>, <span class="s">'87'</span>));</code></pre>
-  <p class="muted">You should see:</p><pre class="result">{ next: [ '1', '2', '3', '4', '5', '6' ], focus: 5 }
-{ next: [ '9', '8', '7', '', '', '' ], focus: 3 }</pre><p>Spaces and dashes are stripped, digits fill from the current box, and focus lands on the next empty box.</p></div>
-  <h3>Step 5: Complete and submit</h3>
-      <p><b>What:</b> When <code>digits.every(Boolean)</code>, call <code>onComplete(digits.join(''))</code> once. Keep a visible Verify button too. <b>Why:</b> Auto-submit is convenient but users should still be able to correct mistakes.</p>
-      
-  
-  
-  
-  <h3>Step 6: Autofill and accessibility</h3>
-      <p><b>What:</b> First box: <code>autoComplete=&quot;one-time-code&quot;</code>; all boxes: <code>inputMode=&quot;numeric&quot;</code>, <code>pattern=&quot;[0-9]*&quot;</code>, aria-label 'Digit n of 6'; wrapper: role=&quot;group&quot; with aria-labelledby. <b>Why:</b> Test on a real phone with an SMS code.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> A code entry that is fast on desktop and mobile, accepts paste and SMS autofill, handles mistakes naturally and works with assistive technology.</p><p><b>What it does not:</b> The input does not secure the code. Rate-limit verification attempts, expire codes and compare on the server.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>Why single input is often better</h3><p>Once you're comfortable with the component, prefer the single-input approach in production unless design truly needs separate boxes; it has fewer edge cases.</p><h3>WebOTP on Android</h3><p>Use the WebOTP API on Android Chrome where SMS formats allow, while keeping one-time-code autofill for iOS.</p><h3>Resend countdown and rate limiting</h3><p>Pair with a resend countdown (useCountdown), rate limiting and clear error recovery; lock out after too many attempts on the server.</p><h3>Real-device testing</h3><p>Test with screen readers, paste from email, SMS autofill on iOS and Android, and password managers.</p><h3>Edge cases</h3><ul><li><b>Paste.</b> ' 123-456 ' fills all six boxes.</li><li><b>Backspace.</b> Empty box moves back.</li><li><b>Autofill.</b> iOS suggestion fills the code.</li></ul>
-  <h4>OTP input problems</h4><div class="scroll" tabindex="0" role="region" aria-label="OTP input problems"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">Paste puts everything in box 1</th><td>No paste handling</td><td>Distribute digits across boxes</td></tr><tr><th scope="row">SMS suggestion missing on iPhone</th><td>No autocomplete=one-time-code</td><td>Add it to the first box</td></tr><tr><th scope="row">Letters accepted</th><td>No digit filtering</td><td>Strip non-digits</td></tr><tr><th scope="row">Backspace stuck in an empty box</th><td>No move-back logic</td><td>Focus previous and clear</td></tr><tr><th scope="row">Screen reader says 'edit text' six times</th><td>No group or per-box labels</td><td>role=group label and 'Digit n of 6'</td></tr></tbody></table></div>
-  <p>Paste and autofill are where segmented inputs usually fail.</p>
-  
-  <h3>Mobile attributes</h3><ul><li><b>Keyboard.</b> inputMode=&quot;numeric&quot; pattern=&quot;[0-9]*&quot;.</li><li><b>Autofill.</b> autocomplete=&quot;one-time-code&quot;.</li></ul>
-  <h3>What to measure</h3><ul><li>Real-device autofill tests; completion time and error rate.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> digits = [<span class="s">'1'</span>, <span class="s">'2'</span>, <span class="s">'3'</span>, <span class="s">'4'</span>, <span class="s">'5'</span>, <span class="s">''</span>];
-console.<span class="f">log</span>(digits.<span class="f">every</span>(Boolean) ? <span class="s">'complete: '</span> + digits.<span class="f">join</span>(<span class="s">''</span>) : <span class="s">'waiting for '</span> + digits.<span class="f">filter</span>((d) =&gt; !d).length + <span class="s">' digit'</span>);</code></pre></div><p><b>You should see:</b> <code>waiting for 1 digit</code>. onComplete fires only when every box is filled.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer keeps digits in an array, handles typing, Backspace, arrows and paste with careful focus moves, filters digits, supports one-time-code autofill and numeric keyboards, labels the group and boxes, completes once, and mentions the single-input alternative and server-side protections.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://web.dev/articles/sms-otp-form" target="_blank" rel="noopener noreferrer">web.dev: SMS OTP form best practices</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/autocomplete" target="_blank" rel="noopener noreferrer">MDN: autocomplete one-time-code</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebOTP_API" target="_blank" rel="noopener noreferrer">MDN: WebOTP API</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The paste logic as a pure function:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Segmented OTP input with paste, Backspace, arrows and autofill</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
 
-<span class="k">export</span> <span class="k">function</span> <span class="f">OtpInput</span>({ length = <span class="n">6</span>, onComplete }) {
-  <span class="k">const</span> [digits, setDigits] = <span class="f">useState</span>(() =&gt; <span class="f">Array</span>(length).<span class="f">fill</span>(<span class="s">''</span>));
-  <span class="k">const</span> refs = <span class="f">useRef</span>([]);
-  <span class="k">const</span> labelId = <span class="f">useId</span>();
+<span class="c">// Somebody types a 7 into a box that holds a 4. The box now says 47 or 74.</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">typed</span>(before, value) {
+  <span class="k">return</span> before &amp;&amp; value.length === <span class="n">2</span> ? value.<span class="f">replace</span>(before, <span class="s">''</span>) : value;
+}</code></pre>
+  <div class="walk-note"><p><code>/\D/g</code> finds everything that is not a digit from 0 to 9. Digits of other scripts, such as Arabic-Indic ones, are thrown away, too. If your members use them, translate them first.</p><p><code>next[at++] = digit</code> writes and then goes one box on. After the loop, <code>at</code> is the first box behind the new digits, and that is where the focus belongs.</p><p>In <code>typed</code>, <code>replace</code> removes only the first match. So &quot;44&quot; becomes &quot;4&quot;, and a repeated digit is no problem.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">CodeInput.jsx: six boxes, one field</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="CodeInput.jsx: six boxes, one field"><code><span class="c">// CodeInput.jsx: six boxes that behave like one field</span>
+<span class="k">import</span> { useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { fill, LENGTH, typed } <span class="k">from</span> <span class="s">'./fill'</span>;
 
-  <span class="k">function</span> <span class="f">update</span>(next, focusIndex) {
-    <span class="f">setDigits</span>(next);
-    refs.current[Math.<span class="f">min</span>(focusIndex, length - <span class="n">1</span>)]?.<span class="f">focus</span>();
-    <span class="k">if</span> (next.<span class="f">every</span>(Boolean)) onComplete?.(next.<span class="f">join</span>(<span class="s">''</span>));
+<span class="k">const</span> EMPTY = <span class="f">Array</span>(LENGTH).<span class="f">fill</span>(<span class="s">''</span>);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CodeInput</span>({ label, name, error, autoFocus, onComplete }) {
+  <span class="k">const</span> [digits, setDigits] = <span class="f">useState</span>(EMPTY);
+  <span class="k">const</span> boxes = <span class="f">useRef</span>([]);
+  <span class="k">const</span> id = <span class="f">useId</span>();
+
+  <span class="k">function</span> <span class="f">write</span>(at, text) {
+    <span class="k">const</span> next = <span class="f">fill</span>(digits, at, text);
+    <span class="f">setDigits</span>(next.digits);
+    <span class="k">if</span> (text) boxes.current[next.focus].<span class="f">focus</span>();
+    <span class="k">if</span> (text &amp;&amp; next.digits.<span class="f">every</span>(Boolean)) onComplete?.(next.digits.<span class="f">join</span>(<span class="s">''</span>));
   }
 
-  <span class="k">function</span> <span class="f">fill</span>(index, text) {
-    <span class="k">const</span> incoming = text.<span class="f">replace</span>(<span class="s">/\D/g</span>, <span class="s">''</span>).<span class="f">slice</span>(<span class="n">0</span>, length - index).<span class="f">split</span>(<span class="s">''</span>);
-    <span class="k">const</span> next = [...digits];
-    incoming.<span class="f">forEach</span>((d, k) =&gt; { next[index + k] = d; });
-    <span class="f">update</span>(next, index + incoming.length);
-  }
-
-  <span class="k">function</span> <span class="f">onChange</span>(i, e) {
-    <span class="k">const</span> value = e.target.value.<span class="f">replace</span>(<span class="s">/\D/g</span>, <span class="s">''</span>);
-    <span class="k">if</span> (value.length &gt; <span class="n">1</span>) <span class="k">return</span> <span class="f">fill</span>(i, value);            <span class="c">// autofill or fast typing</span>
-    <span class="k">const</span> next = [...digits];
-    next[i] = value;
-    <span class="f">update</span>(next, value ? i + <span class="n">1</span> : i);
-  }
-
-  <span class="k">function</span> <span class="f">onKeyDown</span>(i, e) {
-    <span class="k">if</span> (e.key === <span class="s">'Backspace'</span> &amp;&amp; !digits[i] &amp;&amp; i &gt; <span class="n">0</span>) {
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e, at) {
+    <span class="k">if</span> (e.key === <span class="s">'Backspace'</span> &amp;&amp; digits[at] === <span class="s">''</span> &amp;&amp; at &gt; <span class="n">0</span>) {
       e.<span class="f">preventDefault</span>();
-      <span class="k">const</span> next = [...digits];
-      next[i - <span class="n">1</span>] = <span class="s">''</span>;
-      <span class="f">update</span>(next, i - <span class="n">1</span>);
-    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowLeft'</span> &amp;&amp; i &gt; <span class="n">0</span>) refs.current[i - <span class="n">1</span>].<span class="f">focus</span>();
-    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowRight'</span> &amp;&amp; i &lt; length - <span class="n">1</span>) refs.current[i + <span class="n">1</span>].<span class="f">focus</span>();
+      <span class="f">setDigits</span>(digits.<span class="k">with</span>(at - <span class="n">1</span>, <span class="s">''</span>));
+      boxes.current[at - <span class="n">1</span>].<span class="f">focus</span>();
+      <span class="k">return</span>;
+    }
+    <span class="k">const</span> target = { ArrowLeft: at - <span class="n">1</span>, ArrowRight: at + <span class="n">1</span>, Home: <span class="n">0</span>, End: LENGTH - <span class="n">1</span> }[e.key];
+    <span class="k">if</span> (target === <span class="n">undefined</span> || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) <span class="k">return</span>;
+    e.<span class="f">preventDefault</span>();
+    boxes.current[target]?.<span class="f">focus</span>();
   }
 
   <span class="k">return</span> (
-    <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;group&quot;</span> <span class="a">aria-labelledby</span>={labelId}&gt;
-      <span class="t">&lt;p</span> <span class="a">id</span>={labelId}&gt;Verification code&lt;/p&gt;
-      {digits.<span class="f">map</span>((d, i) =&gt; (
-        <span class="t">&lt;input</span>
-          <span class="a">key</span>={i}
-          <span class="a">ref</span>={(el) =&gt; (refs.current[i] = el)}
-          <span class="a">value</span>={d}
-          <span class="a">onChange</span>={(e) =&gt; <span class="f">onChange</span>(i, e)}
-          <span class="a">onKeyDown</span>={(e) =&gt; <span class="f">onKeyDown</span>(i, e)}
-          <span class="a">onPaste</span>={(e) =&gt; { e.<span class="f">preventDefault</span>(); <span class="f">fill</span>(i, e.clipboardData.<span class="f">getData</span>(<span class="s">'text'</span>)); }}
-          <span class="a">onFocus</span>={(e) =&gt; e.target.<span class="f">select</span>()}
-          <span class="a">inputMode</span>=<span class="s">&quot;numeric&quot;</span>
-          <span class="a">pattern</span>=<span class="s">&quot;[0-9]*&quot;</span>
-          <span class="a">autoComplete</span>={i === <span class="n">0</span> ? <span class="s">'one-time-code'</span> : <span class="s">'off'</span>}
-          <span class="a">aria-label</span>={<span class="s">`Digit ${i + 1} of ${length}`</span>}
-          <span class="a">className</span>=<span class="s">&quot;otp-box&quot;</span>
-        /&gt;
-      ))}
-    <span class="t">&lt;/div</span>&gt;
+    <span class="t">&lt;fieldset</span> <span class="a">className</span>=<span class="s">&quot;code&quot;</span> <span class="a">aria-describedby</span>={error ? <span class="s">`${id}-error`</span> : <span class="n">undefined</span>}&gt;
+      <span class="t">&lt;legend</span>&gt;{label}<span class="t">&lt;/legend</span>&gt;
+      <span class="t">&lt;div</span> <span class="a">dir</span>=<span class="s">&quot;ltr&quot;</span>&gt;
+        {digits.<span class="f">map</span>((digit, i) =&gt; (
+          <span class="t">&lt;input</span>
+            <span class="a">key</span>={i}
+            <span class="a">ref</span>={node =&gt; { boxes.current[i] = node; }}
+            <span class="a">type</span>=<span class="s">&quot;text&quot;</span>
+            <span class="a">autoFocus</span>={autoFocus &amp;&amp; i === <span class="n">0</span>}
+            <span class="a">inputMode</span>=<span class="s">&quot;numeric&quot;</span>
+            <span class="a">autoComplete</span>={i === <span class="n">0</span> ? <span class="s">'one-time-code'</span> : <span class="s">'off'</span>}
+            <span class="a">aria-label</span>={<span class="s">`Digit ${i + 1} of ${LENGTH}`</span>}
+            <span class="a">aria-invalid</span>={error ? <span class="n">true</span> : <span class="n">undefined</span>}
+            <span class="a">value</span>={digit}
+            <span class="a">onChange</span>={e =&gt; <span class="f">write</span>(i, <span class="f">typed</span>(digit, e.target.value))}
+            <span class="a">onPaste</span>={e =&gt; {
+              e.<span class="f">preventDefault</span>();
+              <span class="f">write</span>(i, e.clipboardData.<span class="f">getData</span>(<span class="s">'text'</span>));
+            }}
+            <span class="a">onKeyDown</span>={e =&gt; <span class="f">onKeyDown</span>(e, i)}
+            <span class="a">onFocus</span>={e =&gt; e.target.<span class="f">select</span>()}
+          /&gt;
+        ))}
+      <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;input</span> <span class="a">type</span>=<span class="s">&quot;hidden&quot;</span> <span class="a">name</span>={name} <span class="a">value</span>={digits.<span class="f">join</span>(<span class="s">''</span>)} /&gt;
+      <span class="t">&lt;p</span> <span class="a">id</span>={<span class="s">`${id}-error`</span>} <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{error}<span class="t">&lt;/p</span>&gt;
+    <span class="t">&lt;/fieldset</span>&gt;
   );
-}
+}</code></pre>
+  <div class="walk-note"><p><code>digits.with(at - 1, '')</code> gives a copy of the array with one place changed. The old array stays as it was, as React needs it.</p><p><code>if (text)</code> before the focus: when a box is emptied, the focus stays where it is.</p><p>The hidden field carries the whole code. So the component works in an ordinary form, and the six boxes have no name and are not sent.</p><p><code>boxes.current[target]?.focus()</code>: at the first and the last box there is no neighbour, and nothing happens.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Door.jsx: the answer of the server</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Door.jsx: the answer of the server"><code><span class="c">// Door.jsx: the door of the tool library</span>
+<span class="k">import</span> { useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { CodeInput } <span class="k">from</span> <span class="s">'./CodeInput'</span>;
+<span class="k">import</span> <span class="s">'./code.css'</span>;
 
-<span class="c">// Simpler alternative: one input styled as boxes</span>
-<span class="c">// &lt;input inputMode=&quot;numeric&quot; autoComplete=&quot;one-time-code&quot; maxLength={6} pattern=&quot;[0-9]*&quot;</span>
-<span class="c">//        aria-label=&quot;Verification code&quot; style={{ letterSpacing: '1ch', fontFamily: 'monospace' }} /&gt;</span></code></pre></div>
-    
-    <div class="notes"><p>Digits live in an array; <code>update</code> stores them, moves focus and calls onComplete when every box is filled.</p><p><code>fill</code> strips non-digits and spreads them from the current box, used for paste and autofill.</p><p>Typing keeps only digits; more than one character at once (autofill) is treated as a fill.</p><p>Backspace in an empty box moves back and clears the previous digit; arrow keys move between boxes.</p><p>Boxes use inputMode numeric, pattern and per-box labels; the first has autocomplete=&quot;one-time-code&quot;; the group is labelled 'Verification code'.</p><p>Selecting on focus lets typing replace an existing digit; the comment shows the single-input alternative.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Distribute pasted digits</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">applyPaste</span>(digits, index, text) {
-  <span class="k">const</span> incoming = text.<span class="f">replace</span>(<span class="s">/\D/g</span>, <span class="s">''</span>).<span class="f">slice</span>(<span class="n">0</span>, digits.length - index).<span class="f">split</span>(<span class="s">''</span>);
-  <span class="k">const</span> next = [...digits];
-  incoming.<span class="f">forEach</span>((d, k) =&gt; { next[index + k] = d; });
-  <span class="k">const</span> focus = Math.<span class="f">min</span>(index + incoming.length, digits.length - <span class="n">1</span>);
-  <span class="k">return</span> { next, focus };
-}
-console.<span class="f">log</span>(<span class="f">applyPaste</span>(<span class="f">Array</span>(<span class="n">6</span>).<span class="f">fill</span>(<span class="s">''</span>), <span class="n">0</span>, <span class="s">' 123-456 '</span>));
-console.<span class="f">log</span>(<span class="f">applyPaste</span>([<span class="s">'9'</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>], <span class="n">1</span>, <span class="s">'87'</span>));</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>{ next: [ '1', '2', '3', '4', '5', '6' ], focus: 5 }
-{ next: [ '9', '8', '7', '', '', '' ], focus: 3 }</samp></pre>
-    <div class="notes"><p>SMS autofill delivers the whole code at once, so it reuses this logic.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/otp-input">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Paste</h4><p><b>Task:</b> The user pastes 'Code: 482 913' into the first box. What should happen?</p>
-      <details><summary>Show a hint</summary><p>Keep only digits.</p></details><details><summary>Show the answer</summary><p>Strip non-digits to '482913', fill all six boxes and focus the last; onComplete fires.</p></details></div><div class="exercise"><h4>Exercise 2: Backspace</h4><p><b>Task:</b> Focus is in empty box 4; the user presses Backspace. What happens?</p>
-      <details><summary>Show a hint</summary><p>Paper form intuition.</p></details><details><summary>Show the answer</summary><p>Move focus to box 3 and clear it.</p></details></div><div class="exercise"><h4>Exercise 3: No SMS suggestion</h4><p><b>Task:</b> iPhone users do not see the code suggestion above the keyboard. Why?</p>
-      <details><summary>Show a hint</summary><p>Autofill attribute.</p></details><details><summary>Show the answer</summary><p>autocomplete=&quot;one-time-code&quot; is missing on the input that should receive it.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> type=&quot;number&quot; is best for codes.</p><p><b>Reality:</b> It strips leading zeros and adds spinners; use inputMode numeric with a text input.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Paste works automatically in segmented inputs.</p><p><b>Reality:</b> It must be handled to spread digits across boxes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Auto-submit means no button.</p><p><b>Reality:</b> Keep a button for correction and accessibility.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Segmented boxes are always better UX.</p><p><b>Reality:</b> A single styled input is simpler and very robust.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The input makes OTP secure.</p><p><b>Reality:</b> Server-side expiry and rate limiting do.</p></div><h3>Mistakes to avoid</h3><ul><li>No paste handling.</li><li>Missing one-time-code autocomplete.</li><li>Accepting letters.</li><li>Unlabelled boxes.</li><li>No Backspace move-back.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I keep the code as an array of digits with refs to each box. Typing a digit stores it and moves focus to the next box; Backspace in an empty box moves back and clears the previous digit; arrows move between boxes. On paste I prevent the default, strip non-digits, spread them from the current box and focus the next empty one; SMS autofill delivers the whole code at once, so the change handler treats multiple characters the same way. Inputs use inputMode=&quot;numeric&quot; and pattern rather than type=&quot;number&quot;, the first box has autocomplete=&quot;one-time-code&quot; for iOS and Android suggestions, each box is labelled 'Digit n of 6' inside a labelled group, and onComplete fires when all are filled, while a Verify button remains. I'd also mention that a single input styled as boxes avoids most of these edge cases, and that the server must expire codes and rate-limit attempts.</p><p>Close with: digits array, smart focus, paste and autofill, and labels.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>Why select on focus?</summary><p>So typing a new digit replaces the existing one instead of being rejected by length.</p></details><details><summary>How does WebOTP work?</summary><p>On Android Chrome, the SMS ends with '@domain #code'; navigator.credentials.get({ otp }) returns the code with user consent.</p></details><details><summary>How do you show errors?</summary><p>Mark boxes aria-invalid, show a message linked with aria-describedby, clear the boxes and focus the first.</p></details><details><summary>How long should codes last?</summary><p>Short, typically a few minutes, with limited attempts enforced on the server.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> Which attribute enables SMS code suggestions?</summary><h4>Answer</h4><p>autocomplete=&quot;one-time-code&quot;.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What should Backspace do in an empty box?</summary><h4>Answer</h4><p>Move to the previous box and clear it.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which attribute shows a numeric keypad without type=number?</summary><h4>Answer</h4><p>inputMode=&quot;numeric&quot;.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What happens on paste?</summary><h4>Answer</h4><p>Non-digits are stripped and digits fill the boxes from the current one.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How are the boxes labelled for screen readers?</summary><h4>Answer</h4><p>role=group with a label, and 'Digit n of 6' per box.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What simpler design avoids most edge cases?</summary><h4>Answer</h4><p>A single input styled to look like boxes.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Digits array with refs; auto-advance on input.</li><li>Backspace moves back; arrows move; paste fills.</li><li>Digits only; inputMode numeric; one-time-code autofill.</li><li>Labelled group and boxes; onComplete once; server security.</li><li>Consider a single styled input.</li><li>Resend with a countdown.</li></ul><p><b>The one rule to remember:</b> One digit per box, smart focus, paste and autofill just work.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/password-field.html">Password Field (show/hide, rules, strength)</a> <span class="tag Easy">Easy</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+<span class="k">export</span> <span class="k">function</span> <span class="f">Door</span>({ check }) {               <span class="c">// check(code) answers 'open', 'wrong' or 'expired'</span>
+  <span class="k">const</span> [answer, setAnswer] = <span class="f">useState</span>(<span class="n">null</span>);
+  <span class="k">const</span> [round, setRound] = <span class="f">useState</span>(<span class="n">0</span>);        <span class="c">// a new number gives six new, empty boxes</span>
+  <span class="k">const</span> busy = <span class="f">useRef</span>(<span class="n">false</span>);
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">verify</span>(code) {
+    <span class="k">if</span> (busy.current || code.length &lt; <span class="n">6</span>) <span class="k">return</span>;
+    busy.current = <span class="n">true</span>;
+    <span class="k">try</span> {
+      <span class="k">const</span> result = <span class="k">await</span> <span class="f">check</span>(code);
+      <span class="f">setAnswer</span>(result);
+      <span class="k">if</span> (result !== <span class="s">'open'</span>) <span class="f">setRound</span>(n =&gt; n + <span class="n">1</span>);
+    } <span class="k">catch</span> {
+      <span class="f">setAnswer</span>(<span class="s">'offline'</span>);                     <span class="c">// the code stays: it may be right</span>
+    } <span class="k">finally</span> {
+      busy.current = <span class="n">false</span>;
+    }
+  }
+
+  <span class="k">if</span> (answer === <span class="s">'open'</span>) <span class="k">return</span> &lt;p <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;The door is open. Take the drill <span class="k">from</span> shelf <span class="n">4</span>.&lt;/p&gt;;
+  <span class="k">const</span> error = {
+    wrong: <span class="s">'This code is not right. Look at the newest message.'</span>,
+    expired: <span class="s">'This code is too old. Ask for a new one.'</span>,
+    offline: <span class="s">'We could not check the code. Press Open to try again.'</span>
+  }[answer];
+  <span class="k">return</span> (
+    <span class="t">&lt;form</span>
+      <span class="a">onSubmit</span>={e =&gt; {
+        e.<span class="f">preventDefault</span>();
+        <span class="f">verify</span>(<span class="k">new</span> <span class="f">FormData</span>(e.currentTarget).<span class="k">get</span>(<span class="s">'code'</span>));
+      }}
+    &gt;
+      <span class="t">&lt;p</span>&gt;The door opens <span class="k">as</span> soon <span class="k">as</span> the sixth digit is <span class="k">in</span>.&lt;/p&gt;
+      <span class="t">&lt;CodeInput</span>
+        <span class="a">key</span>={round}
+        <span class="a">label</span>=<span class="s">&quot;Code from the text message&quot;</span>
+        <span class="a">name</span>=<span class="s">&quot;code&quot;</span>
+        <span class="a">error</span>={error}
+        <span class="a">autoFocus</span>={round &gt; <span class="n">0</span>}                     <span class="c">// after a wrong code, start again at box 1</span>
+        <span class="a">onComplete</span>={verify}
+      /&gt;
+      <span class="t">&lt;button</span>&gt;Open&lt;/button&gt;
+    <span class="t">&lt;/form</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><code>round</code> is the <code>key</code> of the boxes. A new number makes six new, empty boxes, and <code>autoFocus</code> puts the cursor into the first one.</p><p><code>busy</code> is a ref and not a state, because it must be true <b>at once</b>. A state would change only with the next render, and two quick events could both get through.</p><p><code>check</code> answers with a word for each expected case. Only the unexpected, such as no network, is an exception.</p></div></div><div class="walk"><div class="codebar"><span>CSS</span><span class="what">code.css: a gap after the third digit</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="code.css: a gap after the third digit"><code><span class="c">/* code.css */</span>
+<span class="t">.code</span> { <span class="a">border</span>: <span class="n">0</span>; <span class="a">padding</span>: <span class="n">0</span>; <span class="a">margin</span>: <span class="n">0</span>; }
+<span class="t">.code</span> div { <span class="a">display</span>: flex; <span class="a">gap</span>: <span class="n">8px</span>; }
+<span class="t">.code</span> input { <span class="a">width</span>: <span class="n">44px</span>; <span class="a">height</span>: <span class="n">52px</span>; <span class="a">padding</span>: <span class="n">0</span>; <span class="a">font</span>: inherit; <span class="a">font-size</span>: <span class="n">1.6rem</span>; <span class="a">text-align</span>: center; }
+<span class="t">.code</span> div input:<span class="f">nth-child</span>(<span class="n">3</span>) { <span class="a">margin-inline-end</span>: <span class="n">12px</span>; }   <span class="c">/* 482 913, as in the message */</span>
+<span class="t">.code</span> [aria-invalid] { <span class="a">border</span>: <span class="n">2px</span> solid <span class="n">#b91c1c</span>; }</code></pre>
+  <div class="walk-note"><p>The gap is only drawn. It helps people to compare with &quot;482 913&quot; and does not change the value.</p><p>Six boxes of 44 pixels, the gaps and the extra space are 316 pixels wide. That fits on a phone with 360.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">OneField.jsx: the same task, the simple way</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="OneField.jsx: the same task, the simple way"><code><span class="c">// OneField.jsx: the same task with one real field</span>
+<span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { onlyDigits } <span class="k">from</span> <span class="s">'./fill'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">OneField</span>({ onComplete }) {
+  <span class="k">const</span> [code, setCode] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">return</span> (
+    <span class="t">&lt;label</span> <span class="a">className</span>=<span class="s">&quot;one-field&quot;</span>&gt;
+      Code <span class="k">from</span> the text message
+      <span class="t">&lt;input</span>
+        <span class="a">name</span>=<span class="s">&quot;code&quot;</span>
+        <span class="a">inputMode</span>=<span class="s">&quot;numeric&quot;</span>
+        <span class="a">autoComplete</span>=<span class="s">&quot;one-time-code&quot;</span>
+        <span class="a">value</span>={code}
+        <span class="a">onChange</span>={e =&gt; {
+          <span class="k">const</span> next = <span class="f">onlyDigits</span>(e.target.value).<span class="f">slice</span>(<span class="n">0</span>, <span class="n">6</span>);
+          <span class="f">setCode</span>(next);
+          <span class="k">if</span> (next.length === <span class="n">6</span> &amp;&amp; next !== code) <span class="f">onComplete</span>(next);
+        }}
+      /&gt;
+    <span class="t">&lt;/label</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p>One label, one field, no focus code. Wide letters come from <code>letter-spacing</code> and a monospaced font.</p><p>There is no <code>maxLength={6}</code> here either. In our test, pasting &quot;482 913&quot; into a field with this limit left &quot;482 91&quot;, because the space took a place.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">otp.test.jsx: type, correct, paste, fill, fail</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="otp.test.jsx: type, correct, paste, fill, fail"><code><span class="c">// otp.test.jsx: type, correct, paste, fill, fail</span>
+<span class="k">import</span> { fireEvent, render, screen } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> userEvent <span class="k">from</span> <span class="s">'@testing-library/user-event'</span>;
+<span class="k">import</span> { expect, test, vi } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { CodeInput } <span class="k">from</span> <span class="s">'./CodeInput'</span>;
+<span class="k">import</span> { Door } <span class="k">from</span> <span class="s">'./Door'</span>;
+<span class="k">import</span> { fill, typed } <span class="k">from</span> <span class="s">'./fill'</span>;
+<span class="k">import</span> { OneField } <span class="k">from</span> <span class="s">'./OneField'</span>;
+
+<span class="k">const</span> box = n =&gt; screen.<span class="f">getByRole</span>(<span class="s">'textbox'</span>, { name: <span class="s">`Digit ${n} of 6`</span> });
+<span class="k">const</span> shown = () =&gt; screen.<span class="f">getAllByRole</span>(<span class="s">'textbox'</span>).<span class="f">map</span>(b =&gt; b.value || <span class="s">'_'</span>).<span class="f">join</span>(<span class="s">''</span>);
+<span class="k">const</span> at = () =&gt; screen.<span class="f">getAllByRole</span>(<span class="s">'textbox'</span>).<span class="f">indexOf</span>(document.activeElement) + <span class="n">1</span>;
+<span class="k">const</span> setup = onComplete =&gt; {
+  <span class="f">render</span>(<span class="t">&lt;CodeInput</span> <span class="a">label</span>=<span class="s">&quot;Code&quot;</span> <span class="a">name</span>=<span class="s">&quot;code&quot;</span> <span class="a">onComplete</span>={onComplete} /&gt;);
+  <span class="k">return</span> userEvent.<span class="f">setup</span>();
+};
+
+test.<span class="f">each</span>([
+  [<span class="s">'______'</span>, <span class="n">0</span>, <span class="s">'4'</span>, <span class="s">'4_____'</span>, <span class="n">1</span>],
+  [<span class="s">'______'</span>, <span class="n">0</span>, <span class="s">'482 913'</span>, <span class="s">'482913'</span>, <span class="n">5</span>],
+  [<span class="s">'11____'</span>, <span class="n">1</span>, <span class="s">'482913'</span>, <span class="s">'482913'</span>, <span class="n">5</span>],             <span class="c">// a whole code, dropped into box 2</span>
+  [<span class="s">'48____'</span>, <span class="n">2</span>, <span class="s">'29'</span>, <span class="s">'4829__'</span>, <span class="n">4</span>],
+  [<span class="s">'4829__'</span>, <span class="n">4</span>, <span class="s">'1377'</span>, <span class="s">'482913'</span>, <span class="n">5</span>],
+  [<span class="s">'482913'</span>, <span class="n">2</span>, <span class="s">''</span>, <span class="s">'48_913'</span>, <span class="n">2</span>],
+  [<span class="s">'______'</span>, <span class="n">0</span>, <span class="s">'abc'</span>, <span class="s">'______'</span>, <span class="n">0</span>]
+])(<span class="s">'fill %s, box %i, &quot;%s&quot;'</span>, (before, i, text, after, focus) =&gt; {
+  <span class="k">const</span> result = <span class="f">fill</span>([...before].<span class="f">map</span>(c =&gt; (c === <span class="s">'_'</span> ? <span class="s">''</span> : c)), i, text);
+  <span class="f">expect</span>(result.digits.<span class="f">map</span>(d =&gt; d || <span class="s">'_'</span>).<span class="f">join</span>(<span class="s">''</span>)).<span class="f">toBe</span>(after);
+  <span class="f">expect</span>(result.focus).<span class="f">toBe</span>(focus);
+});
+
+<span class="f">test</span>(<span class="s">'a digit beside the old one replaces it'</span>, () =&gt; {
+  <span class="f">expect</span>([<span class="f">typed</span>(<span class="s">'4'</span>, <span class="s">'47'</span>), <span class="f">typed</span>(<span class="s">'4'</span>, <span class="s">'74'</span>), <span class="f">typed</span>(<span class="s">'4'</span>, <span class="s">'44'</span>), <span class="f">typed</span>(<span class="s">''</span>, <span class="s">'4'</span>)]).<span class="f">toEqual</span>([<span class="s">'7'</span>, <span class="s">'7'</span>, <span class="s">'4'</span>, <span class="s">'4'</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'typing goes on by itself, Backspace goes back'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> onComplete = vi.<span class="f">fn</span>();
+  <span class="k">const</span> user = <span class="f">setup</span>(onComplete);
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">box</span>(<span class="n">1</span>));
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'4829'</span>);
+  <span class="f">expect</span>([<span class="f">shown</span>(), <span class="f">at</span>()]).<span class="f">toEqual</span>([<span class="s">'4829__'</span>, <span class="n">5</span>]);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{Backspace}{Backspace}'</span>);
+  <span class="f">expect</span>([<span class="f">shown</span>(), <span class="f">at</span>()]).<span class="f">toEqual</span>([<span class="s">'48____'</span>, <span class="n">3</span>]);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'2913'</span>);
+  <span class="f">expect</span>(<span class="f">shown</span>()).<span class="f">toBe</span>(<span class="s">'482913'</span>);
+  <span class="f">expect</span>(onComplete.mock.calls).<span class="f">toEqual</span>([[<span class="s">'482913'</span>]]);
+});
+
+<span class="f">test</span>(<span class="s">'a digit in the middle can be replaced'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = <span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">box</span>(<span class="n">1</span>));
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'482213{ArrowLeft}{ArrowLeft}9'</span>);
+  <span class="f">expect</span>([<span class="f">shown</span>(), <span class="f">at</span>()]).<span class="f">toEqual</span>([<span class="s">'482913'</span>, <span class="n">5</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'paste and autofill reach all boxes'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> onComplete = vi.<span class="f">fn</span>();
+  <span class="k">const</span> user = <span class="f">setup</span>(onComplete);
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">box</span>(<span class="n">3</span>));
+  <span class="k">await</span> user.<span class="f">paste</span>(<span class="s">'Your code is 048 213.'</span>);
+  <span class="f">expect</span>(<span class="f">shown</span>()).<span class="f">toBe</span>(<span class="s">'048213'</span>);
+  <span class="f">expect</span>(onComplete).<span class="f">toHaveBeenLastCalledWith</span>(<span class="s">'048213'</span>);
+  fireEvent.<span class="f">change</span>(<span class="f">box</span>(<span class="n">1</span>), { target: { value: <span class="s">'482913'</span> } });    <span class="c">// this is how a phone fills it</span>
+  <span class="f">expect</span>(onComplete).<span class="f">toHaveBeenLastCalledWith</span>(<span class="s">'482913'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'a wrong code: new boxes, a reason, and the focus at the start'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> check = vi.<span class="f">fn</span>(<span class="k">async</span> code =&gt; (code === <span class="s">'482913'</span> ? <span class="s">'open'</span> : <span class="s">'wrong'</span>));
+  <span class="f">render</span>(<span class="t">&lt;Door</span> <span class="a">check</span>={check} /&gt;);
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">box</span>(<span class="n">1</span>));
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'111111'</span>);
+  <span class="f">expect</span>((<span class="k">await</span> screen.<span class="f">findByRole</span>(<span class="s">'alert'</span>)).textContent).<span class="f">toMatch</span>(<span class="s">/not right/</span>);
+  <span class="k">await</span> vi.<span class="f">waitFor</span>(() =&gt; <span class="f">expect</span>(<span class="f">at</span>()).<span class="f">toBe</span>(<span class="n">1</span>));
+  <span class="f">expect</span>(<span class="f">shown</span>()).<span class="f">toBe</span>(<span class="s">'______'</span>);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'482913'</span>);
+  <span class="f">expect</span>((<span class="k">await</span> screen.<span class="f">findByRole</span>(<span class="s">'status'</span>)).textContent).<span class="f">toMatch</span>(<span class="s">/open/</span>);
+  <span class="f">expect</span>(check).<span class="f">toHaveBeenCalledTimes</span>(<span class="n">2</span>);
+});
+
+<span class="f">test</span>(<span class="s">'no network: the code stays, and the button asks again'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> check = vi.<span class="f">fn</span>().<span class="f">mockRejectedValueOnce</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'offline'</span>)).<span class="f">mockResolvedValue</span>(<span class="s">'open'</span>);
+  <span class="f">render</span>(<span class="t">&lt;Door</span> <span class="a">check</span>={check} /&gt;);
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">box</span>(<span class="n">1</span>));
+  <span class="k">await</span> user.<span class="f">paste</span>(<span class="s">'482913'</span>);
+  <span class="k">await</span> screen.<span class="f">findByText</span>(<span class="s">/could not check/</span>);
+  <span class="f">expect</span>(<span class="f">shown</span>()).<span class="f">toBe</span>(<span class="s">'482913'</span>);
+  <span class="k">await</span> user.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Open'</span> }));
+  <span class="k">await</span> screen.<span class="f">findByRole</span>(<span class="s">'status'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'one field does the same'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> onComplete = vi.<span class="f">fn</span>();
+  <span class="f">render</span>(<span class="t">&lt;OneField</span> <span class="a">onComplete</span>={onComplete} /&gt;);
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="k">await</span> user.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'textbox'</span>));
+  <span class="k">await</span> user.<span class="f">paste</span>(<span class="s">'482 913'</span>);
+  <span class="f">expect</span>(onComplete.mock.calls).<span class="f">toEqual</span>([[<span class="s">'482913'</span>]]);
+});</code></pre>
+  <div class="walk-note"><p>These 14 tests passed with Vitest 5.1.2, React 19.3.1 and jsdom 31.3.0.</p><p>The helper <code>shown</code> turns the boxes into a short text such as &quot;48____&quot;. That makes each test easy to read.</p><p>The test with a wrong code checks three things together: the reason, the empty boxes and the focus.</p></div></div>
+    <div class="demo" id="demo-otp-input-1">
+  <div class="demo-head"><h3>The door of the tool library</h3><p>The right code is 482 913. Type it, copy it from the message and paste it, or let the &quot;phone&quot; fill it in. Then try a wrong one.</p></div>
+  <style>.ot-check{flex-direction:row!important;align-items:center;gap:6px!important}.ot-sms{user-select:text}.ot-set{border:0;margin:0;padding:0}.ot-set legend{padding:0 0 6px;font-weight:600}.ot-row{display:flex;gap:8px}.ot-row input{width:44px;height:52px;padding:0;font:inherit;font-size:1.5rem;text-align:center}.ot-row input:nth-child(3){margin-right:12px}.ot-row .is-bad{border:2px solid #f87171}.ot-msg{min-height:1.6em}:root[data-theme="light"] .ot-row .is-bad{border-color:#b91c1c}</style><div class="demo-controls"><label class="ot-check"><input type="checkbox" class="ot-max"> with maxlength="1"</label><label class="ot-check"><input type="checkbox" class="ot-off"> no connection</label><button type="button" class="ot-phone">Let the phone fill it in</button></div>
+          <div class="demo-stage"><p class="ot-sms">Message: Your code is <b>482 913</b>.</p><fieldset class="ot-set"><legend>Code from the text message</legend><div class="ot-row" dir="ltr"></div></fieldset><p><button type="button" class="ot-open">Open</button></p><p class="ot-msg" role="status"></p></div><p class="demo-readout ot-read" aria-live="off"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">With <code>maxlength=&quot;1&quot;</code> a pasted code fills one box, and the button that plays the phone does the same. With &quot;no connection&quot; the code stays in the boxes, and Open sends it again. Look at the number of checks: the sixth digit starts exactly one.</p></div><div class="demo" id="demo-otp-input-2">
+  <div class="demo-head"><h3>Which text survives?</h3><p>Choose what somebody has copied, and what the field does with it. This is a calculation, no clipboard is used.</p></div>
+  <style>.cp-out{margin:0;font:700 1.6rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;min-height:2.2rem;white-space:pre}</style><div class="demo-controls"><label>Copied text <select class="cp-text"><option>482913</option><option>482 913</option><option>048 213</option><option>Your code is 482 913.</option><option>482-913</option></select></label><label>The field <select class="cp-how"><option value="max">one field, maxlength="6"</option><option value="number">one field, turned into a number</option><option value="clean">one field, digits only</option><option value="one">six boxes, maxlength="1"</option></select></label></div>
+          <div class="demo-stage"><p class="cp-out"></p></div><p class="demo-readout cp-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Only &quot;digits only&quot; is right for all five texts. The number is right until a code begins with 0, and one code in ten does.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Each box has <code>maxLength={1}</code>, that is what it is for.</p><p><span class="right">Right</span> It cuts a pasted or offered code to one digit before you see it. Leave it out and spread the text.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The code is a number, so I use <code>type=&quot;number&quot;</code>.</p><p><span class="right">Right</span> 048213 is not 48213. Use text with <code>inputMode=&quot;numeric&quot;</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I block pasting, for more safety.</p><p><span class="right">Right</span> It makes nothing safer, it hurts people who cannot copy by hand, and it breaks WCAG 3.3.8.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Backspace works, the browser does it.</p><p><span class="right">Right</span> Only in a full box. In an empty one nothing happens unless you go back yourself.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> An effect calls <code>onComplete</code> when all boxes are full.</p><p><span class="right">Right</span> It can run more than once. Call it in the handler that has filled the last box.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> After every error I empty the boxes.</p><p><span class="right">Right</span> After a lost connection the code may be right. Keep it and offer to try again.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The six boxes explain themselves.</p><p><span class="right">Right</span> A screen reader finds six fields without a name. Use a <code>fieldset</code>, a <code>legend</code> and &quot;Digit 1 of 6&quot;.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>“First I say that one real field is the simpler design. It gets pasting, deleting and autofill from the browser. If the boxes are wanted, I build them so that they behave like one field.”</p><p>“The heart is one function: it gets the boxes, the place and a text, keeps the digits and spreads them. Typing, pasting and the autofill of the phone all use it. That is why I set no maxLength.”</p><p>“After each digit the focus moves on. Backspace empties a full box, and in an empty one it goes back and empties that. Arrows move, and focusing a box selects its digit.”</p><p>“The first box has autocomplete one-time-code and all have the numeric keyboard. The boxes are in a fieldset with a legend. When the last one is full I call onComplete once. A wrong code empties the boxes and explains itself; a lost connection keeps them.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you change it to letters and digits?</summary><p>I pass a pattern for the allowed characters and turn everything into capitals inside <code>fill</code>. <code>inputMode</code> becomes <code>text</code>. I would ask the server team to leave out characters that look alike, such as 0 and O or 1 and I. That saves more errors than anything I can do in the field.</p></details><details class="qa"><summary>Why is the code in React state and not simply in the fields?</summary><p>The function needs all six boxes to spread a code and to see when they are full. I could read them from the DOM through refs, and that works, too. With state, the drawing and the value can never disagree, and the tests are simpler. With six small boxes the extra renders do not matter.</p></details><details class="qa"><summary>Should the check start by itself?</summary><p>For a door in the rain, yes, and the page says so beforehand. For a payment I would wait for a button, because the last look at the amount matters more than one saved tap. In both cases the server decides, and a second press during the check is ignored.</p></details><details class="qa"><summary>How does &quot;Send a new code&quot; work with your component?</summary><p>The button is outside of it. After a press I start a countdown, say 30 seconds, change the key so that the boxes are empty, and move the focus to box 1. A status line says &quot;We have sent a new code&quot;. Whether the old code still works is a decision of the server, and the sentence should tell the truth about it.</p></details><details class="qa"><summary>How would you show one field as six boxes?</summary><p>A monospaced font, <code>letter-spacing</code> of the width of a box, and a background that repeats a frame six times. The cursor then stands in the next box by itself. The weak points are the space after the last digit and very large text settings, so I test both.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> The boxes hold 48, the focus is in box 3, and somebody presses Backspace. What happens?</summary><h4>Answer</h4><p>Box 3 is empty, so the focus goes to box 2, and the 8 disappears.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Somebody has typed 11 and pastes 482913 into box 3. What do the boxes show?</summary><h4>Answer</h4><p>482913. A whole code starts at box 1, wherever it is pasted.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Box 1 holds a 4. The box now reports the value &quot;47&quot;. What does <code>typed</code> return?</summary><h4>Answer</h4><p>&quot;7&quot;. The old digit is taken out and the new one stays.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> The code is 048213. Which kind of field loses a digit?</summary><h4>Answer</h4><p>One that turns it into a number. The 0 at the beginning disappears.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> The sixth digit is typed, and at the same moment somebody presses Enter. How often is the code sent?</summary><h4>Answer</h4><p>Once. <code>busy</code> is already true when the second event arrives.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> The network fails during the check. Are the boxes emptied?</summary><h4>Answer</h4><p>No. The code may be right. The message asks to press Open again.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> A field has <code>maxLength={6}</code> and somebody pastes &quot;482 913&quot;. What is in the field?</summary><h4>Answer</h4><p>&quot;482 91&quot;. The space took one of the six places, and the 3 is lost.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>One function spreads digits over boxes; typing, pasting and autofill all call it.</li><li>No <code>maxLength</code> on the boxes, and none on a single field.</li><li>A code is text. It may begin with 0.</li><li>Backspace empties a full box, and from an empty one it goes back.</li><li><code>autocomplete=&quot;one-time-code&quot;</code> belongs on the first box.</li><li>Report the full code once, in the handler, and ignore a second check while one is running.</li><li>Wrong, too old and offline need three sentences, and only the first two empty the boxes.</li><li>One real field is simpler. Offer it before you build six.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete" target="_blank" rel="noopener noreferrer">MDN: autocomplete, one-time-code</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html" target="_blank" rel="noopener noreferrer">W3C: Understanding WCAG 3.3.8, Accessible Authentication</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/on-input.html" target="_blank" rel="noopener noreferrer">W3C: Understanding WCAG 3.2.2, On Input</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/maxlength" target="_blank" rel="noopener noreferrer">MDN: maxlength</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode" target="_blank" rel="noopener noreferrer">MDN: inputmode</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebOTP_API" target="_blank" rel="noopener noreferrer">MDN: WebOTP API and the format of the message</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/paste_event" target="_blank" rel="noopener noreferrer">MDN: paste event</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/password-field.html">Password Field (show/hide, rules, strength)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/password-field.html">Password Field (show/hide, rules, strength)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/autocomplete-build.html">Build an autocomplete box</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/otp-input">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../machine/countdown-timer.html"><small>Previous</small>Countdown Timer (useCountdown hook)</a><a class="next" href="../machine/tags-chips-input.html"><small>Next</small>Tags / Chips Input (invite by email)</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../machine/countdown-timer.html"><small>Previous</small>Countdown Timer (useCountdown hook)</a><a class="next" href="../machine/tags-chips-input.html"><small>Next</small>Tags / Chips Input (invite by email)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>otp-input</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -246,6 +405,173 @@ console.<span class="f">log</span>(<span class="f">applyPaste</span>([<span clas
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-otp-input-1", function js(root, G) {
+          const $ = s => root.querySelector(s), N = 6; let digits = Array(N).fill(''), busy = false, checks = 0, open = false;
+          const only = t => t.replace(/\D/g, '');
+          const boxes = digits.map((_, i) => G.el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Digit ' + (i + 1) + ' of 6' }));
+          G.put($('.ot-row'), boxes);
+          const say = (t, bad) => { G.put($('.ot-msg'), t); boxes.forEach(b => b.classList.toggle('is-bad', !!bad)); };
+          const draw = () => { boxes.forEach((b, i) => { b.value = digits[i]; }); G.put($('.ot-read'), 'digits: [' + digits.map(d => "'" + d + "'").join(', ') + '] · checks: ' + checks); };
+          function write(at, text) {
+            let fresh = only(text); const had = text !== '';
+            if (fresh.length >= N) at = 0;
+            if (fresh === '') digits[at] = '';
+            for (const d of fresh.slice(0, N - at)) digits[at++] = d;
+            draw();
+            if (had) { const b = boxes[Math.min(at, N - 1)]; b.focus(); b.select(); if (digits.every(Boolean)) check(); }
+          }
+          function check() {
+            if (busy) return; const code = digits.join('');
+            if (code.length < N) { say('There are still empty boxes.'); return; }
+            busy = true; checks++; say('Checking…'); draw();
+            setTimeout(() => {
+              busy = false;
+              if ($('.ot-off').checked) { say('We could not check the code. Press Open to try again.', true); return; }
+              if (code === '482913') { open = true; say('The door is open. Take the drill from shelf 4.'); return; }
+              digits.fill(''); draw(); boxes[0].focus(); say('This code is not right. Look at the newest message.', true);
+            }, 500);
+          }
+          boxes.forEach((b, i) => {
+            b.addEventListener('input', () => { const old = digits[i]; let v = b.value; if (old && v.length === 2) v = v.replace(old, ''); write(i, v); });
+            b.addEventListener('paste', e => { if ($('.ot-max').checked) return; e.preventDefault(); write(i, e.clipboardData.getData('text')); });
+            b.addEventListener('focus', () => b.select());
+            b.addEventListener('keydown', e => {
+              if (e.key === 'Enter') { check(); return; }
+              if (e.key === 'Backspace' && digits[i] === '' && i > 0) { e.preventDefault(); digits[i - 1] = ''; draw(); boxes[i - 1].focus(); return; }
+              const to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: N - 1 }[e.key];
+              if (to === undefined || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+              e.preventDefault(); if (boxes[to]) boxes[to].focus();
+            });
+          });
+          $('.ot-max').addEventListener('change', e => { boxes.forEach(b => { if (e.target.checked) b.maxLength = 1; else b.removeAttribute('maxlength'); }); digits.fill(''); say(''); draw(); });
+          $('.ot-phone').addEventListener('click', () => { const text = '482913'; write(0, $('.ot-max').checked ? text.slice(0, 1) : text); });
+          $('.ot-open').addEventListener('click', check);
+          draw();
+        });
+Guide.mount("demo-otp-input-2", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          function draw() {
+            const text = $('.cp-text').value, how = $('.cp-how').value, digits = text.replace(/\D/g, '');
+            const got = how === 'max' ? text.slice(0, 6) : how === 'clean' ? digits.slice(0, 6) : how === 'one' ? text.slice(0, 1).replace(/\D/g, '') : String(Number(digits));
+            G.put($('.cp-out'), got || ' ');
+            G.put($('.cp-read'), got === digits ? 'All six digits have arrived.' : 'Lost: the server expects ' + digits + ' and gets ' + (got.trim() ? '“' + got + '”' : 'nothing') + '.');
+          }
+          $('.cp-text').addEventListener('change', draw); $('.cp-how').addEventListener('change', draw); draw();
+        });
 </script>
 </body>
 </html>
