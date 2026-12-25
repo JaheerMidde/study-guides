@@ -92,9 +92,9 @@
       },
       {
         id: 'depth', viewBox: '0 0 720 190', title: 'How long may a chain of objects be?',
-        desc: 'The longest chain of nested objects that each function copied in the test. structuredClone about 1,600. The recursive solution about 3,400. deepClone with a loop: about two million, the largest chain tried. The last bar is cut because it does not fit.',
+        desc: 'The longest chain of nested objects that each function copied in the test. structuredClone about 1,600. The recursive solution about 2,900. deepClone with a loop: about two million, the largest chain tried. The last bar is cut because it does not fit.',
         caption: 'A linked list, a deep comment tree or a long undo history can be a chain. The two recursive versions end with a **RangeError**. The loop does not use the call stack for this.',
-        svg: `${[['structuredClone', 1587, 'about 1,600', 'f-red'], ['recursive version', 3357, 'about 3,400', 'f-red'], ['loop over seen', 9000, 'two million were fine', 'f-green']].map(([n, v, t, c], i) => `${T(14, 42 + i * 48, n, R)}<rect class="${c}" x="180" y="${22 + i * 48}" width="${v * 0.038}" height="30" rx="4"/>${T(190 + v * 0.038, 42 + i * 48, t, R)}`).join('')}${L('M500 114 L512 154', ' d-dash')}
+        svg: `${[['structuredClone', 1587, 'about 1,600', 'f-red'], ['recursive version', 2899, 'about 2,900', 'f-red'], ['loop over seen', 9000, 'two million were fine', 'f-green']].map(([n, v, t, c], i) => `${T(14, 42 + i * 48, n, R)}<rect class="${c}" x="180" y="${22 + i * 48}" width="${v * 0.038}" height="30" rx="4"/>${T(190 + v * 0.038, 42 + i * 48, t, R)}`).join('')}${L('M500 114 L512 154', ' d-dash')}
           ${T(360, 180, 'Node 24.24.0 with its normal stack size; other programs have other limits', 'd-dim d-small d-mid')}`
       },
       {
@@ -126,7 +126,7 @@
       {
         title: 'offer structuredClone first',
         body: [
-          'The first sentence of a good answer is: "In a project I would call `structuredClone(room)`." It is built in, it knows circles and shared objects, dates, maps, sets, typed arrays and errors, and somebody else keeps it working. It copied 60,001 small objects in 21 ms in the test.',
+          'The first sentence of a good answer is: "In a project I would call `structuredClone(room)`." It is built in, it knows circles and shared objects, dates, maps, sets, typed arrays and errors, and somebody else keeps it working. It copied 60,001 small objects in about 25 ms in the test.',
           'The second sentence names its limits. Some things it **refuses**, with a `DataCloneError`: functions, symbols as values, `WeakMap`, promises and proxies. That is unpleasant but honest. Other things it **drops without a word**, and those are the dangerous ones. An instance of a class comes back as a plain object without its methods. Keys that are symbols and properties that are not enumerable are missing. A getter becomes a fixed value. `lastIndex` of a regular expression is 0 again.',
           { table: { title: 'What came back in the test', head: ['In the original', '`JSON` there and back', '`structuredClone`', '`deepClone` from this guide'], rows: [
             ['a circle', 'throws', 'kept', 'kept'],
@@ -152,7 +152,7 @@
         title: 'use a loop, not recursion',
         body: [
           { figure: 'depth' },
-          'The usual solution calls itself for each child. Each call takes space on the stack, and a chain of about 3,400 objects used it up. `structuredClone` gave up even earlier, at about 1,600. Real data can be that deep: a linked list, an undo history in which each step points to the one before, a long chain of replies.',
+          'The usual solution calls itself for each child. Each call takes space on the stack, and a chain of about 2,900 objects used it up. `structuredClone` gave up even earlier, at about 1,600. Real data can be that deep: a linked list, an undo history in which each step points to the one before, a long chain of replies.',
           'There is a neat way out. A `Map` remembers the order of its entries, and a `for...of` loop over it also visits entries that are added during the loop. So the table is the list of work at the same time: take the next pair, fill the copy, and note the new objects you meet at the end of the same table. A chain of almost two million objects was no problem.',
           'Many solutions use a `WeakMap` for the table, with the reason that it avoids a memory leak. For a table that lives only during one call this makes no difference: when the function returns, a normal `Map` is gone too. And a `WeakMap` cannot be walked through, so this loop would not work with it.'
         ]
@@ -172,7 +172,7 @@
           { figure: 'bytes' },
           'The lamps of the cellar are 8 bytes. `room.lamps` is a view on all of them, `room.left` on the first four, `room.right` on the last four. The usual solution calls `slice()` on each view, and each gets its own bytes. The values are right, and the connection is gone. This was the bug behind the Undo button.',
           'The repair is to treat the buffer as an object of its own. A view asks for the copy of its **buffer**, through the table like everybody else, and then creates a new view at the same place with the same length. The first view causes the bytes to be copied, and the next ones find them in the table.',
-          'There is a price. If a small view looks at a huge buffer, the whole buffer is copied. `structuredClone` does the same: a view on 10 numbers in a buffer of 10 MB came back with 10 MB. In Node, a short `Buffer` is often a view on a shared block of 8 KB, and came back with all 8,192 bytes. If you want only the part, call `slice()` yourself before you clone.'
+          'There is a price. If a small view looks at a huge buffer, the whole buffer is copied. `structuredClone` does the same: a view on 10 numbers in a buffer of 10 MB came back with 10 MB. In Node, a short `Buffer` is often a view on a shared block of 64 KB, and came back with all 65,536 bytes. If you want only the part, call `slice()` yourself before you clone.'
         ]
       },
       {
@@ -200,7 +200,7 @@
         'On 20,000 small random graphs with dates, sets, maps and views, the usual solution had a different shape in 17,561 cases. The version in the walk and `structuredClone` had none.'
       ] },
       { title: 'A copy costs time and memory', body: [
-        'The function in the walk needed 81 ms for 60,001 objects, almost four times as long as `structuredClone`. Reading descriptors one by one is slow. At 60 pictures a second there are 16 ms for everything, so do not clone a large state for every key press.',
+        'The function in the walk needed about 75 ms for 60,001 objects, about three times as long as `structuredClone`. Reading descriptors one by one is slow. At 60 pictures a second there are 16 ms for everything, so do not clone a large state for every key press.',
         'An undo history of 100 full copies also holds the room 100 times. Save only the changes, or share the unchanged parts.'
       ] },
       { title: 'Know when you clone without asking for it', body: [

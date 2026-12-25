@@ -72,11 +72,11 @@
       },
       {
         id: 'regex', viewBox: '0 0 720 232', title: 'The slow regular expression, measured',
-        desc: 'Time to test a name of many letters followed by a digit. Old expression: 24 letters 135 milliseconds, 26 letters 543, 28 letters 1,866, 30 letters 8,684. New expression: under 0.2 milliseconds for all of them. The bars are to scale.',
-        caption: 'Two more letters make it about **four times slower**. Thirty letters and one digit in the name field froze the tab for almost nine seconds.',
+        desc: 'Time to test a name of many letters followed by a digit. Old expression: 24 letters 102 milliseconds, 26 letters 411, 28 letters 1,658, 30 letters 7,541. New expression: under 0.2 milliseconds for all of them. The bars are to scale.',
+        caption: 'Two more letters make it about **four times slower**. Thirty letters and one digit in the name field kept the engine busy for seven and a half seconds.',
         svg: `${T(14, 24, 'letters', 'd-bold d-small')}${T(90, 24, 'old expression', 'd-bold d-small')}${T(560, 24, 'new expression', 'd-bold d-small')}
-          ${[[24, 135], [26, 543], [28, 1866], [30, 8684]].map(([n, ms], i) => `${T(24, 58 + i * 42, n, 'd-mono')}<rect class="f-red" x="90" y="${40 + i * 42}" width="${Math.max(3, ms * 0.044)}" height="26" rx="4"/>${T(98 + Math.max(3, ms * 0.044), 58 + i * 42, ms.toLocaleString('en-GB') + ' ms', R)}<rect class="f-green" x="560" y="${40 + i * 42}" width="3" height="26" rx="1"/>${T(572, 58 + i * 42, 'under 0.2 ms', R)}`).join('')}
-          ${T(360, 222, 'one run in Node 24.24.0; your numbers will differ, the pattern will not', 'd-dim d-small d-mid')}`
+          ${[[24, 102], [26, 411], [28, 1658], [30, 7541]].map(([n, ms], i) => `${T(24, 58 + i * 42, n, 'd-mono')}<rect class="f-red" x="90" y="${40 + i * 42}" width="${Math.max(3, ms * 0.044)}" height="26" rx="4"/>${T(98 + Math.max(3, ms * 0.044), 58 + i * 42, ms.toLocaleString('en-GB') + ' ms', R)}<rect class="f-green" x="560" y="${40 + i * 42}" width="3" height="26" rx="1"/>${T(572, 58 + i * 42, 'under 0.2 ms', R)}`).join('')}
+          ${T(360, 222, 'middle of five runs in Node 24.24.0; your numbers will differ, the pattern will not', 'd-dim d-small d-mid')}`
       },
       {
         id: 'owners', viewBox: '0 0 720 250', title: 'The 48 old findings, by squad',
@@ -143,7 +143,7 @@
         body: [
           'Ask three questions about each finding. Can somebody outside the team get data to this line? What is the worst that happens then? What already stands in the way? Write the answers next to the finding. Three sentences are enough, and they are worth more than the severity in the tool.',
           { figure: 'regex' },
-          'Take the slow regular expression in the name field. The tool says it "can lead to denial of service", which sounds like theory. It took one minute to measure it: 30 letters and one digit kept the page busy for 8.7 seconds. In a browser, a visitor can only freeze their own tab. The same expression on the server would stop **everybody**, because one thread serves all requests. Same finding, two very different answers.',
+          'Take the slow regular expression in the name field. The tool says it "can lead to denial of service", which sounds like theory. It took one minute to measure it: 30 letters and one digit kept the test busy for 7.5 seconds. In a browser, a visitor can only freeze their own tab. The same expression on the server would stop **everybody**, because one thread serves all requests. Same finding, two very different answers.',
           { table: { title: 'Three findings, judged', head: ['Finding', 'Reach', 'Decision'], rows: [
             ['message accepted from any origin', 'any site that opens or embeds the page can change the total', 'fix now, one line'],
             ['slow expression, also used on the server', 'anyone who can send a form', 'fix now, limit the length as well'],

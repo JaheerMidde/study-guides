@@ -99,11 +99,11 @@
       },
       {
         id: 'regex', viewBox: '0 0 720 200', title: 'A pattern with five times two stars',
-        desc: 'The pattern was turned into a regular expression and tested against topics with only the part a. 40 parts: 18 milliseconds. 80 parts: 104. 160 parts: 2,808. The two-pointer matcher needed less than 0.1 milliseconds for the topics with up to 80 parts.',
-        caption: 'Twice the length took about **27 times** as long in the last step. Nobody writes such a pattern, until patterns come from users.',
+        desc: 'The pattern was turned into a regular expression and tested against topics with only the part a. 40 parts: 4 milliseconds. 80 parts: 100. 160 parts: 3,639. The two-pointer matcher needed less than 0.1 milliseconds for the topics with up to 80 parts.',
+        caption: 'Twice the length took about **36 times** as long in the last step. Nobody writes such a pattern, until patterns come from users.',
         svg: `${T(14, 24, 'parts in the topic', 'd-bold d-small')}${T(180, 24, 'regular expression', 'd-bold d-small')}
-          ${[[40, 18], [80, 104], [160, 2808]].map(([n, ms], i) => `${T(60, 58 + i * 42, n, 'd-mono')}<rect class="f-red" x="180" y="${40 + i * 42}" width="${Math.max(3, ms * 0.15)}" height="26" rx="4"/>${T(190 + Math.max(3, ms * 0.15), 58 + i * 42, ms.toLocaleString('en-GB') + ' ms', R)}`).join('')}
-          ${T(360, 188, '**.a.**.a.**.a.**.a.**.a.end, one run in Node 24.24.0', 'd-mono d-small d-mid')}`
+          ${[[40, 4], [80, 100], [160, 3639]].map(([n, ms], i) => `${T(60, 58 + i * 42, n, 'd-mono')}<rect class="f-red" x="180" y="${40 + i * 42}" width="${Math.max(3, ms * 0.12)}" height="26" rx="4"/>${T(190 + Math.max(3, ms * 0.12), 58 + i * 42, ms.toLocaleString('en-GB') + ' ms', R)}`).join('')}
+          ${T(360, 188, '**.a.**.a.**.a.**.a.**.a.end, five runs, Node 24.24.0', 'd-mono d-small d-mid')}`
       }
     ],
     steppers: [{
@@ -333,7 +333,7 @@ export function createBroker({ maxKept = 1000, onError = error => queueMicrotask
           'A message is matched when its turn comes, not when it is published. So somebody who joins in between gets it, and somebody who has left does not.',
           'The kept messages for a newcomer are chosen at the moment of joining. Everything newer is still in the queue and comes later through the normal way. So no message is missing, and none comes twice.',
           '`kept.delete` before `kept.set` moves the topic to the end of the `Map`. Its first key is then the topic that was not updated for the longest time, and that one is removed when the limit is reached.',
-          'The list is searched from start to end for each message. With 1,000 subscriptions, 10,000 messages took about 250 ms in the test. If that is too slow, group the patterns without wildcards in a `Map`.'
+          'The list is searched from start to end for each message. With 1,000 subscriptions, 10,000 messages took about 270 ms in the test. If that is too slow, group the patterns without wildcards in a `Map`.'
         ] },
       { label: 'the promises, as small tests', lang: 'js',
         code: `const broker = createBroker({ onError: error => report(error) });

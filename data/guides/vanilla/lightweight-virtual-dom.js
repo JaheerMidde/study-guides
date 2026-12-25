@@ -175,7 +175,7 @@
       {
         title: 'be honest about speed',
         body: [
-          'A virtual DOM is not faster than the page itself. It does **more** work: it creates objects, compares them, and then changes the same elements that a direct change would change. In jsdom, with 2,000 rows and one changed class, the whole round took 5.6 ms. Setting this one class directly took 0.2 ms.',
+          'A virtual DOM is not faster than the page itself. It does **more** work: it creates objects, compares them, and then changes the same elements that a direct change would change. In jsdom, with 2,000 rows and one changed class, the whole round took between 15 and 29 ms. Setting this one class directly took 0.3 ms at most.',
           { table: { title: 'What you get, and what you pay', head: ['', 'Build everything again', 'Virtual DOM', 'Change by hand'], rows: [
             ['code to write', 'very little', 'very little', 'one update for each case'],
             ['typed text, focus', 'lost', 'kept, with good keys', 'kept'],
