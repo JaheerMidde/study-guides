@@ -17,182 +17,451 @@
   <a class="ui-btn" href="../../index.html#/guide/multi-step-form-wizard">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">multi-step-form-wizard</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">multi-step-form-wizard</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/validation">validation</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-management">state management</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">multi-step-form-wizard</span><span class="tag chip">About 22 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/validation">validation</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-management">state management</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
   <h1>Multi-step Form Wizard</h1>
-  <p class="lede">You will be able to build a checkout-style wizard (for example Shipping → Payment → Review) that keeps all answers in one place, validates each step before moving on, lets users go back without losing data, shows progress, manages focus between steps, survives a refresh and submits once at the end.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a three-step form: details, address, review and submit.</li><li>Where do you store the data across steps?</li><li>How do you validate a step before moving on?</li><li>What happens on refresh or when the user presses the browser Back button?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want a sensible state design (one form data object, a step index or step config), per-step validation with clear errors, Back that keeps data, an accessible progress indicator, focus moved to the new step's heading, URL or storage persistence, and protection against double submission.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>Wizard</dt><dd>A long form split into steps, shown one at a time.</dd></div><div><dt>Step config</dt><dd>An array describing each step: id, title, fields and a validate function.</dd></div><div><dt>Form data</dt><dd>One object holding every answer from all steps.</dd></div><div><dt>Per-step validation</dt><dd>Checking only the current step's fields before allowing Next.</dd></div><div><dt>Error summary</dt><dd>A list of errors at the top of the step, linked to the fields, announced to screen readers.</dd></div><div><dt>Progress indicator</dt><dd>'Step 2 of 3' plus a list of step names, with the current one marked.</dd></div><div><dt>aria-current=&quot;step&quot;</dt><dd>Marks the current step in the progress list for screen readers.</dd></div><div><dt>Focus management</dt><dd>Moving focus to the new step's heading so keyboard and screen reader users know the content changed.</dd></div><div><dt>Persistence</dt><dd>Saving progress in sessionStorage or the URL so a refresh does not lose answers.</dd></div><div><dt>URL step</dt><dd>Keeping the step in the URL (?step=2) so the browser Back button moves between steps.</dd></div><div><dt>Idempotent submit</dt><dd>Making sure the final submit runs once, by disabling the button and using a request id on the server.</dd></div><div><dt>Schema</dt><dd>A validation description (for example with Zod) per step, reused on the server.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Filling in a passport application in sections</h4><p>The form is split into sections: personal details, address, photo. You finish one section before the clerk lets you move on, you can flip back to fix a page without rewriting the others, a tab at the top shows which section you are on, and the clerk only takes the whole application at the end.</p>
-    <ul><li><b>Form data</b> The single application folder holding all pages.</li><li><b>Per-step validation</b> The clerk checking each section before you continue.</li><li><b>Back</b> Flipping back without losing pages.</li><li><b>Final submit</b> Handing in the whole folder once.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> Describe steps in a config array<small>one data object</small></div><div><b>2</b> Keep all answers in one formData object and a step index<small>step config</small></div><div><b>3</b> Next: validate current step; show errors or advance<small>validate per step</small></div><div><b>4</b> Back: go to previous step, data kept; focus the step heading<small>focus on change</small></div><div><b>5</b> Persist progress; submit once at the end with server validation<small>persist and submit once</small></div></div>
-    <figcaption>Describe steps in a config, keep every answer in one formData object, validate only the current step on Next (with an error summary), let Back keep data, show 'Step n of total' with aria-current, move focus to the new heading, persist progress, and submit once at the end with server-side validation.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The key decision is where the data lives. Do not give each step its own state that disappears when the step unmounts. Keep one <code>formData</code> object at the wizard level (or in a reducer) and pass the relevant part and an update function to each step. Then going Back simply renders the earlier step with the same data, and the Review step can show everything.</p><p>Describe steps as configuration: an array like <code>[{ id: 'details', title: 'Your details', fields: ['name', 'email'], validate }, ...]</code>. The wizard renders <code>steps[current]</code>. On Next, run that step's validate function (a schema such as Zod is ideal and can be shared with the server). If there are errors, show them next to fields and in an error summary at the top, and move focus to the summary; otherwise advance. Back never validates; it just moves back.</p><p>Accessibility and resilience complete it. Show 'Step 2 of 3' and a list of step names with <code>aria-current=&quot;step&quot;</code> on the current one. When the step changes, move focus to the new step's heading (with tabIndex -1), because the content has changed without a page load. Persist progress in sessionStorage (or the URL for the step, so the browser Back button works), excluding sensitive data such as card numbers. The final submit disables the button, shows progress, and sends an idempotency key so a double click or retry does not create two orders; the server validates everything again.</p><h3>Step 1: Step config and data</h3>
-      <p><b>What:</b> <code>const STEPS = [{ id: 'details', title: 'Your details', validate: validateDetails }, ...]; const [step, setStep] = useState(0); const [data, setData] = useState(initial);</code> <b>Why:</b> Data outlives steps, so nothing is lost when moving around.</p>
-      
-  
-  
-  
-  <h3>Step 2: Render the current step</h3>
-      <p><b>What:</b> <code>const Current = STEP_COMPONENTS[STEPS[step].id]; &lt;Current data={data} onChange={(patch) =&gt; setData(d =&gt; ({ ...d, ...patch }))} errors={errors} /&gt;</code> <b>Why:</b> Steps are simple, controlled components.</p>
-      
-  
-  
-  
-  <h3>Step 3: Validate on Next</h3>
-      <p><b>What:</b> <code>const errs = STEPS[step].validate(data); if (Object.keys(errs).length) { setErrors(errs); summaryRef.current.focus(); return; } setErrors({}); setStep(s =&gt; s + 1);</code> <b>Why:</b> Only the current step's fields are checked.</p>
-      
-  
-  
-  
-  <h4>Navigation rules</h4><div class="scroll" tabindex="0" role="region" aria-label="Navigation rules"><table>
-  <thead><tr><th scope="col">Action</th><th scope="col">Validates?</th><th scope="col">Data</th><th scope="col">Focus</th></tr></thead>
-  <tbody><tr><th scope="row">Next</th><td>Current step only</td><td>Kept</td><td>New step heading (or error summary if invalid)</td></tr><tr><th scope="row">Back</th><td>No</td><td>Kept</td><td>Previous step heading</td></tr><tr><th scope="row">Jump to completed step (from progress list)</th><td>No</td><td>Kept</td><td>That step's heading</td></tr><tr><th scope="row">Submit</th><td>All steps on the server</td><td>Sent once</td><td>Success message or first error</td></tr></tbody></table></div>
-  <p>Do not let users jump ahead to steps whose prerequisites are incomplete.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Per-step validation with a config:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> STEPS = [
-  { id: <span class="s">'details'</span>, validate: (d) =&gt; (d.email &amp;&amp; d.email.<span class="f">includes</span>(<span class="s">'@'</span>) ? {} : { email: <span class="s">'Enter a valid email'</span> }) },
-  { id: <span class="s">'address'</span>, validate: (d) =&gt; (d.postcode ? {} : { postcode: <span class="s">'Enter a postcode'</span> }) },
-  { id: <span class="s">'review'</span>, validate: () =&gt; ({}) },
-];
-<span class="k">function</span> <span class="f">next</span>(step, data) {
-  <span class="k">const</span> errors = STEPS[step].<span class="f">validate</span>(data);
-  <span class="k">return</span> Object.<span class="f">keys</span>(errors).length ? { step, errors } : { step: step + <span class="n">1</span>, errors: {} };
-}
-console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">0</span>, { email: <span class="s">'ana'</span> }));
-console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">0</span>, { email: <span class="s">'ana@x.com'</span> }));
-console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">1</span>, { email: <span class="s">'ana@x.com'</span> }));</code></pre>
-  <p class="muted">You should see:</p><pre class="result">{ step: 0, errors: { email: 'Enter a valid email' } }
-{ step: 1, errors: {} }
-{ step: 1, errors: { postcode: 'Enter a postcode' } }</pre><p>Next only advances when the current step's own rules pass.</p></div>
-  <h3>Step 4: Back and focus</h3>
-      <p><b>What:</b> Back: <code>setStep(s =&gt; s - 1)</code> with no validation. In an effect on <code>step</code>, focus the step heading (<code>tabIndex={-1}</code>). <b>Why:</b> Screen readers announce the new heading; keyboard users start at the top of the step.</p>
-      
-  
-  
-  
-  <h3>Step 5: Progress and persistence</h3>
-      <p><b>What:</b> <code>&lt;ol&gt;</code> of step titles with <code>aria-current=&quot;step&quot;</code>; 'Step {step + 1} of {STEPS.length}'. Save <code>{ step, data }</code> to sessionStorage on change (excluding sensitive fields); optionally reflect step in <code>?step=</code>. <b>Why:</b> A refresh or accidental Back keeps progress.</p>
-      
-  
-  
-  
-  <h3>Step 6: Submit once</h3>
-      <p><b>What:</b> On the Review step, submit with the button disabled while pending, an idempotency key, and server-side validation of all steps. Show success or clear errors, and send users back to the step with the problem. <b>Why:</b> Never trust that earlier client validation still holds.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> A long form that feels manageable, never loses answers, guides users through errors, works with keyboard and screen readers, and submits exactly once.</p><p><b>What it does not:</b> Splitting a form into steps does not reduce what users must do; ask only for what you need, and consider a single page for short forms.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>Shared per-step schemas</h3><p>Once you're comfortable with the basics, drive the wizard from a schema per step shared with the server, so client and server validation never disagree.</p><h3>State machines for branching steps</h3><p>Use a state machine when steps branch (for example business versus personal accounts) so allowed transitions are explicit.</p><h3>Measuring drop-off per step</h3><p>Track drop-off per step in analytics and simplify the steps where users abandon.</p><h3>Keeping sensitive data out of storage</h3><p>Never persist sensitive data (card numbers, passwords) to storage; use the payment provider's hosted fields.</p><h3>Wizard checklist</h3><ul><li><b>Data.</b> One object; Back keeps everything.</li><li><b>Errors.</b> Next validates current step; summary focused.</li><li><b>Resilience.</b> Refresh keeps progress; submit once.</li></ul>
-  <h4>Wizard problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Wizard problems"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">Back loses answers</th><td>State inside step components</td><td>Lift data to the wizard</td></tr><tr><th scope="row">Errors only appear on final submit</th><td>No per-step validation</td><td>Validate on Next</td></tr><tr><th scope="row">Screen reader silent after Next</th><td>No focus management</td><td>Focus the new step heading</td></tr><tr><th scope="row">Refresh starts over</th><td>No persistence</td><td>sessionStorage or URL step</td></tr><tr><th scope="row">Two orders created</th><td>Double submit</td><td>Disable while pending + idempotency key</td></tr></tbody></table></div>
-  <p>Data at the top, validation per step, focus on change.</p>
-  
-  <h3>Error summary</h3><ul><li><b>Content.</b> A list of errors linking to each field.</li><li><b>Behaviour.</b> Focused when Next fails, with role=&quot;alert&quot; or tabIndex -1.</li></ul>
-  <h3>What to measure</h3><ul><li>Completion rate and drop-off per step; error frequency per field.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> steps = [<span class="s">'Details'</span>, <span class="s">'Address'</span>, <span class="s">'Review'</span>];
-<span class="k">const</span> current = <span class="n">1</span>;
-console.<span class="f">log</span>(<span class="s">'Step'</span>, current + <span class="n">1</span>, <span class="s">'of'</span>, steps.length + <span class="s">':'</span>, steps[current]);</code></pre></div><p><b>You should see:</b> <code>Step 2 of 3: Address</code>. Show both the number and the name.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer keeps all answers in one object with a step config, validates the current step on Next with an error summary, lets Back keep data, marks progress with aria-current, focuses the new step heading, persists safely, and submits once with server validation.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://design-system.service.gov.uk/components/error-summary/" target="_blank" rel="noopener noreferrer">GOV.UK Design System: Question pages and error summary</a></li><li><a href="https://www.w3.org/WAI/tutorials/forms/multi-page/" target="_blank" rel="noopener noreferrer">W3C WAI: Multi-page forms</a></li><li><a href="https://react.dev/learn/sharing-state-between-components" target="_blank" rel="noopener noreferrer">React Docs: Sharing State Between Components</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Per-step validation driven by a config:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Wizard with shared data, per-step validation, focus management and persistence</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+  <p class="lede">A rescue centre gives retired racing greyhounds a new home. Wilma fills in the form, comes to the third page, wants to correct her address and presses the Back button of the browser. The whole form is gone. By the end of this guide you will be able to build a form in steps in 50 minutes: with one place for all answers, a check for each step, a Back that loses nothing, errors that people find, and exactly one application in the end.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Multi-step form wizard.</p>
+    <ol class="steps"><li>Build a form in <b>steps</b>: about you, your home, check and send.</li><li>Where do the <b>answers</b> live while the steps come and go?</li><li>What does <b>Next</b> check, and what does <b>Back</b> check?</li><li>What happens on a <b>reload</b>, with the <b>Back button of the browser</b>, and when somebody presses Send twice?</li></ol></div>
+    <p>In everyday words: <em>“A long form is cut into short pages. You answer a few questions, press Next, and at the end you see everything once more before you send it. You can always go back, and nothing is lost.”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That all answers are in <b>one</b> object above the steps.</li><li>That steps are <b>data</b>: a list with questions and checks, and not a chain of <code>if</code>.</li><li>That Next checks this step only, and Back checks nothing.</li><li>That errors are listed at the top, with links, and that the <b>focus</b> goes there.</li><li>That the step is in the <b>address</b>, and that nobody can jump over an unfinished step.</li><li>That a double click, a lost network and an old answer do not lead to wrong data.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span>: labels, the submit event, and what Enter does</li><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span>: many fields in one object</li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span>: moving the focus on purpose</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Wizard</dt><dd>A form that shows its questions in steps.</dd></div><div><dt>Step</dt><dd>A small group of questions that belong together.</dd></div><div><dt>Draft</dt><dd>All answers so far, before the form is sent.</dd></div><div><dt>Derived value</dt><dd>Something that you compute from the state and do not store.</dd></div><div><dt>Validation</dt><dd>To check whether an answer is there and makes sense.</dd></div><div><dt>Error summary</dt><dd>A box at the top of the step that lists all mistakes with links to the fields.</dd></div><div><dt><code>pushState</code></dt><dd>A browser function that changes the address and adds an entry to the history, without loading a page.</dd></div><div><dt><code>popstate</code></dt><dd>The event when somebody goes back or forward in the history.</dd></div><div><dt><code>sessionStorage</code></dt><dd>A small store in the browser that lives as long as the tab.</dd></div><div><dt>Idempotency key</dt><dd>A random name for one application. If it arrives twice, the server knows that it is the same one.</dd></div><div><dt><code>aria-current=&quot;step&quot;</code></dt><dd>Marks the current step in a list of steps for a screen reader.</dd></div><div><dt><code>fieldset</code></dt><dd>An HTML element for a group of fields, with a <code>legend</code> as its name.</dd></div><div><dt><code>noValidate</code></dt><dd>Tells the browser not to show its own error bubbles.</dd></div><div><dt>Conditional question</dt><dd>A question that is asked only after a certain answer.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the folder at the counter</h4><p>Wilma sits at the counter of the rescue centre. The person behind it, Emre, has <b>one folder</b> with her name on it. First sheet: name and address. Emre reads it: &quot;The street is missing.&quot; Wilma adds it, and Emre lays the second sheet on the table. Has she a garden? Then there is a question about the fence. No garden? Then the question about the fence is <b>crossed out</b>, and nobody asks for it later.</p><p>If Wilma wants to see the first sheet again, Emre just turns the page. Emre does not say: &quot;First finish this one.&quot; At the end they read the folder together, and only then Emre puts it into the box for the post, <b>once</b>. A bad counter has no folder. Each sheet lies on another table, and whoever goes back finds the table empty.</p></div><p>The form has three steps: &quot;About you&quot;, &quot;Your home&quot; and &quot;Check and send&quot;. If a cat lives in the house, there is a fourth one, because not every greyhound gets on with cats.</p><figure class="diagram" id="fig-multi-step-form-wizard-folder"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One folder, and everything else is worked out"><svg class="dg" viewBox="0 0 720 222" role="img" aria-labelledby="multi-step-form-wizard-folder-t multi-step-form-wizard-folder-d" preserveAspectRatio="xMidYMid meet">
+  <title id="multi-step-form-wizard-folder-t">One folder, and everything else is worked out</title><desc id="multi-step-form-wizard-folder-d">On the left two stored things: the draft with all answers and its key, saved in sessionStorage, and the wanted step in the address. From both, four things are worked out: the list of steps, the step to show, the mistakes in it, and the answers to send.</desc><rect class="f-green" x="12" y="24" width="250" height="74" rx="8"/><text class="d-mono d-bold d-mid" x="137" y="57">draft: key + data</text><text class="d-dim d-small d-mid" x="137" y="75">saved in sessionStorage</text><rect class="f-blue" x="12" y="124" width="250" height="74" rx="8"/><text class="d-mono d-bold d-mid" x="137" y="157">?step=home</text><text class="d-dim d-small d-mid" x="137" y="175">saved in the address</text>
+          <path class="d-arrow" d="M264 62 L380 28"/><rect class="f-grey" x="384" y="6" width="324" height="46" rx="8"/><text class="d-mono d-mid" x="546" y="25">stepsFor(data)</text><text class="d-dim d-small d-mid" x="546" y="43">which steps are there?</text><path class="d-arrow" d="M264 84 L380 82"/><rect class="f-grey" x="384" y="60" width="324" height="46" rx="8"/><text class="d-mono d-mid" x="546" y="79">stepToShow(data, wanted)</text><text class="d-dim d-small d-mid" x="546" y="97">which one may be shown?</text><path class="d-arrow" d="M264 78 L380 136"/><rect class="f-grey" x="384" y="114" width="324" height="46" rx="8"/><text class="d-mono d-mid" x="546" y="133">errorsIn(step, data)</text><text class="d-dim d-small d-mid" x="546" y="151">what is wrong here?</text><path class="d-arrow" d="M264 86 L380 190"/><rect class="f-grey" x="384" y="168" width="324" height="46" rx="8"/><text class="d-mono d-mid" x="546" y="187">answersOf(data)</text><text class="d-dim d-small d-mid" x="546" y="205">what is sent?</text><path class="d-arrow-good" d="M264 158 L380 92"/></svg></div>
+  <figcaption><b>Two</b> things are stored. Steps, mistakes and the parcel for the server are computed.</figcaption></figure><p>The first idea of many people is a component for each step, with its own <code>useState</code>. It works until somebody goes back. Then the component of the step is gone, and its state with it. So the answers live <b>above</b> the steps, in one object.</p><p>The second idea is a number, <code>step = 2</code>. That works too, until a step comes and goes. We store the <b>name</b> of the wanted step, and we store it where a page has always kept its place: in the address.</p><p>Everything else is computed. This is less code, and it cannot contradict itself.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A plan for 50 minutes: questions (4), steps as data (10), the fields (8), Next with errors and focus (12), the address and the saved draft (8), the last step and sending (8).</p><h3>Step 1: ask whether it needs steps</h3><p>Seven questions fit on one page. Say so. Steps make sense when the form is long, when later questions depend on earlier ones, or when people need to look something up in between.</p><p>Then ask: may somebody jump to a step? (Back always, forward only up to the first unfinished one.) Should a half-finished form survive a reload? (Yes, in this tab.) Is there something secret in it? (No. A card number would never be saved.) What does the server answer when it refuses something? (The name of the field and a sentence.)</p><h3>Step 2: write the steps as a list</h3><p>A step has a name, a title, and a function that says <b>which questions it asks</b> with the answers so far. &quot;Your home&quot; asks about the fence only if there is a garden. &quot;Your cats&quot; has a condition for the whole step.</p><p>From this list come four small functions, and they are the heart of the task:</p><h4>Four questions to the same data</h4><div class="scroll" tabindex="0" role="region" aria-label="Four questions to the same data"><table>
+  <thead><tr><th scope="col">Function</th><th scope="col">Answers</th><th scope="col">Used by</th></tr></thead>
+  <tbody><tr><th scope="row"><code>stepsFor(data)</code></th><td>Which steps are there now?</td><td>the progress list</td></tr><tr><th scope="row"><code>errorsIn(step, data)</code></th><td>What is wrong in this step?</td><td>Next, and the gate</td></tr><tr><th scope="row"><code>stepToShow(data, wanted)</code></th><td>Which step may be shown?</td><td>the page</td></tr><tr><th scope="row"><code>answersOf(data)</code></th><td>What is sent?</td><td>Send</td></tr></tbody></table></div>
+  <p>None of them needs React. Five minutes of tests cover the hard rules.</p><figure class="diagram" id="fig-multi-step-form-wizard-gate"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The first unfinished step is the end of the road"><svg class="dg" viewBox="0 0 720 184" role="img" aria-labelledby="multi-step-form-wizard-gate-t multi-step-form-wizard-gate-d" preserveAspectRatio="xMidYMid meet">
+  <title id="multi-step-form-wizard-gate-t">The first unfinished step is the end of the road</title><desc id="multi-step-form-wizard-gate-d">Three steps: About you is finished, Your home has a mistake, Check is not started. The address asks for the step review. The function goes to the first step with a mistake and stops there, so Your home is shown.</desc><rect class="f-green" x="12" y="60" width="190" height="60" rx="8"/><text class="d-bold d-mid" x="107" y="86">About you</text><text class="d-dim d-small d-mid" x="107" y="104">no mistakes</text><path class="d-arrow" d="M204 90 H262"/><rect class="f-yellow" x="266" y="60" width="190" height="60" rx="8"/><text class="d-bold d-mid" x="361" y="86">Your home</text><text class="d-dim d-small d-mid" x="361" y="104">the fence is missing</text><path class="d-arrow-bad" d="M458 90 H484"/><rect class="f-grey" x="524" y="60" width="184" height="60" rx="8"/><text class="d-text d-mid" x="616" y="86">Check and send</text><text class="d-dim d-small d-mid" x="616" y="104">not reached</text>
+          <text class="d-mono d-mid" x="616" y="24">?step=review</text><path class="d-arrow" d="M560 30 C500 34 420 36 384 56"/><text class="d-warn d-mid" x="361" y="150">this one is shown</text><text class="d-dim d-small d-mid" x="616" y="150">closed for now</text></svg></div>
+  <figcaption>The address may <b>ask</b> for any step. The answers decide how far you may go.</figcaption></figure><p><code>stepToShow</code> is a gate. It looks for the first step with a mistake, and nobody gets behind it. A link with <code>?step=review</code> in a new tab leads to the first question and not to an empty overview.</p><h3>Step 3: draw one question, not twenty fields</h3><p>All questions look the same: a label, perhaps an error, a field. So there is one component, and the list says what is special about each question.</p><p>For a choice between yes and no, use radio buttons in a <code>fieldset</code>. Its <code>legend</code> is the question. Without it, a screen reader says &quot;yes, radio button&quot; and nobody knows what was asked.</p><p>Give each field the right <code>autoComplete</code>, such as <code>name</code> and <code>email</code>. Then the browser offers the values, and Wilma does not type them. WCAG 2.2 has a rule in the same spirit, 3.3.7: do not ask for the same thing twice in one process.</p><p>Our fields are controlled, and each letter goes into the draft. For seven questions this is fast enough. The gain: a half-finished step is saved as well, whichever way Wilma leaves it.</p><h3>Step 4: let Next check, and take people to the mistake</h3><p>Next is the <b>submit</b> button of a real <code>form</code>. So Enter works in each text field, without a line of code. Set <code>noValidate</code>, because the bubbles of the browser show only one mistake at a time and look different everywhere.</p><figure class="diagram" id="fig-multi-step-form-wizard-focus"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Where does the focus go?"><svg class="dg" viewBox="0 0 720 214" role="img" aria-labelledby="multi-step-form-wizard-focus-t multi-step-form-wizard-focus-d" preserveAspectRatio="xMidYMid meet">
+  <title id="multi-step-form-wizard-focus-t">Where does the focus go?</title><desc id="multi-step-form-wizard-focus-d">After pressing Next there are two ways. No mistakes: the next step appears, and the focus goes to its heading. Mistakes: the same step stays, a summary appears at the top, the focus goes to the summary, and each link in it leads to a field. Back always leads to the heading of the step before.</desc><rect class="f-blue" x="12" y="72" width="110" height="50" rx="8"/><text class="d-bold d-mid" x="67" y="102">Next</text><path class="d-arrow-good" d="M124 88 L186 46"/><path class="d-arrow-bad" d="M124 108 L186 150"/>
+          <rect class="f-green" x="190" y="18" width="220" height="56" rx="8"/><text class="d-bold d-mid" x="300" y="42">no mistakes</text><text class="d-dim d-small d-mid" x="300" y="60">the next step appears</text><path class="d-arrow" d="M412 46 H446"/><rect class="f-grey" x="450" y="18" width="258" height="56" rx="8"/><text class="d-bold d-mid" x="579" y="42">Step 2 of 3: Your home</text><text class="d-dim d-small d-mid" x="579" y="60">focus on this heading</text>
+          <rect class="f-red" x="190" y="122" width="220" height="56" rx="8"/><text class="d-bold d-mid" x="300" y="146">two mistakes</text><text class="d-dim d-small d-mid" x="300" y="164">the step stays</text><path class="d-arrow" d="M412 150 H446"/><rect class="f-grey" x="450" y="112" width="258" height="76" rx="8"/><text class="d-bold d-mid" x="579" y="137">Please correct 2 answers</text><text class="d-dim d-small d-mid" x="579" y="155">focus on this box</text><text class="d-dim d-small d-mid" x="579" y="173">each line is a link to a field</text></svg></div>
+  <figcaption>A new step: to its <b>heading</b>. Mistakes: to the <b>summary</b>, and from there by link to the field.</figcaption></figure><p>If there are mistakes, the step stays, and a box at the top lists them. The focus goes to this box. Each line is a link that puts the cursor into the field. The same sentence stands at the field. The design system of the British government describes this pattern in detail, and says to show the box <b>even for one mistake</b>.</p><p>If all is well, the next step appears, and the focus goes to its <b>heading</b>. Otherwise the focus stays on a Next button that has moved, and a person with a screen reader does not notice that the page has changed.</p><p>Two traps: do not move the focus when the page is opened for the first time. And remember with the errors <b>for which step</b> they are. Otherwise the mistakes of step two appear on step one after the Back button of the browser.</p><p>Write each message as an instruction: &quot;Write an email address such as ana@mail.example&quot; and not &quot;Invalid input&quot;.</p><h3>Step 5: put the step into the address and the draft into the tab</h3><div class="svg-stepper" data-stepper id="stepper-multi-step-form-wizard-wilma">
+  <div class="stepper-head"><b>Wilma applies for a greyhound</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Wilma applies for a greyhound"><svg class="dg" viewBox="0 0 720 170" role="img" aria-labelledby="multi-step-form-wizard-wilma-t multi-step-form-wizard-wilma-d" preserveAspectRatio="xMidYMid meet">
+  <title id="multi-step-form-wizard-wilma-t">Wilma applies for a greyhound</title><desc id="multi-step-form-wizard-wilma-d">Seven frames with the steps, the data, the address and the focus. Wilma forgets her email, corrects it, reaches the second step, says that a cat lives with her and so a step is added, goes on, uses the Back button of the browser, corrects the answer, and arrives at the last step.</desc><g class="step-frame" data-caption="Step 1: Wilma writes only her name and presses Next. The step stays, and the summary with one mistake gets the focus."><text class="d-warn" x="12" y="22">presses Next without an email</text><rect class="f-red" x="12" y="38" width="126" height="38" rx="8"/><text class="d-bold d-mid" x="75" y="62">About you</text><rect class="f-grey" x="152" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="215" y="62">Your home</text><rect class="f-grey" x="292" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="355" y="62">Check</text><text class="d-mono" x="12" y="106">data: name 'Wilma'</text><text class="d-mono" x="12" y="132">address: ?step=you</text><text class="d-dim" x="12" y="158">focus: the summary: Please correct one answer</text></g>
+        <g class="step-frame" data-caption="Step 2: the email is there. Enter sends the form of this step, and Next has nothing to complain about."><text class="d-warn" x="12" y="22">writes the email, presses Enter</text><rect class="f-grey" x="12" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="75" y="62">About you</text><rect class="f-green" x="152" y="38" width="126" height="38" rx="8"/><text class="d-bold d-mid" x="215" y="62">Your home</text><rect class="f-grey" x="292" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="355" y="62">Check</text><text class="d-mono" x="12" y="106">data: name 'Wilma', email 'wilma@…'</text><text class="d-mono" x="12" y="132">address: ?step=home</text><text class="d-dim" x="12" y="158">focus: the heading of step 2</text></g>
+        <g class="step-frame" data-caption="Step 3: no garden, but a cat. At this moment the list has four steps. Nobody stored that; it is computed from the answer."><text class="d-warn" x="12" y="22">garden: no, cat: yes</text><rect class="f-grey" x="12" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="75" y="62">About you</text><rect class="f-green" x="152" y="38" width="126" height="38" rx="8"/><text class="d-bold d-mid" x="215" y="62">Your home</text><rect class="f-grey" x="292" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="355" y="62">Your cats</text><rect class="f-grey" x="432" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="495" y="62">Check</text><text class="d-mono" x="12" y="106">data: …, garden 'no', cat 'yes'</text><text class="d-mono" x="12" y="132">address: ?step=home</text><text class="d-dim" x="12" y="158">focus: the answer yes</text></g>
+        <g class="step-frame" data-caption="Step 4: Next leads to the new step."><text class="d-warn" x="12" y="22">presses Next</text><rect class="f-grey" x="12" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="75" y="62">About you</text><rect class="f-grey" x="152" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="215" y="62">Your home</text><rect class="f-green" x="292" y="38" width="126" height="38" rx="8"/><text class="d-bold d-mid" x="355" y="62">Your cats</text><rect class="f-grey" x="432" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="495" y="62">Check</text><text class="d-mono" x="12" y="106">data: …, garden 'no', cat 'yes'</text><text class="d-mono" x="12" y="132">address: ?step=cats</text><text class="d-dim" x="12" y="158">focus: the heading of step 3</text></g>
+        <g class="step-frame" data-caption="Step 5: the Back button of the browser. The address changes, and the page follows it. Nothing is checked, and nothing is lost."><text class="d-warn" x="12" y="22">the Back button of the browser</text><rect class="f-grey" x="12" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="75" y="62">About you</text><rect class="f-green" x="152" y="38" width="126" height="38" rx="8"/><text class="d-bold d-mid" x="215" y="62">Your home</text><rect class="f-grey" x="292" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="355" y="62">Your cats</text><rect class="f-grey" x="432" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="495" y="62">Check</text><text class="d-mono" x="12" y="106">data: …, garden 'no', cat 'yes'</text><text class="d-mono" x="12" y="132">address: ?step=home</text><text class="d-dim" x="12" y="158">focus: the heading of step 2</text></g>
+        <g class="step-frame" data-caption="Step 6: the cat belongs to the neighbour. The answer is corrected to no, and the step about cats is gone again."><text class="d-warn" x="12" y="22">cat: no</text><rect class="f-grey" x="12" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="75" y="62">About you</text><rect class="f-green" x="152" y="38" width="126" height="38" rx="8"/><text class="d-bold d-mid" x="215" y="62">Your home</text><rect class="f-grey" x="292" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="355" y="62">Check</text><text class="d-mono" x="12" y="106">data: …, garden 'no', cat 'no'</text><text class="d-mono" x="12" y="132">address: ?step=home</text><text class="d-dim" x="12" y="158">focus: the answer no</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: everything is finished, and the last step shows all answers. Now Send makes one parcel of them."><text class="d-warn" x="12" y="22">presses Next</text><rect class="f-grey" x="12" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="75" y="62">About you</text><rect class="f-grey" x="152" y="38" width="126" height="38" rx="8"/><text class="d-text d-mid" x="215" y="62">Your home</text><rect class="f-green" x="292" y="38" width="126" height="38" rx="8"/><text class="d-bold d-mid" x="355" y="62">Check</text><text class="d-mono" x="12" y="106">data: …, garden 'no', cat 'no'</text><text class="d-mono" x="12" y="132">address: ?step=review</text><text class="d-dim" x="12" y="158">focus: the heading of step 3</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: Wilma writes only her name and presses Next. The step stays, and the summary with one mistake gets the focus.</li><li>Step 2: the email is there. Enter sends the form of this step, and Next has nothing to complain about.</li><li>Step 3: no garden, but a cat. At this moment the list has four steps. Nobody stored that; it is computed from the answer.</li><li>Step 4: Next leads to the new step.</li><li>Step 5: the Back button of the browser. The address changes, and the page follows it. Nothing is checked, and nothing is lost.</li><li>Step 6: the cat belongs to the neighbour. The answer is corrected to no, and the step about cats is gone again.</li><li>Step 7: everything is finished, and the last step shows all answers. Now Send makes one parcel of them.</li></ol>
+  <div class="stepper-controls"></div></div><p>With <code>pushState</code>, each Next becomes an entry in the history. Then the Back button of the browser does what everybody expects. <code>pushState</code> itself fires no event, so tell your own listeners; for back and forward the browser sends <code>popstate</code>.</p><p>If the gate shows another step than the address wants, correct the address with <code>replaceState</code>. This does not add an entry, so nobody is caught in a circle.</p><p>The answers do <b>not</b> belong into the address. They would stand in the history, in logs, and in every link that Wilma sends to a friend. Save them in <code>sessionStorage</code>. It survives a reload and ends with the tab, which is right for a shared computer.</p><p>Reading can fail: storage may be forbidden or damaged, or the form has changed since yesterday. So read inside <code>try</code>, put the saved answers over the empty ones, and give the store a number in its name.</p><h3>Step 6: show everything once more and send it once</h3><p>The last step lists all questions with the answers and a &quot;Change&quot; button for each part. It is the cheapest protection against mistakes, and for legal or money matters WCAG 3.3.4 asks for something of this kind.</p><figure class="diagram" id="fig-multi-step-form-wizard-ghost"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The answer to a question that is gone"><svg class="dg" viewBox="0 0 720 226" role="img" aria-labelledby="multi-step-form-wizard-ghost-t multi-step-form-wizard-ghost-d" preserveAspectRatio="xMidYMid meet">
+  <title id="multi-step-form-wizard-ghost-t">The answer to a question that is gone</title><desc id="multi-step-form-wizard-ghost-d">Wilma first says that she has a garden and writes a fence of 90 centimetres. Then she corrects the answer: no garden. The question about the fence disappears, but the 90 is still in the draft. The naive way sends the whole draft with fence 90. Our way sends only answers to questions that are asked now.</desc><rect class="f-grey" x="12" y="20" width="300" height="60" rx="8"/><text class="d-mono d-mid" x="162" y="46">garden: yes, fence: 90</text><text class="d-dim d-small d-mid" x="162" y="64">first answers</text><path class="d-arrow" d="M162 82 V110"/><text class="d-dim d-small" x="174" y="102">there is no garden after all</text><rect class="f-yellow" x="12" y="114" width="300" height="60" rx="8"/><text class="d-mono d-mid" x="162" y="140">garden: no, fence: 90</text><text class="d-dim d-small d-mid" x="162" y="158">the question about the fence is gone</text>
+          <path class="d-arrow-bad" d="M314 130 L396 66"/><path class="d-arrow-good" d="M314 158 L396 168"/><rect class="f-red" x="400" y="26" width="308" height="60" rx="8"/><text class="d-mono d-mid" x="554" y="52">garden: no, fence: 90</text><text class="d-dim d-small d-mid" x="554" y="70">sends the draft: refused, fence too low</text><rect class="f-green" x="400" y="136" width="308" height="60" rx="8"/><text class="d-mono d-mid" x="554" y="162">garden: no</text><text class="d-dim d-small d-mid" x="554" y="180">sends only what is asked now</text></svg></div>
+  <figcaption>Keep the old answer in the <b>draft</b>, but never put it into the <b>parcel</b>.</figcaption></figure><p>Now the quiet bug of most wizards. Wilma had written a fence of 90 centimetres and then said that there is no garden. The 90 is still in the draft, and that is good: if she changes her mind again, it is there. But it must <b>not be sent</b>. <code>answersOf</code> collects only answers to questions that are asked now.</p><figure class="diagram" id="fig-multi-step-form-wizard-once"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One application, although it is sent twice"><svg class="dg" viewBox="0 0 720 232" role="img" aria-labelledby="multi-step-form-wizard-once-t multi-step-form-wizard-once-d" preserveAspectRatio="xMidYMid meet">
+  <title id="multi-step-form-wizard-once-t">One application, although it is sent twice</title><desc id="multi-step-form-wizard-once-d">Time runs down. The page sends the application with the key 7f3a. The server saves it, but the answer is lost on the way. The page says: please send again. Wilma presses Send again, with the same key. The server finds the key, saves nothing new and says yes.</desc><rect class="f-blue" x="12" y="6" width="150" height="34" rx="8"/><text class="d-bold d-mid" x="87" y="28">the page</text><rect class="f-blue" x="558" y="6" width="150" height="34" rx="8"/><text class="d-bold d-mid" x="633" y="28">the server</text><path class="d-line" d="M87 40 V226"/><path class="d-line" d="M633 40 V226"/>
+          <text class="d-mid" x="360" y="58">application, key 7f3a</text><path class="d-arrow" d="M91 66 H629"/><text class="d-good d-end" x="620" y="92">saved</text><path class="d-arrow-bad" d="M629 104 H352"/><text class="d-bad d-end" x="340" y="110">the answer is lost</text>
+          <text class="d-warn" x="100" y="140">Send again</text><text class="d-mid" x="360" y="160">application, key 7f3a</text><path class="d-arrow" d="M91 168 H629"/><text class="d-good d-end" x="620" y="192">known: nothing new</text><path class="d-arrow-good" d="M629 210 H91"/><text class="d-mid" x="360" y="204">yes</text></svg></div>
+  <figcaption>The page cannot know whether a lost request <b>arrived</b>. The key lets the server decide.</figcaption></figure><p>Against double clicks a <b>ref</b> helps, because it changes at once. A state changes only with the next render. Against the lost answer only a key helps: a random name that belongs to the draft and stays the same for each try.</p><p>If the server refuses an answer, its reply names the field. Go to the step that asks for it and show the reason in the same box as all other mistakes.</p><h3>Step 7: show the progress, and be honest</h3><p>A numbered list with the titles of the steps is enough. The current one has <code>aria-current=&quot;step&quot;</code>, and the heading says &quot;Step 2 of 3: Your home&quot;. Do not show the progress with colour alone.</p><p>When Wilma says that a cat lives with her, &quot;2 of 3&quot; becomes &quot;2 of 4&quot;. This is honest, but nobody likes it on step seven. So ask the questions that add steps <b>early</b>.</p><p>If there are many branches, leave the total out and show only the titles of finished steps. A percentage that goes backwards is worse than none.</p><h3>What each action does</h3><h4>The rules on one page</h4><div class="scroll" tabindex="0" role="region" aria-label="The rules on one page"><table>
+  <thead><tr><th scope="col">Action</th><th scope="col">Checks</th><th scope="col">Address</th><th scope="col">Focus</th></tr></thead>
+  <tbody><tr><th scope="row">Next</th><td>this step</td><td>new entry</td><td>next heading, or the summary</td></tr><tr><th scope="row">Back, Change</th><td>nothing</td><td>new entry</td><td>heading of that step</td></tr><tr><th scope="row">browser Back</th><td>nothing</td><td>one entry back</td><td>heading of that step</td></tr><tr><th scope="row">reload</th><td>the gate</td><td>stays</td><td>nothing is moved</td></tr><tr><th scope="row">strange link</th><td>the gate</td><td>is corrected</td><td>nothing is moved</td></tr><tr><th scope="row">Send</th><td>this step, then the server</td><td>stays, or back to a mistake</td><td>the thanks are read out, or the summary</td></tr></tbody></table></div>
+  <p>In all six rows the answers stay. Only a successful Send throws the draft away.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A senior answer adds four things: shared rules with the server, forms that are finished on another day, measuring where people give up, and the question of a library. Here is each point in plain language.</p>
+    <h3>One set of rules for page and server</h3><p>The server must check everything again, because anybody can send it a request without your page. If both sides use the same schema, for example written with Zod, a rule changes in one place. The server also has rules that the page cannot know: &quot;This address has already sent a form.&quot;</p><div class="callout callout-staff"><h4>Staff lens</h4><p>The gate is a help for people, not a protection. Whoever changes the JavaScript can call <code>send</code> directly. All rules that matter live on the server.</p></div><h3>Finished next week, on another device</h3><p>For a long form, save the draft on the server after each Next, under an address that only this person gets. Then two devices can write to the same draft. Send a version number with each save, and let the server refuse an old one. Say when unfinished drafts are deleted, because they are personal data.</p><h3>Find the step where people leave</h3><p>Send one small event for each step that is reached, and one for each error message that is shown, without the answers themselves. Often a single question loses most of the people. In many forms the best improvement is to delete a question.</p><h3>When the list is not enough</h3><p>A list with conditions is fine while each step has <b>one</b> next step that follows from the answers. If there are loops, such as &quot;add another dog&quot;, or parts in parallel, write the transitions down as a state machine.</p><p>A form library helps with hundreds of fields, because not every letter renders everything. But it does not take over the parts of this guide: the gate, the address, the old answers and the key.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">steps.js: questions, steps and the gate</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="steps.js: questions, steps and the gate"><code><span class="c">// steps.js: the questions, the steps and the way through them (no React here)</span>
+<span class="k">export</span> <span class="k">const</span> EMPTY = { name: <span class="s">''</span>, email: <span class="s">''</span>, garden: <span class="s">''</span>, fence: <span class="s">''</span>, cat: <span class="s">''</span>, cats: <span class="s">''</span> };
+<span class="k">const</span> yesNo = [<span class="s">'yes'</span>, <span class="s">'no'</span>];
+
+<span class="k">export</span> <span class="k">const</span> QUESTIONS = {
+  name: { label: <span class="s">'Your name'</span>, autoComplete: <span class="s">'name'</span> },
+  email: { label: <span class="s">'Your email address'</span>, <span class="k">type</span>: <span class="s">'email'</span>, autoComplete: <span class="s">'email'</span> },
+  garden: { label: <span class="s">'Do you have a garden?'</span>, options: yesNo },
+  fence: { label: <span class="s">'How high is the fence, in centimetres?'</span>, inputMode: <span class="s">'numeric'</span> },
+  cat: { label: <span class="s">'Does a cat live with you?'</span>, options: yesNo },
+  cats: { label: <span class="s">'Tell us about your cats'</span> }
+};
+
+<span class="c">// One check for each question: a message, or nothing</span>
+<span class="k">const</span> CHECKS = {
+  name: text =&gt; !text.<span class="f">trim</span>() &amp;&amp; <span class="s">'Write your name'</span>,
+  email: text =&gt; !<span class="s">/^[^\s@]+@[^\s@]+\.[^\s@]+$/</span>.<span class="f">test</span>(text.<span class="f">trim</span>()) &amp;&amp; <span class="s">'Write an email address such as ana@mail.example'</span>,
+  garden: text =&gt; !text &amp;&amp; <span class="s">'Say whether you have a garden'</span>,
+  fence: text =&gt; !(<span class="f">Number</span>(text) &gt;= <span class="n">150</span>) &amp;&amp; <span class="s">'The fence must be a number, at least 150'</span>,
+  cat: text =&gt; !text &amp;&amp; <span class="s">'Say whether a cat lives with you'</span>,
+  cats: text =&gt; !text.<span class="f">trim</span>() &amp;&amp; <span class="s">'Write one sentence about your cats'</span>
+};
 
 <span class="k">const</span> STEPS = [
-  { id: <span class="s">'details'</span>, title: <span class="s">'Your details'</span>, validate: (d) =&gt; (d.email?.<span class="f">includes</span>(<span class="s">'@'</span>) ? {} : { email: <span class="s">'Enter a valid email address'</span> }) },
-  { id: <span class="s">'address'</span>, title: <span class="s">'Delivery address'</span>, validate: (d) =&gt; (d.postcode ? {} : { postcode: <span class="s">'Enter a postcode'</span> }) },
-  { id: <span class="s">'review'</span>, title: <span class="s">'Review and confirm'</span>, validate: () =&gt; ({}) },
+  { id: <span class="s">'you'</span>, title: <span class="s">'About you'</span>, asks: () =&gt; [<span class="s">'name'</span>, <span class="s">'email'</span>] },
+  { id: <span class="s">'home'</span>, title: <span class="s">'Your home'</span>, asks: data =&gt; (data.garden === <span class="s">'yes'</span> ? [<span class="s">'garden'</span>, <span class="s">'fence'</span>, <span class="s">'cat'</span>] : [<span class="s">'garden'</span>, <span class="s">'cat'</span>]) },
+  { id: <span class="s">'cats'</span>, title: <span class="s">'Your cats'</span>, asks: () =&gt; [<span class="s">'cats'</span>], when: data =&gt; data.cat === <span class="s">'yes'</span> },
+  { id: <span class="s">'review'</span>, title: <span class="s">'Check and send'</span>, asks: () =&gt; [] }
 ];
 
-<span class="k">const</span> saved = () =&gt; JSON.<span class="f">parse</span>(sessionStorage.<span class="f">getItem</span>(<span class="s">'checkout'</span>) || <span class="s">'null'</span>);
+<span class="k">export</span> <span class="k">const</span> stepsFor = data =&gt; STEPS.<span class="f">filter</span>(step =&gt; !step.when || step.<span class="f">when</span>(data));
 
-<span class="k">export</span> <span class="k">function</span> <span class="f">CheckoutWizard</span>({ onSubmit }) {
-  <span class="k">const</span> [step, setStep] = <span class="f">useState</span>(() =&gt; <span class="f">saved</span>()?.step ?? <span class="n">0</span>);
-  <span class="k">const</span> [data, setData] = <span class="f">useState</span>(() =&gt; <span class="f">saved</span>()?.data ?? { email: <span class="s">''</span>, postcode: <span class="s">''</span> });
-  <span class="k">const</span> [errors, setErrors] = <span class="f">useState</span>({});
-  <span class="k">const</span> [submitting, setSubmitting] = <span class="f">useState</span>(<span class="n">false</span>);
-  <span class="k">const</span> headingRef = <span class="f">useRef</span>(<span class="n">null</span>);
-  <span class="k">const</span> summaryRef = <span class="f">useRef</span>(<span class="n">null</span>);
+<span class="c">// [['email', 'Write an email …'], …] in the order of the page</span>
+<span class="k">export</span> <span class="k">const</span> errorsIn = (step, data) =&gt;
+  step.<span class="f">asks</span>(data).<span class="f">map</span>(name =&gt; [name, CHECKS[name](data[name])]).<span class="f">filter</span>(([, message]) =&gt; message);
 
-  <span class="f">useEffect</span>(() =&gt; { sessionStorage.<span class="f">setItem</span>(<span class="s">'checkout'</span>, JSON.<span class="f">stringify</span>({ step, data })); }, [step, data]);
-  <span class="f">useEffect</span>(() =&gt; { headingRef.current?.<span class="f">focus</span>(); }, [step]);          <span class="c">// announce the new step</span>
+<span class="c">// Nobody gets past an unfinished step, whatever the address of the page says</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">stepToShow</span>(data, wanted) {
+  <span class="k">const</span> steps = <span class="f">stepsFor</span>(data);
+  <span class="k">const</span> open = steps.<span class="f">findIndex</span>(step =&gt; <span class="f">errorsIn</span>(step, data).length &gt; <span class="n">0</span>);
+  <span class="k">const</span> last = open === -<span class="n">1</span> ? steps.length - <span class="n">1</span> : open;
+  <span class="k">const</span> at = Math.<span class="f">max</span>(<span class="n">0</span>, steps.<span class="f">findIndex</span>(step =&gt; step.id === wanted));
+  <span class="k">return</span> steps[Math.<span class="f">min</span>(at, last)];
+}
 
-  <span class="k">const</span> update = (patch) =&gt; <span class="f">setData</span>((d) =&gt; ({ ...d, ...patch }));
+<span class="c">// Only the answers to questions that were really asked</span>
+<span class="k">export</span> <span class="k">const</span> answersOf = data =&gt;
+  Object.<span class="f">fromEntries</span>(<span class="f">stepsFor</span>(data).<span class="f">flatMap</span>(step =&gt; step.<span class="f">asks</span>(data)).<span class="f">map</span>(name =&gt; [name, data[name].<span class="f">trim</span>()]));</code></pre>
+  <div class="walk-note"><p>The checks return a message or <code>false</code>. <code>errorsIn</code> keeps only those with a message, in the order in which the questions stand on the page.</p><p><code>!(Number(text) &gt;= 150)</code> also catches &quot;high&quot;, because <code>Number('high')</code> is <code>NaN</code>, and every comparison with it is false.</p><p>The last step asks nothing, so it never has mistakes. If all others are finished, <code>open</code> is -1, and the gate is open.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">browser.js: the tab and the address</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="browser.js: the tab and the address"><code><span class="c">// browser.js: the draft in sessionStorage, the step in the address</span>
+<span class="k">import</span> { useSyncExternalStore } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { EMPTY } <span class="k">from</span> <span class="s">'./steps.js'</span>;
 
-  <span class="k">function</span> <span class="f">next</span>() {
-    <span class="k">const</span> errs = STEPS[step].<span class="f">validate</span>(data);
-    <span class="k">if</span> (Object.<span class="f">keys</span>(errs).length) { <span class="f">setErrors</span>(errs); <span class="f">requestAnimationFrame</span>(() =&gt; summaryRef.current?.<span class="f">focus</span>()); <span class="k">return</span>; }
-    <span class="f">setErrors</span>({});
-    <span class="f">setStep</span>((s) =&gt; s + <span class="n">1</span>);
+<span class="k">const</span> PLACE = <span class="s">'greyhound-form-1'</span>;                 <span class="c">// a new number when the questions change</span>
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">loadDraft</span>() {
+  <span class="k">try</span> {
+    <span class="k">const</span> saved = JSON.<span class="f">parse</span>(sessionStorage.<span class="f">getItem</span>(PLACE));
+    <span class="k">if</span> (saved?.key) <span class="k">return</span> { key: saved.key, data: { ...EMPTY, ...saved.data } };
+  } <span class="k">catch</span> { <span class="c">/* no storage, or damaged: begin again */</span> }
+  <span class="k">return</span> { key: crypto.<span class="f">randomUUID</span>(), data: EMPTY };
+}
+<span class="k">export</span> <span class="k">function</span> <span class="f">saveDraft</span>(draft) {
+  <span class="k">try</span> { sessionStorage.<span class="f">setItem</span>(PLACE, JSON.<span class="f">stringify</span>(draft)); } <span class="k">catch</span> { <span class="c">/* full or forbidden */</span> }
+}
+<span class="k">export</span> <span class="k">function</span> <span class="f">dropDraft</span>() {
+  <span class="k">try</span> { sessionStorage.<span class="f">removeItem</span>(PLACE); } <span class="k">catch</span> { <span class="c">/* nothing to do */</span> }
+}
+
+<span class="k">const</span> listeners = <span class="k">new</span> <span class="f">Set</span>();
+<span class="k">const</span> tellAll = () =&gt; listeners.<span class="f">forEach</span>(tell =&gt; <span class="f">tell</span>());
+<span class="k">function</span> <span class="f">watch</span>(tell) {
+  listeners.<span class="f">add</span>(tell);
+  <span class="f">addEventListener</span>(<span class="s">'popstate'</span>, tell);             <span class="c">// the Back button of the browser</span>
+  <span class="k">return</span> () =&gt; { listeners.<span class="k">delete</span>(tell); <span class="f">removeEventListener</span>(<span class="s">'popstate'</span>, tell); };
+}
+<span class="k">const</span> read = () =&gt; <span class="k">new</span> <span class="f">URLSearchParams</span>(location.search).<span class="k">get</span>(<span class="s">'step'</span>) ?? <span class="s">''</span>;
+
+<span class="k">export</span> <span class="k">const</span> useStepInUrl = () =&gt; <span class="f">useSyncExternalStore</span>(watch, read, () =&gt; <span class="s">''</span>);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">goTo</span>(id, replace = <span class="n">false</span>) {
+  history[replace ? <span class="s">'replaceState'</span> : <span class="s">'pushState'</span>](<span class="n">null</span>, <span class="s">''</span>, <span class="s">`?step=${id}`</span>);
+  <span class="f">tellAll</span>();                                      <span class="c">// pushState itself sends no event</span>
+}</code></pre>
+  <div class="walk-note"><p><code>{ ...EMPTY, ...saved.data }</code> helps when a new question was added after the draft was saved: it starts empty and not as <code>undefined</code>.</p><p><code>useSyncExternalStore</code> reads the address and draws again when somebody tells it. The set <code>listeners</code> is for our own <code>goTo</code>, and <code>popstate</code> for the browser.</p><p>In a framework with a router, use its functions for the address instead of this half of the file.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Question.jsx: label, error, field</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question.jsx: label, error, field"><code><span class="c">// Question.jsx: one question, as text or as a choice, with its error</span>
+<span class="k">import</span> { QUESTIONS } <span class="k">from</span> <span class="s">'./steps.js'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Question</span>({ name, value, error, onAnswer }) {
+  <span class="k">const</span> { label, options, ...input } = QUESTIONS[name];
+  <span class="k">const</span> wrong = { <span class="s">'aria-invalid'</span>: error ? <span class="n">true</span> : <span class="n">undefined</span>, <span class="s">'aria-describedby'</span>: error ? <span class="s">`${name}-error`</span> : <span class="n">undefined</span> };
+  <span class="k">const</span> message = error &amp;&amp; <span class="t">&lt;p</span> <span class="a">id</span>={<span class="s">`${name}-error`</span>} <span class="a">className</span>=<span class="s">&quot;error&quot;</span>&gt;{error}<span class="t">&lt;/p</span>&gt;;
+  <span class="k">const</span> answer = e =&gt; <span class="f">onAnswer</span>(name, e.target.value);
+
+  <span class="k">if</span> (!options) {
+    <span class="k">return</span> (
+      <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;question&quot;</span>&gt;
+        <span class="t">&lt;label</span> <span class="a">htmlFor</span>={name}&gt;{label}<span class="t">&lt;/label</span>&gt;
+        {message}
+        <span class="t">&lt;input</span> <span class="a">id</span>={name} <span class="a">name</span>={name} <span class="a">type</span>=<span class="s">&quot;text&quot;</span> {...input} {...wrong} <span class="a">value</span>={value} <span class="a">onChange</span>={answer} /&gt;
+      <span class="t">&lt;/div</span>&gt;
+    );
+  }
+  <span class="k">return</span> (
+    <span class="t">&lt;fieldset</span> <span class="a">className</span>=<span class="s">&quot;question&quot;</span> <span class="a">aria-describedby</span>={wrong[<span class="s">'aria-describedby'</span>]}&gt;
+      <span class="t">&lt;legend</span>&gt;{label}<span class="t">&lt;/legend</span>&gt;
+      {message}
+      {options.<span class="f">map</span>((option, i) =&gt; (
+        <span class="t">&lt;label</span> <span class="a">key</span>={option}&gt;
+          <span class="t">&lt;input</span> <span class="a">type</span>=<span class="s">&quot;radio&quot;</span> <span class="a">id</span>={i === <span class="n">0</span> ? name : <span class="n">undefined</span>} <span class="a">name</span>={name} <span class="a">value</span>={option}
+            <span class="a">checked</span>={value === option} <span class="a">onChange</span>={answer} /&gt;
+          {option}
+        <span class="t">&lt;/label</span>&gt;
+      ))}
+    <span class="t">&lt;/fieldset</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><code>...input</code> passes what is special about a question: its <code>type</code>, <code>inputMode</code> or <code>autoComplete</code>.</p><p>The first radio button gets the name of the question as its <code>id</code>. So a link in the summary works for a choice as well.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Wizard.jsx: one form for all steps</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Wizard.jsx: one form for all steps"><code><span class="c">// Wizard.jsx: one form, one step at a time</span>
+<span class="k">import</span> { useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { dropDraft, goTo, loadDraft, saveDraft, useStepInUrl } <span class="k">from</span> <span class="s">'./browser.js'</span>;
+<span class="k">import</span> { Question } <span class="k">from</span> <span class="s">'./Question.jsx'</span>;
+<span class="k">import</span> { answersOf, errorsIn, QUESTIONS, stepsFor, stepToShow } <span class="k">from</span> <span class="s">'./steps.js'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Wizard</span>({ send }) {
+  <span class="k">const</span> [draft, setDraft] = <span class="f">useState</span>(loadDraft);  <span class="c">// { key, data }</span>
+  <span class="k">const</span> [errors, setErrors] = <span class="f">useState</span>({ step: <span class="s">''</span>, list: [] });
+  <span class="k">const</span> [state, setState] = <span class="f">useState</span>(<span class="s">'open'</span>);     <span class="c">// 'open', 'sending', 'failed' or 'sent'</span>
+  <span class="k">const</span> { data, key } = draft;
+  <span class="k">const</span> wanted = <span class="f">useStepInUrl</span>();
+  <span class="k">const</span> steps = <span class="f">stepsFor</span>(data);
+  <span class="k">const</span> step = <span class="f">stepToShow</span>(data, wanted);
+  <span class="k">const</span> at = steps.<span class="f">findIndex</span>(s =&gt; s.id === step.id);
+  <span class="k">const</span> shown = errors.step === step.id ? errors.list : [];
+  <span class="k">const</span> heading = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> summary = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> focused = <span class="f">useRef</span>(step.id);
+  <span class="k">const</span> busy = <span class="f">useRef</span>(<span class="n">false</span>);
+
+  <span class="f">useEffect</span>(() =&gt; <span class="f">saveDraft</span>(draft), [draft]);
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (wanted !== step.id) <span class="f">goTo</span>(step.id, <span class="n">true</span>);  <span class="c">// the address must not promise another step</span>
+  }, [wanted, step.id]);
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (focused.current === step.id) <span class="k">return</span>;      <span class="c">// not when the page opens</span>
+    focused.current = step.id;
+    heading.current.<span class="f">focus</span>();
+  }, [step.id]);
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (errors.list.length) summary.current?.<span class="f">focus</span>();
+  }, [errors]);
+
+  <span class="k">const</span> answer = (name, value) =&gt; <span class="f">setDraft</span>(old =&gt; ({ ...old, data: { ...old.data, [name]: value } }));
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">onSubmit</span>(e) {
+    e.<span class="f">preventDefault</span>();
+    <span class="k">const</span> list = <span class="f">errorsIn</span>(step, data);
+    <span class="f">setErrors</span>({ step: step.id, list });
+    <span class="k">if</span> (list.length) <span class="k">return</span>;
+    <span class="k">if</span> (at &lt; steps.length - <span class="n">1</span>) { <span class="f">goTo</span>(steps[at + <span class="n">1</span>].id); <span class="k">return</span>; }
+
+    <span class="k">if</span> (busy.current) <span class="k">return</span>;
+    busy.current = <span class="n">true</span>;
+    <span class="f">setState</span>(<span class="s">'sending'</span>);
+    <span class="k">try</span> {
+      <span class="k">const</span> reply = <span class="k">await</span> <span class="f">send</span>(<span class="f">answersOf</span>(data), key);
+      <span class="k">if</span> (reply.errors) {                         <span class="c">// the server knows more than this page</span>
+        <span class="k">const</span> names = Object.<span class="f">keys</span>(reply.errors);
+        <span class="k">const</span> back = steps.<span class="f">find</span>(s =&gt; s.<span class="f">asks</span>(data).<span class="f">includes</span>(names[<span class="n">0</span>]));
+        <span class="f">setErrors</span>({ step: back.id, list: Object.<span class="f">entries</span>(reply.errors).<span class="f">filter</span>(([name]) =&gt; back.<span class="f">asks</span>(data).<span class="f">includes</span>(name)) });
+        <span class="f">setState</span>(<span class="s">'open'</span>);
+        <span class="f">goTo</span>(back.id);
+      } <span class="k">else</span> {
+        <span class="f">dropDraft</span>();
+        <span class="f">setState</span>(<span class="s">'sent'</span>);
+      }
+    } <span class="k">catch</span> {
+      <span class="f">setState</span>(<span class="s">'failed'</span>);                         <span class="c">// the draft and its key stay</span>
+    } <span class="k">finally</span> {
+      busy.current = <span class="n">false</span>;
+    }
   }
 
-  <span class="k">async</span> <span class="k">function</span> <span class="f">submit</span>() {
-    <span class="f">setSubmitting</span>(<span class="n">true</span>);
-    <span class="k">try</span> { <span class="k">await</span> <span class="f">onSubmit</span>(data, crypto.<span class="f">randomUUID</span>()); sessionStorage.<span class="f">removeItem</span>(<span class="s">'checkout'</span>); }
-    <span class="k">finally</span> { <span class="f">setSubmitting</span>(<span class="n">false</span>); }
-  }
+  <span class="k">if</span> (state === <span class="s">'sent'</span>) <span class="k">return</span> &lt;p <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;Thank you, {data.name}. We will write to {data.email}.&lt;/p&gt;;
 
   <span class="k">return</span> (
-    <span class="t">&lt;section</span>&gt;
+    <span class="t">&lt;form</span> <span class="a">onSubmit</span>={onSubmit} noValidate&gt;
       <span class="t">&lt;ol</span> <span class="a">className</span>=<span class="s">&quot;progress&quot;</span>&gt;
-        {STEPS.<span class="f">map</span>((s, i) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={s.id} <span class="a">aria-current</span>={i === step ? <span class="s">'step'</span> : <span class="n">undefined</span>}&gt;{s.title}<span class="t">&lt;/li</span>&gt;)}
+        {steps.<span class="f">map</span>(s =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={s.id} <span class="a">aria-current</span>={s.id === step.id ? <span class="s">'step'</span> : <span class="n">undefined</span>}&gt;{s.title}<span class="t">&lt;/li</span>&gt;)}
       <span class="t">&lt;/ol</span>&gt;
-      <span class="t">&lt;h2</span> <span class="a">ref</span>={headingRef} <span class="a">tabIndex</span>={-<span class="n">1</span>}&gt;Step {step + <span class="n">1</span>} <span class="k">of</span> {STEPS.length}: {STEPS[step].title}<span class="t">&lt;/h2</span>&gt;
+      <span class="t">&lt;h2</span> <span class="a">ref</span>={heading} <span class="a">tabIndex</span>={-<span class="n">1</span>}&gt;Step {at + <span class="n">1</span>} <span class="k">of</span> {steps.length}: {step.title}<span class="t">&lt;/h2</span>&gt;
 
-      {Object.<span class="f">keys</span>(errors).length &gt; <span class="n">0</span> &amp;&amp; (
-        <span class="t">&lt;div</span> <span class="a">ref</span>={summaryRef} <span class="a">tabIndex</span>={-<span class="n">1</span>} <span class="a">role</span>=<span class="s">&quot;alert&quot;</span> <span class="a">className</span>=<span class="s">&quot;error-summary&quot;</span>&gt;
-          <span class="t">&lt;p</span>&gt;There is a problem&lt;/p&gt;
-          <span class="t">&lt;ul</span>&gt;{Object.<span class="f">entries</span>(errors).<span class="f">map</span>(([f, msg]) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={f}&gt;<span class="t">&lt;a</span> <span class="a">href</span>={<span class="s">`#${f}`</span>}&gt;{msg}<span class="t">&lt;/a</span>&gt;<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;
+      {shown.length &gt; <span class="n">0</span> &amp;&amp; (
+        <span class="t">&lt;div</span> <span class="a">ref</span>={summary} <span class="a">tabIndex</span>={-<span class="n">1</span>} <span class="a">role</span>=<span class="s">&quot;group&quot;</span> <span class="a">aria-labelledby</span>=<span class="s">&quot;summary-title&quot;</span> <span class="a">className</span>=<span class="s">&quot;summary&quot;</span>&gt;
+          <span class="t">&lt;h3</span> <span class="a">id</span>=<span class="s">&quot;summary-title&quot;</span>&gt;Please correct {shown.length === <span class="n">1</span> ? <span class="s">'one answer'</span> : <span class="s">`${shown.length} answers`</span>}<span class="t">&lt;/h3</span>&gt;
+          <span class="t">&lt;ul</span>&gt;
+            {shown.<span class="f">map</span>(([name, message]) =&gt; (
+              <span class="t">&lt;li</span> <span class="a">key</span>={name}&gt;
+                <span class="t">&lt;a</span> <span class="a">href</span>={<span class="s">`#${name}`</span>} <span class="a">onClick</span>={e =&gt; { e.<span class="f">preventDefault</span>(); document.<span class="f">getElementById</span>(name).<span class="f">focus</span>(); }}&gt;{message}<span class="t">&lt;/a</span>&gt;
+              <span class="t">&lt;/li</span>&gt;
+            ))}
+          <span class="t">&lt;/ul</span>&gt;
         <span class="t">&lt;/div</span>&gt;
       )}
 
-      {step === <span class="n">0</span> &amp;&amp; (
-        &lt;&gt;<span class="t">&lt;label</span> <span class="a">htmlFor</span>=<span class="s">&quot;email&quot;</span>&gt;Email&lt;/label&gt;
-          <span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">&quot;email&quot;</span> <span class="a">type</span>=<span class="s">&quot;email&quot;</span> <span class="a">value</span>={data.email} <span class="a">onChange</span>={(e) =&gt; <span class="f">update</span>({ email: e.target.value })}
-            <span class="a">aria-invalid</span>={!!errors.email} <span class="a">aria-describedby</span>={errors.email ? <span class="s">'email-error'</span> : <span class="n">undefined</span>} /&gt;
-          {errors.email &amp;&amp; <span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;email-error&quot;</span>&gt;{errors.email}<span class="t">&lt;/p</span>&gt;}&lt;/&gt;
-      )}
-      {step === <span class="n">1</span> &amp;&amp; (
-        &lt;&gt;<span class="t">&lt;label</span> <span class="a">htmlFor</span>=<span class="s">&quot;postcode&quot;</span>&gt;Postcode&lt;/label&gt;
-          <span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">&quot;postcode&quot;</span> <span class="a">value</span>={data.postcode} <span class="a">onChange</span>={(e) =&gt; <span class="f">update</span>({ postcode: e.target.value })}
-            <span class="a">aria-invalid</span>={!!errors.postcode} <span class="a">aria-describedby</span>={errors.postcode ? <span class="s">'postcode-error'</span> : <span class="n">undefined</span>} /&gt;
-          {errors.postcode &amp;&amp; <span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;postcode-error&quot;</span>&gt;{errors.postcode}<span class="t">&lt;/p</span>&gt;}&lt;/&gt;
-      )}
-      {step === <span class="n">2</span> &amp;&amp; <span class="t">&lt;dl</span>&gt;<span class="t">&lt;dt</span>&gt;Email&lt;/dt&gt;<span class="t">&lt;dd</span>&gt;{data.email}<span class="t">&lt;/dd</span>&gt;<span class="t">&lt;dt</span>&gt;Postcode&lt;/dt&gt;<span class="t">&lt;dd</span>&gt;{data.postcode}<span class="t">&lt;/dd</span>&gt;<span class="t">&lt;/dl</span>&gt;}
+      {step.<span class="f">asks</span>(data).<span class="f">map</span>(name =&gt; (
+        <span class="t">&lt;Question</span> <span class="a">key</span>={name} <span class="a">name</span>={name} <span class="a">value</span>={data[name]} <span class="a">onAnswer</span>={answer}
+          <span class="a">error</span>={shown.<span class="f">find</span>(([wrong]) =&gt; wrong === name)?.[<span class="n">1</span>]} /&gt;
+      ))}
 
-      {step &gt; <span class="n">0</span> &amp;&amp; <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">setStep</span>((s) =&gt; s - <span class="n">1</span>)}&gt;Back&lt;/button&gt;}
-      {step &lt; STEPS.length - <span class="n">1</span>
-        ? <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={next}&gt;Continue&lt;/button&gt;
-        : <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={submit} <span class="a">disabled</span>={submitting}&gt;{submitting ? <span class="s">'Placing order…'</span> : <span class="s">'Place order'</span>}<span class="t">&lt;/button</span>&gt;}
-    <span class="t">&lt;/section</span>&gt;
+      {step.id === <span class="s">'review'</span> &amp;&amp; steps.<span class="f">slice</span>(<span class="n">0</span>, -<span class="n">1</span>).<span class="f">map</span>(s =&gt; (
+        <span class="t">&lt;section</span> <span class="a">key</span>={s.id}&gt;
+          <span class="t">&lt;h3</span>&gt;{s.title}<span class="t">&lt;/h3</span>&gt;
+          <span class="t">&lt;dl</span>&gt;{s.<span class="f">asks</span>(data).<span class="f">map</span>(name =&gt; <span class="t">&lt;div</span> <span class="a">key</span>={name}&gt;<span class="t">&lt;dt</span>&gt;{QUESTIONS[name].label}<span class="t">&lt;/dt</span>&gt;<span class="t">&lt;dd</span>&gt;{data[name]}<span class="t">&lt;/dd</span>&gt;<span class="t">&lt;/div</span>&gt;)}<span class="t">&lt;/dl</span>&gt;
+          <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">goTo</span>(s.id)}&gt;Change: {s.title}<span class="t">&lt;/button</span>&gt;
+        <span class="t">&lt;/section</span>&gt;
+      ))}
+
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;{state === <span class="s">'sending'</span> ? <span class="s">'Sending…'</span> : state === <span class="s">'failed'</span> ? <span class="s">'That did not work. Your answers are still here. Please send again.'</span> : <span class="s">''</span>}<span class="t">&lt;/p</span>&gt;
+      {at &gt; <span class="n">0</span> &amp;&amp; <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">goTo</span>(steps[at - <span class="n">1</span>].id)}&gt;Back&lt;/button&gt;}
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;submit&quot;</span> <span class="a">aria-disabled</span>={state === <span class="s">'sending'</span>}&gt;{step.id === <span class="s">'review'</span> ? <span class="s">'Send'</span> : <span class="s">'Next'</span>}<span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;/form</span>&gt;
   );
-}</code></pre></div>
-    
-    <div class="notes"><p>STEPS describes each step's title and validation; one <code>data</code> object holds every answer.</p><p>Progress is saved to sessionStorage (no sensitive fields here) and restored on refresh.</p><p>Whenever the step changes, focus moves to the heading 'Step n of total', which screen readers announce.</p><p>Continue validates only the current step; errors appear next to fields and in a focused error summary with links to the fields.</p><p>Back moves to the previous step without validating and keeps all data.</p><p>The final submit is disabled while pending and sends an idempotency key; storage is cleared on success.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Next only when the current step passes</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> STEPS = [
-  { id: <span class="s">'details'</span>, validate: (d) =&gt; (d.email &amp;&amp; d.email.<span class="f">includes</span>(<span class="s">'@'</span>) ? {} : { email: <span class="s">'Enter a valid email'</span> }) },
-  { id: <span class="s">'address'</span>, validate: (d) =&gt; (d.postcode ? {} : { postcode: <span class="s">'Enter a postcode'</span> }) },
-  { id: <span class="s">'review'</span>, validate: () =&gt; ({}) },
-];
-<span class="k">function</span> <span class="f">next</span>(step, data) {
-  <span class="k">const</span> errors = STEPS[step].<span class="f">validate</span>(data);
-  <span class="k">return</span> Object.<span class="f">keys</span>(errors).length ? { step, errors } : { step: step + <span class="n">1</span>, errors: {} };
+}</code></pre>
+  <div class="walk-note"><p><code>steps</code>, <code>step</code>, <code>at</code> and <code>shown</code> are computed with each render. There is no setter for them, so nobody can forget to call it.</p><p><code>focused</code> remembers the last step that had the focus. This also works in Strict Mode, where React runs effects twice during development.</p><p>The effect for the summary stands <b>after</b> the one for the heading. If the server sends Wilma back to step one, both run, and the summary wins.</p><p>After a failure the draft and the key stay. Only a clear yes from the server deletes them.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">wizard.test.jsx: forward, back, reload, twice</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="wizard.test.jsx: forward, back, reload, twice"><code><span class="c">// wizard.test.jsx</span>
+<span class="k">import</span> { act, render, screen, waitFor } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> userEvent <span class="k">from</span> <span class="s">'@testing-library/user-event'</span>;
+<span class="k">import</span> { StrictMode } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { beforeEach, expect, test, vi } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { answersOf, EMPTY, stepsFor, stepToShow } <span class="k">from</span> <span class="s">'./steps.js'</span>;
+<span class="k">import</span> { Wizard } <span class="k">from</span> <span class="s">'./Wizard.jsx'</span>;
+
+<span class="k">const</span> good = { ...EMPTY, name: <span class="s">'Wilma'</span>, email: <span class="s">'wilma@mail.example'</span>, garden: <span class="s">'yes'</span>, fence: <span class="s">'180'</span>, cat: <span class="s">'no'</span> };
+<span class="k">const</span> start = (send = <span class="k">async</span> () =&gt; ({ ok: <span class="n">true</span> })) =&gt; ({ user: userEvent.<span class="f">setup</span>(), ...<span class="f">render</span>(<span class="t">&lt;StrictMode</span>&gt;<span class="t">&lt;Wizard</span> <span class="a">send</span>={send} <span class="s">/&gt;&lt;/</span>StrictMode&gt;) });
+<span class="k">const</span> title = () =&gt; screen.<span class="f">getByRole</span>(<span class="s">'heading'</span>, { level: <span class="n">2</span> }).textContent;
+<span class="k">const</span> press = (user, name) =&gt; user.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name }));
+<span class="k">const</span> choose = (user, question, option) =&gt;
+  user.<span class="f">click</span>([...screen.<span class="f">getByRole</span>(<span class="s">'group'</span>, { name: question }).<span class="f">querySelectorAll</span>(<span class="s">'input'</span>)].<span class="f">find</span>(i =&gt; i.value === option));
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">toReview</span>(user) {
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your name'</span>), <span class="s">'Wilma'</span>);
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your email address'</span>), <span class="s">'wilma@mail.example{Enter}'</span>);
+  <span class="k">await</span> <span class="f">choose</span>(user, <span class="s">'Do you have a garden?'</span>, <span class="s">'no'</span>);
+  <span class="k">await</span> <span class="f">choose</span>(user, <span class="s">'Does a cat live with you?'</span>, <span class="s">'no'</span>);
+  <span class="k">await</span> <span class="f">press</span>(user, <span class="s">'Next'</span>);
 }
-console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">0</span>, { email: <span class="s">'ana'</span> }));
-console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">0</span>, { email: <span class="s">'ana@x.com'</span> }));
-console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">1</span>, { email: <span class="s">'ana@x.com'</span> }));</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>{ step: 0, errors: { email: 'Enter a valid email' } }
-{ step: 1, errors: {} }
-{ step: 1, errors: { postcode: 'Enter a postcode' } }</samp></pre>
-    <div class="notes"><p>A schema library per step can replace these small functions.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/multi-step-form-wizard">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Data lost on Back</h4><p><b>Task:</b> Each step component keeps its own useState, and going Back shows empty fields. Fix?</p>
-      <details><summary>Show a hint</summary><p>Where should state live?</p></details><details><summary>Show the answer</summary><p>Lift all answers into one object in the wizard and pass values and onChange to each step.</p></details></div><div class="exercise"><h4>Exercise 2: Screen reader confusion</h4><p><b>Task:</b> After pressing Continue, screen reader users hear nothing. What is missing?</p>
-      <details><summary>Show a hint</summary><p>Content changed without a page load.</p></details><details><summary>Show the answer</summary><p>Move focus to the new step's heading (tabIndex -1), which announces the step.</p></details></div><div class="exercise"><h4>Exercise 3: Browser Back</h4><p><b>Task:</b> Users press the browser Back button expecting the previous step but leave the checkout. How can you support it?</p>
-      <details><summary>Show a hint</summary><p>URL.</p></details><details><summary>Show the answer</summary><p>Reflect the step in the URL (?step=2 or a route per step) so history entries exist for each step.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Each step should manage its own state.</p><p><b>Reality:</b> It disappears on unmount; keep data at the wizard level.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Validate everything only at the end.</p><p><b>Reality:</b> Validate each step on Next for earlier, clearer feedback.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Back should validate too.</p><p><b>Reality:</b> Going back should never be blocked.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Client validation is enough.</p><p><b>Reality:</b> The server validates all steps again.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Persist everything to localStorage.</p><p><b>Reality:</b> Never store sensitive data; prefer sessionStorage for progress.</p></div><h3>Mistakes to avoid</h3><ul><li>State inside steps.</li><li>No error summary or focus handling.</li><li>No progress indication.</li><li>Losing progress on refresh.</li><li>Double submissions.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I describe steps in a config with a title and a validate function, and keep every answer in one formData object at the wizard level, so steps are simple controlled components and Back never loses data. Continue validates only the current step: errors appear next to fields with aria-invalid and in an error summary that receives focus; Back moves without validation. A progress list marks the current step with aria-current=&quot;step&quot; and the heading says 'Step 2 of 3'; on every step change I move focus to that heading so screen readers announce it. Progress is saved to sessionStorage, excluding sensitive data, and the step can live in the URL so the browser Back button works. The final submit is disabled while pending, sends an idempotency key and the server validates everything again.</p><p>Close with: data at the top, validate per step, focus on change, submit once.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>When would you use a state machine?</summary><p>When steps branch or have conditions, so allowed transitions are explicit and testable.</p></details><details><summary>How do you let users jump back via the progress list?</summary><p>Make completed steps links or buttons; disable future steps until prerequisites are complete.</p></details><details><summary>Should Continue be disabled until valid?</summary><p>Usually no; let users press it and show errors, because disabled buttons give no explanation.</p></details><details><summary>How do React 19 Actions fit?</summary><p>Each step can be a form with an action that validates and returns errors, and the final step's action submits.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> Where should wizard data live?</summary><h4>Answer</h4><p>In one object at the wizard level (or a reducer), not inside each step.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What happens to focus when the step changes?</summary><h4>Answer</h4><p>It moves to the new step's heading.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does Next validate?</summary><h4>Answer</h4><p>Only the current step's fields.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which attribute marks the current step?</summary><h4>Answer</h4><p>aria-current=&quot;step&quot;.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Where can progress be saved?</summary><h4>Answer</h4><p>sessionStorage (no sensitive data) and/or the URL step.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you prevent double orders?</summary><h4>Answer</h4><p>Disable while pending and send an idempotency key the server checks.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>One formData object; steps described in config.</li><li>Validate current step on Next; error summary focused.</li><li>Back keeps data; focus the new step heading; aria-current progress.</li><li>Persist safely; submit once; server validates.</li><li>Step in the URL for browser Back.</li><li>State machine for branching steps.</li></ul><p><b>The one rule to remember:</b> One folder of answers, check each section, announce every move, submit once.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../modern-react/react19-forms-actions.html">React 19 forms: Actions, useActionState, useFormStatus and useOptimistic</a> <span class="tag Medium">Medium</span></li><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+
+<span class="f">beforeEach</span>(() =&gt; {
+  sessionStorage.<span class="f">clear</span>();
+  history.<span class="f">replaceState</span>(<span class="n">null</span>, <span class="s">''</span>, <span class="s">'/adopt'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'the way through the steps follows the answers'</span>, () =&gt; {
+  <span class="f">expect</span>(<span class="f">stepsFor</span>(good).<span class="f">map</span>(s =&gt; s.id)).<span class="f">toEqual</span>([<span class="s">'you'</span>, <span class="s">'home'</span>, <span class="s">'review'</span>]);
+  <span class="f">expect</span>(<span class="f">stepsFor</span>({ ...good, cat: <span class="s">'yes'</span> }).<span class="f">map</span>(s =&gt; s.id)).<span class="f">toEqual</span>([<span class="s">'you'</span>, <span class="s">'home'</span>, <span class="s">'cats'</span>, <span class="s">'review'</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'no step can be reached before the ones in front of it are finished'</span>, () =&gt; {
+  <span class="f">expect</span>(<span class="f">stepToShow</span>(EMPTY, <span class="s">'review'</span>).id).<span class="f">toBe</span>(<span class="s">'you'</span>);
+  <span class="f">expect</span>(<span class="f">stepToShow</span>({ ...good, fence: <span class="s">'90'</span> }, <span class="s">'review'</span>).id).<span class="f">toBe</span>(<span class="s">'home'</span>);
+  <span class="f">expect</span>(<span class="f">stepToShow</span>(good, <span class="s">'review'</span>).id).<span class="f">toBe</span>(<span class="s">'review'</span>);
+  <span class="f">expect</span>(<span class="f">stepToShow</span>(good, <span class="s">'nonsense'</span>).id).<span class="f">toBe</span>(<span class="s">'you'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'an old answer to a question that is gone is not sent'</span>, () =&gt; {
+  <span class="k">const</span> changed = { ...good, garden: <span class="s">'no'</span>, cats: <span class="s">'Two, both shy'</span> };
+  <span class="f">expect</span>(<span class="f">answersOf</span>(changed)).<span class="f">toEqual</span>({ name: <span class="s">'Wilma'</span>, email: <span class="s">'wilma@mail.example'</span>, garden: <span class="s">'no'</span>, cat: <span class="s">'no'</span> });
+});
+
+<span class="f">test</span>(<span class="s">'Next with mistakes: a summary gets the focus and links to the fields'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">start</span>();
+  <span class="k">await</span> <span class="f">press</span>(user, <span class="s">'Next'</span>);
+  <span class="f">expect</span>(<span class="f">title</span>()).<span class="f">toBe</span>(<span class="s">'Step 1 of 3: About you'</span>);
+  <span class="f">expect</span>(document.activeElement.textContent).<span class="f">toContain</span>(<span class="s">'Please correct 2 answers'</span>);
+  <span class="k">await</span> user.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'link'</span>, { name: <span class="s">/email address such as/</span> }));
+  <span class="k">const</span> email = screen.<span class="f">getByLabelText</span>(<span class="s">'Your email address'</span>);
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(email);
+  <span class="f">expect</span>(document.<span class="f">getElementById</span>(email.<span class="f">getAttribute</span>(<span class="s">'aria-describedby'</span>)).textContent).<span class="f">toMatch</span>(<span class="s">/^Write an email/</span>);
+});
+
+<span class="f">test</span>(<span class="s">'Enter goes on, and the focus moves to the new heading'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">start</span>();
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(document.body);        <span class="c">// not when the page opens</span>
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your name'</span>), <span class="s">'Wilma'</span>);
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your email address'</span>), <span class="s">'wilma@mail.example{Enter}'</span>);
+  <span class="f">expect</span>(<span class="f">title</span>()).<span class="f">toBe</span>(<span class="s">'Step 2 of 3: Your home'</span>);
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(screen.<span class="f">getByRole</span>(<span class="s">'heading'</span>, { level: <span class="n">2</span> }));
+  <span class="f">expect</span>(document.<span class="f">querySelector</span>(<span class="s">'[aria-current=step]'</span>).textContent).<span class="f">toBe</span>(<span class="s">'Your home'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'Back does not check, and keeps half an answer'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">start</span>();
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your name'</span>), <span class="s">'Wilma'</span>);
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your email address'</span>), <span class="s">'wilma@mail.example{Enter}'</span>);
+  <span class="k">await</span> <span class="f">choose</span>(user, <span class="s">'Do you have a garden?'</span>, <span class="s">'yes'</span>);
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByLabelText</span>(<span class="s">/fence/</span>), <span class="s">'1'</span>);
+  <span class="k">await</span> <span class="f">press</span>(user, <span class="s">'Back'</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your name'</span>).value).<span class="f">toBe</span>(<span class="s">'Wilma'</span>);
+  <span class="k">await</span> <span class="f">press</span>(user, <span class="s">'Next'</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByLabelText</span>(<span class="s">/fence/</span>).value).<span class="f">toBe</span>(<span class="s">'1'</span>);
+  <span class="f">expect</span>(document.<span class="f">querySelector</span>(<span class="s">'.summary'</span>)).<span class="f">toBe</span>(<span class="n">null</span>);
+});
+
+<span class="f">test</span>(<span class="s">'a cat adds a step'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">start</span>();
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your name'</span>), <span class="s">'Wilma'</span>);
+  <span class="k">await</span> user.<span class="k">type</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your email address'</span>), <span class="s">'wilma@mail.example{Enter}'</span>);
+  <span class="k">await</span> <span class="f">choose</span>(user, <span class="s">'Do you have a garden?'</span>, <span class="s">'no'</span>);
+  <span class="k">await</span> <span class="f">choose</span>(user, <span class="s">'Does a cat live with you?'</span>, <span class="s">'yes'</span>);
+  <span class="f">expect</span>(<span class="f">title</span>()).<span class="f">toBe</span>(<span class="s">'Step 2 of 4: Your home'</span>);
+  <span class="k">await</span> <span class="f">press</span>(user, <span class="s">'Next'</span>);
+  <span class="f">expect</span>(<span class="f">title</span>()).<span class="f">toBe</span>(<span class="s">'Step 3 of 4: Your cats'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'the Back button of the browser goes one step back'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">start</span>();
+  <span class="k">await</span> <span class="f">toReview</span>(user);
+  <span class="f">expect</span>(location.search).<span class="f">toBe</span>(<span class="s">'?step=review'</span>);
+  <span class="f">act</span>(() =&gt; history.<span class="f">back</span>());
+  <span class="k">await</span> <span class="f">waitFor</span>(() =&gt; <span class="f">expect</span>(<span class="f">title</span>()).<span class="f">toBe</span>(<span class="s">'Step 2 of 3: Your home'</span>));
+  <span class="f">expect</span>(document.<span class="f">querySelectorAll</span>(<span class="s">'input:checked'</span>).length).<span class="f">toBe</span>(<span class="n">2</span>);
+});
+
+<span class="f">test</span>(<span class="s">'a reload brings back the step and the answers'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> first = <span class="f">start</span>();
+  <span class="k">await</span> <span class="f">toReview</span>(first.user);
+  first.<span class="f">unmount</span>();
+  <span class="f">start</span>();
+  <span class="f">expect</span>(<span class="f">title</span>()).<span class="f">toBe</span>(<span class="s">'Step 3 of 3: Check and send'</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByText</span>(<span class="s">'wilma@mail.example'</span>)).<span class="f">toBeTruthy</span>();
+});
+
+<span class="f">test</span>(<span class="s">'a link to the last step does not jump over the questions'</span>, <span class="k">async</span> () =&gt; {
+  history.<span class="f">replaceState</span>(<span class="n">null</span>, <span class="s">''</span>, <span class="s">'/adopt?step=review'</span>);
+  <span class="f">start</span>();
+  <span class="f">expect</span>(<span class="f">title</span>()).<span class="f">toBe</span>(<span class="s">'Step 1 of 3: About you'</span>);
+  <span class="k">await</span> <span class="f">waitFor</span>(() =&gt; <span class="f">expect</span>(location.search).<span class="f">toBe</span>(<span class="s">'?step=you'</span>));
+});
+
+<span class="f">test</span>(<span class="s">'damaged storage: the form begins again'</span>, () =&gt; {
+  sessionStorage.<span class="f">setItem</span>(<span class="s">'greyhound-form-1'</span>, <span class="s">'{&quot;key&quot;:'</span>);
+  <span class="f">start</span>();
+  <span class="f">expect</span>(<span class="f">title</span>()).<span class="f">toBe</span>(<span class="s">'Step 1 of 3: About you'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'two quick clicks send once, and the draft is gone'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">let</span> finish;
+  <span class="k">const</span> send = vi.<span class="f">fn</span>(() =&gt; <span class="k">new</span> <span class="f">Promise</span>(resolve =&gt; { finish = resolve; }));
+  <span class="k">const</span> { user } = <span class="f">start</span>(send);
+  <span class="k">await</span> <span class="f">toReview</span>(user);
+  <span class="k">await</span> user.<span class="f">dblClick</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Send'</span> }));
+  <span class="f">expect</span>(send).<span class="f">toHaveBeenCalledTimes</span>(<span class="n">1</span>);
+  <span class="f">expect</span>(send.mock.calls[<span class="n">0</span>][<span class="n">0</span>]).<span class="f">toEqual</span>({ name: <span class="s">'Wilma'</span>, email: <span class="s">'wilma@mail.example'</span>, garden: <span class="s">'no'</span>, cat: <span class="s">'no'</span> });
+  <span class="k">await</span> <span class="f">act</span>(<span class="k">async</span> () =&gt; <span class="f">finish</span>({ ok: <span class="n">true</span> }));
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent).<span class="f">toMatch</span>(<span class="s">/^Thank you, Wilma/</span>);
+  <span class="f">expect</span>(sessionStorage.length).<span class="f">toBe</span>(<span class="n">0</span>);
+});
+
+<span class="f">test</span>(<span class="s">'no network: nothing is lost, and the second try has the same key'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> send = vi.<span class="f">fn</span>().<span class="f">mockRejectedValueOnce</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'offline'</span>)).<span class="f">mockResolvedValueOnce</span>({ ok: <span class="n">true</span> });
+  <span class="k">const</span> { user } = <span class="f">start</span>(send);
+  <span class="k">await</span> <span class="f">toReview</span>(user);
+  <span class="k">await</span> <span class="f">press</span>(user, <span class="s">'Send'</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent).<span class="f">toMatch</span>(<span class="s">/Your answers are still here/</span>);
+  <span class="k">await</span> <span class="f">press</span>(user, <span class="s">'Send'</span>);
+  <span class="f">expect</span>(send.mock.calls[<span class="n">0</span>][<span class="n">1</span>]).<span class="f">toBe</span>(send.mock.calls[<span class="n">1</span>][<span class="n">1</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'the server refuses an answer: back to its step, with the reason'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">start</span>(<span class="k">async</span> () =&gt; ({ errors: { email: <span class="s">'This address has already sent a form'</span> } }));
+  <span class="k">await</span> <span class="f">toReview</span>(user);
+  <span class="k">await</span> <span class="f">press</span>(user, <span class="s">'Send'</span>);
+  <span class="k">await</span> <span class="f">waitFor</span>(() =&gt; <span class="f">expect</span>(<span class="f">title</span>()).<span class="f">toBe</span>(<span class="s">'Step 1 of 3: About you'</span>));
+  <span class="f">expect</span>(document.activeElement.textContent).<span class="f">toContain</span>(<span class="s">'This address has already sent a form'</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Your email address'</span>).<span class="f">getAttribute</span>(<span class="s">'aria-invalid'</span>)).<span class="f">toBe</span>(<span class="s">'true'</span>);
+});</code></pre>
+  <div class="walk-note"><p>These 14 tests passed with Vitest 5.1.2, React 19.3.1 and jsdom 31.3.0, all in Strict Mode.</p><p><code>dblClick</code> presses twice before the server has answered. The test then also looks at what was sent.</p><p>The test with a lost network checks the key of both calls. It is one line, and it protects against two applications.</p></div></div>
+    <div class="demo" id="demo-multi-step-form-wizard-1">
+  <div class="demo-head"><h3>A home for a greyhound</h3><p>Press Next at once and look at the summary. Then fill in the form. &quot;Reload the page&quot; throws the screen away and reads the saved draft again.</p></div>
+  <style>.wz-check{flex-direction:row!important;align-items:center;gap:6px!important}.wz-url{margin:0 0 10px;padding:6px 10px;border-radius:6px;background:#334155;color:#f8fafc;font:14px ui-monospace,Menlo,Consolas,monospace}.wz-steps{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 8px;padding-inline-start:20px}.wz-steps [aria-current]{font-weight:700;text-decoration:underline}.wz-q{margin:12px 0;padding:0;border:0}.wz-q>label,.wz-q legend{display:block;font-weight:600;padding:0}.wz-q input[type="text"],.wz-q input[type="email"]{width:100%;max-width:340px;box-sizing:border-box;min-height:42px;padding:8px;font:inherit}.wz-q .wz-opt{display:inline-flex;gap:6px;align-items:center;min-height:36px;margin-inline-end:18px;font-weight:400}.wz-err{margin:2px 0;color:#f87171}.wz-sum{border:3px solid #f87171;border-radius:8px;padding:8px 14px;margin:8px 0}.wz-sum h4{margin:0}.wz-form h3{margin:6px 0}:root[data-theme="light"] .wz-url{background:#e2e8f0;color:#0f172a}:root[data-theme="light"] .wz-err{color:#b91c1c}:root[data-theme="light"] .wz-sum{border-color:#b91c1c}</style><div class="demo-controls"><button type="button" class="wz-reload">Reload the page</button><button type="button" class="wz-browser">Back button of the browser</button><label class="wz-check"><input type="checkbox" class="wz-lost"> the answer of the server gets lost</label></div>
+          <div class="demo-stage"><p class="wz-url"></p><form class="wz-form" novalidate></form></div><p class="demo-readout wz-read" aria-live="off"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Say that you have a garden with a fence of 200, and then change the garden to no. The draft keeps the fence, but the server never gets it. With the lost answer, press Send twice: two requests arrive, and there is one application.</p></div><div class="demo" id="demo-multi-step-form-wizard-2">
+  <div class="demo-head"><h3>Which steps, and what is sent?</h3><p>These are all answers that were ever given. Change two of them and see which steps are there and which answers go into the parcel.</p></div>
+  <style>.wy-check{flex-direction:row!important;align-items:center;gap:6px!important}.wy-out dt{font-weight:700;margin-top:8px}.wy-out dd{margin:2px 0 0;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}</style><div class="demo-controls"><label class="wy-check"><input type="checkbox" class="wy-garden" checked> has a garden</label><label class="wy-check"><input type="checkbox" class="wy-cat" checked> has a cat</label><label>Fence <input type="number" class="wy-fence" value="90" min="0" max="300" step="10"></label></div>
+          <div class="demo-stage"><dl class="wy-out"></dl></div><p class="demo-readout wy-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">At the beginning, the low fence stops Wilma. Take the garden away: the same draft is now fine, because nobody asks for the fence. A check of the whole draft would still refuse it.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Each step has its own state.</p><p><span class="right">Right</span> Going back then shows empty fields. Keep one object above all steps.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> All steps are on the page, and I hide them with CSS.</p><p><span class="right">Right</span> Then the check of the browser can complain about a field that nobody sees. If you do it, use <code>hidden</code> or <code>inert</code>, and check step by step.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Back checks the step first.</p><p><span class="right">Right</span> Wilma goes back because she needs something from there. Do not lock her in.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> An error is red, and that is enough.</p><p><span class="right">Right</span> The field may be above the visible part, and red is not a message. Use a summary, a sentence at the field, and the focus.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I send the whole data object.</p><p><span class="right">Right</span> It contains answers to questions that are gone. Send only what is asked now.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I disable the Next button until all is correct.</p><p><span class="right">Right</span> Then nobody learns what is missing. Let them press, and answer.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The Send button is disabled after the click, so nothing is sent twice.</p><p><span class="right">Right</span> It helps against clicks, not against a lost answer. Send a key that stays the same for each try.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>“All answers live in one object above the steps. The steps are a list: each one says which questions it asks with the answers so far, and some have a condition. The visible step, its mistakes and the parcel for the server are computed.”</p><p>“Next is the submit button. It checks only this step. If something is wrong, a summary with links gets the focus, and each field has its message. If not, the next step comes, and its heading gets the focus. Back checks nothing.”</p><p>“The step is in the address, so the Back button of the browser works. A gate shows at most the first unfinished step, whatever the address says. The draft is in sessionStorage and survives a reload.”</p><p>“At the end I show everything once more. I send only the answers to questions that are asked now, with a key for the server, so that a second try does not make a second application. The server checks everything again and can send people back to a field.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Someone changes one answer from the last step. Must they press Next three times?</summary><p>With this code, yes. A kind version remembers that they came from the overview, for example with <code>?step=you&amp;then=review</code>, and Next then goes straight back. The gate still protects us: if the change opens a new question, such as the one about cats, it stops there and not at the overview.</p></details><details class="qa"><summary>How do you add a file, such as a photo of the garden?</summary><p>A file does not fit into <code>sessionStorage</code>. I upload it as soon as it is chosen and keep only the name that the server gives back. The draft then holds a short text, and a reload loses nothing. The server deletes files that belong to no application after a day.</p></details><details class="qa"><summary>What would you change with React 19 actions?</summary><p>I could give the form an <code>action</code> and read the values with <code>FormData</code>. It saves the controlled fields and gives me the pending state. But a form with an action resets its uncontrolled fields after success, and leaving a step half-finished would lose the letters. For steps I still like the draft object better.</p></details><details class="qa"><summary>The same form must work without JavaScript. Is that possible?</summary><p>Yes, with a page for each step from the server. Next is a normal POST, the server saves the draft and sends a redirect to the next step. Address, gate and draft are the same ideas, only their place changes. The JavaScript version is then a faster coat over it.</p></details><details class="qa"><summary>How do you test twenty branches?</summary><p>I do not click through them. <code>stepsFor</code> and <code>answersOf</code> are pure functions, so I write a table with answers and expected steps. In the browser I test two ways: the shortest one, and the one with the most steps.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Can Wilma be on step two while the email is empty?</summary><h4>Answer</h4><p>No. Next checks step one first, and the gate would send her back, even if the address said <code>?step=home</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Step two is half finished. She presses Back and then Next. What is in the fields of step two?</summary><h4>Answer</h4><p>What she had written. Back checks nothing, and each letter is already in the draft.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Somebody opens the link with <code>?step=review</code> in a new tab. What do they see?</summary><h4>Answer</h4><p>The first step. In the new tab the draft is empty, so the gate stops at the first question, and the address is corrected.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> The garden is changed from yes to no, and the fence was 180. What is sent for the fence?</summary><h4>Answer</h4><p>Nothing. The question is not asked any more. The 180 stays only in the draft.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> The server has saved the application, but the answer is lost. Wilma sends again. How many applications are there?</summary><h4>Answer</h4><p>One. The second request has the same key, and the server recognises it.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> There is one mistake in the step. Is a summary still useful?</summary><h4>Answer</h4><p>Yes. It gets the focus and says what happened. The field may be far away from the button.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> Why does the focus not go to the heading when the page is opened?</summary><h4>Answer</h4><p>Because the person has not done anything yet. The page should begin at its beginning.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>One object with all answers, above the steps.</li><li>Steps are a list with questions, checks and conditions.</li><li>Next checks this step, Back checks nothing.</li><li>Mistakes: a summary with links gets the focus. New step: its heading gets it.</li><li>The wanted step is in the address, and a gate decides which one is shown.</li><li>The draft is in <code>sessionStorage</code>, without secrets, and goes after success.</li><li>Send only answers to questions that are asked now.</li><li>A ref stops the double click, and a key makes a second try harmless.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://design-system.service.gov.uk/components/error-summary/" target="_blank" rel="noopener noreferrer">GOV.UK Design System: Error summary</a></li><li><a href="https://design-system.service.gov.uk/patterns/question-pages/" target="_blank" rel="noopener noreferrer">GOV.UK Design System: Question pages</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/History/pushState" target="_blank" rel="noopener noreferrer">MDN: History.pushState()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage" target="_blank" rel="noopener noreferrer">MDN: Window.sessionStorage</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html" target="_blank" rel="noopener noreferrer">W3C: Understanding WCAG 3.3.7 Redundant Entry</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html" target="_blank" rel="noopener noreferrer">W3C: Understanding WCAG 3.3.4 Error Prevention</a></li><li><a href="https://react.dev/reference/react/useSyncExternalStore" target="_blank" rel="noopener noreferrer">React Docs: useSyncExternalStore</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span></li><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/react19-forms-actions.html">React 19 forms: Actions, useActionState, useFormStatus and useOptimistic</a> <span class="tag Medium">Medium</span></li><li><a href="../design/form-autosave-drafts-conflicts.html">Design autosave for a long form: drafts, conflicts and lost connections</a> <span class="tag Medium">Medium</span></li><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span></li><li><a href="../design/browser-storage-options.html">Cookies, localStorage, sessionStorage and IndexedDB: what goes where</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/multi-step-form-wizard">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../machine/image-carousel.html"><small>Previous</small>Image Carousel (autoplay, pause, swipe)</a><a class="next" href="../machine/nested-checkbox-tree.html"><small>Next</small>Nested Checkbox Tree (indeterminate parents)</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../machine/image-carousel.html"><small>Previous</small>Image Carousel (autoplay, pause, swipe)</a><a class="next" href="../machine/nested-checkbox-tree.html"><small>Next</small>Nested Checkbox Tree (indeterminate parents)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>multi-step-form-wizard</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -259,6 +528,181 @@ console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">1
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-multi-step-form-wizard-1", function js(root, G) {
+          const $ = s => root.querySelector(s), form = $('.wz-form'), tag = 'wz' + Math.random().toString(36).slice(2, 7) + '-';
+          const EMPTY = { name: '', email: '', garden: '', fence: '', cat: '', cats: '' }, yn = ['yes', 'no'];
+          const Q = { name: ['Your name'], email: ['Your email address'], garden: ['Do you have a garden?', yn], fence: ['How high is the fence, in centimetres?'], cat: ['Does a cat live with you?', yn], cats: ['Tell us about your cats'] };
+          const C = { name: t => !t.trim() && 'Write your name', email: t => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t.trim()) && 'Write an email address such as ana@mail.example', garden: t => !t && 'Say whether you have a garden', fence: t => !(Number(t) >= 150) && 'The fence must be a number, at least 150', cat: t => !t && 'Say whether a cat lives with you', cats: t => !t.trim() && 'Write one sentence about your cats' };
+          const S = [{ id: 'you', title: 'About you', asks: () => ['name', 'email'] }, { id: 'home', title: 'Your home', asks: d => d.garden === 'yes' ? ['garden', 'fence', 'cat'] : ['garden', 'cat'] }, { id: 'cats', title: 'Your cats', asks: () => ['cats'], when: d => d.cat === 'yes' }, { id: 'review', title: 'Check and send', asks: () => [] }];
+          const stepsFor = d => S.filter(s => !s.when || s.when(d)), errorsIn = (s, d) => s.asks(d).map(n => [n, C[n](d[n])]).filter(e => e[1]);
+          const gate = (d, id) => { const s = stepsFor(d), o = s.findIndex(x => errorsIn(x, d).length); return s[Math.min(Math.max(0, s.findIndex(x => x.id === id)), o < 0 ? s.length - 1 : o)]; };
+          const answers = d => Object.fromEntries(stepsFor(d).flatMap(s => s.asks(d)).map(n => [n, d[n].trim()]));
+          const newKey = () => Math.random().toString(16).slice(2, 6);
+          let saved = JSON.stringify({ key: newKey(), data: EMPTY }), draft = JSON.parse(saved), trail = ['you'], errors = { step: '', list: [] }, note = '', busy = false; const server = new Map(); let arrived = 0;
+          const save = () => { saved = JSON.stringify(draft); read(); };
+          const read = () => G.put($('.wz-read'), 'saved draft: ' + saved + ' · requests that reached the server: ' + arrived + ' · applications: ' + server.size);
+          function question(n, err) {
+            const [label, options] = Q[n], id = tag + n, msg = err ? G.el('p', { class: 'wz-err', id: id + '-e' }, err) : null;
+            const change = e => { draft.data[n] = e.target.value; save(); if (options) { const v = e.target.value; draw(); [...form.querySelectorAll('input[name="' + n + '"]')].find(i => i.value === v)?.focus(); } };
+            if (!options) return G.el('div', { class: 'wz-q' }, G.el('label', { for: id }, label), msg, G.el('input', { id, name: n, type: n === 'email' ? 'email' : 'text', inputmode: n === 'fence' ? 'numeric' : null, value: draft.data[n], 'aria-invalid': err ? 'true' : null, 'aria-describedby': err ? id + '-e' : null, autocomplete: 'off', oninput: change }));
+            return G.el('fieldset', { class: 'wz-q', 'aria-describedby': err ? id + '-e' : null }, G.el('legend', {}, label), msg, options.map((o, i) => { const box = G.el('input', { type: 'radio', name: n, value: o, id: i ? null : id, onchange: change }); box.checked = draft.data[n] === o; return G.el('label', { class: 'wz-opt' }, box, o); }));
+          }
+          function draw(focus) {
+            const d = draft.data, step = gate(d, trail.at(-1)), steps = stepsFor(d), at = steps.indexOf(step), list = errors.step === step.id ? errors.list : [];
+            trail[trail.length - 1] = step.id;
+            G.put($('.wz-url'), 'dogs.example/adopt?step=' + step.id);
+            const sum = list.length ? G.el('div', { class: 'wz-sum', tabindex: '-1', role: 'group', 'aria-label': 'Mistakes' }, G.el('h4', {}, 'Please correct ' + (list.length === 1 ? 'one answer' : list.length + ' answers')), G.el('ul', {}, list.map(([n, m]) => G.el('li', {}, G.el('a', { href: '#' + tag + n, onclick: e => { e.preventDefault(); form.querySelector('#' + tag + n).focus(); } }, m))))) : null;
+            const head = G.el('h3', { tabindex: '-1' }, 'Step ' + (at + 1) + ' of ' + steps.length + ': ' + step.title);
+            G.put(form, G.el('ol', { class: 'wz-steps' }, steps.map(s => G.el('li', { 'aria-current': s === step ? 'step' : null }, s.title))), head, sum,
+              step.asks(d).map(n => question(n, (list.find(e => e[0] === n) || [])[1])),
+              step.id === 'review' ? steps.slice(0, -1).map(s => G.el('div', {}, G.el('p', {}, s.asks(d).map(n => Q[n][0] + ' ' + d[n]).join(' · ')), G.el('button', { type: 'button', onclick: () => go(s.id) }, 'Change: ' + s.title))) : null,
+              G.el('p', { role: 'status', class: 'wz-note' }, note),
+              at > 0 ? G.el('button', { type: 'button', class: 'wz-back', onclick: () => go(steps[at - 1].id) }, 'Back') : null, ' ', G.el('button', { type: 'submit', class: 'wz-next' }, step.id === 'review' ? 'Send' : 'Next'));
+            read(); if (focus) (sum || head).focus();
+          }
+          function go(id) { trail.push(id); note = ''; draw(true); }
+          form.addEventListener('submit', e => {
+            e.preventDefault(); const d = draft.data, steps = stepsFor(d), step = gate(d, trail.at(-1)), at = steps.indexOf(step), list = errorsIn(step, d);
+            errors = { step: step.id, list }; if (list.length) { draw(true); return; }
+            if (at < steps.length - 1) { go(steps[at + 1].id); return; }
+            if (busy) return; busy = true; form.querySelector('.wz-note').textContent = 'Sending…';
+            const parcel = answers(d), key = draft.key;
+            setTimeout(() => {
+              if (!root.isConnected) return; busy = false; arrived++; if (!server.has(key)) server.set(key, parcel);
+              if ($('.wz-lost').checked) { note = 'That did not work. Your answers are still here. Please send again.'; draw(); return; }
+              draft = { key: newKey(), data: { ...EMPTY } }; trail = ['you']; save();
+              G.put(form, G.el('p', { role: 'status' }, 'Thank you, ' + parcel.name + '. The server got: ' + JSON.stringify(server.get(key))), G.el('button', { type: 'button', onclick: () => { note = ''; draw(true); } }, 'New application'));
+            }, 700);
+          });
+          $('.wz-reload').addEventListener('click', () => { draft = JSON.parse(saved); errors = { step: '', list: [] }; note = ''; draw(); });
+          $('.wz-browser').addEventListener('click', () => { if (trail.length > 1) trail.pop(); note = ''; draw(true); });
+          draw();
+        });
+Guide.mount("demo-multi-step-form-wizard-2", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          function draw() {
+            const d = { name: 'Wilma', garden: $('.wy-garden').checked ? 'yes' : 'no', fence: $('.wy-fence').value, cat: $('.wy-cat').checked ? 'yes' : 'no', cats: 'Two, both shy' };
+            const asks = ['name', 'garden', ...(d.garden === 'yes' ? ['fence'] : []), 'cat', ...(d.cat === 'yes' ? ['cats'] : [])], steps = ['About you', 'Your home', ...(d.cat === 'yes' ? ['Your cats'] : []), 'Check and send'];
+            const low = asks.includes('fence') && !(Number(d.fence) >= 150);
+            G.put($('.wy-out'), G.el('dt', {}, 'the draft'), G.el('dd', {}, JSON.stringify(d)), G.el('dt', {}, 'the steps'), G.el('dd', {}, steps.join(' > ')), G.el('dt', {}, 'the parcel for the server'), G.el('dd', {}, JSON.stringify(Object.fromEntries(asks.map(n => [n, d[n]])))));
+            G.put($('.wy-read'), (low ? 'The gate stops at "Your home": the fence must be at least 150.' : 'The gate is open up to "Check and send".') + ' Left out: ' + (Object.keys(d).filter(n => !asks.includes(n)).join(', ') || 'nothing') + '.');
+          }
+          ['.wy-garden', '.wy-cat', '.wy-fence'].forEach(s => $(s).addEventListener('input', draw)); draw();
+        });
 </script>
 </body>
 </html>
