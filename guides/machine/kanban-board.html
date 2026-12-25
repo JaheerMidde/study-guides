@@ -17,267 +17,400 @@
   <a class="ui-btn" href="../../index.html#/guide/kanban-board">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">kanban-board</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">kanban-board</span><span class="tag chip">About 24 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/drag-and-drop">drag and drop</a><a class="tag chip concept-chip" href="../../index.html#/tag/pointer-events">pointer events</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">kanban-board</span><span class="tag chip">About 20 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/drag-and-drop">drag and drop</a><a class="tag chip concept-chip" href="../../index.html#/tag/pointer-events">pointer events</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
   <h1>Custom Drag-and-Drop Kanban Board (pointer + keyboard)</h1>
-  <p class="lede">You will be able to build a Kanban board with columns and cards that can be moved by dragging with mouse, touch or pen (pointer events) and by keyboard, with a normalized state model, a clear drop indicator, announcements for screen reader users, optimistic persistence and sensible performance.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="block scene callout callout-warn"><h4>The situation: dragging a card down inside the same column drops it one slot too low</h4><p>Your team built a custom Kanban board with HTML5 drag-and-drop. On desktop it mostly works — except dragging card #1 down to slot #2 lands it in slot #3 instead, touch screens cannot drag at all, and keyboard users have no way to move a card from To Do to Doing.</p>
-  </div><div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">moveSameCol</span>(ids, <span class="k">from</span>, to) {
-  <span class="k">const</span> next = [...ids];
-  <span class="k">const</span> [moved] = next.<span class="f">splice</span>(<span class="k">from</span>, <span class="n">1</span>);   <span class="c">// indices after 'from' shift LEFT by 1!</span>
-  next.<span class="f">splice</span>(to, <span class="n">0</span>, moved);              <span class="c">// inserts one slot off when from &lt; to</span>
-  <span class="k">return</span> next;
-}</code></pre></div><div class="block scene callout callout-warn"><p><b>You are asked:</b></p><ol><li>Why is storing <code>cards</code> by ID and <code>columns[colId].cardIds</code> better than nesting card objects inside columns?</li><li>Why do Pointer Events (<code>pointerdown</code>/<code>pointermove</code>/<code>pointerup</code> + <code>setPointerCapture</code>) beat HTML5 drag-and-drop?</li><li>How should a keyboard user pick up, move, drop and cancel a card?</li></ol></div><div class="card question-box"><ol class="steps"><li>Build a Kanban board where cards can be dragged between columns and reordered.</li><li>How do you model the state, and what does a move look like?</li><li>Why not just use the HTML5 drag-and-drop API?</li><li>How does a keyboard or screen reader user move a card?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a top-level machine-coding challenge. Interviewers look for a clean data model (columns hold ordered card ids), a pure move function, pointer-event dragging (not just the HTML5 drag API, which does not work on touch), hit testing for drop positions, keyboard alternatives (pick up with Space, move with arrows, drop with Space, cancel with Escape), live-region announcements, and persistence with rollback.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="block"><h4>Builds on</h4><p>Easier if you know these first:</p><ul><li><a href="../machine/nested-comments.html">Multi-level Nested Comments (reply, edit, delete, collapse)</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/tic-tac-toe-nxn.html">Tic-Tac-Toe (N x N, history, keyboard)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li></ul></div><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>Kanban board</dt><dd>Columns (To do, In progress, Done) containing cards that move between them.</dd></div><div><dt>Normalized state</dt><dd>cards: id → card data; columns: id → { title, cardIds: [...] } in display order.</dd></div><div><dt>Move function</dt><dd>A pure function move(state, cardId, toColumn, toIndex) returning new state.</dd></div><div><dt>Pointer events</dt><dd>pointerdown/move/up with setPointerCapture: one API for mouse, touch and pen.</dd></div><div><dt>HTML5 drag and drop</dt><dd>The draggable attribute and drag events; does not work on most touch devices and is hard to style.</dd></div><div><dt>Drag preview / ghost</dt><dd>The element following the pointer while dragging.</dd></div><div><dt>Drop indicator</dt><dd>A line or placeholder showing where the card will land.</dd></div><div><dt>Hit testing</dt><dd>Working out the column and index under the pointer, using column rectangles and card midpoints.</dd></div><div><dt>Keyboard drag</dt><dd>Space or Enter picks up a card, arrow keys move it, Space drops, Escape cancels.</dd></div><div><dt>Live region announcements</dt><dd>'Picked up Fix login bug. Column To do, position 2 of 5.' then 'Moved to In progress, position 1.'</dd></div><div><dt>Optimistic persistence</dt><dd>Update the UI immediately, save to the server, roll back on failure.</dd></div><div><dt>Fractional indexing</dt><dd>Storing order as sortable keys between neighbours so a move updates only one card on the server.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Moving sticky notes on a whiteboard</h4><p>You pick up a sticky note, carry it across the board, and a gap opens where it will go (drop indicator). A colleague who cannot reach the board can tell you 'move note 3 right one column, up one place' (keyboard moves), and you say out loud where it ended up (announcements). The board's list of notes per column is the real record (state).</p>
-    <ul><li><b>Columns' cardIds</b> The order of notes in each column.</li><li><b>Pointer drag</b> Carrying a note with your hand.</li><li><b>Keyboard moves</b> Instructions 'right one column, up one place'.</li><li><b>Announcements</b> Saying out loud where the note went.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> State: cards by id; columns with ordered cardIds<small>normalized columns</small></div><div><b>2</b> Pure move(state, cardId, toCol, toIndex)<small>pure move</small></div><div><b>3</b> Pointer drag: capture pointer, follow with a preview, hit-test for target, drop → move<small>pointer events</small></div><div><b>4</b> Keyboard drag: Space pick up, arrows move, Space drop, Escape cancel<small>keyboard moves</small></div><div><b>5</b> Announce each step; persist optimistically with rollback<small>announce and persist</small></div></div>
-    <figcaption>Model columns as ordered lists of card ids and write one pure move function. Drag with pointer events (capture the pointer, show a preview, hit-test columns and card midpoints for the drop index), provide a full keyboard alternative (Space to pick up, arrows to move, Space to drop, Escape to cancel), announce every step in a live region, and save optimistically with rollback.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with the model, which makes everything else easy. Store <code>cards</code> as a map from id to card data and <code>columns</code> as a map from id to <code>{ title, cardIds }</code>, plus an ordered list of column ids. A move is then a pure function: remove the card id from its current column's cardIds and insert it into the target column at the target index. Both mouse dragging and keyboard moves call this same function, and it is trivial to unit test.</p><p>For dragging, use pointer events rather than the HTML5 drag-and-drop API, which does not work on most touch devices, is awkward to style and has accessibility gaps. On pointerdown on a card (or its handle), call setPointerCapture so you keep receiving events, and after a small movement threshold start dragging: render a floating preview that follows the pointer with transform, and on each pointermove hit-test. Find the column whose rectangle contains the pointer, then the index by comparing the pointer's y with the midpoints of that column's cards. Show a drop indicator at that position. On pointerup, call move; on Escape or pointercancel, abort. Auto-scroll columns when dragging near their edges.</p><p>Dragging must not be the only way. Give each card a focusable handle (a button). Space or Enter picks the card up; arrow Up and Down move it within the column, Left and Right move it to neighbouring columns; Space drops; Escape cancels and restores the original position. After each step, announce the result in a polite live region ('Fix login bug, column In progress, position 2 of 4'). Persist moves optimistically: update state immediately, send the change, and roll back with a message if it fails. Libraries such as dnd-kit implement all of this, but interviews expect you to understand the pieces.</p><h3>Step 1: State and move</h3>
-      <p><b>What:</b> <code>function move(state, cardId, toCol, toIndex) { const fromCol = findColumn(state, cardId); const from = state.columns[fromCol].cardIds.filter(id =&gt; id !== cardId); const to = fromCol === toCol ? from : [...state.columns[toCol].cardIds]; to.splice(toIndex, 0, cardId); return { ...state, columns: { ...state.columns, [fromCol]: { ...state.columns[fromCol], cardIds: from }, [toCol]: { ...state.columns[toCol], cardIds: to } } }; }</code> <b>Why:</b> One pure function for every kind of move.</p>
-      
-  
-  
-  
-  <figure class="card stepper"><b>Moving card B inside one column safely</b>
-  <div class="frame"><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
-    <defs><marker id="tip-0" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
-    
-    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g></svg></div><p><b>1 of 5.</b> We start with <code>[A, B, C, D]</code> and want to place B <em>before</em> D (target index 3 in the original list, or index 2 after removal).</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
-    <defs><marker id="tip-1" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
-    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-1)"/>
-    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="128">Remove B -&gt; [A, C,</text><text x="281" y="144">D]</text></g></svg></div><p><b>2 of 5.</b> Step 1: Remove B from <code>fromIndex = 1</code>. Every item after it (<code>C</code>, <code>D</code>) shifts left by 1.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
-    <defs><marker id="tip-2" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
-    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-2)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-2)"/>
-    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="128">Remove B -&gt; [A, C,</text><text x="281" y="144">D]</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Insert at index 2</text></g></svg></div><p><b>3 of 5.</b> If dragging inside the same column and <code>fromIndex &lt; toIndex</code>, subtract 1 from <code>toIndex</code> (<code>3 -&gt; 2</code>) so B lands right where the preview line showed.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
-    <defs><marker id="tip-3" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
-    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-3)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-3)"/><line x1="558" y1="131" x2="604" y2="131" marker-end="url(#tip-3)"/>
-    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="128">Remove B -&gt; [A, C,</text><text x="281" y="144">D]</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Insert at index 2</text></g><g class="box on"><rect x="610" y="102" width="150" height="58" rx="9"/><text x="685" y="136">[A, C, B, D]</text></g></svg></div><p><b>4 of 5.</b> Step 2: Insert B at the adjusted index. Result: <code>[A, C, B, D]</code> — the exact position shown during drag.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
-    <defs><marker id="tip-4" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
-    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-4)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-4)"/><line x1="558" y1="131" x2="604" y2="131" marker-end="url(#tip-4)"/><line x1="685" y1="160" x2="685" y2="194" marker-end="url(#tip-4)"/>
-    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="128">Remove B -&gt; [A, C,</text><text x="281" y="144">D]</text></g><g class="box"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Insert at index 2</text></g><g class="box on"><rect x="610" y="102" width="150" height="58" rx="9"/><text x="685" y="136">[A, C, B, D]</text></g><g class="box on"><rect x="610" y="200" width="150" height="58" rx="9"/><text x="685" y="234">aria-live announce</text></g></svg></div><p><b>5 of 5.</b> Both pointer drops and keyboard Space/Arrow moves call this same pure <code>moveCard</code> function, then announce the new position via <code>aria-live=&quot;polite&quot;</code>.</p></div>
-  <div class="controls"><button data-step="-1" disabled>Previous</button><button data-step="1">Next</button><button data-step="0" disabled>Restart</button></div>
-  <p class="sr" aria-live="polite"></p></figure><div class="block try code callout callout-tip"><h4>Try it now</h4><p>The pure move function and drop-index calculation:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> state = { columns: { todo: [<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>], doing: [<span class="s">'d'</span>], done: [] } };
-<span class="k">function</span> <span class="f">move</span>(s, card, toCol, toIndex) {
-  <span class="k">const</span> cols = Object.<span class="f">fromEntries</span>(Object.<span class="f">entries</span>(s.columns).<span class="f">map</span>(([k, ids]) =&gt; [k, ids.<span class="f">filter</span>((id) =&gt; id !== card)]));
-  cols[toCol].<span class="f">splice</span>(toIndex, <span class="n">0</span>, card);
-  <span class="k">return</span> { columns: cols };
-}
-<span class="k">const</span> dropIndex = (pointerY, midpoints) =&gt; midpoints.<span class="f">filter</span>((m) =&gt; m &lt; pointerY).length;
-<span class="k">const</span> idx = <span class="f">dropIndex</span>(<span class="n">130</span>, [<span class="n">40</span>, <span class="n">100</span>, <span class="n">160</span>]);          <span class="c">// pointer between 2nd and 3rd card</span>
-<span class="k">const</span> next = <span class="f">move</span>(state, <span class="s">'a'</span>, <span class="s">'doing'</span>, <span class="n">0</span>);
-console.<span class="f">log</span>(<span class="s">'drop index:'</span>, idx, <span class="s">'| doing:'</span>, next.columns.doing.<span class="f">join</span>(<span class="s">','</span>), <span class="s">'| todo:'</span>, next.columns.todo.<span class="f">join</span>(<span class="s">','</span>));</code></pre>
-  <p class="muted">You should see:</p><pre class="result">drop index: 2 | doing: a,d | todo: b,c</pre><p>Hit testing counts card midpoints above the pointer; move removes the card everywhere and inserts it at the target.</p></div>
-  <h3>Step 2: Pointer drag start</h3>
-      <p><b>What:</b> onPointerDown on the handle: <code>e.currentTarget.setPointerCapture(e.pointerId)</code>, store the start point and card id; start dragging after moving more than ~5px. <b>Why:</b> The threshold keeps clicks from becoming drags.</p>
-      
-  
-  
-  
-  <h4>HTML5 drag and drop versus pointer events</h4><div class="scroll" tabindex="0" role="region" aria-label="HTML5 drag and drop versus pointer events"><table>
-  <thead><tr><td></td><th scope="col">HTML5 DnD (draggable)</th><th scope="col">Pointer events</th></tr></thead>
-  <tbody><tr><th scope="row">Touch devices</th><td>Poor or no support</td><td>Works</td></tr><tr><th scope="row">Custom preview and indicator</th><td>Limited</td><td>Full control</td></tr><tr><th scope="row">File drops from the OS</th><td>Yes</td><td>No (use DnD API for files)</td></tr><tr><th scope="row">Keyboard support</th><td>None built in</td><td>None built in (add your own)</td></tr></tbody></table></div>
-  <p>Either way you must add keyboard moves and announcements yourself.</p><h3>Step 3: Hit testing</h3>
-      <p><b>What:</b> On pointermove: find the column whose getBoundingClientRect contains the pointer; within it, index = number of cards whose vertical midpoint is above the pointer (skipping the dragged card). Update a drop indicator state { col, index }. <b>Why:</b> Midpoints make insertion feel natural.</p>
-      
-  
-  
-  
-  <h3>Step 4: Drop and cancel</h3>
-      <p><b>What:</b> On pointerup: <code>setState(s =&gt; move(s, cardId, target.col, target.index))</code>; on Escape or pointercancel: clear drag state without moving. Release capture. <b>Why:</b> Always leave the board in a valid state.</p>
-      
-  
-  
-  
-  <h3>Step 5: Keyboard moves</h3>
-      <p><b>What:</b> Handle button onKeyDown: Space/Enter toggles 'grabbed'; when grabbed, ArrowUp/Down change index, ArrowLeft/Right change column (clamping index), Space drops, Escape restores the saved original position. Keep focus on the moved card's handle. <b>Why:</b> The same move function powers keyboard moves.</p>
-      
-  
-  
-  
-  <h4>Keyboard controls</h4><div class="scroll" tabindex="0" role="region" aria-label="Keyboard controls"><table>
-  <thead><tr><th scope="col">Key</th><th scope="col">Not grabbed</th><th scope="col">Grabbed</th></tr></thead>
-  <tbody><tr><th scope="row">Space / Enter</th><td>Pick up card</td><td>Drop card</td></tr><tr><th scope="row">Arrow Up / Down</th><td>Move focus between cards</td><td>Move card within column</td></tr><tr><th scope="row">Arrow Left / Right</th><td>Move focus between columns</td><td>Move card to adjacent column</td></tr><tr><th scope="row">Escape</th><td>-</td><td>Cancel, return to original position</td></tr></tbody></table></div>
-  <p>Announce each change: column name and position 'n of total'.</p><h3>Step 6: Announce and persist</h3>
-      <p><b>What:</b> Polite live region messages for pick up, each move, drop and cancel. Save optimistically: <code>api.moveCard(cardId, toCol, toIndex).catch(() =&gt; { setState(previous); announce('Move failed, card returned.'); })</code>. <b>Why:</b> Screen reader users always know where the card is; failures are visible.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> A board that works with mouse, touch, pen and keyboard, keeps state consistent through a single move function, tells assistive technology users what is happening and survives server failures.</p><p><b>What it does not:</b> Drag and drop is not inherently accessible; without the keyboard path and announcements, many users cannot use the board.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>dnd-kit and sensors</h3><p>Once you're comfortable with the mechanics, use a library such as dnd-kit in production (sensors, collision detection, keyboard and screen reader support) and focus on product behaviour.</p><h3>Fractional indexing for order</h3><p>Persist order with fractional indexing (keys like 'a0', 'a0V') so a move updates one card row instead of renumbering a whole column, and resolve concurrent edits.</p><h3>Performance in long columns</h3><p>Virtualise long columns and keep drag hit-testing cheap by caching rectangles at drag start.</p><h3>Real-time collaboration</h3><p>Support real-time collaboration carefully: apply remote moves without yanking a card out from under a user who is dragging it.</p><h3>Board checklist</h3><ul><li><b>Model.</b> Columns with ordered cardIds; pure move.</li><li><b>Input.</b> Pointer drag with indicator; keyboard pick-move-drop.</li><li><b>Feedback.</b> Announcements and optimistic save with rollback.</li></ul>
-  <h4>Kanban problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Kanban problems"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">Drag does nothing on phones</th><td>HTML5 drag API</td><td>Pointer events with capture</td></tr><tr><th scope="row">Cards end up in two columns</th><td>Move not removing from source</td><td>Pure move: remove everywhere, then insert</td></tr><tr><th scope="row">Keyboard users cannot move cards</th><td>Drag-only interaction</td><td>Space/arrows/Space/Escape handle</td></tr><tr><th scope="row">Screen reader users lost</th><td>No announcements</td><td>Polite live region messages</td></tr><tr><th scope="row">Order lost after save failure</th><td>No rollback</td><td>Keep previous state, restore on error</td></tr></tbody></table></div>
-  <p>One move function, two input methods, constant feedback.</p>
-  <h3>Edge cases you may be asked about</h3><details class="edge"><summary>How do you avoid accidental drags when the user just meant to click a card?</summary><p>Track the initial <code>(startX, startY)</code> on <code>pointerdown</code> and only enter dragging mode once pointer movement exceeds a small threshold (typically <code>5 px</code>).</p></details><details class="edge"><summary>The user drags fast outside the column or browser window and releases the mouse. What happens?</summary><p>Call <code>el.setPointerCapture(event.pointerId)</code> on drag start so <code>pointermove</code>/<code>pointerup</code> keep firing even outside the card. Also cancel cleanly on <code>Escape</code> and <code>pointercancel</code> (for example, OS gestures on mobile).</p></details><details class="edge"><summary>Why does hitting <code>elementFromPoint(x, y)</code> keep returning the dragged card itself?</summary><p>The floating ghost sits right under the pointer. Give the drag preview <code>pointer-events: none</code> so <code>elementFromPoint</code> sees the column and drop slot underneath it.</p></details><details class="edge"><summary>What if the optimistic server reorder fails with a 500 or conflict?</summary><p>Keep the previous <code>columns</code> snapshot before applying <code>moveCard</code>. If the request fails, roll back to the snapshot and show an error toast (or refetch canonical order on a 409 conflict).</p></details><details class="edge"><summary>How should keyboard drag-and-drop work?</summary><p>Press Space/Enter on a card's move handle to pick it up (<code>grabbed</code>), ArrowUp/Down to reorder within the column, ArrowLeft/Right to jump columns, Space/Enter to drop, and Escape to cancel and restore the original column and index.</p></details>
-  <h3>Hit testing</h3><ul><li><b>Column.</b> Pointer inside the column's rectangle.</li><li><b>Index.</b> Count of card midpoints above the pointer (excluding the dragged card).</li></ul>
-  <h3>What to measure</h3><ul><li>Drag frame rate on low-end phones; failed move rate; keyboard task completion.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> columns = [<span class="s">'To do'</span>, <span class="s">'In progress'</span>, <span class="s">'Done'</span>];
-<span class="k">let</span> col = <span class="n">0</span>, pos = <span class="n">2</span>;
-col = Math.<span class="f">min</span>(columns.length - <span class="n">1</span>, col + <span class="n">1</span>); <span class="c">// ArrowRight while grabbed</span>
-console.<span class="f">log</span>(<span class="s">'Moved to'</span>, columns[col] + <span class="s">', position'</span>, pos + <span class="n">1</span>);</code></pre></div><p><b>You should see:</b> <code>Moved to In progress, position 3</code>. The kind of message announced after each keyboard move.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer models columns as ordered id lists with a pure move function, drags with pointer events, capture, a preview, threshold and midpoint hit testing, offers a full keyboard path with announcements, and persists optimistically with rollback, mentioning dnd-kit and fractional indexing.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture" target="_blank" rel="noopener noreferrer">MDN: Pointer events and setPointerCapture</a></li><li><a href="https://docs.dndkit.com/guides/accessibility" target="_blank" rel="noopener noreferrer">dnd-kit documentation (accessibility)</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/" target="_blank" rel="noopener noreferrer">W3C WAI: Grid and keyboard interaction guidance</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The core logic without the DOM:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: Kanban board with a pure move function, pointer dragging, keyboard moves and announcements</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
-
-<span class="k">function</span> <span class="f">move</span>(columns, cardId, toCol, toIndex) {
-  <span class="k">const</span> next = Object.<span class="f">fromEntries</span>(Object.<span class="f">entries</span>(columns).<span class="f">map</span>(([k, ids]) =&gt; [k, ids.<span class="f">filter</span>((id) =&gt; id !== cardId)]));
-  next[toCol].<span class="f">splice</span>(Math.<span class="f">min</span>(toIndex, next[toCol].length), <span class="n">0</span>, cardId);
-  <span class="k">return</span> next;
-}
-<span class="k">const</span> where = (columns, cardId) =&gt; {
-  <span class="k">for</span> (<span class="k">const</span> [col, ids] <span class="k">of</span> Object.<span class="f">entries</span>(columns)) { <span class="k">const</span> i = ids.<span class="f">indexOf</span>(cardId); <span class="k">if</span> (i &gt;= <span class="n">0</span>) <span class="k">return</span> { col, i }; }
+  <p class="lede">Fintan repairs musical instruments and keeps his jobs on a board: waiting, on the bench, ready. He drags the tuba to &quot;Ready&quot;, then the harp to the bench. The first move could not be saved. The page puts back the old picture, and the harp jumps back as well, although nothing was wrong with it. By the end of this guide you will be able to build a board without a library, with mouse, finger and keyboard, where each move is saved by itself and only the failed one is taken back.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Build a Kanban board without a library for dragging. Cards move within a column and between columns, with the pointer and with the keyboard. Each move is saved and is undone if saving fails.</p>
+    <ol class="steps"><li>How do you <b>describe</b> a move so that it is still right when others work on the board as well?</li><li>Why pointer events and not the drag and drop of HTML?</li><li>How does somebody move a card <b>without</b> dragging?</li><li>Two quick moves, and the first cannot be saved. What does the board show?</li></ol></div>
+    <p>In everyday words: <em>“Cards in columns are pushed around, by hand or by keyboard. How do you find the right place, tell everybody about it, and keep order when saving fails?”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That columns are lists of ids, and one <b>pure</b> function makes each move.</li><li>That a move names the <b>neighbour</b>, not a number.</li><li>That you measure once when the drag begins, and draw only when the place changes.</li><li>That there is a way <b>without dragging</b>, and that the focus travels with the card.</li><li>That a failed move is taken out alone, without the ones after it.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../js/js-dom-events.html">DOM events: capture, target and bubble phases, and event delegation</a> <span class="tag Easy">Easy</span>: pointer events and how they travel</li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span>: a store outside of React</li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span>: where the focus goes and why</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Board</dt><dd>Columns with cards in a fixed order.</dd></div><div><dt>Move</dt><dd>Three facts: which card, which column, behind which other card.</dd></div><div><dt>Pure function</dt><dd>The same input gives the same output, and nothing else is changed.</dd></div><div><dt>Pointer events</dt><dd>One kind of event for mouse, finger and pen.</dd></div><div><dt><code>setPointerCapture</code></dt><dd>From now on, all events of this pointer go to this element.</dd></div><div><dt>Threshold</dt><dd>A few pixels that have to be crossed before a click becomes a drag.</dd></div><div><dt>Layout</dt><dd>Where the columns and cards are on the screen.</dd></div><div><dt>Place marker</dt><dd>The line that shows where the card would land.</dd></div><div><dt>Lifted</dt><dd>A card that was picked up with the keyboard and is not put down yet.</dd></div><div><dt>Live region</dt><dd>Text that a screen reader reads out when it changes.</dd></div><div><dt>Optimistic</dt><dd>Show the move at once, save it afterwards.</dd></div><div><dt>Open move</dt><dd>Shown already, but not confirmed by the server.</dd></div><div><dt><code>touch-action</code></dt><dd>CSS that says which gestures the browser may keep for itself.</dd></div><div><dt><code>&lt;optgroup&gt;</code></dt><dd>A heading inside a list of options.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the hooks in the workshop</h4><p>In Fintan's workshop, the job cards hang on hooks. When he tells Seren where a card belongs, he does not say &quot;on hook 4&quot;. While he is speaking, somebody may have hung up another one, and then hook 4 is another place. He says &quot;<b>behind the fiddle</b>&quot;. That is right, however many cards have been added at the front.</p><p>If one card falls down because its hook was loose, he picks up that one. He does not take down all cards and hang them up as they were an hour ago. Otherwise everything that was done in the meantime would be lost.</p></div><p>One sees the dragging, and so one begins with it. That is the wrong end. A board is first of all <b>data</b>: columns, which are lists of ids. A move is a small object with three facts, and one function calculates the new board from the old one. With that, the hardest questions are answered, and it can be tested without a browser.</p><figure class="diagram" id="fig-kanban-board-ways"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three ways in, one move"><svg class="dg" viewBox="0 0 720 192" role="img" aria-labelledby="kanban-board-ways-t kanban-board-ways-d" preserveAspectRatio="xMidYMid meet">
+  <title id="kanban-board-ways-t">Three ways in, one move</title><desc id="kanban-board-ways-d">Pointer, keyboard and the list of places all end in the same object: card, to, after. This goes to board.move, which shows it at once and saves it.</desc><rect class="f-blue" x="14" y="14" width="218" height="44" rx="6"/><text class="d-small d-mid" x="123" y="41">drag with the pointer</text><path class="d-arrow" d="M232 36 L290 78"/><rect class="f-blue" x="14" y="70" width="218" height="44" rx="6"/><text class="d-small d-mid" x="123" y="97">lift with Space, then arrows</text><path class="d-arrow" d="M232 92 L290 92"/><rect class="f-blue" x="14" y="126" width="218" height="44" rx="6"/><text class="d-small d-mid" x="123" y="153">choose from a list</text><path class="d-arrow" d="M232 148 L290 106"/><rect class="f-yellow" x="294" y="58" width="178" height="68" rx="6"/><text class="d-bold d-small d-mid" x="383" y="88">one move</text><text class="d-mono d-small d-mid" x="383" y="106">{ card, to, after }</text><path class="d-arrow" d="M472 92 H514"/><rect class="f-green" x="518" y="58" width="188" height="68" rx="6"/><text class="d-mono d-small d-bold d-mid" x="612" y="88">board.move()</text><text class="d-dim d-small d-mid" x="612" y="106">show at once, then save</text></svg></div>
+  <figcaption>Whoever writes the moving <b>three times</b> has three slightly different boards.</figcaption></figure><p>Then come the ways in. Mouse and finger drag, the keyboard lifts, and a simple list works for everybody else. All three end in the same object. And at the very end stands the saving, which never says &quot;put back the old picture&quot;, but always &quot;take out this one move&quot;.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Fintan has a workshop for musical instruments with three columns: Waiting, On the bench, Ready. Seren helps out and works on the same board. A plan for 90 minutes: data and moves with tests (15), drawing (10), keyboard (20), pointer (25), list of places (10), saving and failures (10). All tests ran in jsdom with React 19.3.1. There is no layout there, so the positions in the pointer test were given by hand.</p><h3>Step 1: describe the move, not the result</h3><figure class="diagram" id="fig-kanban-board-after"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: A number, or a neighbour"><svg class="dg" viewBox="0 0 720 222" role="img" aria-labelledby="kanban-board-after-t kanban-board-after-d" preserveAspectRatio="xMidYMid meet">
+  <title id="kanban-board-after-t">A number, or a neighbour</title><desc id="kanban-board-after-d">Fintan sees fiddle and banjo and wants the harp between them. Meanwhile Seren has put the zither at the top. With place 1, the harp lands between zither and fiddle. With &quot;behind the fiddle&quot;, it lands between fiddle and banjo, as meant.</desc><text class="d-bold d-small d-mid" x="90" y="24">Fintan sees</text><rect class="f-grey" x="14" y="36" width="152" height="32" rx="6"/><text class="d-small d-mid" x="90" y="57">fiddle</text><rect class="f-none" x="14" y="74" width="152" height="32" rx="6"/><text class="d-dim d-small d-mid" x="90" y="95">harp here</text><rect class="f-grey" x="14" y="112" width="152" height="32" rx="6"/><text class="d-small d-mid" x="90" y="133">banjo</text>
+          <text class="d-bold d-small d-mid" x="270" y="24">on the server</text><rect class="f-orange" x="194" y="36" width="152" height="32" rx="6"/><text class="d-small d-mid" x="270" y="57">zither, new</text><rect class="f-grey" x="194" y="74" width="152" height="32" rx="6"/><text class="d-small d-mid" x="270" y="95">fiddle</text><rect class="f-grey" x="194" y="112" width="152" height="32" rx="6"/><text class="d-small d-mid" x="270" y="133">banjo</text>
+          <text class="d-bold d-small d-mid" x="450" y="24">at place 1</text><rect class="f-grey" x="374" y="36" width="152" height="32" rx="6"/><text class="d-small d-mid" x="450" y="57">zither</text><rect class="f-red" x="374" y="74" width="152" height="32" rx="6"/><text class="d-small d-mid" x="450" y="95">harp</text><rect class="f-grey" x="374" y="112" width="152" height="32" rx="6"/><text class="d-small d-mid" x="450" y="133">fiddle</text><rect class="f-grey" x="374" y="150" width="152" height="32" rx="6"/><text class="d-small d-mid" x="450" y="171">banjo</text>
+          <text class="d-bold d-small d-mid" x="630" y="24">behind the fiddle</text><rect class="f-grey" x="554" y="36" width="152" height="32" rx="6"/><text class="d-small d-mid" x="630" y="57">zither</text><rect class="f-grey" x="554" y="74" width="152" height="32" rx="6"/><text class="d-small d-mid" x="630" y="95">fiddle</text><rect class="f-green" x="554" y="112" width="152" height="32" rx="6"/><text class="d-small d-mid" x="630" y="133">harp</text><rect class="f-grey" x="554" y="150" width="152" height="32" rx="6"/><text class="d-small d-mid" x="630" y="171">banjo</text><text class="d-bad d-small d-mid" x="450" y="208">one too early</text><text class="d-good d-small d-mid" x="630" y="208">as he meant it</text></svg></div>
+  <figcaption>Both messages were right when they were sent. Only one is <b>still</b> right when it arrives.</figcaption></figure><p><code>{ card: 'harp', to: 'bench', after: 'fiddle' }</code>. If <code>after</code> is <code>null</code>, the card goes to the top. This solves a typical mistake at the same time: when a card moves <b>down</b> within its own column, all numbers behind it shift by one. With a neighbour, this cannot happen.</p><p>If the neighbour itself was moved away in the meantime, the card goes to the end of the column. This is not perfect, but it is a rule one can say out loud.</p><p>Columns that are not affected remain the same list. This lets React, or you with <code>memo</code>, skip them.</p><h3>Step 2: lift with the keyboard</h3><p>Space lifts, the arrows move, Space puts down, Escape takes back. During this, <code>held</code> contains a move that has not been carried out, and the board shows <code>move(columns, held)</code>. So nothing has to be undone for Escape. One simply forgets <code>held</code>.</p><p>Now the detail nearly everybody misses. If a card changes its column, it gets another parent. React then creates a <b>new</b> element, and the old one takes the focus to its grave. In the test with a simple version, the focus was on <code>&lt;body&gt;</code> after the first arrow to the right. The next arrow scrolls the page.</p><p>So after drawing, a <code>useLayoutEffect</code> puts the focus on the card again, if it was us who moved it.</p><div class="svg-stepper" data-stepper id="stepper-kanban-board-journey">
+  <div class="stepper-head"><b>The harp goes to the bench, by keyboard</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The harp goes to the bench, by keyboard"><svg class="dg" viewBox="0 0 720 174" role="img" aria-labelledby="kanban-board-journey-t kanban-board-journey-d" preserveAspectRatio="xMidYMid meet">
+  <title id="kanban-board-journey-t">The harp goes to the bench, by keyboard</title><desc id="kanban-board-journey-d">Seven frames with three columns. 1: tuba, harp, zither waiting, fiddle on the bench. 2: Space lifts the harp. 3: Arrow right, it is on the bench, place 2. 4: Arrow up, place 1. 5: Space, it is put down and shown at once. 6: the server refuses. 7: the harp is back, the focus too.</desc><g class="step-frame" data-caption="Step 1: three jobs are waiting, the fiddle lies on the bench. The focus is on the harp."><text class="d-bold d-small d-mid" x="78" y="22">Waiting</text><rect class="f-none" x="14" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="22" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="60">tuba</text><rect class="f-blue" x="22" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="98">harp</text><rect class="f-grey" x="22" y="116" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="136">zither</text><text class="d-bold d-small d-mid" x="222" y="22">On the bench</text><rect class="f-none" x="158" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="166" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="60">fiddle</text><text class="d-bold d-small d-mid" x="366" y="22">Ready</text><rect class="f-none" x="302" y="32" width="128" height="128" rx="6"/><text class="d-dim d-small d-mid" x="580" y="50">what is heard</text><rect class="f-grey" x="456" y="60" width="250" height="40" rx="6"/><text class="d-small d-mid" x="581" y="85">Harp, button, not pressed</text><text class="d-dim d-small d-mid" x="580" y="136">blue: the focus</text></g>
+        <g class="step-frame" data-caption="Step 2: Space. The harp is lifted. The person hears where it is and which keys apply now."><text class="d-bold d-small d-mid" x="78" y="22">Waiting</text><rect class="f-none" x="14" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="22" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="60">tuba</text><rect class="f-yellow" x="22" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="98">harp</text><rect class="f-grey" x="22" y="116" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="136">zither</text><text class="d-bold d-small d-mid" x="222" y="22">On the bench</text><rect class="f-none" x="158" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="166" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="60">fiddle</text><text class="d-bold d-small d-mid" x="366" y="22">Ready</text><rect class="f-none" x="302" y="32" width="128" height="128" rx="6"/><text class="d-dim d-small d-mid" x="580" y="50">what is heard</text><rect class="f-grey" x="456" y="60" width="250" height="40" rx="6"/><text class="d-small d-mid" x="581" y="85">Lifted. Waiting, place 2 of 3</text><text class="d-dim d-small d-mid" x="580" y="136">yellow: lifted, nothing saved</text></g>
+        <g class="step-frame" data-caption="Step 3: Arrow right. The harp appears in the other column. For the browser it is a new element, so we have to put the focus on it again. Otherwise the next key goes nowhere."><text class="d-bold d-small d-mid" x="78" y="22">Waiting</text><rect class="f-none" x="14" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="22" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="60">tuba</text><rect class="f-grey" x="22" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="98">zither</text><text class="d-bold d-small d-mid" x="222" y="22">On the bench</text><rect class="f-none" x="158" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="166" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="60">fiddle</text><rect class="f-yellow" x="166" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="98">harp</text><text class="d-bold d-small d-mid" x="366" y="22">Ready</text><rect class="f-none" x="302" y="32" width="128" height="128" rx="6"/><text class="d-dim d-small d-mid" x="580" y="50">what is heard</text><rect class="f-grey" x="456" y="60" width="250" height="40" rx="6"/><text class="d-small d-mid" x="581" y="85">On the bench, place 2 of 2</text><text class="d-good d-small d-mid" x="580" y="136">the focus comes along</text></g>
+        <g class="step-frame" data-caption="Step 4: Arrow up. It is before the fiddle now. Still nothing has been sent."><text class="d-bold d-small d-mid" x="78" y="22">Waiting</text><rect class="f-none" x="14" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="22" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="60">tuba</text><rect class="f-grey" x="22" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="98">zither</text><text class="d-bold d-small d-mid" x="222" y="22">On the bench</text><rect class="f-none" x="158" y="32" width="128" height="128" rx="6"/><rect class="f-yellow" x="166" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="60">harp</text><rect class="f-grey" x="166" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="98">fiddle</text><text class="d-bold d-small d-mid" x="366" y="22">Ready</text><rect class="f-none" x="302" y="32" width="128" height="128" rx="6"/><text class="d-dim d-small d-mid" x="580" y="50">what is heard</text><rect class="f-grey" x="456" y="60" width="250" height="40" rx="6"/><text class="d-small d-mid" x="581" y="85">On the bench, place 1 of 2</text><text class="d-dim d-small d-mid" x="580" y="136">Escape would take it all back</text></g>
+        <g class="step-frame" data-caption="Step 5: Space again. Now, and only now, one single move goes to the server: harp, bench, at the top. The board shows it already."><text class="d-bold d-small d-mid" x="78" y="22">Waiting</text><rect class="f-none" x="14" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="22" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="60">tuba</text><rect class="f-grey" x="22" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="98">zither</text><text class="d-bold d-small d-mid" x="222" y="22">On the bench</text><rect class="f-none" x="158" y="32" width="128" height="128" rx="6"/><rect class="f-green" x="166" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="60">harp</text><rect class="f-grey" x="166" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="98">fiddle</text><text class="d-bold d-small d-mid" x="366" y="22">Ready</text><rect class="f-none" x="302" y="32" width="128" height="128" rx="6"/><text class="d-dim d-small d-mid" x="580" y="50">what is heard</text><rect class="f-grey" x="456" y="60" width="250" height="40" rx="6"/><text class="d-small d-mid" x="581" y="85">Harp is now On the bench ...</text><text class="d-dim d-small d-mid" x="580" y="136">one move, not three</text></g>
+        <g class="step-frame" data-caption="Step 6: the server answers with 500. The open move is taken out of the list, and the board is calculated anew."><text class="d-bold d-small d-mid" x="78" y="22">Waiting</text><rect class="f-none" x="14" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="22" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="60">tuba</text><rect class="f-red" x="22" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="98">harp</text><rect class="f-grey" x="22" y="116" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="136">zither</text><text class="d-bold d-small d-mid" x="222" y="22">On the bench</text><rect class="f-none" x="158" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="166" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="60">fiddle</text><text class="d-bold d-small d-mid" x="366" y="22">Ready</text><rect class="f-none" x="302" y="32" width="128" height="128" rx="6"/><text class="d-dim d-small d-mid" x="580" y="50">what is heard</text><rect class="f-grey" x="456" y="60" width="250" height="40" rx="6"/><text class="d-small d-mid" x="581" y="85">Harp could not be moved.</text><text class="d-warn d-small d-mid" x="580" y="136">it says so, and where it is</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: the harp is behind the tuba again, the focus is on it. Space, and she can try once more."><text class="d-bold d-small d-mid" x="78" y="22">Waiting</text><rect class="f-none" x="14" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="22" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="60">tuba</text><rect class="f-blue" x="22" y="78" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="98">harp</text><rect class="f-grey" x="22" y="116" width="112" height="30" rx="6"/><text class="d-small d-mid" x="78" y="136">zither</text><text class="d-bold d-small d-mid" x="222" y="22">On the bench</text><rect class="f-none" x="158" y="32" width="128" height="128" rx="6"/><rect class="f-grey" x="166" y="40" width="112" height="30" rx="6"/><text class="d-small d-mid" x="222" y="60">fiddle</text><text class="d-bold d-small d-mid" x="366" y="22">Ready</text><rect class="f-none" x="302" y="32" width="128" height="128" rx="6"/><text class="d-dim d-small d-mid" x="580" y="50">what is heard</text><rect class="f-grey" x="456" y="60" width="250" height="40" rx="6"/><text class="d-small d-mid" x="581" y="85">Waiting, place 2 of 3</text><text class="d-good d-small d-mid" x="580" y="136">all others are untouched</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: three jobs are waiting, the fiddle lies on the bench. The focus is on the harp.</li><li>Step 2: Space. The harp is lifted. The person hears where it is and which keys apply now.</li><li>Step 3: Arrow right. The harp appears in the other column. For the browser it is a new element, so we have to put the focus on it again. Otherwise the next key goes nowhere.</li><li>Step 4: Arrow up. It is before the fiddle now. Still nothing has been sent.</li><li>Step 5: Space again. Now, and only now, one single move goes to the server: harp, bench, at the top. The board shows it already.</li><li>Step 6: the server answers with 500. The open move is taken out of the list, and the board is calculated anew.</li><li>Step 7: the harp is behind the tuba again, the focus is on it. Space, and she can try once more.</li></ol>
+  <div class="stepper-controls"></div></div><h3>Step 3: say what is happening</h3><p>Whoever cannot see the board needs a sentence for each step: &quot;On the bench, place 2 of 2&quot;. Column, place, number of places, in this order. No more, because the next key is already on its way.</p><p>The help stands at the card only as &quot;Press Space to lift it&quot;. The rest is said when it has been lifted. If the whole instruction stood at each card, one would have to hear it forty times.</p><h3>Step 4: drag with pointer events</h3><p>HTML has drag and drop of its own, with <code>draggable</code>. It is good for files and for dragging between windows. For a board, it is awkward: on phones it works only partly or after a long press, the picture under the pointer can hardly be styled, and for the keyboard there is nothing.</p><p>Pointer events are the same for mouse, finger and pen. On <code>pointerdown</code>, we remember the place. Only after <b>five pixels</b> does it become a drag, otherwise each click with an unsteady hand moves something. <code>setPointerCapture</code> makes sure that the events keep coming when the pointer leaves the card, or even the window.</p><div class="callout callout-warn"><h4>The one rule</h4><p>On a phone, the handle needs <code>touch-action: none</code>. Without it, the browser takes the finger for scrolling after a few pixels and sends <code>pointercancel</code>. Put it only on the handle. If it stood on the whole card, one could no longer scroll the column.</p></div><h3>Step 5: measure once, draw rarely</h3><figure class="diagram" id="fig-kanban-board-hit"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Which place belongs to the pointer?"><svg class="dg" viewBox="0 0 720 210" role="img" aria-labelledby="kanban-board-hit-t kanban-board-hit-d" preserveAspectRatio="xMidYMid meet">
+  <title id="kanban-board-hit-t">Which place belongs to the pointer?</title><desc id="kanban-board-hit-d">First the column whose left and right edge enclose the pointer. Then all cards whose middle lies above the pointer. The last of them is the neighbour. The pointer lies below the middle of fiddle and above the middle of banjo, so: behind the fiddle.</desc><rect class="f-none" x="14" y="34" width="200" height="160" rx="6"/><rect class="f-none" x="254" y="34" width="200" height="160" rx="6"/><text class="d-bold d-small d-mid" x="114" y="24">Waiting</text><text class="d-bold d-small d-mid" x="354" y="24">On the bench</text><rect class="f-grey" x="24" y="46" width="180" height="44" rx="6"/><text class="d-small d-mid" x="114" y="73">harp</text><rect class="f-grey" x="264" y="46" width="180" height="44" rx="6"/><text class="d-small d-mid" x="354" y="73">fiddle</text><rect class="f-grey" x="264" y="112" width="180" height="44" rx="6"/><text class="d-small d-mid" x="354" y="139">banjo</text><rect class="f-yellow" x="258" y="98" width="192" height="6" rx="3"/><path class="d-line d-dash" d="M464 68 H496"/><path class="d-line d-dash" d="M464 134 H496"/><text class="d-dim d-small" x="502" y="72">middle of fiddle: above</text><text class="d-dim d-small" x="502" y="138">middle of banjo: below</text><circle class="f-yellow" cx="400" cy="101" r="8"/><text class="d-bold d-small" x="502" y="105">pointer: behind the fiddle</text></svg></div>
+  <figcaption>Two questions: <b>which column</b>, and which is the last card whose middle lies above the pointer?</figcaption></figure><p>When the drag begins, all columns and cards are measured once. After that, finding the place is plain arithmetic, in a function <code>placeAt</code> that needs no browser. If the column is scrolled during the drag, one has to measure again.</p><figure class="diagram" id="fig-kanban-board-draws"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: What happens in one hundred movements"><svg class="dg" viewBox="0 0 720 164" role="img" aria-labelledby="kanban-board-draws-t kanban-board-draws-d" preserveAspectRatio="xMidYMid meet">
+  <title id="kanban-board-draws-t">What happens in one hundred movements</title><desc id="kanban-board-draws-d">The naive way: for each movement measure all cards and draw the board: 100 times. Ours: measure once at the beginning, change the transform of one card 100 times, and draw the board 3 times, whenever the place changed.</desc><text class="d-bold d-small d-mid" x="0" y="24"></text><text class="d-bold d-small d-mid" x="300" y="24">measure</text><text class="d-bold d-small d-mid" x="460" y="24">move the card</text><text class="d-bold d-small d-mid" x="624" y="24">draw the board</text><text class="d-small" x="14" y="66">state for each movement</text><rect class="f-red" x="230" y="42" width="140" height="40" rx="6"/><text class="d-bold d-mid" x="300" y="67">100</text><rect class="f-grey" x="390" y="42" width="140" height="40" rx="6"/><text class="d-bold d-mid" x="460" y="67">100</text><rect class="f-red" x="554" y="42" width="140" height="40" rx="6"/><text class="d-bold d-mid" x="624" y="67">100</text><text class="d-small" x="14" y="120">ours</text><rect class="f-green" x="230" y="96" width="140" height="40" rx="6"/><text class="d-bold d-mid" x="300" y="121">1</text><rect class="f-green" x="390" y="96" width="140" height="40" rx="6"/><text class="d-bold d-mid" x="460" y="121">100</text><rect class="f-green" x="554" y="96" width="140" height="40" rx="6"/><text class="d-bold d-mid" x="624" y="121">3</text><text class="d-dim d-small d-mid" x="460" y="152">the middle one is cheap: only transform</text></svg></div>
+  <figcaption>Counted in the test: 100 movements across two columns, <b>3</b> drawings of the board.</figcaption></figure><p>The card follows the pointer through <code>style.transform</code>, directly and without React. The board is only drawn when the place changes. The marker is a line on the neighbour, not a new element in the list. Otherwise everything would move below the pointer, and the measured places would be wrong.</p><h3>Step 6: offer a way without dragging</h3><p>The keyboard is not enough. Somebody with a tremor uses a mouse or a finger and cannot hold and pull at the same time. The rule 2.5.7 of WCAG 2.2, level AA, demands a way with <b>single</b> clicks or taps, and says expressly that a keyboard alone does not count.</p><p>So each card has a small button &quot;Move Harp to...&quot;. It opens a dialog with one <code>&lt;select&gt;</code> that contains every place on the board, with the columns as headings: &quot;at the top&quot;, &quot;below Fiddle&quot;. This is only thirty lines. It works with a finger, with a keyboard and with voice control, and it is often the fastest way if the board is wide.</p><h3>Step 7: save, and take back only what failed</h3><figure class="diagram" id="fig-kanban-board-open"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The first move fails, the second one stays"><svg class="dg" viewBox="0 0 720 224" role="img" aria-labelledby="kanban-board-open-t kanban-board-open-d" preserveAspectRatio="xMidYMid meet">
+  <title id="kanban-board-open-t">The first move fails, the second one stays</title><desc id="kanban-board-open-d">Saved is the state of the server. On top lie two open moves: tuba to Ready, harp to the bench. The board shows saved plus both. When the first fails, it is taken out of the list. The board shows saved plus the second one. The usual way, putting back a copy of the old board, loses both.</desc><rect class="f-grey" x="14" y="34" width="190" height="44" rx="6"/><text class="d-bold d-small d-mid" x="109" y="61">saved</text><text class="d-bold d-mid" x="109" y="100">+</text><rect class="f-red" x="14" y="112" width="190" height="38" rx="6"/><text class="d-small d-mid" x="109" y="136">tuba to Ready</text><rect class="f-yellow" x="14" y="158" width="190" height="38" rx="6"/><text class="d-small d-mid" x="109" y="182">harp to the bench</text><path class="d-arrow" d="M204 115 H262"/><text class="d-bad d-small d-mid" x="233" y="104">500</text><rect class="f-grey" x="266" y="34" width="190" height="44" rx="6"/><text class="d-bold d-small d-mid" x="361" y="61">saved</text><text class="d-bold d-mid" x="361" y="100">+</text><rect class="f-yellow" x="266" y="158" width="190" height="38" rx="6"/><text class="d-small d-mid" x="361" y="182">harp to the bench</text><rect class="f-none" x="266" y="112" width="190" height="38" rx="6"/><text class="d-dim d-small d-mid" x="361" y="136">taken out</text><path class="d-arrow-good" d="M456 56 H514"/><rect class="f-green" x="518" y="34" width="188" height="62" rx="6"/><text class="d-bold d-small d-mid" x="612" y="61">our board</text><text class="d-dim d-small d-mid" x="612" y="79">tuba back, harp stays</text><rect class="f-red" x="518" y="134" width="188" height="62" rx="6"/><text class="d-bold d-small d-mid" x="612" y="161">a copy put back</text><text class="d-dim d-small d-mid" x="612" y="179">harp lost as well</text><text class="d-dim d-small d-mid" x="612" y="124">the usual way</text></svg></div>
+  <figcaption>What one sees is calculated: <b>saved, plus the open moves</b>. A failure takes one line out of the list.</figcaption></figure><p>The usual solution remembers the board before the move and puts it back in case of an error. With two quick moves, this destroys the second one. We tried it out: the tuba failed, and the harp was back in &quot;Waiting&quot; too, although the server had saved it.</p><p>So we keep two things: what the server has <b>confirmed</b>, and a list of open moves. What is shown is <code>open.reduce(move, saved)</code>. If a move is confirmed, it goes into <code>saved</code>. If it fails, it is taken out, and everything after it is calculated again on top of it.</p><p>The moves are sent one after the other. If they went out at the same time, the second could arrive first, and then &quot;behind the harp&quot; would mean something else.</p><p>What do you leave out if the time gets short? Build in the order of the steps: data, keyboard, list of places, then the pointer. After forty minutes you have a board that everybody can use and that is saved properly, only without dragging. Whoever begins with dragging often has a card after forty minutes that follows the mouse, and nothing else.</p><p>And say when you would take a library. For real products nearly always: scrolling at the edge, several cards at once, nested lists. Libraries such as dnd-kit or Pragmatic drag and drop bring that along. The data, the moves with a neighbour and the saving remain yours in any case.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A staff-level answer adds four points: the order on the server, several people, large boards, and scrolling at the edge. Here is each point in plain language.</p>
+    <h3>How the server stores the order</h3><p>A column <code>position</code> with 1, 2, 3 means that each move rewrites all the following rows. Better is a value that leaves room: the new card gets one <b>between</b> its two neighbours. With decimal numbers this ends after about fifty halvings at the same spot. So one uses texts that sort alphabetically, &quot;a&quot;, &quot;aM&quot;, &quot;b&quot;, known as fractional indexing. Between two of them there is always another one.</p><p>The server calculates this value from <code>after</code>, not the browser. Otherwise two browsers choose the same one.</p><h3>Two people, one board</h3><p>Changes by Seren arrive through a live connection as moves and go into <code>saved</code>. The open moves of Fintan lie on top, as always. So nothing jumps back and forth.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>Somebody else moves the very card that I am dragging. What now? Do not take it out of my hand. When I put it down, my move is the last one and wins. Show briefly that Seren had moved it as well. For a board, &quot;the last one wins&quot; is right. For the text of a card, it is not.</p></div><h3>Large boards</h3><p>With 2,000 cards, one draws only the visible ones. But then the measured layout knows only these. During a drag to the edge, the column scrolls, new cards appear, and one has to measure again. Do this at most once per picture, in <code>requestAnimationFrame</code>.</p><p>Ask first whether 300 cards in &quot;Ready&quot; are of any use to anybody. Mostly the last twenty and a link to the rest are better for everybody.</p><h3>Scrolling at the edge</h3><p>If the pointer is less than about 40 pixels from the edge, the column scrolls, faster the closer it is. It has to go on while the pointer rests, so a loop in <code>requestAnimationFrame</code> and not in <code>pointermove</code>. A dragged card inside a scrolling column gets cut off at its border. So a copy of it is needed that lies above everything, for example as a <code>popover</code>.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">moves.js: the board as data</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="moves.js: the board as data"><code><span class="c">// moves.js: columns are lists of ids, and a move says &quot;behind which card&quot;</span>
+<span class="k">export</span> <span class="k">const</span> where = (columns, card) =&gt; {
+  <span class="k">for</span> (<span class="k">const</span> [to, ids] <span class="k">of</span> Object.<span class="f">entries</span>(columns)) <span class="k">if</span> (ids.<span class="f">includes</span>(card)) <span class="k">return</span> { to, at: ids.<span class="f">indexOf</span>(card) };
 };
 
-<span class="k">export</span> <span class="k">function</span> <span class="f">Board</span>({ cards, initialColumns, order, titles, api }) {
-  <span class="k">const</span> [columns, setColumns] = <span class="f">useState</span>(initialColumns);    <span class="c">// { todo: ['c1', ...], ... }</span>
-  <span class="k">const</span> [drag, setDrag] = <span class="f">useState</span>(<span class="n">null</span>);                    <span class="c">// { cardId, x, y, target }</span>
-  <span class="k">const</span> [grabbed, setGrabbed] = <span class="f">useState</span>(<span class="n">null</span>);              <span class="c">// keyboard: { cardId, original }</span>
-  <span class="k">const</span> [message, setMessage] = <span class="f">useState</span>(<span class="s">''</span>);
-  <span class="k">const</span> colRefs = <span class="f">useRef</span>({});
+<span class="k">export</span> <span class="k">function</span> <span class="f">move</span>(columns, { card, to, after }) {
+  <span class="k">const</span> next = {};
+  <span class="k">for</span> (<span class="k">const</span> [name, ids] <span class="k">of</span> Object.<span class="f">entries</span>(columns)) next[name] = ids.<span class="f">includes</span>(card) ? ids.<span class="f">filter</span>(id =&gt; id !== card) : ids;
+  <span class="k">const</span> at = after === <span class="n">null</span> ? <span class="n">0</span> : next[to].<span class="f">indexOf</span>(after) + <span class="n">1</span> || next[to].length;     <span class="c">// neighbour gone? To the end</span>
+  next[to] = next[to].<span class="f">toSpliced</span>(at, <span class="n">0</span>, card);
+  <span class="k">return</span> next;
+}
 
-  <span class="k">async</span> <span class="k">function</span> <span class="f">commit</span>(next, prev, cardId) {
-    <span class="f">setColumns</span>(next);
-    <span class="k">const</span> { col, i } = <span class="f">where</span>(next, cardId);
-    <span class="k">try</span> { <span class="k">await</span> api.<span class="f">moveCard</span>(cardId, col, i); }
-    <span class="k">catch</span> { <span class="f">setColumns</span>(prev); <span class="f">setMessage</span>(<span class="s">'Move failed. The card was returned.'</span>); }
-  }
+<span class="c">// the place &quot;number `at` in column `to`&quot;, said in terms of the neighbour above</span>
+<span class="k">export</span> <span class="k">const</span> place = (columns, card, to, at) =&gt; ({ card, to, after: columns[to].<span class="f">filter</span>(id =&gt; id !== card)[at - <span class="n">1</span>] ?? <span class="n">null</span> });
 
-  <span class="k">function</span> <span class="f">hitTest</span>(x, y, cardId) {
-    <span class="k">for</span> (<span class="k">const</span> col <span class="k">of</span> order) {
-      <span class="k">const</span> r = colRefs.current[col]?.<span class="f">getBoundingClientRect</span>();
-      <span class="k">if</span> (r &amp;&amp; x &gt;= r.left &amp;&amp; x &lt;= r.right &amp;&amp; y &gt;= r.top &amp;&amp; y &lt;= r.bottom) {
-        <span class="k">const</span> mids = [...colRefs.current[col].<span class="f">querySelectorAll</span>(<span class="s">'[data-card]'</span>)]
-          .<span class="f">filter</span>((el) =&gt; el.dataset.card !== cardId)
-          .<span class="f">map</span>((el) =&gt; { <span class="k">const</span> b = el.<span class="f">getBoundingClientRect</span>(); <span class="k">return</span> b.top + b.height / <span class="n">2</span>; });
-        <span class="k">return</span> { col, index: mids.<span class="f">filter</span>((m) =&gt; m &lt; y).length };
-      }
+<span class="c">// what the server has confirmed, and on top the moves that are on their way</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">createBoard</span>(columns, save) {
+  <span class="k">let</span> saved = columns;
+  <span class="k">let</span> open = [];
+  <span class="k">let</span> busy = <span class="n">false</span>;
+  <span class="k">let</span> state = { columns, failed: <span class="n">null</span> };
+  <span class="k">const</span> listeners = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">const</span> publish = failed =&gt; { state = { columns: open.<span class="f">reduce</span>(move, saved), failed }; listeners.<span class="f">forEach</span>(tell =&gt; <span class="f">tell</span>()); };
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">send</span>() {
+    <span class="k">if</span> (busy) <span class="k">return</span>;
+    busy = <span class="n">true</span>;                                            <span class="c">// one after the other, in the order of the person</span>
+    <span class="k">while</span> (open.length) {
+      <span class="k">const</span> [first] = open;
+      <span class="k">let</span> failed = <span class="n">null</span>;
+      <span class="k">try</span> { <span class="k">await</span> <span class="f">save</span>(first); saved = <span class="f">move</span>(saved, first); } <span class="k">catch</span> { failed = first; }
+      open = open.<span class="f">slice</span>(<span class="n">1</span>);                                 <span class="c">// failed: only this one move is taken out</span>
+      <span class="f">publish</span>(failed);
     }
-    <span class="k">return</span> <span class="n">null</span>;
+    busy = <span class="n">false</span>;
   }
 
-  <span class="c">// Pointer dragging (mouse, touch, pen)</span>
-  <span class="k">const</span> onPointerDown = (e, cardId) =&gt; {
+  <span class="k">return</span> {
+    <span class="f">move</span>(step) {
+      <span class="k">const</span> next = <span class="f">move</span>(state.columns, step);
+      <span class="k">if</span> (next[step.to].<span class="f">indexOf</span>(step.card) === state.columns[step.to].<span class="f">indexOf</span>(step.card)) <span class="k">return</span>;    <span class="c">// nothing changes</span>
+      open = [...open, step];
+      <span class="f">publish</span>(<span class="n">null</span>);
+      <span class="f">send</span>();
+    },
+    <span class="k">get</span>: () =&gt; state,
+    <span class="f">subscribe</span>(tell) { listeners.<span class="f">add</span>(tell); <span class="k">return</span> () =&gt; listeners.<span class="k">delete</span>(tell); }
+  };
+}
+
+<span class="c">// which place belongs to the pointer? `layout` was measured once, when the drag began</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">placeAt</span>(layout, card, x, y) {
+  <span class="k">const</span> column = layout.<span class="f">find</span>(c =&gt; x &gt;= c.left &amp;&amp; x &lt;= c.right);
+  <span class="k">if</span> (!column) <span class="k">return</span> <span class="n">null</span>;
+  <span class="k">const</span> above = column.cards.<span class="f">filter</span>(c =&gt; c.id !== card &amp;&amp; c.middle &lt; y);
+  <span class="k">return</span> { card, to: column.name, after: above.<span class="f">at</span>(-<span class="n">1</span>)?.id ?? <span class="n">null</span> };
+}</code></pre>
+  <div class="walk-note"><p><code>indexOf(after) + 1 || length</code>: if the neighbour is not there, <code>indexOf</code> gives -1, plus 1 is 0, and 0 counts as false. Then the end applies.</p><p>In <code>placeAt</code>, the card itself has to be left out. Otherwise it could land behind itself, and that would be the end of the column. A test notices it.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Board.jsx: three ways in</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Board.jsx: three ways in"><code><span class="k">import</span> { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { move, place, placeAt, where } <span class="k">from</span> <span class="s">'./moves'</span>;
+
+<span class="k">const</span> same = (a, b) =&gt; a?.to === b?.to &amp;&amp; a?.after === b?.after;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Board</span>({ board, names, titles }) {
+  <span class="k">const</span> { columns, failed } = <span class="f">useSyncExternalStore</span>(board.subscribe, board.<span class="k">get</span>, board.<span class="k">get</span>);
+  <span class="k">const</span> [held, setHeld] = <span class="f">useState</span>(<span class="n">null</span>);                 <span class="c">// lifted with the keyboard, and where it would go</span>
+  <span class="k">const</span> [target, setTarget] = <span class="f">useState</span>(<span class="n">null</span>);             <span class="c">// where the pointer would drop it</span>
+  <span class="k">const</span> [asking, setAsking] = <span class="f">useState</span>(<span class="n">null</span>);             <span class="c">// the card in the dialog</span>
+  <span class="k">const</span> [said, say] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> root = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> drag = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> focusOn = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> shown = held ? <span class="f">move</span>(columns, held) : columns;
+  <span class="k">const</span> tell = (list, card) =&gt; { <span class="k">const</span> { to, at } = <span class="f">where</span>(list, card); <span class="k">return</span> <span class="s">`${titles[to]}, place ${at + 1} of ${list[to].length}`</span>; };
+
+  <span class="c">// a card in another column is a new element, and the old one took the focus with it</span>
+  <span class="f">useLayoutEffect</span>(() =&gt; {
+    <span class="k">if</span> (focusOn.current) root.current.<span class="f">querySelector</span>(<span class="s">`[data-card=&quot;${focusOn.current}&quot;] button`</span>).<span class="f">focus</span>();
+    focusOn.current = <span class="n">null</span>;
+  });
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (failed &amp;&amp; document.activeElement === document.body) root.current.<span class="f">querySelector</span>(<span class="s">`[data-card=&quot;${failed.card}&quot;] button`</span>).<span class="f">focus</span>();
+  }, [failed]);
+
+  <span class="k">function</span> <span class="f">put</span>(step) {
+    focusOn.current = step.card;
+    board.<span class="f">move</span>(step);
+    <span class="f">say</span>(<span class="s">`${names[step.card]} is now in ${tell(move(columns, step), step.card)}.`</span>);
+  }
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e, card) {
+    <span class="k">if</span> (!held) {
+      <span class="k">if</span> (e.key !== <span class="s">' '</span> &amp;&amp; e.key !== <span class="s">'Enter'</span>) <span class="k">return</span>;
+      e.<span class="f">preventDefault</span>();
+      <span class="k">const</span> { to, at } = <span class="f">where</span>(columns, card);
+      <span class="f">setHeld</span>(<span class="f">place</span>(columns, card, to, at));
+      <span class="k">return</span> <span class="f">say</span>(<span class="s">`${names[card]} is lifted. ${tell(columns, card)}. Arrow keys move it, Space puts it down, Escape takes it back.`</span>);
+    }
+    focusOn.current = card;
+    <span class="k">if</span> (e.key === <span class="s">'Escape'</span> || e.key === <span class="s">'Tab'</span>) { <span class="f">setHeld</span>(<span class="n">null</span>); <span class="k">return</span> <span class="f">say</span>(<span class="s">`Taken back. ${names[card]} is in ${tell(columns, card)}.`</span>); }
+    e.<span class="f">preventDefault</span>();
+    <span class="k">if</span> (e.key === <span class="s">' '</span> || e.key === <span class="s">'Enter'</span>) { <span class="f">setHeld</span>(<span class="n">null</span>); <span class="k">return</span> <span class="f">put</span>(held); }
+
+    <span class="k">const</span> all = Object.<span class="f">keys</span>(columns);
+    <span class="k">const</span> now = <span class="f">where</span>(shown, card);
+    <span class="k">const</span> side = { ArrowLeft: -<span class="n">1</span>, ArrowRight: <span class="n">1</span> }[e.key] ?? <span class="n">0</span>;
+    <span class="k">const</span> to = all[all.<span class="f">indexOf</span>(now.to) + side] ?? now.to;
+    <span class="k">const</span> at = Math.<span class="f">max</span>(<span class="n">0</span>, now.at + ({ ArrowUp: -<span class="n">1</span>, ArrowDown: <span class="n">1</span> }[e.key] ?? <span class="n">0</span>));
+    <span class="k">const</span> next = <span class="f">place</span>(shown, card, to, Math.<span class="f">min</span>(at, shown[to].<span class="f">filter</span>(id =&gt; id !== card).length));
+    <span class="f">setHeld</span>(next);
+    <span class="f">say</span>(<span class="s">`${tell(move(columns, next), card)}.`</span>);
+  }
+
+  <span class="k">function</span> <span class="f">onPointerDown</span>(e, card) {
+    <span class="k">if</span> (e.button !== <span class="n">0</span> || held) <span class="k">return</span>;
     e.currentTarget.<span class="f">setPointerCapture</span>(e.pointerId);
-    <span class="f">setDrag</span>({ cardId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, active: <span class="n">false</span>, target: <span class="n">null</span> });
-  };
-  <span class="k">const</span> onPointerMove = (e) =&gt; {
-    <span class="k">if</span> (!drag) <span class="k">return</span>;
-    <span class="k">const</span> active = drag.active || Math.<span class="f">hypot</span>(e.clientX - drag.startX, e.clientY - drag.startY) &gt; <span class="n">5</span>;
-    <span class="f">setDrag</span>({ ...drag, active, x: e.clientX, y: e.clientY, target: active ? <span class="f">hitTest</span>(e.clientX, e.clientY, drag.cardId) : <span class="n">null</span> });
-  };
-  <span class="k">const</span> onPointerUp = () =&gt; {
-    <span class="k">if</span> (drag?.active &amp;&amp; drag.target) <span class="f">commit</span>(<span class="f">move</span>(columns, drag.cardId, drag.target.col, drag.target.index), columns, drag.cardId);
-    <span class="f">setDrag</span>(<span class="n">null</span>);
-  };
-
-  <span class="c">// Keyboard moving</span>
-  <span class="k">function</span> <span class="f">onKeyDown</span>(e, cardId) {
-    <span class="k">const</span> pos = <span class="f">where</span>(columns, cardId);
-    <span class="k">if</span> (e.key === <span class="s">' '</span> || e.key === <span class="s">'Enter'</span>) {
-      e.<span class="f">preventDefault</span>();
-      <span class="k">if</span> (!grabbed) { <span class="f">setGrabbed</span>({ cardId, original: columns }); <span class="f">setMessage</span>(<span class="s">`Picked up ${cards[cardId].title}. ${titles[pos.col]}, position ${pos.i + 1} of ${columns[pos.col].length}.`</span>); }
-      <span class="k">else</span> { <span class="k">const</span> original = grabbed.original; <span class="f">setGrabbed</span>(<span class="n">null</span>); <span class="f">commit</span>(columns, original, cardId); <span class="f">setMessage</span>(<span class="s">`Dropped in ${titles[pos.col]}, position ${pos.i + 1}.`</span>); }
-      <span class="k">return</span>;
-    }
-    <span class="k">if</span> (!grabbed) <span class="k">return</span>;
-    <span class="k">if</span> (e.key === <span class="s">'Escape'</span>) { <span class="f">setColumns</span>(grabbed.original); <span class="f">setGrabbed</span>(<span class="n">null</span>); <span class="f">setMessage</span>(<span class="s">'Move cancelled.'</span>); <span class="k">return</span>; }
-    <span class="k">const</span> c = order.<span class="f">indexOf</span>(pos.col);
-    <span class="k">let</span> toCol = pos.col, toIndex = pos.i;
-    <span class="k">if</span> (e.key === <span class="s">'ArrowUp'</span>) toIndex = Math.<span class="f">max</span>(<span class="n">0</span>, pos.i - <span class="n">1</span>);
-    <span class="k">if</span> (e.key === <span class="s">'ArrowDown'</span>) toIndex = Math.<span class="f">min</span>(columns[pos.col].length - <span class="n">1</span>, pos.i + <span class="n">1</span>);
-    <span class="k">if</span> (e.key === <span class="s">'ArrowLeft'</span> &amp;&amp; c &gt; <span class="n">0</span>) toCol = order[c - <span class="n">1</span>];
-    <span class="k">if</span> (e.key === <span class="s">'ArrowRight'</span> &amp;&amp; c &lt; order.length - <span class="n">1</span>) toCol = order[c + <span class="n">1</span>];
-    <span class="k">if</span> (toCol !== pos.col || toIndex !== pos.i) {
-      e.<span class="f">preventDefault</span>();
-      <span class="k">const</span> next = <span class="f">move</span>(columns, cardId, toCol, toIndex);
-      <span class="f">setColumns</span>(next);                                  <span class="c">// preview move; saved on drop</span>
-      <span class="k">const</span> p = <span class="f">where</span>(next, cardId);
-      <span class="f">setMessage</span>(<span class="s">`${titles[p.col]}, position ${p.i + 1} of ${next[p.col].length}.`</span>);
-    }
+    drag.current = { card, x: e.clientX, y: e.clientY, el: e.currentTarget.<span class="f">closest</span>(<span class="s">'li'</span>), layout: <span class="n">null</span>, step: <span class="n">null</span> };
   }
+  <span class="k">function</span> <span class="f">onPointerMove</span>(e) {
+    <span class="k">const</span> d = drag.current;
+    <span class="k">if</span> (!d) <span class="k">return</span>;
+    <span class="k">const</span> [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
+    <span class="k">if</span> (!d.layout) {
+      <span class="k">if</span> (Math.<span class="f">hypot</span>(dx, dy) &lt; <span class="n">5</span>) <span class="k">return</span>;                 <span class="c">// still a click</span>
+      d.layout = [...root.current.<span class="f">querySelectorAll</span>(<span class="s">'[data-column]'</span>)].<span class="f">map</span>(c =&gt; {
+        <span class="k">const</span> { left, right } = c.<span class="f">getBoundingClientRect</span>();
+        <span class="k">const</span> cards = [...c.<span class="f">querySelectorAll</span>(<span class="s">'[data-card]'</span>)].<span class="f">map</span>(el =&gt; { <span class="k">const</span> r = el.<span class="f">getBoundingClientRect</span>(); <span class="k">return</span> { id: el.dataset.card, middle: r.top + r.height / <span class="n">2</span> }; });
+        <span class="k">return</span> { name: c.dataset.column, left, right, cards };
+      });
+    }
+    d.el.style.transform = <span class="s">`translate(${dx}px, ${dy}px)`</span>;  <span class="c">// every move: only this</span>
+    <span class="k">const</span> step = <span class="f">placeAt</span>(d.layout, d.card, e.clientX, e.clientY);
+    <span class="k">if</span> (!<span class="f">same</span>(step, d.step)) <span class="f">setTarget</span>(step);              <span class="c">// draw only when the place changes</span>
+    d.step = step;
+  }
+  <span class="k">function</span> <span class="f">endDrag</span>(drop) {
+    <span class="k">const</span> d = drag.current;
+    <span class="k">if</span> (!d) <span class="k">return</span>;
+    d.el.style.transform = <span class="s">''</span>;
+    drag.current = <span class="n">null</span>;
+    <span class="f">setTarget</span>(<span class="n">null</span>);
+    <span class="k">if</span> (drop &amp;&amp; d.step) <span class="f">put</span>(d.step);
+  }
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> onKey = e =&gt; { <span class="k">if</span> (e.key === <span class="s">'Escape'</span>) <span class="f">endDrag</span>(<span class="n">false</span>); };
+    window.<span class="f">addEventListener</span>(<span class="s">'keydown'</span>, onKey);
+    <span class="k">return</span> () =&gt; window.<span class="f">removeEventListener</span>(<span class="s">'keydown'</span>, onKey);
+  }, []);
 
   <span class="k">return</span> (
-    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;board&quot;</span> <span class="a">onPointerMove</span>={onPointerMove} <span class="a">onPointerUp</span>={onPointerUp}
-      <span class="a">onPointerCancel</span>={() =&gt; <span class="f">setDrag</span>(<span class="n">null</span>)}&gt;
-      {order.<span class="f">map</span>((col) =&gt; (
-        <span class="t">&lt;section</span> <span class="a">key</span>={col} <span class="a">ref</span>={(el) =&gt; (colRefs.current[col] = el)} <span class="a">aria-labelledby</span>={<span class="s">`h-${col}`</span>} <span class="a">className</span>=<span class="s">&quot;column&quot;</span>&gt;
-          <span class="t">&lt;h2</span> <span class="a">id</span>={<span class="s">`h-${col}`</span>}&gt;{titles[col]} ({columns[col].length})&lt;/h2&gt;
+    <span class="t">&lt;div</span> <span class="a">ref</span>={root} <span class="a">className</span>=<span class="s">&quot;board&quot;</span> <span class="a">onPointerMove</span>={onPointerMove} <span class="a">onPointerUp</span>={() =&gt; <span class="f">endDrag</span>(<span class="n">true</span>)} <span class="a">onPointerCancel</span>={() =&gt; <span class="f">endDrag</span>(<span class="n">false</span>)}&gt;
+      {Object.<span class="f">entries</span>(shown).<span class="f">map</span>(([to, ids]) =&gt; (
+        <span class="t">&lt;section</span> <span class="a">key</span>={to} <span class="a">data-column</span>={to} <span class="a">aria-label</span>={titles[to]} <span class="a">className</span>={target?.to === to &amp;&amp; target.after === <span class="n">null</span> ? <span class="s">'line-top'</span> : <span class="s">''</span>}&gt;
+          <span class="t">&lt;h2</span>&gt;{titles[to]} ({ids.length})&lt;/h2&gt;
           <span class="t">&lt;ul</span>&gt;
-            {columns[col].<span class="f">map</span>((id, i) =&gt; (
-              <span class="t">&lt;li</span> <span class="a">key</span>={id} <span class="a">data-card</span>={id} <span class="a">className</span>={drag?.cardId === id &amp;&amp; drag.active ? <span class="s">'card dragging'</span> : <span class="s">'card'</span>}&gt;
-                {drag?.target?.col === col &amp;&amp; drag.target.index === i &amp;&amp; <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;drop-indicator&quot;</span> /&gt;}
-                <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">className</span>=<span class="s">&quot;handle&quot;</span> <span class="a">aria-pressed</span>={grabbed?.cardId === id}
-                  <span class="a">aria-describedby</span>=<span class="s">&quot;kanban-help&quot;</span>
-                  <span class="a">onPointerDown</span>={(e) =&gt; <span class="f">onPointerDown</span>(e, id)} <span class="a">onKeyDown</span>={(e) =&gt; <span class="f">onKeyDown</span>(e, id)}&gt;
-                  {cards[id].title}
-                <span class="t">&lt;/button</span>&gt;
+            {ids.<span class="f">map</span>(id =&gt; (
+              <span class="t">&lt;li</span> <span class="a">key</span>={id} <span class="a">data-card</span>={id} <span class="a">className</span>={<span class="s">`card ${held?.card === id ? 'held' : ''} ${target?.to === to &amp;&amp; target.after === id ? 'line-below' : ''}`</span>}&gt;
+                <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">className</span>=<span class="s">&quot;handle&quot;</span> <span class="a">aria-describedby</span>=<span class="s">&quot;how&quot;</span> <span class="a">aria-pressed</span>={held?.card === id}
+                  <span class="a">onPointerDown</span>={e =&gt; <span class="f">onPointerDown</span>(e, id)} <span class="a">onKeyDown</span>={e =&gt; <span class="f">onKeyDown</span>(e, id)}&gt;{names[id]}<span class="t">&lt;/button</span>&gt;
+                <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-label</span>={<span class="s">`Move ${names[id]} to…`</span>} <span class="a">onClick</span>={() =&gt; <span class="f">setAsking</span>(id)}&gt;…<span class="t">&lt;/button</span>&gt;
               <span class="t">&lt;/li</span>&gt;
             ))}
           <span class="t">&lt;/ul</span>&gt;
         <span class="t">&lt;/section</span>&gt;
       ))}
-      <span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;kanban-help&quot;</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span>&gt;Press Space to pick up, arrow keys to move, Space to drop, Escape to cancel.&lt;/p&gt;
-      <span class="t">&lt;p</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{message}<span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;how&quot;</span> hidden&gt;Press Space to lift it.&lt;/p&gt;
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span>&gt;{said}<span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{failed &amp;&amp; <span class="s">`${names[failed.card]} could not be moved. It is in ${tell(columns, failed.card)}.`</span>}<span class="t">&lt;/p</span>&gt;
+      {asking &amp;&amp; <span class="t">&lt;MoveDialog</span> <span class="a">key</span>={asking} <span class="a">card</span>={asking} <span class="a">columns</span>={columns} <span class="a">names</span>={names} <span class="a">titles</span>={titles}
+        <span class="a">onClose</span>={() =&gt; <span class="f">setAsking</span>(<span class="n">null</span>)} <span class="a">onMove</span>={put} /&gt;}
     <span class="t">&lt;/div</span>&gt;
   );
-}</code></pre></div>
-    
-    <div class="notes"><p>Columns hold ordered card ids; <code>move</code> removes the card from every column and inserts it at the target index, used by both pointer and keyboard paths.</p><p>Pointer dragging captures the pointer on the handle, starts after a 5px threshold, and hit-tests columns and card midpoints to compute the drop target shown by an indicator.</p><p>On pointerup the move is committed optimistically: state updates, the server is called, and on failure the previous columns are restored with a message.</p><p>Keyboard: Space or Enter picks up, arrows preview moves within and between columns, Space drops and saves, Escape restores the original layout.</p><p>Each step is announced in a polite live region, and instructions are linked to each handle with aria-describedby.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Move and drop index</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> state = { columns: { todo: [<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>], doing: [<span class="s">'d'</span>], done: [] } };
-<span class="k">function</span> <span class="f">move</span>(s, card, toCol, toIndex) {
-  <span class="k">const</span> cols = Object.<span class="f">fromEntries</span>(Object.<span class="f">entries</span>(s.columns).<span class="f">map</span>(([k, ids]) =&gt; [k, ids.<span class="f">filter</span>((id) =&gt; id !== card)]));
-  cols[toCol].<span class="f">splice</span>(toIndex, <span class="n">0</span>, card);
-  <span class="k">return</span> { columns: cols };
-}
-<span class="k">const</span> dropIndex = (pointerY, midpoints) =&gt; midpoints.<span class="f">filter</span>((m) =&gt; m &lt; pointerY).length;
-<span class="k">const</span> idx = <span class="f">dropIndex</span>(<span class="n">130</span>, [<span class="n">40</span>, <span class="n">100</span>, <span class="n">160</span>]);          <span class="c">// pointer between 2nd and 3rd card</span>
-<span class="k">const</span> next = <span class="f">move</span>(state, <span class="s">'a'</span>, <span class="s">'doing'</span>, <span class="n">0</span>);
-console.<span class="f">log</span>(<span class="s">'drop index:'</span>, idx, <span class="s">'| doing:'</span>, next.columns.doing.<span class="f">join</span>(<span class="s">','</span>), <span class="s">'| todo:'</span>, next.columns.todo.<span class="f">join</span>(<span class="s">','</span>));</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>drop index: 2 | doing: a,d | todo: b,c</samp></pre>
-    <div class="notes"><p>Pure functions like these are easy to unit test before wiring the UI.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: pure immutable moveCard for same-column &amp; cross-column drops (runnable)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">moveCard</span>(columns, cardId, fromCol, toCol, targetIndex) {
-  <span class="k">const</span> sourceIds = columns[fromCol].cardIds;
-  <span class="k">const</span> fromIndex = sourceIds.<span class="f">indexOf</span>(cardId);
-  <span class="k">if</span> (fromIndex === -<span class="n">1</span>) <span class="k">return</span> columns;
-
-  <span class="k">if</span> (fromCol === toCol) {
-    <span class="k">const</span> next = sourceIds.<span class="f">filter</span>((id) =&gt; id !== cardId);
-    <span class="k">const</span> adjusted = fromIndex &lt; targetIndex ? targetIndex - <span class="n">1</span> : targetIndex;
-    <span class="k">const</span> clamped = Math.<span class="f">max</span>(<span class="n">0</span>, Math.<span class="f">min</span>(adjusted, next.length));
-    next.<span class="f">splice</span>(clamped, <span class="n">0</span>, cardId);
-    <span class="k">return</span> { ...columns, [fromCol]: { ...columns[fromCol], cardIds: next } };
-  }
-
-  <span class="k">const</span> nextSource = sourceIds.<span class="f">filter</span>((id) =&gt; id !== cardId);
-  <span class="k">const</span> nextTarget = [...columns[toCol].cardIds];
-  <span class="k">const</span> clamped = Math.<span class="f">max</span>(<span class="n">0</span>, Math.<span class="f">min</span>(targetIndex, nextTarget.length));
-  nextTarget.<span class="f">splice</span>(clamped, <span class="n">0</span>, cardId);
-  <span class="k">return</span> {
-    ...columns,
-    [fromCol]: { ...columns[fromCol], cardIds: nextSource },
-    [toCol]: { ...columns[toCol], cardIds: nextTarget },
-  };
 }
 
-<span class="k">const</span> cols = {
-  todo: { cardIds: [<span class="s">'A'</span>, <span class="s">'B'</span>, <span class="s">'C'</span>, <span class="s">'D'</span>] },
-  doing: { cardIds: [<span class="s">'E'</span>] },
-};
-console.<span class="f">log</span>(<span class="s">'same col B before D:'</span>, <span class="f">moveCard</span>(cols, <span class="s">'B'</span>, <span class="s">'todo'</span>, <span class="s">'todo'</span>, <span class="n">3</span>).todo.cardIds);
-console.<span class="f">log</span>(<span class="s">'cross col A to end :'</span>, <span class="f">moveCard</span>(cols, <span class="s">'A'</span>, <span class="s">'todo'</span>, <span class="s">'doing'</span>, <span class="n">99</span>).doing.cardIds);</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>same col B before D: [ 'A', 'C', 'B', 'D' ]
-cross col A to end : [ 'E', 'A' ]</samp></pre>
-    <div class="notes"><p>Clamping <code>targetIndex</code> guarantees a stale drop index can never create holes or throw.</p><p>Because untouched columns keep the exact same object reference, <code>React.memo(Column)</code> skips re-rendering columns that did not change.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/kanban-board">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Model</h4><p><b>Task:</b> How would you store the board so moving a card is one simple operation?</p>
-      <details><summary>Show a hint</summary><p>Ordered ids per column.</p></details><details><summary>Show the answer</summary><p>cards by id, and columns with ordered cardIds; move removes the id from its column and splices it into the target column at the index.</p></details></div><div class="exercise"><h4>Exercise 2: Touch support</h4><p><b>Task:</b> The board uses draggable and dragstart; it does not work on phones. What do you change?</p>
-      <details><summary>Show a hint</summary><p>Which events cover all pointer types?</p></details><details><summary>Show the answer</summary><p>Use pointer events with setPointerCapture (or a library like dnd-kit) instead of the HTML5 drag API.</p></details></div><div class="exercise"><h4>Exercise 3: Keyboard path</h4><p><b>Task:</b> Describe how a keyboard user moves a card from To do to Done.</p>
-      <details><summary>Show a hint</summary><p>Pick up, move, drop.</p></details><details><summary>Show the answer</summary><p>Tab to the card handle, press Space to pick up, ArrowRight twice to move to Done, adjust position with arrows, Space to drop; each step is announced.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> HTML5 drag and drop works everywhere.</p><p><b>Reality:</b> It is poorly supported on touch devices.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Drag and drop is accessible if cards are focusable.</p><p><b>Reality:</b> You need keyboard moves and announcements.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Each input method needs its own move logic.</p><p><b>Reality:</b> One pure move function serves both.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Server order can be an index per card.</p><p><b>Reality:</b> Moves would renumber many cards; fractional indexing updates one.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Optimistic updates need no rollback.</p><p><b>Reality:</b> Save failures must restore the previous state.</p></div><h3>Mistakes to avoid</h3><ul><li>Relying on HTML5 DnD only.</li><li>No movement threshold (clicks become drags).</li><li>No keyboard alternative.</li><li>No announcements.</li><li>No rollback on failed saves.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I model the board with cards by id and columns holding ordered arrays of card ids, and write one pure move function that removes the card id everywhere and splices it into the target column at the target index; both input methods use it and it's easy to test. For dragging I use pointer events rather than the HTML5 drag API, which fails on most touch devices: pointerdown on a handle captures the pointer, a 5px threshold separates clicks from drags, a preview follows the pointer, and on each move I hit-test column rectangles and count card midpoints above the pointer to get the drop index for an indicator. Pointerup commits the move; Escape or pointercancel aborts. For keyboard users each card has a handle button: Space picks up, arrows move within and across columns, Space drops and Escape restores; every step is announced in a polite live region with column and position. Saves are optimistic with rollback, and in production I'd use dnd-kit and fractional indexing for order.</p><p>Close with: one move function, pointer and keyboard inputs, constant announcements, safe persistence.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>How do you auto-scroll while dragging?</summary><p>When the pointer nears a column's or the window's edge, scroll it in a requestAnimationFrame loop.</p></details><details><summary>How does fractional indexing work?</summary><p>Each card stores a sortable key between its neighbours' keys, so inserting computes a new key without renumbering others.</p></details><details><summary>How do you avoid layout thrashing during drag?</summary><p>Cache card and column rectangles at drag start and update the preview with transform only.</p></details><details><summary>How do you reorder columns too?</summary><p>Treat columns as draggable items in an ordered list with the same move pattern.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> Why use pointer events instead of HTML5 drag and drop?</summary><h4>Answer</h4><p>They work for mouse, touch and pen and give full control of previews and indicators.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How is the drop index computed?</summary><h4>Answer</h4><p>Count the card midpoints above the pointer in the target column (excluding the dragged card).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What keeps a drag working when the pointer leaves the card?</summary><h4>Answer</h4><p>setPointerCapture.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which keys move a grabbed card between columns?</summary><h4>Answer</h4><p>ArrowLeft and ArrowRight.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What should Escape do while grabbed?</summary><h4>Answer</h4><p>Cancel and restore the original position.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What happens if saving a move fails?</summary><h4>Answer</h4><p>Restore the previous state and announce the failure.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Columns with ordered card ids; one pure move function.</li><li>Pointer events with capture, threshold and midpoint hit testing.</li><li>Keyboard pick up, move, drop and cancel.</li><li>Live-region announcements; optimistic save with rollback.</li><li>dnd-kit in production.</li><li>Fractional indexing for persisted order.</li></ul><p><b>The one rule to remember:</b> One move function, every input, always say where the card went.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/nested-comments.html">Multi-level Nested Comments (reply, edit, delete, collapse)</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/tic-tac-toe-nxn.html">Tic-Tac-Toe (N x N, history, keyboard)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+<span class="c">// every place on the board in one list: works with one finger, with the keyboard and with a voice</span>
+<span class="k">function</span> <span class="f">MoveDialog</span>({ card, columns, names, titles, onMove, onClose }) {
+  <span class="k">const</span> dialog = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> [value, setValue] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="f">useEffect</span>(() =&gt; { dialog.current.<span class="f">showModal</span>(); }, []);
+  <span class="k">return</span> (
+    <span class="t">&lt;dialog</span> <span class="a">ref</span>={dialog} <span class="a">aria-label</span>={<span class="s">`Move ${names[card]}`</span>} <span class="a">onClose</span>={onClose}&gt;
+      <span class="t">&lt;form</span> <span class="a">method</span>=<span class="s">&quot;dialog&quot;</span> <span class="a">onSubmit</span>={() =&gt; { <span class="k">if</span> (value) <span class="f">onMove</span>(JSON.<span class="f">parse</span>(value)); }}&gt;
+        <span class="t">&lt;label</span>&gt;To &lt;select <span class="a">value</span>={value} <span class="a">onChange</span>={e =&gt; <span class="f">setValue</span>(e.target.value)}&gt;
+          <span class="t">&lt;option</span> <span class="a">value</span>=<span class="s">&quot;&quot;</span>&gt;Choose a place&lt;/option&gt;
+          {Object.<span class="f">entries</span>(columns).<span class="f">map</span>(([to, ids]) =&gt; (
+            <span class="t">&lt;optgroup</span> <span class="a">key</span>={to} <span class="a">label</span>={titles[to]}&gt;
+              {[<span class="n">null</span>, ...ids.<span class="f">filter</span>(id =&gt; id !== card)].<span class="f">map</span>(after =&gt; (
+                <span class="t">&lt;option</span> <span class="a">key</span>={after} <span class="a">value</span>={JSON.<span class="f">stringify</span>({ card, to, after })}&gt;{after === <span class="n">null</span> ? <span class="s">`${titles[to]}: at the top`</span> : <span class="s">`below ${names[after]}`</span>}<span class="t">&lt;/option</span>&gt;
+              ))}
+            <span class="t">&lt;/optgroup</span>&gt;
+          ))}
+        <span class="t">&lt;/select</span>&gt;<span class="t">&lt;/label</span>&gt;
+        <span class="t">&lt;button</span>&gt;Move&lt;/button&gt;
+        <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; dialog.current.<span class="f">close</span>()}&gt;Never mind&lt;/button&gt;
+      <span class="t">&lt;/form</span>&gt;
+    <span class="t">&lt;/dialog</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><code>drag</code> is a ref: it changes with each movement, and nobody has to draw because of it. <code>target</code> is state: when it changes, the line moves.</p><p>Tab while something is lifted takes it back. Otherwise the focus would go away and the card would hang in the air.</p><p>After a failure, the focus is only set if nobody has it. If Fintan is typing somewhere else in the meantime, nothing may take it away from him.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Board.test.jsx: seven tests</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Board.test.jsx: seven tests"><code><span class="k">import</span> { render, screen, cleanup, act, fireEvent, within } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> userEvent <span class="k">from</span> <span class="s">'@testing-library/user-event'</span>;
+<span class="k">import</span> { afterEach, expect, test, vi } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { createBoard, move, placeAt } <span class="k">from</span> <span class="s">'./moves'</span>;
+<span class="k">import</span> { Board } <span class="k">from</span> <span class="s">'./Board'</span>;
+
+<span class="f">afterEach</span>(cleanup);
+
+<span class="k">const</span> start = { waiting: [<span class="s">'tuba'</span>, <span class="s">'harp'</span>, <span class="s">'zither'</span>], bench: [<span class="s">'fiddle'</span>], ready: [] };
+<span class="k">const</span> names = { tuba: <span class="s">'Tuba'</span>, harp: <span class="s">'Harp'</span>, zither: <span class="s">'Zither'</span>, fiddle: <span class="s">'Fiddle'</span> };
+<span class="k">const</span> titles = { waiting: <span class="s">'Waiting'</span>, bench: <span class="s">'On the bench'</span>, ready: <span class="s">'Ready'</span> };
+<span class="k">const</span> settle = () =&gt; <span class="f">act</span>(() =&gt; <span class="k">new</span> <span class="f">Promise</span>(r =&gt; <span class="f">setTimeout</span>(r)));
+<span class="k">function</span> <span class="f">setup</span>(save = vi.<span class="f">fn</span>(<span class="k">async</span> () =&gt; {})) {
+  <span class="k">const</span> board = <span class="f">createBoard</span>(start, save);
+  <span class="f">render</span>(<span class="t">&lt;Board</span> <span class="a">board</span>={board} <span class="a">names</span>={names} <span class="a">titles</span>={titles} /&gt;);
+  <span class="k">return</span> { board, save, user: userEvent.<span class="f">setup</span>() };
+}
+<span class="k">const</span> card = name =&gt; screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name });
+<span class="k">const</span> list = title =&gt; <span class="f">within</span>(screen.<span class="f">getByRole</span>(<span class="s">'region'</span>, { name: title })).<span class="f">queryAllByRole</span>(<span class="s">'listitem'</span>).<span class="f">map</span>(li =&gt; li.dataset.card);
+
+<span class="f">test</span>(<span class="s">'move: down in the same column, to an empty one, and behind a card that has gone'</span>, () =&gt; {
+  <span class="f">expect</span>(<span class="f">move</span>(start, { card: <span class="s">'tuba'</span>, to: <span class="s">'waiting'</span>, after: <span class="s">'harp'</span> }).waiting).<span class="f">toEqual</span>([<span class="s">'harp'</span>, <span class="s">'tuba'</span>, <span class="s">'zither'</span>]);
+  <span class="f">expect</span>(<span class="f">move</span>(start, { card: <span class="s">'tuba'</span>, to: <span class="s">'ready'</span>, after: <span class="n">null</span> }).ready).<span class="f">toEqual</span>([<span class="s">'tuba'</span>]);
+  <span class="f">expect</span>(<span class="f">move</span>(start, { card: <span class="s">'tuba'</span>, to: <span class="s">'bench'</span>, after: <span class="s">'harp'</span> }).bench).<span class="f">toEqual</span>([<span class="s">'fiddle'</span>, <span class="s">'tuba'</span>]);
+  <span class="f">expect</span>(<span class="f">move</span>(start, { card: <span class="s">'tuba'</span>, to: <span class="s">'ready'</span>, after: <span class="n">null</span> }).bench).<span class="f">toBe</span>(start.bench);     <span class="c">// untouched: the same list</span>
+  <span class="f">expect</span>(start.waiting).<span class="f">toEqual</span>([<span class="s">'tuba'</span>, <span class="s">'harp'</span>, <span class="s">'zither'</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'one move fails, the later one stays, and nothing overtakes anything'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> save = vi.<span class="f">fn</span>(<span class="k">async</span> step =&gt; { <span class="k">if</span> (step.card === <span class="s">'tuba'</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'500'</span>); });
+  <span class="k">const</span> board = <span class="f">createBoard</span>(start, save);
+  board.<span class="f">move</span>({ card: <span class="s">'tuba'</span>, to: <span class="s">'waiting'</span>, after: <span class="n">null</span> });                       <span class="c">// it is there already</span>
+  <span class="f">expect</span>(save).not.<span class="f">toHaveBeenCalled</span>();
+  board.<span class="f">move</span>({ card: <span class="s">'tuba'</span>, to: <span class="s">'ready'</span>, after: <span class="n">null</span> });
+  board.<span class="f">move</span>({ card: <span class="s">'harp'</span>, to: <span class="s">'bench'</span>, after: <span class="s">'fiddle'</span> });
+  <span class="f">expect</span>(board.<span class="k">get</span>().columns).<span class="f">toEqual</span>({ waiting: [<span class="s">'zither'</span>], bench: [<span class="s">'fiddle'</span>, <span class="s">'harp'</span>], ready: [<span class="s">'tuba'</span>] });    <span class="c">// at once</span>
+  <span class="f">expect</span>(save).<span class="f">toHaveBeenCalledTimes</span>(<span class="n">1</span>);                                          <span class="c">// the second one waits</span>
+  <span class="k">await</span> <span class="f">settle</span>();
+  <span class="f">expect</span>(board.<span class="k">get</span>().columns).<span class="f">toEqual</span>({ waiting: [<span class="s">'tuba'</span>, <span class="s">'zither'</span>], bench: [<span class="s">'fiddle'</span>, <span class="s">'harp'</span>], ready: [] });
+});
+
+<span class="f">test</span>(<span class="s">'keyboard: lift, across two columns, put down, and the focus comes along'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user, save } = <span class="f">setup</span>();
+  <span class="f">act</span>(() =&gt; <span class="f">card</span>(<span class="s">'Harp'</span>).<span class="f">focus</span>());
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">' '</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent).<span class="f">toMatch</span>(<span class="s">'Harp is lifted. Waiting, place 2 of 3.'</span>);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{ArrowRight}'</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent).<span class="f">toBe</span>(<span class="s">'On the bench, place 2 of 2.'</span>);
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(<span class="f">card</span>(<span class="s">'Harp'</span>));
+  <span class="f">expect</span>(save).not.<span class="f">toHaveBeenCalled</span>();
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{ArrowUp}'</span>);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">' '</span>);
+  <span class="f">expect</span>(<span class="f">list</span>(<span class="s">'On the bench'</span>)).<span class="f">toEqual</span>([<span class="s">'harp'</span>, <span class="s">'fiddle'</span>]);
+  <span class="f">expect</span>(save.mock.calls).<span class="f">toEqual</span>([[{ card: <span class="s">'harp'</span>, to: <span class="s">'bench'</span>, after: <span class="n">null</span> }]]);
+  <span class="k">await</span> <span class="f">settle</span>();
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(<span class="f">card</span>(<span class="s">'Harp'</span>));
+});
+
+<span class="f">test</span>(<span class="s">'Escape takes it back, with the focus'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user, save } = <span class="f">setup</span>();
+  <span class="f">act</span>(() =&gt; <span class="f">card</span>(<span class="s">'Harp'</span>).<span class="f">focus</span>());
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">' '</span>);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{ArrowRight}'</span>);
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{Escape}'</span>);
+  <span class="f">expect</span>(<span class="f">list</span>(<span class="s">'Waiting'</span>)).<span class="f">toEqual</span>([<span class="s">'tuba'</span>, <span class="s">'harp'</span>, <span class="s">'zither'</span>]);
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(<span class="f">card</span>(<span class="s">'Harp'</span>));
+  <span class="f">expect</span>(save).not.<span class="f">toHaveBeenCalled</span>();
+});
+
+<span class="c">// three columns of 100 px, cards of 50 px</span>
+<span class="k">function</span> <span class="f">measure</span>() {
+  screen.<span class="f">getAllByRole</span>(<span class="s">'region'</span>).<span class="f">forEach</span>((c, i) =&gt; {
+    c.getBoundingClientRect = () =&gt; ({ left: i * <span class="n">110</span>, right: i * <span class="n">110</span> + <span class="n">100</span>, top: <span class="n">0</span>, height: <span class="n">400</span> });
+    c.<span class="f">querySelectorAll</span>(<span class="s">'li'</span>).<span class="f">forEach</span>((li, k) =&gt; { li.getBoundingClientRect = () =&gt; ({ top: k * <span class="n">50</span>, height: <span class="n">50</span> }); });
+  });
+}
+
+<span class="f">test</span>(<span class="s">'pointer: a click is not a drag, a drag moves, and Escape breaks it off'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { save } = <span class="f">setup</span>();
+  <span class="f">measure</span>();
+  <span class="f">card</span>(<span class="s">'Tuba'</span>).setPointerCapture = () =&gt; {};
+  <span class="k">const</span> go = (x, y) =&gt; fireEvent.<span class="f">pointerMove</span>(<span class="f">card</span>(<span class="s">'Tuba'</span>), { clientX: x, clientY: y, pointerId: <span class="n">1</span> });
+  <span class="k">const</span> down = () =&gt; fireEvent.<span class="f">pointerDown</span>(<span class="f">card</span>(<span class="s">'Tuba'</span>), { clientX: <span class="n">50</span>, clientY: <span class="n">20</span>, button: <span class="n">0</span>, pointerId: <span class="n">1</span> });
+  <span class="f">down</span>(); <span class="f">go</span>(<span class="n">52</span>, <span class="n">22</span>);
+  <span class="f">expect</span>(<span class="f">card</span>(<span class="s">'Tuba'</span>).<span class="f">closest</span>(<span class="s">'li'</span>).style.transform).<span class="f">toBe</span>(<span class="s">''</span>);
+  fireEvent.<span class="f">pointerUp</span>(<span class="f">card</span>(<span class="s">'Tuba'</span>), { pointerId: <span class="n">1</span> });
+  <span class="f">expect</span>(save).not.<span class="f">toHaveBeenCalled</span>();
+
+  <span class="f">down</span>(); <span class="f">go</span>(<span class="n">150</span>, <span class="n">40</span>);
+  <span class="f">expect</span>(<span class="f">card</span>(<span class="s">'Tuba'</span>).<span class="f">closest</span>(<span class="s">'li'</span>).style.transform).<span class="f">toBe</span>(<span class="s">'translate(100px, 20px)'</span>);
+  <span class="f">expect</span>(<span class="f">card</span>(<span class="s">'Fiddle'</span>).<span class="f">closest</span>(<span class="s">'li'</span>).className).<span class="f">toMatch</span>(<span class="s">'line-below'</span>);
+  fireEvent.<span class="f">keyDown</span>(window, { key: <span class="s">'Escape'</span> });
+  fireEvent.<span class="f">pointerUp</span>(<span class="f">card</span>(<span class="s">'Tuba'</span>), { pointerId: <span class="n">1</span> });
+  <span class="f">expect</span>(save).not.<span class="f">toHaveBeenCalled</span>();
+  <span class="f">expect</span>(<span class="f">card</span>(<span class="s">'Tuba'</span>).<span class="f">closest</span>(<span class="s">'li'</span>).style.transform).<span class="f">toBe</span>(<span class="s">''</span>);
+
+  <span class="f">down</span>(); <span class="f">go</span>(<span class="n">150</span>, <span class="n">40</span>);
+  fireEvent.<span class="f">pointerUp</span>(<span class="f">card</span>(<span class="s">'Tuba'</span>), { pointerId: <span class="n">1</span> });
+  <span class="k">await</span> <span class="f">settle</span>();
+  <span class="f">expect</span>(<span class="f">list</span>(<span class="s">'On the bench'</span>)).<span class="f">toEqual</span>([<span class="s">'fiddle'</span>, <span class="s">'tuba'</span>]);
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(<span class="f">card</span>(<span class="s">'Tuba'</span>));
+});
+
+<span class="f">test</span>(<span class="s">'which place belongs to the pointer'</span>, () =&gt; {
+  <span class="k">const</span> layout = [{ name: <span class="s">'waiting'</span>, left: <span class="n">0</span>, right: <span class="n">100</span>, cards: [{ id: <span class="s">'tuba'</span>, middle: <span class="n">25</span> }, { id: <span class="s">'harp'</span>, middle: <span class="n">75</span> }] }];
+  <span class="f">expect</span>(<span class="f">placeAt</span>(layout, <span class="s">'tuba'</span>, <span class="n">50</span>, <span class="n">40</span>)).<span class="f">toEqual</span>({ card: <span class="s">'tuba'</span>, to: <span class="s">'waiting'</span>, after: <span class="n">null</span> });    <span class="c">// never behind itself</span>
+  <span class="f">expect</span>(<span class="f">placeAt</span>(layout, <span class="s">'tuba'</span>, <span class="n">50</span>, <span class="n">80</span>)).<span class="f">toEqual</span>({ card: <span class="s">'tuba'</span>, to: <span class="s">'waiting'</span>, after: <span class="s">'harp'</span> });
+  <span class="f">expect</span>(<span class="f">placeAt</span>(layout, <span class="s">'tuba'</span>, <span class="n">500</span>, <span class="n">40</span>)).<span class="f">toBe</span>(<span class="n">null</span>);
+});
+
+<span class="f">test</span>(<span class="s">'without dragging: choose the place in a list. It fails, and everybody is told'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { user } = <span class="f">setup</span>(vi.<span class="f">fn</span>(<span class="k">async</span> () =&gt; { <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'500'</span>); }));
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">card</span>(<span class="s">'Move Zither to…'</span>));
+  <span class="k">const</span> dialog = screen.<span class="f">getByRole</span>(<span class="s">'dialog'</span>, { name: <span class="s">'Move Zither'</span> });
+  <span class="k">await</span> user.<span class="f">selectOptions</span>(<span class="f">within</span>(dialog).<span class="f">getByLabelText</span>(<span class="s">'To'</span>), JSON.<span class="f">stringify</span>({ card: <span class="s">'zither'</span>, to: <span class="s">'bench'</span>, after: <span class="s">'fiddle'</span> }));
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">within</span>(dialog).<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Move'</span> }));
+  <span class="k">await</span> <span class="f">settle</span>();
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'alert'</span>).textContent).<span class="f">toBe</span>(<span class="s">'Zither could not be moved. It is in Waiting, place 3 of 3.'</span>);
+  <span class="f">expect</span>(<span class="f">list</span>(<span class="s">'Waiting'</span>)).<span class="f">toEqual</span>([<span class="s">'tuba'</span>, <span class="s">'harp'</span>, <span class="s">'zither'</span>]);
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(<span class="f">card</span>(<span class="s">'Zither'</span>));
+});</code></pre>
+  <div class="walk-note"><p>jsdom does not know where anything is. So <code>measure()</code> gives each column and each card a position. Whether it feels good under a finger can only be shown by a real device.</p><p>Eleven parts were broken on purpose, among them the threshold, the order of sending, both places for the focus and Escape. In the first round, five of them went unnoticed, and so the tests were sharpened. Vitest and Testing Library were replaced by a small stand-in.</p></div></div><div class="walk"><div class="codebar"><span>CSS</span><span class="what">the few lines of CSS that matter</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="the few lines of CSS that matter"><code><span class="t">.board</span> { <span class="a">display</span>: grid; <span class="a">grid-auto-flow</span>: column; <span class="a">grid-auto-columns</span>: <span class="f">minmax</span>(<span class="n">16rem</span>, <span class="n">1fr</span>); <span class="a">overflow-x</span>: auto; }
+
+<span class="t">.handle</span> { <span class="a">touch-action</span>: none; <span class="a">cursor</span>: grab; <span class="a">min-height</span>: <span class="n">44px</span>; }      <span class="c">/* only the handle, not the card */</span>
+<span class="t">.handle</span>:active { <span class="a">cursor</span>: grabbing; }
+
+<span class="c">/* the marker takes no space, so nothing moves below the pointer */</span>
+<span class="t">.card</span> { <span class="a">position</span>: relative; }
+<span class="t">.line-below</span>::after, <span class="t">.line-top</span>::before {
+  <span class="a">content</span>: <span class="s">''</span>; <span class="a">position</span>: absolute; <span class="a">inset-inline</span>: <span class="n">0</span>; <span class="a">height</span>: <span class="n">3px</span>; <span class="a">background</span>: Highlight;
+}
+<span class="t">.line-below</span>::after { <span class="a">bottom</span>: <span class="n">-5px</span>; }
+
+<span class="t">.held</span> { <span class="a">outline</span>: <span class="n">3px</span> solid; }                                        <span class="c">/* not only another colour */</span></code></pre>
+  <div class="walk-note"><p><code>Highlight</code> is a colour of the system. In the high contrast mode of Windows it stays visible, a background of your own would disappear.</p></div></div>
+    <div class="demo" id="demo-kanban-board-1">
+  <div class="demo-head"><h3>Fintan's board</h3><p>Drag a card by mouse or finger. Or tap it once: then it is lifted, and the arrows move it, on the keyboard or as buttons here.</p></div>
+  <style>.kb-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.kb-col{border:1px solid var(--line);border-radius:10px;padding:8px;min-height:210px;position:relative}.kb-col h4{margin:0 0 8px}.kb-col ul{list-style:none;margin:0;padding:0}.kb-card{position:relative;margin-bottom:8px}.kb-card button{width:100%;min-height:40px;touch-action:none;cursor:grab}.kb-card.kb-held button{outline:3px solid #ffd479}.kb-card.kb-fly{z-index:3;opacity:.85}.kb-below::after,.kb-first ul::before{content:"";display:block;position:absolute;left:0;right:0;height:3px;background:#7cc4ff}.kb-below::after{bottom:-6px}.kb-first ul::before{left:8px;right:8px;margin-top:-5px}:root[data-theme="light"] .kb-card.kb-held button{outline-color:#8a5a00}:root[data-theme="light"] .kb-below::after,:root[data-theme="light"] .kb-first ul::before{background:#1d4ed8}</style><div class="demo-controls"><button type="button" class="kb-go" data-k="ArrowLeft">Left</button><button type="button" class="kb-go" data-k="ArrowUp">Up</button><button type="button" class="kb-go" data-k="ArrowDown">Down</button><button type="button" class="kb-go" data-k="ArrowRight">Right</button><button type="button" class="kb-go" data-k=" ">Put down</button><button type="button" class="kb-go" data-k="Escape">Take back</button><label><input type="checkbox" class="kb-bad"> the server refuses</label></div>
+          <div class="demo-stage"><div class="kb-board"></div></div><p class="demo-readout kb-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Tick &quot;the server refuses&quot; and move two cards quickly. Untick it after the first one has jumped back: the second one stays where you put it.</p></div><div class="demo" id="demo-kanban-board-2">
+  <div class="demo-head"><h3>Old picture back, or one move out</h3><p>The tuba goes to Ready, and the server will refuse this. Right after it, the harp goes to the bench, and this works. Choose how the page undoes a mistake.</p></div>
+  <style>.ub-out{display:grid;grid-template-columns:8em 1fr;gap:8px 14px;margin:0}.ub-out dd{margin:0;font-family:ui-monospace,monospace;overflow-wrap:anywhere}</style><div class="demo-controls"><label>After a failure <select class="ub-how"><option value="old">put the old picture back</option><option value="one">take out this one move</option></select></label><button type="button" class="ub-go">Make both moves</button></div>
+          <div class="demo-stage"><dl class="ub-out"></dl></div><p class="demo-readout ub-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">The mistake never shows when trying it out with one move. It needs two, close together, and one bad answer.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Sending the place as a number.</p><p><span class="right">Right</span> When it arrives, the list may be another one. Name the neighbour.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Calling <code>setState</code> for each <code>pointermove</code>.</p><p><span class="right">Right</span> Move the card with <code>transform</code>. Draw only when the place changes.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The keyboard as the only way without dragging.</p><p><span class="right">Right</span> It also has to work with single taps: a list of places or arrow buttons.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> After an arrow to the right, the focus is gone.</p><p><span class="right">Right</span> The card is a new element there. Set the focus again after drawing.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> In case of an error, the old board is put back.</p><p><span class="right">Right</span> This also throws away later moves. Take out only the one that failed.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Forgetting <code>touch-action</code>.</p><p><span class="right">Right</span> After a few pixels, the browser scrolls and sends <code>pointercancel</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A marker that takes up space in the list.</p><p><span class="right">Right</span> Everything shifts, and the measured places are wrong. Draw a line.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 85 seconds at a calm pace. Use your own words, not these.</p><p>“I begin with the data: columns are lists of ids, and a move has three facts, the card, the column and the card behind which it goes. I name the neighbour and not a number, because a number is out of date if somebody else changes the list. One pure function calculates the new board.”</p><p>“There are three ways in. With the keyboard, Space lifts, the arrows move, Space puts down and Escape takes back. For each step I say the column and the place. If the card changes its column, I set the focus again, because there it is a new element. And there is a list with all places, for everybody who cannot drag.”</p><p>“For the pointer I use pointer events with capture, because they work the same for mouse and finger. After five pixels I measure all cards once. Then the card follows with a transform, and React only draws when the place changes. In my test these were 3 drawings for 100 movements.”</p><p>“Moves are shown at once and sent one after the other. I keep the confirmed board and a list of open moves on top. If one fails, I take out only that one. With a copy of the old board, I would also lose the moves that came after it.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you drag several cards at once?</summary><p>The move gets a list of cards instead of one. They are taken out together and put in behind the neighbour in their old order. While dragging, one sees the first card and a number, &quot;3 cards&quot;. The selection itself works as in a list of files: click, Ctrl and click, Shift and click, and with the keyboard a key of its own. The announcement becomes &quot;3 cards, On the bench, places 2 to 4&quot;.</p></details><details class="qa"><summary>How do you animate the other cards making room?</summary><p>With the trick called FLIP: measure before and after the change, put each card back to its old place with a transform, and let it slide to zero. Newer browsers can do this with view transitions as well. I would keep it to about 150 ms, only move <code>transform</code>, and leave it out when <code>prefers-reduced-motion</code> is set.</p></details><details class="qa"><summary>Is there a way not to lose the focus when changing the column?</summary><p>The browser has a new method for it, <code>moveBefore</code>. It moves an element and keeps its state, also the focus. But it is not available everywhere yet, and React does not use it for a change of parent. Until then, I set the focus myself. It is one line, and it has to be tested.</p></details><details class="qa"><summary>What if a column may hold only three cards?</summary><p>Then the rule belongs in the function that checks a move, and on the server. While dragging, the column shows that it is full, and the marker does not appear. For the keyboard I would say it: &quot;On the bench is full, 3 of 3&quot;. It is better not to forbid it silently. In real Kanban, one may break the limit, but it is shown.</p></details><details class="qa"><summary>How do you test this in a real browser?</summary><p>With Playwright: press the mouse, move it in several steps, let go. It is important to make several steps, since a jump of the pointer in one step does not show the mistakes. Also once with a touch device and once only with the keyboard. And at least once with a real screen reader, because many of them use the arrow keys for themselves, so one has to see whether they arrive.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which three facts make up a move?</summary><h4>Answer</h4><p>The card, the column, and the card behind which it goes.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> The neighbour is no longer in the column. Where does the card go?</summary><h4>Answer</h4><p>To the end of the column.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why is the focus gone after the arrow to the right?</summary><h4>Answer</h4><p>In the other column, React creates a new element. The old one had the focus.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When is something sent while lifting with the keyboard?</summary><h4>Answer</h4><p>Only when putting it down. One single move.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why is the keyboard not enough as an alternative to dragging?</summary><h4>Answer</h4><p>WCAG 2.5.7 demands a way with a pointer, without dragging: with single clicks or taps.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does the board show while two moves are open?</summary><h4>Answer</h4><p>The confirmed state plus both moves.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> Why does the marker take up no space?</summary><h4>Answer</h4><p>Otherwise the cards shift, and the places measured at the beginning are wrong.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Data first: lists of ids and one pure function.</li><li>Name the neighbour, not the number.</li><li>Three ways in, one move.</li><li>The focus and a sentence go along with the card.</li><li>Measure once, draw only when the place changes.</li><li>There is always a way without dragging.</li><li>Confirmed board plus open moves.</li><li>One failure takes back one move.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events" target="_blank" rel="noopener noreferrer">MDN: Pointer events</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture" target="_blank" rel="noopener noreferrer">MDN: setPointerCapture</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action" target="_blank" rel="noopener noreferrer">MDN: touch-action</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html" target="_blank" rel="noopener noreferrer">W3C: Understanding 2.5.7 Dragging Movements</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/moveBefore" target="_blank" rel="noopener noreferrer">MDN: moveBefore</a></li><li><a href="https://react.dev/reference/react/useOptimistic" target="_blank" rel="noopener noreferrer">React: useOptimistic</a></li><li><a href="https://www.figma.com/blog/realtime-editing-of-ordered-sequences/" target="_blank" rel="noopener noreferrer">Figma: Realtime Editing of Ordered Sequences</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../js/js-dom-events.html">DOM events: capture, target and bubble phases, and event delegation</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../js/js-dom-events.html">DOM events: capture, target and bubble phases, and event delegation</a> <span class="tag Easy">Easy</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/nested-comments.html">Multi-level Nested Comments (reply, edit, delete, collapse)</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/kanban-board">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../machine/file-uploader.html"><small>Previous</small>File Uploader (drop zone, validation, concurrent queue, progress, cancel/retry)</a><a class="next" href="../extras/two-sum.html"><small>Next</small>Two Sum, and what a hash map buys you</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../machine/file-uploader.html"><small>Previous</small>File Uploader (drop zone, validation, concurrent queue, progress, cancel/retry)</a><a class="next" href="../extras/two-sum.html"><small>Next</small>Two Sum, and what a hash map buys you</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>kanban-board</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -344,6 +477,159 @@ cross col A to end : [ 'E', 'A' ]</samp></pre>
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-kanban-board-1", function js(root, G) {
+          const $ = s => root.querySelector(s), titles = { waiting: 'Waiting', bench: 'On the bench', ready: 'Ready' }, names = { tuba: 'Tuba', harp: 'Harp', zither: 'Zither', fiddle: 'Fiddle', banjo: 'Banjo' };
+          let saved = { waiting: ['tuba', 'harp', 'zither'], bench: ['fiddle', 'banjo'], ready: [] }, open = [], busy = false, held = null, drag = null, quiet = false; const el = {}, ul = {}, col = {};
+          const move = (c, { card, to, after }) => { const n = {}; for (const [k, v] of Object.entries(c)) n[k] = v.filter(i => i !== card); n[to].splice(after === null ? 0 : n[to].indexOf(after) + 1 || n[to].length, 0, card); return n; };
+          const where = (c, card) => { for (const [to, ids] of Object.entries(c)) if (ids.includes(card)) return { to, at: ids.indexOf(card), of: ids.length }; };
+          const now = () => open.reduce(move, saved), say = t => G.put($('.kb-read'), t), tell = (c, card) => { const w = where(c, card); return `${titles[w.to]}, place ${w.at + 1} of ${w.of}`; };
+          for (const to of Object.keys(titles)) { ul[to] = G.el('ul', {}); col[to] = G.el('section', { class: 'kb-col', 'aria-label': titles[to] }, G.el('h4', {}, titles[to]), ul[to]); $('.kb-board').append(col[to]); }
+          function paint(focus) { const c = held ? move(now(), held) : now(); for (const [to, ids] of Object.entries(c)) ids.forEach((id, i) => { if (ul[to].children[i] !== el[id]) ul[to].insertBefore(el[id], ul[to].children[i] || null); }); for (const id in el) { el[id].classList.toggle('kb-held', !!held && held.card === id); el[id].firstChild.setAttribute('aria-pressed', String(!!held && held.card === id)); } if (focus) el[focus].firstChild.focus(); }
+          function mark(step) { for (const id in el) el[id].classList.toggle('kb-below', !!step && step.after === id); for (const to in col) col[to].classList.toggle('kb-first', !!step && step.to === to && step.after === null); }
+          function put(step) { const a = where(now(), step.card), b = where(move(now(), step), step.card); if (a.to === b.to && a.at === b.at) { paint(step.card); return say(`${names[step.card]} stays where it was.`); } open.push(step); paint(step.card); say(`${names[step.card]} is now in ${tell(now(), step.card)}. Saving...`); send(); }
+          function send() { if (busy || !open.length) return; busy = true; setTimeout(() => { const s = open.shift(), bad = $('.kb-bad').checked, had = el[s.card].contains(document.activeElement); if (!bad) saved = move(saved, s); busy = false; paint(had ? s.card : null); say(bad ? `${names[s.card]} could not be moved. It is in ${tell(now(), s.card)}.` : `${names[s.card]} is saved: ${tell(now(), s.card)}.`); send(); }, 900); }
+          function lift(card) { const c = now(), w = where(c, card); held = { card, to: w.to, after: c[w.to][w.at - 1] || null }; paint(card); say(`${names[card]} is lifted. ${tell(c, card)}. Arrows move it.`); }
+          function key(k) {
+            if (!held) return say('Tap a card first, then it is lifted.'); const { card } = held;
+            if (k === 'Escape') { held = null; paint(card); return say(`Taken back. ${names[card]} is in ${tell(now(), card)}.`); }
+            if (k === ' ' || k === 'Enter') { const s = held; held = null; return put(s); }
+            const c = move(now(), held), all = Object.keys(c), w = where(c, card), to = all[all.indexOf(w.to) + ({ ArrowLeft: -1, ArrowRight: 1 }[k] || 0)] || w.to, rest = c[to].filter(i => i !== card), at = Math.min(rest.length, Math.max(0, w.at + ({ ArrowUp: -1, ArrowDown: 1 }[k] || 0))); held = { card, to, after: rest[at - 1] || null }; paint(card); say(`${tell(move(now(), held), card)}.`);
+          }
+          function stop(drop) { if (!drag) return; const d = drag; drag = null; el[d.card].style.transform = ''; el[d.card].classList.remove('kb-fly'); mark(null); if (d.layout) { quiet = true; setTimeout(() => { quiet = false; }); if (drop && d.step) put(d.step); else say('Nothing was moved.'); } }
+          for (const id in names) {
+            const b = G.el('button', { type: 'button', 'aria-pressed': 'false' }, names[id]); el[id] = G.el('li', { class: 'kb-card' }, b);
+            b.addEventListener('click', () => { if (quiet) return; if (held && held.card === id) key(' '); else { held = null; lift(id); } });
+            b.addEventListener('keydown', e => { if (drag && e.key === 'Escape') return stop(false); if (!held) return; if (/^Arrow|^Escape$/.test(e.key)) { e.preventDefault(); key(e.key); } });
+            b.addEventListener('pointerdown', e => { if (e.button || held) return; if (b.setPointerCapture) b.setPointerCapture(e.pointerId); drag = { card: id, x: e.clientX, y: e.clientY, layout: null, step: null }; });
+            b.addEventListener('pointermove', e => {
+              if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.layout) { if (Math.hypot(dx, dy) < 5) return; el[id].classList.add('kb-fly'); drag.layout = Object.keys(col).map(to => ({ to, r: col[to].getBoundingClientRect(), cards: now()[to].map(i => { const r = el[i].getBoundingClientRect(); return { i, m: r.top + r.height / 2 }; }) })); }
+              el[id].style.transform = `translate(${dx}px,${dy}px)`; const c = drag.layout.find(l => e.clientX >= l.r.left && e.clientX <= l.r.right), up = c && c.cards.filter(k => k.i !== id && k.m < e.clientY).pop(); drag.step = c ? { card: id, to: c.to, after: up ? up.i : null } : null; mark(drag.step);
+            });
+            b.addEventListener('pointerup', () => stop(true)); b.addEventListener('pointercancel', () => stop(false));
+          }
+          root.querySelectorAll('.kb-go').forEach(b => b.addEventListener('click', () => key(b.dataset.k))); paint(); say('Five jobs. Drag one, or tap it.');
+        });
+Guide.mount("demo-kanban-board-2", function js(root, G) {
+          const $ = s => root.querySelector(s), start = { Waiting: ['tuba', 'harp', 'zither'], Bench: ['fiddle'], Ready: [] }; let run = 0;
+          const move = (c, card, to) => { const n = {}; for (const [k, v] of Object.entries(c)) n[k] = v.filter(i => i !== card); n[to].push(card); return n; };
+          const paint = c => G.put($('.ub-out'), Object.entries(c).flatMap(([k, v]) => [G.el('dt', {}, k), G.el('dd', {}, v.join(', ') || '(empty)')])), say = t => G.put($('.ub-read'), t);
+          $('.ub-go').addEventListener('click', () => { const mine = ++run, later = (t, f) => setTimeout(() => { if (mine === run) f(); }, t), one = $('.ub-how').value === 'one'; let c = start; paint(c); c = move(c, 'tuba', 'Ready'); paint(c); say('The tuba is in Ready. The request is on its way.'); later(500, () => { c = move(c, 'harp', 'Bench'); paint(c); say('The harp is on the bench, too.'); }); later(1400, () => { c = one ? move(start, 'harp', 'Bench') : start; paint(c); say(one ? 'The tuba is back. The harp stays on the bench.' : 'The tuba is back, and the harp as well. But the server has saved the harp on the bench. The page and the server no longer agree.'); }); });
+          paint(start); say('Press the button.');
+        });
 </script>
 </body>
 </html>
