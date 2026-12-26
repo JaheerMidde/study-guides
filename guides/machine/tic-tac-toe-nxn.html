@@ -17,189 +17,335 @@
   <a class="ui-btn" href="../../index.html#/guide/tic-tac-toe-nxn">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">tic-tac-toe-nxn</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">tic-tac-toe-nxn</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">tic-tac-toe-nxn</span><span class="tag chip">About 21 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
   <h1>Tic-Tac-Toe (N x N, history, keyboard)</h1>
-  <p class="lede">You will be able to build tic-tac-toe for any board size N, detect a winner efficiently (checking only the row, column and diagonals of the last move), detect a draw, keep a move history with time travel, and make the board playable with the keyboard and understandable to screen readers.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build tic-tac-toe for a 3x3 board, then make it work for N x N.</li><li>How do you detect a winner efficiently?</li><li>How would you add undo or jump to any previous move?</li><li>How can a keyboard or screen reader user play?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers look for a minimal state (the history of boards and the current move), derived values (current player, winner), a general win check instead of hard-coded lines, an O(N) check per move, immutable updates for history, and an accessible grid.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>Board</dt><dd>An array of N×N cells, each null, 'X' or 'O'. A flat array with index = row × N + col is simplest.</dd></div><div><dt>Current player</dt><dd>Derived from the move number: X on even moves, O on odd moves.</dd></div><div><dt>Winner check</dt><dd>Looking for N identical marks in a row, column or diagonal.</dd></div><div><dt>Last-move check</dt><dd>Only the row, column and (if on them) diagonals through the latest move can create a new win, so check just those: O(N).</dd></div><div><dt>Draw</dt><dd>All cells filled with no winner.</dd></div><div><dt>History</dt><dd>An array of board snapshots, one per move, enabling undo and time travel.</dd></div><div><dt>Time travel</dt><dd>Jumping to an earlier move; new moves from there discard the later history.</dd></div><div><dt>Immutable update</dt><dd>Copying the board before changing a cell, so old snapshots stay intact.</dd></div><div><dt>Derived state</dt><dd>Winner, current player and status computed from history and the current move.</dd></div><div><dt>Grid semantics</dt><dd>Cells as buttons in a grid, labelled like 'Row 1, column 2, empty'.</dd></div><div><dt>Roving focus</dt><dd>Arrow keys move focus between cells; only one cell is in the Tab order.</dd></div><div><dt>Live region</dt><dd>Announces 'X wins' or 'O to move' politely.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A chess notation sheet</h4><p>Instead of only remembering the current position, players write down every move. That lets you go back and replay from any point. And to know whether the last move won, you only look along the lines that move touched, not the whole board.</p>
-    <ul><li><b>History</b> The notation sheet of every position.</li><li><b>Time travel</b> Replaying from an earlier move.</li><li><b>Last-move check</b> Looking only along the lines the new piece is on.</li><li><b>Derived player</b> Knowing whose turn it is from the move number.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> State: history of boards and current move index<small>history + move index</small></div><div><b>2</b> Derive board, player and winner<small>derive player and winner</small></div><div><b>3</b> Click/Enter: ignore if filled or game over; copy board, place mark, push to history<small>check last move only</small></div><div><b>4</b> Check only lines through the last move; detect draw<small>immutable boards</small></div><div><b>5</b> Keyboard grid navigation, labels and announcements<small>accessible grid</small></div></div>
-    <figcaption>Store the history of boards and the current move; derive the board, whose turn it is and the winner. On a move, copy the board, place the mark and append it (cutting off any 'future' history). Check only the row, column and diagonals through the last move for a win in O(N), detect draws, and make cells labelled buttons with arrow-key navigation.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with minimal state. Instead of storing board, player and winner separately, store <code>history</code> (an array of boards, starting with an empty board) and <code>move</code> (which entry is shown). Everything else is derived: <code>board = history[move]</code>, <code>player = move % 2 === 0 ? 'X' : 'O'</code>, and the winner computed from the board. This avoids state that disagrees, and history makes undo and time travel nearly free.</p><p>Use a flat array of N×N cells with index <code>row * N + col</code>. When a cell is played, ignore the click if the cell is taken or the game is over; otherwise copy the board (<code>board.slice()</code>), set the cell, and set history to <code>[...history.slice(0, move + 1), next]</code>, which discards any future boards if the user had travelled back. Then check for a win. For 3x3 you could list the 8 lines, but for N×N a general approach is better, and the efficient trick is that only the row, the column and possibly the two diagonals through the last move can have become winning lines. Checking those is O(N) instead of scanning the whole board. A draw is when there is no winner and every cell is filled (or <code>move === N * N</code>).</p><p>Make it accessible. Render cells as buttons inside a container with <code>role=&quot;grid&quot;</code> (rows with role=&quot;row&quot; and cells with role=&quot;gridcell&quot;), each labelled like 'Row 2, column 3, X' or 'empty'. Use roving tabindex: one cell is focusable and arrow keys move focus around the board; Enter or Space plays. Announce status changes ('O to move', 'X wins', 'Draw') in a polite live region, and highlight winning cells with more than colour (for example a thicker border plus text).</p><h3>Step 1: State</h3>
-      <p><b>What:</b> <code>const [history, setHistory] = useState([Array(N * N).fill(null)]); const [move, setMove] = useState(0);</code> <b>Why:</b> Two pieces of state; the rest is derived.</p>
-      
-  
-  
-  
-  <h3>Step 2: Derive</h3>
-      <p><b>What:</b> <code>const board = history[move]; const player = move % 2 === 0 ? 'X' : 'O'; const winner = lastMove !== null ? winnerAt(board, lastMove, N) : null;</code> <b>Why:</b> Store the last played index alongside history, or recompute by comparing boards.</p>
-      
-  
-  
-  
-  <h3>Step 3: Play a move</h3>
-      <p><b>What:</b> <code>if (board[i] || winner) return; const next = board.slice(); next[i] = player; setHistory([...history.slice(0, move + 1), next]); setMove(move + 1);</code> <b>Why:</b> Copying keeps earlier snapshots valid for time travel.</p>
-      
-  
-  
-  
-  <h3>Step 4: Efficient win check</h3>
-      <p><b>What:</b> From the last move (r, c), check the row r, column c, and the diagonals if r === c or r + c === N − 1; a line wins when all N cells equal the player's mark. <b>Why:</b> O(N) per move rather than O(N²).</p>
-      
-  
-  
-  
-  <h4>Win check approaches</h4><div class="scroll" tabindex="0" role="region" aria-label="Win check approaches"><table>
-  <thead><tr><th scope="col">Approach</th><th scope="col">Cost per move</th><th scope="col">Works for N×N?</th></tr></thead>
-  <tbody><tr><th scope="row">Hard-coded 8 lines</th><td>Constant</td><td>Only 3×3</td></tr><tr><th scope="row">Scan all rows, columns, diagonals</th><td>O(N²)</td><td>Yes</td></tr><tr><th scope="row">Check lines through last move</th><td>O(N)</td><td>Yes</td></tr><tr><th scope="row">Keep counters per row/col/diagonal</th><td>O(1)</td><td>Yes, with extra state</td></tr></tbody></table></div>
-  <p>The counter approach adds +1 for X and −1 for O per line; a line hits ±N on a win.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Check only the lines through the last move:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">winnerAt</span>(board, i, n) {
-  <span class="k">const</span> p = board[i];
-  <span class="k">if</span> (!p) <span class="k">return</span> <span class="n">null</span>;
-  <span class="k">const</span> r = Math.<span class="f">floor</span>(i / n), c = i % n;
-  <span class="k">const</span> lines = [
-    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; r * n + k),
-    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + c),
-  ];
-  <span class="k">if</span> (r === c) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + k));
-  <span class="k">if</span> (r + c === n - <span class="n">1</span>) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + (n - <span class="n">1</span> - k)));
-  <span class="k">return</span> lines.<span class="f">some</span>((line) =&gt; line.<span class="f">every</span>((j) =&gt; board[j] === p)) ? p : <span class="n">null</span>;
-}
-<span class="k">const</span> b = [<span class="s">'X'</span>, <span class="s">'O'</span>, <span class="n">null</span>, <span class="n">null</span>, <span class="s">'X'</span>, <span class="s">'O'</span>, <span class="n">null</span>, <span class="n">null</span>, <span class="s">'X'</span>];
-console.<span class="f">log</span>(<span class="f">winnerAt</span>(b, <span class="n">8</span>, <span class="n">3</span>), <span class="f">winnerAt</span>(b, <span class="n">5</span>, <span class="n">3</span>));</code></pre>
-  <p class="muted">You should see:</p><pre class="result">X null</pre><p>The X on the bottom-right completes the main diagonal; O's last move did not win.</p></div>
-  <h3>Step 5: History controls</h3>
-      <p><b>What:</b> Render a list of 'Go to move k' buttons calling setMove(k); a new move after travelling back cuts the future. <b>Why:</b> Undo is just setMove(move − 1).</p>
-      
-  
-  
-  
-  <h3>Step 6: Accessibility</h3>
-      <p><b>What:</b> Grid roles, labelled cell buttons, roving tabindex with arrow keys, Enter/Space to play, a polite live region for status, winning cells marked with text and style. <b>Why:</b> The whole game is playable without a mouse.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> A correct, general N×N game with instant win detection, free undo and time travel, and keyboard and screen reader support.</p><p><b>What it does not:</b> Some variants need K in a row on a bigger board (like five in a row on 15×15); the last-move idea still works by counting consecutive marks outward.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>K-in-a-row generalisation</h3><p>Once you're comfortable with the game, generalise to K-in-a-row by counting consecutive marks in four directions from the last move.</p><h3>Minimax opponent</h3><p>Add an AI opponent with minimax and alpha-beta pruning for 3×3, or heuristics for larger boards.</p><h3>Shareable games in the URL</h3><p>Persist the game in the URL (moves as a string) so games can be shared and replayed.</p><h3>Property-style tests for the checker</h3><p>Test the win checker with generated boards for several N, including edge cells and both diagonals.</p><h3>Game checklist</h3><ul><li><b>Rules.</b> Taken cells and finished games ignore clicks.</li><li><b>Results.</b> Win via row, column, both diagonals; draw when full.</li><li><b>History.</b> Time travel and cutting the future.</li></ul>
-  <h4>Tic-tac-toe bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Tic-tac-toe bugs"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">Player and board disagree</th><td>Storing player separately</td><td>Derive player from move number</td></tr><tr><th scope="row">Time travel shows wrong boards</th><td>Mutating the board in place</td><td>Copy before changing</td></tr><tr><th scope="row">Old 'future' moves reappear</th><td>Not slicing history on new move</td><td>history.slice(0, move + 1)</td></tr><tr><th scope="row">Only works for 3×3</th><td>Hard-coded winning lines</td><td>General check through last move</td></tr><tr><th scope="row">Cannot play with keyboard</th><td>Divs with onClick</td><td>Buttons, grid roles, arrow keys</td></tr></tbody></table></div>
-  <p>Minimal state, derived values, immutable history.</p>
-  
-  <h3>Derived values</h3><ul><li><b>Player.</b> move % 2 === 0 ? 'X' : 'O'.</li><li><b>Draw.</b> No winner and move === N × N.</li></ul>
-  <h3>What to measure</h3><ul><li>Unit tests for winnerAt across sizes; keyboard walkthrough.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> n = <span class="n">4</span>;
-<span class="k">const</span> index = (r, c) =&gt; r * n + c;
-console.<span class="f">log</span>(<span class="s">'row 2, col 3 -&gt;'</span>, <span class="f">index</span>(<span class="n">2</span>, <span class="n">3</span>), <span class="s">'| cells:'</span>, n * n);</code></pre></div><p><b>You should see:</b> <code>row 2, col 3 -&gt; 11 | cells: 16</code>. A flat array with row × N + col.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer stores history and the current move, derives board, player, winner and draw, makes immutable moves that cut future history, checks only the lines through the last move in O(N), and builds an accessible keyboard grid with announcements.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/tutorial-tic-tac-toe" target="_blank" rel="noopener noreferrer">React Docs: Tutorial, Tic-Tac-Toe</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/grid/" target="_blank" rel="noopener noreferrer">W3C WAI: Grid Pattern</a></li><li><a href="https://react.dev/learn/choosing-the-state-structure" target="_blank" rel="noopener noreferrer">React Docs: Choosing the State Structure</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The O(N) winner check through the last move:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: N×N tic-tac-toe with history, efficient win check and keyboard grid</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+  <p class="lede">In front of a beach café there is a giant board in the sand, with wooden marks as large as plates. Bea and Timo have made seven moves when a dog runs across it. A screen at the counter knows how the board looked, move by move. By the end of this guide you will be able to build this screen in 45 minutes: for any board size, with a win check that you can prove to be right, with a way back to every move, and with one Tab stop and the arrow keys.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Tic-tac-toe (N x N, history, keyboard).</p>
+    <ol class="steps"><li>Build tic-tac-toe for a board of 3 by 3. Then make it work for <b>N by N</b>.</li><li>How do you find a <b>winner</b> without looking at the whole board after each move?</li><li>How do you go back to an <b>earlier move</b>, and what happens if somebody plays on from there?</li><li>How does somebody play with the <b>keyboard</b> or with a screen reader?</li></ol></div>
+    <p>In everyday words: <em>“Two players put their marks on a board in turn. Whoever has a full line first wins. You can look at every earlier position again, and even play on from there.”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you store the <b>moves</b> and not a pile of boards, and compute the rest.</li><li>That the win check starts at the <b>last move</b> and looks in four directions.</li><li>That there is no list of eight lines in your code, so 5 by 5 works on the same day.</li><li>That a move in the past cuts off the old future, and that just looking does not.</li><li>That the board is one Tab stop, that each cell has a useful name, and that the focus survives a move.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span>: state and action with useReducer</li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span>: tabindex and moving the focus</li><li><a href="../web/big-o-basics.html">Big-O and the data structures every frontend engineer uses</a> <span class="tag Easy">Easy</span>: how work grows with the size</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Mark</dt><dd>X or O.</dd></div><div><dt>Cell</dt><dd>One place on the board. We number them row by row, starting at 0.</dd></div><div><dt>N</dt><dd>The number of rows, which is also the number of columns.</dd></div><div><dt>Move</dt><dd>The number of the cell that was played.</dd></div><div><dt>Reducer</dt><dd>A function that gets the old state and an action and returns the new state.</dd></div><div><dt>Derived value</dt><dd>Something that you compute from the state instead of storing it.</dd></div><div><dt>Direction</dt><dd>A step such as &quot;one down, one right&quot;. A line follows one direction, forward and back.</dd></div><div><dt>Diagonal</dt><dd>A sloping line from corner to corner.</dd></div><div><dt>O(N)</dt><dd>The work grows like the length of one line, not like the whole board.</dd></div><div><dt>Time travel</dt><dd>Showing an earlier state again.</dd></div><div><dt>Grid pattern</dt><dd>A W3C description of how a table of cells works with the keyboard: one Tab stop, arrow keys inside.</dd></div><div><dt>Roving <code>tabindex</code></dt><dd>Only one cell has <code>tabindex=&quot;0&quot;</code>, all others have <code>-1</code>. The 0 moves along with the focus.</dd></div><div><dt><code>aria-disabled</code></dt><dd>Says that a button does nothing at the moment. It can still have the focus.</dd></div><div><dt>Exhaustive test</dt><dd>A test that tries every case that exists.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the notebook at the counter</h4><p>The person at the counter does not take a photo of the board after each move. They write <b>one line</b> in a notebook: &quot;7th move: middle row, left&quot;. That is enough. If a dog runs across the board, somebody takes the marks away, reads the lines from the top and puts everything back. Want to see the board after the fourth move? Read only four lines.</p><p>Has somebody won? They do not check the whole beach. They stand on the <b>last mark</b> and look along four lines: left and right, up and down, and both slopes. If there was no winner a minute ago, a new winner must have this last mark in the line. And if Bea says &quot;Let us go on from the fourth move&quot;, the lines below it are crossed out.</p></div><p>Almost everybody can write a tic-tac-toe with nine buttons and a list of eight lines. The interview begins after that: &quot;Now with 5 by 5, and four in a row.&quot; Whoever wrote the lines by hand starts again.</p><figure class="diagram" id="fig-tic-tac-toe-nxn-derive"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: A list of moves is enough"><svg class="dg" viewBox="0 0 720 190" role="img" aria-labelledby="tic-tac-toe-nxn-derive-t tic-tac-toe-nxn-derive-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tic-tac-toe-nxn-derive-t">A list of moves is enough</title><desc id="tic-tac-toe-nxn-derive-d">On the left the stored state: moves 0, 4, 8, 2 and the position at 4. An arrow leads to the function look. From there four results: the board, the next player, the winner and whether it is a draw.</desc><rect class="f-blue" x="12" y="56" width="210" height="76" rx="8"/><text class="d-mono d-bold d-mid" x="117" y="90">moves: 0, 4, 8, 2</text><text class="d-mono d-mid" x="117" y="108">at: 4</text><path class="d-arrow" d="M224 94 H270"/><rect class="f-grey" x="274" y="68" width="110" height="52" rx="8"/><text class="d-mono d-bold d-mid" x="329" y="99">look()</text><path class="d-arrow" d="M386 94 H424"/><rect class="f-grey" x="432" y="34" width="36" height="36" rx="4"/><text class="d-bold d-mid" x="450" y="58">X</text><rect class="f-grey" x="471" y="34" width="36" height="36" rx="4"/><rect class="f-grey" x="510" y="34" width="36" height="36" rx="4"/><text class="d-bold d-mid" x="528" y="58">O</text><rect class="f-grey" x="432" y="73" width="36" height="36" rx="4"/><rect class="f-grey" x="471" y="73" width="36" height="36" rx="4"/><text class="d-bold d-mid" x="489" y="97">O</text><rect class="f-grey" x="510" y="73" width="36" height="36" rx="4"/><rect class="f-grey" x="432" y="112" width="36" height="36" rx="4"/><rect class="f-grey" x="471" y="112" width="36" height="36" rx="4"/><rect class="f-grey" x="510" y="112" width="36" height="36" rx="4"/><text class="d-bold d-mid" x="528" y="136">X</text><rect class="f-green" x="566" y="14" width="142" height="46" rx="8"/><text class="d-text d-mid" x="637" y="42">next: X</text><rect class="f-green" x="566" y="70" width="142" height="46" rx="8"/><text class="d-text d-mid" x="637" y="98">winner: none</text><rect class="f-green" x="566" y="126" width="142" height="46" rx="8"/><text class="d-text d-mid" x="637" y="154">draw: no</text></svg></div>
+  <figcaption>Stored: <b>numbers</b>. Computed: the board, who is next, the winner, a draw.</figcaption></figure><p>So build it in two parts. The <b>rules</b> are plain functions: which board belongs to these moves, is there a line, what does an action change? They know nothing about React. The <b>page</b> asks them and draws the answer.</p><p>The state is a list of numbers and a position in this list. Who is next, the board, the winner, the draw: all of it follows. Seven moves are seven numbers, and the way back is not an extra feature but the same function with a smaller position.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A plan for 45 minutes: questions (3), moves and board (7), the win check (10), the reducer with the way back (7), the board on the page (8), the keyboard (7), the last check (3).</p><h3>Step 1: ask what a win is</h3><p>On 3 by 3, a full row wins. On 5 by 5, is it five in a row or four? Ask, and then make it a parameter: <code>size</code> and <code>need</code>. It costs nothing now and much later.</p><p>Then ask: two people at one screen, or against the computer? (Two people.) May somebody undo a move after the game is over? (Yes, it is a friendly beach.) How large can the board get? (Up to about 15 by 15, or the cells are too small for a finger.)</p><h3>Step 2: store moves, not boards</h3><p>The tutorial of React itself keeps a copy of the board for each move. For nine cells this is fine and easy to explain. But 15 by 15 has 225 cells and up to 225 moves, so more than 50,000 values for one game. A list of moves has 225 numbers.</p><p>It also cannot contain nonsense. Nobody can store a board with five X and one O. In the list, move 1 is X, move 2 is O, and so on. <code>'XO'[i % 2]</code> is the whole turn-taking.</p><p>Number the cells row by row. From <code>cell</code> you get the row with <code>Math.floor(cell / size)</code> and the column with <code>cell % size</code>. Back again it is <code>row * size + column</code>.</p><h3>Step 3: look for a line only through the last move</h3><figure class="diagram" id="fig-tic-tac-toe-nxn-rays"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Stand on the last move and look in four directions"><svg class="dg" viewBox="0 0 720 262" role="img" aria-labelledby="tic-tac-toe-nxn-rays-t tic-tac-toe-nxn-rays-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tic-tac-toe-nxn-rays-t">Stand on the last move and look in four directions</title><desc id="tic-tac-toe-nxn-rays-d">A board of five by five. The last move is in the middle. Four lines go through it: the row, the column and two diagonals. On one diagonal there are four X in a row, so with four in a row X wins. All other cells are not looked at.</desc><rect class="f-green" x="20" y="20" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="40" y="46">X</text><rect class="f-grey" x="63" y="20" width="40" height="40" rx="4"/><rect class="f-grey" x="106" y="20" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="126" y="46">O</text><rect class="f-grey" x="149" y="20" width="40" height="40" rx="4"/><rect class="f-grey" x="192" y="20" width="40" height="40" rx="4"/><rect class="f-grey" x="20" y="63" width="40" height="40" rx="4"/><rect class="f-green" x="63" y="63" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="83" y="89">X</text><rect class="f-grey" x="106" y="63" width="40" height="40" rx="4"/><rect class="f-grey" x="149" y="63" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="169" y="89">O</text><rect class="f-grey" x="192" y="63" width="40" height="40" rx="4"/><rect class="f-grey" x="20" y="106" width="40" height="40" rx="4"/><rect class="f-grey" x="63" y="106" width="40" height="40" rx="4"/><rect class="f-green" x="106" y="106" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="126" y="132">X</text><rect class="f-grey" x="149" y="106" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="169" y="132">O</text><rect class="f-grey" x="192" y="106" width="40" height="40" rx="4"/><rect class="f-grey" x="20" y="149" width="40" height="40" rx="4"/><rect class="f-grey" x="63" y="149" width="40" height="40" rx="4"/><rect class="f-grey" x="106" y="149" width="40" height="40" rx="4"/><rect class="f-green" x="149" y="149" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="169" y="175">X</text><rect class="f-grey" x="192" y="149" width="40" height="40" rx="4"/><rect class="f-grey" x="20" y="192" width="40" height="40" rx="4"/><rect class="f-grey" x="63" y="192" width="40" height="40" rx="4"/><rect class="f-grey" x="106" y="192" width="40" height="40" rx="4"/><rect class="f-grey" x="149" y="192" width="40" height="40" rx="4"/><rect class="f-grey" x="192" y="192" width="40" height="40" rx="4"/><path class="d-line d-dash" d="M20 126 H232 M126 20 V232 M232 20 L20 232"/>
+          <text class="d-bold" x="280" y="50">last move: row 3, column 3</text><text class="d-text" x="280" y="84">row: empty, and O: 1</text><text class="d-text" x="280" y="110">column: empty, and empty: 1</text><text class="d-text" x="280" y="136">slope up: O, and empty: 1</text><text class="d-good d-bold" x="280" y="162">slope down: 2 back + 1 + 1 on: 4</text><text class="d-text" x="280" y="206">four in a row are needed here, so X has won</text><text class="d-dim" x="280" y="232">looked at: at most 4 lines, not 25 cells</text></svg></div>
+  <figcaption>From the last mark: count the same marks <b>both ways</b>, four times. Nothing else can be new.</figcaption></figure><p>Before this move nobody had won, or the game would be over. So a <b>new</b> line must contain the new mark. Stand on it, choose a direction, count equal marks forward and then back. Four directions are enough, because left and right belong to the same line.</p><p>This works for 3 by 3 and for &quot;four in a row on 5 by 5&quot; with the same code. Counting both ways matters: the last mark can close a <b>gap in the middle</b> of a line. A check that only looks forward misses it, and this is the most common mistake in this task.</p><figure class="diagram" id="fig-tic-tac-toe-nxn-edge"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The edge of the board is not a bend"><svg class="dg" viewBox="0 0 720 178" role="img" aria-labelledby="tic-tac-toe-nxn-edge-t tic-tac-toe-nxn-edge-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tic-tac-toe-nxn-edge-t">The edge of the board is not a bend</title><desc id="tic-tac-toe-nxn-edge-d">The cells 2, 3 and 4 follow each other as numbers, but cell 2 is at the end of the first row and cells 3 and 4 are in the second row. They are not a line. So count with row and column and stop at the edge.</desc><rect class="f-grey" x="20" y="20" width="44" height="44" rx="4"/><text class="d-bold d-mid" x="42" y="48">0</text><rect class="f-grey" x="67" y="20" width="44" height="44" rx="4"/><text class="d-bold d-mid" x="89" y="48">1</text><rect class="f-red" x="114" y="20" width="44" height="44" rx="4"/><text class="d-bold d-mid" x="136" y="48">2</text><rect class="f-red" x="20" y="67" width="44" height="44" rx="4"/><text class="d-bold d-mid" x="42" y="95">3</text><rect class="f-red" x="67" y="67" width="44" height="44" rx="4"/><text class="d-bold d-mid" x="89" y="95">4</text><rect class="f-grey" x="114" y="67" width="44" height="44" rx="4"/><text class="d-bold d-mid" x="136" y="95">5</text><rect class="f-grey" x="20" y="114" width="44" height="44" rx="4"/><text class="d-bold d-mid" x="42" y="142">6</text><rect class="f-grey" x="67" y="114" width="44" height="44" rx="4"/><text class="d-bold d-mid" x="89" y="142">7</text><rect class="f-grey" x="114" y="114" width="44" height="44" rx="4"/><text class="d-bold d-mid" x="136" y="142">8</text><text class="d-bold" x="200" y="50">cell + 1 is not always "one to the right"</text><text class="d-mono" x="200" y="82">row = Math.floor(cell / size)</text><text class="d-mono" x="200" y="108">column = cell % size</text><text class="d-text" x="200" y="142">Walk with row and column, and stop outside.</text></svg></div>
+  <figcaption>Cells <b>2, 3, 4</b> are neighbours as numbers, but not on the board.</figcaption></figure><p>The second trap is the edge. If you walk with <code>cell + 1</code>, the walk continues in the next row. So walk with row and column, and stop outside.</p><p>And the third: ask first whether the cell has a mark at all. If you treat &quot;outside&quot; and &quot;empty&quot; both as <code>null</code>, an empty cell finds that <code>null === null</code> and walks off the board for ever.</p><h3>Step 4: let the reducer say no</h3><p>There are three actions: play a cell, go to a move, begin again. <code>play</code> first asks <code>look</code>: is the game over, or is the cell full? Then it returns <b>the same state</b>, and React has nothing to draw. The page does not need to know the rules.</p><figure class="diagram" id="fig-tic-tac-toe-nxn-cut"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Looking back is free, playing in the past is not"><svg class="dg" viewBox="0 0 720 210" role="img" aria-labelledby="tic-tac-toe-nxn-cut-t tic-tac-toe-nxn-cut-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tic-tac-toe-nxn-cut-t">Looking back is free, playing in the past is not</title><desc id="tic-tac-toe-nxn-cut-d">Three rows. First: moves 0, 4, 8 with the position 3. Second: after going to position 1, all three moves are still in the list, only the position changed. Third: a move on cell 2 from there gives the list 0, 2, and the old moves 4 and 8 are gone.</desc><text class="d-bold" x="12" y="40">three moves</text><rect class="f-blue" x="200" y="16" width="60" height="38" rx="8"/><text class="d-mono d-mid" x="230" y="40">0</text><rect class="f-blue" x="270" y="16" width="60" height="38" rx="8"/><text class="d-mono d-mid" x="300" y="40">4</text><rect class="f-blue" x="340" y="16" width="60" height="38" rx="8"/><text class="d-mono d-mid" x="370" y="40">8</text><text class="d-mono" x="430" y="40">at: 3</text><text class="d-dim" x="520" y="40"></text><text class="d-bold" x="12" y="106">go to move 1</text><rect class="f-blue" x="200" y="82" width="60" height="38" rx="8"/><text class="d-mono d-mid" x="230" y="106">0</text><rect class="f-none d-dash" x="270" y="82" width="60" height="38" rx="8"/><text class="d-mono d-mid" x="300" y="106">4</text><rect class="f-none d-dash" x="340" y="82" width="60" height="38" rx="8"/><text class="d-mono d-mid" x="370" y="106">8</text><text class="d-mono" x="430" y="106">at: 1</text><text class="d-dim" x="520" y="106">Redo still works</text><text class="d-bold" x="12" y="172">play 2 from there</text><rect class="f-blue" x="200" y="148" width="60" height="38" rx="8"/><text class="d-mono d-mid" x="230" y="172">0</text><rect class="f-blue" x="270" y="148" width="60" height="38" rx="8"/><text class="d-mono d-mid" x="300" y="172">2</text><text class="d-mono" x="430" y="172">at: 2</text><text class="d-dim" x="520" y="172">4 and 8 are gone</text></svg></div>
+  <figcaption><b>Go</b> changes only the place in the list. <b>Play</b> cuts the list there and adds the new move.</figcaption></figure><p><code>go</code> changes only the position. Bea can look at every move and return to the end. Only when somebody <b>plays</b> in the past is the rest of the list cut off. Undo and Redo are nothing new: go to one less, go to one more.</p><p>A draw needs care with the order. On the ninth move the board is full, but this move can also win. So check the line first, and call it a draw only if there is none.</p><h3>Step 5: draw buttons, and do not switch them off</h3><div class="svg-stepper" data-stepper id="stepper-tic-tac-toe-nxn-beach">
+  <div class="stepper-head"><b>Bea and Timo play, and the dog comes</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Bea and Timo play, and the dog comes"><svg class="dg" viewBox="0 0 720 174" role="img" aria-labelledby="tic-tac-toe-nxn-beach-t tic-tac-toe-nxn-beach-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tic-tac-toe-nxn-beach-t">Bea and Timo play, and the dog comes</title><desc id="tic-tac-toe-nxn-beach-d">Seven frames with the board, the list of moves, the position in the list and the message. X takes a corner, O the middle, X the opposite corner, O the top right corner, then they go back to move 2, X plays another cell, and the old moves are gone.</desc><g class="step-frame" data-caption="Step 1: the board is empty, the list too. X always begins, so nobody has to store who is next."><text class="d-warn" x="12" y="22">a new game</text><rect class="f-grey" x="16" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="126" width="40" height="40" rx="4"/><text class="d-dim" x="200" y="56">moves</text><text class="d-dim d-small" x="200" y="90">none</text><path class="d-arrow" d="M192 132 V108"/><text class="d-mono" x="202" y="130">at: 0</text><text class="d-text" x="200" y="162">says: X is next.</text></g>
+        <g class="step-frame" data-caption="Step 2: Bea plays X in the corner, cell 0. One number is added."><text class="d-warn" x="12" y="22">Bea plays the corner</text><rect class="f-green" x="16" y="40" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="36" y="66">X</text><rect class="f-grey" x="59" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="126" width="40" height="40" rx="4"/><text class="d-dim" x="200" y="56">moves</text><rect class="f-blue" x="200" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="223" y="89">0</text><path class="d-arrow" d="M223 132 V108"/><text class="d-mono" x="233" y="130">at: 1</text><text class="d-text" x="200" y="162">says: X on row 1, column 1. O is next.</text></g>
+        <g class="step-frame" data-caption="Step 3: Timo takes the middle, cell 4. Move number two is always an O."><text class="d-warn" x="12" y="22">Timo plays the middle</text><rect class="f-grey" x="16" y="40" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="36" y="66">X</text><rect class="f-grey" x="59" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="83" width="40" height="40" rx="4"/><rect class="f-green" x="59" y="83" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="79" y="109">O</text><rect class="f-grey" x="102" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="126" width="40" height="40" rx="4"/><text class="d-dim" x="200" y="56">moves</text><rect class="f-blue" x="200" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="223" y="89">0</text><rect class="f-blue" x="252" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="275" y="89">4</text><path class="d-arrow" d="M275 132 V108"/><text class="d-mono" x="285" y="130">at: 2</text><text class="d-text" x="200" y="162">says: O on row 2, column 2. X is next.</text></g>
+        <g class="step-frame" data-caption="Step 4: Bea plays the opposite corner. The check looks along the lines through cell 8 and finds X, O, X on the slope: no win."><text class="d-warn" x="12" y="22">Bea plays cell 8</text><rect class="f-grey" x="16" y="40" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="36" y="66">X</text><rect class="f-grey" x="59" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="83" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="79" y="109">O</text><rect class="f-grey" x="102" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="126" width="40" height="40" rx="4"/><rect class="f-green" x="102" y="126" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="122" y="152">X</text><text class="d-dim" x="200" y="56">moves</text><rect class="f-blue" x="200" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="223" y="89">0</text><rect class="f-blue" x="252" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="275" y="89">4</text><rect class="f-blue" x="304" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="327" y="89">8</text><path class="d-arrow" d="M327 132 V108"/><text class="d-mono" x="337" y="130">at: 3</text><text class="d-text" x="200" y="162">says: X on row 3, column 3. O is next.</text></g>
+        <g class="step-frame" data-caption="Step 5: the dog runs across the board. Bea wants to go on from the second move. Only the position changes, and the third move is still in the list."><text class="d-warn" x="12" y="22">go to move 2</text><rect class="f-grey" x="16" y="40" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="36" y="66">X</text><rect class="f-grey" x="59" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="83" width="40" height="40" rx="4"/><rect class="f-green" x="59" y="83" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="79" y="109">O</text><rect class="f-grey" x="102" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="126" width="40" height="40" rx="4"/><text class="d-dim" x="200" y="56">moves</text><rect class="f-blue" x="200" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="223" y="89">0</text><rect class="f-blue" x="252" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="275" y="89">4</text><rect class="f-none d-dash" x="304" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="327" y="89">8</text><path class="d-arrow" d="M275 132 V108"/><text class="d-mono" x="285" y="130">at: 2</text><text class="d-text" x="200" y="162">says: O on row 2, column 2. X is next.</text></g>
+        <g class="step-frame" data-caption="Step 6: now Bea plays another cell. This cuts off the old third move."><text class="d-warn" x="12" y="22">Bea plays cell 1 from there</text><rect class="f-grey" x="16" y="40" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="36" y="66">X</text><rect class="f-green" x="59" y="40" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="79" y="66">X</text><rect class="f-grey" x="102" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="83" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="79" y="109">O</text><rect class="f-grey" x="102" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="126" width="40" height="40" rx="4"/><text class="d-dim" x="200" y="56">moves</text><rect class="f-blue" x="200" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="223" y="89">0</text><rect class="f-blue" x="252" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="275" y="89">4</text><rect class="f-blue" x="304" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="327" y="89">1</text><path class="d-arrow" d="M327 132 V108"/><text class="d-mono" x="337" y="130">at: 3</text><text class="d-text" x="200" y="162">says: X on row 1, column 2. O is next.</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: Timo sleeps, plays cell 3, and Bea finishes the first row. The three cells of the line are marked, and the game is over."><text class="d-warn" x="12" y="22">Timo plays 3, Bea plays 2</text><rect class="f-green" x="16" y="40" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="36" y="66">X</text><rect class="f-green" x="59" y="40" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="79" y="66">X</text><rect class="f-green" x="102" y="40" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="122" y="66">X</text><rect class="f-grey" x="16" y="83" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="36" y="109">O</text><rect class="f-grey" x="59" y="83" width="40" height="40" rx="4"/><text class="d-bold d-mid" x="79" y="109">O</text><rect class="f-grey" x="102" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="16" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="59" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="102" y="126" width="40" height="40" rx="4"/><text class="d-dim" x="200" y="56">moves</text><rect class="f-blue" x="200" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="223" y="89">0</text><rect class="f-blue" x="252" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="275" y="89">4</text><rect class="f-blue" x="304" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="327" y="89">1</text><rect class="f-blue" x="356" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="379" y="89">3</text><rect class="f-blue" x="408" y="66" width="46" height="36" rx="8"/><text class="d-mono d-mid" x="431" y="89">2</text><path class="d-arrow" d="M431 132 V108"/><text class="d-mono" x="441" y="130">at: 5</text><text class="d-text" x="200" y="162">says: X on row 1, column 3. X wins.</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: the board is empty, the list too. X always begins, so nobody has to store who is next.</li><li>Step 2: Bea plays X in the corner, cell 0. One number is added.</li><li>Step 3: Timo takes the middle, cell 4. Move number two is always an O.</li><li>Step 4: Bea plays the opposite corner. The check looks along the lines through cell 8 and finds X, O, X on the slope: no win.</li><li>Step 5: the dog runs across the board. Bea wants to go on from the second move. Only the position changes, and the third move is still in the list.</li><li>Step 6: now Bea plays another cell. This cuts off the old third move.</li><li>Step 7: Timo sleeps, plays cell 3, and Bea finishes the first row. The three cells of the line are marked, and the game is over.</li></ol>
+  <div class="stepper-controls"></div></div><p>Each cell is a real button. Its name says where it is and what is on it: &quot;row 1, column 2: X&quot;. Without that, a screen reader reads nine times &quot;button&quot;, and nobody can play.</p><p>A full cell must not react, but do <b>not</b> set <code>disabled</code>. The cell that Bea has just played would be switched off in the same moment, and a disabled button loses the focus. With the keyboard she would have to start from the top after each move. <code>aria-disabled</code> says the same thing to a screen reader, and the focus stays.</p><p>A <code>role=&quot;status&quot;</code> above the board tells the last move and who is next. In one line: &quot;O on row 2, column 2. X is next.&quot; So somebody who cannot see the board can follow the other player.</p><p>Mark the winning line with a thicker border and an underline, not with colour alone, and add it to the names of the cells.</p><h3>Step 6: make the board one Tab stop</h3><figure class="diagram" id="fig-tic-tac-toe-nxn-keys"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One Tab stop, and arrows inside"><svg class="dg" viewBox="0 0 720 200" role="img" aria-labelledby="tic-tac-toe-nxn-keys-t tic-tac-toe-nxn-keys-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tic-tac-toe-nxn-keys-t">One Tab stop, and arrows inside</title><desc id="tic-tac-toe-nxn-keys-d">Tab leads into the board to the cell with tabindex 0, here the middle one. The arrow keys move the focus to the neighbours. Home and End go to the ends of the row. The next Tab leaves the board to the Undo button.</desc><rect class="f-grey" x="12" y="78" width="100" height="40" rx="8"/><text class="d-text d-mid" x="62" y="103">before</text><path class="d-arrow-good" d="M114 98 H208"/><text class="d-good d-mid" x="160" y="88">Tab</text><rect class="f-grey" x="214" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="257" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="300" y="40" width="40" height="40" rx="4"/><rect class="f-grey" x="214" y="83" width="40" height="40" rx="4"/><rect class="f-green" x="257" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="300" y="83" width="40" height="40" rx="4"/><rect class="f-grey" x="214" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="257" y="126" width="40" height="40" rx="4"/><rect class="f-grey" x="300" y="126" width="40" height="40" rx="4"/><rect class="f-none d-line" x="254" y="80" width="46" height="46" rx="6"/><path class="d-arrow" d="M302 102 H316"/><path class="d-arrow" d="M277 80 V66"/><path class="d-arrow" d="M277 126 V140"/><path class="d-arrow-good" d="M350 98 H470"/><text class="d-good d-mid" x="412" y="88">Tab</text><rect class="f-grey" x="474" y="78" width="100" height="40" rx="8"/><text class="d-text d-mid" x="524" y="103">Undo</text><text class="d-dim d-mid" x="277" y="192">arrow keys</text><text class="d-dim d-small" x="474" y="152">Home, End: ends of the row</text><text class="d-dim d-small" x="474" y="174">Enter or Space: play here</text></svg></div>
+  <figcaption>With 5 by 5, <b>one</b> Tab instead of 25. The board remembers the cell.</figcaption></figure><p>With 25 buttons in a row, somebody needs 25 presses of Tab to reach the Undo button. The W3C calls the solution the <b>grid pattern</b>: one Tab stop, and the arrow keys move inside.</p><p>The mechanism is a roving <code>tabindex</code>. One cell has 0, all others have -1. When a cell gets the focus, by key or by mouse, it becomes the one with 0. So Tab leads back to the cell that was used last.</p><h4>Keys on the board</h4><div class="scroll" tabindex="0" role="region" aria-label="Keys on the board"><table>
+  <thead><tr><th scope="col">Key</th><th scope="col">Does</th></tr></thead>
+  <tbody><tr><th scope="row">arrow keys</th><td>to the neighbour, and stop at the edge</td></tr><tr><th scope="row">Home, End</th><td>first and last cell of the row</td></tr><tr><th scope="row">Ctrl + Home, Ctrl + End</th><td>first and last cell of the board</td></tr><tr><th scope="row">Enter, Space</th><td>play here; the button does it by itself</td></tr><tr><th scope="row">Tab</th><td>leave the board</td></tr></tbody></table></div>
+  <p>Prevent the default action only for the keys that you handle. Otherwise the page scrolls with the arrow keys.</p><p>The roles must be complete: <code>grid</code>, in it <code>row</code>, in it <code>gridcell</code>, and in the cell the button. The rule for the keys is a plain function again, <code>cellForKey</code>, so its edge cases are tested without a page.</p><h3>Step 7: prove the win check</h3><p>Tic-tac-toe on 3 by 3 is so small that you can play <b>every</b> game. There are 255,168 of them. Our test plays them all, and after each move compares the walk from the last mark with the simple list of eight lines. X wins 131,184 games, O wins 77,904, and 46,080 are a draw. These are the known numbers, and the test takes less than a second.</p><p>For larger boards nobody can play all games. There we played 4,000 random ones on boards from 2 by 2 to 7 by 7, with different lengths, and compared each position with a slow search over the whole board.</p><p>In an interview you will not write all this. But say it: &quot;This is small enough to test completely.&quot; It is a strong sentence, and it is true.</p><h3>How much work is one move?</h3><h4>Ways to find a winner</h4><div class="scroll" tabindex="0" role="region" aria-label="Ways to find a winner"><table>
+  <thead><tr><th scope="col">Way</th><th scope="col">Cells per move</th><th scope="col">Good for</th><th scope="col">Weak at</th></tr></thead>
+  <tbody><tr><th scope="row">a list of all lines</th><td>24 for 3 by 3</td><td>the first five minutes</td><td>other sizes, &quot;four in a row&quot;</td></tr><tr><th scope="row">whole board</th><td>N times N, in 4 directions</td><td>checking a board that comes from outside</td><td>large boards</td></tr><tr><th scope="row">through the last move (this guide)</th><td>at most 8 times the needed length</td><td>every size, every length</td><td>needs to know the last move</td></tr><tr><th scope="row">counters for each row, column and diagonal</th><td>4 numbers</td><td>very large boards with a full line</td><td>&quot;four in a row&quot;; undo must count back</td></tr></tbody></table></div>
+  <p>For the board on the beach all four are quick enough. The third one wins because it needs the least special code.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A senior answer adds four things: a computer player, two people on two phones, very large boards, and the reducer as a design that carries further. Here is each point in plain language.</p>
+    <h3>Against the computer</h3><p>On 3 by 3, a computer can look at all ways to the end and never lose. The method is called minimax. On 5 by 5 there are far too many ways, so it looks only some moves ahead and judges the position.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>The good news: the rules do not change. The computer uses <code>look</code> and <code>game</code> and sends a normal &quot;play&quot; action. If it thinks for a long time, move it to a Web Worker, so that the page stays quick.</p></div><h3>Two people, two phones</h3><p>Then the server owns the list of moves. The page sends &quot;cell 4, as move number 6&quot;. If move 6 exists already, the server says no, and nobody can play twice. The server runs the same reducer, because a page can be changed by anybody. After a lost connection, the phone asks for the moves after number 6, and that is all.</p><p>Going back must be a request, too: &quot;Bea wants to go back to move 4. Agree?&quot;</p><h3>A board with a thousand rows</h3><p><code>look</code> builds the whole board after each move. With 225 cells this is nothing. With a million, keep a <code>Map</code> from the cell to its mark, change one entry for each move, and draw only the visible part. The check from the last move stays as it is, because it never looked at the whole board.</p><h3>The same shape again</h3><p>A list of what happened, a function that computes the present, and actions that can be refused: this is also how a drawing program, a chess clock or a till can work. Say it at the end, and offer to save the list, to replay a game move by move, or to report a bug with the list as the proof.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">game.js: all rules in one file</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="game.js: all rules in one file"><code><span class="c">// game.js: the rules, without React and without a page</span>
+<span class="k">export</span> <span class="k">const</span> newGame = (size = <span class="n">3</span>, need = size) =&gt; ({ size, need, moves: [], at: <span class="n">0</span> });
 
-<span class="k">function</span> <span class="f">winnerAt</span>(board, i, n) {
-  <span class="k">const</span> p = board[i];
-  <span class="k">if</span> (i == <span class="n">null</span> || !p) <span class="k">return</span> <span class="n">null</span>;
-  <span class="k">const</span> r = Math.<span class="f">floor</span>(i / n), c = i % n;
-  <span class="k">const</span> lines = [
-    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; r * n + k),         <span class="c">// row</span>
-    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + c),         <span class="c">// column</span>
-  ];
-  <span class="k">if</span> (r === c) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + k));
-  <span class="k">if</span> (r + c === n - <span class="n">1</span>) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + (n - <span class="n">1</span> - k)));
-  <span class="k">const</span> win = lines.<span class="f">find</span>((line) =&gt; line.<span class="f">every</span>((j) =&gt; board[j] === p));
-  <span class="k">return</span> win ? { player: p, line: win } : <span class="n">null</span>;
-}
+<span class="k">const</span> DIRECTIONS = [[<span class="n">0</span>, <span class="n">1</span>], [<span class="n">1</span>, <span class="n">0</span>], [<span class="n">1</span>, <span class="n">1</span>], [<span class="n">1</span>, -<span class="n">1</span>]];     <span class="c">// row, column, two diagonals</span>
 
-<span class="k">export</span> <span class="k">function</span> <span class="f">TicTacToe</span>({ n = <span class="n">3</span> }) {
-  <span class="k">const</span> [history, setHistory] = <span class="f">useState</span>([{ board: <span class="f">Array</span>(n * n).<span class="f">fill</span>(<span class="n">null</span>), last: <span class="n">null</span> }]);
-  <span class="k">const</span> [move, setMove] = <span class="f">useState</span>(<span class="n">0</span>);
-  <span class="k">const</span> [focus, setFocus] = <span class="f">useState</span>(<span class="n">0</span>);
-
-  <span class="k">const</span> { board, last } = history[move];
-  <span class="k">const</span> player = move % <span class="n">2</span> === <span class="n">0</span> ? <span class="s">'X'</span> : <span class="s">'O'</span>;
-  <span class="k">const</span> win = <span class="f">winnerAt</span>(board, last, n);
-  <span class="k">const</span> draw = !win &amp;&amp; move === n * n;
-  <span class="k">const</span> status = win ? <span class="s">`${win.player} wins`</span> : draw ? <span class="s">'Draw'</span> : <span class="s">`${player} to move`</span>;
-
-  <span class="k">function</span> <span class="f">play</span>(i) {
-    <span class="k">if</span> (board[i] || win) <span class="k">return</span>;
-    <span class="k">const</span> next = board.<span class="f">slice</span>();                         <span class="c">// never mutate a snapshot</span>
-    next[i] = player;
-    <span class="f">setHistory</span>([...history.<span class="f">slice</span>(<span class="n">0</span>, move + <span class="n">1</span>), { board: next, last: i }]);
-    <span class="f">setMove</span>(move + <span class="n">1</span>);
-  }
-
-  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
-    <span class="k">const</span> r = Math.<span class="f">floor</span>(focus / n), c = focus % n;
-    <span class="k">const</span> moves = { ArrowUp: [r - <span class="n">1</span>, c], ArrowDown: [r + <span class="n">1</span>, c], ArrowLeft: [r, c - <span class="n">1</span>], ArrowRight: [r, c + <span class="n">1</span>] };
-    <span class="k">if</span> (moves[e.key]) {
-      e.<span class="f">preventDefault</span>();
-      <span class="k">const</span> [nr, nc] = moves[e.key];
-      <span class="k">if</span> (nr &gt;= <span class="n">0</span> &amp;&amp; nr &lt; n &amp;&amp; nc &gt;= <span class="n">0</span> &amp;&amp; nc &lt; n) {
-        <span class="f">setFocus</span>(nr * n + nc);
-        document.<span class="f">getElementById</span>(<span class="s">`cell-${nr * n + nc}`</span>)?.<span class="f">focus</span>();
+<span class="c">// The winning line through one cell, or null. Only the last move can finish a line.</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">lineThrough</span>(board, size, cell, need) {
+  <span class="k">const</span> mark = board[cell];
+  <span class="k">if</span> (!mark) <span class="k">return</span> <span class="n">null</span>;
+  <span class="k">const</span> row = Math.<span class="f">floor</span>(cell / size);
+  <span class="k">const</span> col = cell % size;
+  <span class="k">const</span> inside = (r, c) =&gt; r &gt;= <span class="n">0</span> &amp;&amp; r &lt; size &amp;&amp; c &gt;= <span class="n">0</span> &amp;&amp; c &lt; size;
+  <span class="k">for</span> (<span class="k">const</span> [down, right] <span class="k">of</span> DIRECTIONS) {
+    <span class="k">const</span> line = [cell];
+    <span class="k">for</span> (<span class="k">const</span> way <span class="k">of</span> [<span class="n">1</span>, -<span class="n">1</span>]) {                  <span class="c">// forward, then back from the same cell</span>
+      <span class="k">let</span> r = row + way * down;
+      <span class="k">let</span> c = col + way * right;
+      <span class="k">while</span> (<span class="f">inside</span>(r, c) &amp;&amp; board[r * size + c] === mark) {
+        line.<span class="f">push</span>(r * size + c);
+        r += way * down;
+        c += way * right;
       }
     }
+    <span class="k">if</span> (line.length &gt;= need) <span class="k">return</span> line.<span class="f">sort</span>((a, b) =&gt; a - b);
+  }
+  <span class="k">return</span> <span class="n">null</span>;
+}
+
+<span class="c">// Everything the page shows, worked out from the list of moves</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">look</span>({ size, need, moves, at }) {
+  <span class="k">const</span> board = <span class="f">Array</span>(size * size).<span class="f">fill</span>(<span class="n">null</span>);
+  moves.<span class="f">slice</span>(<span class="n">0</span>, at).<span class="f">forEach</span>((cell, i) =&gt; { board[cell] = <span class="s">'XO'</span>[i % <span class="n">2</span>]; });
+  <span class="k">const</span> line = at &gt; <span class="n">0</span> ? <span class="f">lineThrough</span>(board, size, moves[at - <span class="n">1</span>], need) : <span class="n">null</span>;
+  <span class="k">return</span> {
+    board,
+    line: line ?? [],
+    next: <span class="s">'XO'</span>[at % <span class="n">2</span>],
+    winner: line &amp;&amp; board[line[<span class="n">0</span>]],
+    draw: !line &amp;&amp; at === size * size
+  };
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">game</span>(state, action) {
+  <span class="k">switch</span> (action.<span class="k">type</span>) {
+    <span class="k">case</span> <span class="s">'play'</span>: {
+      <span class="k">const</span> { board, winner } = <span class="f">look</span>(state);
+      <span class="k">if</span> (winner || board[action.cell]) <span class="k">return</span> state;     <span class="c">// nothing happens</span>
+      <span class="k">const</span> moves = [...state.moves.<span class="f">slice</span>(<span class="n">0</span>, state.at), action.cell];
+      <span class="k">return</span> { ...state, moves, at: moves.length };
+    }
+    <span class="k">case</span> <span class="s">'go'</span>: <span class="k">return</span> { ...state, at: Math.<span class="f">min</span>(Math.<span class="f">max</span>(<span class="n">0</span>, action.to), state.moves.length) };
+    <span class="k">case</span> <span class="s">'new'</span>: <span class="k">return</span> <span class="f">newGame</span>(action.size, action.need);
+    <span class="k">default</span>: <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`Unknown action: ${action.type}`</span>);
+  }
+}
+
+<span class="c">// Which cell gets the focus after a key? Null: the key is not ours.</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">cellForKey</span>(cell, size, key, ctrl) {
+  <span class="k">const</span> start = cell - (cell % size);             <span class="c">// first cell of this row</span>
+  <span class="k">switch</span> (key) {
+    <span class="k">case</span> <span class="s">'ArrowRight'</span>: <span class="k">return</span> Math.<span class="f">min</span>(cell + <span class="n">1</span>, start + size - <span class="n">1</span>);
+    <span class="k">case</span> <span class="s">'ArrowLeft'</span>: <span class="k">return</span> Math.<span class="f">max</span>(cell - <span class="n">1</span>, start);
+    <span class="k">case</span> <span class="s">'ArrowDown'</span>: <span class="k">return</span> cell + size &lt; size * size ? cell + size : cell;
+    <span class="k">case</span> <span class="s">'ArrowUp'</span>: <span class="k">return</span> cell - size &gt;= <span class="n">0</span> ? cell - size : cell;
+    <span class="k">case</span> <span class="s">'Home'</span>: <span class="k">return</span> ctrl ? <span class="n">0</span> : start;
+    <span class="k">case</span> <span class="s">'End'</span>: <span class="k">return</span> ctrl ? size * size - <span class="n">1</span> : start + size - <span class="n">1</span>;
+    <span class="k">default</span>: <span class="k">return</span> <span class="n">null</span>;
+  }
+}</code></pre>
+  <div class="walk-note"><p><code>inside</code> is asked <b>before</b> the board is read. So an index outside of the board never comes up.</p><p><code>look</code> calls the check with the move at the current position. While you look at move 4 of a finished game, there is no winner yet, and that is right.</p><p>If the state does not change, <code>game</code> returns the same object. The test uses <code>toBe</code> for it, which means &quot;the very same object&quot;.</p><p><code>Math.min(Math.max(…))</code> in <code>go</code> keeps the position in the list. So the Undo button may be pressed too often.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Board.jsx: the grid and its keys</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Board.jsx: the grid and its keys"><code><span class="c">// Board.jsx: one Tab stop, arrow keys inside</span>
+<span class="k">import</span> { useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { cellForKey } <span class="k">from</span> <span class="s">'./game.js'</span>;
+
+<span class="k">export</span> <span class="k">const</span> place = (cell, size) =&gt; <span class="s">`row ${Math.floor(cell / size) + 1}, column ${(cell % size) + 1}`</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Board</span>({ size, board, line, over, onPlay }) {
+  <span class="k">const</span> [active, setActive] = <span class="f">useState</span>(<span class="n">0</span>);        <span class="c">// the cell that Tab leads to</span>
+  <span class="k">const</span> buttons = <span class="f">useRef</span>([]);
+  <span class="k">const</span> rows = Array.<span class="k">from</span>({ length: size }, (_, r) =&gt; board.<span class="f">slice</span>(r * size, (r + <span class="n">1</span>) * size));
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
+    <span class="k">const</span> target = <span class="f">cellForKey</span>(active, size, e.key, e.ctrlKey);
+    <span class="k">if</span> (target === <span class="n">null</span>) <span class="k">return</span>;
+    e.<span class="f">preventDefault</span>();                           <span class="c">// the page must not scroll</span>
+    buttons.current[target].<span class="f">focus</span>();
   }
 
   <span class="k">return</span> (
-    <span class="t">&lt;div</span>&gt;
-      <span class="t">&lt;p</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{status}<span class="t">&lt;/p</span>&gt;
-      <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;grid&quot;</span> <span class="a">aria-label</span>=<span class="s">&quot;Tic-tac-toe board&quot;</span> <span class="a">onKeyDown</span>={onKeyDown}
-        <span class="a">style</span>={{ display: <span class="s">'grid'</span>, gridTemplateColumns: <span class="s">`repeat(${n}, 56px)`</span> }}&gt;
-        {board.<span class="f">map</span>((cell, i) =&gt; (
-          <span class="t">&lt;button</span>
-            <span class="a">key</span>={i}
-            <span class="a">id</span>={<span class="s">`cell-${i}`</span>}
-            <span class="a">role</span>=<span class="s">&quot;gridcell&quot;</span>
-            <span class="a">tabIndex</span>={i === focus ? <span class="n">0</span> : -<span class="n">1</span>}
-            <span class="a">aria-label</span>={<span class="s">`Row ${Math.floor(i / n) + 1}, column ${(i % n) + 1}, ${cell ?? 'empty'}`</span>}
-            <span class="a">className</span>={win?.line.<span class="f">includes</span>(i) ? <span class="s">'cell winning'</span> : <span class="s">'cell'</span>}
-            <span class="a">onClick</span>={() =&gt; <span class="f">play</span>(i)}
-            <span class="a">onFocus</span>={() =&gt; <span class="f">setFocus</span>(i)}
-          &gt;
-            {cell}
-          <span class="t">&lt;/button</span>&gt;
-        ))}
-      <span class="t">&lt;/div</span>&gt;
-      <span class="t">&lt;ol</span>&gt;
-        {history.<span class="f">map</span>((_, k) =&gt; (
-          <span class="t">&lt;li</span> <span class="a">key</span>={k}&gt;<span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-current</span>={k === move ? <span class="s">'step'</span> : <span class="n">undefined</span>} <span class="a">onClick</span>={() =&gt; <span class="f">setMove</span>(k)}&gt;
-            {k === <span class="n">0</span> ? <span class="s">'Go to start'</span> : <span class="s">`Go to move ${k}`</span>}
-          <span class="t">&lt;/button</span>&gt;<span class="t">&lt;/li</span>&gt;
-        ))}
-      <span class="t">&lt;/ol</span>&gt;
+    <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;grid&quot;</span> <span class="a">aria-label</span>=<span class="s">&quot;Board&quot;</span> <span class="a">className</span>=<span class="s">&quot;board&quot;</span> <span class="a">style</span>={{ <span class="s">'--size'</span>: size }} <span class="a">onKeyDown</span>={onKeyDown}&gt;
+      {rows.<span class="f">map</span>((marks, r) =&gt; (
+        <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;row&quot;</span> <span class="a">key</span>={r}&gt;
+          {marks.<span class="f">map</span>((mark, c) =&gt; {
+            <span class="k">const</span> cell = r * size + c;
+            <span class="k">return</span> (
+              <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;gridcell&quot;</span> <span class="a">key</span>={c}&gt;
+                <span class="t">&lt;button</span>
+                  <span class="a">type</span>=<span class="s">&quot;button&quot;</span>
+                  <span class="a">ref</span>={el =&gt; { buttons.current[cell] = el; }}
+                  <span class="a">tabIndex</span>={cell === active ? <span class="n">0</span> : -<span class="n">1</span>}
+                  <span class="a">aria-label</span>={<span class="s">`${place(cell, size)}: ${mark ?? 'empty'}${line.includes(cell) ? ', in the winning line' : ''}`</span>}
+                  <span class="a">aria-disabled</span>={over || mark !== <span class="n">null</span>}
+                  <span class="a">data-line</span>={line.<span class="f">includes</span>(cell) || <span class="n">undefined</span>}
+                  <span class="a">onFocus</span>={() =&gt; <span class="f">setActive</span>(cell)}
+                  <span class="a">onClick</span>={() =&gt; <span class="f">onPlay</span>(cell)}
+                &gt;
+                  {mark}
+                <span class="t">&lt;/button</span>&gt;
+              <span class="t">&lt;/div</span>&gt;
+            );
+          })}
+        <span class="t">&lt;/div</span>&gt;
+      ))}
     <span class="t">&lt;/div</span>&gt;
   );
-}</code></pre></div>
-    
-    <div class="notes"><p>History stores each board plus the index of the move that produced it; <code>move</code> selects the shown snapshot.</p><p>Player, winner and draw are derived from the current snapshot and move number.</p><p><code>play</code> ignores taken cells or finished games, copies the board, places the mark, and cuts any future history.</p><p><code>winnerAt</code> checks only the row, column and relevant diagonals through the last move, returning the winning line for highlighting.</p><p>Cells are labelled buttons in a grid with roving tabindex; arrow keys move focus and Enter/Space play.</p><p>A polite live region announces status; the history list lets users jump to any move.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Lines through the last move</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">winnerAt</span>(board, i, n) {
-  <span class="k">const</span> p = board[i];
-  <span class="k">if</span> (!p) <span class="k">return</span> <span class="n">null</span>;
-  <span class="k">const</span> r = Math.<span class="f">floor</span>(i / n), c = i % n;
-  <span class="k">const</span> lines = [
-    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; r * n + k),
-    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + c),
-  ];
-  <span class="k">if</span> (r === c) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + k));
-  <span class="k">if</span> (r + c === n - <span class="n">1</span>) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + (n - <span class="n">1</span> - k)));
-  <span class="k">return</span> lines.<span class="f">some</span>((line) =&gt; line.<span class="f">every</span>((j) =&gt; board[j] === p)) ? p : <span class="n">null</span>;
+}</code></pre>
+  <div class="walk-note"><p>The handler does not set <code>active</code>. It moves the focus, and <code>onFocus</code> sets the state. So a click with the mouse and a key take the same way.</p><p>The board knows no rules. It gets marks and tells which cell was chosen.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">TicTacToe.jsx: message, undo, moves</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="TicTacToe.jsx: message, undo, moves"><code><span class="c">// TicTacToe.jsx: board, message, and the way back</span>
+<span class="k">import</span> { useReducer } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { Board, place } <span class="k">from</span> <span class="s">'./Board.jsx'</span>;
+<span class="k">import</span> { game, look, newGame } <span class="k">from</span> <span class="s">'./game.js'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">TicTacToe</span>({ size = <span class="n">3</span>, need = size }) {
+  <span class="k">const</span> [state, dispatch] = <span class="f">useReducer</span>(game, <span class="n">null</span>, () =&gt; <span class="f">newGame</span>(size, need));
+  <span class="k">const</span> { board, line, next, winner, draw } = <span class="f">look</span>(state);
+  <span class="k">const</span> { moves, at } = state;
+  <span class="k">const</span> last = at &gt; <span class="n">0</span> ? <span class="s">`${'XO'[(at - 1) % 2]} on ${place(moves[at - 1], size)}. `</span> : <span class="s">''</span>;
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span> <span class="a">aria-label</span>=<span class="s">&quot;Tic-tac-toe&quot;</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;{last}{winner ? <span class="s">`${winner} wins.`</span> : draw ? <span class="s">'A draw.'</span> : <span class="s">`${next} is next.`</span>}<span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;Board</span> <span class="a">size</span>={size} <span class="a">board</span>={board} <span class="a">line</span>={line} <span class="a">over</span>={<span class="f">Boolean</span>(winner) || draw}
+        <span class="a">onPlay</span>={cell =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'play'</span>, cell })} /&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-disabled</span>={at === <span class="n">0</span>} <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'go'</span>, to: at - <span class="n">1</span> })}&gt;Undo&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-disabled</span>={at === moves.length} <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'go'</span>, to: at + <span class="n">1</span> })}&gt;Redo&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'new'</span>, size, need })}&gt;New game&lt;/button&gt;
+      <span class="t">&lt;ol</span> <span class="a">start</span>={<span class="n">0</span>} <span class="a">aria-label</span>=<span class="s">&quot;Moves&quot;</span>&gt;
+        {[<span class="n">null</span>, ...moves].<span class="f">map</span>((cell, i) =&gt; (
+          <span class="t">&lt;li</span> <span class="a">key</span>={i}&gt;
+            <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-current</span>={i === at ? <span class="s">'step'</span> : <span class="n">undefined</span>} <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'go'</span>, to: i })}&gt;
+              {cell === <span class="n">null</span> ? <span class="s">'Start'</span> : <span class="s">`${'XO'[(i - 1) % 2]}: ${place(cell, size)}`</span>}
+            <span class="t">&lt;/button</span>&gt;
+          <span class="t">&lt;/li</span>&gt;
+        ))}
+      <span class="t">&lt;/ol</span>&gt;
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p>If the size can change while the page is open, give the component a <code>key</code> with the size. Then a new board begins with a new state.</p><p>The list of moves starts with &quot;Start&quot; as number 0, so the number of an entry is the position in the list.</p></div></div><div class="walk"><div class="codebar"><span>CSS</span><span class="what">board.css: square cells for any size</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="board.css: square cells for any size"><code><span class="c">/* board.css: each row is a small grid of its own */</span>
+<span class="t">.board</span> { <span class="a">display</span>: grid; <span class="a">gap</span>: <span class="n">4px</span>; <span class="a">max-width</span>: <span class="f">calc</span>(<span class="f">var</span>(<span class="a">--size</span>) * <span class="n">5rem</span>); }
+<span class="t">.board</span> [role=<span class="s">'row'</span>] {
+  <span class="a">display</span>: grid;
+  <span class="a">grid-template-columns</span>: <span class="f">repeat</span>(<span class="f">var</span>(<span class="a">--size</span>), <span class="n">1fr</span>);
+  <span class="a">gap</span>: <span class="n">4px</span>;
 }
-<span class="k">const</span> b = [<span class="s">'X'</span>, <span class="s">'O'</span>, <span class="n">null</span>, <span class="n">null</span>, <span class="s">'X'</span>, <span class="s">'O'</span>, <span class="n">null</span>, <span class="n">null</span>, <span class="s">'X'</span>];
-console.<span class="f">log</span>(<span class="f">winnerAt</span>(b, <span class="n">8</span>, <span class="n">3</span>), <span class="f">winnerAt</span>(b, <span class="n">5</span>, <span class="n">3</span>));</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>X null</samp></pre>
-    <div class="notes"><p>For N×N it checks at most four lines of N cells each.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/tic-tac-toe-nxn">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Minimal state</h4><p><b>Task:</b> Which values should be stored and which derived?</p>
-      <details><summary>Show a hint</summary><p>What can be computed?</p></details><details><summary>Show the answer</summary><p>Store history and the current move; derive the board, current player, winner and draw.</p></details></div><div class="exercise"><h4>Exercise 2: Time travel bug</h4><p><b>Task:</b> After jumping back to move 2 and playing, old moves 3–5 still appear. Fix?</p>
-      <details><summary>Show a hint</summary><p>What happens to the future?</p></details><details><summary>Show the answer</summary><p>When playing, set history to history.slice(0, move + 1) plus the new board.</p></details></div><div class="exercise"><h4>Exercise 3: Faster win check</h4><p><b>Task:</b> How can you check for a win in O(N) on an N×N board?</p>
-      <details><summary>Show a hint</summary><p>Which lines can the last move affect?</p></details><details><summary>Show the answer</summary><p>Check only its row, its column, and the diagonals it lies on.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Store the current player in state.</p><p><b>Reality:</b> Derive it from the move number.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Hard-coding lines is fine for any size.</p><p><b>Reality:</b> It only works for 3×3; generalise.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Scanning the whole board is required.</p><p><b>Reality:</b> Only lines through the last move can change.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mutating the board array is harmless.</p><p><b>Reality:</b> It corrupts history snapshots.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A game grid is too visual for screen readers.</p><p><b>Reality:</b> Labelled cells, grid navigation and status announcements make it playable.</p></div><h3>Mistakes to avoid</h3><ul><li>Redundant state (player, winner).</li><li>Mutating history snapshots.</li><li>Not cutting future history.</li><li>Hard-coded 3×3 lines.</li><li>Inaccessible div cells.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I store the history of boards, each with the index of the move that produced it, and the current move number; the board, whose turn it is, the winner and a draw are all derived. Playing a cell is ignored if it's taken or the game is over; otherwise I copy the board, place the mark and set history to the slice up to the current move plus the new board, which also discards any future after time travel. The board is a flat array indexed row times N plus column, and the win check only looks at the row, the column and any diagonal through the last move, so it's O(N) for any size. A draw is no winner with all N squared moves made. For accessibility the cells are labelled buttons in a grid with roving tabindex and arrow keys, Enter or Space plays, a polite live region announces status, and winning cells are marked beyond colour.</p><p>Close with: minimal state, derived results, last-move check, accessible grid.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>How would you do O(1) win checks?</summary><p>Keep counters per row, column and diagonal (+1 for X, −1 for O); a counter reaching ±N means a win.</p></details><details><summary>How do you support K in a row?</summary><p>From the last move, count consecutive matching marks in both directions along four axes.</p></details><details><summary>How would you add an AI?</summary><p>Minimax with alpha-beta pruning for small boards; heuristics for larger ones.</p></details><details><summary>How do you persist a game?</summary><p>Encode moves as a string of indices in the URL or storage and replay them.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> How do you derive the current player?</summary><h4>Answer</h4><p>X when the move number is even, O when odd.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which lines can the last move complete?</summary><h4>Answer</h4><p>Its row, its column and the diagonals it lies on.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What index does row r, column c have in a flat array?</summary><h4>Answer</h4><p>r × N + c.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How is a draw detected?</summary><h4>Answer</h4><p>No winner and all cells filled (move === N × N).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why copy the board before placing a mark?</summary><h4>Answer</h4><p>To keep earlier history snapshots unchanged.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What ARIA pattern suits the board?</summary><h4>Answer</h4><p>Grid (role=grid, gridcell) with arrow-key navigation.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Store history and move; derive everything else.</li><li>Immutable moves; cut future history on a new move.</li><li>Check lines through the last move: O(N).</li><li>Accessible grid: labelled cells, arrows, live status.</li><li>Counters give O(1) checks.</li><li>Generalise to K in a row.</li></ul><p><b>The one rule to remember:</b> Remember the moves, derive the rest, check only where the last move landed.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/todo-list.html">Todo List (add, toggle, edit, delete, filter)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/tabs-widget.html">Tabs</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+<span class="t">.board</span> button { <span class="a">width</span>: <span class="n">100</span>%; <span class="a">min-height</span>: <span class="n">2.75rem</span>; <span class="a">aspect-ratio</span>: <span class="n">1</span>; <span class="a">font-size</span>: <span class="n">1.75rem</span>; <span class="a">font-weight</span>: <span class="n">700</span>; }
+<span class="t">.board</span> button:focus-visible { <span class="a">outline</span>: <span class="n">3px</span> solid; <span class="a">outline-offset</span>: <span class="n">-5px</span>; }
+<span class="t">.board</span> [data-line] { <span class="a">text-decoration</span>: underline; <span class="a">border-width</span>: <span class="n">4px</span>; }
+[aria-disabled=<span class="s">'true'</span>] { <span class="a">cursor</span>: default; }</code></pre>
+  <div class="walk-note"><p>The number of columns comes from the CSS variable <code>--size</code>. <code>aspect-ratio: 1</code> keeps each cell square.</p><p>44 pixels is the smallest height. With 15 columns on a narrow phone this is not enough room; let the board scroll sideways there.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">ttt.test.jsx: every game there is</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="ttt.test.jsx: every game there is"><code><span class="c">// ttt.test.jsx</span>
+<span class="k">import</span> { render, screen } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> userEvent <span class="k">from</span> <span class="s">'@testing-library/user-event'</span>;
+<span class="k">import</span> { expect, test } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { cellForKey, game, lineThrough, look, newGame } <span class="k">from</span> <span class="s">'./game.js'</span>;
+<span class="k">import</span> { TicTacToe } <span class="k">from</span> <span class="s">'./TicTacToe.jsx'</span>;
+
+<span class="k">const</span> play = (state, ...cells) =&gt; cells.<span class="f">reduce</span>((s, cell) =&gt; <span class="f">game</span>(s, { <span class="k">type</span>: <span class="s">'play'</span>, cell }), state);
+<span class="k">const</span> cells = () =&gt; screen.<span class="f">getAllByRole</span>(<span class="s">'gridcell'</span>).<span class="f">map</span>(c =&gt; c.textContent || <span class="s">'.'</span>).<span class="f">join</span>(<span class="s">''</span>);
+<span class="k">const</span> cell = name =&gt; screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name });
+<span class="k">const</span> status = () =&gt; screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent;
+
+<span class="f">test</span>(<span class="s">'a row, a column and both diagonals'</span>, () =&gt; {
+  <span class="f">expect</span>(<span class="f">look</span>(<span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">3</span>, <span class="n">0</span>, <span class="n">4</span>, <span class="n">1</span>, <span class="n">5</span>)).line).<span class="f">toEqual</span>([<span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>]);
+  <span class="f">expect</span>(<span class="f">look</span>(<span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">0</span>, <span class="n">1</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">8</span>, <span class="n">7</span>)).line).<span class="f">toEqual</span>([<span class="n">1</span>, <span class="n">4</span>, <span class="n">7</span>]);
+  <span class="f">expect</span>(<span class="f">look</span>(<span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">0</span>, <span class="n">1</span>, <span class="n">8</span>, <span class="n">2</span>, <span class="n">4</span>)).line).<span class="f">toEqual</span>([<span class="n">0</span>, <span class="n">4</span>, <span class="n">8</span>]);        <span class="c">// finished in the middle</span>
+  <span class="f">expect</span>(<span class="f">look</span>(<span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">2</span>, <span class="n">0</span>, <span class="n">4</span>, <span class="n">1</span>, <span class="n">6</span>)).line).<span class="f">toEqual</span>([<span class="n">2</span>, <span class="n">4</span>, <span class="n">6</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'a line does not go round the edge of the board'</span>, () =&gt; {
+  <span class="f">expect</span>(<span class="f">look</span>(<span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">2</span>, <span class="n">0</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">4</span>)).winner).<span class="f">toBe</span>(<span class="n">null</span>);              <span class="c">// 2, 3, 4</span>
+});
+
+<span class="f">test</span>(<span class="s">'all games on the small board, compared with a list of eight lines'</span>, () =&gt; {
+  <span class="k">const</span> lines = [[<span class="n">0</span>, <span class="n">1</span>, <span class="n">2</span>], [<span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>], [<span class="n">6</span>, <span class="n">7</span>, <span class="n">8</span>], [<span class="n">0</span>, <span class="n">3</span>, <span class="n">6</span>], [<span class="n">1</span>, <span class="n">4</span>, <span class="n">7</span>], [<span class="n">2</span>, <span class="n">5</span>, <span class="n">8</span>], [<span class="n">0</span>, <span class="n">4</span>, <span class="n">8</span>], [<span class="n">2</span>, <span class="n">4</span>, <span class="n">6</span>]];
+  <span class="k">const</span> ends = { X: <span class="n">0</span>, O: <span class="n">0</span>, draw: <span class="n">0</span> };
+  <span class="k">const</span> board = <span class="f">Array</span>(<span class="n">9</span>).<span class="f">fill</span>(<span class="n">null</span>);
+  (<span class="k">function</span> <span class="f">go</span>(turn, last) {
+    <span class="k">const</span> won = last !== <span class="n">null</span> &amp;&amp; <span class="f">lineThrough</span>(board, <span class="n">3</span>, last, <span class="n">3</span>) !== <span class="n">null</span>;
+    <span class="k">const</span> slow = lines.<span class="f">some</span>(([a, b, c]) =&gt; board[a] &amp;&amp; board[a] === board[b] &amp;&amp; board[a] === board[c]);
+    <span class="k">if</span> (won !== slow) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(board.<span class="f">join</span>());
+    <span class="k">if</span> (won) { ends[board[last]]++; <span class="k">return</span>; }
+    <span class="k">if</span> (turn === <span class="n">9</span>) { ends.draw++; <span class="k">return</span>; }
+    <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">9</span>; i++) {
+      <span class="k">if</span> (board[i]) <span class="k">continue</span>;
+      board[i] = <span class="s">'XO'</span>[turn % <span class="n">2</span>];
+      <span class="f">go</span>(turn + <span class="n">1</span>, i);
+      board[i] = <span class="n">null</span>;
+    }
+  })(<span class="n">0</span>, <span class="n">null</span>);
+  <span class="f">expect</span>(ends).<span class="f">toEqual</span>({ X: <span class="n">131184</span>, O: <span class="n">77904</span>, draw: <span class="n">46080</span> });
+});
+
+<span class="f">test</span>(<span class="s">'four in a row on a board of five'</span>, () =&gt; {
+  <span class="k">const</span> state = <span class="f">play</span>(<span class="f">newGame</span>(<span class="n">5</span>, <span class="n">4</span>), <span class="n">6</span>, <span class="n">0</span>, <span class="n">12</span>, <span class="n">1</span>, <span class="n">24</span>, <span class="n">2</span>, <span class="n">18</span>);                   <span class="c">// the gap is closed last</span>
+  <span class="f">expect</span>(<span class="f">look</span>(state).line).<span class="f">toEqual</span>([<span class="n">6</span>, <span class="n">12</span>, <span class="n">18</span>, <span class="n">24</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'a full cell and a finished game stay as they are'</span>, () =&gt; {
+  <span class="k">const</span> one = <span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">4</span>);
+  <span class="f">expect</span>(<span class="f">play</span>(one, <span class="n">4</span>)).<span class="f">toBe</span>(one);
+  <span class="k">const</span> won = <span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">0</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">4</span>, <span class="n">2</span>);
+  <span class="f">expect</span>(<span class="f">play</span>(won, <span class="n">8</span>)).<span class="f">toBe</span>(won);
+});
+
+<span class="f">test</span>(<span class="s">'a win on the last cell is not a draw'</span>, () =&gt; {
+  <span class="k">const</span> state = <span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">0</span>, <span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">6</span>, <span class="n">5</span>, <span class="n">7</span>, <span class="n">8</span>);
+  <span class="f">expect</span>(<span class="f">look</span>(state)).<span class="f">toMatchObject</span>({ winner: <span class="s">'X'</span>, draw: <span class="n">false</span> });
+  <span class="f">expect</span>(<span class="f">look</span>(<span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">0</span>, <span class="n">1</span>, <span class="n">2</span>, <span class="n">4</span>, <span class="n">3</span>, <span class="n">5</span>, <span class="n">7</span>, <span class="n">6</span>, <span class="n">8</span>)).draw).<span class="f">toBe</span>(<span class="n">true</span>);
+});
+
+<span class="f">test</span>(<span class="s">'a move in the past cuts off what came after it'</span>, () =&gt; {
+  <span class="k">const</span> state = <span class="f">play</span>(<span class="f">newGame</span>(), <span class="n">0</span>, <span class="n">4</span>, <span class="n">8</span>);
+  <span class="k">const</span> back = <span class="f">game</span>(state, { <span class="k">type</span>: <span class="s">'go'</span>, to: <span class="n">1</span> });
+  <span class="f">expect</span>(back.moves.length).<span class="f">toBe</span>(<span class="n">3</span>);                                           <span class="c">// nothing is lost by looking</span>
+  <span class="f">expect</span>(<span class="f">play</span>(back, <span class="n">2</span>).moves).<span class="f">toEqual</span>([<span class="n">0</span>, <span class="n">2</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'keys stop at the edge'</span>, () =&gt; {
+  <span class="f">expect</span>([<span class="s">'ArrowRight'</span>, <span class="s">'ArrowDown'</span>, <span class="s">'ArrowLeft'</span>, <span class="s">'ArrowUp'</span>].<span class="f">map</span>(key =&gt; <span class="f">cellForKey</span>(<span class="n">8</span>, <span class="n">3</span>, key))).<span class="f">toEqual</span>([<span class="n">8</span>, <span class="n">8</span>, <span class="n">7</span>, <span class="n">5</span>]);
+  <span class="f">expect</span>([<span class="f">cellForKey</span>(<span class="n">4</span>, <span class="n">3</span>, <span class="s">'Home'</span>), <span class="f">cellForKey</span>(<span class="n">4</span>, <span class="n">3</span>, <span class="s">'End'</span>), <span class="f">cellForKey</span>(<span class="n">4</span>, <span class="n">3</span>, <span class="s">'End'</span>, <span class="n">true</span>)]).<span class="f">toEqual</span>([<span class="n">3</span>, <span class="n">5</span>, <span class="n">8</span>]);
+  <span class="f">expect</span>(<span class="f">cellForKey</span>(<span class="n">4</span>, <span class="n">3</span>, <span class="s">'Tab'</span>)).<span class="f">toBe</span>(<span class="n">null</span>);
+});
+
+<span class="f">test</span>(<span class="s">'a whole game with the keyboard, and the focus stays on the board'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="f">render</span>(<span class="t">&lt;TicTacToe</span> /&gt;);
+  <span class="k">await</span> user.<span class="f">tab</span>();
+  <span class="k">await</span> user.<span class="f">keyboard</span>(<span class="s">'{Enter}{ArrowDown}{Enter}{ArrowUp}{ArrowRight}{Enter}{ArrowDown}{Enter}{ArrowUp}{ArrowRight}{Enter}'</span>);
+  <span class="f">expect</span>(<span class="f">cells</span>()).<span class="f">toBe</span>(<span class="s">'XXXOO....'</span>);
+  <span class="f">expect</span>(<span class="f">status</span>()).<span class="f">toBe</span>(<span class="s">'X on row 1, column 3. X wins.'</span>);
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(<span class="f">cell</span>(<span class="s">'row 1, column 3: X, in the winning line'</span>));
+});
+
+<span class="f">test</span>(<span class="s">'the board is one Tab stop'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="f">render</span>(<span class="t">&lt;TicTacToe</span> <span class="a">size</span>={<span class="n">5</span>} <span class="a">need</span>={<span class="n">4</span>} /&gt;);
+  <span class="k">await</span> user.<span class="f">click</span>(<span class="f">cell</span>(<span class="s">'row 3, column 3: empty'</span>));
+  <span class="k">await</span> user.<span class="f">tab</span>();
+  <span class="f">expect</span>(document.activeElement.textContent).<span class="f">toBe</span>(<span class="s">'Undo'</span>);
+  <span class="k">await</span> user.<span class="f">tab</span>({ shift: <span class="n">true</span> });
+  <span class="f">expect</span>(document.activeElement).<span class="f">toBe</span>(<span class="f">cell</span>(<span class="s">'row 3, column 3: X'</span>));
+});
+
+<span class="f">test</span>(<span class="s">'undo, redo and a jump'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="f">render</span>(<span class="t">&lt;TicTacToe</span> /&gt;);
+  <span class="k">for</span> (<span class="k">const</span> at <span class="k">of</span> [<span class="s">'row 1, column 1'</span>, <span class="s">'row 2, column 2'</span>, <span class="s">'row 3, column 3'</span>]) <span class="k">await</span> user.<span class="f">click</span>(<span class="f">cell</span>(<span class="s">`${at}: empty`</span>));
+  <span class="k">await</span> user.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Undo'</span> }));
+  <span class="f">expect</span>(<span class="f">cells</span>()).<span class="f">toBe</span>(<span class="s">'X...O....'</span>);
+  <span class="k">await</span> user.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Redo'</span> }));
+  <span class="f">expect</span>(<span class="f">cells</span>()).<span class="f">toBe</span>(<span class="s">'X...O...X'</span>);
+  <span class="k">await</span> user.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'X: row 1, column 1'</span> }));
+  <span class="f">expect</span>(<span class="f">cells</span>()).<span class="f">toBe</span>(<span class="s">'X........'</span>);
+  <span class="f">expect</span>(<span class="f">status</span>()).<span class="f">toBe</span>(<span class="s">'X on row 1, column 1. O is next.'</span>);
+});</code></pre>
+  <div class="walk-note"><p>These 11 tests passed with Vitest 5.1.2, React 19.3.1 and jsdom 31.3.0.</p><p>In the test for four in a row, the last move closes the gap at 18. In the diagonal test, the last move is in the middle. Both would fail with a check that looks in one way only.</p><p>The keyboard test plays a whole game without touching the mouse, and at the end asks where the focus is.</p></div></div>
+    <div class="demo" id="demo-tic-tac-toe-nxn-1">
+  <div class="demo-head"><h3>The board on the beach</h3><p>Play with the mouse, or press Tab and use the arrow keys and Enter. Click on an earlier move and play on from there.</p></div>
+  <style>.tt-board{display:grid;gap:4px}.tt-row{display:grid;gap:4px}.tt-board button{width:100%;min-width:0;min-height:44px;aspect-ratio:1;padding:0;font-size:1.6rem;font-weight:700;border:1px solid #8791a7;border-radius:6px;background:#1e293b;color:#f8fafc}.tt-board button:focus-visible{outline:3px solid #60a5fa;outline-offset:-5px}.tt-board .is-line{border:4px solid #4ade80;text-decoration:underline}.tt-moves{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:14px 0 0;padding:0}.tt-moves button{min-height:36px;padding:4px 10px}.tt-moves [aria-current]{outline:3px solid #60a5fa}:root[data-theme="light"] .tt-board button{background:#f1f5f9;color:#0f172a}:root[data-theme="light"] .tt-board .is-line{border-color:#15803d}:root[data-theme="light"] .tt-moves [aria-current]{outline-color:#1d4ed8}</style><div class="demo-controls"><label>Board <select class="tt-size"><option value="3,3">3 by 3</option><option value="4,4">4 by 4</option><option value="5,4" selected>5 by 5, four in a row</option></select></label><button type="button" class="tt-undo">Undo</button><button type="button" class="tt-redo">Redo</button><button type="button" class="tt-new">New game</button></div>
+          <div class="demo-stage"><p class="tt-say" role="status"></p><div class="tt-board" role="grid" aria-label="Board"></div><ol class="tt-moves" start="0" aria-label="Moves"></ol></div><p class="demo-readout tt-read" aria-live="off"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">The readout shows the whole state: a list and a position. It also counts how many cells the win check has looked at. On an empty beach it is at most eight, however large the board is.</p></div><div class="demo" id="demo-tic-tac-toe-nxn-2">
+  <div class="demo-head"><h3>Which cells does the check look at?</h3><p>Choose the size and the last move. The coloured cells can be part of a new line through it, if a full line is needed.</p></div>
+  <style>.ln-board{display:grid;gap:3px;max-width:320px}.ln-board span{aspect-ratio:1;border:1px solid #64748b;border-radius:3px}.ln-board .is-on{background:#166534}.ln-board .is-last{background:#fbbf24}:root[data-theme="light"] .ln-board .is-on{background:#86efac}:root[data-theme="light"] .ln-board .is-last{background:#b45309}</style><div class="demo-controls"><label>Size <input type="range" class="ln-size" min="3" max="12" value="7"></label><label>Row <input type="range" class="ln-row" min="1" max="7" value="3"></label><label>Column <input type="range" class="ln-col" min="1" max="7" value="3"></label></div>
+          <div class="demo-stage"><div class="ln-board" aria-hidden="true"></div></div><p class="demo-readout ln-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">For a full line, a slope counts only from corner to corner. In the middle of a board with an odd size, all four lines meet. Make the board larger: the coloured part grows like one line, and the rest grows much faster.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I have a constant with the eight winning lines.</p><p><span class="right">Right</span> It is right for 3 by 3 and useless for the next question. Walk from the last move.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> From the last mark I count to the right, down, and along the slopes.</p><p><span class="right">Right</span> And miss the mark that closes a gap. Count both ways in each direction.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I store the winner in the state.</p><p><span class="right">Right</span> Then going back must also take the winner back. Compute it from the moves.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A full board is a draw.</p><p><span class="right">Right</span> The last move can win. Look for a line first.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>history.push(cell)</code> and then the setter.</p><p><span class="right">Right</span> The same array again, so nothing is drawn, and Redo is broken as well. Make a new list.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Full cells get <code>disabled</code>.</p><p><span class="right">Right</span> The cell that was just played loses the focus. Use <code>aria-disabled</code> and let the reducer refuse.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The cells are called &quot;button&quot;.</p><p><span class="right">Right</span> Give each one a name with row, column and mark. Otherwise nobody can play by ear.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>“My state is a list of moves and a position in it. A move is the number of a cell. The board, the next player, the winner and the draw are computed from it, so going back is the same function with a smaller position.”</p><p>“Only the last move can finish a line. So I start there, walk in four directions, each one forward and back, and count equal marks. The size and the needed length are parameters. I walk with row and column, so I stop at the edge.”</p><p>“A reducer decides. A full cell or a finished game returns the same state. Going back changes only the position; playing from there cuts off the rest.”</p><p>“The board is one Tab stop with a roving tabindex, and the arrow keys move inside. Each cell has a name such as &quot;row 1, column 2: X&quot;. I use aria-disabled, so the focus stays. And 3 by 3 is small enough to test all 255,168 games.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Can you say earlier that it will be a draw?</summary><p>Yes. A line is dead when it holds both marks. When all lines are dead, nobody can win any more. For full lines I keep a count of living lines, or I simply check them all after each move, because that is rare and quick. I would show it as a hint, &quot;Nobody can win now&quot;, and let people finish.</p></details><details class="qa"><summary>How do you save a game and continue tomorrow?</summary><p>I save size, needed length, moves and position as JSON, less than one kilobyte. When I read it, I play the moves through the reducer from the start, and so a damaged or changed list is refused at the first impossible move. I add a version number for the day when the rules change.</p></details><details class="qa"><summary>What if three people play?</summary><p>The marks become a list, <code>['X', 'O', '△']</code>, and <code>i % 2</code> becomes <code>i % marks.length</code>. Nothing else in the rules changes. The page needs a third mark that can be told apart without colour.</p></details><details class="qa"><summary>Would you use Redux or Zustand for it?</summary><p>No, a reducer in one component is enough: one screen, one owner. If the list of moves is wanted in a side bar and in the header as well, I pass it down or use context. The reducer could move into a store later without a change.</p></details><details class="qa"><summary>The interviewer wants counters instead of walking.</summary><p>For a full line I keep one number for each row, column and both slopes: plus one for X, minus one for O. If a number reaches N or minus N, somebody has won. That is four additions for each move. It needs care with undo, because the numbers must go back, and it cannot do &quot;four in a row&quot;.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> The list of moves is 4, 0, 8, and the position is 3. Who is next, and which cells are X?</summary><h4>Answer</h4><p>O is next. X is on 4 and 8, because the first and the third move belong to X.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Five moves were made. Somebody goes to move 2 and looks. How many moves are in the list?</summary><h4>Answer</h4><p>Five. Looking changes only the position.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> And now they play a cell from there. How many?</summary><h4>Answer</h4><p>Three: the first two and the new one.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> On 3 by 3, X is on 2, 3 and 4. Has X won?</summary><h4>Answer</h4><p>No. Cell 2 is at the end of the first row, and 3 and 4 are in the second row.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why is it enough to look at lines through the last move?</summary><h4>Answer</h4><p>Because there was no winner before it. A new line must contain the only thing that is new.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> The ninth move fills the board and completes a column. What does the page say?</summary><h4>Answer</h4><p>That this player wins. The line is checked before the draw.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> How many times must you press Tab to get from the board of 5 by 5 to the Undo button?</summary><h4>Answer</h4><p>Once. The whole board is one Tab stop.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>State: a list of moves and a position. Everything else is computed.</li><li>Only the last move can win, so begin there.</li><li>Four directions, each one forward and back, with row and column.</li><li><code>size</code> and <code>need</code> as parameters give you every board.</li><li>Looking back moves the position; playing cuts the list.</li><li>Check for a line before you call it a draw.</li><li>One Tab stop with a roving <code>tabindex</code>, arrow keys inside, and <code>aria-disabled</code> instead of <code>disabled</code>.</li><li>All 255,168 games of the small board fit into one test.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/learn/tutorial-tic-tac-toe" target="_blank" rel="noopener noreferrer">React Docs: Tutorial, Tic-Tac-Toe</a></li><li><a href="https://react.dev/reference/react/useReducer" target="_blank" rel="noopener noreferrer">React Docs: useReducer</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/grid/" target="_blank" rel="noopener noreferrer">W3C APG: Grid pattern</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/" target="_blank" rel="noopener noreferrer">W3C APG: Developing a keyboard interface, roving tabindex</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-disabled" target="_blank" rel="noopener noreferrer">MDN: aria-disabled</a></li><li><a href="https://en.wikipedia.org/wiki/Tic-tac-toe" target="_blank" rel="noopener noreferrer">Wikipedia: Tic-tac-toe, number of possible games</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li><li><a href="../web/big-o-basics.html">Big-O and the data structures every frontend engineer uses</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li><li><a href="../web/big-o-basics.html">Big-O and the data structures every frontend engineer uses</a> <span class="tag Easy">Easy</span></li><li><a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/todo-list.html">Todo List (add, toggle, edit, delete, filter)</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tic-tac-toe-nxn">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../machine/nested-checkbox-tree.html"><small>Previous</small>Nested Checkbox Tree (indeterminate parents)</a><a class="next" href="../machine/star-rating.html"><small>Next</small>Star Rating Widget (half stars, keyboard, read-only, form-ready)</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../machine/nested-checkbox-tree.html"><small>Previous</small>Nested Checkbox Tree (indeterminate parents)</a><a class="next" href="../machine/star-rating.html"><small>Next</small>Star Rating Widget (half stars, keyboard, read-only, form-ready)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>tic-tac-toe-nxn</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -266,6 +412,164 @@ console.<span class="f">log</span>(<span class="f">winnerAt</span>(b, <span clas
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-tic-tac-toe-nxn-1", function js(root, G) {
+          const $ = s => root.querySelector(s), DIR = [[0, 1], [1, 0], [1, 1], [1, -1]]; let size = 5, need = 4, moves = [], at = 0, active = 0, looked = 0, cells = [];
+          const place = c => 'row ' + (Math.floor(c / size) + 1) + ', column ' + (c % size + 1);
+          function line(board, cell) {
+            looked = 0; const mark = board[cell]; if (!mark) return null; const row = Math.floor(cell / size), col = cell % size;
+            for (const [a, b] of DIR) { const found = [cell]; for (const way of [1, -1]) { let r = row + way * a, c = col + way * b; while (r >= 0 && r < size && c >= 0 && c < size && (looked++, board[r * size + c] === mark)) { found.push(r * size + c); r += way * a; c += way * b; } } if (found.length >= need) return found; }
+            return null;
+          }
+          function look() { const board = Array(size * size).fill(null); moves.slice(0, at).forEach((c, i) => { board[c] = 'XO'[i % 2]; }); const won = at ? line(board, moves[at - 1]) : null; return { board, won: won || [], winner: won && board[won[0]], draw: !won && at === size * size }; }
+          function build() {
+            active = 0; cells = Array.from({ length: size * size }, (_, c) => G.el('button', { type: 'button', onfocus: () => { active = c; cells.forEach((b, i) => { b.tabIndex = i === c ? 0 : -1; }); }, onclick: () => play(c) }));
+            const rows = Array.from({ length: size }, (_, r) => { const row = G.el('div', { role: 'row', class: 'tt-row' }, cells.slice(r * size, (r + 1) * size).map(b => G.el('div', { role: 'gridcell' }, b))); row.style.gridTemplateColumns = 'repeat(' + size + ',1fr)'; return row; });
+            $('.tt-board').style.maxWidth = size * 72 + 'px'; G.put($('.tt-board'), rows); draw();
+          }
+          function draw() {
+            const v = look();
+            cells.forEach((b, c) => { b.textContent = v.board[c] || ''; b.tabIndex = c === active ? 0 : -1; b.classList.toggle('is-line', v.won.includes(c)); b.setAttribute('aria-label', place(c) + ': ' + (v.board[c] || 'empty') + (v.won.includes(c) ? ', in the winning line' : '')); b.setAttribute('aria-disabled', !!(v.winner || v.draw || v.board[c])); });
+            G.put($('.tt-say'), (at ? 'XO'[(at - 1) % 2] + ' on ' + place(moves[at - 1]) + '. ' : '') + (v.winner ? v.winner + ' wins.' : v.draw ? 'A draw.' : 'XO'[at % 2] + ' is next.'));
+            G.put($('.tt-moves'), [null, ...moves].map((c, i) => G.el('li', {}, G.el('button', { type: 'button', 'aria-current': i === at ? 'step' : null, onclick: () => go(i, true) }, c === null ? 'Start' : i + '. ' + 'XO'[(i - 1) % 2] + ' ' + (Math.floor(c / size) + 1) + '/' + (c % size + 1)))));
+            G.put($('.tt-read'), 'moves: [' + moves.join(', ') + '] · at: ' + at + (at ? ' · cells looked at for the last move: ' + looked + ' of ' + size * size : ''));
+          }
+          function play(c) { const v = look(); if (v.winner || v.board[c]) return; moves = [...moves.slice(0, at), c]; at = moves.length; draw(); }
+          function go(to, stay) { at = Math.min(Math.max(0, to), moves.length); draw(); if (stay) $('.tt-moves [aria-current]').focus(); }
+          $('.tt-board').addEventListener('keydown', e => {
+            const s = active - active % size, k = { ArrowRight: Math.min(active + 1, s + size - 1), ArrowLeft: Math.max(active - 1, s), ArrowDown: active + size < size * size ? active + size : active, ArrowUp: active - size >= 0 ? active - size : active, Home: e.ctrlKey ? 0 : s, End: e.ctrlKey ? size * size - 1 : s + size - 1 }[e.key];
+            if (k === undefined) return; e.preventDefault(); cells[k].focus();
+          });
+          $('.tt-undo').addEventListener('click', () => go(at - 1)); $('.tt-redo').addEventListener('click', () => go(at + 1)); $('.tt-new').addEventListener('click', () => { moves = []; at = 0; draw(); });
+          $('.tt-size').addEventListener('change', e => { [size, need] = e.target.value.split(',').map(Number); moves = []; at = 0; build(); });
+          build();
+        });
+Guide.mount("demo-tic-tac-toe-nxn-2", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          function draw() {
+            const n = +$('.ln-size').value; for (const s of ['.ln-row', '.ln-col']) { $(s).max = n; if (+$(s).value > n) $(s).value = n; }
+            const r = $('.ln-row').value - 1, c = $('.ln-col').value - 1, on = new Set(), names = ['the row', 'the column'];
+            for (let i = 0; i < n; i++) { on.add(r * n + i); on.add(i * n + c); if (r === c) on.add(i * n + i); if (r + c === n - 1) on.add(i * n + n - 1 - i); }
+            if (r === c) names.push('the slope down'); if (r + c === n - 1) names.push('the slope up');
+            const b = $('.ln-board'); b.style.gridTemplateColumns = 'repeat(' + n + ',1fr)';
+            G.put(b, Array.from({ length: n * n }, (_, i) => G.el('span', { class: i === r * n + c ? 'is-last' : on.has(i) ? 'is-on' : null })));
+            G.put($('.ln-read'), 'Lines: ' + names.join(', ') + '. ' + (on.size - 1) + ' other cells of ' + (n * n - 1) + '. All full lines on this board: ' + (2 * n + 2) + '.');
+          }
+          ['.ln-size', '.ln-row', '.ln-col'].forEach(s => $(s).addEventListener('input', draw)); draw();
+        });
 </script>
 </body>
 </html>

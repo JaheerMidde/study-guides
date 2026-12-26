@@ -180,7 +180,7 @@
           { figure: 'mix' },
           'In the older model, a small client component asks for the number. With **Cache Components**, the default in new projects, the server does it in one answer: what is marked with `\'use cache\'` is stored, and the live part inside `<Suspense>` is made per visit. The build marks such a page with `◐`. In our test the price arrived after about 5 ms and the wheels after about 315 ms.',
           { table: { title: 'The same ideas under three sets of names', head: ['Idea', 'Pages Router', 'App Router, older model', 'App Router with Cache Components'], rows: [['SSG', '`getStaticProps`', 'Nothing to write', 'Nothing, or `\'use cache\'` for data'], ['ISR', '`getStaticProps` with `revalidate`', '`export const revalidate = 60`', '`\'use cache\'` with `cacheLife` and `cacheTag`'], ['SSR', '`getServerSideProps`', 'Reading `cookies()`, or data without a cache', 'The same, inside `<Suspense>`']], note: 'Interviewers still use the names of the Pages Router.' } },
-          { callout: { kind: 'version', paras: ['A `◐` page is sent with `no-store` and without `x-nextjs-cache`, so the time in the page is your evidence. And in 16.5.3, after `revalidatePath` or `{ expire: 0 }`, one visitor got the page **from the build**, older than the one shown just before. With `\'max\'` this did not happen.'] } }
+          { callout: { kind: 'version', paras: ['A `◐` page is sent with `no-store` and without `x-nextjs-cache`, so the time in the page is your evidence. In 16.5.3, after `revalidatePath` or `{ expire: 0 }`, the next visitors waited and got the new page, in all 120 visits of our test. After `\'max\'`, the first one still got the old page.'] } }
         ]
       }
     ],
