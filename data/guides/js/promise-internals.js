@@ -173,7 +173,7 @@
         body: [
           { figure: 'unhandled' },
           'A promise that rejects with no handler attached is reported by the host. Browsers do it after the microtask checkpoint: they queue a task that fires `unhandledrejection` on the window, which error monitoring can listen to, and the page carries on. A handler attached later fires `rejectionhandled`. A handler attached in a later microtask of the same turn is in time, and nothing is reported.',
-          'Node is stricter. Since Node 15 the default is to treat an unhandled rejection like an uncaught exception: print it and exit with code 1. On Pawprint\'s server a fire-and-forget `sendAnalytics()` rejected when the analytics service returned 503, and the process exited, failing every booking on it until it restarted. The fix is to handle the rejection where the work starts, `.catch(err => log(err))`, not to silence the process.'
+          'Node is stricter. Since Node 15 the default is to treat an unhandled rejection like an uncaught exception: print it and exit with code 1. On Pawprint\'s server a fire-and-forget `sendAnalytics()` checked `res.ok` and threw when the analytics service returned 503. Its promise rejected, nobody was listening, and the process exited, failing every booking on it until it restarted. The fix is to handle the rejection where the work starts, `.catch(err => log(err))`, not to silence the process.'
         ]
       }
     ],
@@ -316,12 +316,13 @@ export function payWithWidget(widget, amount, ms = 15000) {
 // Fire and forget, on purpose: the rejection is handled where it starts.
 export function sendAnalytics(event) {
   fetch('https://groom.example/analytics', { method: 'POST', body: JSON.stringify(event), keepalive: true })
+    .then(res => { if (!res.ok) throw new Error(\`status \${res.status}\`); })   // a 503 does not reject by itself
     .catch(err => console.warn('analytics lost:', err.message));
 }`,
         notes: [
           '`Promise.all` runs the two checks together and fails fast; the toasts come after both awaits, in the order written. The `finally` cleanup uses `?.`, so it cannot throw over the real error.',
           'The widget wrapper settles once whatever the widget does, and the timer turns "never called back" into a clear rejection after 15 seconds.',
-          'Run in Node 24 with stand-ins: a good card gave both toasts in order, a declined card kept "card declined", a widget calling both callbacks gave the receipt, a silent widget timed out, and a failing analytics call logged "analytics lost: 503" while the process stayed alive.'
+          'Run in Node 24 with stand-ins: a good card gave both toasts in order, a declined card kept "card declined", a widget calling both callbacks gave the receipt, a silent widget timed out, and an analytics call that got a real 503 from a small local server logged "analytics lost: status 503" while the process stayed alive. `fetch` itself fulfils on a 503; it only rejects when no answer arrives. So without the `res.ok` line, nothing would be logged.'
         ] }
     ],
     demos: [
