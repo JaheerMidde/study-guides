@@ -429,7 +429,7 @@ sonar:
       ['SonarJS: LCOVParser source', 'https://github.com/SonarSource/SonarJS/blob/master/sonar-plugin/sonar-javascript-plugin/src/main/java/org/sonar/plugins/javascript/lcov/LCOVParser.java'],
       ['SonarQube: coverage formula source', 'https://github.com/SonarSource/sonarqube/blob/master/server/sonar-ce-task-projectanalysis/src/main/java/org/sonar/ce/task/projectanalysis/formula/coverage/LinesAndConditionsWithUncoveredCounter.java'],
       ['SonarQube docs: JavaScript and TypeScript test coverage', 'https://docs.sonarsource.com/sonarqube-server/latest/analyzing-source-code/test-coverage/javascript-typescript-test-coverage/'],
-      ['LCOV file format (geninfo)', 'https://github.com/linux-test-project/lcov/blob/master/man/geninfo.1']
+      ['LCOV file format (geninfo)', 'https://manpages.debian.org/trixie/lcov/geninfo.1.en.html']
     ],
     portal: {
       good: [
