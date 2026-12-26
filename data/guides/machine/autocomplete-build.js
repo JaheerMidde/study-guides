@@ -38,7 +38,7 @@
       'How does somebody choose a name with the **keyboard only**?',
       'Which **ARIA attributes** make it a combobox?'
     ],
-    plain: 'You type the beginning of a name and a list helps you to finish it. The list must always belong to what stands in the box now, and you must be able to use it without a mouse and without seeing it.',
+    plain: 'You type the beginning of a name and a list helps you to finish it. The list must always belong to what is in the box now, and you must be able to use it without a mouse and without seeing it.',
     expects: [
       'That you **name the states** first: nothing asked, loading, found, nothing found, failed.',
       'That a pause before the request and a protection against **late answers** are two different things.',
@@ -128,7 +128,7 @@
         <g class="step-frame" data-caption="Step 4: Ruben simply types on. The mark goes away at once, because the old rows no longer belong to the text.">${fr('e', 'ele', [], null, 'Searching…')}</g>
         <g class="step-frame" data-caption="Step 5: two names are left for ele.">${fr('none', 'ele', FOUR.slice(0, 2), null, '2 moths found')}</g>
         <g class="step-frame" data-caption="Step 6: Down arrow twice. The second row is marked. A third press would leave the rows and go back to the text.">${fr('↓ ↓', 'ele', FOUR.slice(0, 2), 1, '2 moths found')}</g>
-        <g class="step-frame" data-caption="Step 7: Enter. The name stands in the box, the list is closed, and no request goes out for the full name.">${fr('Enter', 'Small Elephant Hawk-moth', [], null, 'nothing more')}</g>`
+        <g class="step-frame" data-caption="Step 7: Enter. The name is in the box, the list is closed, and no request goes out for the full name.">${fr('Enter', 'Small Elephant Hawk-moth', [], null, 'nothing more')}</g>`
     }],
     bigPicture: [
       'On warm nights Ruben hangs up a lamp behind a sheet, and moths come and sit on it. Each one goes into a list, **NightLog**, and the names are long: "Setaceous Hebrew Character" is a real one. So the page helps. Ruben types two letters, and a server returns the names that contain them.',
