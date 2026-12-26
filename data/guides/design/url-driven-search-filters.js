@@ -382,6 +382,28 @@ export function Records({ load }) {
           'The pages are links with an address, so a middle click, "copy link" and a new tab work.',
           'Moving the focus to the heading after "Next page" is left out here, to keep the file short.'
         ] },
+      { label: 'counts.js: the numbers beside the genres', lang: 'js',
+        code: `// counts.js: the numbers beside the filters (on the server)
+const fits = {
+  genre: (record, list) => !list.length || list.includes(record.genre),
+  grade: (record, list) => !list.length || list.includes(record.grade),
+  min: (record, low) => low === null || record.price >= low,
+  max: (record, high) => high === null || record.price <= high,
+  q: (record, q) => record.title.toLowerCase().includes(q.toLowerCase()),
+};
+export const matching = (records, filters, without) => records.filter(record =>
+  Object.entries(fits).every(([name, test]) => name === without || test(record, filters[name])));
+
+// For genre: how many would I see with this one alone, all other groups as they are?
+export function counts(records, filters, group) {
+  const numbers = {};
+  for (const record of matching(records, filters, group)) numbers[record[group]] = (numbers[record[group]] ?? 0) + 1;
+  return numbers;
+}`,
+        notes: [
+          '`without` leaves out the rule of the group itself. So beside soul stands how many records soul would bring, even if only jazz is ticked at the moment.',
+          'This runs on the server, in a real shop as a query in the database. Here it is 20 lines, so that the test has something to compare with.'
+        ] },
       { label: 'filters.test.jsx: strange addresses, Back and races', lang: 'jsx',
         code: `// filters.test.jsx
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -506,7 +528,7 @@ test('the number beside a genre is what you see if you choose it alone', () => {
 });`,
         notes: [
           'These 12 tests passed with Vitest 5.1.2, React 19.3.1 and jsdom 31.3.0. jsdom has a real history, so Back is really tested.',
-          'The last test compares each number beside a genre with the length of the list that you would get. The file `counts.js` for it is the figure "Which records does soul (31) count?" in 20 lines.'
+          'The last test compares each number beside a genre with the length of the list that you would get. The file `counts.js` stands just above. It is the figure "Which records does soul (31) count?" as code.'
         ] }
     ],
     demos: [
