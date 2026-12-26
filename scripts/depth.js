@@ -56,7 +56,8 @@ const articleOf = page => {
 };
 const proseOf = article => textOf(strip(article, ['svg', 'pre', 'script', 'style', 'code']));
 
-const US = /\b\w*(sanitiz|behavior|optimiz|initializ|organiz|color|center)\w*/gi;
+// color-mix is the name of a CSS function (it stands in a guide title), so it is not a spelling.
+const US = /\b(?!color-mix\b)\w*(sanitiz|behavior|optimiz|initializ|organiz|color|center)\w*/gi;
 
 function lintPage(page, g) {
   const errors = [], warnings = [];
