@@ -1,315 +1,455 @@
-registerGuide("design-video-player-hls", {
-  id: "design-video-player-hls",
-  track: "method",
-  order: 6,
-  level: "Hard",
-  title: "Design a video player and streaming UI: HLS and DASH, buffering and controls",
-  concepts: ["system-design", "media", "performance", "accessibility"],
-  goal: "You will be able to **design a YouTube/Netflix-grade streaming video player** — explaining **Adaptive Bitrate Streaming (HLS & DASH)**, **manifests + segmented chunks + MSE**, **buffering / ABR switching / seek latency**, **accessible custom controls & keyboard shortcuts**, **captions (WebVTT)**, **thumbnail scrub previews (sprite sheets)**, **autoplay policies**, and **playback QoE telemetry** (TTFF, rebuffer ratio).",
-  expects: "Hard/Staff multimedia frontend design question. Interviewers don't expect you to write an H.264 decoder — they want to hear **why a single 4 GB `<video src='movie.mp4'>` fails**, **how HLS/DASH + MSE swap bitrates mid-playback**, **how to tune buffer health vs memory**, **how controls/shortcuts/WebVTT work accessibly**, and **exact QoE metrics**.",
-  ask: [
-    "Why **can't** you just serve `<video src='movie.mp4'>` for long-form streaming on mobile?",
-    "How do **HLS (`.m3u8`)** and **DASH (`.mpd`)** enable **Adaptive Bitrate Streaming (ABR)** over plain HTTP/CDN?",
-    "Walk through **buffering, seeking, and quality switching** (startup speed vs rebuffer stalls).",
-    "What makes custom video player controls **accessible**, responsive, and measurable (**QoE metrics**)?"
-  ],
-  words: [
-    ["Adaptive Bitrate Streaming (ABR)", "Splitting a video into **2–6 second segments** across multiple qualities (`360p → 720p → 1080p → 4K`) so the player seamlessly shifts quality as Wi-Fi fluctuates."],
-    ["**HLS** (`.m3u8`) vs **DASH** (`.mpd`)", "Two HTTP segment-streaming standards: **HLS** (Apple, native on Safari/iOS; playlist `.m3u8`); **DASH** (open standard, XML manifest `.mpd`, used widely with `shaka-player`/`dash.js`)."],
-    ["**MSE** (Media Source Extensions)", "Browser JS API letting players like **`hls.js`** or **`shaka-player`** fetch binary segments via `fetch` and feed them cleanly into `<video>`'s buffer."],
-    ["Master vs Variant manifest", "**Master** lists available qualities/codecs/audio/subtitles. **Variant** lists the ordered URLs of each `2–6 s` video/audio chunk."],
-    ["**CMAF** (fMP4)", "Unified fragmented-MP4 segment format shared by **both** HLS and DASH — cuts CDN storage & encoding cost in half."],
-    ["Keyframe / GOP alignment", "All quality renditions start each `2–6 s` chunk on an **I-frame (keyframe)** at identical timestamps so switching `720p → 1080p` is **visually seamless**."],
-    ["Buffer window (forward / back)", "Keeping e.g. `20–40 s` buffered ahead (survives subway blips) and pruning old behind-playhead buffer (stops mobile RAM OOM)."],
-    ["**TTFF** (Time To First Frame)", "Key QoE metric: ms from clicking **Play** until video frame #1 actually paints (start ABR **low** on frame 1, then ramp up)."],
-    ["Rebuffer ratio", "`totalStallTime / totalWatchTime` — the #1 metric driving viewer rage-quits (keep `< 0.5%`!)."],
-    ["**WebVTT** (`.vtt`) captions", "Standard text-track subtitle format wired via `<track kind='captions'>` — supports styling, positioning, screen readers & multilingual tracks."],
-    ["Sprite sheet thumbnails", "1 single image grid + VTT coordinates mapping timestamps (`00:01:20`) to `(x, y, w, h)` so scrubbing shows **instant preview frames** with 1 HTTP request."],
-    ["**DRM (EME)**", "Encrypted Media Extensions (`Widevine`, `FairPlay`, `PlayReady`) decrypting premium content inside secure browser CDMs — never plain JS."]
-  ],
-  like: [
-    "Streaming water through switchable pipe widths instead of hauling one giant tank",
-    "One picture nails HLS/DASH, ABR, keyframes, and buffering.",
-    [
-      ["Single 4 GB MP4", "Slow start, wastes bandwidth when users leave after 20 seconds, and freezes hard when Wi-Fi dips."],
-      ["HLS / DASH segments (`4 s` chunks)", "Serving neat **4-second Lego blocks** from normal CDNs in `360p / 720p / 1080p` — switch block quality seamlessly on the very next 4-second seam."],
-      ["Starting low, ramping high", "Drop the first `360p` block in **immediately** (fast **TTFF**) then smoothly upgrade to `1080p` once bandwidth proves steady."]
-    ]
-  ],
-  flow: [
-    "**Fetch Master Manifest** (`.m3u8` / `.mpd`) -> inspect qualities, audio, WebVTT subtitles",
-    "**Fast start (TTFF):** pick **conservative low rendition** for chunk #0 -> feed via **MSE** (`hls.js` / native Safari)",
-    "**ABR loop:** measure **throughput (EWMA) + buffer health** -> step quality up/down cleanly at chunk boundaries",
-    "**Seek / Scrub:** preview from **sprite sheet**, abort pending chunks, fetch target chunk starting at keyframe.",
-    "**Telemetry & Controls:** accessible shortcuts (`Space`, `K`, `J`/`L`, `F`, `M`, `C`) + beacon **TTFF, rebuffer ratio, errors**."
-  ],
-  who: ["HLS/DASH + MSE", "CMAF aligned", "low-start ABR", "sprite scrub", "TTFF & rebuffer"],
-  read: "Stream **2–6 s CMAF segments** via **HLS/DASH + MSE** (`hls.js` / native Safari), **start low for fast TTFF**, buffer `20–40 s` ahead (prune behind), use **sprite sheets** for scrubbing, and track **TTFF + rebuffer ratio**.",
-  explain: [
-    "A raw `<video src='movie.mp4'>` fails badly for real streaming: browsers can't adapt quality when a shopper walks from Wi-Fi onto flaky 4G, seeking jumps slowly across byte-range guesses, and one resolution wastes huge mobile bandwidth (or stutters endlessly). Modern streaming uses **Adaptive Bitrate (ABR)** via **HLS** (`.m3u8`, native on Safari/iOS) or **DASH** (`.mpd`, via `shaka-player`/`dash.js`) — serving **plain HTTP `2–6 s` keyframe-aligned CMAF chunks** cached aggressively right on standard CDNs.",
-    "In browsers without native HLS, **`hls.js`** fetches chunks via `fetch` and appends them into **`<video>` via Media Source Extensions (MSE)**. An **ABR controller** continuously balances **EWMA measured throughput** against **buffer health** (target `20–40 s` forward buffer; prune old behind-playhead bytes so mobile tabs never OOM). For snappy **TTFF**, start at a conservative low bitrate (say `480p`), then ramp upward smoothly once 1–2 segments succeed. On **seek**, abort obsolete segment fetches immediately, jump to the exact chunk containing the keyframe, and show **instant hover previews** from a single **VTT sprite sheet** (1 HTTP request, not 300 thumbnails).",
-    "For the **UI & Accessibility**, build controls **on top of a single `<video>` element** using semantic `<button>`s, **`<input type='range'>` scrub slider** with ARIA timestamps, **WebVTT `<track>` captions**, **`aria-label`s**, standard keyboard shortcuts (`Space`/`K` play/pause, `←`/`→` or `J`/`L` seek, `M` mute, `F` fullscreen, `C` captions — disabled while typing in inputs), and respect browser **autoplay policy** (only autoplay when **`muted`**)."
-  ],
-  steps: [
-    [
-      "Clarify scope, devices, live vs VOD & DRM",
-      "Key questions: *VOD or Live?*, *Safari/iOS support (needs HLS)?*, *DRM required (`Widevine`/`FairPlay` via EME)?*, *Offline downloads?*.",
-      "Live video, DRM and old devices each change the architecture, so they come first."
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
+    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const L = (d, k = 'd-line') => `<path class="${k}" d="${d}"/>`;
+  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
+  // Stepper frame: the pieces so far with their quality, seconds in reserve, and the net.
+  const fr = (net, pieces, reserve, note, k = 'd-dim') => `${T(70, 24, 'the net', S + ' d-mid')}${B(14, 34, 112, 40, 'f-grey', [net, M])}${T(360, 24, 'pieces of 4 seconds', S + ' d-mid')}${Array.from({ length: 9 }, (_, i) => B(150 + i * 46, 34, 42, 40, { 3: 'f-orange', 7: 'f-blue', 1: 'f-green' }[(pieces[i] || '')[0]] || 'f-none', [pieces[i] || '-', pieces[i] ? M : S])).join('')}${T(640, 24, 'in reserve', S + ' d-mid')}<rect class="f-none" x="580" y="34" width="126" height="40" rx="6"/><rect class="${reserve < 6 ? 'f-red' : 'f-green'}" x="580" y="34" width="${Math.max(6, reserve / 34 * 126)}" height="40" rx="6"/>${T(643, 59, reserve + ' s', 'd-bold d-small d-mid')}${T(360, 112, note, k + ' d-small d-mid')}`;
+
+  registerGuide('design-video-player-hls', {
+    schema: 2,
+    id: 'design-video-player-hls', track: 'method', order: 6, level: 'Hard',
+    title: 'Design a video player and streaming UI: HLS and DASH, buffering and controls',
+    concepts: ['system-design', 'media', 'performance', 'accessibility'],
+    verified: '2026-12-25',
+    goal: 'The cinema Lantern Hall also shows its old documentaries on the web. "The Last Ferryman" lasts 52 minutes, and as a single file it had 2.2 GB. On the train it stopped every few seconds. In a simulation of 300 such journeys, this film stood still in all 300, for over a minute on average. With small pieces in three qualities, it stood still in 5. By the end of this guide you will be able to design a player like this, explain how it chooses the quality, and build controls that also work without a mouse.',
+    question: ['Design the player for a video platform: long films, phones on the train and televisions in the living room, a slider with preview pictures, subtitles, keys. How does the film get to the viewer, and how does the player decide?'],
+    ask: [
+      'Why is one large **MP4 file** not enough?',
+      'The film changes from 1080p to 360p in the middle. What has to be true of the **files** so that nobody sees a jump?',
+      'By what does the player choose the **quality** of the next piece?',
+      'Somebody drags the slider from beginning to end. What may be **loaded** meanwhile?'
     ],
-    [
-      "Architecture: CDN Segments + Manifests + Player Adapter",
-      "Encode once into **CMAF (fMP4)** keyframe-aligned `2–6 s` segments across `[360p, 480p, 720p, 1080p]` + separate audio & **WebVTT** caption tracks. Serve from edge CDN; use **native HLS on Safari** and **`hls.js` / `shaka-player` (MSE)** elsewhere — wrap behind one clean Player adapter.",
-      "Short pieces in several qualities let the player change quality in the middle of a film."
+    plain: 'A film should begin quickly, never stand still, and look as good as the connection allows. How do you cut it up, and how does the player choose? And how does somebody operate it who sees nothing or uses no mouse?',
+    expects: [
+      'That the film is cut into **pieces**, each in several qualities, on normal web servers.',
+      'That the choice depends on the **speed and the reserve**.',
+      'That you use a **library** for the technical part and do not build it yourself.',
+      'That the controls are real **buttons and a real slider**, with subtitles.',
+      'That you **measure** what the viewer feels: beginning and standing still.'
     ],
-    [
-      "ABR & Buffer Management (TTFF vs Stalls vs RAM)",
-      "Start ABR **conservative** for fast **TTFF**. Maintain **forward buffer `~20–40 s`** (longer on VOD, tiny `~2–6 s` for low-latency live). **Prune back-buffer** (`~30 s`) so 2-hour movies never crash mobile RAM. Pause auto-prefetch slightly on `saveData`!",
-      "A small buffer stops often, and a large one wastes data and memory. You choose the balance."
+    words: [
+      ['Piece, segment', 'A few seconds of film in one file.'],
+      ['Playlist', 'A text file that lists the pieces. In HLS it ends in `.m3u8`, in DASH in `.mpd`.'],
+      ['HLS, DASH', 'Two ways of writing such lists. HLS comes from Apple, DASH is an international standard.'],
+      ['Quality, rendition', 'The same film with a certain size and number of bits per second.'],
+      ['ABR', 'Adaptive bitrate: the player changes the quality while playing.'],
+      ['Key picture', 'A picture that is complete in itself. The others only say what has changed.'],
+      ['Reserve, buffer', 'Seconds that are loaded but not yet seen.'],
+      ['Stall', 'The film stands still, because the reserve is empty.'],
+      ['Media Source Extensions', 'With this, JavaScript can feed the video element piece by piece. In short: MSE.'],
+      ['CMAF', 'A format for the pieces that HLS and DASH can both use.'],
+      ['WebVTT', 'The format for subtitles on the web.'],
+      ['Sheet of pictures', 'Many small preview pictures in one large one. Often called a sprite.'],
+      ['DRM', 'Copy protection. The browser decrypts the film without giving it to the page.']
     ],
-    [
-      "Fast Seeking & Thumbnail Scrub Previews",
-      "On scrub drag: update visual preview **from a single cached sprite-sheet image** (zero network spam) and **debounce/commit the actual `video.currentTime` seek** cleanly (cancelling obsolete segment downloads via `AbortController`!).",
-      "People move the slider a lot before they decide, and each step would otherwise start a download."
-    ],
-    [
-      "Accessible Custom Controls, Captions & Autoplay Rules",
-      "Semantic `<button>` controls + range slider (`aria-valuetext='2 minutes 14 seconds'`), **WebVTT captions** (`<track>`), focus rings, auto-hide controls **only on mouse idle while playing** (never hide while keyboard-focused or paused).",
-      "Respect **autoplay rules**: browsers block unmuted autoplay — start **`muted`** with a clear *'Unmute'* pill, or show a poster (`fetchpriority='high'`!) + Play button."
-    ],
-    [
-      "Playback Resilience, Fallbacks & QoE Telemetry",
-      "Retry transient segment `5xx` with jittered backoff, **step down bitrate automatically** on stall/slow chunk, fall back gracefully if a codec fails. Instrument **QoE metrics** via batched beacon: **TTFF**, **rebuffer ratio**, **avg bitrate**, **error rate**, **abandon-before-start %**.",
-      "Viewers leave when the picture stops, so lower quality is better than waiting."
-    ]
-  ],
-  detail: {
-    gives: "Fast first frame, smooth zero-stall playback across changing mobile networks, CDN-friendly CMAF caching, accessible controls, and real QoE observability.",
-    not: "Don't hand-roll an HLS/DASH MSE parser from scratch in production — wrap **`hls.js` / `shaka-player`** behind your own clean state/UI layer."
-  },
-  tables: [
-    {
-      at: 2,
-      title: "HLS vs DASH vs Progressive MP4",
-      head: ["Format", "ABR quality switching?", "Safari / iOS native?", "CDN cacheable?", "Best for"],
-      rows: [
-        ["**Progressive `.mp4`**", "**No**", "Yes", "Partial (byte ranges)", "Tiny `< 10 s` clips / loops"],
-        ["**HLS (`.m3u8`)**", "**Yes**", "**Yes (built in)**", "**Yes**", "**Universal web + iOS.**"],
-        ["**DASH (`.mpd`)**", "**Yes**", "No (needs MSE)", "**Yes**", "Android / Web / Widevine"],
-        ["**CMAF (fMP4)**", "Shared segments.", "HLS manifest + DASH", "**1× storage.**", "**Modern dual-delivery standard**"]
-      ],
-      note: "With **CMAF**, you store the heavy video chunks **once** and serve tiny `.m3u8` + `.mpd` playlists pointing at the exact same segments."
-    }
-  ],
-  more: {
-    3: {
-      how: "Verify **rebuffer ratio** & simple **ABR rendition picker** (conservative safety factor `0.8`!) in Node JS:",
-      lang: "js",
-      code: "const renditions = [\n  { label: '360p', kbps: 800 },\n  { label: '720p', kbps: 2500 },\n  { label: '1080p', kbps: 5500 },\n];\nfunction pickQuality(measuredKbps, bufferSec, safety = 0.8) {\n  if (bufferSec < 4) return renditions[0]; // protect against imminent stall!\n  const budget = measuredKbps * safety;\n  return [...renditions].reverse().find((r) => r.kbps <= budget) ?? renditions[0];\n}\nconsole.log('4000kbps, 20s buf:', pickQuality(4000, 20).label);\nconsole.log('4000kbps, 2s buf (STALL RISK!):', pickQuality(4000, 2).label);",
-      out: "4000kbps, 20s buf: 720p\n4000kbps, 2s buf (STALL RISK!): 360p",
-      see: "When buffer drops critically low (`2 s`), ABR **drops straight to `360p`** to prevent a stall — even if bandwidth looks fine."
-    }
-  },
-  staff: [
-    "**Auto-hiding controls accessibility trap:** never fade out or `display: none` video controls while a keyboard user has focus inside them, while paused, or while a screen-reader user is interacting.",
-    "**Don't forget poster image LCP.** On a video landing page, the **`poster='...'` image** (or hero cover) is your **LCP element** — keep it right-sized, explicit `aspect-ratio` (zero CLS), and `fetchpriority='high'`!",
-    "**Separate video CDN memory from JS heap:** always call **`hls.destroy()` / `player.unload()`** in `useEffect` cleanup — forgotten MSE `SourceBuffer`s leak **hundreds of MB** instantly.",
-    "**Picture-in-Picture & `MediaSession` API:** exposing `navigator.mediaSession.metadata` + play/pause handlers gives hardware media keys & lock-screen controls free."
-  ],
-  deeper: {
-    titles: [
-      "Why **CMAF** halves CDN storage across HLS + DASH",
-      "ABR safety factor (`0.8×`) & panic-drop when buffer `< 4 s`",
-      "Sprite-sheet scrubbing (1 request vs 300 frame fetches)",
-      "Releasing MSE `SourceBuffer`s on unmount (huge leak prevention)"
-    ],
-    next: ["design-method", "core-web-vitals-lcp-inp-cls", "memory-leak-8hr-retail-session"]
-  },
-  practice: {
-    title: "Video player 5-point design check",
-    after: 1,
-    points: [
-      ["Streaming format", "CMAF segments + HLS (Safari native) + `hls.js`/Shaka (MSE elsewhere)."],
-      ["Buffer & ABR", "Start low (TTFF), target `20–40 s` ahead, prune back-buffer, step down `< 4 s`."],
-      ["UX & QoE", "Sprite sheet scrub, WebVTT captions, keyboard shortcuts, **TTFF + rebuffer ratio**."]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "Streaming video player architecture",
-      head: ["Concern", "Design"],
-      rows: [
-        ["Format / CDN", "**CMAF** keyframe-aligned `2–6 s` chunks; HLS (`.m3u8`) + DASH (`.mpd`)"],
-        ["Playback engine", "Native HLS on Safari/iOS; **`hls.js` / `shaka-player`** (MSE) elsewhere"],
-        ["ABR & Buffer", "Start low (TTFF), `0.8×` bandwidth safety, panic-drop `< 4 s`, prune back-buffer"],
-        ["Scrub & Captions", "**Sprite-sheet VTT** previews (1 image); **WebVTT `<track>`** captions"],
-        ["Controls & A11y", "Semantic buttons, ARIA slider, shortcuts (`Space/K/J/L/M/F/C`), keep visible on focus"],
-        ["QoE metrics", "**TTFF**, **rebuffer ratio (`< 0.5%`)**, avg bitrate, start failures, seek latency"]
-      ],
-      note: "Always call **`player.destroy()`** on unmount to free gigabytes of buffered MSE video frames."
-    },
-    groups: [
-      [
-        "Non-obvious gotcha",
-        [
-          ["Safari MSE vs Native HLS", "On iOS Safari, **native `<video>` HLS** handles background audio, AirPlay & battery way better — don't force `hls.js` when `video.canPlayType('application/vnd.apple.mpegurl')` is supported."]
-        ]
+    prereqs: [['service-worker-caching-strategies', 'what a cache on the way is good for'], ['web-workers-offscreencanvas', 'heavy work beside the page'], ['real-user-monitoring', 'measuring at the viewer']],
+    analogy: {
+      title: 'the reels of the travelling cinema',
+      paras: [
+        'Severin used to drive over the villages with films. A film did not come on one giant reel, but on many small ones. If one was missing, he could play on with the others for a while. That is the reserve. The best copies weighed a lot, so for villages with bad roads there was a lighter one. And because all copies were cut at the **same places**, he could change from the heavy one to the light one between two reels, and nobody in the hall noticed.',
+        'Rosalind sat at the telephone and looked at two things: how long the last reel had taken, and how many still lay beside the projector. Many reels there, road free: next time the good copy. Only one left: the light one, quickly, no matter how good the road looks at the moment.'
       ]
-    ],
-    measure: [
-      "**QoE SLOs:** TTFF p75 `< 1.5 s`, rebuffer ratio `< 0.5%`, abandon-before-first-frame `< 2%`."
-    ],
-    code: {
-      lang: "js",
-      src: "const totalWatchSec = 600, totalStallSec = 2.4;\nconsole.log('Rebuffer ratio:', ((totalStallSec / totalWatchSec) * 100).toFixed(2) + '%');",
-      see: "`Rebuffer ratio: 0.40%` — healthy streaming experience under the `0.5%` target!"
     },
-    add: "Senior/Staff engineers explain **CMAF + keyframe alignment**, wrap **`hls.js`/Shaka (native HLS on iOS)**, design **ABR safety factor + back-buffer pruning**, use **VTT sprite sheets + WebVTT captions**, handle **autoplay/focus-safe controls/shortcuts**, and track **TTFF + rebuffer ratio**."
-  },
-  sources: [
-    ["MDN: Media Source Extensions (MSE) API", "https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API"],
-    ["MDN: WebVTT API (Captions & Subtitles)", "https://developer.mozilla.org/en-US/docs/Web/API/WebVTT_API"],
-    ["MDN: Autoplay Guide for Media", "https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay"]
-  ],
-  code: `// Clean Player Adapter: native HLS on Safari/iOS, hls.js (MSE) elsewhere!
-export function attachHlsStream(videoEl, manifestUrl, { onError } = {}) {
-  // 1. iOS/Safari native HLS -> best battery, AirPlay & OS integration!
-  if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
-    videoEl.src = manifestUrl;
-    return () => {
-      videoEl.removeAttribute('src');
-      videoEl.load(); // release buffered media memory!
-    };
-  }
-
-  // 2. Dynamic import hls.js (only paid by browsers needing MSE!)
-  let hls = null;
-  let cancelled = false;
-
-  import('hls.js').then(({ default: Hls }) => {
-    if (cancelled || !Hls.isSupported()) return;
-    hls = new Hls({
-      startLevel: 0,              // conservative start -> fast TTFF!
-      maxBufferLength: 30,        // 30s forward buffer (survives blips!)
-      backBufferLength: 30,       // prune old segments -> prevent RAM OOM!
-      abrEwmaDefaultEstimate: 1_500_000,
-    });
-    hls.loadSource(manifestUrl);
-    hls.attachMedia(videoEl);
-    hls.on(Hls.Events.ERROR, (_, data) => {
-      if (data.fatal) onError?.(data);
-    });
-  });
-
-  // 3. CRITICAL: destroy MSE SourceBuffers on unmount to free RAM!
-  return () => {
-    cancelled = true;
-    hls?.destroy();
-  };
-}`,
-  walk: [
-    "Checks `videoEl.canPlayType('application/vnd.apple.mpegurl')` first so Safari/iOS uses **native HLS** (better battery, AirPlay & Picture-in-Picture).",
-    "Dynamically imports **`hls.js`** so Safari/non-MSE users don't download a single extra KB.",
-    "`startLevel: 0` optimizes **TTFF**; `maxBufferLength: 30` cushions network dips; `backBufferLength: 30` **prunes old chunks** preventing RAM bloat on long movies.",
-    "Cleanup calls **`hls?.destroy()`** (and clears native `src` + `.load()`) so buffered video memory releases immediately on unmount."
-  ],
-  blocks: {
-    main: ["javascript", "attachHlsStream adapter (native Safari HLS + lazy hls.js MSE)"],
-    intro: "Wire accessible WebVTT captions & poster LCP/CLS protection directly onto `<video>`:",
-    blocks: [
-      "main",
+    figures: [
       {
-        lang: "html",
-        title: "Accessible <video> with poster (0 CLS) & WebVTT captions",
-        src: "<video\n  poster=\"/thumb.avif\"\n  playsinline\n  preload=\"metadata\"\n  style=\"width:100%;aspect-ratio:16/9\"\n  crossorigin=\"anonymous\"\n>\n  <track kind=\"captions\" src=\"/subs-en.vtt\" srclang=\"en\" label=\"English\" default />\n</video>",
-        notes: [
-          "`playsinline` keeps iOS Safari from forcing fullscreen automatically; explicit `aspect-ratio: 16/9` prevents CLS."
+        id: 'way', viewBox: '0 0 720 226', title: 'From the film to the viewer',
+        desc: 'The film is cut into pieces of 4 seconds, in 360p, 720p and 1080p, with sound and subtitles separately. The pieces lie on a CDN as normal files. The player first fetches the playlist, then piece after piece. The library puts them into the video element.',
+        caption: 'There is **no** special video server. Each piece is a small file that any cache on the way can keep.',
+        svg: `${B(14, 80, 100, 60, 'f-grey', ['the film', R])}${A('M114 110 H146')}${['1080p', '720p', '360p', 'sound', 'text'].map((q, r) => `${T(152, 40 + r * 36, q, M)}${Array.from({ length: 5 }, (_, i) => `<rect class="${['f-green', 'f-blue', 'f-orange', 'f-grey', 'f-grey'][r]}" x="${206 + i * 30}" y="${24 + r * 36}" width="26" height="24" rx="4"/>`).join('')}`).join('')}${A('M360 110 H404')}${B(408, 80, 90, 60, 'f-blue', ['CDN', R])}${A('M498 110 H542')}${B(546, 30, 160, 160, 'f-yellow', ['the page', 'd-bold d-small'], ['library: which piece?', S], ['video element', S], ['own controls', S])}${T(360, 216, 'the same cutting places in all rows', S + ' d-mid')}`
+      },
+      {
+        id: 'stalls', viewBox: '0 0 720 212', title: '300 train journeys, 10 minutes of film each: how many stood still?',
+        desc: 'Always 1080p: 300 of 300 films stood still, 84 seconds on average. Only by the last speed: 36 of 300. By speed and reserve: 5 of 300. Always 360p: 4 of 300, but with a poor picture.',
+        caption: 'Simulated with a net of about 5 Mbit per second that breaks down again and again. The third bar costs **some** picture quality, and that is the bargain.',
+        svg: [['always 1080p', 300, 'f-red', '300, picture 5.6 Mbit'], ['by the last speed', 36, 'f-orange', '36, picture 3.6 Mbit'], ['speed and reserve', 5, 'f-green', '5, picture 2.6 Mbit'], ['always 360p', 4, 'f-grey', '4, picture 0.9 Mbit']].map(([n, v, k, t], i) => `${T(14, 40 + i * 48, n, R)}<rect class="${k}" x="190" y="${20 + i * 48}" width="${Math.max(5, v / 300 * 320)}" height="32" rx="5"/>${T(204 + Math.max(5, v / 300 * 320), 41 + i * 48, t, 'd-bold d-small')}`).join('')
+      },
+      {
+        id: 'cuts', viewBox: '0 0 720 208', title: 'Cut the same, or not',
+        desc: 'Above, both qualities are cut every 4 seconds. One can change at each cut. Below, cut without the rule: 360p has pieces of 5.2 seconds, 1080p of 6.64 and 3.32 seconds. The cuts do not meet, and a change shows a jump or loads things twice.',
+        caption: 'Both were made with the same program from the same film. The only difference is **one** option when encoding.',
+        svg: `${T(14, 50, 'with a rule', 'd-bold d-small')}${[0, 1].map(r => Array.from({ length: 6 }, (_, i) => B(130 + i * 96, 14 + r * 38, 92, 32, r ? 'f-orange' : 'f-green', ['4.00', M])).join('')).join('')}${T(14, 146, 'without', 'd-bold d-small')}${[[6.64, 3.32, 3.32, 3.32, 6.64], [5.2, 5.2, 5.2, 5.2, 3.2]].map((l, r) => { let x = 130; return l.map(s => { const w = s * 24; const o = B(x, 108 + r * 38, w - 4, 32, r ? 'f-orange' : 'f-green', [s.toFixed(2), M]); x += w; return o; }).join(''); }).join('')}${T(418, 200, 'above 1080p, below 360p, seconds per piece', S + ' d-mid')}`
+      },
+      {
+        id: 'begin', viewBox: '0 0 720 176', title: 'With which quality does it begin?',
+        desc: 'First piece in 360p: the first picture after 0.86 seconds. First piece in 1080p: after 4.9 seconds. With pieces of 2 seconds and 360p: 0.48 seconds. With pieces of 10 seconds: 2.1 seconds.',
+        caption: 'Nobody complains about a soft picture for the first four seconds. About five seconds of nothing they do.',
+        svg: `${[['360p, pieces of 2 s', 478, 'f-green'], ['360p, pieces of 4 s', 856, 'f-green'], ['360p, pieces of 10 s', 2066, 'f-orange'], ['1080p, pieces of 4 s', 4919, 'f-red']].map(([n, v, k], i) => `${T(14, 34 + i * 40, n, R)}<rect class="${k}" x="190" y="${16 + i * 40}" width="${v / 4919 * 400}" height="28" rx="5"/>${T(202 + v / 4919 * 400, 35 + i * 40, (v / 1000).toFixed(2) + ' s', 'd-bold d-small')}`).join('')}`
+      },
+      {
+        id: 'drag', viewBox: '0 0 720 186', title: 'Dragging the slider',
+        desc: 'While dragging, only a small picture from the sheet is shown, which has been loaded already. The video element is left in peace. When letting go, it jumps once.',
+        caption: 'In the test, 120 movements of the slider led to **one** jump. Without the rule it would be 120, each with a new request.',
+        svg: `${T(150, 22, 'sheet of pictures', S + ' d-mid')}${Array.from({ length: 15 }, (_, i) => `<rect class="${i === 8 ? 'f-green' : 'f-grey'}" x="${40 + (i % 5) * 46}" y="${32 + Math.floor(i / 5) * 30}" width="42" height="26" rx="3"/>`).join('')}${A('M272 76 H352', '-good')}${B(356, 34, 110, 68, 'f-green', ['28:40', 'd-mono d-bold'], ['preview', S])}${L('M330 140 H700')}<circle class="f-yellow" cx="534" cy="140" r="9"/>${T(560, 60, 'while dragging: 0 jumps', S + ' d-mid')}${T(560, 82, 'when letting go: 1 jump', 'd-good d-small d-mid')}${T(360, 176, 'one picture every 10 seconds, 313 for the whole film', S + ' d-mid')}`
+      }
+    ],
+    steppers: [{
+      id: 'ride', viewBox: '0 0 720 130', title: 'The first half minute on the train',
+      desc: 'Seven frames with the speed of the net, the qualities of the pieces so far and the reserve in seconds. 1: first piece in 360p, reserve 4. 2: three more in 360p, reserve 15. 3: now 720p, reserve 17. 4: 1080p, reserve 19. 5: tunnel, net 0.45, a piece in 1080p is broken off and fetched in 360p, reserve 13. 6: still tunnel, reserve 9. 7: net is back, reserve 13, stays at 360p until it is large enough.',
+      svg: `<g class="step-frame" data-caption="Step 1: the player knows nothing about the net. So it takes the smallest piece. After less than a second there is a picture.">${fr('?', ['360'], 4, 'begin small', 'd-dim')}</g>
+        <g class="step-frame" data-caption="Step 2: the net is quick, 9 Mbit per second. The player still stays at 360p until 14 seconds are in reserve. First safety, then beauty.">${fr('9 Mbit', ['360', '360', '360', '360'], 15, 'fill the reserve first')}</g>
+        <g class="step-frame" data-caption="Step 3: 15 seconds in reserve. Now it goes up, by one step.">${fr('9 Mbit', ['360', '360', '360', '360', '720'], 17, 'enough in reserve: one step up', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 4: and one more. 1080p needs 5.6 Mbit. The net has to manage more than that, 7 at least, so that there is some room.">${fr('9 Mbit', ['360', '360', '360', '360', '720', '1080'], 19, 'the best picture', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 5: a tunnel, in the middle of the next piece in 1080p. A good library breaks it off and fetches the same seconds in 360p. The small function below cannot do that, it only chooses before a piece.">${fr('0.45 Mbit', ['360', '360', '360', '360', '720', '1080', '360'], 13, 'broken off, and down at once', 'd-warn')}</g>
+        <g class="step-frame" data-caption="Step 6: even 360p is too much for this net. The reserve melts. But it was there, and after 18 seconds the tunnel is over. The viewer has noticed nothing but a softer picture.">${fr('0.45 Mbit', ['360', '360', '360', '360', '720', '1080', '360', '360'], 9, 'this is what the reserve is for', 'd-warn')}</g>
+        <g class="step-frame" data-caption="Step 7: outside again. The net is quick, but the player remembers the tunnel and first fills up. After that it goes up again, step by step.">${fr('9 Mbit', ['360', '360', '360', '360', '720', '1080', '360', '360', '360'], 13, 'fill up again before it goes up')}</g>`
+    }],
+    bigPicture: [
+      'A film on the web is a race. In front, the viewer uses up one second per second. Behind, the net brings new seconds, sometimes ten at once and sometimes none. As long as there is a distance between them, all is well. All decisions of the player are about this distance: with a small picture it grows quickly, with a large one slowly.',
+      { figure: 'way' },
+      'For this to be possible, the film must be prepared: cut into pieces, each in several qualities. After that, the servers have nothing more to do. They hand out files. All the cleverness sits in the player, on the device of the person who knows their net best.'
+    ],
+    stepsIntro: ['Severin prepares the films, Rosalind builds the player. The pieces come from a real test film of 40 seconds, cut with ffmpeg. The choice of quality was built and tried out in a simulated net. The controls have tests with a pretended video element. Nothing was played in a real browser, and the library hls.js was not run here; what is said about it comes from its documentation.'],
+    steps: [
+      {
+        title: 'ask what is played, and where',
+        body: [
+          'Finished films or live? With live, the reserve must be small, or one hears the neighbours cheering first. Is there copy protection? Then the browser has to help, and there are three systems for it. Does it have to run on an iPhone? Then HLS is a must. Offline as well? And what do people do: long films, or many short ones after another?',
+          'Here: finished films, up to two hours, phones and televisions, no copy protection. The goals: the first picture within a second for most people, and fewer than one stall in twenty films.'
+        ]
+      },
+      {
+        title: 'cut the film',
+        body: [
+          'A single file knows only one quality. "The Last Ferryman" in 1080p is 2.2 GB, and on the train that is too much from the first second on. So the film is encoded in three qualities and cut into pieces of 4 seconds. That makes 780 pieces per quality. One 4-second piece of the test film was about 0.4 MB in 360p, 1.5 MB in 720p and 2.8 MB in 1080p.',
+          { figure: 'cuts' },
+          'The important thing is the cutting places. Each piece has to begin with a **key picture**, at the same place in all qualities. If each quality is encoded by itself, they lie differently, and changing in the middle shows a jump. With ffmpeg, `-force_key_frames` takes care of it.',
+          'Sound and subtitles are pieces of their own. Otherwise one would have to store each language three times.'
+        ]
+      },
+      {
+        title: 'leave the technical part to a library',
+        body: [
+          'Safari can play an HLS list directly. Other browsers need JavaScript that fetches the pieces and pushes them into the video element, with Media Source Extensions. hls.js and Shaka Player do this, and have learned from thousands of strange devices. In an interview, say that you use one of them and wrap your own interface around it.',
+          'Many examples ask first: `canPlayType(\'application/vnd.apple.mpegurl\')`? If yes, no library. That is out of date. Chrome now also answers "maybe", and according to the documentation of hls.js, not every list plays well there. So ask `Hls.isSupported()` **first**, and only otherwise let the browser do it.',
+          { callout: { kind: 'version', paras: ['On iPhones there were no Media Source Extensions for a long time. Since iOS 17.1 there is a form called Managed Media Source, and hls.js uses it from version 1.5 on. Older iPhones play the list by themselves, so you cannot choose the quality there.'] } }
+        ]
+      },
+      {
+        title: 'choose the quality',
+        body: [
+          { stepper: 'ride' },
+          'Two things go into the decision. The **speed**: how many bits per second came in with the last pieces? One takes two averages, a quick one and a slow one, and believes the lower one. And the **reserve**. With 25 seconds one can try something. With 4 seconds one takes what surely arrives.',
+          { figure: 'stalls' },
+          'Up goes slowly, one step and only with a reserve. Down goes at once. This is not timid. A picture that is a bit soft is forgotten after a minute. A film that stands still is switched off.',
+          'If you change one number, look at the others. With a reserve of at most 8 seconds the simulated player stayed at 360p for ever, because it only goes up from 14 seconds on.'
+        ]
+      },
+      {
+        title: 'begin quickly, and do not hoard',
+        body: [
+          { figure: 'begin' },
+          'The first piece is taken small, for at that moment nobody knows the net. A poster picture stands there from the beginning, with a fixed ratio of 16:9, so that nothing jumps.',
+          'And how much in advance? 30 seconds. With 60, not a single stall fewer came out in the simulation, but whoever stops after a minute has then loaded up to 42 MB for nothing, in 1080p. What has been seen also has to go: Chrome gives a page about 150 MB for pictures, and that is 3.5 minutes in 1080p. The library clears up if one tells it how much may stay (`backBufferLength`).'
+        ]
+      },
+      {
+        title: 'the slider and the keys',
+        body: [
+          { figure: 'drag' },
+          'While somebody drags, only the small preview picture moves. It comes from a sheet with a hundred pictures that is loaded once. The film jumps when they let go. With Escape it stays where it was.',
+          'The slider is an `input type="range"`. So arrow keys, touch and screen readers work by themselves. Only what is read out needs help: `aria-valuetext` says "2 minutes 14 seconds", or one hears "134". All other controls are real buttons with a name that says what happens: "Play", then "Pause".',
+          'Keys such as space, `k` and the arrows work in the whole player. But not if somebody is typing in a field, and space on the button "Subtitles" must press this button, not stop the film. And the controls may disappear after three seconds without movement, but never while the film is paused, or while the focus is in them.'
+        ]
+      },
+      {
+        title: 'beginning by itself, subtitles, mistakes',
+        body: [
+          'Browsers let a film begin by itself only if it is **silent**, or if the person has done something on the page before. `play()` gives a promise. If it is refused with `NotAllowedError`, that is no error. Show a large button.',
+          'Subtitles are not a bonus. People watch on the bus without sound, they are deaf, or they are learning the language. Offer them with WebVTT, remember the choice, and make sure that the controls do not cover them.',
+          'If a piece does not come: try again after a short time, then in a lower quality, then from a second address. Only if the reserve is used up as well does a message appear, with a button "Try again" that goes on at the **same** place.',
+          'And measure at the viewer. How long until the first picture? How many films stood still, and for how long? How many people left before it began? Waiting after a jump does not count as standing still, or one blames the net for each move of the slider.'
         ]
       }
-    ]
-  },
-  demo: {
-    controls: [
-      { id: "bw", label: "Measured bandwidth (kbps)", min: 500, max: 8000, step: 500, value: 4000 },
-      { id: "buf", label: "Forward buffer (sec)", min: 1, max: 30, value: 15 }
     ],
-    run: v => {
-      const budget = v.bw * 0.8;
-      const pick = v.buf < 4 ? "360p (PANIC DROP — protect against stall!)" : budget >= 5500 ? "1080p" : budget >= 2500 ? "720p" : "360p";
-      return `Bandwidth: <b>${v.bw} kbps</b> (0.8× budget: <code>${budget.toFixed(0)} kbps</code>) · Buffer: <b>${v.buf}s</b><br>
-        ABR selects: <b>${pick}</b>`;
-    }
-  },
-  exercises: [
-    [
-      "Why start ABR at a **low** rendition instead of `1080p`?",
-      "User has fast Wi-Fi yet hits Play on mobile. Why still start chunk #0 at `360p`/`480p`?",
-      "TTFF metric.",
-      "Guarantees **fast Time To First Frame (TTFF)** even if bandwidth estimate is wrong. ABR smoothly ramps to `1080p` by chunk #2."
+    stepsAfter: [
+      'In an interview, the question is wide on purpose. Do not go into codecs. Say in one sentence that there are newer ones which need fewer bits, AV1 for instance, and that one offers them in addition, because not every device can play them. Then come back to the race between viewer and net. Whoever has understood this can answer nearly every question from it.',
+      'If time is short, leave out copy protection and live, and say so. But never leave out the controls. For a frontend position, the slider with keyboard, preview and screen reader is the part that **you** build. The rest you configure.'
     ],
-    [
-      "How do hover scrub previews avoid 300 HTTP requests?",
-      "Dragging across a 60-minute video timeline shouldn't fire 300 image downloads. Solution?",
-      "CSS background / sprite coordinates.",
-      "Serve **1 single sprite-sheet image** (grid of tiny thumbnails) + a small **VTT cue map** mapping timestamp → `(x, y, w, h)`!"
+    staffIntro: 'A staff-level answer adds four points: live, copy protection, what it costs, and how to change the rules without harming anybody.',
+    staffPoints: [
+      { title: 'Live is a different bargain', body: [
+        'With a finished film, one can have 30 seconds in reserve. With live, the reserve is the delay: whoever has 30 seconds in reserve sees the goal 30 seconds later. Normal pieces lead to a delay of 10 to 30 seconds. With low-latency HLS, a piece is handed out in small parts while it is still being made, and one gets to a few seconds.',
+        { callout: { kind: 'staff', paras: ['Ask what the delay is needed for. In a lecture where nobody asks anything back, 20 seconds do no harm, and it runs calmly. In an auction, three are too many, and then one needs WebRTC, which costs much more per viewer. "As live as possible" is not a requirement. A number is.'] } }
+      ] },
+      { title: 'Copy protection', body: [
+        'The page asks the browser, the browser asks a licence server, and the pictures are decrypted where the page cannot see them. There are three large systems, because Google, Apple and Microsoft each have their own. With CMAF, the pieces can be encrypted once for all three. For the frontend that means: more ways of failing, and error messages that say something ("This film cannot be played on this screen"). Screenshots for a bug report are then black.'
+      ] },
+      { title: 'What does it cost?', body: [
+        'Nearly everything is traffic. An hour in 1080p is about 2.5 GB, in 720p 1.4 GB. If the film runs in a small window of 640 pixels, 1080p is thrown away money and nobody sees it. So limit the quality to the size of the window. In hls.js, that is the option `capLevelToPlayerSize`. This one line often saves more than any discount from the CDN.'
+      ] },
+      { title: 'Changing the rules carefully', body: [
+        'A new rule for the quality looks good in the office, because the net there is good. Try it out in a simulation first, with recorded speeds from real viewers. Then for five percent of the people, and compare **stalls and minutes watched**, separately for phones. An average hides exactly those who have the bad net. If the number of stalls gets better and people still watch less, the picture has become too poor.'
+      ] }
     ],
-    [
-      "Why must `auto-hide` controls stay visible while keyboard-focused?",
-      "A keyboard user tabs to the Captions button and pauses to read — 3 seconds later the controls vanish (`opacity: 0; pointer-events: none`). Fix?",
-      "Accessibility focus rule.",
-      "Suppress the auto-hide timer whenever **video is paused**, **any control has focus**, or a menu (quality/captions) is open."
-    ]
-  ],
-  myths: [
-    ["A single `<video src='movie.mp4'>` works fine for long-form streaming.", "Wastes mobile data, slow seeking, and stalls hard when Wi-Fi dips — use **HLS/DASH ABR**."],
-    ["You should force `hls.js` on iOS Safari for consistency.", "Safari's **native HLS** has better battery, AirPlay, hardware decode, and background audio."],
-    ["Buffer the entire 2-hour movie ahead of time so it never stalls.", "Crashes mobile RAM and wastes CDN bill when users quit at minute 3 — cap forward (`~30s`) AND prune back buffer."],
-    ["Unmuted `<video autoPlay>` works reliably across browsers.", "Blocked by Chrome/Safari autoplay policies — start **`muted`** (with an Unmute button) or show poster + Play."],
-    ["Forgetting `hls.destroy()` on unmount is harmless.", "Leaves live **MSE `SourceBuffer`s** and fetches pinned in memory (massive RAM leak)."]
-  ],
-  mistakes: [
-    "Skipping `backBufferLength` pruning (OOMs long viewing sessions).",
-    "Forgetting `hls.destroy()` in `useEffect` cleanup.",
-    "Hiding video controls while keyboard focus or a captions menu is active.",
-    "Omitting `aspect-ratio: 16/9` on the player container (huge CLS)."
-  ],
-  say: "A single MP4 fails for real streaming because it can't adapt to fluctuating networks, wastes bandwidth and seeks poorly. I design streaming with CMAF keyframe-aligned 2 to 6 second segments served from edge CDNs using HLS and DASH manifests — native HLS on Safari/iOS for best battery and AirPlay, and lazy-loaded hls.js or shaka-player via MSE elsewhere. For fast TTFF, ABR starts conservatively low, keeps a 20 to 40 second forward buffer, uses a 0.8 bandwidth safety factor (dropping straight down if buffer dips under 4 seconds to avoid stalls), and prunes old back-buffer segments to bound RAM. Scrub previews come from a single sprite sheet plus VTT coordinates; controls stay accessible with semantic buttons, WebVTT captions, keyboard shortcuts, and focus-safe auto-hide; cleanup always calls hls.destroy(); and we track TTFF, rebuffer ratio under 0.5%, and fatal errors.",
-  follow: [
-    "For protected premium content I layer Encrypted Media Extensions (Widevine, FairPlay, PlayReady) over the same CMAF pipeline, and expose MediaSession metadata so hardware media keys and lock-screen controls work automatically.",
-    ["Why does **CMAF** cut streaming costs roughly in half?", "HLS (`.m3u8`) and DASH (`.mpd`) playlists can both reference the **exact same fMP4 video segments**, avoiding storing duplicate encodings."],
-    ["What is the #1 QoE metric predicting viewer abandonment?", "**Rebuffer ratio** (`totalStallTime / totalWatchTime`, target `< 0.5%`), alongside **TTFF**."],
-    ["Why is **keyframe (GOP) alignment** required across `360p/720p/1080p`?", "So switching bitrates at any `2–6 s` segment seam decodes immediately without visual glitching or frozen frames."],
-    ["How does a browser's autoplay policy affect video players?", "Unmuted autoplay is blocked; autoplay only succeeds **`muted`** (pair with a visible Unmute control) or after explicit user click."]
-  ],
-  check: [
-    ["Which two HTTP adaptive streaming standards dominate the web?", "**HLS** (`.m3u8`, native Safari/iOS) and **DASH** (`.mpd`)."],
-    ["What browser API lets `hls.js` feed fetched video chunks into a `<video>` element?", "**Media Source Extensions (MSE)**."]
-  ],
-  quiz: [
-    ["Which segment format lets HLS and DASH share the **exact same** CDN files?", "**CMAF** (fragmented MP4 / fMP4)."],
-    ["Name the two core video QoE metrics.", "**TTFF** (Time To First Frame) and **Rebuffer Ratio** (`stall / watch`)."],
-    ["How do timeline hover previews show frames without firing 300 image requests?", "A single **sprite-sheet image** + VTT timestamp-to-coordinate map."],
-    ["Which cleanup method frees MSE video buffers when unmounting `hls.js`?", "`hls.destroy()`."]
-  ],
-  keys: [
-    "**CMAF (`2–6 s`) keyframe-aligned** chunks + **HLS** (Safari native) + **DASH / `hls.js` (MSE)**.",
-    "ABR: **start low (TTFF)**, `0.8×` safety, panic-drop **`< 4 s` buffer**, prune **back buffer**.",
-    "UX: **sprite-sheet previews**, **WebVTT captions**, keyboard shortcuts, **muted autoplay**, `16/9` **0 CLS**.",
-    "Cleanup **`hls.destroy()`**; track **TTFF**, **rebuffer ratio (`< 0.5%`)**, errors."
-  ],
-  moreKeys: [
-    "Keep auto-hide controls visible when paused, menu-open, or keyboard-focused.",
-    "Use `MediaSession` API for lock-screen & hardware media keys."
-  ],
-  rule: "Stream aligned chunks, start fast, protect the buffer, free MSE on unmount, and track stalls relentlessly.",
-  portal: {
-    good: [
-      "CMAF 2–6s aligned segments; native HLS (Safari/iOS) + lazy `hls.js`/Shaka (MSE elsewhere).",
-      "Start low (TTFF), cap forward+back buffer, VTT sprite scrub & captions, `hls.destroy()`, track rebuffer ratio."
-    ],
-    code: {
-      lang: "javascript",
-      tags: ["system-design", "media", "performance"],
-      src: "if (video.canPlayType('application/vnd.apple.mpegurl')) video.src = url;\nelse initHlsJs({ startLevel: 0, maxBufferLength: 30, backBufferLength: 30 });"
-    }
+    walks: [
+      { label: 'abr.js: choosing the next piece', lang: 'js',
+        code: `// Which quality for the next piece? kbit per second, worst first.
+export function choose({ rates, speed, buffer, now, low = 6, high = 14 }) {
+  if (buffer < low) return Math.max(0, rates.findLastIndex(r => r < speed * 0.5));   // careful
+  const fits = Math.max(0, rates.findLastIndex(r => r < speed * 0.8));
+  if (fits > now && buffer < high) return now;                    // up only with a reserve
+  return fits > now ? now + 1 : fits;                             // up in steps, down at once
+}
+
+// Two averages, a quick and a slow one. The lower of them counts.
+export function createMeter() {
+  let quick, slow;
+  return {
+    add(bytes, ms) {
+      const kbit = bytes * 8 / ms;
+      quick = quick === undefined ? kbit : quick * 0.5 + kbit * 0.5;
+      slow = slow === undefined ? kbit : slow * 0.85 + kbit * 0.15;
+    },
+    get speed() { return quick === undefined ? undefined : Math.min(quick, slow); },
+  };
+}`,
+        notes: [
+          'A library does this better, and with many more cases. But whoever has written these twenty lines understands the options of the library.',
+          'The two averages: the quick one notices a tunnel after two pieces, the slow one does not believe a single quick piece.'
+        ] },
+      { label: 'controls.js: words, slider, keys, start', lang: 'js',
+        code: `// "2 minutes 14 seconds", for the slider. A screen reader would otherwise say "134".
+export function spoken(seconds) {
+  const s = Math.floor(seconds), parts = [[Math.floor(s / 3600), 'hour'], [Math.floor(s / 60) % 60, 'minute'], [s % 60, 'second']];
+  const said = parts.filter(([n]) => n).map(([n, word]) => \`\${n} \${word}\${n === 1 ? '' : 's'}\`);
+  return said.join(' ') || '0 seconds';
+}
+
+// While somebody drags, only the small picture moves. The film jumps once, at the end.
+export function createScrubber({ video, preview }) {
+  let at = null;
+  return {
+    drag(time) { at = Math.min(Math.max(time, 0), video.duration); preview(at); },
+    drop() { if (at !== null) video.currentTime = at; at = null; preview(null); },
+    cancel() { at = null; preview(null); },                    // Escape: stay where you are
+    get shown() { return at ?? video.currentTime; },
+  };
+}
+
+// Keys for the whole player. Whoever is on a button or in a field keeps the keys there.
+export function onKey(event, video, { toggleCaptions, toggleFull }) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+  const on = event.target?.tagName;
+  if (on === 'INPUT' || on === 'SELECT' || (on === 'BUTTON' && [' ', 'Enter'].includes(event.key))) return;
+  const jump = by => { video.currentTime = Math.min(Math.max(video.currentTime + by, 0), video.duration); };
+  const keys = {
+    ' ': () => (video.paused ? video.play() : video.pause()), k: () => (video.paused ? video.play() : video.pause()),
+    ArrowLeft: () => jump(-5), ArrowRight: () => jump(5), j: () => jump(-10), l: () => jump(10),
+    m: () => { video.muted = !video.muted; }, c: toggleCaptions, f: toggleFull,
+  };
+  const act = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+  if (!act) return;
+  event.preventDefault();                                      // or the page scrolls as well
+  act();
+}
+
+// Did the browser refuse? Then show a button, not an error.
+export async function start(video, showButton) {
+  try { await video.play(); } catch (error) {
+    if (error.name !== 'NotAllowedError') throw error;
+    showButton();
   }
-});
+}`,
+        notes: [
+          'The slider knows two times: where the film is, and where the hand is. `shown` gives the one that the person means at the moment.',
+          'Buttons keep space and Enter. The arrows work everywhere, except in fields and on the slider itself, which has its own.'
+        ] },
+      { label: 'attach.js: connecting the library', lang: 'js',
+        code: `export function attachFilm(video, url, { onDead } = {}) {
+  let hls, gone = false;
+
+  (async () => {
+    const { default: Hls } = await import('hls.js');           // only when a film is opened
+    if (gone) return;                                          // already left again
+    if (Hls.isSupported()) {
+      hls = new Hls({ maxBufferLength: 30, backBufferLength: 30 });   // seconds
+      hls.on(Hls.Events.ERROR, (_, e) => { if (e.fatal) onDead?.(e); });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = url;                                         // the browser does it all
+    } else {
+      onDead?.({ type: 'unsupported' });
+    }
+  })();
+
+  return () => {
+    gone = true;
+    hls?.destroy();                                            // gives the memory back
+    video.removeAttribute('src');
+    video.load();
+  };
+}`,
+        notes: [
+          'Checked for its syntax and against the documentation of hls.js, but **not** run.',
+          '`gone` is needed because loading the library takes time. If somebody has already left the page, a second film would otherwise play in the background.'
+        ] },
+      { label: 'watch.js: what the viewer felt', lang: 'js',
+        code: `// What the viewer felt: how long until the first picture, how often and how long it stood still.
+export function watchQuality(video, now = () => performance.now()) {
+  const asked = now(), sum = { firstPicture: null, stalls: 0, stalledMs: 0 };
+  let waitingSince = null;
+  const over = () => {
+    if (sum.firstPicture === null) sum.firstPicture = now() - asked;
+    else if (waitingSince !== null) sum.stalledMs += now() - waitingSince;
+    waitingSince = null;
+  };
+  const on = {
+    playing: over,
+    waiting() {
+      if (sum.firstPicture === null || video.seeking) return;  // starting and jumping are not stalls
+      sum.stalls++;
+      waitingSince = now();
+    },
+    pause: () => { if (waitingSince !== null) over(); },
+  };
+  for (const [name, f] of Object.entries(on)) video.addEventListener(name, f);
+  return {
+    get sum() { return { ...sum, stalledMs: sum.stalledMs + (waitingSince === null ? 0 : now() - waitingSince) }; },
+    stop() { for (const [name, f] of Object.entries(on)) video.removeEventListener(name, f); },
+  };
+}`,
+        notes: ['The browser also reports `waiting` at the beginning and when jumping. Whoever counts these gets bad numbers for a good net.'] },
+      { label: 'pack.sh: cutting with ffmpeg', lang: 'bash',
+        code: `# sh pack.sh film.mp4 : three qualities, pieces of 4 seconds, all cut at the same places
+ffmpeg -y -i "$1" -filter_complex \\
+  "[0:v]split=3[a][b][c];[a]scale=-2:360[v0];[b]scale=-2:720[v1];[c]scale=-2:1080[v2]" \\
+  -map "[v0]" -map "[v1]" -map "[v2]" -map 0:a \\
+  -c:v libx264 -preset veryfast -pix_fmt yuv420p \\
+  -force_key_frames "expr:gte(t,n_forced*4)" -sc_threshold 0 \\
+  -b:v:0 800k -maxrate:v:0 900k -bufsize:v:0 1200k \\
+  -b:v:1 3000k -maxrate:v:1 3300k -bufsize:v:1 4500k \\
+  -b:v:2 5500k -maxrate:v:2 6000k -bufsize:v:2 8000k \\
+  -c:a aac -b:a 128k -ac 2 \\
+  -f hls -hls_time 4 -hls_playlist_type vod -hls_segment_type fmp4 -hls_flags independent_segments \\
+  -master_pl_name film.m3u8 \\
+  -var_stream_map "v:0,agroup:sound,name:360p v:1,agroup:sound,name:720p v:2,agroup:sound,name:1080p a:0,agroup:sound,name:sound,default:yes" \\
+  -hls_segment_filename "out/%v/%03d.m4s" out/%v/list.m3u8`,
+        notes: [
+          'Run with ffmpeg 6.1 and a test film of 40 seconds. Three lists with ten pieces of exactly 4.000000 seconds each came out.',
+          'Without `-force_key_frames` and with different distances between key pictures, the pieces were 5.2 seconds long in one quality, and 6.64 and 3.32 in the other.'
+        ] },
+      { label: '300 simulated journeys', lang: 'text',
+        code: `10 minutes of film, net around 5 Mbit/s with breakdowns
+
+                      first     films with   standing still   picture
+                      picture   a stall      on average       on average
+always 1080p          4.92 s    300 of 300   83.9 s           5.6 Mbit/s
+last speed only       0.86 s     36 of 300    0.4 s           3.6 Mbit/s
+speed and reserve     0.86 s      5 of 300    0.1 s           2.6 Mbit/s
+always 360p           0.86 s      4 of 300    0.1 s           0.9 Mbit/s
+
+speed and reserve, with other numbers
+pieces of 2 s         0.48 s    20 changes of quality per film
+pieces of 4 s         0.86 s    15 changes
+pieces of 10 s        2.07 s     7 changes
+reserve of 60 s       0.86 s    as good as with 30 s`,
+        notes: ['The net is invented. The order of the lines is what counts, not the exact numbers.', 'In 4 of the 300 journeys there was so little net that not even 360p could get through. No rule helps against that.'] }
+    ],
+    demos: [
+      {
+        title: 'Drive the net yourself',
+        intro: 'The film runs ten times as fast here. Pull the net down and watch the reserve. Each box is a piece of 4 seconds.',
+        markup: `<div class="demo-controls"><label>Net <input type="range" class="vd-net" min="0" max="12" step="0.5" value="8"> <span class="vd-mb"></span></label><label>Choose by <select class="vd-by"><option value="both">speed and reserve</option><option value="speed">the last speed only</option><option value="top">always 1080p</option></select></label><button type="button" class="vd-new">Begin anew</button></div>
+          <div class="demo-stage"><div class="vd-bar" role="img" aria-label="Seconds in reserve"><div></div></div><div class="vd-list" aria-hidden="true"></div></div><p class="demo-readout vd-read" aria-live="off"></p>`,
+        css: '.vd-bar{height:26px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}.vd-bar div{height:100%;width:0;background:#16a34a}.vd-bar .vd-low{background:#dc2626}.vd-list{display:flex;flex-wrap:wrap;gap:4px;min-height:112px;align-content:flex-start}.vd-list span{width:42px;height:24px;border-radius:5px;font:12px/24px ui-monospace,monospace;text-align:center;color:#fff}.vd-q0{background:#c2410c}.vd-q1{background:#2563eb}.vd-q2{background:#15803d}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), rates = [.9, 3.1, 5.6], names = ['360', '720', '1080']; let s;
+          const begin = () => { s = { res: 0, q: 0, left: null, took: 0, quick: 0, slow: 0, stalls: 0, still: 0, on: false, n: 0 }; $('.vd-list').replaceChildren(); };
+          const fit = v => Math.max(0, rates.findLastIndex(r => r < v));
+          function next() { const by = $('.vd-by').value; if (by === 'top') return 2; if (!s.quick) return 0; if (by === 'speed') return fit(s.last); const v = Math.min(s.quick, s.slow); if (s.res < 6) return fit(v * .5); const f = fit(v * .8); return f > s.q ? (s.res < 14 ? s.q : s.q + 1) : f; }
+          const timer = setInterval(() => { if (!root.isConnected) return clearInterval(timer); const net = +$('.vd-net').value, dt = .5; G.put($('.vd-mb'), net + ' Mbit/s');
+            if (s.left === null && s.res <= 30) { s.q = next(); s.left = rates[s.q] * 4; s.took = .08; }
+            if (s.left !== null) { s.left -= net * dt; s.took += dt; if (s.left <= 0) { s.took += s.left / Math.max(net, .1); const v = s.last = rates[s.q] * 4 / s.took; s.quick = s.quick ? s.quick * .5 + v * .5 : v; s.slow = s.slow ? s.slow * .85 + v * .15 : v; s.res += 4; s.left = null; s.n++; const l = $('.vd-list'); l.append(G.el('span', { class: 'vd-q' + s.q }, names[s.q])); if (l.childElementCount > 48) l.firstChild.remove(); if (!s.on) s.on = true; } }
+            if (s.on) { if (s.res >= dt) s.res -= dt; else { s.res = 0; s.on = false; s.stalls++; } } else if (s.n) s.still += dt;
+            const b = $('.vd-bar div'); b.style.width = Math.min(100, s.res / 34 * 100) + '%'; b.classList.toggle('vd-low', s.res < 6); G.put($('.vd-read'), `${s.on ? 'Playing' : s.n ? 'Standing still' : 'Loading'}, ${s.res.toFixed(0)} s in reserve, ${names[s.q]}p. Stalls: ${s.stalls}, ${s.still.toFixed(0)} s.`); }, 50);
+          $('.vd-new').addEventListener('click', begin); begin();
+        },
+        read: 'Wait until the reserve is full, pull the net to 0 for a second, and up again. Then try the same with "always 1080p".'
+      },
+      {
+        title: 'The slider: preview and jump',
+        intro: 'Drag the slider, or use the arrow keys. The preview moves at once, the film only when you let go.',
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="sl-each"> jump with each movement</label></div>
+          <div class="demo-stage"><div class="sl-prev" aria-hidden="true"></div><label class="sl-lab">Position in the film <input type="range" class="sl-in" min="0" max="3120" step="1" value="134"></label></div><p class="demo-readout sl-read" aria-live="polite"></p>`,
+        css: '.sl-prev{width:128px;height:72px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font:600 18px ui-monospace,monospace;color:#fff;background:#334155;margin-bottom:10px}.sl-lab{display:grid;gap:6px}.sl-in{width:100%}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), input = $('.sl-in'); let moves = 0, jumps = 0, film = 134;
+          const words = v => { const p = [[Math.floor(v / 60), 'minute'], [v % 60, 'second']].filter(([n]) => n).map(([n, w]) => `${n} ${w}${n === 1 ? '' : 's'}`); return p.join(' ') || '0 seconds'; }, clock = v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+          function show() { const v = +input.value; input.setAttribute('aria-valuetext', words(v)); const p = $('.sl-prev'); G.put(p, clock(v)); p.style.background = `hsl(${Math.floor(v / 10) * 23 % 360} 45% 32%)`; G.put($('.sl-read'), `Movements: ${moves}. Jumps of the film: ${jumps}, it is at ${clock(film)}. A screen reader says: "${words(v)}".`); }
+          const jump = () => { jumps++; film = +input.value; };
+          input.addEventListener('input', () => { moves++; if ($('.sl-each').checked) jump(); show(); }); input.addEventListener('change', () => { if (!$('.sl-each').checked) jump(); show(); }); show();
+        },
+        read: 'The color of the preview stands for one picture from the sheet, every 10 seconds. With "jump with each movement", each jump would be a request.'.replace('color', 'colour')
+      }
+    ],
+    mistakes: [
+      { wrong: 'One large MP4 file for a long film.', right: 'It has only one quality. On a bad net, it stands still again and again.' },
+      { wrong: 'Encoding each quality by itself.', right: 'The cuts then lie differently. Force the key pictures to the same places.' },
+      { wrong: 'Choosing only by the last speed.', right: 'One quick piece, and the next one is too large. Look at the reserve as well.' },
+      { wrong: 'Beginning with the best quality.', right: '4.9 seconds until the first picture instead of 0.9.' },
+      { wrong: 'Asking `canPlayType` first.', right: 'Chrome also says "maybe" now. First ask `Hls.isSupported()`.' },
+      { wrong: 'Setting `currentTime` while dragging.', right: 'Each movement would be a jump with requests. Preview while dragging, jump at the end.' },
+      { wrong: 'A `div` as a slider, and controls that disappear under the focus.', right: 'An `input type="range"` with `aria-valuetext`, and controls that stay while the focus is in them.' }
+    ],
+    say: [
+      'A film on the web is a race between the viewer, who uses up a second per second, and the net. So I cut it into pieces of about four seconds in several qualities, with the same cutting places, and put them on a CDN as normal files. HLS lists describe them. For sound and subtitles there are pieces of their own.',
+      'In the browser I use hls.js or Shaka Player and wrap my own interface around it. The player begins with a small quality, so that a picture is there within a second. It then chooses by two things, the speed of the last pieces and the reserve. Up in steps and only with a reserve, down at once.',
+      'I keep about 30 seconds in advance, and limit the quality to the size of the window. What has been seen is cleared away, since a page only gets about 150 MB for it in Chrome.',
+      'The controls are real buttons and a real slider that reads out times in words. While dragging, only a preview from a sheet of pictures moves, and the film jumps at the end. Subtitles are there from the beginning. And I measure at the viewer: time to the first picture, share of films with a stall, and minutes watched.'
+    ],
+    follow: [
+      ['HLS or DASH?', 'If iPhones are to be reached, HLS at any rate. With CMAF, the same pieces serve both, and only the lists are different, so one can offer both without storing twice as much. If there is no reason for DASH, such as certain televisions or a finished system for copy protection, I would stay with HLS alone. One format fewer is one format fewer to test.'],
+      ['How long should a piece be?', 'Short ones begin faster and react faster, but there are more requests, and more key pictures, which cost bits. In the simulation, 2 seconds gave a first picture after 0.48 seconds and 20 changes of quality, 10 seconds gave 2.07 and 7. Around 4 to 6 is a good middle for films. For live I would go lower, or hand out pieces in parts.'],
+      ['How do you build the preview pictures?', 'When encoding, one takes a small picture every ten seconds, 160 by 90 points, and puts a hundred into one sheet. A text file says which time lies where. The player loads the sheet when the mouse comes near the slider for the first time, and moves it as a background picture. Without the sheet, the slider still works, and only shows the time.'],
+      ['A page with many short videos below each other, as in a feed?', 'Only one plays, the one in the middle, and silently. The next one loads its first piece in advance, but no more. All others have no `src` and only a poster picture, because browsers allow only a limited number of decoders at once, few of them on phones. When scrolling away, the video is stopped and given back. And whoever has set "reduce motion" or "save data" gets a button instead of a film that begins by itself.'],
+      ['How do you test a player?', 'In three layers. The rules, such as quality and keys, as normal functions with tests. The interface with a pretended video element which sends the events. And then a few runs in real browsers with a real short film and a slowed-down net, because that is where the surprises are. In addition, a handful of real old phones. Most of the mistakes that only the last step finds have to do with full screen, sound and coming back from the background.']
+    ],
+    quiz: [
+      ['What does the viewer use up, and what does the net bring?', 'One second of film per second, and new pieces. The distance is the reserve.'],
+      ['Why must all qualities be cut at the same places?', 'A change is only possible at a key picture. If they lie differently, there is a jump.'],
+      ['9 Mbit, but only 10 seconds in reserve, currently 360p. What next?', '360p. It goes up only with a larger reserve.'],
+      ['Why does the first piece come in 360p?', 'Nobody knows the net yet. The picture is there after 0.9 seconds instead of 4.9.'],
+      ['The slider sends 120 events while dragging. How many jumps?', 'One, when letting go.'],
+      ['`play()` is refused with `NotAllowedError`. What do you show?', 'A button for playing. It is not an error.'],
+      ['Why does waiting after a jump not count as a stall?', 'The person has caused it. Otherwise the net gets the blame for each move of the slider.']
+    ],
+    takeaways: [
+      'Pieces, qualities, normal files on a CDN.',
+      'The same cutting places everywhere.',
+      'Speed and reserve decide together.',
+      'Up in steps, down at once.',
+      'Begin small, keep about 30 seconds.',
+      'First ask the library, then the browser.',
+      'Preview while dragging, one jump at the end.',
+      'Measure the first picture and the stalls.'
+    ],
+    related: ['design-realtime-dashboard', 'service-worker-caching-strategies', 'real-user-monitoring', 'web-workers-offscreencanvas', 'design-method'],
+    staff: [
+      'With live, the reserve is the delay. Ask for a number.',
+      'Limit the quality to the size of the window.',
+      'New rules: recorded nets first, then five percent.',
+      'Look at stalls and minutes watched together.'
+    ],
+    sources: [
+      ['hls.js: README, embedding', 'https://github.com/video-dev/hls.js/blob/master/README.md'],
+      ['RFC 8216: HTTP Live Streaming', 'https://www.rfc-editor.org/rfc/rfc8216'],
+      ['MDN: Media Source Extensions API', 'https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API'],
+      ['MDN: Autoplay guide', 'https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay'],
+      ['Chrome for Developers: exceeding the buffering quota', 'https://developer.chrome.com/blog/quotaexceedederror'],
+      ['MDN: WebVTT API', 'https://developer.mozilla.org/en-US/docs/Web/API/WebVTT_API'],
+      ['ffmpeg: HLS muxer', 'https://ffmpeg.org/ffmpeg-formats.html#hls-2']
+    ],
+    portal: {
+      good: [
+        'Pieces of ~4 s in several qualities with forced, identical key-frame cuts, served as plain files from a CDN. Quality follows speed (lower of a quick and a slow average) and reserve: up one step only with a reserve, down at once. In 300 simulated journeys 5 films stalled instead of 300.',
+        'Use hls.js or Shaka, `Hls.isSupported()` before `canPlayType` (Chrome now says "maybe" too). Own part: real range input with `aria-valuetext`, preview sprite while dragging and one seek on release, captions, `NotAllowedError` leads to a play button, stalls measured without seeks.'
+      ],
+      code: { lang: 'js', tags: ['video', 'HLS', 'ABR', 'streaming'], src: "// which quality for the next piece? rates in kbit/s, worst first\nfunction choose({ rates, speed, buffer, now }) {\n  if (buffer < 6) return Math.max(0, rates.findLastIndex(r => r < speed * 0.5));\n  const fits = Math.max(0, rates.findLastIndex(r => r < speed * 0.8));\n  if (fits > now) return buffer < 14 ? now : now + 1;   // up: with a reserve, one step\n  return fits;                                          // down: at once\n}\n// ffmpeg: -force_key_frames \"expr:gte(t,n_forced*4)\" -sc_threshold 0" }
+    }
+  });
+})();

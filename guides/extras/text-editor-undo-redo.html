@@ -17,195 +17,364 @@
   <a class="ui-btn" href="../../index.html#/guide/text-editor-undo-redo">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">text-editor-undo-redo</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">text-editor-undo-redo</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/patterns">patterns</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-structures">data-structures</a><a class="tag chip concept-chip" href="../../index.html#/tag/ui">ui</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">text-editor-undo-redo</span><span class="tag chip">About 20 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/patterns">patterns</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-structures">data-structures</a><a class="tag chip concept-chip" href="../../index.html#/tag/ui">ui</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
   <h1>Text editor with undo and redo: the command pattern</h1>
-  <p class="lede">You will be able to <b>architect Undo / Redo for a text editor</b> using the <b>Command Pattern (<code>execute()</code> / <code>undo()</code>)</b>, comparing <b>snapshots vs reversible commands</b>, handling <b>the #1 redo-branch invariant (<code>redoStack.length = 0</code> on new edit)</b>, <b>history memory caps</b>, <b>transaction coalescing/batching</b> (grouping keystrokes into words, not 1 char per Undo), and <b>restoring cursor/selection positions</b>.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design Undo / Redo for a text editor using the <b>Command pattern</b>.</li><li>Compare <b>full-state snapshots</b> vs <b>reversible commands</b> (<code>execute</code> / <code>undo</code>).</li><li>What <b>must</b> happen to the <code>redo</code> stack when the user hits Undo twice and then types a new word?</li><li>How do you avoid making the user press <b><code>Cmd+Z</code> 12 times</b> just to undo typing <code>'hello world!'</code>?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic Hard LLD/UI-architecture question. Interviewers look past two naive arrays (<code>past.push(fullText)</code>!) and probe: <b>(1) Snapshot RAM vs Command memory</b>, <b>(2) clearing <code>redoStack</code> on any new edit</b>, <b>(3) coalescing rapid keystrokes</b> into word/pause chunks, <b>(4) bounded history stack</b>, and <b>(5) restoring exact caret selection</b> on Undo.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>Command pattern</dt><dd>Encapsulating every edit as an object with <b><code>execute()</code></b> and <b><code>undo()</code></b> (plus metadata like timestamp and cursor before/after).</dd></div><div><dt><code>undoStack</code> (past) &amp; <code>redoStack</code> (future)</dt><dd>Two LIFO stacks: <b>Execute</b> pushes to <code>undo</code> (<b>clears <code>redo</code>!</b>); <b>Undo</b> pops <code>undo</code>, calls <code>.undo()</code>, pushes to <code>redo</code>; <b>Redo</b> pops <code>redo</code>, calls <code>.execute()</code>, pushes to <code>undo</code>!</dd></div><div><dt>Redo invalidation invariant</dt><dd>Whenever a brand-new edit occurs, <b><code>redoStack</code> MUST be cleared (<code>= []</code>)</b> — you just forked a new timeline.</dd></div><div><dt>Snapshot approach</dt><dd>Saving the entire document string on every edit (<code>past.push(text)</code>) — dead simple, <b>burns massive RAM</b> on large documents.</dd></div><div><dt>Reversible delta command</dt><dd><code>{ type: 'insert', pos, text }</code> — <code>undo()</code> simply deletes <code>text.length</code> chars at <code>pos</code> (<b>tiny memory</b>, even on a 1 MB doc).</dd></div><div><dt>Coalescing (batching / merging)</dt><dd>Merging consecutive rapid keystrokes (e.g. typed within <code>500 ms</code> at adjacent positions) into <b>one single Undo step</b> (stops 1-char-at-a-time Undo hell).</dd></div><div><dt>Transaction boundary</dt><dd>Explicit flush point breaking coalescing: whitespace/punctuation, cursor jump, paste, delete vs insert switch, or <code>&gt; 500 ms</code> pause.</dd></div><div><dt>Caret / selection restore</dt><dd>Storing <b><code>selBefore</code></b> and <b><code>selAfter</code></b> on every command so Undo puts the blinking cursor right back where you were.</dd></div><div><dt>History cap (<code>maxHistory</code>)</dt><dd>Dropping the <b>oldest</b> command when <code>undoStack.length &gt; maxHistory</code> (e.g. <code>200</code>) so long editing sessions never leak memory.</dd></div><div><dt>Invertibility requirement</dt><dd>Every <code>delete</code> command <b>must save <code>deletedText</code></b> before deleting — otherwise <code>undo()</code> cannot put the removed text back.</dd></div><div><dt>Composite / batch command</dt><dd>Grouping multiple atomic edits (e.g. <em>'Find &amp; Replace All — 42 matches'</em>) into <b>one single Undo/Redo click</b>.</dd></div><div><dt>Immutable editor model / React</dt><dd>Calling <code>editor.execute(cmd)</code> returns/publishes the new doc string + selection so React UI stays cleanly synchronized.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Two stacks of labeled index cards on your desk (Past &amp; Future)</h4><p>One desk picture explains Undo, Redo, branching, AND coalescing forever.</p>
-    <ul><li><b>Execute new edit</b> Do the edit, drop a card on <b><code>undoStack</code></b>, and <b>sweep <code>redoStack</code> into the bin</b> (new timeline).</li><li><b>Undo (<code>Cmd+Z</code>)</b> Flip top card from <code>undoStack</code>, reverse it, place it on <b><code>redoStack</code></b>.</li><li><b>Redo (<code>Cmd+Shift+Z</code>)</b> Flip top card from <code>redoStack</code>, re-apply it, move it back to <b><code>undoStack</code></b>.</li><li><b>Coalescing</b> Merging <code>'h'</code>, <code>'e'</code>, <code>'l'</code>, <code>'l'</code>, <code>'o'</code> into <b>one card</b> (<code>'hello'</code>) instead of 5 annoying cards.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> Edit arrives (<code>Insert</code> / <code>Delete</code> / <code>Replace</code> / <code>Composite</code>)<small><code>execute</code> / <code>undo</code></small></div><div><b>2</b> Try <b>coalesce</b> with top of <code>undoStack</code> (adjacent + same kind + within 500 ms)?<small>clear <code>redo</code>!</small></div><div><b>3</b> Else execute -&gt; push to <b><code>undoStack</code></b> (cap at <code>maxHistory</code>) -&gt; <b>clear <code>redoStack = []</code>!</b><small>delta not full doc</small></div><div><b>4</b> <b>Undo:</b> pop <code>undoStack</code> -&gt; run <b><code>cmd.undo(doc)</code></b> + restore <code>selBefore</code> -&gt; push <code>redoStack</code><small>coalesce typing</small></div><div><b>5</b> <b>Redo:</b> pop <code>redoStack</code> -&gt; run <b><code>cmd.execute(doc)</code></b> + restore <code>selAfter</code> -&gt; push <code>undoStack</code><small>restore caret</small></div></div>
-    <figcaption>Model edits as <b>reversible delta commands (<code>execute</code>/<code>undo</code>)</b>, <b>clear <code>redoStack</code> on every new edit</b>, <b>coalesce adjacent typing</b>, <b>cap history</b>, and <b>restore caret selection</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The naive way to build Undo/Redo is saving a full copy of the document (<code>history.push(doc)</code>) on every change. On a 500 KB essay with 1,000 edits, that eats <b>500 MB of RAM</b>. The <b>Command pattern</b> stores only the <b>small reversible change</b> instead: e.g. <code>{ type: 'insert', pos: 12, text: 'hello' }</code> (where <code>undo</code> slices those 5 characters out) and <code>{ type: 'delete', pos: 12, deleted: 'world' }</code> (where <code>undo</code> inserts <code>'world'</code> back at index <code>12</code>!).</p><p>Two stacks power the entire timeline: <b>execute</b> runs <code>cmd.execute(state)</code>, pushes <code>cmd</code> onto <code>undoStack</code>, and <b>clears <code>redoStack</code></b> (branching history). <b>Undo</b> pops <code>undoStack</code>, runs <code>cmd.undo(state)</code>, and pushes onto <code>redoStack</code>. <b>Redo</b> pops <code>redoStack</code>, re-runs <code>cmd.execute(state)</code>, and pushes back onto <code>undoStack</code>.</p><p>Two polish details make it feel like VS Code or Notion instead of a toy: <b>(1) Coalescing</b> — adjacent character inserts typed within <code>~500 ms</code> (until space/cursor jump/delete switch) merge into <b>one command</b> so <code>Cmd+Z</code> undoes whole words/phrases instead of single letters; <b>(2) Composite commands &amp; caret restore</b> — <em>Find &amp; Replace All</em> wraps 42 edits in one undoable batch, and every command restores <b><code>selBefore</code>/<code>selAfter</code></b>.</p><h3>Step 1: Define the minimal reversible Command interface</h3>
-      <p><b>What:</b> Each command knows: <b><code>execute(doc)</code></b>, <b><code>undo(doc)</code></b>, <code>selBefore</code>, <code>selAfter</code>, <code>timestamp</code>, and optional <code>mergeWith(nextCmd)</code>! <b>Why:</b> Crucial invariant: <b><code>delete</code></b> MUST capture <code>deletedText</code> so <code>undo()</code> is 100% lossless.</p>
-      
-  
-  
-  
-  <h3>Step 2: Wire <code>undoStack</code> + <code>redoStack</code> (+ clear <code>redo</code> on new edit)</h3>
-      <p><b>What:</b> New edit -&gt; push to <code>undoStack</code>, <b><code>redoStack.length = 0</code></b> (If you forget clearing <code>redoStack</code>, hitting Redo after typing new text <b>corrupts</b> positions and garbles the document). <b>Why:</b> The redo steps were made for an older text, so their positions no longer fit.</p>
-      
-  
-  
-  
-  <h4>Snapshots vs Reversible Commands vs CRDT</h4><div class="scroll" tabindex="0" role="region" aria-label="Snapshots vs Reversible Commands vs CRDT"><table>
-  <thead><tr><th scope="col">Approach</th><th scope="col">Memory (1 MB doc, 1k edits)</th><th scope="col">Batching / <code>Replace All</code></th><th scope="col">Best for</th></tr></thead>
-  <tbody><tr><th scope="row"><b>Full snapshots</b></th><td><b>~1 GB</b> (terrible)</td><td>Trivial</td><td>Tiny state (&lt; 10 KB, simple canvas)</td></tr><tr><th scope="row"><b>Command deltas</b></th><td><b>~10–50 KB</b></td><td><b>Clean <code>CompositeCommand</code></b></td><td><b>Text editors, Figma local, IDEs</b></td></tr><tr><th scope="row"><b>OT / CRDT undo</b></th><td>Compact op log</td><td>Per-user undo safe</td><td>Google Docs / multiplayer</td></tr></tbody></table></div>
-  <p>For large documents, <b>deltas beat snapshots by 10,000× in RAM</b>.</p><h3>Step 3: Implement <code>InsertCommand</code>, <code>DeleteCommand</code>, and <code>CompositeCommand</code></h3>
-      <p><b>What:</b> <code>Insert(pos, text)</code>: <code>execute</code> inserts <code>text</code> at <code>pos</code>; <code>undo</code> removes <code>[pos, pos + text.length)</code>. <code>Delete(pos, deleted)</code>: reverse <code>Composite(cmds)</code>: <code>execute</code> runs <code>0..n-1</code>; <code>undo</code> runs <b><code>n-1..0</code> (reverse order)</b>. <b>Why:</b> Each command knows how to reverse itself, so undo needs no copy of the whole document.</p>
-      
-  
-  
-  
-  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify <code>CompositeCommand</code> <b>MUST undo in reverse order (<code>n-1 → 0</code>)</b>:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> apply = (s, c) =&gt; s.<span class="f">slice</span>(<span class="n">0</span>, c.pos) + c.text + s.<span class="f">slice</span>(c.pos);
-<span class="k">const</span> unapply = (s, c) =&gt; s.<span class="f">slice</span>(<span class="n">0</span>, c.pos) + s.<span class="f">slice</span>(c.pos + c.text.length);
-<span class="k">const</span> c1 = { pos: <span class="n">0</span>, text: <span class="s">'Hi '</span> };
-<span class="k">const</span> c2 = { pos: <span class="n">3</span>, text: <span class="s">'Ali'</span> };
-<span class="k">let</span> doc = <span class="s">''</span>;
-doc = <span class="f">apply</span>(<span class="f">apply</span>(doc, c1), c2); <span class="c">// 'Hi Ali'</span>
-<span class="k">const</span> reverted = <span class="f">unapply</span>(<span class="f">unapply</span>(doc, c2), c1); <span class="c">// reverse order c2 -&gt; c1!</span>
-console.<span class="f">log</span>(<span class="s">'after batch:'</span>, JSON.<span class="f">stringify</span>(doc), <span class="s">'| after reverse undo:'</span>, JSON.<span class="f">stringify</span>(reverted));</code></pre>
-  <p class="muted">You should see:</p><pre class="result">after batch: &quot;Hi Ali&quot; | after reverse undo: &quot;&quot;</pre><p>Reversing order (<code>c2 → c1</code>) restores <b><code>&quot;&quot;</code></b> cleanly — undoing <code>c1</code> first would have sliced the wrong offset.</p></div>
-  <h3>Step 4: Add keystroke <b>coalescing</b> (word/pause grouping)</h3>
-      <p><b>What:</b> If previous command is <code>Insert</code>, new command is <code>Insert</code>, <code>next.pos === prev.pos + prev.text.length</code> (no cursor jump), <code>next.ts - prev.ts &lt; 500</code>, and no word boundary (<code>' '</code>/<code>'\n'</code>), <b>merge <code>prev.text += next.text</code></b> (and update <code>prev.selAfter</code>). <b>Why:</b> Also clear <code>redoStack</code> on merged edits too.</p>
-      
-  
-  
-  
-  <h3>Step 5: Bound history size (<code>maxHistory</code>) to prevent leaks</h3>
-      <p><b>What:</b> Drop the oldest command (<code>undoStack.shift()</code> or ring buffer) when <code>undoStack.length &gt; maxHistory</code> (e.g. <code>200–500</code>). <b>Why:</b> Memory stays strictly <code>O(maxHistory × avgDeltaSize)</code> — tiny even after hours of editing.</p>
-      
-  
-  
-  
-  <h3>Step 6: Save &amp; restore cursor selection + mention real-editor extensions</h3>
-      <p><b>What:</b> Restore <code>selectionStart = selectionEnd = cmd.selBefore</code> on Undo and <code>cmd.selAfter</code> on Redo (using <code>requestAnimationFrame</code> or <code>useLayoutEffect</code> after React updates <code>&lt;textarea value&gt;</code>!). <b>Why:</b> Bonus context: <b>collaborative multi-user undo</b> (Google Docs / Figma) requires <b>OT or CRDT</b> per-user history — plain linear stacks undo <em>someone else's</em> edits.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> Tiny-memory, word-grouped Undo/Redo supporting <code>Composite</code> batch operations, exact caret restoration, and zero corrupted redo branches.</p><p><b>What it does not:</b> A single linear Command stack is <b>not</b> safe for real-time <b>multi-user collaborative</b> editing — use per-user <b>OT/CRDT</b> undo managers there.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>Why <code>CompositeCommand</code> must execute forward &amp; undo in reverse</h3><p><b>Don't forget <code>CompositeCommand</code> reverse order:</b> executing <code>[c1, c2, c3]</code> requires undoing <b><code>[c3, c2, c1]</code></b> — otherwise index positions corrupt immediately.</p><h3>Coalescing adjacent keystrokes vs whitespace/pause boundaries</h3><p><b>IME composition events (Japanese/Chinese/Korean):</b> never push intermediate <code>compositionupdate</code> states onto <code>undoStack</code> — wait for <code>compositionend</code>!</p><h3>Undo/Redo invariants checklist</h3><ul><li><b>New edit clears <code>redoStack</code>.</b> Never leave stale future commands waiting to corrupt indices.</li><li><b><code>delete</code> saves <code>deletedText</code>.</b> Every command must be 100% lossless &amp; invertible.</li><li><b><code>Cmd+Z</code> / <code>Cmd+Shift+Z</code> (<code>Ctrl+Y</code>).</b> Support both macOS &amp; Windows shortcuts + restore exact caret.</li></ul><h3>Preventing cursor jumps on React controlled <code>&lt;textarea&gt;</code></h3><p><b>Controlled <code>&lt;textarea&gt;</code> cursor jump in React:</b> updating <code>value</code> programmatically jumps the cursor to the end unless you restore <code>textarea.setSelectionRange(pos, pos)</code> inside <code>useLayoutEffect</code> right after Undo/Redo.</p><h3>Handling IME <code>compositionstart</code> / <code>compositionend</code> cleanly</h3><p><b>Clear <code>redoStack</code> even when a new edit coalesces</b> (good defense-in-depth, though normally <code>redoStack</code> was already empty on edit).</p>
-  <h4>Text editor Undo/Redo architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Text editor Undo/Redo architecture"><table>
-  <thead><tr><th scope="col">Component</th><th scope="col">Responsibility</th></tr></thead>
-  <tbody><tr><th scope="row"><code>InsertCommand</code> / <code>DeleteCommand</code></th><td>Tiny invertible delta + <code>selBefore</code>/<code>selAfter</code> + <code>ts</code></td></tr><tr><th scope="row"><code>CompositeCommand</code></th><td>Executes <code>0..n-1</code>; undoes <b><code>n-1..0</code></b> (atomic <code>Replace All</code>!)</td></tr><tr><th scope="row"><code>HistoryManager</code></th><td><code>undoStack</code>, <code>redoStack</code> (cleared on new edit), <code>maxHistory</code> cap, coalescing</td></tr><tr><th scope="row">React binding</th><td>Restore caret via <code>setSelectionRange</code> in <b><code>useLayoutEffect</code></b></td></tr><tr><th scope="row">Collaborative note</th><td>Single stack breaks multiplayer — upgrade to per-user <b>OT/CRDT</b></td></tr></tbody></table></div>
-  <p>The #1 test interviewers run: <b>type <code>'abc'</code>, undo, type <code>'x'</code>, redo</b> → Redo <b>must do nothing</b> (not re-insert <code>'c'</code>!).</p>
-  
-  <h3>Non-obvious gotcha</h3><ul><li><b>Typing <code>'a'</code> then hitting Delete.</b> Different command types <b>never coalesce</b> — break coalescing on insert↔delete switch, whitespace, cursor jump, or <code>&gt; 500 ms</code> gap.</li></ul>
-  <h3>What to measure</h3><ul><li><b>Verify:</b> type <code>'hi'</code> → coalesce 1 undo; Undo → Redo; Undo → type <code>'x'</code> → Redo is no-op; <code>Composite</code> undoes in exact reverse order.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> undo = [<span class="s">'c1'</span>, <span class="s">'c2'</span>], redo = [<span class="s">'c3'</span>];
-<span class="c">// New edit arrives:</span>
-undo.<span class="f">push</span>(<span class="s">'c4'</span>); redo.length = <span class="n">0</span>;
-console.<span class="f">log</span>(<span class="s">'undo:'</span>, undo, <span class="s">'| redo (MUST be empty):'</span>, redo);</code></pre></div><p><b>You should see:</b> <code>undo: [ 'c1', 'c2', 'c4' ] | redo (MUST be empty): []</code> — new timeline clears future!</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers choose <b>reversible delta commands over full snapshots</b>, clear <b><code>redoStack</code> on every new edit</b>, <b>coalesce adjacent typing</b>, undo <b><code>CompositeCommand</code> in reverse</b>, <b>cap <code>maxHistory</code></b>, restore <b>caret selection in <code>useLayoutEffect</code></b>, handle <b>IME composition</b>, and note <b>OT/CRDT for multiplayer</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://refactoring.guru/design-patterns/command" target="_blank" rel="noopener noreferrer">Refactoring Guru: Command Pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/setSelectionRange" target="_blank" rel="noopener noreferrer">MDN: <code>HTMLTextAreaElement.setSelectionRange()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/compositionend_event" target="_blank" rel="noopener noreferrer">MDN: <code>compositionend</code> (IME Input)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run one verified trace proving coalescing, undo, redo, <b>redo invalidation on new edit</b>, and delete undo:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Command-pattern Undo/Redo HistoryEditor</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> InsertCommand {
-  <span class="f">constructor</span>(pos, text, selBefore, selAfter, ts = Date.<span class="f">now</span>()) {
-    <span class="k">this</span>.pos = pos;
-    <span class="k">this</span>.text = text;
-    <span class="k">this</span>.selBefore = selBefore;
-    <span class="k">this</span>.selAfter = selAfter;
-    <span class="k">this</span>.ts = ts;
-  }
-  <span class="f">execute</span>(doc) {
-    <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.pos) + <span class="k">this</span>.text + doc.<span class="f">slice</span>(<span class="k">this</span>.pos);
-  }
-  <span class="f">undo</span>(doc) {
-    <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.pos) + doc.<span class="f">slice</span>(<span class="k">this</span>.pos + <span class="k">this</span>.text.length);
-  }
-  <span class="f">canMerge</span>(next, windowMs = <span class="n">500</span>) {
-    <span class="k">return</span> (
-      next <span class="k">instanceof</span> InsertCommand &amp;&amp;
-      next.ts - <span class="k">this</span>.ts &lt;= windowMs &amp;&amp;
-      next.pos === <span class="k">this</span>.pos + <span class="k">this</span>.text.length &amp;&amp; <span class="c">// adjacent (no cursor jump!)</span>
-      !<span class="s">/\s/</span>.<span class="f">test</span>(next.text)                       <span class="c">// break chunk on whitespace!</span>
-    );
-  }
-  <span class="f">merge</span>(next) {
-    <span class="k">this</span>.text += next.text;
-    <span class="k">this</span>.selAfter = next.selAfter;
-    <span class="k">this</span>.ts = next.ts;
-  }
+  <p class="lede">Ophelia keeps the night diary at the hide in Winnow Wood. She replaces &quot;fox&quot; with &quot;raven&quot; everywhere, sees that this was wrong, and presses undo. In place of her sentence stands &quot;fox, rafoxnd ravefox&quot;. By the end of this guide you will be able to build undo and redo that never garble a text, that take back words and not letters, that put the caret where it was, and that need one megabyte where the simple way needs five hundred.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Design undo and redo for a text editor. How do you store the changes, what happens to redo after a new change, and how do you avoid that somebody has to press undo twelve times for two words?</p>
+    <ol class="steps"><li>What do you <b>store</b>: the whole text each time, or only the change?</li><li>Somebody undoes two steps and then types a letter. What happens to <b>redo</b>?</li><li>When do several letters become <b>one</b> step?</li><li>How do you find out what happened when the browser only says &quot;the text is now this&quot;?</li></ol></div>
+    <p>In everyday words: <em>“Everybody makes mistakes while writing. How does a program remember what was done so that one can go back and forth in it, exactly and without wasting memory?”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you store <b>changes that can be turned round</b>, and know what they cost.</li><li>That a new change <b>empties</b> the redo stack, and what goes wrong otherwise.</li><li>That several steps are undone in the <b>reverse</b> order.</li><li>That you group typing into words, and name what ends a group.</li><li>That the <b>caret</b> and the selection belong to a step.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span>: who owns the text: React or the field</li><li><a href="../js/js-dom-events.html">DOM events: capture, target and bubble phases, and event delegation</a> <span class="tag Easy">Easy</span>: events and how to stop them</li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span>: a store outside of React</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Command</dt><dd>A change as an object: it can be carried out, taken back and kept.</dd></div><div><dt>Step</dt><dd>In this guide: at this place, this text went and that text came.</dd></div><div><dt>Stack</dt><dd>A pile. What was put on last comes off first.</dd></div><div><dt>Undo stack</dt><dd>The steps that can be taken back.</dd></div><div><dt>Redo stack</dt><dd>The steps that were taken back and can be done again.</dd></div><div><dt>Turning round</dt><dd>Exchanging &quot;went&quot; and &quot;came&quot;. The result takes back the step.</dd></div><div><dt>Group</dt><dd>Several steps that are taken back with one press.</dd></div><div><dt>Snapshot</dt><dd>A copy of the whole text.</dd></div><div><dt>Caret</dt><dd>The blinking line where the next letter goes.</dd></div><div><dt>Selection</dt><dd>Two numbers: from here to there. If they are equal, it is the caret.</dd></div><div><dt>Input method</dt><dd>Help for writing languages with many characters. Several keys make up one character. Short: IME.</dd></div><div><dt>Composition</dt><dd>The time in which an input method is still building a character.</dd></div><div><dt><code>beforeinput</code></dt><dd>An event of the browser before the text changes, with the reason.</dd></div><div><dt>Replace all</dt><dd>One press, many changes in the text.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the diary with the small slips</h4><p>In the hide in Winnow Wood lies one diary, and beside it a pile of slips. Whenever Ophelia changes something in the book, she writes a slip: &quot;Page 3, line 2: <em>grey</em> out, <em>old</em> in&quot;. If she wants to go back, she takes the top slip and does the opposite. She does not copy the whole diary each time, just because one word was different.</p><p>The order matters. The slip on top speaks of the book as it is <b>now</b>. The one below speaks of the book as it was before that. If she took a slip from the bottom of the pile, &quot;line 2&quot; would no longer be line 2. And if she writes something new after going back three slips, the three that she has laid aside are worthless. They speak of a diary that no longer exists.</p></div><p>Undo looks like a list of old texts. But what one wants is not the old text. It is the <b>change</b>, taken back. That is the idea of the command pattern: a change is not simply made, it becomes an object first. One can carry it out, keep it, turn it round and carry it out again.</p><figure class="diagram" id="fig-text-editor-undo-redo-step"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One kind of step for everything"><svg class="dg" viewBox="0 0 720 212" role="img" aria-labelledby="text-editor-undo-redo-step-t text-editor-undo-redo-step-d" preserveAspectRatio="xMidYMid meet">
+  <title id="text-editor-undo-redo-step-t">One kind of step for everything</title><desc id="text-editor-undo-redo-step-d">Typing: at 4, removed nothing, added x. Erasing: at 4, removed x, added nothing. Typing over a selection: at 4, removed grey, added old. Turned round, removed and added are exchanged.</desc><text class="d-bold d-small d-mid" x="0" y="24"></text><text class="d-bold d-small d-mid" x="230" y="24">at</text><text class="d-bold d-small d-mid" x="330" y="24">removed</text><text class="d-bold d-small d-mid" x="460" y="24">added</text><text class="d-bold d-small d-mid" x="620" y="24">turned round</text><text class="d-small" x="14" y="65">typing</text><rect class="f-grey" x="200" y="40" width="60" height="40" rx="6"/><text class="d-mono d-small d-mid" x="230" y="65">4</text><rect class="f-none" x="270" y="40" width="120" height="40" rx="6"/><text class="d-mono d-small d-mid" x="330" y="65">''</text><rect class="f-green" x="400" y="40" width="120" height="40" rx="6"/><text class="d-mono d-small d-mid" x="460" y="65">'x'</text><path class="d-arrow" d="M520 60 H540"/><rect class="f-yellow" x="544" y="40" width="162" height="40" rx="6"/><text class="d-mono d-small d-mid" x="625" y="65">'x' out</text><text class="d-small" x="14" y="119">erasing</text><rect class="f-grey" x="200" y="94" width="60" height="40" rx="6"/><text class="d-mono d-small d-mid" x="230" y="119">4</text><rect class="f-red" x="270" y="94" width="120" height="40" rx="6"/><text class="d-mono d-small d-mid" x="330" y="119">'x'</text><rect class="f-none" x="400" y="94" width="120" height="40" rx="6"/><text class="d-mono d-small d-mid" x="460" y="119">''</text><path class="d-arrow" d="M520 114 H540"/><rect class="f-yellow" x="544" y="94" width="162" height="40" rx="6"/><text class="d-mono d-small d-mid" x="625" y="119">'x' in again</text><text class="d-small" x="14" y="173">typing over it</text><rect class="f-grey" x="200" y="148" width="60" height="40" rx="6"/><text class="d-mono d-small d-mid" x="230" y="173">4</text><rect class="f-red" x="270" y="148" width="120" height="40" rx="6"/><text class="d-mono d-small d-mid" x="330" y="173">'grey'</text><rect class="f-green" x="400" y="148" width="120" height="40" rx="6"/><text class="d-mono d-small d-mid" x="460" y="173">'old'</text><path class="d-arrow" d="M520 168 H540"/><rect class="f-yellow" x="544" y="148" width="162" height="40" rx="6"/><text class="d-mono d-small d-mid" x="625" y="173">'old' out, 'grey' in</text></svg></div>
+  <figcaption>Not a class for inserting, one for deleting and one for replacing. <b>One</b> form covers them all, and turning it round is one line.</figcaption></figure><p>Two piles are enough then. Undo takes the top step from the left pile, turns it round, carries it out and puts it on the right pile. Redo does the same in the other direction. All the rest of this guide deals with what makes this pleasant to use: words instead of letters, the right caret, and a field that also has an undo of its own.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Ophelia writes down at night what she sees in Winnow Wood, and Jasper reads it in the morning. We build the history as a small file without React, then a field for it. The numbers were measured with Node 24. The ten tests ran in jsdom with React 19.3.1.</p><h3>Step 1: ask first whether you need it at all</h3><p>Every <code>&lt;textarea&gt;</code> already has undo. It knows the keys, the menu and the shaking of a phone. If your field simply holds text, <b>leave it alone</b>.</p><p>You need your own as soon as the program changes the text itself: a button for bold, &quot;replace all&quot;, a template. If one sets <code>value</code> by a script, the browser's own history gets confused or is lost. And you need it when there is more than text to undo, such as moved shapes in a drawing.</p><h3>Step 2: store the step, not the text</h3><figure class="diagram" id="fig-text-editor-undo-redo-memory"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: 1,000 letters in a text of 500 KB"><svg class="dg" viewBox="0 0 720 158" role="img" aria-labelledby="text-editor-undo-redo-memory-t text-editor-undo-redo-memory-d" preserveAspectRatio="xMidYMid meet">
+  <title id="text-editor-undo-redo-memory-t">1,000 letters in a text of 500 KB</title><desc id="text-editor-undo-redo-memory-d">Measured in Node: 1,000 copies of the text need 500.6 megabytes, 1,000 steps 1.2 megabytes.</desc><text class="d-small" x="14" y="48">copies of the text</text><rect class="f-red" x="190" y="26" width="420.504" height="36" rx="6"/><text class="d-bold d-small" x="622.504" y="49">500.6 MB</text><text class="d-small" x="14" y="106">steps</text><rect class="f-green" x="190" y="84" width="3" height="36" rx="6"/><text class="d-bold d-small" x="205" y="107">1.2 MB</text><text class="d-dim d-small d-mid" x="360" y="148">memory, less is better</text></svg></div>
+  <figcaption>Measured with Node 24. For a small form, copies are fine. For a <b>long text</b>, they are not.</figcaption></figure><p>A step says: at this place, this went and that came. <code>removed</code> has to be kept. Whoever only stores &quot;3 letters erased at 4&quot; can never bring them back.</p><p>Copies are not always wrong. For a form with twenty fields they are simple and safe, and with unchangeable data most of it is shared between the copies anyway. The step pays off for long texts, and wherever somebody asks <b>what</b> was changed.</p><h3>Step 3: two piles, and one of them gets emptied</h3><figure class="diagram" id="fig-text-editor-undo-redo-branch"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Why redo has to be emptied"><svg class="dg" viewBox="0 0 720 208" role="img" aria-labelledby="text-editor-undo-redo-branch-t text-editor-undo-redo-branch-d" preserveAspectRatio="xMidYMid meet">
+  <title id="text-editor-undo-redo-branch-t">Why redo has to be emptied</title><desc id="text-editor-undo-redo-branch-d">The text is abc. Undo gives ab, and in redo lies: at 2 add c. Then XYZ is typed: abXYZ. If redo were still possible, c would be put in at place 2: abcXYZ. Nobody ever wrote that.</desc><rect class="f-blue" x="14" y="40" width="104" height="44" rx="6"/><text class="d-mono d-bold d-mid" x="66" y="67">abc</text><path class="d-arrow" d="M118 62 H186"/><text class="d-dim d-small d-mid" x="152" y="50">undo</text><rect class="f-blue" x="190" y="40" width="104" height="44" rx="6"/><text class="d-mono d-bold d-mid" x="242" y="67">ab</text><path class="d-arrow" d="M294 62 H376"/><text class="d-dim d-small d-mid" x="334" y="50">type</text><rect class="f-blue" x="380" y="40" width="124" height="44" rx="6"/><text class="d-mono d-bold d-mid" x="442" y="67">abXYZ</text><path class="d-arrow-bad" d="M504 62 H572"/><text class="d-dim d-small d-mid" x="538" y="50">redo</text><rect class="f-red" x="576" y="40" width="130" height="44" rx="6"/><text class="d-mono d-bold d-mid" x="641" y="67">abcXYZ</text>
+          <text class="d-dim d-small d-mid" x="66" y="112">redo: empty</text><rect class="f-yellow" x="170" y="100" width="144" height="36" rx="6"/><text class="d-mono d-small d-mid" x="242" y="123">at 2, add 'c'</text><rect class="f-none" x="370" y="100" width="144" height="36" rx="6"/><text class="d-dim d-small d-mid" x="442" y="123">must be empty</text><text class="d-bad d-small d-mid" x="641" y="112">nobody wrote this</text><text class="d-good d-small d-mid" x="442" y="172">right: redo does nothing here</text></svg></div>
+  <figcaption>The step &quot;at 2, add c&quot; was meant for the text <code>ab</code>. In <code>abXYZ</code>, place 2 is <b>somewhere else</b>.</figcaption></figure><p>Undo moves a group from <code>past</code> to <code>future</code>, redo moves it back. Each <b>new</b> change empties <code>future</code>. If this line is missing, the program seems to work for a long time, until somebody undoes, types and then presses redo. In the test this gave <code>abcXYZ</code>, a text nobody ever wrote.</p><p>Some editors keep the thrown away branch, as a tree of versions. Vim does this. It is useful and hard to explain. For most products it is better to offer older versions of the whole document.</p><div class="svg-stepper" data-stepper id="stepper-text-editor-undo-redo-night">
+  <div class="stepper-head"><b>One line in the night diary</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: One line in the night diary"><svg class="dg" viewBox="0 0 720 148" role="img" aria-labelledby="text-editor-undo-redo-night-t text-editor-undo-redo-night-d" preserveAspectRatio="xMidYMid meet">
+  <title id="text-editor-undo-redo-night-t">One line in the night diary</title><desc id="text-editor-undo-redo-night-d">Seven frames with the text and the two stacks. 1: the grey fox typed, three groups. 2: undo, fox is gone. 3: undo, grey is gone. 4: redo, grey is back. 5: badger typed, redo is empty. 6: redo does nothing. 7: grey is replaced by old, then undone, and it is selected again.</desc><g class="step-frame" data-caption="Step 1: Ophelia has typed twelve characters. They became three groups, one for each word. The last one lies on top, here at the right."><rect class="f-blue" x="14" y="14" width="420" height="40" rx="6"/><text class="d-mono d-bold d-mid" x="224" y="39">the grey fox|</text><text class="d-dim d-small d-mid" x="570" y="38">12 keys, 3 groups</text><text class="d-dim d-small" x="14" y="88">can be undone</text><rect class="f-green" x="14" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="66" y="121">the</text><rect class="f-green" x="126" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="178" y="121">grey</text><rect class="f-green" x="238" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="290" y="121">fox</text><text class="d-dim d-small" x="390" y="88">can be redone</text><rect class="f-none" x="390" y="98" width="104" height="36" rx="6"/><text class="d-dim d-small d-mid" x="442" y="121">empty</text></g>
+        <g class="step-frame" data-caption="Step 2: undo. The top group is turned round and carried out. Then it goes over to the other pile."><rect class="f-blue" x="14" y="14" width="420" height="40" rx="6"/><text class="d-mono d-bold d-mid" x="224" y="39">the grey |</text><text class="d-dim d-small d-mid" x="570" y="38">one press, one word</text><text class="d-dim d-small" x="14" y="88">can be undone</text><rect class="f-green" x="14" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="66" y="121">the</text><rect class="f-green" x="126" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="178" y="121">grey</text><text class="d-dim d-small" x="390" y="88">can be redone</text><rect class="f-yellow" x="390" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="442" y="121">fox</text></g>
+        <g class="step-frame" data-caption="Step 3: undo once more. The word grey lies on top of the redo pile now, because it was taken back last."><rect class="f-blue" x="14" y="14" width="420" height="40" rx="6"/><text class="d-mono d-bold d-mid" x="224" y="39">the |</text><text class="d-dim d-small d-mid" x="570" y="38">the caret goes with it</text><text class="d-dim d-small" x="14" y="88">can be undone</text><rect class="f-green" x="14" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="66" y="121">the</text><text class="d-dim d-small" x="390" y="88">can be redone</text><rect class="f-yellow" x="390" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="442" y="121">fox</text><rect class="f-yellow" x="502" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="554" y="121">grey</text></g>
+        <g class="step-frame" data-caption="Step 4: redo. The top one of the right pile is carried out again, as it is. It goes back to the left."><rect class="f-blue" x="14" y="14" width="420" height="40" rx="6"/><text class="d-mono d-bold d-mid" x="224" y="39">the grey |</text><text class="d-dim d-small d-mid" x="570" y="38">there and back</text><text class="d-dim d-small" x="14" y="88">can be undone</text><rect class="f-green" x="14" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="66" y="121">the</text><rect class="f-green" x="126" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="178" y="121">grey</text><text class="d-dim d-small" x="390" y="88">can be redone</text><rect class="f-yellow" x="390" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="442" y="121">fox</text></g>
+        <g class="step-frame" data-caption="Step 5: it was no fox. She types badger. This is a new change, so the right pile is thrown away. The step for fox belonged to a text that will never exist now."><rect class="f-blue" x="14" y="14" width="420" height="40" rx="6"/><text class="d-mono d-bold d-mid" x="224" y="39">the grey badger|</text><text class="d-warn d-small d-mid" x="570" y="38">a new branch</text><text class="d-dim d-small" x="14" y="88">can be undone</text><rect class="f-green" x="14" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="66" y="121">the</text><rect class="f-green" x="126" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="178" y="121">grey</text><rect class="f-green" x="238" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="290" y="121">badger</text><text class="d-dim d-small" x="390" y="88">can be redone</text><rect class="f-none" x="390" y="98" width="104" height="36" rx="6"/><text class="d-dim d-small d-mid" x="442" y="121">empty</text></g>
+        <g class="step-frame" data-caption="Step 6: she presses redo out of habit. Nothing happens. That is right, there is nothing to redo."><rect class="f-blue" x="14" y="14" width="420" height="40" rx="6"/><text class="d-mono d-bold d-mid" x="224" y="39">the grey badger|</text><text class="d-good d-small d-mid" x="570" y="38">redo: nothing</text><text class="d-dim d-small" x="14" y="88">can be undone</text><rect class="f-green" x="14" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="66" y="121">the</text><rect class="f-green" x="126" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="178" y="121">grey</text><rect class="f-green" x="238" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="290" y="121">badger</text><text class="d-dim d-small" x="390" y="88">can be redone</text><rect class="f-none" x="390" y="98" width="104" height="36" rx="6"/><text class="d-dim d-small d-mid" x="442" y="121">empty</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: she selects grey, types old over it, and undoes that. Not only the word is back. It is also selected, as it was a moment before. So she can go on at once."><rect class="f-blue" x="14" y="14" width="420" height="40" rx="6"/><text class="d-mono d-bold d-mid" x="224" y="39">the [grey] badger</text><text class="d-good d-small d-mid" x="570" y="38">also the selection</text><text class="d-dim d-small" x="14" y="88">can be undone</text><rect class="f-green" x="14" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="66" y="121">the</text><rect class="f-green" x="126" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="178" y="121">grey</text><rect class="f-green" x="238" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="290" y="121">badger</text><text class="d-dim d-small" x="390" y="88">can be redone</text><rect class="f-yellow" x="390" y="98" width="104" height="36" rx="6"/><text class="d-mono d-small d-mid" x="442" y="121">grey &gt; old</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: Ophelia has typed twelve characters. They became three groups, one for each word. The last one lies on top, here at the right.</li><li>Step 2: undo. The top group is turned round and carried out. Then it goes over to the other pile.</li><li>Step 3: undo once more. The word grey lies on top of the redo pile now, because it was taken back last.</li><li>Step 4: redo. The top one of the right pile is carried out again, as it is. It goes back to the left.</li><li>Step 5: it was no fox. She types badger. This is a new change, so the right pile is thrown away. The step for fox belonged to a text that will never exist now.</li><li>Step 6: she presses redo out of habit. Nothing happens. That is right, there is nothing to redo.</li><li>Step 7: she selects grey, types old over it, and undoes that. Not only the word is back. It is also selected, as it was a moment before. So she can go on at once.</li></ol>
+  <div class="stepper-controls"></div></div><h3>Step 4: find out what happened</h3><p>A field does not report &quot;x was inserted at 4&quot;. It says: here is my new content. Many try to derive the change from the pressed key. That fails with pasting, dropping, autocorrect, dictation and on nearly every phone.</p><p>It is better to <b>compare</b> the old and the new text. What is the same at the front and at the back stays out, and what is left in the middle is the change. With 500 KB, this took about 2 ms.</p><p>There is one trap. If somebody types an <code>a</code> in the middle of <code>aaa</code>, the comparison alone cannot tell which <code>a</code> is new. The caret knows: it stands directly behind the change. So we compare from the caret backwards.</p><h3>Step 5: make words out of letters</h3><figure class="diagram" id="fig-text-editor-undo-redo-groups"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Where one press ends and the next begins"><svg class="dg" viewBox="0 0 720 176" role="img" aria-labelledby="text-editor-undo-redo-groups-t text-editor-undo-redo-groups-d" preserveAspectRatio="xMidYMid meet">
+  <title id="text-editor-undo-redo-groups-t">Where one press ends and the next begins</title><desc id="text-editor-undo-redo-groups-d">Typed: the, space, grey, space, fox, a pause of 1.5 seconds, es, then two letters erased. Groups: the space, grey space, fox, es, erasing.</desc><rect class="f-green" x="14" y="50" width="110" height="46" rx="6"/><text class="d-mono d-bold d-mid" x="69" y="78">the ␣</text><rect class="f-blue" x="130" y="50" width="130" height="46" rx="6"/><text class="d-mono d-bold d-mid" x="195" y="78">grey ␣</text><rect class="f-green" x="266" y="50" width="90" height="46" rx="6"/><text class="d-mono d-bold d-mid" x="311" y="78">fox</text><rect class="f-blue" x="420" y="50" width="70" height="46" rx="6"/><text class="d-mono d-bold d-mid" x="455" y="78">es</text><rect class="f-orange" x="550" y="50" width="120" height="46" rx="6"/><text class="d-mono d-bold d-mid" x="610" y="78">2 erased</text><path class="d-line d-dash" d="M127 38 V108"/><text class="d-dim d-small d-mid" x="127" y="28">new word</text><path class="d-line d-dash" d="M263 38 V108"/><text class="d-dim d-small d-mid" x="263" y="28">new word</text><path class="d-line d-dash" d="M388 38 V108"/><text class="d-dim d-small d-mid" x="388" y="28">pause</text><path class="d-line d-dash" d="M520 38 V108"/><text class="d-dim d-small d-mid" x="520" y="28">erasing</text><text class="d-dim d-small d-mid" x="69" y="134">press 5</text><text class="d-dim d-small d-mid" x="195" y="134">press 4</text><text class="d-dim d-small d-mid" x="311" y="134">press 3</text><text class="d-dim d-small d-mid" x="455" y="134">press 2</text><text class="d-dim d-small d-mid" x="610" y="134">press 1</text><text class="d-bold d-small d-mid" x="360" y="164">16 keys, 5 presses</text></svg></div>
+  <figcaption>A group ends at a <b>new word</b>, after a pause, when typing turns into erasing, and when the caret jumps.</figcaption></figure><p>A group is a list of steps that are taken back together. A new letter joins the open group if it stands directly behind the last one, begins no new word and comes within a second. Otherwise a new group begins.</p><p>There is no fixed rule for this. Try it out and watch: too small is a nuisance, too large is worse, because then one press deletes half a paragraph. A second and a word are a good beginning.</p><p>A group is closed as well when the text is saved, when the caret is moved, and after each undo.</p><h3>Step 6: many changes, one press</h3><figure class="diagram" id="fig-text-editor-undo-redo-reverse"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Take back from behind"><svg class="dg" viewBox="0 0 720 200" role="img" aria-labelledby="text-editor-undo-redo-reverse-t text-editor-undo-redo-reverse-d" preserveAspectRatio="xMidYMid meet">
+  <title id="text-editor-undo-redo-reverse-t">Take back from behind</title><desc id="text-editor-undo-redo-reverse-d">fox, fox and fox became raven, raven and raven by three steps at 0, 7 and 17. Taken back in the order 17, 7, 0, the old text appears. In the order 0, 7, 17 it becomes fox, rafoxnd ravefox.</desc><rect class="f-blue" x="14" y="78" width="222" height="44" rx="6"/><text class="d-mono d-small d-mid" x="125" y="105">raven, raven and raven</text><path class="d-arrow-good" d="M236 90 L300 52"/><rect class="f-green" x="304" y="26" width="128" height="44" rx="6"/><text class="d-mono d-bold d-mid" x="368" y="53">17, 7, 0</text><path class="d-arrow-good" d="M432 48 H484"/><rect class="f-green" x="488" y="26" width="218" height="44" rx="6"/><text class="d-mono d-small d-mid" x="597" y="53">fox, fox and fox</text><path class="d-arrow-bad" d="M236 110 L300 148"/><rect class="f-red" x="304" y="130" width="128" height="44" rx="6"/><text class="d-mono d-bold d-mid" x="368" y="157">0, 7, 17</text><path class="d-arrow-bad" d="M432 152 H484"/><rect class="f-red" x="488" y="130" width="218" height="44" rx="6"/><text class="d-mono d-small d-mid" x="597" y="157">fox, rafoxnd ravefox</text><text class="d-dim d-small d-mid" x="368" y="18">last one first</text><text class="d-dim d-small d-mid" x="368" y="194">first one first</text></svg></div>
+  <figcaption>The third step knows the places <b>after</b> the first two. So it has to go first.</figcaption></figure><p>&quot;Replace all&quot; makes three steps, but one press must take them back. So they go into one group. Each step is meant for the text <b>after</b> the ones before it: the second &quot;fox&quot; stood at 5, but once the first had become &quot;raven&quot;, at 7.</p><p>When taking back, the last one goes first. Otherwise the places are not right, and you get Ophelia's &quot;rafoxnd&quot;. It is the same reason as with putting on socks and shoes: what came last has to go first.</p><h3>Step 7: put the caret where it was</h3><p>Each step keeps the selection before and after. Undo restores the one before. If a word had been typed over, it is <b>selected</b> again.</p><p>In React, something else gets in the way. If it sets a new <code>value</code>, the browser puts the caret at the end. In the test it stood at 9 instead of 4. So <code>setSelectionRange</code> goes into a <code>useLayoutEffect</code>: after the change, and before anybody sees a picture.</p><div class="callout callout-warn"><h4>The one rule</h4><p>For the menu &quot;Edit, Undo&quot; there is the event <code>beforeinput</code> with <code>inputType: 'historyUndo'</code>. But not in <code>onBeforeInput</code> of React: that is an event of its own, older than the one of the browser. In the test it was not called at all. Use <code>addEventListener</code> on the element.</p></div><p>And what about languages like Japanese, where several keys make up one character? During this time, the field contains halves: <code>か</code>, then <code>かk</code>, then <code>かき</code>, and at the end <code>柿</code>. All events in between have <code>isComposing: true</code>. They must all go into <b>one</b> group. And during this time, the editor must not set the text by itself, or it takes the character out of the person's hands. Because of this, our rule for joining looks at <code>isComposing</code> first.</p><p>How many groups does one keep? We take 200. Without a limit, the list grows for as long as the tab is open. With a limit, one thing has to be considered: whoever undoes everything may arrive at a text that is not the beginning. That is normal. But it is a reason not to use &quot;nothing left to undo&quot; as a sign for &quot;nothing was changed&quot;. For that, we remember the group that lay on top when saving.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A staff-level answer adds four points: undo with several people, what belongs in the history at all, survival after a reload, and the limits of positions. Here is each point in plain language.</p>
+    <h3>Undo with several people</h3><p>Ophelia and Jasper write in the same text. If there is one common pile, Ophelia's undo takes back what <b>Jasper</b> wrote last. Everybody expects that undo takes back one's own last change.</p><p>So each one has their own pile. But between Ophelia's change and her undo, Jasper has written something, and her positions are no longer right. They have to be moved along with each foreign change, which is what operational transformation does. Or the letters have fixed names instead of numbers, as in a CRDT. Yjs, for example, brings a finished <code>UndoManager</code> with it that only tracks one's own changes. Do not build this in an interview. Say why it is needed.</p><h3>What belongs in the history?</h3><p>Text, yes. Scrolling, no. Opening a folder at the side, no. Selecting, no, but it closes a group. Uploading a picture? The picture in the text, yes, the upload itself, no.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>A good rule: undo takes back what one would see in the <b>document</b>, not what one sees on the screen. And things that have already gone out into the world, such as a sent mail, cannot be undone. There, a delay of ten seconds with a button &quot;Undo&quot; is more honest.</p></div><h3>After a reload</h3><p>Steps are plain data without functions, so they can be written down with <code>JSON.stringify</code>. That is a practical advantage over commands as classes with methods <code>execute</code> and <code>undo</code>. Store the text and the piles <b>together</b>. If the text comes from the server and the piles from the device, they may not fit, and then the first undo destroys something. Store the version of the text with it, and throw the piles away if it is not the same.</p><h3>Where positions end</h3><p>With text, a number is enough. For a document with headings, lists and tables, &quot;at 4&quot; is not. Editors such as ProseMirror have steps there as well, with the same three properties: they can be carried out, turned round, and <b>moved</b> along with other steps. If you need such an editor, take a finished one. The history is the small part of it. The hundreds of peculiarities of <code>contenteditable</code> are the large one.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">history.js: steps, groups, two piles</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="history.js: steps, groups, two piles"><code><span class="c">// history.js: a text with a memory. Every change is one kind of step: &quot;at this place, this went and that came&quot;</span>
+<span class="k">export</span> <span class="k">const</span> apply = (text, s) =&gt; text.<span class="f">slice</span>(<span class="n">0</span>, s.at) + s.added + text.<span class="f">slice</span>(s.at + s.removed.length);
+<span class="k">export</span> <span class="k">const</span> turn = s =&gt; ({ at: s.at, removed: s.added, added: s.removed, before: s.after, after: s.before });
+
+<span class="c">// what happened between two texts? The caret stands right behind the change</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">difference</span>(old, now, before, after) {
+  <span class="k">let</span> tail = now.length - after[<span class="n">1</span>];
+  <span class="k">while</span> (tail &gt; <span class="n">0</span> &amp;&amp; !old.<span class="f">endsWith</span>(now.<span class="f">slice</span>(now.length - tail))) tail--;
+  <span class="k">let</span> at = <span class="n">0</span>;
+  <span class="k">const</span> most = Math.<span class="f">min</span>(old.length, now.length) - tail;
+  <span class="k">while</span> (at &lt; most &amp;&amp; old[at] === now[at]) at++;
+  <span class="k">return</span> { at, removed: old.<span class="f">slice</span>(at, old.length - tail), added: now.<span class="f">slice</span>(at, now.length - tail), before, after };
 }
 
-<span class="k">class</span> DeleteCommand {
-  <span class="f">constructor</span>(pos, deleted, selBefore, selAfter) {
-    <span class="k">this</span>.pos = pos;
-    <span class="k">this</span>.deleted = deleted; <span class="c">// MUST save removed text for lossless undo!</span>
-    <span class="k">this</span>.selBefore = selBefore;
-    <span class="k">this</span>.selAfter = selAfter;
+<span class="c">// does this step belong to the same word?</span>
+<span class="k">function</span> <span class="f">joins</span>(last, step) {
+  <span class="k">const</span> typed = s =&gt; s.removed === <span class="s">''</span> &amp;&amp; s.added.length === <span class="n">1</span>;
+  <span class="k">const</span> erased = s =&gt; s.added === <span class="s">''</span> &amp;&amp; s.removed.length === <span class="n">1</span>;
+  <span class="k">if</span> (<span class="f">typed</span>(last) &amp;&amp; <span class="f">typed</span>(step)) {
+    <span class="k">const</span> newWord = <span class="s">/\s/</span>.<span class="f">test</span>(last.added) &amp;&amp; !<span class="s">/\s/</span>.<span class="f">test</span>(step.added);
+    <span class="k">return</span> step.at === last.at + <span class="n">1</span> &amp;&amp; !newWord;
   }
-  <span class="f">execute</span>(doc) {
-    <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.pos) + doc.<span class="f">slice</span>(<span class="k">this</span>.pos + <span class="k">this</span>.deleted.length);
-  }
-  <span class="f">undo</span>(doc) {
-    <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.pos) + <span class="k">this</span>.deleted + doc.<span class="f">slice</span>(<span class="k">this</span>.pos);
-  }
+  <span class="k">return</span> <span class="f">erased</span>(last) &amp;&amp; <span class="f">erased</span>(step) &amp;&amp; (step.at === last.at - <span class="n">1</span> || step.at === last.at);   <span class="c">// Backspace, Delete</span>
 }
 
-<span class="k">class</span> CompositeCommand {
-  <span class="f">constructor</span>(commands) { <span class="k">this</span>.commands = commands; }
-  <span class="f">execute</span>(doc) { <span class="k">return</span> <span class="k">this</span>.commands.<span class="f">reduce</span>((d, c) =&gt; c.<span class="f">execute</span>(d), doc); }
-  <span class="f">undo</span>(doc) { <span class="k">return</span> [...<span class="k">this</span>.commands].<span class="f">reverse</span>().<span class="f">reduce</span>((d, c) =&gt; c.<span class="f">undo</span>(d), doc); }
-}
+<span class="k">export</span> <span class="k">function</span> <span class="f">createEditor</span>(text = <span class="s">''</span>, { limit = <span class="n">200</span>, pause = <span class="n">1000</span>, now = Date.now } = {}) {
+  <span class="k">let</span> state = { text, selection: [text.length, text.length] };
+  <span class="k">let</span> past = [];                                           <span class="c">// groups: { steps, time, open }</span>
+  <span class="k">let</span> future = [];
+  <span class="k">let</span> saved = <span class="n">null</span>;
+  <span class="k">const</span> listeners = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">const</span> publish = next =&gt; { state = next; listeners.<span class="f">forEach</span>(tell =&gt; <span class="f">tell</span>()); };
+  <span class="k">const</span> go = steps =&gt; <span class="f">publish</span>(steps.<span class="f">reduce</span>((s, step) =&gt; ({ text: <span class="f">apply</span>(s.text, step), selection: step.after }), state));
 
-<span class="k">class</span> HistoryEditor {
-  <span class="f">constructor</span>(initial = <span class="s">''</span>, { maxHistory = <span class="n">200</span> } = {}) {
-    <span class="k">this</span>.doc = initial;
-    <span class="k">this</span>.undoStack = [];
-    <span class="k">this</span>.redoStack = [];
-    <span class="k">this</span>.maxHistory = maxHistory;
-  }
-  <span class="f">execute</span>(cmd) {
-    <span class="k">this</span>.doc = cmd.<span class="f">execute</span>(<span class="k">this</span>.doc);
-    <span class="k">this</span>.redoStack.length = <span class="n">0</span>; <span class="c">// CRITICAL: fork clears redo future!</span>
-    <span class="k">const</span> top = <span class="k">this</span>.undoStack[<span class="k">this</span>.undoStack.length - <span class="n">1</span>];
-    <span class="k">if</span> (top?.canMerge?.(cmd)) {
-      top.<span class="f">merge</span>(cmd);
+  <span class="k">function</span> <span class="f">record</span>(steps, together) {
+    future = [];                                           <span class="c">// a new branch: what was undone is gone</span>
+    <span class="k">const</span> top = past.<span class="f">at</span>(-<span class="n">1</span>);
+    <span class="k">const</span> time = <span class="f">now</span>();
+    <span class="k">if</span> (top?.open &amp;&amp; (together || (time - top.time &lt; pause &amp;&amp; steps.length === <span class="n">1</span> &amp;&amp; <span class="f">joins</span>(top.steps.<span class="f">at</span>(-<span class="n">1</span>), steps[<span class="n">0</span>])))) {
+      top.steps.<span class="f">push</span>(...steps);
+      top.time = time;
     } <span class="k">else</span> {
-      <span class="k">this</span>.undoStack.<span class="f">push</span>(cmd);
-      <span class="k">if</span> (<span class="k">this</span>.undoStack.length &gt; <span class="k">this</span>.maxHistory) <span class="k">this</span>.undoStack.<span class="f">shift</span>();
+      past.<span class="f">push</span>({ steps: [...steps], time, open: <span class="n">true</span> });
+      <span class="k">if</span> (past.length &gt; limit) past.<span class="f">shift</span>();
     }
-    <span class="k">return</span> <span class="k">this</span>.doc;
   }
-  <span class="f">undo</span>() {
-    <span class="k">const</span> cmd = <span class="k">this</span>.undoStack.<span class="f">pop</span>();
-    <span class="k">if</span> (!cmd) <span class="k">return</span> <span class="k">this</span>.doc;
-    <span class="k">this</span>.doc = cmd.<span class="f">undo</span>(<span class="k">this</span>.doc);
-    <span class="k">this</span>.redoStack.<span class="f">push</span>(cmd);
-    <span class="k">return</span> <span class="k">this</span>.doc;
+
+  <span class="k">const</span> editor = {
+    <span class="k">get</span>: () =&gt; state,
+    <span class="f">subscribe</span>(tell) { listeners.<span class="f">add</span>(tell); <span class="k">return</span> () =&gt; listeners.<span class="k">delete</span>(tell); },
+
+    <span class="c">// the field has a new content: find out what happened</span>
+    <span class="f">input</span>(value, selection, together = <span class="n">false</span>) {
+      <span class="k">if</span> (value === state.text) <span class="k">return</span>;
+      <span class="k">const</span> step = <span class="f">difference</span>(state.text, value, state.selection, selection);
+      <span class="f">record</span>([step], together);
+      <span class="f">go</span>([step]);
+    },
+    <span class="c">// several steps, one after the other, that count as one</span>
+    <span class="f">all</span>(steps) { <span class="k">if</span> (steps.length) { editor.<span class="f">close</span>(); <span class="f">record</span>(steps); editor.<span class="f">close</span>(); <span class="f">go</span>(steps); } },
+    <span class="c">// the caret was moved</span>
+    <span class="f">select</span>(selection) {
+      <span class="k">if</span> (selection[<span class="n">0</span>] === state.selection[<span class="n">0</span>] &amp;&amp; selection[<span class="n">1</span>] === state.selection[<span class="n">1</span>]) <span class="k">return</span>;
+      editor.<span class="f">close</span>();
+      <span class="f">publish</span>({ ...state, selection });
+    },
+    <span class="f">close</span>() { <span class="k">if</span> (past.length) past.<span class="f">at</span>(-<span class="n">1</span>).open = <span class="n">false</span>; },
+
+    <span class="f">undo</span>() {
+      <span class="k">const</span> group = past.<span class="f">pop</span>();
+      <span class="k">if</span> (!group) <span class="k">return</span>;
+      group.open = <span class="n">false</span>;
+      editor.<span class="f">close</span>();                                      <span class="c">// whoever types on now begins a new group</span>
+      future.<span class="f">push</span>(group);
+      <span class="f">go</span>(group.steps.<span class="f">toReversed</span>().<span class="f">map</span>(turn));              <span class="c">// the last one first</span>
+    },
+    <span class="f">redo</span>() {
+      <span class="k">const</span> group = future.<span class="f">pop</span>();
+      <span class="k">if</span> (!group) <span class="k">return</span>;
+      past.<span class="f">push</span>(group);
+      <span class="f">go</span>(group.steps);
+    },
+    canUndo: () =&gt; past.length &gt; <span class="n">0</span>,
+    canRedo: () =&gt; future.length &gt; <span class="n">0</span>,
+    <span class="f">save</span>() { editor.<span class="f">close</span>(); saved = past.<span class="f">at</span>(-<span class="n">1</span>) ?? <span class="n">null</span>; },
+    changed: () =&gt; (past.<span class="f">at</span>(-<span class="n">1</span>) ?? <span class="n">null</span>) !== saved
+  };
+  <span class="k">return</span> editor;
+}
+
+<span class="c">// &quot;replace all&quot; as steps: each one is meant for the text after the ones before it</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">replaceAll</span>(editor, find, put) {
+  <span class="k">const</span> { text, selection } = editor.<span class="k">get</span>();
+  <span class="k">const</span> steps = [];
+  <span class="k">let</span> shift = <span class="n">0</span>;
+  <span class="k">for</span> (<span class="k">let</span> at = text.<span class="f">indexOf</span>(find); find &amp;&amp; at !== -<span class="n">1</span>; at = text.<span class="f">indexOf</span>(find, at + find.length)) {
+    <span class="k">const</span> <span class="k">from</span> = at + shift;
+    steps.<span class="f">push</span>({ at: <span class="k">from</span>, removed: find, added: put, before: selection, after: [<span class="k">from</span> + put.length, <span class="k">from</span> + put.length] });
+    shift += put.length - find.length;
   }
-  <span class="f">redo</span>() {
-    <span class="k">const</span> cmd = <span class="k">this</span>.redoStack.<span class="f">pop</span>();
-    <span class="k">if</span> (!cmd) <span class="k">return</span> <span class="k">this</span>.doc;
-    <span class="k">this</span>.doc = cmd.<span class="f">execute</span>(<span class="k">this</span>.doc);
-    <span class="k">this</span>.undoStack.<span class="f">push</span>(cmd);
-    <span class="k">return</span> <span class="k">this</span>.doc;
+  editor.<span class="f">all</span>(steps);
+  <span class="k">return</span> steps.length;
+}</code></pre>
+  <div class="walk-note"><p><code>turn</code> exchanges both pairs: the texts and the selections. If one of them is forgotten, the text is right, but the caret jumps.</p><p><code>input</code> keeps the new text only through a step. So there is one single way into the text, and nothing can go past the history.</p><p>The time comes in from outside, as <code>now</code>. A test can then let a second go by without waiting for one.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Editor.jsx: a field that uses it</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Editor.jsx: a field that uses it"><code><span class="k">import</span> { useEffect, useLayoutEffect, useRef, useSyncExternalStore } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Editor</span>({ editor, label }) {
+  <span class="k">const</span> { text, selection } = <span class="f">useSyncExternalStore</span>(editor.subscribe, editor.<span class="k">get</span>, editor.<span class="k">get</span>);
+  <span class="k">const</span> area = <span class="f">useRef</span>(<span class="n">null</span>);
+
+  <span class="c">// React sets a new value, and the browser puts the caret at the end. Put it back before anybody sees it</span>
+  <span class="f">useLayoutEffect</span>(() =&gt; {
+    <span class="k">const</span> el = area.current;
+    <span class="k">if</span> (el.selectionStart !== selection[<span class="n">0</span>] || el.selectionEnd !== selection[<span class="n">1</span>]) el.<span class="f">setSelectionRange</span>(...selection);
+  }, [text, selection]);
+
+  <span class="c">// the menu &quot;Edit, Undo&quot; and gestures on phones: only the browser's own event knows them, not React's onBeforeInput</span>
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> el = area.current;
+    <span class="k">const</span> onBefore = e =&gt; {
+      <span class="k">if</span> (e.inputType !== <span class="s">'historyUndo'</span> &amp;&amp; e.inputType !== <span class="s">'historyRedo'</span>) <span class="k">return</span>;
+      e.<span class="f">preventDefault</span>();
+      <span class="k">if</span> (e.inputType === <span class="s">'historyUndo'</span>) editor.<span class="f">undo</span>(); <span class="k">else</span> editor.<span class="f">redo</span>();
+    };
+    el.<span class="f">addEventListener</span>(<span class="s">'beforeinput'</span>, onBefore);
+    <span class="k">return</span> () =&gt; el.<span class="f">removeEventListener</span>(<span class="s">'beforeinput'</span>, onBefore);
+  }, [editor]);
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
+    <span class="k">if</span> (e.nativeEvent.isComposing || !(e.ctrlKey || e.metaKey) || e.altKey) <span class="k">return</span>;
+    <span class="k">const</span> key = e.key.<span class="f">toLowerCase</span>();
+    <span class="k">if</span> (key !== <span class="s">'z'</span> &amp;&amp; !(key === <span class="s">'y'</span> &amp;&amp; e.ctrlKey)) <span class="k">return</span>;
+    e.<span class="f">preventDefault</span>();
+    <span class="k">if</span> (key === <span class="s">'y'</span> || e.shiftKey) editor.<span class="f">redo</span>(); <span class="k">else</span> editor.<span class="f">undo</span>();
   }
-}</code></pre></div>
-    
-    <div class="notes"><p><code>InsertCommand</code> merges adjacent non-whitespace keystrokes within <code>500 ms</code> into <b>one word-sized undo step</b> — no pressing <code>Cmd+Z</code> 10 times for <code>'JavaScript'</code>!</p><p><code>DeleteCommand</code> stores <code>deleted</code> text explicitly so <code>undo()</code> restores the exact deleted slice losslessly.</p><p><code>CompositeCommand</code> executes forward (<code>0..n-1</code>) and undoes in <b>reverse (<code>n-1..0</code>)</b>, keeping indices mathematically exact.</p><p><code>HistoryEditor.execute()</code> <b>clears <code>redoStack</code></b> on every new edit and caps <code>undoStack</code> at <code>maxHistory</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Verify coalescing, undo/redo &amp; redo-branch invalidation</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> ed = <span class="k">new</span> <span class="f">HistoryEditor</span>(<span class="s">''</span>);
-ed.<span class="f">execute</span>(<span class="k">new</span> <span class="f">InsertCommand</span>(<span class="n">0</span>, <span class="s">'H'</span>, <span class="n">0</span>, <span class="n">1</span>, <span class="n">100</span>));
-ed.<span class="f">execute</span>(<span class="k">new</span> <span class="f">InsertCommand</span>(<span class="n">1</span>, <span class="s">'i'</span>, <span class="n">1</span>, <span class="n">2</span>, <span class="n">200</span>)); <span class="c">// coalesced with 'H'!</span>
-console.<span class="f">log</span>(<span class="s">'after typing:'</span>, ed.doc, <span class="s">'| undo steps:'</span>, ed.undoStack.length);
-ed.<span class="f">execute</span>(<span class="k">new</span> <span class="f">DeleteCommand</span>(<span class="n">1</span>, <span class="s">'i'</span>, <span class="n">2</span>, <span class="n">1</span>));
-console.<span class="f">log</span>(<span class="s">'after del:'</span>, ed.doc);
-ed.<span class="f">undo</span>();
-console.<span class="f">log</span>(<span class="s">'after undo del:'</span>, ed.doc);
-ed.<span class="f">undo</span>();
-console.<span class="f">log</span>(<span class="s">'after undo Hi:'</span>, JSON.<span class="f">stringify</span>(ed.doc));
-ed.<span class="f">redo</span>();
-console.<span class="f">log</span>(<span class="s">'after redo Hi:'</span>, ed.doc);
-ed.<span class="f">execute</span>(<span class="k">new</span> <span class="f">InsertCommand</span>(<span class="n">2</span>, <span class="s">'!'</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">900</span>));
-console.<span class="f">log</span>(<span class="s">'redo cleared?:'</span>, ed.redoStack.length === <span class="n">0</span>, <span class="s">'| final:'</span>, ed.doc);</code></pre></div>
-    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>after typing: Hi | undo steps: 1
-after del: H
-after undo del: Hi
-after undo Hi: &quot;&quot;
-after redo Hi: Hi
-redo cleared?: true | final: Hi!</samp></pre>
-    <div class="notes"><p>Typing <code>'H'</code> + <code>'i'</code> merged into <b>1</b> undo step; undo/redo restored exact states; typing <code>'!'</code> cleared <code>redoStack</code> cleanly.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/text-editor-undo-redo">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Why clear <code>redoStack</code> on a new edit?</h4><p><b>Task:</b> Doc is <code>'abc'</code>. User undoes <code>'c'</code> (doc <code>'ab'</code>, redo holds <code>Insert(2, 'c')</code>). User types <code>'XYZ'</code> (doc <code>'abXYZ'</code>). What happens if <code>redoStack</code> is NOT cleared and user hits Redo?</p>
-      <details><summary>Show a hint</summary><p>Check index <code>2</code>!</p></details><details><summary>Show the answer</summary><p><code>Insert(2, 'c')</code> fires inside <code>'abXYZ'</code>, producing garbled <b><code>'abcXYZ'</code></b>. Clearing <code>redoStack = []</code> on every new edit guarantees timeline integrity.</p></details></div><div class="exercise"><h4>Exercise 2: Why must <code>CompositeCommand.undo()</code> run backwards?</h4><p><b>Task:</b> Batch executes <code>[Insert(0, 'A'), Insert(1, 'B')]</code> on <code>''</code> → <code>'AB'</code>. What happens if <code>undo()</code> runs <b>forward</b> (<code>0</code> then <code>1</code>)?</p>
-      <details><summary>Show a hint</summary><p>Trace index <code>0</code> then <code>1</code>!</p></details><details><summary>Show the answer</summary><p>Deleting index <code>0</code> leaves <code>'B'</code> (length 1). Deleting index <code>1</code> now deletes <b>nothing</b> → leaves corrupted <b><code>'B'</code></b> instead of <b><code>''</code></b>.</p></details></div><div class="exercise"><h4>Exercise 3: Why not push full <code>doc</code> strings to <code>undoStack</code>?</h4><p><b>Task:</b> Compare memory of 1,000 single-character edits on a <code>500 KB</code> document.</p>
-      <details><summary>Show a hint</summary><p>Snapshots vs deltas.</p></details><details><summary>Show the answer</summary><p>Snapshots: <code>1,000 × 500 KB =</code> <b><code>500 MB</code></b>. Delta commands: <code>1,000 × ~60 bytes =</code> <b><code>60 KB</code></b> (<b>8,000× smaller</b>).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Saving full document strings in an array is best for text editors.</p><p><b>Reality:</b> Fine for tiny 2 KB forms; <b>disastrous RAM</b> on large documents — use <b>delta commands</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Undoing a batch (<code>CompositeCommand</code>) in forward order works identically.</p><p><b>Reality:</b> Index shifts corrupt the document — <b>always undo in reverse (<code>n-1..0</code>)</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should keep <code>redoStack</code> intact after a new edit so users never lose old text.</p><p><b>Reality:</b> Re-applying old index-based deltas onto a diverged document corrupts text — clear <code>redoStack</code> (or build a true History <em>Tree</em>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every single character typed should be its own Undo step.</p><p><b>Reality:</b> Terrible UX — <b>coalesce</b> adjacent keystrokes (within ~500 ms until space/cursor jump).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A single <code>undoStack</code> works seamlessly for multiplayer Google Docs editing.</p><p><b>Reality:</b> It would undo <em>other users'</em> edits. Collaborative apps need per-user <b>OT/CRDT</b> undo managers.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>this.redoStack.length = 0;</code> when executing a new command.</li><li>Forgetting to save <code>deletedText</code> inside <code>DeleteCommand</code>.</li><li>Undoing <code>CompositeCommand</code> forward instead of reverse.</li><li>Not restoring caret selection (<code>setSelectionRange</code>) after Undo/Redo in React.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I model Undo and Redo with the Command pattern: each edit is a small reversible delta object with execute() and undo(), saving selBefore, selAfter and a timestamp — so even on a 500 KB document, a thousand edits take kilobytes instead of 500 MB of full snapshots. Two LIFO stacks track history: execute runs the command, pushes to undoStack and strictly clears redoStack so new edits fork cleanly without corrupting future indices; undo pops undoStack, runs undo() and pushes to redoStack; redo reverses that. For real-editor polish, I coalesce adjacent non-whitespace inserts within 500 ms into one word-sized step, execute CompositeCommands forward and undo them in reverse, cap history at maxHistory, wait for IME compositionend, restore caret position in useLayoutEffect, and note that multiplayer editing requires per-user OT or CRDT undo.</p><p>One classic UI bug in React is that updating a controlled textarea's value on Undo snaps the blinking cursor to the end — storing selBefore and selAfter on each command and calling setSelectionRange inside useLayoutEffect keeps editing seamless.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>Why does <code>CompositeCommand.undo()</code> run in reverse order?</summary><p>Later commands depend on index positions produced by earlier commands — undoing forward shifts indices and leaves corrupted text.</p></details><details><summary>What must <code>DeleteCommand</code> store to stay invertible?</summary><p>The exact <b><code>deleted</code> substring</b> (plus <code>pos</code>) before removing it.</p></details><details><summary>When should keystroke coalescing stop merging?</summary><p>On whitespace/newline, cursor jump (<code>next.pos !== end</code>), pause <code>&gt; 500 ms</code>, or switching between insert and delete.</p></details><details><summary>Why do Google Docs / Figma not use one simple linear <code>undoStack</code>?</summary><p>Multiple users edit concurrently — a linear stack would undo another user's work; they use per-user <b>OT or CRDT</b> undo stacks.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> What must happen to <code>redoStack</code> whenever a <b>new</b> command is executed?</summary><h4>Answer</h4><p>It <b>must be cleared (<code>redoStack.length = 0</code>)</b>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> In what order must <code>CompositeCommand.undo()</code> execute its inner commands?</summary><h4>Answer</h4><p><b>Reverse order (<code>n-1 → 0</code>)</b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why do delta commands beat full-document snapshots on large files?</summary><h4>Answer</h4><p><b>Massive memory savings</b> (<code>~60 B/edit</code> vs <code>500 KB/edit</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What data must <code>DeleteCommand</code> save so <code>undo()</code> works losslessly?</summary><h4>Answer</h4><p>The exact <b><code>deleted</code> text</b> and <code>pos</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which IME browser event tells you a composed CJK word is finished and safe to push to Undo?</summary><h4>Answer</h4><p><code>compositionend</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you prevent <code>Cmd+Z</code> from jumping the cursor to the end in a React controlled <code>&lt;textarea&gt;</code>?</summary><h4>Answer</h4><p>Restore <b><code>setSelectionRange(selBefore, selBefore)</code></b> inside <b><code>useLayoutEffect</code></b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Store <b>tiny invertible delta commands</b> (<code>Insert</code>, <code>Delete</code>, <code>Composite</code>) — NOT full snapshots.</li><li>Invariant: new edit <b>clears <code>redoStack</code></b>; <code>Composite.undo()</code> runs in <b>reverse order</b>.</li><li><b>Coalesce</b> adjacent typing (<code>&lt; 500 ms</code>, no space/jump); cap with <b><code>maxHistory</code></b>.</li><li>Restore <b>caret (<code>setSelectionRange</code>)</b> in <code>useLayoutEffect</code>; wait for IME <b><code>compositionend</code></b>.</li><li>Always store <code>deleted</code> text inside <code>DeleteCommand</code>.</li><li>For real-time multiplayer undo, use per-user <b>OT / CRDT</b> undo stacks.</li></ul><p><b>The one rule to remember:</b> Store reversible deltas, clear redo on new edits, undo batches backwards, and always restore the caret.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/uselayouteffect-tooltip-flicker.html">useLayoutEffect vs useEffect: fix a tooltip that flickers in the wrong position</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/lru-cache.html">LRU cache: a Map-based and a linked-list version</a> <span class="tag Medium">Medium</span></li><li><a href="../method/design-method.html">How do you run a frontend design interview?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <span class="k">const</span> place = el =&gt; [el.selectionStart, el.selectionEnd];
+
+  <span class="k">return</span> (
+    <span class="t">&lt;textarea</span> <span class="a">ref</span>={area} <span class="a">aria-label</span>={label} <span class="a">value</span>={text} <span class="a">onKeyDown</span>={onKeyDown}
+      <span class="a">onChange</span>={e =&gt; editor.<span class="f">input</span>(e.target.value, <span class="f">place</span>(e.target), e.nativeEvent.isComposing)}
+      <span class="a">onSelect</span>={e =&gt; { <span class="k">if</span> (e.target.value === editor.<span class="k">get</span>().text) editor.<span class="f">select</span>(<span class="f">place</span>(e.target)); }}
+      <span class="a">onCompositionStart</span>={() =&gt; editor.<span class="f">close</span>()}
+      <span class="a">onCompositionEnd</span>={() =&gt; editor.<span class="f">close</span>()} /&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p>On Windows and Linux, many use Ctrl + Y for redo, on the Mac it is Cmd + Shift + Z. Support both, but not Cmd + Y.</p><p><code>preventDefault</code> on the key is important. Otherwise the field uses its own undo in addition, and the text goes back twice.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">Editor.test.jsx: ten tests</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Editor.test.jsx: ten tests"><code><span class="k">import</span> { render, screen, cleanup, act, fireEvent } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> { afterEach, expect, test } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { apply, createEditor, difference, replaceAll, turn } <span class="k">from</span> <span class="s">'./history'</span>;
+<span class="k">import</span> { Editor } <span class="k">from</span> <span class="s">'./Editor'</span>;
+
+<span class="f">afterEach</span>(cleanup);
+
+<span class="c">// a person at a keyboard: types at the caret, `ms` between the keys</span>
+<span class="k">function</span> <span class="f">person</span>(start = <span class="s">''</span>, options) {
+  <span class="k">let</span> clock = <span class="n">0</span>;
+  <span class="k">const</span> editor = <span class="f">createEditor</span>(start, { now: () =&gt; clock, ...options });
+  <span class="k">const</span> put = (added, removed = <span class="n">0</span>) =&gt; {
+    <span class="k">const</span> { text, selection: [a, b] } = editor.<span class="k">get</span>();
+    <span class="k">const</span> <span class="k">from</span> = a === b ? a - removed : a;
+    editor.<span class="f">input</span>(text.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">from</span>) + added + text.<span class="f">slice</span>(b), [<span class="k">from</span> + added.length, <span class="k">from</span> + added.length]);
+  };
+  <span class="k">return</span> {
+    editor, wait: ms =&gt; { clock += ms; }, paste: put,
+    <span class="k">type</span>(s, ms = <span class="n">100</span>) { <span class="k">for</span> (<span class="k">const</span> c <span class="k">of</span> s) { clock += ms; <span class="f">put</span>(c); } },
+    <span class="f">back</span>(n = <span class="n">1</span>) { <span class="k">for</span> (; n &gt; <span class="n">0</span>; n--) { clock += <span class="n">100</span>; <span class="f">put</span>(<span class="s">''</span>, <span class="n">1</span>); } },
+    text: () =&gt; editor.<span class="k">get</span>().text
+  };
+}
+
+<span class="f">test</span>(<span class="s">'one press takes back a word, not a letter'</span>, () =&gt; {
+  <span class="k">const</span> p = <span class="f">person</span>();
+  p.<span class="k">type</span>(<span class="s">'the grey fox'</span>);
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'the grey '</span>);
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'the '</span>);
+  p.editor.<span class="f">redo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'the grey '</span>);
+  <span class="f">expect</span>(p.editor.<span class="k">get</span>().selection).<span class="f">toEqual</span>([<span class="n">9</span>, <span class="n">9</span>]);
+});
+
+<span class="f">test</span>(<span class="s">'what ends a group: a pause, erasing, a jump of the caret, pasting'</span>, () =&gt; {
+  <span class="k">const</span> p = <span class="f">person</span>();
+  p.<span class="k">type</span>(<span class="s">'fo'</span>); p.<span class="f">wait</span>(<span class="n">1500</span>); p.<span class="k">type</span>(<span class="s">'x'</span>);
+  p.<span class="f">back</span>(<span class="n">2</span>);
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'fox'</span>);
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'fo'</span>);
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">''</span>);
+  p.<span class="k">type</span>(<span class="s">'fox'</span>); p.editor.<span class="f">select</span>([<span class="n">0</span>, <span class="n">0</span>]); p.<span class="f">paste</span>(<span class="s">'grey '</span>); p.<span class="k">type</span>(<span class="s">'x'</span>);
+  p.editor.<span class="f">undo</span>(); p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'fox'</span>);
+  p.editor.<span class="f">input</span>(<span class="s">'foxs'</span>, [<span class="n">4</span>, <span class="n">4</span>]); p.editor.<span class="f">input</span>(<span class="s">'xfoxs'</span>, [<span class="n">1</span>, <span class="n">1</span>]);   <span class="c">// somewhere else, and nobody told us of a jump</span>
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'foxs'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'after a new change there is nothing to redo'</span>, () =&gt; {
+  <span class="k">const</span> p = <span class="f">person</span>(<span class="s">'ab'</span>);
+  p.<span class="k">type</span>(<span class="s">'c'</span>); p.editor.<span class="f">undo</span>();
+  p.<span class="k">type</span>(<span class="s">'XYZ'</span>); p.editor.<span class="f">redo</span>();
+  <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'abXYZ'</span>);
+  <span class="f">expect</span>(p.editor.<span class="f">canRedo</span>()).<span class="f">toBe</span>(<span class="n">false</span>);
+  p.<span class="f">back</span>(); p.editor.<span class="f">undo</span>(); p.<span class="k">type</span>(<span class="s">'!'</span>);                    <span class="c">// undone, and then typed on</span>
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'abXYZ'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'a selection that was typed over comes back selected'</span>, () =&gt; {
+  <span class="k">const</span> p = <span class="f">person</span>(<span class="s">'the grey fox'</span>);
+  p.editor.<span class="f">select</span>([<span class="n">4</span>, <span class="n">8</span>]);
+  p.<span class="k">type</span>(<span class="s">'b'</span>);
+  <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'the b fox'</span>);
+  p.editor.<span class="f">undo</span>();
+  <span class="f">expect</span>(p.editor.<span class="k">get</span>()).<span class="f">toEqual</span>({ text: <span class="s">'the grey fox'</span>, selection: [<span class="n">4</span>, <span class="n">8</span>] });
+});
+
+<span class="f">test</span>(<span class="s">'replace all is one press, in both directions'</span>, () =&gt; {
+  <span class="k">const</span> p = <span class="f">person</span>(<span class="s">'fox, fox and fox'</span>);
+  <span class="f">expect</span>(<span class="f">replaceAll</span>(p.editor, <span class="s">'fox'</span>, <span class="s">'raven'</span>)).<span class="f">toBe</span>(<span class="n">3</span>);
+  <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'raven, raven and raven'</span>);
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'fox, fox and fox'</span>);
+  p.editor.<span class="f">redo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(<span class="s">'raven, raven and raven'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'saved, changed, and saved again by undoing'</span>, () =&gt; {
+  <span class="k">const</span> p = <span class="f">person</span>(<span class="s">'fox'</span>);
+  <span class="f">expect</span>(p.editor.<span class="f">changed</span>()).<span class="f">toBe</span>(<span class="n">false</span>);
+  p.<span class="k">type</span>(<span class="s">'s'</span>); p.editor.<span class="f">save</span>();
+  p.<span class="k">type</span>(<span class="s">'!'</span>); <span class="f">expect</span>(p.editor.<span class="f">changed</span>()).<span class="f">toBe</span>(<span class="n">true</span>);
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.editor.<span class="f">changed</span>()).<span class="f">toBe</span>(<span class="n">false</span>);
+  p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.editor.<span class="f">changed</span>()).<span class="f">toBe</span>(<span class="n">true</span>);
+});
+
+<span class="f">test</span>(<span class="s">'2,000 random changes: all back, all forward, and each step is right by itself'</span>, () =&gt; {
+  <span class="k">let</span> seed = <span class="n">7</span>;
+  <span class="k">const</span> dice = n =&gt; { seed = (seed * <span class="n">48271</span>) % <span class="n">2147483647</span>; <span class="k">return</span> seed % n; };
+  <span class="k">const</span> p = <span class="f">person</span>(<span class="s">''</span>, { limit: <span class="n">Infinity</span> });
+  <span class="k">const</span> seen = [<span class="s">''</span>];
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">2000</span>; i++) {
+    <span class="k">const</span> old = p.<span class="f">text</span>();
+    <span class="k">const</span> a = <span class="f">dice</span>(old.length + <span class="n">1</span>), b = a + <span class="f">dice</span>(Math.<span class="f">min</span>(<span class="n">4</span>, old.length - a) + <span class="n">1</span>);
+    p.editor.<span class="f">select</span>([a, b]);
+    p.<span class="f">paste</span>([<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'ab'</span>, <span class="s">'aa'</span>, <span class="s">''</span>, <span class="s">' '</span>][<span class="f">dice</span>(<span class="n">6</span>)]);
+    <span class="k">if</span> (p.<span class="f">text</span>() !== old) { p.editor.<span class="f">close</span>(); seen.<span class="f">push</span>(p.<span class="f">text</span>()); }
+  }
+  <span class="k">for</span> (<span class="k">let</span> i = seen.length - <span class="n">2</span>; i &gt;= <span class="n">0</span>; i--) { p.editor.<span class="f">undo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(seen[i]); }
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">1</span>; i &lt; seen.length; i++) { p.editor.<span class="f">redo</span>(); <span class="f">expect</span>(p.<span class="f">text</span>()).<span class="f">toBe</span>(seen[i]); }
+});
+
+<span class="f">test</span>(<span class="s">'the smallest difference, and turning it round'</span>, () =&gt; {
+  <span class="k">const</span> s = <span class="f">difference</span>(<span class="s">'aaa'</span>, <span class="s">'aaaa'</span>, [<span class="n">1</span>, <span class="n">1</span>], [<span class="n">2</span>, <span class="n">2</span>]);
+  <span class="f">expect</span>(s).<span class="f">toEqual</span>({ at: <span class="n">1</span>, removed: <span class="s">''</span>, added: <span class="s">'a'</span>, before: [<span class="n">1</span>, <span class="n">1</span>], after: [<span class="n">2</span>, <span class="n">2</span>] });     <span class="c">// the second one, not the last</span>
+  <span class="k">const</span> fixed = <span class="f">difference</span>(<span class="s">'teh fox'</span>, <span class="s">'the fox'</span>, [<span class="n">3</span>, <span class="n">3</span>], [<span class="n">3</span>, <span class="n">3</span>]);                            <span class="c">// autocorrect</span>
+  <span class="f">expect</span>([fixed.at, fixed.removed, fixed.added]).<span class="f">toEqual</span>([<span class="n">1</span>, <span class="s">'eh'</span>, <span class="s">'he'</span>]);
+  <span class="f">expect</span>(<span class="f">apply</span>(<span class="f">apply</span>(<span class="s">'teh fox'</span>, fixed), <span class="f">turn</span>(fixed))).<span class="f">toBe</span>(<span class="s">'teh fox'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'in the field: keys, the menu, and an input method that writes in several steps'</span>, () =&gt; {
+  <span class="k">const</span> editor = <span class="f">createEditor</span>(<span class="s">'fox'</span>);
+  <span class="f">render</span>(<span class="t">&lt;Editor</span> <span class="a">editor</span>={editor} <span class="a">label</span>=<span class="s">&quot;Diary&quot;</span> /&gt;);
+  <span class="k">const</span> area = screen.<span class="f">getByLabelText</span>(<span class="s">'Diary'</span>);
+  <span class="k">const</span> write = (value, isComposing = <span class="n">false</span>) =&gt; <span class="f">act</span>(() =&gt; {
+    Object.<span class="f">getOwnPropertyDescriptor</span>(HTMLTextAreaElement.prototype, <span class="s">'value'</span>).<span class="k">set</span>.<span class="f">call</span>(area, value);
+    area.<span class="f">setSelectionRange</span>(value.length, value.length);
+    area.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">InputEvent</span>(<span class="s">'input'</span>, { bubbles: <span class="n">true</span>, isComposing }));
+  });
+  <span class="f">write</span>(<span class="s">'foxs'</span>);
+  <span class="f">expect</span>(fireEvent.<span class="f">keyDown</span>(area, { key: <span class="s">'z'</span>, ctrlKey: <span class="n">true</span> })).<span class="f">toBe</span>(<span class="n">false</span>);
+  <span class="f">expect</span>(area.value).<span class="f">toBe</span>(<span class="s">'fox'</span>);
+  fireEvent.<span class="f">keyDown</span>(area, { key: <span class="s">'Z'</span>, metaKey: <span class="n">true</span>, shiftKey: <span class="n">true</span> });
+  <span class="f">expect</span>(area.value).<span class="f">toBe</span>(<span class="s">'foxs'</span>);
+  <span class="f">act</span>(() =&gt; area.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">InputEvent</span>(<span class="s">'beforeinput'</span>, { bubbles: <span class="n">true</span>, cancelable: <span class="n">true</span>, inputType: <span class="s">'historyUndo'</span> })));
+  <span class="f">expect</span>(area.value).<span class="f">toBe</span>(<span class="s">'fox'</span>);
+
+  <span class="f">write</span>(<span class="s">'foxs'</span>);
+  <span class="f">act</span>(() =&gt; area.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">CompositionEvent</span>(<span class="s">'compositionstart'</span>, { bubbles: <span class="n">true</span> })));
+  <span class="k">for</span> (<span class="k">const</span> v <span class="k">of</span> [<span class="s">'foxsk'</span>, <span class="s">'foxsか'</span>, <span class="s">'foxsかk'</span>, <span class="s">'foxsかき'</span>, <span class="s">'foxs柿'</span>]) <span class="f">write</span>(v, <span class="n">true</span>);
+  <span class="f">act</span>(() =&gt; area.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">CompositionEvent</span>(<span class="s">'compositionend'</span>, { bubbles: <span class="n">true</span> })));
+  fireEvent.<span class="f">keyDown</span>(area, { key: <span class="s">'z'</span>, ctrlKey: <span class="n">true</span> });
+  <span class="f">expect</span>(area.value).<span class="f">toBe</span>(<span class="s">'foxs'</span>);                                 <span class="c">// one press for the whole word</span>
+});
+
+<span class="f">test</span>(<span class="s">'the caret goes to the change, not to the end'</span>, () =&gt; {
+  <span class="k">const</span> editor = <span class="f">createEditor</span>(<span class="s">'grey fox'</span>);
+  <span class="f">render</span>(<span class="t">&lt;Editor</span> <span class="a">editor</span>={editor} <span class="a">label</span>=<span class="s">&quot;Diary&quot;</span> /&gt;);
+  <span class="f">act</span>(() =&gt; { editor.<span class="f">select</span>([<span class="n">4</span>, <span class="n">4</span>]); editor.<span class="f">input</span>(<span class="s">'grey, fox'</span>, [<span class="n">5</span>, <span class="n">5</span>]); editor.<span class="f">undo</span>(); });
+  <span class="f">expect</span>(screen.<span class="f">getByLabelText</span>(<span class="s">'Diary'</span>).selectionStart).<span class="f">toBe</span>(<span class="n">4</span>);
+});</code></pre>
+  <div class="walk-note"><p>The test with 2,000 random changes is worth more than all the others together. It does not know what is right. It only demands that going back arrives exactly where one had been.</p><p>Thirteen parts were broken on purpose, such as the emptying of <code>future</code>, the reverse order and the closing at an input method. In the first round two went unnoticed, and the tests were sharpened. Vitest and Testing Library were replaced by a small stand-in.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">the same with classes, as it is often asked</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="the same with classes, as it is often asked"><code><span class="c">// the command pattern as in the book: each kind of change is a class</span>
+<span class="k">class</span> Insert {
+  <span class="f">constructor</span>(at, text) { <span class="k">this</span>.at = at; <span class="k">this</span>.text = text; }
+  <span class="f">execute</span>(doc) { <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.at) + <span class="k">this</span>.text + doc.<span class="f">slice</span>(<span class="k">this</span>.at); }
+  <span class="f">undo</span>(doc) { <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.at) + doc.<span class="f">slice</span>(<span class="k">this</span>.at + <span class="k">this</span>.text.length); }
+}
+<span class="k">class</span> Erase {
+  <span class="f">constructor</span>(at, length) { <span class="k">this</span>.at = at; <span class="k">this</span>.length = length; }
+  <span class="f">execute</span>(doc) { <span class="k">this</span>.gone = doc.<span class="f">slice</span>(<span class="k">this</span>.at, <span class="k">this</span>.at + <span class="k">this</span>.length);      <span class="c">// keep it, or it is lost</span>
+    <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.at) + doc.<span class="f">slice</span>(<span class="k">this</span>.at + <span class="k">this</span>.length); }
+  <span class="f">undo</span>(doc) { <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.at) + <span class="k">this</span>.gone + doc.<span class="f">slice</span>(<span class="k">this</span>.at); }
+}
+<span class="k">class</span> Many {
+  <span class="f">constructor</span>(list) { <span class="k">this</span>.list = list; }
+  <span class="f">execute</span>(doc) { <span class="k">return</span> <span class="k">this</span>.list.<span class="f">reduce</span>((d, c) =&gt; c.<span class="f">execute</span>(d), doc); }
+  <span class="f">undo</span>(doc) { <span class="k">return</span> <span class="k">this</span>.list.<span class="f">reduceRight</span>((d, c) =&gt; c.<span class="f">undo</span>(d), doc); }       <span class="c">// from behind</span>
+}</code></pre>
+  <div class="walk-note"><p>Good if the changes are of very different kinds, such as in a drawing program: move, rotate, colour. For text, the single form of our step is shorter, and it can be stored.</p></div></div>
+    <div class="demo" id="demo-text-editor-undo-redo-1">
+  <div class="demo-head"><h3>Look into the two piles</h3><p>Write in the field and press Undo and Redo, also with the keys. Below you see the groups. Try a pause, erasing, and typing after an undo.</p></div>
+  <style>.ud-text{display:block;width:100%;box-sizing:border-box;margin:4px 0 10px;font:16px/1.5 ui-monospace,monospace}.ud-past,.ud-future{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;padding:0;min-height:32px}.ud-past li,.ud-future li{padding:4px 8px;border-radius:8px;border:1px solid #3aa86b;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap}.ud-future li{border-color:#c9992e}:root[data-theme="light"] .ud-past li{border-color:#17713c}:root[data-theme="light"] .ud-future li{border-color:#8a5a00}</style><div class="demo-controls"><button type="button" class="ud-undo">Undo</button><button type="button" class="ud-redo">Redo</button><button type="button" class="ud-all">Replace fox by raven</button><button type="button" class="ud-reset">Start again</button></div>
+          <div class="demo-stage"><label>Night diary<textarea class="ud-text" rows="3" spellcheck="false"></textarea></label><p>Can be undone</p><ol class="ud-past"></ol><p>Can be redone</p><ol class="ud-future"></ol></div><p class="demo-readout ud-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Type three words, undo twice, then type one letter: the redo pile is gone. Select a word, type over it and undo: it is selected again.</p></div><div class="demo" id="demo-text-editor-undo-redo-2">
+  <div class="demo-head"><h3>In the wrong order</h3><p>Three places were changed from fox to raven. Take the three steps back one by one, once from behind and once from the front.</p></div>
+  <style>.or-text{font:20px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;margin:0 0 8px}.or-text mark{background:#5a4a12;color:#fff3c4;border-radius:4px}:root[data-theme="light"] .or-text mark{background:#ffe9a8;color:#4a3500}</style><div class="demo-controls"><label>Take back <select class="or-how"><option value="front">the first step first</option><option value="behind">the last step first</option></select></label><button type="button" class="or-one">Take back one</button><button type="button" class="or-again">Start again</button></div>
+          <div class="demo-stage"><p class="or-text"></p><p>Steps left: <span class="or-left"></span></p></div><p class="demo-readout or-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">The first step alone always looks right. It is the second one that hits the wrong letters, because the text has become two letters shorter.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A copy of the whole text for each letter.</p><p><span class="right">Right</span> With 500 KB and 1,000 letters, that is 500 MB. Store the change.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Redo stays possible after a new change.</p><p><span class="right">Right</span> The steps belong to another text. Empty the pile.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Each letter is a step of its own.</p><p><span class="right">Right</span> Group by words, and close the group after a pause, a jump or erasing.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Taking back several steps from the front.</p><p><span class="right">Right</span> The places are only right from behind.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Working out the change from the pressed key.</p><p><span class="right">Right</span> Pasting, autocorrect and phones do not fit. Compare the old and the new text.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> After an undo, the caret stands at the end.</p><p><span class="right">Right</span> Store the selection in the step and set it in <code>useLayoutEffect</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>onBeforeInput</code> of React for the undo menu.</p><p><span class="right">Right</span> That is another event. Listen on the element itself.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 85 seconds at a calm pace. Use your own words, not these.</p><p>“I store changes, not copies. A step says: at this place, this text went and that text came, plus the selection before and after. If I exchange went and came, I have the step that takes it back. With a text of 500 KB and 1,000 letters, that was 1.2 instead of 500 MB in my measurement.”</p><p>“There are two piles. Undo takes the top step, turns it round, carries it out and puts it on the redo pile. A new change empties the redo pile, because those steps were meant for a text that no longer comes about. Otherwise redo puts letters in the wrong places.”</p><p>“So that one press takes back a word and not a letter, I collect steps in groups. A group ends at a new word, after a second of pause, when typing turns into erasing, and when the caret jumps. &quot;Replace all&quot; is one group as well. Within a group, I take back from behind.”</p><p>“In React, I set the caret in a layout effect, since the browser puts it at the end otherwise. During the composition of an input method, everything goes into one group. And with several people, each one needs a pile of their own, with positions that move along with the changes of the others.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Would you keep steps or snapshots for a drawing program?</summary><p>It depends on what a change touches. If a shape is moved, a step with the old and the new position is tiny. If a filter changes a whole picture, the step cannot be turned round by calculation, and one has to keep the old pixels, at least for the changed area. Many programs mix both: steps, and a snapshot every now and then. With unchangeable data, a snapshot is cheap anyway, since the unchanged parts are shared.</p></details><details class="qa"><summary>How do you handle a slider that sends sixty values per second?</summary><p>Everything between pressing and letting go is one group. So I open a group on <code>pointerdown</code> and close it on <code>pointerup</code>. The group does not even have to hold sixty steps: the first old value and the last new one are enough. The same applies to dragging a shape or to a colour picker.</p></details><details class="qa"><summary>What does undo do with a change that the server has refused?</summary><p>It depends on whether the change is still on the screen. If the page has taken it back because of the error, its step has to leave the pile as well, and the ones after it must be adapted. This is hard with positions. It is easier to keep the change locally and to try to save it again. Then the history remains whole, and only the state &quot;not saved&quot; is visible.</p></details><details class="qa"><summary>How do you test such a history?</summary><p>With a random test. Make thousands of random changes, remember each text, then go all the way back and all the way forward, and compare each time. This needs a fixed seed, so that an error can be repeated. It finds the cases one does not think of, such as erasing at the very beginning or typing over a selection of the same letters.</p></details><details class="qa"><summary>Why not simply use the undo of the browser through <code>document.execCommand</code>?</summary><p>With <code>insertText</code>, one could change a field in such a way that the browser's own history knows about it. This works in many places to this day, but it is marked as outdated, and nobody promises how long it stays. For a small tool, it can be a sensible shortcut. For an editor that a product depends on, I would build my own history.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does a step contain?</summary><h4>Answer</h4><p>The place, what was removed, what was added, and the selection before and after.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you get the step that takes it back?</summary><h4>Answer</h4><p>Exchange removed and added, and also before and after.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> <code>abc</code>, undo, then type <code>XYZ</code>, then redo. What stands there?</summary><h4>Answer</h4><p><code>abXYZ</code>. The redo pile is empty.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When does a letter begin a new group?</summary><h4>Answer</h4><p>At a new word, after a pause, after erasing, or if the caret had jumped.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why from behind?</summary><h4>Answer</h4><p>Each step knows the places after the ones before it.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How does one find the change in <code>aaa</code> to <code>aaaa</code>?</summary><h4>Answer</h4><p>With the help of the caret. It stands directly behind the new letter.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> Two people write. Why is one common pile wrong?</summary><h4>Answer</h4><p>Undo would take back what the other person wrote.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Store what went and what came, not the whole text.</li><li>Turning a step round gives the way back.</li><li>A new change empties redo.</li><li>Groups are words, and a press takes back a group.</li><li>Always take back from behind.</li><li>Compare the texts, do not guess from the keys.</li><li>The caret and the selection belong to the step.</li><li>Everybody has their own pile.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://www.w3.org/TR/input-events-1/" target="_blank" rel="noopener noreferrer">W3C: Input Events, the list of inputType values</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/beforeinput_event" target="_blank" rel="noopener noreferrer">MDN: beforeinput</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/setSelectionRange" target="_blank" rel="noopener noreferrer">MDN: setSelectionRange</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/InputEvent/isComposing" target="_blank" rel="noopener noreferrer">MDN: isComposing</a></li><li><a href="https://react.dev/reference/react/useLayoutEffect" target="_blank" rel="noopener noreferrer">React: useLayoutEffect</a></li><li><a href="https://refactoring.guru/design-patterns/command" target="_blank" rel="noopener noreferrer">Refactoring Guru: Command</a></li><li><a href="https://docs.yjs.dev/api/undo-manager" target="_blank" rel="noopener noreferrer">Yjs: Y.UndoManager</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li><li><a href="../js/js-dom-events.html">DOM events: capture, target and bubble phases, and event delegation</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../method/design-collaborative-editor.html">Design a real-time collaborative editor: OT vs CRDT, presence and undo</a> <span class="tag Hard">Hard</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li><li><a href="../js/js-dom-events.html">DOM events: capture, target and bubble phases, and event delegation</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/kanban-board.html">Custom Drag-and-Drop Kanban Board (pointer + keyboard)</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/text-editor-undo-redo">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../extras/calendar-date-picker.html"><small>Previous</small>Calendar and date picker: month grid, keyboard and ranges</a><a class="next" href="../extras/resizable-split-pane.html"><small>Next</small>Resizable split pane: pointer and keyboard</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../extras/calendar-date-picker.html"><small>Previous</small>Calendar and date picker: month grid, keyboard and ranges</a><a class="next" href="../extras/resizable-split-pane.html"><small>Next</small>Resizable split pane: pointer and keyboard</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>text-editor-undo-redo</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -272,6 +441,146 @@ redo cleared?: true | final: Hi!</samp></pre>
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-text-editor-undo-redo-1", function js(root, G) {
+          const $ = s => root.querySelector(s), area = $('.ud-text'); let text, sel, past, future, composing = false;
+          const apply = (t, s) => t.slice(0, s.at) + s.added + t.slice(s.at + s.removed.length), turn = s => ({ at: s.at, removed: s.added, added: s.removed, before: s.after, after: s.before });
+          const one = s => s.removed === '' && s.added.length === 1, gone = s => s.added === '' && s.removed.length === 1;
+          const joins = (a, b) => one(a) && one(b) ? b.at === a.at + 1 && !(/\s/.test(a.added) && !/\s/.test(b.added)) : gone(a) && gone(b) && (b.at === a.at - 1 || b.at === a.at);
+          const name = g => { const f = g.steps[0]; if (g.name) return g.name; const inn = g.steps.map(s => s.added).join(''), out = g.steps.map(s => s.removed); return (inn ? '+ ' + inn.replace(/\n/g, '↵') : '') + (out.join('') ? (inn ? ' ' : '') + '- ' + (f.at > g.steps[g.steps.length - 1].at ? out.reverse() : out).join('').replace(/\n/g, '↵') : ''); };
+          const say = t => G.put($('.ud-read'), t), draw = () => { for (const [list, el] of [[past, $('.ud-past')], [future, $('.ud-future')]]) G.put(el, list.slice(-12).map(g => G.el('li', {}, name(g)))); };
+          const close = () => { if (past.length) past[past.length - 1].open = false; }, show = () => { area.value = text; area.setSelectionRange(sel[0], sel[1]); draw(); }, go = steps => { for (const s of steps) { text = apply(text, s); sel = s.after; } };
+          function difference(now, caret) { let tail = now.length - caret; while (tail > 0 && !text.endsWith(now.slice(now.length - tail))) tail--; let at = 0; const most = Math.min(text.length, now.length) - tail; while (at < most && text[at] === now[at]) at++; return { at, removed: text.slice(at, text.length - tail), added: now.slice(at, now.length - tail), before: sel, after: [caret, caret] }; }
+          function record(steps, together, label) { const had = future.length; future = []; const top = past[past.length - 1], time = Date.now(); if (top && top.open && (together || (time - top.time < 1000 && joins(top.steps[top.steps.length - 1], steps[0])))) { top.steps.push(...steps); top.time = time; } else { past.push({ steps: [...steps], time, open: !label, name: label }); if (past.length > 200) past.shift(); } return had; }
+          area.addEventListener('compositionstart', () => { composing = true; close(); }); area.addEventListener('compositionend', () => { composing = false; close(); });
+          area.addEventListener('input', () => { if (area.value === text) return; const s = difference(area.value, area.selectionEnd), had = record([s], composing); go([s]); draw(); say(had ? 'A new change: the redo pile was thrown away.' : `${past.length} ${past.length === 1 ? 'group' : 'groups'} can be undone.`); });
+          const moved = () => { if (area.value !== text || composing) return; const a = area.selectionStart, b = area.selectionEnd; if (a !== sel[0] || b !== sel[1]) { sel = [a, b]; close(); } }; for (const t of ['keyup', 'pointerup', 'focus']) area.addEventListener(t, moved);
+          const undo = () => { const g = past.pop(); if (!g) return say('Nothing to undo.'); close(); g.open = false; future.push(g); go([...g.steps].reverse().map(turn)); show(); say(`Taken back: ${name(g)}`); }, redo = () => { const g = future.pop(); if (!g) return say('Nothing to redo.'); past.push(g); go(g.steps); show(); say(`Done again: ${name(g)}`); };
+          area.addEventListener('beforeinput', e => { if (/^history/.test(e.inputType || '')) { e.preventDefault(); (e.inputType === 'historyUndo' ? undo : redo)(); } });
+          area.addEventListener('keydown', e => { if (composing || !(e.ctrlKey || e.metaKey) || e.altKey) return; const k = e.key.toLowerCase(); if (k !== 'z' && !(k === 'y' && e.ctrlKey)) return; e.preventDefault(); (k === 'y' || e.shiftKey ? redo : undo)(); });
+          $('.ud-undo').addEventListener('click', undo); $('.ud-redo').addEventListener('click', redo);
+          $('.ud-all').addEventListener('click', () => { const steps = []; let shift = 0; for (let at = text.indexOf('fox'); at !== -1; at = text.indexOf('fox', at + 3)) { const p = at + shift; steps.push({ at: p, removed: 'fox', added: 'raven', before: sel, after: [p + 5, p + 5] }); shift += 2; } if (!steps.length) return say('There is no fox in the text.'); close(); record(steps, false, `${steps.length} x fox > raven`); go(steps); show(); say(`${steps.length} places changed, one group.`); });
+          const start = () => { text = 'fox, fox and fox'; sel = [text.length, text.length]; past = []; future = []; show(); say('Nothing has been changed yet.'); }; $('.ud-reset').addEventListener('click', start); start();
+        });
+Guide.mount("demo-text-editor-undo-redo-2", function js(root, G) {
+          const $ = s => root.querySelector(s); let text, left;
+          const start = () => { text = 'raven, raven and raven'; left = [0, 7, 17]; G.put($('.or-text'), text); G.put($('.or-left'), 'at ' + left.join(', at ')); G.put($('.or-read'), 'Each step says: here, take out 5 letters and put in fox.'); };
+          $('.or-one').addEventListener('click', () => { if (!left.length) return G.put($('.or-read'), 'All three were taken back. Start again?'); const at = $('.or-how').value === 'front' ? left.shift() : left.pop(), gone = text.slice(at, at + 5); G.put($('.or-text'), [text.slice(0, at), G.el('mark', {}, 'fox'), text.slice(at + 5)]); text = text.slice(0, at) + 'fox' + text.slice(at + 5); G.put($('.or-left'), left.length ? 'at ' + left.join(', at ') : 'none'); G.put($('.or-read'), `At ${at}, "${gone}" was taken out. ${gone === 'raven' ? 'That was right.' : 'That was not a raven any more.'}${left.length ? '' : text === 'fox, fox and fox' ? ' The old text is back.' : ' The text is garbled.'}`); });
+          for (const c of ['.or-again', '.or-how']) $(c).addEventListener(c === '.or-how' ? 'change' : 'click', start); start();
+        });
 </script>
 </body>
 </html>

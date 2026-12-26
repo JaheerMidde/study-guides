@@ -1,381 +1,414 @@
-registerGuide("monorepos", {
-  id: "monorepos",
-  track: "obs",
-  order: 6,
-  level: "Hard",
-  title: "Monorepos: workspaces, task graphs, remote caching and keeping boundaries clean",
-  concepts: ["monorepo", "tooling", "architecture", "ci"],
-  goal: "You will be able to explain what a monorepo is, how workspaces connect packages, how a task graph and a cache make builds fast, and how to keep it from becoming one big tangle.",
-  expects: "They want reasons and costs, not enthusiasm. Explain what becomes easier (one change across packages), what becomes harder (build time, boundaries, ownership), and how tools such as Turborepo or Nx help.",
-  ask: [
-    "When would you use a monorepo?",
-    "How does Turborepo or Nx make builds faster?",
-    "How do you stop packages from depending on everything?",
-    "What are the disadvantages?"
-  ],
-  words: [
-    ["Monorepo", "One repository with several projects and packages."],
-    ["Polyrepo", "A separate repository for each project."],
-    ["Package", "A folder with its own `package.json`, such as `ui` or `web`."],
-    ["Workspace", "A package manager feature that links the packages in one repository."],
-    ["Dependency graph", "The map of which package uses which."],
-    ["Task graph", "The order of tasks, based on that map: build `ui` before `web`."],
-    ["Cache", "Stored results, so that the same work is not done twice."],
-    ["Remote cache", "A cache shared by all developers and CI."],
-    ["Affected", "Packages that changed, plus everything that depends on them."],
-    ["Boundary", "A rule about which package may use which."],
-    ["Lockfile", "The file with the exact versions of all dependencies."],
-    ["CODEOWNERS", "A file that says who must review which folders."]
-  ],
-  like: [
-    "One big kitchen instead of five small ones",
-    "Five restaurants share one kitchen. A better sauce reaches everyone at once, and nobody cooks the same stock twice, because there is a shared fridge with labels. But without clear areas and rules, everybody stands in everybody's way.",
-    [
-      ["The big kitchen", "The monorepo."],
-      ["A better sauce for everyone", "One change across all packages."],
-      ["The fridge with labels", "The remote cache."],
-      ["'Soup before the main course'", "The task graph."],
-      ["Areas and rules", "Boundaries and ownership."]
-    ]
-  ],
-  flow: [
-    "You change the `ui` package",
-    "The tool looks in the graph: who depends on it?",
-    "It orders the tasks: first `ui`, then `web` and `admin`",
-    "It calculates a key for each task and looks in the cache",
-    "It runs only what is new, at the same time where possible"
-  ],
-  who: ["change", "who is affected", "order", "cached?", "run the rest"],
-  read: "The speed comes from doing less, not from doing it faster. Step 4 is where most of the time is saved.",
-  explain: [
-    "Imagine a design system and three apps in four repositories. To rename a button property, you release the design system, update the version in three places, and make three pull requests. For a while, every app has another version. In a monorepo it is one change: the button and all three apps in one pull request, tested together. That is the main reason for a monorepo.",
-    "Workspaces make this work. The package manager links local packages, so `web` can import `@shop/ui` directly from the neighbouring folder. The problem is time. If each change builds and tests everything, CI takes an hour. Tools such as Turborepo and Nx know the graph. They run tasks in the right order and at the same time where possible, and they cache results. For each task they calculate a key from everything that can change the result: the files, the dependencies, the settings. If the key is known, they take the stored result. With a remote cache, your colleague's build from this morning is your cache.",
-    "The danger is the missing wall. In separate repositories you cannot simply import a file from another team. In a monorepo it is one line. After two years, everything depends on everything, and each small change affects all projects. So set rules early: apps may use packages, but not other apps. Packages export through a public entry, and a lint rule checks it. Every folder has an owner. A monorepo does not mean one big app, and it does not mean that everything is released together."
-  ],
-  steps: [
-    ["Check the reason", "Do several projects share code and often change together?", "If not, a monorepo brings cost without benefit."],
-    ["Set up workspaces", "`apps/*` and `packages/*`, with pnpm, npm or Yarn.", "Local packages are linked, and there is one lockfile."],
-    ["Describe the tasks", "Say which tasks need others, and which files they create.", "The tool can order them and run them at the same time."],
-    ["Turn on caching", "First on your machine, then shared with CI.", "Unchanged packages cost seconds instead of minutes."],
-    ["Protect the boundaries", "Public entries with `exports`, rules for imports, and CODEOWNERS.", "Without rules the graph becomes a tangle, and the cache stops helping."],
-    ["Run only what is affected", "In pull requests, test the changed packages and those that depend on them.", "The time depends on the size of the change and not of the repository."]
-  ],
-  detail: {
-    stepper: {
-      at: 3,
-      title: "Workspace task graph and remote cache",
-      boxes: {
-        ui: ["packages/ui-kit", 0, 1],
-        utils: ["packages/utils", 0, 2],
-        shop: ["apps/web-shop", 2, 0],
-        admin: ["apps/admin", 2, 1],
-        cache: ["Remote cache (hash)", 1, 2]
-      },
-      arrows: [["ui", "shop"], ["ui", "admin"], ["utils", "ui"], ["ui", "cache"], ["utils", "cache"]],
-      frames: [
-        {
-          caption: "One workspace root manages dependencies and links `packages/*` directly into `apps/*` without publishing to npm.",
-          on: ["ui", "utils", "shop", "admin"],
-          hide: ["cache"]
-        },
-        {
-          caption: "Declaring `dependsOn: [\"^build\"]` tells the runner to build dependencies (`utils` -> `ui-kit`) before building apps that consume them.",
-          on: ["utils", "ui", "shop", "admin"],
-          hide: ["cache"]
-        },
-        {
-          caption: "Before running a task, the tool hashes its inputs: source files, dependency hashes, lockfile and env vars listed in `env`.",
-          on: ["utils", "ui", "cache"],
-          hide: ["shop", "admin"]
-        },
-        {
-          caption: "If a teammate or CI already built that exact hash, the tool downloads `dist/` from the remote cache in under a second — a cache hit.",
-          on: ["ui", "cache", "shop"],
-          hide: ["admin"]
-        },
-        {
-          caption: "Boundary lint rules enforce one-way arrows: apps may import packages, never the reverse, and two apps cannot import each other.",
-          on: ["utils", "ui", "shop", "admin"]
-        }
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
+    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
+  // Stepper frame: three rows of packages; st: colour per package; a line and a verdict below.
+  const NODES = [['web', 250, 16], ['office', 430, 16], ['foyer', 590, 16], ['seats', 340, 84], ['ui', 250, 152], ['dates', 500, 152]];
+  const EDGES = [['M284 84 V50', 0], ['M284 152 V50', 0], ['M370 84 L330 50', 0], ['M420 84 L450 50', 0], ['M320 152 L360 118', 0], ['M520 152 L440 118', 0], ['M570 152 L628 50', 0]];
+  const fr = (st, words, line, k = 'd-dim') => `${EDGES.slice(1).map(([p]) => A(p)).join('')}${NODES.map(([n, x, y]) => B(x, y, 104, 34, { g: 'f-green', r: 'f-red', b: 'f-blue', y: 'f-yellow', o: 'f-orange' }[(st[n] ?? '')] ?? 'f-grey', [n, M])).join('')}${words.map((w, i) => T(14, 34 + i * 20, w, 'd-small')).join('')}${T(360, 214, line, k + ' d-small d-mid')}`;
+
+  registerGuide('monorepos', {
+    schema: 2,
+    id: 'monorepos', track: 'obs', order: 6, level: 'Hard',
+    title: 'Monorepos: workspaces, task graphs, remote caching and keeping boundaries clean',
+    concepts: ['monorepo', 'tooling', 'architecture', 'ci'],
+    verified: '2026-12-26',
+    goal: 'The theatre in Tarnwick has three programs: ticket sales on the web, the box office, and the screens in the foyer. They were in four repositories, and renaming one property of a button took nine days. Now everything is in one house, and that takes an afternoon. But one Friday the build of the ticket page is finished after one second, and for 50 minutes the theatre sells tickets into its own trial system. By the end of this guide you will be able to say when one repository is worth it, how the speed comes about, why exactly this speed can be dangerous, and how to stop the rooms from growing into each other.',
+    question: ['How would you organise several apps and shared packages in one repository, so that builds stay fast and the parts stay separate?'],
+    ask: [
+      'When is a **monorepo** worth it, and when is it not?',
+      'Why is a second build finished in a second?',
+      'What must be in the key of a cache, and what happens if something is missing?',
+      'How do you stop everything from depending on everything?'
+    ],
+    plain: 'Several programs share parts. If each has its own repository, a change to a part has to travel from one to the next. If all of them are together, it is one step. But then every change could rebuild everything, and everybody can reach everywhere. How do you keep the advantage without the two disadvantages?',
+    expects: [
+      'That you name the reason: things that **change together**.',
+      'That you explain graph and key, and not only names of tools.',
+      'That you know the wrong cache hit, and what it does.',
+      'That you set up walls: a public door, a direction, owners.',
+      'That you name the costs honestly.'
+    ],
+    words: [
+      ['Monorepo', 'One repository with several programs and packages. It says nothing about how they are released.'],
+      ['Package', 'A folder with its own package.json, such as ui or web.'],
+      ['Workspace', 'The packages in one repository which the package manager links with each other.'],
+      ['Graph', 'The map of who uses whom.'],
+      ['Task', 'Something that can be run for a package: build, test, lint.'],
+      ['Cache key', 'A short number calculated from everything that can change the result.'],
+      ['Hit', 'The key is known, so the stored result is taken.'],
+      ['Remote cache', 'A store shared by everybody and by CI.'],
+      ['Affected', 'What has changed, and everything that uses it, directly or not.'],
+      ['Strict mode', 'A task sees only the variables that are named for it.'],
+      ['CODEOWNERS', 'A file that says who has to look at which folders.']
+    ],
+    prereqs: [['bundlers', 'what a build does'], ['gitlab-ci-mfe-pipeline', 'stages and jobs in CI'], ['shipping-safely', 'releasing the parts separately']],
+    analogy: {
+      title: 'three workshops under one roof',
+      paras: [
+        'A joiner, a painter and an electrician used to work in three villages. If the joiner made the doors two centimetres narrower, the others heard of it by post. Now they are under one roof. The joiner calls across the hall, everybody adjusts at once, and what one of them has already cut lies on a shelf with a label, so nobody cuts it twice.',
+        'But two things have to be right. The **label** must say everything that matters. If it says "door, 80 cm" but not "for outside", somebody will one day hang an indoor door in the rain, very quickly. And there must be **walls** with doors in them. Without walls, the painter takes screws out of the electrician’s drawer. It works well for a year. After that nobody can tidy a drawer any more.'
       ]
     },
-    gives: "Changes across packages in one step, shared tools, and one version of the truth.",
-    not: "It doesn't create good architecture. It makes both good and bad structure easier to spread."
-  },
-  tables: [
-    {
-      at: 1,
-      title: "Monorepo or several repositories?",
-      head: ["", "Monorepo", "Several repositories"],
-      rows: [
-        ["A change across packages", "One pull request", "Release, update and repeat"],
-        ["Shared tools and settings", "Once", "Copied and slowly different"],
-        ["Time in CI", "Needs a graph and a cache", "Small by itself"],
-        ["Access for single teams", "Difficult: everyone sees everything", "Simple"],
-        ["Independence", "Needs rules", "Natural"],
-        ["Finding code", "One search", "Many places"]
-      ],
-      note: "Many companies use both: one monorepo for the web, and other repositories for the rest."
-    },
-    {
-      at: 4,
-      title: "What belongs in the cache key?",
-      head: ["Part", "If it is missing"],
-      rows: [
-        ["Source files of the package", "Old results after a change"],
-        ["Keys of the packages it uses", "`web` ignores a change in `ui`"],
-        ["Environment variables that change the result", "A test build with the production address, or the other way round"],
-        ["Versions of tools and the lockfile", "Different results after an update"],
-        ["The task's settings", "A changed command has no effect"]
-      ],
-      note: "A wrong cache hit is worse than a slow build, because you release something that nobody built."
-    }
-  ],
-  more: {
-    4: {
-      how: "How a key decides what must run again:",
-      lang: "js",
-      code: "const hash = (s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16);\nconst uses = { ui: [], utils: [], web: ['ui', 'utils'], docs: ['ui'], api: ['utils'] };\nconst key = (name, src) => hash(src[name] + uses[name].map((d) => key(d, src)).join());\nconst before = { ui: 'v1', utils: 'v1', web: 'v1', docs: 'v1', api: 'v1' };\nconst after = { ...before, ui: 'v2' };\nfor (const name of Object.keys(uses)) console.log(name.padEnd(5), key(name, before) === key(name, after) ? 'from cache' : 'run again');",
-      out: "ui    run again\nutils from cache\nweb   run again\ndocs  run again\napi   from cache",
-      see: "Only `ui` and the packages that use it run again. The key of `web` contains the key of `ui`."
-    }
-  },
-  staff: [
-    "Once you're comfortable with the tools, look after the graph: show it regularly, and watch for packages that everything depends on. Each change there runs everything.",
-    "Protect the remote cache. Only trusted CI jobs should write to it, because a bad result would be used by everyone.",
-    "Plan versions: inside the repository all use the newest code. For packages that you publish, use a tool such as Changesets.",
-    "Give someone the job. A monorepo with a hundred developers needs a team that owns tools, CI time and updates."
-  ],
-  deeper: {
-    titles: ["Looking after the graph", "A safe remote cache", "Versions and publishing", "A team for the platform"],
-    next: ["bundlers", "shipping-safely", "solid-patterns"]
-  },
-  practice: {
-    title: "Draw your graph",
-    after: 2,
-    points: [
-      ["Boxes", "One for each app and package."],
-      ["Arrows", "From the user to the thing it uses."],
-      ["Look", "For circles, for apps that use apps, and for one box that everyone points to."]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "Problems in large monorepos",
-      head: ["Symptom", "Cause", "Fix"],
-      rows: [
-        ["Every change runs everything", "A huge `shared` package", "Split it by topic"],
-        ["It works locally but not in the Docker image", "A dependency is used but not listed", "pnpm's strict linking, and a lint rule"],
-        ["Two copies of React", "Packages list different versions", "Peer dependencies and one version for all"],
-        ["The cache never hits", "Output contains the time, or the key contains changing variables", "Make builds repeatable, and limit the variables"],
-        ["An update takes months", "All apps must move together", "Automatic code changes, in small steps"]
-      ],
-      note: "The first row is the most common. 'shared', 'common' and 'utils' attract everything."
-    },
-    groups: [["Useful rules for boundaries", [
-      ["Apps use packages", "Never the other way round, and never another app."],
-      ["Public entry only", "`@shop/ui`, not `@shop/ui/src/internal/button`."],
-      ["Layers", "Features may use `ui` and `utils`, but `ui` knows nothing about features."]
-    ]]],
-    measure: ["CI time for a typical pull request (p50 and p95).", "Cache hit rate.", "Average number of affected packages for each change."],
-    code: {
-      lang: "js",
-      src: "const uses = { web: ['ui', 'cart'], cart: ['ui', 'user'], user: ['cart'], ui: [] };\nfunction circle(name, path = []) {\n  if (path.includes(name)) return [...path.slice(path.indexOf(name)), name].join(' -> ');\n  for (const d of uses[name]) { const c = circle(d, [...path, name]); if (c) return c; }\n  return null;\n}\nconsole.log(circle('web'));",
-      see: "`cart -> user -> cart`. Circles break the order of tasks. Move the shared part into a third package."
-    },
-    add: "A strong answer gives the reason (changes across packages), explains graph and cache key, warns about the missing walls, limits CI to affected packages, and names who looks after it."
-  },
-  scenario: {
-    title: "a shared button rename takes four pull requests and breaks one app",
-    text: [
-      "Your company keeps `ui-kit`, `web-shop`, `admin` and `docs` in four separate repositories. Renaming a single prop means publishing `ui-kit@4.0.0`, opening three upgrade PRs, waiting on three CI runs, and discovering `docs` broke because it still expected the old prop name.",
-      "You combine them into one monorepo — and two months later, CI takes 28 minutes because every typo change rebuilds all four apps, and `ui-kit` accidentally started importing from `web-shop`."
-    ],
-    code: {
-      lang: "json",
-      src: "{\n  \"tasks\": {\n    \"build\": { \"outputs\": [\"dist/**\"] }\n    // missing dependsOn: [\"^build\"] -> apps build before ui-kit finishes!\n  }\n}"
-    },
-    asks: [
-      "When does a monorepo actually help, and when is a single repo or separate repos simpler?",
-      "How does `dependsOn: [\"^build\"]` plus remote caching make builds fast?",
-      "How do you stop packages from creating spaghetti cross-imports?"
-    ]
-  },
-  prereqs: ["bundlers", "shipping-safely", "gitlab-ci-mfe-pipeline"],
-  edge: [
-    {
-      q: "A build reads `process.env.API_URL`, and the remote cache serves a staging bundle in production. Why?",
-      a: "The build tool only hashes environment variables you explicitly declare (for example `env: [\"API_URL\"]` in `turbo.json`). An undeclared env var change produces the same hash and returns a stale artifact."
-    },
-    {
-      q: "What breaks when every developer shares a writable remote cache key?",
-      a: "A poisoned cache entry from an untrusted branch or local machine could affect CI builds. Let only CI write to the shared cache (or separate keys per branch/trust level), while developer machines pull read-only."
-    },
-    {
-      q: "How do you stop `packages/ui-kit` from importing `apps/web-shop/cart`?",
-      a: "Enforce module boundaries with ESLint rules (`no-restricted-imports`, `import/no-internal-modules`, or Nx's `@nx/enforce-module-boundaries` tag matrix) and fail CI on violations. Conventions alone erode within weeks."
-    },
-    {
-      q: "Does a monorepo automatically mean faster CI?",
-      a: "No! Without affected-only selection, task caching and clean boundaries, a monorepo is *slower* than separate repos because every commit triggers everything."
-    },
-    {
-      q: "Should `CODEOWNERS` still exist in a monorepo?",
-      a: "Yes. Assign folder ownership (`packages/ui-kit/ @design-systems`, `apps/web-shop/ @checkout`) so teams keep review control without blocking unrelated PRs."
-    }
-  ],
-  verified: "2026-12-20",
-  sources: [
-    ["Turborepo: Caching", "https://turborepo.com/docs/crafting-your-repository/caching"],
-    ["pnpm: Workspaces", "https://pnpm.io/workspaces"],
-    ["Nx: Enforce module boundaries", "https://nx.dev/docs/features/enforce-module-boundaries"]
-  ],
-  code: `# The structure
-shop/
-  apps/web/            # Next.js shop
-  apps/admin/          # internal tool
-  packages/ui/         # shared components
-  packages/config/     # shared settings for TypeScript and ESLint
-  pnpm-workspace.yaml  turbo.json  package.json
-
-# pnpm-workspace.yaml
-packages: ["apps/*", "packages/*"]
-
-// apps/web/package.json: use the neighbouring package
-{
-  "name": "@shop/web",
-  "scripts": { "build": "next build", "test": "vitest run", "lint": "eslint ." },
-  "dependencies": { "@shop/ui": "workspace:*", "next": "^16.0.0" }
-}
-
-// packages/ui/package.json: a clear public door
-{
-  "name": "@shop/ui",
-  "type": "module",
-  "exports": { ".": "./dist/index.js", "./styles.css": "./dist/styles.css" },
-  "sideEffects": ["*.css"],
-  "scripts": { "build": "tsup src/index.ts --format esm --dts" },
-  "peerDependencies": { "react": "^19.0.0" }
-}
-
-// turbo.json: which task needs what, and what it creates
-{
-  "globalDependencies": ["tsconfig.base.json"],
-  "tasks": {
-    "build": {
-      "dependsOn": ["^build"],                     // ^ = first the packages I use
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["NEXT_PUBLIC_API_URL"]               // changes the result, so part of the key
-    },
-    "test": { "dependsOn": ["^build"] },
-    "lint": {},
-    "dev": { "cache": false, "persistent": true }
-  }
-}
-
-# In CI for a pull request: only what changed, and what depends on it
-pnpm install --frozen-lockfile
-pnpm turbo run lint test build --affected`,
-  walk: [
-    "`apps` are things you release, and `packages` are things they share.",
-    "`workspace:*` means: use the version in this repository. There is nothing to publish.",
-    "`exports` opens only the public entry. Importing an internal file then fails.",
-    "`^build` means that the packages you use are built first. `outputs` says what is stored in the cache.",
-    "`env` adds a variable to the key. `--affected` limits the work to the changed part of the graph."
-  ],
-  blocks: {
-    main: ["json", "Workspaces, a public entry and a task graph"],
-    intro: "Let a tool protect the boundaries:",
-    blocks: [
-      "main",
+    figures: [
       {
-        lang: "js",
-        title: "A small check for forbidden imports",
-        src: "const layer = { app: 3, feature: 2, ui: 1, utils: 0 };\nconst imports = [\n  ['app/web', 'feature/cart'],\n  ['feature/cart', 'ui/button'],\n  ['ui/button', 'feature/cart'],     // the wrong direction\n  ['app/web', 'app/admin'],          // an app uses another app\n];\nconst type = (p) => p.split('/')[0];\nfor (const [from, to] of imports) {\n  const ok = layer[type(from)] > layer[type(to)];\n  if (!ok) console.log('not allowed:', from, '->', to);\n}",
-        out: "not allowed: ui/button -> feature/cart\nnot allowed: app/web -> app/admin",
-        notes: ["Real projects use an ESLint rule, such as the Nx module boundaries rule, or dependency-cruiser."]
+        id: 'nine', viewBox: '0 0 720 200', title: 'Renaming a property of the button',
+        desc: 'Above, four repositories: ui released, then web, office, foyer updated one after the other over nine days. Below, one repository: one change with everything, one afternoon.',
+        caption: 'This is the actual reason for a monorepo. If you never have such changes, you do not need one.',
+        svg: `${T(14, 26, 'four repositories', 'd-bold d-small')}${[['ui 4.0', 'Mon', 'f-blue'], ['web', 'Tue', 'f-yellow'], ['office', 'Fri', 'f-yellow'], ['foyer', 'forgotten', 'f-red'], ['foyer', 'day 9', 'f-yellow']].map(([a, b, c], i) => `${B(14 + i * 142, 38, 122, 44, c, [a, M], [b, S])}${i < 4 ? A(`M${136 + i * 142} 60 H${152 + i * 142}`) : ''}`).join('')}${T(14, 122, 'one repository', 'd-bold d-small')}${B(14, 134, 264, 44, 'f-green', ['ui, web, office, foyer', M], ['one change, tested together', S])}${T(300, 160, 'one afternoon', 'd-good d-small')}`
       },
       {
-        lang: "json",
-        title: "production turbo.json with safe env inputs and task dependencies",
-        src: "{\n  \"$schema\": \"https://turbo.build/schema.json\",\n  \"tasks\": {\n    \"build\": {\n      \"dependsOn\": [\"^build\"],\n      \"inputs\": [\"$TURBO_DEFAULT$\", \".env*\"],\n      \"env\": [\"VITE_API_URL\", \"NODE_ENV\"],\n      \"outputs\": [\"dist/**\", \".next/**\", \"!.next/cache/**\"]\n    },\n    \"test\": {\n      \"dependsOn\": [\"^build\"],\n      \"outputs\": [\"coverage/**\"]\n    },\n    \"typecheck\": {\n      \"dependsOn\": [\"^build\"]\n    },\n    \"lint\": {}\n  }\n}",
-        notes: [
-          "The `^` in `^build` means 'run `build` in my dependencies first', not just in the current package.",
-          "Excluding `.next/cache/**` avoids uploading gigabytes of internal compiler cache into the remote artifact store."
+        id: 'key', viewBox: '0 0 720 214', title: 'What the key is made of',
+        desc: 'Five things flow into the key of web: own files, keys of the packages it uses, lockfile, command, named variables. Below: the variable that was missing.',
+        caption: 'The key of web contains the key of seats, and that one contains the key of ui. This is how a change travels upwards by itself.',
+        svg: `${[['own files', 'src, package.json'], ['those it uses', 'their keys'], ['lockfile', 'exact versions'], ['command', 'node build.mjs'], ['variables', 'PAY_URL=...']].map(([a, b], i) => `${B(14 + i * 141, 20, 128, 54, i === 4 ? 'f-red' : 'f-blue', [a, 'd-bold d-small'], [b, S])}${A(`M${78 + i * 141} 74 V104`, i === 4 ? '-bad' : '')}`).join('')}${B(14, 108, 692, 38, 'f-green', ['key of web: 9f2c41d07be3a815', M])}${T(360, 176, 'on the Friday the last arrow was missing:', 'd-bad d-small d-mid')}${T(360, 196, 'trial and live had the same key, and so the same result', 'd-bad d-small d-mid')}`
+      },
+      {
+        id: 'shared', viewBox: '0 0 720 208', title: 'One drawer for everything, or five small ones',
+        desc: '24 packages. With one package shared, a change to a date function affects all 25. With five topics, 6 of 29.',
+        caption: 'Calculated with `affected` from the example. The folder is not larger or smaller. It is merely divided up.',
+        svg: `${T(14, 30, 'one package "shared"', 'd-bold d-small')}<g>${Array.from({ length: 25 }, (_, i) => `<rect class="f-red" x="${200 + (i % 25) * 20}" y="16" width="15" height="22" rx="3"/>`).join('')}</g>${T(200, 62, 'one changed line: all 25 are built', 'd-bad d-small')}${T(14, 112, 'five by topic', 'd-bold d-small')}<g>${Array.from({ length: 25 }, (_, i) => `<rect class="${i < 6 ? 'f-green' : 'f-grey'}" x="${200 + i * 20}" y="98" width="15" height="22" rx="3"/>`).join('')}${Array.from({ length: 4 }, (_, i) => `<rect class="f-grey" x="${200 + i * 20}" y="126" width="15" height="22" rx="3"/>`).join('')}</g>${T(300, 142, 'the same line in "money": 6 of 29', 'd-good d-small')}${T(360, 188, 'names that attract everything: shared, common, utils, helpers', 'd-dim d-small d-mid')}`
+      },
+      {
+        id: 'walls', viewBox: '0 0 720 204', title: 'Which arrows are allowed',
+        desc: 'Apps above, packages below. Allowed: from an app down to a package through its door. Forbidden: app to app, package to app, past the door into the inside.',
+        caption: 'Tried out with pnpm 10.28 and Node 24: the way past the door and the use of a package that is not listed both fail by themselves.',
+        svg: `${B(60, 20, 120, 40, 'f-blue', ['web', M])}${B(300, 20, 120, 40, 'f-blue', ['office', M])}${B(60, 134, 200, 50, 'f-grey', ['ui', M], ['door: exports', S])}${A('M100 60 V130', '-good')}${T(90, 100, 'yes', 'd-good d-small d-end')}${A('M180 40 H296', '-bad')}${T(238, 32, 'no', 'd-bad d-small d-mid')}${A('M250 134 L340 64', '-bad')}${T(316, 104, 'no', 'd-bad d-small')}${T(450, 36, 'app to app: what they share', 'd-small')}${T(450, 54, 'becomes a package', 'd-small')}${T(450, 96, 'package to app: turned round', 'd-small')}${T(450, 142, 'ui/src/button: past the door,', 'd-small')}${T(450, 160, 'Node refuses it', 'd-small')}`
+      },
+      {
+        id: 'who', viewBox: '0 0 720 178', title: 'Who may write on the shelf?',
+        desc: 'CI on the main branch reads and writes. CI for a pull request and laptops read only. Below: a bad result on the shelf is used by everybody.',
+        caption: 'Everybody who may write to the cache can put something into the live build. Treat it like the key to the server.',
+        svg: `${B(14, 24, 200, 52, 'f-green', ['CI, main branch', 'd-bold d-small'], ['reads and writes', S])}${B(14, 100, 200, 52, 'f-grey', ['laptops, pull requests', 'd-bold d-small'], ['only read', S])}${B(330, 52, 180, 72, 'f-yellow', ['shared cache', 'd-bold'], ['key, result', M])}${A('M214 42 L326 74', '-good')}${A('M326 88 L218 62', '-good')}${A('M326 104 L218 124')}${T(530, 82, 'a wrong result here', 'd-bad d-small')}${T(530, 100, 'is taken by everybody', 'd-bad d-small')}`
+      }
+    ],
+    steppers: [{
+      id: 'house', viewBox: '0 0 720 226', title: 'A change goes through the house',
+      desc: 'Seven frames with six packages: web, office and foyer above, seats in the middle, ui and dates below. Which are built, which come from the cache.',
+      svg: `<g class="step-frame" data-caption="Step 1: the map. An arrow goes from a part to the one that uses it. web uses ui and seats, office only seats, foyer only dates. It is read out of the package.json files, nobody draws it.">${fr({}, ['who uses whom:', 'arrow upwards'], 'six packages, six arrows, read out of the files')}</g>
+        <g class="step-frame" data-caption="Step 2: the first build. In three groups: first dates and ui, then seats and foyer, then web and office. Whatever is in one group runs at the same time.">${fr({ ui: 'b', dates: 'b', seats: 'y', foyer: 'y', web: 'o', office: 'o' }, ['1: ui, dates', '2: seats, foyer', '3: web, office'], 'six times built')}</g>
+        <g class="step-frame" data-caption="Step 3: build again, without a change. All the keys are the same. Six results are copied from the shelf, nothing runs.">${fr({ ui: 'g', dates: 'g', seats: 'g', foyer: 'g', web: 'g', office: 'g' }, ['all six:', 'from the cache'], 'nothing built, the same result', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 4: Lorenzo changes the button in ui. Its key changes, therefore that of seats, therefore those of web and office. dates and foyer stay as they are.">${fr({ ui: 'o', seats: 'o', web: 'o', office: 'o', dates: 'g', foyer: 'g' }, ['new: ui, seats,', 'web, office'], 'four built, two from the cache')}</g>
+        <g class="step-frame" data-caption="Step 5, Friday, 5 pm: first the build for the trial system, then the one for the live page. Only PAY_URL is different. It is not in the key, and nobody has said so.">${fr({ web: 'r', ui: 'g', dates: 'g', seats: 'g', foyer: 'g', office: 'g' }, ['PAY_URL=live', 'key: unchanged', 'web: 1 second'], 'web comes from the cache, with the address of the trial system', 'd-bad')}</g>
+        <g class="step-frame" data-caption="Step 6: the variable is named. Now trial and live have different keys, and exactly one package is built anew.">${fr({ web: 'o', ui: 'g', dates: 'g', seats: 'g', foyer: 'g', office: 'g' }, ['env: PAY_URL', 'is part of the key'], 'only web is built, with the right address', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 7: and so that it cannot be forgotten, a task sees only what is named. Without the entry the address is now missing, and the build fails on the spot, not on Friday evening.">${fr({ web: 'r' }, ['strict:', 'PAY_URL is', 'not visible'], 'loud and early instead of quiet and late', 'd-good')}</g>`
+    }],
+    bigPicture: [
+      'A monorepo decides only **where the code is**. It is not one large program, and nothing has to be released together. The theatre still releases the foyer screens once a month and the ticket page every day.',
+      { figure: 'nine' },
+      'The reason is always the same: things that change together should be able to change in one step. For that you pay with two problems that separate repositories do not have. Everything could be built every time. And everybody can reach everywhere. The rest of this guide is about these two.'
+    ],
+    stepsIntro: ['The theatre and its people are invented. The programs are not: a small runner that reads the graph, calculates keys, really builds six packages in real folders, and keeps the results. It has ten tests. What is said about workspaces was tried with pnpm 10.28 and Node 24. Turborepo and Nx were not run here. What is said about them comes from their documentation.'],
+    steps: [
+      {
+        title: 'ask first whether you need it',
+        body: [
+          'One question is enough: **how often does one change touch several of the repositories?** Look through the last three months. At the theatre it was 14 times, and each time it took between three and nine days. That is a reason.',
+          'If two teams only have the logo in common, it is not. Then a small published package is better. Each has its own pace, its own access rights, its own CI, for free.',
+          { table: { title: 'What changes', head: ['', 'One repository', 'Several'], rows: [
+            ['A change to several parts', 'one step, tested together', 'release, update, wait'],
+            ['Versions of React', 'can be one', 'drift apart'],
+            ['Time in CI', 'needs graph and cache', 'small by itself'],
+            ['Walls', 'have to be built', 'are there already'],
+            ['Access only for some', 'difficult', 'simple'],
+            ['Somebody has to look after it', 'yes, really', 'each a little']
+          ] } }
         ]
       },
       {
-        lang: "js",
-        title: "boundary rule checker (runnable example)",
-        src: "const RULES = {\n  app: ['ui', 'util'],\n  ui: ['util'],\n  util: [],\n};\n\nfunction checkImports(edges) {\n  const violations = [];\n  for (const [from, to] of edges) {\n    const allowed = RULES[from.layer] || [];\n    if (!allowed.includes(to.layer)) {\n      violations.push(from.name + ' (' + from.layer + ') cannot import ' + to.name + ' (' + to.layer + ')');\n    }\n  }\n  return violations;\n}\n\nconst edges = [\n  [{ name: 'web-shop', layer: 'app' }, { name: 'ui-kit', layer: 'ui' }],\n  [{ name: 'ui-kit', layer: 'ui' }, { name: 'web-shop', layer: 'app' }],\n  [{ name: 'web-shop', layer: 'app' }, { name: 'admin', layer: 'app' }],\n];\nconsole.log(checkImports(edges));",
-        out: "[\n  'ui-kit (ui) cannot import web-shop (app)',\n  'web-shop (app) cannot import admin (app)'\n]",
-        notes: [
-          "Only downward imports are allowed (`app -> ui -> util`). Sideways app-to-app imports and upward imports fail immediately."
+        title: 'link the packages: workspaces',
+        body: [
+          '`apps/` holds what is released, `packages/` what they share. The package manager links them: in `node_modules` of `web` there is a link to the folder `packages/ui`. If you change the button, `web` sees it at once, without a release.',
+          'Write `"@tarnwick/ui": "workspace:*"`. That means: **only** the neighbour, never something with the same name from the internet. If the package is published, pnpm writes the real version there. In the trial it became `1.4.0`.',
+          'Something pleasant with pnpm: `web` could not use `dates`, since it is not in its `package.json`. "Cannot find package". So the graph stays honest, and the graph is what everything else is built on.'
+        ]
+      },
+      {
+        title: 'the graph gives the order',
+        body: [
+          { stepper: 'house' },
+          '`web` can only be built when `ui` and `seats` are finished. `order` makes groups of this: whoever has no open predecessor runs now, all at the same time. In Turborepo you write `"dependsOn": ["^build"]`. The little roof means: first the same task in the packages that I use.',
+          'If there is a circle, there is no order. `seats` uses `ui`, and `ui` uses `seats`: which one first? `order` then stops and names those involved. The cure is nearly always a third package, with that which both need.',
+          'The same graph gives `affected`: what has changed, everything that uses it, everything that uses that. For a pull request only this has to be tested.'
+        ]
+      },
+      {
+        title: 'the key: remember instead of compute',
+        body: [
+          { figure: 'key' },
+          'For each task the runner calculates a short number from everything that can influence the result. If it is known, it copies the result. That is the reason why the second build takes a second. It is not faster. It does **not take place**.',
+          'With a shared store, this also applies between people. What CI has built in the morning nobody has to build in the afternoon. In a large house that is where most of the time is saved.',
+          'It is only correct if the build gives the same result for the same things. So: no date in the output, no "last built by". Otherwise the results differ without a reason, and you stop trusting the thing.'
+        ]
+      },
+      {
+        title: 'the wrong hit, and how to prevent it',
+        body: [
+          'On Friday Sibyl built the ticket page twice, first for the trial system and then live. The difference was a single variable, `PAY_URL`. The build puts it into the page. But the variable was not in the key. So for the runner it was the same job, and it took what was there. For 50 minutes customers bought tickets that did not exist.',
+          'A wrong hit is **worse than a slow build**, since everything looks good: green, quick, and wrong. Two things help.',
+          '**Name it**: in Turborepo under `env`. **And make forgetting impossible**: the task sees only variables that are named. This is called strict mode and is the default in Turborepo. Then the address is missing, and the build breaks while you are sitting in front of it. Whoever switches it off with `--env-mode=loose` gets the Friday back.',
+          { callout: { kind: 'warn', paras: ['An even better way for addresses: do not put them into the build at all. Build once, and let the page receive its address when it starts. Then trial and live are the same files, and what you tested is really what goes live.'] } }
+        ]
+      },
+      {
+        title: 'build walls, as long as it is easy',
+        body: [
+          { figure: 'walls' },
+          'In four repositories nobody could take a file from another team. Now it is one line, and the editor even suggests it. Three rules, from the first day.',
+          '**One door**: `exports` in `package.json`. Whoever wants `@tarnwick/ui/src/button.js` gets `ERR_PACKAGE_PATH_NOT_EXPORTED` from Node. Then `ui` may tidy up inside as it likes. **One direction**: apps use packages, never the other way round, and never another app. Nx has tags and a lint rule for this, `walls.js` shows the idea. **An owner** for each folder, in `CODEOWNERS`.',
+          { figure: 'shared' },
+          'And watch out for the package called `shared`. At the theatre everything that nobody could place landed there. After a year, each change to it built all 25 packages, and the cache was useless although it worked perfectly. Divide it by topic: `money`, `dates`, `forms`.'
+        ]
+      },
+      {
+        title: 'protect the shelf, and give somebody the job',
+        body: [
+          { figure: 'who' },
+          'Only CI on the main branch writes to the shared cache. Laptops and pull requests read. Otherwise a build from a branch that nobody has looked at can end up in the live page.',
+          'And somebody has to look after the house: updates of the tools, time in CI, the graph, moves. With ten people that is an afternoon a week. With a hundred it is a team. If nobody is found for it, that is an honest reason to stay with several repositories.'
         ]
       }
-    ]
-  },
-  demo: {
-    controls: [
-      { id: "packages", label: "Packages in the repository", min: 2, max: 60, value: 30 },
-      { id: "affected", label: "Affected by a typical change (%)", min: 2, max: 100, value: 15 },
-      { id: "min", label: "Minutes for each package", min: 1, max: 10, value: 2 }
     ],
-    run: v => {
-      const all = v.packages * v.min, some = Math.max(1, Math.round(v.packages * v.affected / 100)) * v.min;
-      return `Everything: <b class='is-bad'>${all} minutes of work</b>. Only what is affected: <b class='${some > all / 2 ? "is-warn" : "is-good"}'>${some} minutes</b>. ${v.affected > 50 ? "Most packages depend on each other, so the tool can't help much." : "Good boundaries keep this number small."}`;
-    }
-  },
-  exercises: [
-    ["Wrong address", "A build for testing uses the production API address, although the variable is set correctly. The build took one second. What happened?", "Where did the result come from?", "It came from the cache. The variable is not part of the key. Add it to `env` in the task settings."],
-    ["Everything runs", "Every small change runs the tests of all 30 packages. What do you look for?", "What do they all use?", "One package that everyone depends on, often `shared`. Split it by topic, so that a change reaches only its real users."],
-    ["Give advice", "Two teams have nothing in common except the logo. Should they share a monorepo?", "Do they change together?", "Probably not. Publish the logo as a small package. A monorepo pays off when code is shared and changes together."]
-  ],
-  myths: [
-    ["A monorepo is a monolith.", "It describes where code is stored. Apps can still be released separately."],
-    ["You need special tools from the first day.", "Workspaces are enough for a few packages. Add a task tool when CI gets slow."],
-    ["Everything must be released together.", "Each app can have its own schedule."],
-    ["Caching is always safe.", "Only if the key contains everything that changes the result."],
-    ["Sharing more code is always good.", "Shared code connects teams. Share what is stable and really the same."]
-  ],
-  mistakes: [
-    "One large `shared` package.",
-    "Importing internal files of another package.",
-    "Forgetting environment variables in the cache key.",
-    "Letting every developer's machine write to the shared cache."
-  ],
-  say: "A monorepo is one repository for several apps and packages. I'd choose it when they share code and often change together. Then one pull request can update the button and all apps that use it, tested together. Workspaces link the local packages. The challenge is time, so tools like Turborepo or Nx use the dependency graph. They run tasks in the right order, at the same time where possible, and cache results. The key for a task contains its files, the keys of the packages it uses, the settings and relevant environment variables. If nothing has changed, the result comes from the cache, even from a colleague's build. In pull requests we run only the affected packages. The risk is that the walls disappear. So apps may use packages but not each other, packages have one public entry, a lint rule checks the direction, and CODEOWNERS says who reviews. I'd avoid a big shared package, because then every change affects everything. And I'd say honestly that it needs someone to look after it. If teams share little, separate repositories are simpler.",
-  follow: [
-    "Name one real cost. An answer with only advantages sounds inexperienced.",
-    ["How do you move several repositories into one?", "One at a time, keeping the Git history, with CI running in both places until it works."],
-    ["How do you deploy only what has changed?", "Use the same graph: deploy apps that are affected, and keep their releases independent."],
-    ["What about very large repositories?", "Partial clones and sparse checkouts in Git, and tools such as Bazel for extreme sizes."],
-    ["How do you update a dependency everywhere?", "One version for all, for example with pnpm catalogs, and automatic code changes for large updates."]
-  ],
-  check: [
-    ["What is the main benefit of a monorepo?", "One change can cover several packages and is tested together."],
-    ["What does `^build` mean in Turborepo?", "First build the packages that this one depends on."]
-  ],
-  quiz: [
-    ["What does 'affected' mean?", "The changed packages and everything that depends on them."],
-    ["What must be in the cache key?", "Everything that can change the result: files, dependencies, settings and environment variables."],
-    ["Why are circles in the graph bad?", "There is no valid order for the tasks, and the packages can't be separated."],
-    ["How do you stop imports of internal files?", "With `exports` in `package.json` and a lint rule."]
-  ],
-  keys: [
-    "For code that is shared and changes together.",
-    "Graph for the order, key for the cache.",
-    "Run only what is affected.",
-    "Rules, public entries and owners."
-  ],
-  moreKeys: ["Avoid the big `shared` package.", "A wrong cache hit is worse than a slow build."],
-  rule: "Share one kitchen, but mark the areas on the floor.",
-  portal: {
-    good: [
-      "A monorepo makes changes across packages one pull request. Workspaces link local packages.",
-      "Turborepo and Nx order tasks by graph, cache by a key (files, dependencies, settings, env), and run only what is affected.",
-      "Keep boundaries: apps don't import apps, `exports` as the public door, lint rules, CODEOWNERS, and no giant `shared`."
+    stepsAfter: [
+      'In an interview begin with the reason, and with a number if you can: "14 changes in three months touched more than one repository." Then graph, key, walls. And tell the wrong hit: it shows that you have not only read the advantages.',
+      'Then a cost, without being asked: "Somebody has to look after it, and access rights for single folders are difficult."'
     ],
-    code: { lang: "json", tags: ["monorepo", "ci"], src: "{\n  \"tasks\": {\n    \"build\": { \"dependsOn\": [\"^build\"], \"outputs\": [\"dist/**\"], \"env\": [\"API_URL\"] }\n  }\n}" }
+    staffIntro: 'At staff level it is about the state of the house over years: who may write to the cache, how the graph grows, how one moves in, and whether it is still worth it.',
+    staffPoints: [
+      { title: 'Watch the graph, not only the minutes', body: [
+        'The time in CI is a late signal. The early one is: **how many packages are affected by an average change?** If this number grows from 4 to 11 while the house has hardly grown, walls are dissolving somewhere. Look at the package that most others use, and ask whether it is one topic. Show the number every month in the same place, next to the hit rate and the time of a typical pull request, middle and slowest twentieth.',
+        { callout: { kind: 'staff', paras: ['A falling hit rate mostly has one of three causes: something changing is in the key (a commit number as a variable is the classic one), something changing is in the output, or a package has become a hub. Check in this order. The first is found in five minutes.'] } }
+      ] },
+      { title: 'The cache is part of the supply chain', body: [
+        'What is in the shared cache goes live without being built again. So apply the same rules as for the server: a key for writing only in CI on protected branches, separate stores for untrusted branches, and a way to throw everything away in one go. Turborepo can sign the results, but its documentation says expressly that this is not a security measure: it checks whether the content is undamaged. For the live build of something with payments you can also simply build without the cache. It costs a few minutes a day.'
+      ] },
+      { title: 'One version, on purpose', body: [
+        'The best and most tiring property: everybody is on the same version of React. The best, since there are no two copies in one page and no "it works with us". Tiring, since an update has to work for everybody at once. Do it with a catalog of versions in one place, with a program that changes the code, and in small steps: first allow both ways, then move folder by folder, then forbid the old one. If one team stays behind for good reasons, give it an exception **with a date**.'
+      ] },
+      { title: 'Moving in, and moving out', body: [
+        'Move one repository at a time, with its history, and leave the old CI running until the new one gives the same results for a week. Then close the old one for writing on the same day, or else there will be two truths. Start with the part that most others use, mostly the design system, since that brings the advantage immediately. And think of the way back: a package with a door, its own tests and no arrows upwards can be moved out again in a day. If that would no longer be possible, the walls are already gone.'
+      ] }
+    ],
+    walks: [
+      { label: 'graph.js: reading the map, order, affected', lang: 'js',
+        code: `import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// Every folder under apps/ and packages/ with its package.json: that is the graph.
+export function readHouse(root) {
+  const house = {};
+  for (const area of ['apps', 'packages']) for (const folder of readdirSync(join(root, area))) {
+    const dir = join(root, area, folder);
+    const { name, dependencies = {}, scripts = {}, env = [] } = JSON.parse(readFileSync(join(dir, 'package.json')));
+    const uses = Object.keys(dependencies).filter(d => dependencies[d].startsWith('workspace:'));
+    house[name] = { name, area, dir, uses, build: scripts.build, env };
   }
-});
+  return house;
+}
+
+// Groups: everything in one group can run at the same time.
+export function order(house) {
+  const done = new Set(), groups = [], left = new Set(Object.keys(house));
+  while (left.size) {
+    const ready = [...left].filter(n => house[n].uses.every(d => done.has(d)));
+    if (!ready.length) throw new Error(\`a circle: \${[...left].join(', ')}\`);
+    ready.forEach(n => { done.add(n); left.delete(n); });
+    groups.push(ready);
+  }
+  return groups;
+}
+
+// What has changed, and everybody who uses it, and everybody who uses THAT.
+export function affected(house, changed) {
+  const hit = new Set(changed);
+  for (const group of order(house)) for (const n of group) {
+    if (house[n].uses.some(d => hit.has(d))) hit.add(n);
+  }
+  return hit;
+}`,
+        notes: [
+          'Only entries with `workspace:` are arrows. React from outside is in the lockfile instead.',
+          '`affected` goes through the groups from below. So one pass is enough.'
+        ] },
+      { label: 'key.js: what must not be missing', lang: 'js',
+        code: `import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const filesOf = dir => readdirSync(dir, { recursive: true, withFileTypes: true })
+  .filter(f => f.isFile()).map(f => join(f.parentPath, f.name))
+  .filter(f => !/[\\\\/](dist|node_modules)[\\\\/]/.test(f)).sort();
+
+// EVERYTHING that can change the result. What is missing here gives a wrong hit.
+export function keyOf(pkg, { root, env, keys }) {
+  const h = createHash('sha256'), add = (what, value) => h.update(JSON.stringify([what, value]));
+  add('command', pkg.build);
+  add('lockfile', readFileSync(join(root, 'lockfile'), 'utf8'));
+  for (const file of filesOf(pkg.dir)) add(relative(pkg.dir, file), readFileSync(file, 'utf8'));
+  for (const name of [...pkg.env].sort()) add(\`env \${name}\`, env[name] ?? null);
+  for (const used of [...pkg.uses].sort()) add(\`uses \${used}\`, keys[used]);
+  return h.digest('hex').slice(0, 16);
+}`,
+        notes: [
+          'Without the line with `uses`, web would not notice that the button has changed. In a test this is found at once.',
+          'The key contains the **name** of a variable too. Otherwise two swapped values would give the same key.'
+        ] },
+      { label: 'run.js: build or fetch', lang: 'js',
+        code: `import { exec } from 'node:child_process';
+import { cpSync, existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { order } from './graph.js';
+import { keyOf } from './key.js';
+
+export async function build(house, { root, store, env = {}, mayWrite = true, strict = true }) {
+  const keys = {}, report = {};
+  for (const group of order(house)) await Promise.all(group.map(async name => {
+    const pkg = house[name], out = join(pkg.dir, 'dist');
+    const key = keys[name] = keyOf(pkg, { root, env, keys }), kept = join(store, \`\${name}-\${key}\`);
+    rmSync(out, { recursive: true, force: true });                      // no leftovers
+    if (existsSync(kept)) { cpSync(kept, out, { recursive: true }); report[name] = 'from the cache'; return; }
+    // strict: the command sees only the variables that are part of the key
+    const visible = strict ? Object.fromEntries(pkg.env.map(n => [n, env[n]])) : env;
+    await promisify(exec)(pkg.build, { cwd: pkg.dir, env: { PATH: process.env.PATH, ...visible } });
+    if (mayWrite) cpSync(out, kept, { recursive: true });
+    report[name] = 'built';
+  }));
+  return report;
+}`,
+        notes: [
+          '`strict` is one line. It turns a quiet mistake into a loud one.',
+          'The output is deleted first. Otherwise remains of an old build would lie in it, and would be stored with it.'
+        ] },
+      { label: 'walls.js and package.json: doors and directions', lang: 'js',
+        code: `// imports: [{ from: 'web', file, what: '@tarnwick/ui/src/button' }]
+export function walls(house, imports, scope = '@tarnwick/') {
+  const found = [];
+  for (const { from, file, what } of imports) {
+    const say = why => found.push(\`\${file}: \${why}\`);
+    if (/^(\\.\\.\\/)+(apps|packages)\\//.test(what)) { say('climbs over the wall, use the name'); continue; }
+    if (!what.startsWith(scope)) continue;
+    const [name, ...deep] = what.slice(scope.length).split('/');
+    const target = house[scope + name];
+    if (!target) { say(\`\${what} does not exist\`); continue; }
+    if (target.area === 'apps') say(\`\${name} is an app, nobody may import it\`);
+    else if (deep.length) say(\`\${what} goes through the window, use \${scope}\${name}\`);
+    if (!house[from].uses.includes(target.name)) say(\`\${target.name} is not in the package.json\`);
+  }
+  return found;
+}
+
+/* packages/ui/package.json
+{ "name": "@tarnwick/ui", "exports": { ".": "./src/index.js" } }
+
+   apps/web/package.json
+{ "name": "@tarnwick/web", "dependencies": { "@tarnwick/ui": "workspace:*" } }
+
+   turbo.json: the same ideas in Turborepo (not run here)
+{ "tasks": { "build": { "dependsOn": ["^build"], "outputs": ["dist/**"], "env": ["PAY_URL"] },
+             "test":  { "dependsOn": ["^build"] } } } */`,
+        notes: [
+          'In real life use the lint rule of Nx or a similar tool. The messages should say what to do **instead**.',
+          '`exports` works without any tool. Node and the bundlers check it.'
+        ] }
+    ],
+    demos: [
+      {
+        title: 'What has to be built?',
+        intro: 'The house of the theatre. Change something and build. What has not changed comes from the shelf.',
+        markup: `<div class="demo-controls"><label>Changed <select class="ho-c"><option value="ui">ui</option><option value="dates">dates</option><option value="seats">seats</option><option value="foyer">foyer</option><option value="web">web</option></select></label><button type="button" class="ho-go">Change it and build</button><button type="button" class="ho-no">Build without a change</button></div>
+          <div class="demo-stage"><p class="ho-out"></p></div><p class="demo-readout ho-read" aria-live="polite"></p>`,
+        css: '.ho-out{margin:0;font:14px ui-monospace,monospace;white-space:pre-wrap}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), uses = { ui: [], dates: [], seats: ['ui', 'dates'], foyer: ['dates'], web: ['ui', 'seats'], office: ['seats'] }, version = { ui: 1, dates: 1, seats: 1, foyer: 1, web: 1, office: 1 }, shelf = new Set();
+          const key = n => `${n}${version[n]}(${uses[n].map(key).join()})`;
+          function build() { const lines = [], names = Object.keys(uses); let made = 0; for (const n of names) { const k = key(n), hit = shelf.has(k); shelf.add(k); if (!hit) made++; lines.push(`${n.padEnd(7)}${hit ? 'from the cache' : 'BUILT'}`); } G.put($('.ho-out'), lines.join('\n')); G.put($('.ho-read'), `${made} built, ${names.length - made} from the cache.`); }
+          $('.ho-go').addEventListener('click', () => { version[$('.ho-c').value]++; build(); }); $('.ho-no').addEventListener('click', build); build();
+        },
+        read: 'A change to `ui` builds four, one to `foyer` only one. Nobody has written down who is affected. It follows from the keys.'
+      },
+      {
+        title: 'The Friday, once again',
+        intro: 'First build for the trial system, then live. Which address is in the page?',
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="fr-n"> PAY_URL is named (part of the key)</label><label><input type="checkbox" class="fr-s"> strict: only named variables are visible</label></div>
+          <div class="demo-controls"><button type="button" class="fr-t">Build for trial</button><button type="button" class="fr-l">Build for live</button></div>
+          <p class="demo-readout fr-read" aria-live="polite"></p>`,
+        css: '',
+        js(root, G) {
+          const $ = s => root.querySelector(s); let shelf = new Map();
+          function build(url) { const named = $('.fr-n').checked, strict = $('.fr-s').checked, k = named ? `web|${url}` : 'web'; if (!named && strict) return G.put($('.fr-read'), 'The build fails: PAY_URL is not known. You notice it now and name the variable.'); const hit = shelf.has(k); if (!hit) shelf.set(k, url); const got = shelf.get(k); G.put($('.fr-read'), `Ordered: ${url}. ${hit ? 'From the cache in 1 second' : 'Built in 40 seconds'}. In the page: ${got}. ${got === url ? 'Right.' : 'WRONG, and everything is green.'}`); }
+          function reset() { shelf = new Map(); G.put($('.fr-read'), 'The shelf is empty. Build for trial, then for live.'); }
+          $('.fr-t').addEventListener('click', () => build('trial')); $('.fr-l').addEventListener('click', () => build('live')); for (const s of ['.fr-n', '.fr-s']) $(s).addEventListener('change', reset); reset();
+        },
+        read: 'Without both ticks: trial, then live, and the wrong address is in the page. The first tick cures it, the second one makes sure that somebody notices.'
+      }
+    ],
+    mistakes: [
+      { wrong: 'A monorepo, because large companies have one.', right: 'Count how often changes touch several parts.' },
+      { wrong: 'A variable that the build uses is not named.', right: 'Name it, and leave strict mode on.' },
+      { wrong: 'A package called `shared` for everything.', right: 'By topic. Otherwise each change affects everybody.' },
+      { wrong: 'Fetching files from the inside of a package.', right: 'One door with `exports`.' },
+      { wrong: 'Apps that import each other.', right: 'What they share becomes a package.' },
+      { wrong: 'Every laptop writes to the shared cache.', right: 'Only CI on the main branch writes.' },
+      { wrong: 'Everything is released together, since it is together.', right: 'Each app at its own pace. The graph says which are affected.' }
+    ],
+    say: [
+      'I choose a monorepo when apps share code and often change together. Then a change to the button and to all the apps that use it is one step, tested together. If they only share a logo, separate repositories are simpler.',
+      'The packages are linked by workspaces. From the package.json files comes a graph, and it gives the order of the builds and what is affected by a change. For each task there is a key, made from its files, the keys of the packages it uses, the lockfile, the command and the named variables. If the key is known, the stored result is taken.',
+      'The danger is the wrong hit. If a variable that ends up in the page is missing from the key, trial and live are the same, and the cache delivers the wrong address, quickly and in green. So strict mode, in which a task sees only what is named, and only CI on the main branch may write to the shared store.',
+      'The second danger is walls that dissolve. One door per package with exports, apps never import apps, packages never import apps, an owner for each folder, and no large shared package. And somebody has to look after it. I would say that from the beginning.'
+    ],
+    follow: [
+      ['How do you release only what has changed?', 'With the same graph. After merging, one asks for the affected apps, and only for those the release job starts. Each app has its own release and its own rollback. Two things to watch: compare with the **last released state** and not with the last commit, or else a change is lost if a job failed in between. And some things affect everything although they are in no package, such as the CI file itself or the base image. They have to be declared as global, otherwise the graph considers them harmless.'],
+      ['Turborepo, Nx, or only pnpm?', 'With a handful of packages pnpm is enough. It links, runs in the right order, and with `pnpm --filter "...[origin/main]"` it takes only what has changed and those who use it. In my trial, a change in ui ran ui and web and nothing else. What is missing is the cache. That is when a runner is worth it. Turborepo is small and does mostly this. Nx does more: rules for walls, generators, automatic updates, and wants more say in return. I would not decide by speed but by whether you want the additional things and whether somebody will look after them.'],
+      ['A test sometimes fails. What does the cache do with that?', 'Failed runs are not stored, so they are repeated. But a test which only sometimes goes well becomes invisible once it has passed: green stays green until a file changes. That is pleasant, and hides the wobbling. So for such tests keep a count of repetitions, and run everything without the cache once every night. That finds two things: wobbling tests, and results that depend on something which is not in the key. The second kind is the more valuable find.'],
+      ['Who sees what? A partner is only supposed to see one app.', 'Here one repository is weak. With Git, whoever may read sees everything. Subfolders cannot be locked, CODEOWNERS only regulates who has to agree. If a partner or an outside company needs access to a part, that part belongs in its own repository, or is copied there automatically. This also applies to secrets and legally separate things. If access rights are a main requirement, that alone decides the question, and no tool repairs it.'],
+      ['How large may it become?', 'For ordinary web teams it is not Git that sets the limit, but people and CI. With tens of thousands of files, the editor and `git status` become slow. Then help: fetch only the folders you need, and leave out old history. Later there are tools such as Bazel, which describe every single step exactly and also build on other machines, but demand a lot of upkeep. Before that, one should ask an easier question: is everything in here still something that changes together? A house may also have two houses next to it.']
+    ],
+    quiz: [
+      ['When is a monorepo worth it?', 'When parts are shared and often change together.'],
+      ['What does "affected" mean?', 'What has changed, and everything that uses it, directly or through others.'],
+      ['What belongs in the key?', 'Own files, keys of the used packages, lockfile, command and named variables.'],
+      ['Why was the ticket page selling into the trial system?', 'PAY_URL was not in the key. Trial and live were the same job for the cache.'],
+      ['What does strict mode do?', 'A task sees only named variables. Forgotten ones make the build fail at once.'],
+      ['How does `exports` protect a package?', 'It is the only door. Other paths are refused by Node with an error.'],
+      ['Why is one large shared package bad?', 'Every change to it affects everybody. In the example 25 of 25 instead of 6 of 29.']
+    ],
+    takeaways: [
+      'For what changes together.',
+      'The graph gives the order.',
+      'The key decides what does not run.',
+      'What is missing from the key gives a wrong hit.',
+      'Strict mode makes forgetting loud.',
+      'One door for each package.',
+      'No large shared package.',
+      'Somebody must look after the house.'
+    ],
+    related: ['bundlers', 'shipping-safely', 'gitlab-ci-mfe-pipeline', 'design-system-component-library', 'mfe-design-system-distribution'],
+    staff: [
+      'Every month: how many packages does an average change affect?',
+      'Whoever writes to the cache writes to the live page.',
+      'Once a night, everything without the cache.',
+      'Exceptions only with a date.'
+    ],
+    sources: [
+      ['Turborepo: Caching', 'https://turborepo.dev/docs/crafting-your-repository/caching'],
+      ['Turborepo: Using environment variables', 'https://turborepo.dev/docs/crafting-your-repository/using-environment-variables'],
+      ['Turborepo: Configuring turbo.json', 'https://turborepo.dev/docs/reference/configuration'],
+      ['pnpm: Workspaces', 'https://pnpm.io/workspaces'],
+      ['Nx: Enforce module boundaries', 'https://nx.dev/docs/features/enforce-module-boundaries'],
+      ['Node.js: Packages, exports', 'https://nodejs.org/api/packages.html'],
+      ['GitHub: About code owners', 'https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners']
+    ],
+    portal: {
+      good: [
+        'Worth it if parts **change together**: one change instead of release, update, wait. Workspaces link (`workspace:*`), the **graph** gives order and what is affected, the **key** (own files, keys of the used packages, lockfile, command, named variables) decides what does not run. If a variable is missing from the key, trial and live are the same, and the cache delivers the wrong address in green: name it, strict mode, only CI on main writes.',
+        '**Walls** from the first day: one door (`exports`), apps never import apps, packages never import apps, owners in CODEOWNERS, no large `shared` (one change affects 25 of 25 instead of 6 of 29). Each app is released by itself. Costs: somebody has to look after it, access rights for single folders are difficult.'
+      ],
+      code: { lang: 'js', tags: ['monorepo', 'cache', 'graph', 'ci'], src: "// Who is ready? Groups run at the same time.\nfunction order(house) {\n  const done = new Set(), groups = [], left = new Set(Object.keys(house));\n  while (left.size) {\n    const ready = [...left].filter(n => house[n].uses.every(d => done.has(d)));\n    if (!ready.length) throw new Error(`a circle: ${[...left].join(', ')}`);\n    ready.forEach(n => { done.add(n); left.delete(n); });\n    groups.push(ready);\n  }\n  return groups;\n}\n\n// Changed, and everybody who uses it, and everybody who uses THAT.\nfunction affected(house, changed) {\n  const hit = new Set(changed);\n  for (const g of order(house)) for (const n of g) if (house[n].uses.some(d => hit.has(d))) hit.add(n);\n  return hit;\n}\n\n// The key: command + lockfile + own files + named variables + keys of the used packages.\n// Something missing here = a wrong hit: quick, green and wrong.\n\n// turbo.json\n// { \"tasks\": { \"build\": { \"dependsOn\": [\"^build\"], \"outputs\": [\"dist/**\"], \"env\": [\"PAY_URL\"] } } }" }
+    }
+  });
+})();

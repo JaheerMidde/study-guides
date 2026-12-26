@@ -1,289 +1,382 @@
-registerGuide("mfe-concurrent-ab-experiments", {
-  id: "mfe-concurrent-ab-experiments",
-  track: "design",
-  order: 32,
-  level: "Hard",
-  title: "Run 30 concurrent A/B experiments across micro-frontends without flicker or cache poisoning",
-  concepts: ["microfrontends", "experiments", "caching", "performance"],
-  goal: "You will be able to run **30 concurrent A/B experiments across federated remotes** with **0 ms visual flicker**, **high CDN cache hit rates (no `2^30` explosion)**, **zero experiment cross-interference (layers & mutual exclusion)**, **accurate exposure logging**, and **instant kill-switches**.",
-  expects: "Deep staff experimentation + CDN question. Interviewers immediately check if you catch the **`2^30 = 1 billion` CDN cache-key explosion**, **edge evaluation + compact bucketing key**, **experiment layers & mutual exclusion groups** (so 2 tests don't break the same Buy button), **deterministic salted hashing (`userId:expId`)**, **no-flicker SSR bootstrap**, and **SRM (Sample Ratio Mismatch) monitoring**.",
-  ask: [
-    "How do you run **30 concurrent A/B experiments** across **6 federated micro-frontends** without **flicker** or **CDN cache poisoning**?",
-    "Why does putting **30 variant booleans in a CDN cache key** destroy cache hit rate?",
-    "How do you stop **Experiment A** (Gallery) and **Experiment B** (Buy Box) from **breaking metrics or contradicting each other**?"
-  ],
-  words: [
-    ["`2^30` cache explosion", "Adding 30 binary flags to a CDN cache key creates **1,073,741,824** unique URL keys → **~0% cache hit rate.**"],
-    ["Edge evaluation", "Evaluating all 30 flags **at the CDN Edge Worker** using `anon_id` / `userId` — keeping cached templates lean & flicker-free."],
-    ["Base template + dynamic slots", "Caching the **shared HTML shell** publicly while injecting **tiny resolved variant JSON** (or edge-rewriting *only* top 2–3 layout tests)."],
-    ["Cache poisoning", "Caching Variant A HTML under a key shared with Variant B — users see wrong variants and **A/B stats become garbage**."],
-    ["Experiment layer", "Partitioning a surface (e.g. **Buy Box layer**) into mutually exclusive buckets so **2 tests never modify the exact same button** at once."],
-    ["Orthogonal experiments", "Tests touching unrelated surfaces (Footer vs Checkout CTA) running independently via **`hash(id + ':' + expId)`** salting."],
-    ["Compact assignment vector", "Encoding 30 variants as a tiny string/bitmask (or **only the active flags needed for *that* route**, e.g. 4 flags on PDP)."],
-    ["Single-owner exposure", "Logging `exposure(expId, variant)` **only when a remote actually renders that branch** — never on bootstrap load."],
-    ["Global holdout group", "Keeping e.g. **5% of users** on pure control across *all* experiments to measure true cumulative product lift."],
-    ["Sample Ratio Mismatch (SRM)", "Statistical alert firing when a 50/50 split drifts to e.g. 52/48 — immediately catches **cache poisoning, flicker, or bot skew**."],
-    ["One-click kill-switch", "Reverting any broken experiment to **Control** across all 6 remotes within **< 30s** without redeploying."],
-    ["Interaction effects", "Detecting when Experiment A (`+10% discount badge`) interferes with Experiment B (`free shipping threshold`)."]
-  ],
-  like: [
-    "Running 30 taste tests in a food court without printing 1 billion different menus",
-    "Never staple every single table's toppings list onto the front door sign.",
-    [
-      ["`2^30` explosion", "Trying to pre-cook **1 billion unique combo boxes** in the fridge — every single box misses the shelf (**0% cache hit**)."],
-      ["Route scoping + Layers", "Grouping **Sauce tests** in one lane (**mutual exclusion**) and keeping **only the 3 tests on *this* page**."],
-      ["Edge bootstrap + SRM alarm", "Handing guests the exact sealed slip at the door (**0 flicker**) and ringing an alarm if a 50/50 split drifts to 52/48."]
-    ]
-  ],
-  flow: [
-    "**Edge Worker computes assignments ONCE:** reads `anon_id` cookie → hashes **`id:expId % 100`** → respects **layers (mutual exclusion)**",
-    "**Scope per route:** PDP only receives its **4 active flags**, NOT all 30 platform flags → tiny payload + zero leakage.",
-    "**Protect CDN hit rate:** **NEVER** vary HTML cache key on all 30 bits. Edge-inject resolved assignments (or **cache base HTML + rewrite tiny DOM/ESI slot**).",
-    "**No flicker & hydration match:** embed resolved **`__EXPERIMENTS__`** JSON in HTML (`type='application/json'`) — remotes read synchronously.",
-    "**Trust metrics:** lazy **deduped `exposure`**, **SRM alert** (`p < 0.001`), **< 30s kill-switch**, and a **5% global holdout**."
-  ],
-  who: ["Kill `2^30` cache key", "Edge Worker inject", "Mutual-exclusion layers", "Route-scoped flags", "SRM canary"],
-  read: "**Never put 30 flags into one CDN cache key** — evaluate at the **Edge**, **scope flags per route**, group colliding UI tests into **mutually exclusive layers**, bootstrap synchronously for **0 flicker**, and **alert on SRM**.",
-  explain: [
-    "Put 30 concurrent A/B flags into a CDN `Vary` header or cache key and you instantly create **`2^30` (~1 billion) cache variants** — turning a 98% CDN hit rate into **`0%`**, crushing your origin servers. Conversely, if you ignore flags in the cache key, Variant A HTML gets cached and served to Variant B (**cache poisoning**). And if you fetch all 30 flags on the client in `useEffect`, **every page flickers** and destroys **LCP & CLS**.",
-    "The clean platform solution combines **3 architectural tricks**: **(1) Single Edge evaluation:** one Edge Worker (Cloudflare/Fastly/Lambda@Edge) runs deterministic salted hashing (`hash(anonId + ':' + expId) % 100`) and embeds **only the resolved flags active on *that* route** (typically 3–6, not 30) directly into the HTML response via HTMLRewriter/streaming — giving **0 ms flicker AND 0 extra RTT.** **(2) Preserve CDN caching:** cache the **base SSR fragment / data payload** separately from tiny per-request experiment assignments (or only split cache keys for the 1–2 structural SSR layout tests, keeping copy/CTA tests as edge-injected props).",
-    "**(3) Guard experiment science across 6 teams:** put conflicting surface experiments (e.g. two tests changing the **Buy Box**) into a **mutually exclusive Layer** (so a user enters *at most one*), while orthogonal tests (Header vs Reviews) run independently. Emit **deduped `exposure` events only when a remote evaluates that flag**, monitor **SRM (`50/50 → 52/48` alarm)** automatically to catch cache poisoning within minutes, keep a **5% global holdout**, and wire a **< 30s kill-switch**."
-  ],
-  steps: [
-    [
-      "Centralize **deterministic Edge evaluation** (1 decision plane)",
-      "Edge reads `anon_id` / `userId`, resolves all 30 rules deterministically using **`hash(id + ':' + expId)`**, and passes a **single snapshot** to Shell + all 6 remotes.",
-      "Eliminates duplicate 90 KB vendor SDKs across 6 repos and guarantees **consistent assignments** page-wide."
-    ],
-    [
-      "Avoid the **`2^30` CDN cache-key explosion**",
-      "Cache **experiment-neutral base data/fragments** on CDN; let the Edge inject the tiny resolved **`__EXPERIMENTS__`** JSON (or split cache keys **strictly** for 1–2 structural SSR tests).",
-      "Keeps CDN hit rate **`> 90%`** *and* guarantees **0 cache poisoning** between Variant A and B."
-    ],
-    [
-      "Send **only route-relevant flags** (not all 30)",
-      "Tag each experiment with owning routes/remotes; PDP HTML carries only its **4 active flags** — smaller HTML & cleaner exposure attribution.",
-      "Stops unrelated checkout tests from polluting PDP payloads or leaking unreleased feature names."
-    ],
-    [
-      "Partition colliding tests into **mutually exclusive Layers**",
-      "Two tests touching the same **Buy Box** share `layer: 'buybox'` (`0..99` buckets split `0–49` vs `50–99`). Orthogonal surfaces stay independent.",
-      "Prevents nonsensical UX combos (e.g. green button *and* hidden button) and corrupted causal metrics."
-    ],
-    [
-      "Bootstrap synchronously for **0 flicker & exact hydration**",
-      "Embed resolved snapshot in `<script type='application/json' id='__EXPERIMENTS__'>` — remotes read synchronously on SSR **and** hydration.",
-      "Zero visual jump, zero hydration mismatch, zero CLS regression."
-    ],
-    [
-      "Monitor **SRM, exposure, holdout, & `< 30s` kill-switch**",
-      "Fire **exposure** lazily only when rendered; alert on **SRM (`p < 0.001`)**; track **5% global holdout**; keep one-click revert to **Control**.",
-      "SRM alarms catch subtle cache poisoning or bot bugs in **minutes** instead of after a 3-week experiment."
-    ]
-  ],
-  detail: {
-    gives: "30+ concurrent experiments with `0` flicker, `> 90%` CDN hit rate, zero cache poisoning, and trustworthy statistical readouts.",
-    not: "Don't let every team drop its own third-party client-side A/B **DOM-mutating anti-flicker script** (`opacity: 0` page hider) — those add **500–1,500 ms to LCP**."
-  },
-  tables: [
-    {
-      at: 2,
-      title: "CDN caching vs 30 concurrent experiments",
-      head: ["Approach", "CDN cache keys", "Flicker?", "Cache poisoning?"],
-      rows: [
-        ["Put all 30 flags in `Vary`/key", "**`2^30` (~1B keys)** → `~0%` hit", "None", "None"],
-        ["Ignore flags in shared HTML cache", "1 key (99% hit)", "None", "**YES (poisoned)**"],
-        ["Client JS fetch + anti-flicker hide", "1 key (99% hit)", "**Slow LCP.**", "None"],
-        ["**Edge-inject resolved snapshot (+ layer cache)**", "**Low (1 base + rare SSR splits)**", "**None.**", "**None.**"]
-      ],
-      note: "**Kill client-side `opacity: 0` anti-flicker snippets** — they hide the entire page waiting on JS."
-    }
-  ],
-  more: {
-    4: {
-      how: "Test **mutually exclusive Layer assignment** ensuring Experiment A and B never collide on the same Buy Box:",
-      lang: "js",
-      code: "function assignInLayer(userId, layerName, experiments) {\n  let h = 2166136261;\n  const s = userId + ':' + layerName;\n  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);\n  const b = (h >>> 0) % 100;\n  const hit = experiments.find(e => b >= e.start && b < e.end);\n  return hit ? hit.id : 'control';\n}\nconst buyboxLayer = [{ id: 'exp_btn_copy', start: 0, end: 50 }, { id: 'exp_price_layout', start: 50, end: 100 }];\nconsole.log('u1:', assignInLayer('u1', 'buybox', buyboxLayer));\nconsole.log('u2:', assignInLayer('u2', 'buybox', buyboxLayer));",
-      out: "u1: exp_price_layout\nu2: exp_btn_copy",
-      see: "Hashing by **`userId:layerName`** partitions the 100 buckets cleanly so **no user ever receives two colliding Buy Box tests.**",
-      trade: "Requires explicit layer ownership (1 domain surface = 1 layer) in your experiment registry."
-    }
-  },
-  staff: [
-    "**Kill `opacity: 0` anti-flicker vendor snippets:** marketing teams love dropping client-side A/B tools that hide `<body>` for up to 2s waiting on a network call — **destroys FCP/LCP.** Replace with **Edge-evaluated bootstrap**.",
-    "**SRM is your #1 automated bug detector:** whenever a 50/50 split turns into 53/47 (`chi-squared p < 0.001`), **freeze analysis immediately** — it almost always means **cache poisoning, bots, or asymmetric flicker/errors**.",
-    "**Don't run 30 experiments forever — cap WIP + expire winners:** stale winning flags left in code turn `30` concurrent tests into `200` dead branches across 6 repos.",
-    "**Pair with a 5% global holdout:** summing 10 individually '+1% lift' tests rarely equals '+10%' — a small long-term holdout proves true cumulative business lift."
-  ],
-  deeper: {
-    titles: [
-      "Avoiding the **`2^30` CDN cache-key explosion**",
-      "Mutual exclusion **Layers** vs orthogonal salted hashing",
-      "Why **SRM (Sample Ratio Mismatch)** catches cache poisoning fast",
-      "Replacing `opacity: 0` vendor anti-flicker scripts with Edge injection"
-    ],
-    next: ["client-feature-flags-no-flicker", "mfe-ssr-versions-hydration-cache", "cdn-cache-key"]
-  },
-  practice: {
-    title: "30-experiment platform blueprint",
-    after: 1,
-    points: [
-      ["Evaluate once at Edge", "Inject **route-scoped** flags synchronously — **0 flicker**, no `2^30` key."],
-      ["Isolate collisions", "**Mutual-exclusion Layers** for shared UI; salted `id:expId` for orthogonal."],
-      ["Trust the math", "Lazy deduped **exposure**, **SRM alarms**, **5% holdout**, **`< 30s` kill-switch**."]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "Scaled experimentation architecture",
-      head: ["Concern", "Solution", "Prevents"],
-      rows: [
-        ["Cache explosion", "Neutral base cache + **Edge flag inject**", "`2^30` = 0% CDN hit rate"],
-        ["Cache poisoning", "Never cache variant HTML under 1 key", "Wrong variant + corrupt metrics"],
-        ["Flicker / LCP", "Synchronous **`__EXPERIMENTS__`** JSON", "`opacity: 0` LCP disasters"],
-        ["UI collisions", "**Mutual-exclusion Layers**", "Contradictory Buy Box combos"],
-        ["Silent bugs", "**SRM alerts** + lazy `exposure` + kill-switch", "3-week poisoned experiments"]
-      ],
-      note: "Keep **route scoping** tight: PDP only gets its 4 active flags, never all 30 platform flags."
-    },
-    groups: [
-      [
-        "Non-obvious failure mode",
-        [
-          ["Client-only A/B tools causing **LCP drop**", "Even a `500ms` faster winner **loses conversion** if the vendor's `opacity: 0` anti-flicker snippet added `+1,200ms` to LCP."]
-        ]
-      ]
-    ],
-    measure: [
-      "**Track:** CDN cache hit ratio (`> 90%`), **SRM alert count**, LCP delta on experiment vs holdout, exposure-to-render parity, and expired-flag debt."
-    ],
-    code: {
-      lang: "js",
-      src: "// Route-scoped Edge payload keeps HTML tiny & cache-safe:\nconst routeFlags = allFlags.filter(f => f.routes.includes('pdp'));\n// Inject <script type='application/json' id='__EXPERIMENTS__'>...",
-      see: "Only the **3–6 flags relevant to *this* route** ship to the browser — **0 flicker, 0 bloat!**"
-    },
-    add: "Senior engineers call out the **`2^30` CDN cache explosion**, replace **`opacity: 0` anti-flicker scripts** with **Edge-evaluated route-scoped bootstrapping**, separate **base HTML/data cache from per-request assignments**, enforce **mutual-exclusion Layers + orthogonal salted hashes**, add **SRM alarms + 5% global holdout**, and keep **`< 30s` kill-switches**."
-  },
-  sources: [
-    ["Microsoft ExP: Sample Ratio Mismatch (SRM)", "https://www.microsoft.com/en-us/research/group/experimentation-platform-exp/articles/diagnosing-sample-ratio-mismatch-in-a-b-testing/"],
-    ["Cloudflare Docs: HTMLRewriter / Edge Middleware", "https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/"]
-  ],
-  code: `// Simple SRM (Sample Ratio Mismatch) chi-squared check for a 50/50 split!
-function checkSrm5050(controlCount, treatmentCount) {
-  const total = controlCount + treatmentCount;
-  const expected = total / 2;
-  const chiSq =
-    ((controlCount - expected) ** 2) / expected +
-    ((treatmentCount - expected) ** 2) / expected;
-  // chiSq > 10.83 corresponds to p < 0.001 (strong SRM alarm!)
-  return { chiSq: Number(chiSq.toFixed(2)), srmAlert: chiSq > 10.83 };
-}
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
+    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const L = (d, k = 'd-line') => `<path class="${k}" d="${d}"/>`;
+  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
+  // Stepper frame: visitor, edge server, kept page, and what the visitor sees.
+  const fr = (v, edge, ec, page, sees, sc, line, k = 'd-dim') => `${B(14, 24, 150, 62, 'f-yellow', ['visitor', 'd-bold d-small'], [v, M])}${A('M164 55 H196')}${B(200, 24, 170, 62, ec, ['edge', 'd-bold d-small'], [edge, S])}${A('M370 55 H402')}${B(406, 24, 140, 62, 'f-grey', ['kept page', 'd-bold d-small'], [page, S])}${A('M546 55 H568')}${B(572, 24, 134, 62, sc, ['on the screen', 'd-bold d-small'], [sees, S])}${T(360, 122, line, k + ' d-small d-mid')}`;
 
-console.log("healthy 50/50:", checkSrm5050(5012, 4988));
-console.log("poisoned cache:", checkSrm5050(5400, 4600));`,
-  walk: [
-    "Healthy random variance (`5012` vs `4988`) gives **`chiSq = 0.06`** — completely clean.",
-    "A subtle cache-key bug pushing `5400` vs `4600` hits **`chiSq = 64.0`** — triggering an **immediate SRM alert**.",
-    "Run this check **hourly** on every active experiment across all 6 remotes.",
-    "Pair with **lazy deduped exposure logging** so unvisited routes never skew the denominator."
-  ],
-  blocks: {
-    main: ["js", "Automated SRM detector catching cache poisoning fast"],
-    intro: "Compare the **cardinality math** showing why naive CDN `Vary` dies at 30 flags:",
-    blocks: [
-      "main",
+  registerGuide('mfe-concurrent-ab-experiments', {
+    schema: 2,
+    id: 'mfe-concurrent-ab-experiments', track: 'design', order: 32, level: 'Hard',
+    title: 'Run 30 concurrent A/B experiments across micro-frontends without flicker or cache poisoning',
+    concepts: ['microfrontends', 'experiments', 'caching', 'performance'],
+    verified: '2026-12-25',
+    goal: 'Honeysuckle Lane sends flowers. Five teams try things out on the website, thirty experiments at the same time. In one of them, the new button "Send flowers" was better by three per cent, and people were already celebrating. Then Cosima noticed that 52 per cent of visitors had seen one version and 48 the other. It should have been 50 and 50. Half of the visitors had been shown the wrong button. By the end of this guide you will be able to run many experiments side by side, keep your pages in the cache, show nobody a flickering button, and recognise a broken experiment before anybody celebrates.',
+    question: ['Several teams test up to 30 changes at the same time on a page that comes from a cache. Each visitor should always see the same version. Nothing should flicker, the cache should go on working, and in the end the numbers should be right. How do you build it?'],
+    ask: [
+      '30 experiments with two versions each: how many different **pages** are there?',
+      'What does "**poisoned** cache" mean, and how does one notice?',
+      'Two teams change the **same** button. What now?',
+      'Nothing at all was changed. How often does one of 30 tests still say "**winner**"?'
+    ],
+    plain: 'A shop wants to try out many small changes at the same time, each with half of the visitors. How do you decide who sees what, without slowing the page down and without fooling yourself with the numbers?',
+    expects: [
+      'That who sees what is **calculated** from the visitor, and not drawn by lot.',
+      'That you see the **2 to the power of 30** and avoid it.',
+      'That the decision is made **before** the page arrives.',
+      'That experiments that touch each other **exclude** each other.',
+      'That you check the **split** before you look at the result.'
+    ],
+    words: [
+      ['Experiment, A/B test', 'Some visitors see version A, others version B. Then one compares.'],
+      ['Variant', 'One of the versions. A is usually what has always been there.'],
+      ['Hash', 'A calculation that turns a text into a number. The same text always gives the same number.'],
+      ['Edge', 'A small program at the CDN, close to the visitor, through which each request passes.'],
+      ['Cache key', 'The name under which a kept page is found again. Usually the address.'],
+      ['Poisoned cache', 'A page for one person was kept under a name that everybody uses.'],
+      ['Flicker', 'First the old button is there, then it jumps to the new one.'],
+      ['Layer', 'A group of experiments in which each visitor can only be in one.'],
+      ['Exposure', 'The note "this visitor has really seen this variant".'],
+      ['Split check', 'Are the groups as large as planned? Usually called SRM, sample ratio mismatch.'],
+      ['p-value', 'How often chance alone would give a result at least this extreme.']
+    ],
+    prereqs: [['mfe-ssr-versions-hydration-cache', 'kept pages and their labels'], ['mfe-federated-nextjs-routing', 'the gate in front of the parts'], ['mfe-cross-communication', 'one decision for all parts']],
+    analogy: {
+      title: 'coloured wristbands',
+      paras: [
+        'At a village fair, two sorts of lemonade are to be compared. At the entrance everybody gets a wristband, red or blue, by the first letter of their name. So whoever comes back gets the same colour. At the stand, nobody has to ask or remember anything. They look at the wrist and pour.',
+        'With thirty comparisons, one does not hand out thirty wristbands, or the entrance is blocked. One calculates the colour for each stand anew, from the name **and** the name of the stand. And before one counts which lemonade was liked better, one counts the wristbands. If there were 520 red and 480 blue ones instead of 500 each, one does not ask about lemonade. One asks who has mixed up the boxes at the entrance.'
+      ]
+    },
+    figures: [
       {
-        lang: "js",
-        title: "Why putting N binary flags in a CDN cache key explodes.",
-        src: "for (const n of [1, 5, 10, 30]) {\n  console.log(n + ' flags ->', (2 ** n).toLocaleString(), 'cache keys');\n}",
-        out: "1 flags -> 2 cache keys\n5 flags -> 32 cache keys\n10 flags -> 1,024 cache keys\n30 flags -> 1,073,741,824 cache keys",
-        notes: [
-          "At **1 billion cache keys**, your CDN effectively becomes a **0%-hit pass-through proxy**."
+        id: 'explode', viewBox: '0 0 720 218', title: 'How many pages have to be kept?',
+        desc: 'Four ways with their share of hits in the cache, calculated for 200 bouquets and 100,000 visits. All 30 experiments in the key: 97,152 different pages, 2.8 percent hits. The 4 of this page: 3,199 pages, 96.8 percent. Only the one that changes the layout: 400 pages, 99.6 percent. None, places are filled in: 200 pages, 99.8 percent.',
+        caption: 'Calculated without an expiry date. In real life pages expire, and then the difference between 200 and 3,199 pages hurts **much** more.',
+        svg: `${[['all 30 in the key', '97,152', 2.8, 'f-red'], ['only the 4 of this page', '3,199', 96.8, 'f-yellow'], ['only the 1 with another layout', '400', 99.6, 'f-green'], ['none: places are filled in', '200', 99.8, 'f-green']].map(([n, p, h, c], i) => `${T(14, 48 + i * 40, n, R)}${T(330, 48 + i * 40, p, 'd-bold d-small d-end')}<rect class="f-none" x="350" y="${32 + i * 40}" width="280" height="24" rx="4"/><rect class="${c}" x="350" y="${32 + i * 40}" width="${Math.max(h * 2.8, 5)}" height="24" rx="4"/>${T(642, 49 + i * 40, `${h} %`, 'd-bold d-small')}`).join('')}${T(330, 18, 'pages', S + ' d-end')}${T(490, 18, 'found in the cache', S + ' d-mid')}${T(360, 206, '2 to the power of 30 would be about 1 billion per bouquet', S + ' d-mid')}`
+      },
+      {
+        id: 'poison', viewBox: '0 0 720 200', title: 'How the boxes got mixed up',
+        desc: 'The first visitor is in group B and gets a page with the button Send flowers. The page is kept under the address alone. The next visitor is in group A, finds the kept page and sees the button of B. The note says A, the screen shows B.',
+        caption: 'In the calculation, **half** of all visitors saw the wrong variant. The page does not crash, nobody complains. Only the numbers are nonsense.',
+        svg: `${B(14, 20, 170, 56, 'f-yellow', ['first visitor', 'd-bold d-small'], ['belongs to B', S])}${A('M184 48 H236')}${B(240, 20, 230, 56, 'f-red', ['page is kept as', R], ['/bouquet/peony', M])}${T(490, 44, 'contains the button of B,', S)}${T(490, 62, 'and the name does not say so', S)}${B(14, 122, 170, 56, 'f-yellow', ['second visitor', 'd-bold d-small'], ['belongs to A', S])}${A('M184 150 L286 82')}${A('M424 82 L532 146', '-bad')}${B(536, 122, 170, 56, 'f-red', ['sees B', 'd-bold d-small'], ['is counted as A', S])}`
+      },
+      {
+        id: 'layers', viewBox: '0 0 720 216', title: 'Layers: who may meet whom?',
+        desc: 'Three layers of 10,000 places each. Layer order box: button test takes places 0 to 4,999, price test 5,000 to 9,999. Layer photo: photo test takes everything. Layer reviews: sorting test 0 to 1,999, the rest free. Each visitor has a place in each layer, independent of the others.',
+        caption: 'In one line, each visitor is in one test at most. Between the lines, everything is mixed evenly.',
+        svg: `${[['order box', [[0, 0.5, 'f-blue', 'button'], [0.5, 1, 'f-yellow', 'price shown larger']]], ['photo', [[0, 1, 'f-green', 'with a vase']]], ['reviews', [[0, 0.2, 'f-blue', 'sorting'], [0.2, 1, 'f-none', 'free']]]].map(([n, parts], i) => `${T(14, 48 + i * 56, n, 'd-bold d-small')}${parts.map(([a, b, c, t]) => B(130 + a * 570, 26 + i * 56, (b - a) * 570 - 4, 36, c, [t, R])).join('')}`).join('')}${T(130, 200, 'place 0', S)}${T(696, 200, '9,999', S + ' d-end')}${[[185, 44], [520, 100], [146, 156]].map(([x, y]) => `<circle class="f-orange" cx="${x}" cy="${y}" r="7"/>`).join('')}${T(415, 200, 'the dot is visitor 81: another place in each line', S + ' d-mid')}`
+      },
+      {
+        id: 'luck', viewBox: '0 0 720 178', title: 'Nothing was changed, and yet there is a winner',
+        desc: 'Bars of false alarms if A and B are the same. Looked at once at the end: 5 percent. Looked at every day for 20 days, stopping at the first winner: 25 percent. 30 experiments, at least one winner: 79 percent.',
+        caption: 'Simulated 20,000 times. The usual limit of 5 per cent is only valid if one looks **once**, at **one** experiment.',
+        svg: `${[['looked once, at the end', 5.0, 'f-green'], ['looked every day for 20 days', 25.1, 'f-yellow'], ['at least one of 30 experiments', 78.6, 'f-red']].map(([n, p, c], i) => `${T(240, 42 + i * 46, n, R + ' d-end')}<rect class="${c}" x="254" y="${22 + i * 46}" width="${p * 4.6}" height="30" rx="4"/>${T(262 + p * 4.6, 42 + i * 46, `${p} %`, 'd-bold d-small')}`).join('')}${T(360, 168, 'false "winners", although both versions are the same', S + ' d-mid')}`
+      },
+      {
+        id: 'when', viewBox: '0 0 720 190', title: 'Where is the decision made?',
+        desc: 'Three places. In the browser, with a script from outside: page first shows A, then jumps, or stays white until the script is there. On the server while drawing: no flicker, but each page has to be drawn anew. At the edge: the kept page is taken and the marked places are filled in. No flicker, and the cache works.',
+        caption: 'On the right, the decision takes well under a millisecond, because it is only a calculation and asks nobody.',
+        svg: `${B(14, 14, 224, 162, 'f-red', ['in the browser', 'd-bold d-small'], ['old button, then a jump', R], ['or white, until the', R], ['script has arrived', R])}${B(248, 14, 224, 162, 'f-yellow', ['when drawing', 'd-bold d-small'], ['nothing jumps', R], ['but no page can', R], ['be kept', R])}${B(482, 14, 224, 162, 'f-green', ['at the edge', 'd-bold d-small'], ['nothing jumps', R], ['one kept page for all', R], ['places are filled in', R])}`
+      }
+    ],
+    steppers: [{
+      id: 'visit', viewBox: '0 0 720 134', title: 'One page, filled in for each visitor',
+      desc: 'Seven frames with visitor, edge, kept page and screen. 1: page is drawn once with a marked place. 2: visitor 81 gets B. 3: B is filled in. 4: visitor 82 gets A, same page. 5: visitor 81 comes back, again B. 6: visitor scrolls to the button, exposure is noted. 7: experiment is switched off, all get the usual one.',
+      svg: `<g class="step-frame" data-caption="Step 1: the page for the peony bouquet is drawn once. At the place of the button there is only a mark. The page knows nothing about visitors or groups.">${fr('nobody yet', 'waiting', 'f-grey', '[place: button]', '', 'f-none', 'one page for everybody')}</g>
+        <g class="step-frame" data-caption="Step 2: visitor 81 comes. The number stands in a cookie that the edge has set. From 81 and the name of the experiment, it calculates: B. It does not ask a database.">${fr('81', '81 + button gives B', 'f-blue', '[place: button]', '', 'f-none', 'the same input always gives the same result')}</g>
+        <g class="step-frame" data-caption="Step 3: the edge takes the kept page and puts the button of B into the place. The visitor gets a finished page. Nothing jumps, since there never was another button.">${fr('81', 'fills in B', 'f-green', '[place: button]', 'Send flowers', 'f-green', 'finished before it arrives', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 4: visitor 82 belongs to A. It is the same kept page, but something else is filled in. The cache has one page instead of two.">${fr('82', 'fills in A', 'f-green', '[place: button]', 'Order', 'f-green', 'one hit in the cache, two different screens', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 5: three days later, 81 comes back. The same calculation, the same button. Nobody had to remember anything.">${fr('81 again', '81 + button gives B', 'f-blue', '[place: button]', 'Send flowers', 'f-green', 'nobody sees both versions', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 6: only now does 81 scroll down to the button. Only now is it noted: has seen B. Whoever never gets there does not count, since the button cannot have had any effect.">${fr('81 scrolls', 'no longer needed', 'f-grey', 'already sent', 'noted: has seen B', 'f-yellow', 'seen, not only decided')}</g>
+        <g class="step-frame" data-caption="Step 7: B has a mistake in Safari. The experiment is switched off. From the next request on, all get the usual button, without a release and without emptying the cache.">${fr('81', 'button is off', 'f-red', '[place: button]', 'Order', 'f-green', 'off within seconds', 'd-warn')}</g>`
+    }],
+    bigPicture: [
+      'A single experiment is easy: one `if`, two buttons, done. With thirty, by five teams, on a page from the cache, three things get in each other\'s way. The cache wants all visitors to get the **same**. The experiments want them to get something **different**. And the numbers are only right if nobody has mixed anything up.',
+      { figure: 'when' },
+      'The way out is to separate the two: one common page with marked places, and a tiny calculation that fills the places in, just before the page goes out. All parts of the page get the same decisions, and none of them brings its own tool for experiments along.'
+    ],
+    stepsIntro: ['Lysander builds the platform for experiments, Cosima looks after the order box. The code of this guide has eight tests. The hits in the cache, the mixed-up variants and the false winners were simulated, with 100,000 visits and 20,000 repetitions. A real CDN was not used, so the edge is only a function here.'],
+    steps: [
+      {
+        title: 'calculate instead of drawing lots',
+        body: [
+          'Each visitor has a random number in a cookie. From this number **and** the name of the experiment, a hash gives a place between 0 and 9,999. The same visitor always gets the same place. No table, no question to a server, and all parts of the page come to the same result.',
+          'The name of the experiment is important. If one leaves it out, the same visitors are in group B in **all** thirty experiments. In the calculation, two experiments then agreed to 100 per cent. The result of one is the result of the other, and nobody can tell which change had the effect. With the name, it was 50.2 per cent, so pure chance, as it should be.',
+          'And take a proper hash. Adding up the letters or "the last digit of the customer number" gives crooked groups.'
+        ]
+      },
+      {
+        title: 'keep one page, fill in the places',
+        body: [
+          { figure: 'explode' },
+          'If all thirty decisions are in the cache key, there are over a billion possible pages for each bouquet. In the calculation, only 2.8 per cent of visits still found a kept page. So one goes through three questions.',
+          'Does the experiment belong to this page at all? Of thirty, four do. Does it change only a **place**, such as a button, a text, a picture? Then it is a mark in the page, and the edge fills it in. Does it change the whole layout? Then it may go into the key, but only this one, and at most two at the same time.',
+          { stepper: 'visit' },
+          'Most teams believe that their experiment is one of the third kind. Usually it is one of the second.'
+        ]
+      },
+      {
+        title: 'understand what went wrong with the button',
+        body: [
+          { figure: 'poison' },
+          'The order box had been drawn on the server, with the button of the group. The page was kept, but under the address alone. So whoever came first after the page had expired decided for all others, for one hour. In the calculation, 49.9 per cent of visitors saw something different from what was noted for them.',
+          'If half of each group sees the other version, both groups are the same. Each real effect disappears. And whatever remains is chance, which looks like a result.',
+          { callout: { kind: 'warn', paras: ['This is the same mistake as with personal data in a kept page. Today it is a button, tomorrow "Good evening, Cosima". The rule is the same: the server that draws pages for the store gets no cookies. Then it cannot know the group at all.'] } }
+        ]
+      },
+      {
+        title: 'check the split before anything else',
+        body: [
+          'If 100,000 people are divided into two equal groups, there may be 50,310 on one side. 50,600 may not: by chance, that happens only once in several thousand cases. So the first number on each report is not the result but the **split check**. If p is below 0.001, there is no result, but a red bar: "something is broken here".',
+          'With the button, this check would have raised the alarm after a few hours. 52 to 48 with 100,000 visitors is practically impossible.',
+          'Typical causes: a poisoned cache, robots, a variant that crashes in one browser, or a redirect that only one group has to go through. In all of these cases, exactly those people are missing who would have changed the result.'
+        ]
+      },
+      {
+        title: 'layers for whatever gets in each other\'s way',
+        body: [
+          { figure: 'layers' },
+          'The button in the order box and the photo at the top do not disturb each other. Everybody can be in both, and since the groups are mixed evenly, the effects cancel out. But "another button" and "no button at all, order by swiping" cannot both apply.',
+          'So such experiments go into one **layer** and share its 10,000 places. Whoever is in one is not in the other. The price is that each only gets half of the visitors, and needs twice as long. That is why a layer for "the whole page" is a bad idea.',
+          'A check in the pipeline compares the places: "button and price overlap in layer order". Nobody has to notice it in a meeting. And if an experiment is made larger, all who are already in it stay in their group. One of the tests makes sure of that.'
+        ]
+      },
+      {
+        title: 'note only what was seen',
+        body: [
+          'The decision is made for each page view. But whoever leaves before the button is visible was not influenced by it. If these people are counted as well, they dilute the effect. So the exposure is only noted once the place is at least half visible, and once per page.',
+          'The note contains what was **decided** and what was really **in the page**. If the two differ, one has found the poisoned cache within minutes, and not after three weeks. This costs one attribute: `data-variant`.',
+          'In React, the decisions are part of the data with which the page was drawn. The component reads them from there, on the server as in the browser. If it calculated them again in an effect, the button would jump after all.'
+        ]
+      },
+      {
+        title: 'do not be fooled by luck',
+        body: [
+          { figure: 'luck' },
+          'The usual limit accepts one false alarm in twenty. With thirty experiments that change **nothing**, the chance that at least one "wins" is 79 per cent. And if one looks every day and stops as soon as it is green, one experiment alone has 25 instead of 5.',
+          'Three habits help. Write down beforehand how long the experiment runs and **which one** number counts. Look at the split and at crashes in between, but not at the winner, or use a method that is made for looking in between (sequential testing). And whatever is really important is repeated once.',
+          { table: { title: 'What was simulated', head: ['Case', 'Result'], rows: [
+            ['Hash without the name of the experiment', 'Same group in all: 100 %'],
+            ['Hash with the name', '50.2 % agree, so chance'],
+            ['30 experiments in the key', '2.8 % hits'],
+            ['Places are filled in', '99.8 % hits'],
+            ['Variant in the HTML, not in the key', '49.9 % see the wrong one'],
+            ['Nothing changed, looked at daily', '25 % "winners"'],
+            ['Nothing changed, 30 experiments', '79 %: at least one "winner"']
+          ] } }
         ]
       }
-    ]
-  },
-  demo: {
-    controls: [
-      { id: "flags", label: "Concurrent experiments", min: 1, max: 30, value: 30 },
-      { id: "edge", label: "Mode (0=flags in CDN key, 1=Edge inject + base cache)", min: 0, max: 1, value: 1 }
     ],
-    run: v => {
-      if (!v.edge) return `<b class='is-bad'>CACHE EXPLOSION!</b> ${v.flags} flags in CDN key = <b>${(2 ** Math.min(v.flags, 30)).toLocaleString()} keys</b> → ~0% cache hit rate!`;
-      return `<b class='is-good'>EDGE INJECT + BASE CACHE:</b> <b>${v.flags} concurrent tests</b>, <b>0 flicker</b>, <b>&gt;90% CDN hit rate</b>, mutual-exclusion Layers + SRM monitoring!`;
-    }
-  },
-  exercises: [
-    [
-      "Why does adding 30 binary flags to a CDN cache key kill your origin servers?",
-      "Compute `2^30`.",
-      "Combinatorial explosion.",
-      "**`2^30` = ~1.07 billion unique keys.** Nearly every request becomes a **cache miss**, pushing 100% of traffic straight to origin servers."
+    stepsAfter: [
+      'If you are asked this in an interview, calculate aloud: "Two to the power of thirty, that is a billion versions of each page. So the decisions must not be in the key." From this you come to the marked places by yourself. Then add the split check. Hardly anybody mentions it, and it is the sentence that shows that you have really run experiments.',
+      'And say when an experiment is not worth it. If only 200 people a day come by, it takes a year to prove a small improvement. Then ask ten people directly, or simply decide. An experiment is a way of answering a question, and not a stamp that makes a change official.'
     ],
-    [
-      "What does an **SRM alert** (`50/50` test shows `54/46`) tell you immediately?",
-      "Why stop reading the conversion lift?",
-      "Corrupt sample.",
-      "Randomization is **broken** (often **cache poisoning**, flicker dropouts, or bots). **Do not trust conversion metrics** until SRM is fixed."
+    staffIntro: 'A staff-level answer adds four things: ending experiments, adding up successes honestly, one platform for five teams, and what must not be tested.',
+    staffPoints: [
+      { title: 'Every experiment has an end', body: [
+        'An experiment that is over but still in the code is a fork that nobody walks along any more. With thirty at a time and a new one each week, there are two hundred such forks after three years. So each gets an owner and a date when it is created. After the date, the pipeline of this team turns red until either A or B has been deleted. Not a reminder by mail. Red.',
+        { callout: { kind: 'staff', paras: ['Limit the number instead of the wishes. If each team may only run six at a time, it ends the old one before it begins the new one. This works better than any cleaning week.'] } }
+      ] },
+      { title: 'Ten times one per cent is not ten per cent', body: [
+        'Each team reports its successes, and at the end of the year the sum is larger than the whole growth of the shop. That is not a lie, but chance, short effects and changes that take from each other. An honest number comes from a group of perhaps two per cent of visitors who get **none** of the new things for half a year. The difference to all others is what the teams have really achieved together. It is usually sobering, and always useful.'
+      ] },
+      { title: 'One platform, five teams', body: [
+        'If each part brings its own tool, five scripts calculate five decisions for the same visitor, and none knows about the others. So: one list of experiments, one calculation at the gate, one note format. The teams decide what they test and how long. What they cannot decide is how the hash works. The list is a file in the repository, each change is a merge request, and the overlap check runs along with it.'
+      ] },
+      { title: 'What is not tested', body: [
+        'Whether people can cancel. Whether the price is shown honestly. Whether a warning about lilies and cats is legible. If B "wins" because people overlook something, it has not won. Such things need a decision by somebody who stands up for it. And tell people in the privacy notice that you try things out. The random number in the cookie is a mark for a person as well, so it is subject to the same rules as the others.'
+      ] }
     ],
-    [
-      "How do you run two **different Buy Box experiments** at once without nonsensical UI combos?",
-      "Use bucket partitioning.",
-      "Mutual-exclusion Layer.",
-      "Assign both experiments to the **same Layer** (`hash(userId:layerName) % 100`) with disjoint ranges (`0–49` vs `50–99`)."
-    ]
-  ],
-  myths: [
-    ["Put every experiment variant into the CDN cache key.", "False — `2^30` (~1B keys) drops cache hit rate to **`0%`**."],
-    ["Use a client-side `opacity: 0` anti-flicker script to hide the page.", "False — destroys **FCP & LCP** by 500–1,500 ms. Evaluate at the **Edge** instead."],
-    ["Let all 6 remotes embed their own A/B testing SDK.", "False — duplicates ~500 KB JS and causes conflicting assignments. Centralize **1 Edge evaluation**."],
-    ["Running 30 orthogonal tests needs no mutual exclusion.", "Tests modifying the **same UI element** collide — group them into **mutually exclusive Layers**."],
-    ["If a test wins by `+2%` lift, ignore a `53/47` sample split.", "False — **SRM invalidates the result**. Investigate cache poisoning or dropped beacons immediately."]
-  ],
-  mistakes: [
-    "Sending all 30 flags to every route (payload bloat + metric dilution).",
-    "Caching personalized Variant A HTML under a shared CDN key (cache poisoning).",
-    "Never expiring completed winning/losing flags across the 6 repos.",
-    "Forgetting a `< 30s` kill-switch to revert a broken experiment to Control."
-  ],
-  say: "Running 30 concurrent A/B experiments across micro-frontends hits a classic trap: putting 30 flags into the CDN cache key explodes into over a billion keys and destroys hit rate, ignoring them poisons the cache with wrong variants, and fetching them client-side causes flicker or LCP-killing anti-flicker scripts. I solve all three by evaluating assignments once at the CDN Edge Worker using deterministic salted hashing, scoped strictly to the 3 to 6 flags active on the current route. We keep base HTML and data cached neutrally while edge-injecting the tiny resolved __EXPERIMENTS__ JSON synchronously so SSR and hydration match with zero flicker and high CDN hit rates. To keep science clean across six teams, tests touching the same UI surface share a mutually exclusive Layer partitioned by hash(userId:layerName), while orthogonal tests run independently. Every remote logs lazy deduped exposure only when rendered, we run hourly SRM chi-squared checks to catch cache poisoning immediately, keep a 5 percent global holdout, and maintain a sub-30-second kill-switch back to Control.",
-  follow: [
-    "I also keep a strict anti-debt rule: completed experiments must be cleaned up promptly so 30 active tests never calcify into 200 permanent code branches.",
-    ["Why **Edge injection** beats vendor **`opacity: 0` anti-flicker** snippets?", "Anti-flicker hides the entire `<body>` waiting on a client network call (tanking LCP), while Edge injection resolves **before the browser paints byte 1**."],
-    ["What is a **global holdout group**?", "A small slice (e.g. **5%**) held on baseline Control across *all* experiments to verify cumulative real-world lift (since individual wins rarely add linearly)."],
-    ["Why does **route scoping** (`4` flags instead of `30`) matter?", "Smaller HTML payload, less risk of leaking unreleased feature names, and cleaner exposure/analytics hygiene."],
-    ["What if **1 of the 30 experiments** causes a JS error on checkout?", "Flip its **< 30s kill-switch** back to Control globally — no code rebuild or redeploy across 6 repos."]
-  ],
-  check: [
-    ["How many CDN cache keys do **30 binary flags** create if put directly in the cache key?", "**`2^30` (~1.07 billion)** — effectively **`0%` cache hit rate**."],
-    ["What prevents two experiments from both modifying the **Buy Box button** on the same user?", "A **mutually exclusive Layer** (`hash(userId:layerName) % 100` with disjoint ranges)."]
-  ],
-  quiz: [
-    ["What statistical alert detects **cache poisoning** in a 50/50 split (`54/46`)?", "**SRM (Sample Ratio Mismatch)** chi-squared check."],
-    ["Why should you remove client-side **`opacity: 0` anti-flicker scripts**?", "They hide the page waiting on JS — destroying **FCP & LCP**."],
-    ["Should every remote bundle its own separate A/B testing vendor SDK?", "**No** — centralize **1 Edge evaluation** + inject tiny route-scoped JSON."],
-    ["When should an **exposure** event be logged?", "**Lazily when the flagged branch actually renders** (deduped once per session)."]
-  ],
-  keys: [
-    "**Kill `2^30` cache explosion:** neutral base cache + **Edge-evaluated, route-scoped JSON inject**.",
-    "**Zero flicker / fast LCP:** synchronous **`__EXPERIMENTS__`** snapshot (ban `opacity: 0` anti-flicker).",
-    "**Clean science:** **mutual-exclusion Layers** for collisions; salted `id:expId` for orthogonal tests.",
-    "**Guardrails:** lazy deduped **exposure**, hourly **SRM alerts**, **5% global holdout**, **`< 30s` kill-switch**."
-  ],
-  moreKeys: [
-    "Track **SRM** as a first-class production incident alert.",
-    "Expire winning/losing flags on a schedule so 30 tests don't become 200 dead branches."
-  ],
-  rule: "Evaluate once at the Edge, inject only what the route needs, separate colliding tests into layers, and let SRM catch cache bugs fast.",
-  portal: {
-    good: [
-      "Avoid `2^30` cache explosion: **Edge-evaluate once**, inject **route-scoped `__EXPERIMENTS__` JSON** into base cached HTML (0 flicker, high hit rate).",
-      "Use **mutual-exclusion Layers**, lazy deduped **exposure**, **SRM alarms**, 5% global holdout, `< 30s` kill-switch."
-    ],
-    code: {
-      lang: "js",
-      tags: ["microfrontends", "experiments", "caching"],
-      src: "const chiSq = ((c - exp) ** 2 + (t - exp) ** 2) / exp;\nif (chiSq > 10.83) alertSRM(); // p < 0.001 -> check cache poisoning!"
-    }
+    walks: [
+      { label: 'decide.js: who sees what', lang: 'js',
+        code: `// Who sees what? The same visitor always gets the same answer, without a database.
+export function bucket(text, size = 10_000) {
+  let h = 0x811c9dc5;                                  // FNV-1a, then stirred once more
+  for (const c of new TextEncoder().encode(text)) h = Math.imul(h ^ c, 0x01000193);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) % size;
+}
+
+// Experiments in one layer share its 10,000 places, so nobody is in two of them.
+export function decide(visitor, page, experiments) {
+  const result = {};
+  for (const e of experiments) {
+    if (!e.on || !e.pages.includes(page)) continue;
+    const place = bucket(\`\${visitor}:layer:\${e.layer}\`);
+    if (place < e.from || place >= e.to) continue;     // not in this experiment at all
+    const half = bucket(\`\${visitor}:\${e.id}\`, e.variants.length);
+    result[e.id] = e.variants[half];
   }
-});
+  return result;
+}
+
+export function overlaps(experiments) {                // in the pipeline: nobody takes a taken place
+  return experiments.flatMap((a, i) => experiments.slice(i + 1)
+    .filter(b => a.on && b.on && a.layer === b.layer && a.from < b.to && b.from < a.to)
+    .map(b => \`\${a.id} and \${b.id} overlap in layer \${a.layer}\`));
+}`,
+        notes: [
+          'Two numbers per experiment: the place in the layer (is this visitor in it at all?) and the variant. They have to be independent, so they use different texts.',
+          'The last lines of `bucket` stir the number once more. Without this, similar visitor numbers may lie close together.',
+          'With 100,000 visitors and 100 groups, all groups were between 850 and 1,150 in the test.'
+        ] },
+      { label: 'fill.js: at the edge', lang: 'js',
+        code: `// The kept page is the same for all. Only the marked places are filled in per visitor.
+export function fill(html, decisions, pieces) {
+  const data = JSON.stringify(decisions).replace(/</g, '\\\\u003c');
+  return html
+    .replace(/<!--place:([\\w-]+)-->/g, (_, id) => {
+      const options = pieces[id];
+      return options[decisions[id]] ?? options.usual;  // not in the experiment: as always
+    })
+    .replace('</head>', () => \`<script type="application/json" id="experiments">\${data}</script></head>\`);
+}`,
+        notes: [
+          '`pieces` contains finished HTML for each variant, drawn once when releasing. The edge does not need React.',
+          'The functions in `replace` are on purpose: in a plain text, `$&` in a button would be replaced by something else. One of the tests has such a button.',
+          'The browser reads the decisions from the page and hydrates with the same variant.'
+        ] },
+      { label: 'split.js: is the split right?', lang: 'js',
+        code: `// Is the split what it should be? Small p: something is broken, do not read the result.
+export function splitCheck(counts, shares) {
+  const n = counts.reduce((a, b) => a + b, 0);
+  const chi = counts.reduce((sum, c, i) => sum + (c - n * shares[i]) ** 2 / (n * shares[i]), 0);
+  const p = counts.length === 2 ? erfc(Math.sqrt(chi / 2)) : NaN;    // exact for two variants
+  return { chi, p, broken: p < 0.001 };
+}
+
+function erfc(x) {                                     // Numerical Recipes, good to about 1e-7
+  const t = 1 / (1 + x / 2);
+  return t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+    t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 +
+    t * (-0.82215223 + t * 0.17087277)))))))));
+}`,
+        notes: [
+          'Known values from the test: 310 too many of 100,000 gives p = 0.05. 600 too many gives p well below 0.001.',
+          'For the decision "broken or not", this precision is more than enough. For more than two variants, take a statistics library.'
+        ] },
+      { label: 'seen.js: noted once it is visible', lang: 'js',
+        code: `// Only who has really seen the place counts, and only once per page.
+export function makeSeen({ send, decisions, Observer = IntersectionObserver }) {
+  const told = new Set();
+  const watch = new Observer(entries => {
+    for (const { isIntersecting, target } of entries) {
+      const id = target.dataset.experiment;
+      if (!isIntersecting || told.has(id)) continue;
+      told.add(id);
+      watch.unobserve(target);
+      send({ experiment: id, variant: target.dataset.variant, decided: decisions[id] });
+    }
+  }, { threshold: 0.5 });
+  return element => {
+    if (decisions[element.dataset.experiment]) watch.observe(element);   // others are not in it
+  };
+}`,
+        notes: [
+          '`variant` comes from the page, `decided` from the decision. If they differ, the cache is poisoned.',
+          'Whoever is not in the experiment is not observed at all.'
+        ] }
+    ],
+    demos: [
+      {
+        title: 'What is in the cache key?',
+        intro: 'Choose how many experiments are in the key. 2,000 visits to 50 bouquets are really played through here.',
+        markup: `<div class="demo-controls"><label>Experiments in the key <input type="range" class="ck-n" min="0" max="12" value="12"> <output class="ck-o">12</output></label><label><input type="checkbox" class="ck-p"> forget the key, but keep the variant in the HTML</label></div>
+          <div class="demo-stage"><dl class="ck-out"><div><dt>Possible pages per bouquet</dt><dd class="ck-a"></dd></div><div><dt>Pages drawn</dt><dd class="ck-b"></dd></div><div><dt>Found in the cache</dt><dd class="ck-c"></dd></div><div><dt>Saw the wrong variant</dt><dd class="ck-d"></dd></div></dl></div><p class="demo-readout ck-read" aria-live="polite"></p>`,
+        css: '.ck-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0}.ck-out div{border:1px solid var(--line);border-radius:8px;padding:10px}.ck-out dt{font-size:13px}.ck-out dd{margin:4px 0 0;font-weight:700;font-size:18px}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), bucket = (t, n) => { let h = 0x811c9dc5; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) % n; };
+          function show() { const n = +$('.ck-n').value, bad = $('.ck-p').checked, kept = new Map(); $('.ck-o').value = n; let hits = 0, wrong = 0, seed = 5; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+            for (let i = 0; i < 2000; i++) { const page = Math.floor(50 * rnd() ** 2), v = Math.floor(rnd() * 1500), group = Array.from({ length: n }, (_, e) => bucket(`${v}:e${e}`, 2)).join(''), key = bad ? `${page}` : `${page}:${group}`; if (kept.has(key)) { hits++; if (kept.get(key) !== group) wrong++; } else kept.set(key, group); }
+            G.put($('.ck-a'), bad ? '1' : (2 ** n).toLocaleString('en')); G.put($('.ck-b'), String(kept.size)); G.put($('.ck-c'), `${(hits / 20).toFixed(1)} %`); G.put($('.ck-d'), `${(wrong / 20).toFixed(1)} %`);
+            G.put($('.ck-read'), bad && n ? 'A wonderful hit rate, and worthless numbers: whoever came first decided for all.' : n === 0 ? 'One page per bouquet. The variants are filled in at the edge.' : hits > 1200 ? 'It still works. Each further experiment halves it again.' : 'The cache hardly helps any more. The server draws nearly every page itself.'); }
+          $('.ck-n').addEventListener('input', show); $('.ck-p').addEventListener('change', show); show();
+        },
+        read: 'Go from 12 down to 0. Then set 1 and tick "forget the key": this is what happened with the button.'
+      },
+      {
+        title: 'Is the split still all right?',
+        intro: 'Planned was half and half. Set how many people were counted, and by how much the split is off.',
+        markup: `<div class="demo-controls"><label>People counted <select class="sp-n"><option>1000</option><option>10000</option><option selected>100000</option><option>1000000</option></select></label><label>Share of A in per cent <input type="range" class="sp-s" min="48" max="52" step="0.1" value="52"> <output class="sp-o">52.0</output></label></div>
+          <div class="demo-stage"><p class="sp-c"></p></div><p class="demo-readout sp-read" aria-live="polite"></p>`,
+        css: '.sp-c{margin:0;font-weight:700;font-size:18px}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), erfc = x => { const t = 1 / (1 + x / 2), c = [0.17087277, -0.82215223, 1.48851587, -1.13520398, 0.27886807, -0.18628806, 0.09678418, 0.37409196, 1.00002368]; return t * Math.exp(-x * x - 1.26551223 + t * c.reduce((a, b) => a * t + b)); };
+          function show() { const n = +$('.sp-n').value, share = +$('.sp-s').value; $('.sp-o').value = share.toFixed(1); const a = Math.round(n * share / 100), chi = 4 * (a - n / 2) ** 2 / n, p = Math.min(1, erfc(Math.sqrt(chi / 2))); G.put($('.sp-c'), `A: ${a.toLocaleString('en')}, B: ${(n - a).toLocaleString('en')}`); G.put($('.sp-read'), `p = ${p < 0.0001 ? 'less than 0.0001' : p.toFixed(4)}. ${p < 0.001 ? 'Something is broken. Do not read the result, look for the cause.' : p < 0.05 ? 'A little unusual, but this happens. Keep an eye on it.' : 'All right. This much can be chance.'}`); }
+          $('.sp-n').addEventListener('change', show); $('.sp-s').addEventListener('input', show); show();
+        },
+        read: '52 to 48 is harmless with 1,000 people and an alarm with 10,000. That is why one calculates instead of guessing.'
+      }
+    ],
+    mistakes: [
+      { wrong: '`Math.random()` on each visit.', right: 'Then people see one version today and the other tomorrow. Calculate it from the visitor and the experiment.' },
+      { wrong: 'The same hash for all experiments.', right: 'Then all of them have the same groups. The name of the experiment belongs in it.' },
+      { wrong: 'All decisions in the cache key.', right: 'A billion versions. Fill in the places, or only the one that changes the layout.' },
+      { wrong: 'Variant in the HTML, but not in the key.', right: 'Whoever comes first decides for all. The server that draws for the store must not know the group.' },
+      { wrong: 'Hiding the page until the script has decided.', right: 'Two seconds of white for everybody. Decide before the page arrives.' },
+      { wrong: 'Looking at the winner first.', right: 'First the split. If it is wrong, there is no result.' },
+      { wrong: 'Looking every day and stopping when it is green.', right: '25 instead of 5 per cent false alarms. Fix the duration beforehand.' }
+    ],
+    say: [
+      'The assignment is a pure calculation: a hash of the visitor and the experiment. So each visitor always sees the same, no database is needed, and all remotes come to the same result. The name of the experiment has to be in the hash, otherwise the groups of all experiments are the same.',
+      'Thirty experiments with two variants would be two to the power of thirty versions of each page. So the page is kept once, neutral, with marked places, and the edge fills in the variant just before delivery. Only experiments that change the whole layout go into the cache key, two at most. Nothing flickers, since the decision is made before the page arrives.',
+      'Experiments that could contradict each other go into one layer and share its places, so that nobody is in two of them. Everything else overlaps freely, and the independent hashes mix it evenly.',
+      'Before I look at a result, I check the split. If 50 to 50 turns into 52 to 48 with 100,000 people, something is broken, often the cache. Exposure is only noted when the place was visible. Duration and the deciding number are fixed beforehand, because with thirty experiments one of them nearly always wins by chance.'
+    ],
+    follow: [
+      ['What do you do with people who are signed in on two devices?', 'If the hash uses the random number from the cookie, they are possibly in different groups on the phone and on the computer. If that matters, one takes the customer number after signing in. But then somebody may change groups at the moment of signing in. So I decide for each experiment: before signing in, the cookie; for experiments deep inside of the account, the customer number. And in the report, I leave out people who have seen both. If there are many of them, it was the wrong number.'],
+      ['Does filling in at the edge also work with React and hydration?', 'Yes, if two things are right. The HTML that is filled in has to be exactly what the component would draw for this variant. That is why it is made from the component when releasing, and not written by hand. And the browser has to know the decision before it hydrates, so it is in the head of the page. If the places are islands of their own, this is easy. If the button sits deep inside of a large tree, put a small island there.'],
+      ['How long does an experiment have to run?', 'It depends on how small an effect you want to be able to see. Roughly: if one in twenty orders, and you want to find an improvement of five per cent, you need a good hundred thousand people per group. Work it out beforehand with a calculator for sample sizes. And always whole weeks, since people buy differently on Sundays. If it comes out at half a year, then the change is too small to be tested, or the page has too few visitors.'],
+      ['A visitor blocks cookies. What happens?', 'The edge cannot recognise them and would assign them anew on each visit. So they get the usual version and are not counted. The same applies to known robots. This has to happen **before** the assignment, for both groups in the same way. If one only takes them out in the report, and one variant happens to be friendlier to robots, the split is wrong again.'],
+      ['How quickly can an experiment be switched off?', 'As quickly as the edge gets the new list. If it reads it from a small store and remembers it for 30 seconds, then after 30 seconds. The kept pages do not have to be thrown away, because they are neutral. With the variant in the HTML it would be different: there one would have to empty the cache first. For things that could do harm, such as in the order box, I would try switching off once before the experiment begins.']
+    ],
+    quiz: [
+      ['30 experiments with two variants. How many versions of a page?', 'Two to the power of 30, about a billion.'],
+      ['Why does the name of the experiment belong in the hash?', 'Otherwise the same people are in group B everywhere.'],
+      ['The variant is in the HTML, but not in the cache key. What happens?', 'The first visitor decides what all others see. Half of them see the wrong one.'],
+      ['Two experiments change the same button. What helps?', 'One layer: they share the places, and nobody is in both.'],
+      ['100,000 people, split 52 to 48. What do you do with the result?', 'Nothing. First look for the cause.'],
+      ['When is an exposure noted?', 'When the place was really visible, and once per page.'],
+      ['30 experiments without any effect. How likely is at least one "winner"?', 'About 79 per cent.']
+    ],
+    takeaways: [
+      'Calculated from visitor and experiment, not drawn by lot.',
+      'One neutral page, places are filled in.',
+      'The variant never in the HTML without being in the key.',
+      'What gets in each other\'s way shares a layer.',
+      'First the split, then the result.',
+      'Only what was seen counts.',
+      'With thirty experiments, one always wins.',
+      'Every experiment has an end date.'
+    ],
+    related: ['mfe-ssr-versions-hydration-cache', 'mfe-independent-deploys-canaries', 'mfe-observability-team-attribution', 'mfe-cut-lcp-pdp', 'mfe-federated-nextjs-routing'],
+    staff: [
+      'After its date, an experiment turns the pipeline red.',
+      'Two per cent of visitors get nothing new, for comparison.',
+      'One list, one calculation, one format for all teams.',
+      'Some things are decided and not tested.'
+    ],
+    sources: [
+      ['Kohavi and others: Trustworthy Online Controlled Experiments', 'https://experimentguide.com/'],
+      ['Microsoft Research: Diagnosing Sample Ratio Mismatch', 'https://www.microsoft.com/en-us/research/articles/diagnosing-sample-ratio-mismatch-in-a-b-testing/'],
+      ['Google: Overlapping Experiment Infrastructure (layers)', 'https://research.google/pubs/overlapping-experiment-infrastructure-more-better-faster-experimentation/'],
+      ['MDN: Vary, and what belongs in a cache key', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Vary'],
+      ['MDN: Intersection Observer API', 'https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API'],
+      ['Cloudflare: HTMLRewriter at the edge', 'https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/'],
+      ['React: hydrateRoot', 'https://react.dev/reference/react-dom/client/hydrateRoot']
+    ],
+    portal: {
+      good: [
+        'Assign by hash of visitor **plus experiment name** (without the name all experiments share the same groups). 30 flags in the cache key: 2^30 pages, 2.8 % hits in a simulation; one neutral page with places filled in at the edge: 99.8 %, no flicker. Variant in the HTML but not in the key poisons the cache: 50 % saw the wrong one.',
+        'Conflicting tests share a **layer** (each visitor in one at most). Check the split first (SRM, p < 0.001 means broken). Note exposure only when visible. With no real effect: 5 % false winners, 25 % if you peek daily for 20 days, 79 % for at least one of 30.'
+      ],
+      code: { lang: 'js', tags: ['A/B testing', 'cache key', 'SRM', 'edge'], src: "function decide(visitor, page, experiments) {\n  const result = {};\n  for (const e of experiments) {\n    if (!e.on || !e.pages.includes(page)) continue;\n    const place = bucket(`${visitor}:layer:${e.layer}`);          // 0 ... 9999\n    if (place < e.from || place >= e.to) continue;                // not in it\n    result[e.id] = e.variants[bucket(`${visitor}:${e.id}`, e.variants.length)];\n  }\n  return result;\n}\n// edge: one kept page for all, only the marked places differ\nconst fill = (html, decisions, pieces) =>\n  html.replace(/<!--place:([\\w-]+)-->/g, (_, id) => pieces[id][decisions[id]] ?? pieces[id].usual);" }
+    }
+  });
+})();

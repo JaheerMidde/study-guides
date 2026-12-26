@@ -1,493 +1,678 @@
-registerGuide("kanban-board", {
-  id: "kanban-board",
-  track: "machine",
-  order: 30,
-  level: "Hard",
-  title: "Custom Drag-and-Drop Kanban Board (pointer + keyboard)",
-  concepts: ["react", "drag and drop", "pointer events", "accessibility", "state", "machine coding"],
-  build: {
-    time: "90 min",
-    needs: [
-      "Move cards with pointer and keyboard",
-      "Clear place marker while dragging",
-      "Moves are saved, and undone on error",
-      "Screen readers hear each move"
-    ]
-  },
-  goal: "You will be able to build a Kanban board with columns and cards that can be moved by dragging with mouse, touch or pen (pointer events) and by keyboard, with a normalized state model, a clear drop indicator, announcements for screen reader users, optimistic persistence and sensible performance.",
-  expects: "This is a top-level machine-coding challenge. Interviewers look for a clean data model (columns hold ordered card ids), a pure move function, pointer-event dragging (not just the HTML5 drag API, which does not work on touch), hit testing for drop positions, keyboard alternatives (pick up with Space, move with arrows, drop with Space, cancel with Escape), live-region announcements, and persistence with rollback.",
-  ask: [
-    "Build a Kanban board where cards can be dragged between columns and reordered.",
-    "How do you model the state, and what does a move look like?",
-    "Why not just use the HTML5 drag-and-drop API?",
-    "How does a keyboard or screen reader user move a card?"
-  ],
-  words: [
-    ["Kanban board", "Columns (To do, In progress, Done) containing cards that move between them."],
-    ["Normalized state", "cards: id → card data; columns: id → { title, cardIds: [...] } in display order."],
-    ["Move function", "A pure function move(state, cardId, toColumn, toIndex) returning new state."],
-    ["Pointer events", "pointerdown/move/up with setPointerCapture: one API for mouse, touch and pen."],
-    ["HTML5 drag and drop", "The draggable attribute and drag events; does not work on most touch devices and is hard to style."],
-    ["Drag preview / ghost", "The element following the pointer while dragging."],
-    ["Drop indicator", "A line or placeholder showing where the card will land."],
-    ["Hit testing", "Working out the column and index under the pointer, using column rectangles and card midpoints."],
-    ["Keyboard drag", "Space or Enter picks up a card, arrow keys move it, Space drops, Escape cancels."],
-    ["Live region announcements", "'Picked up Fix login bug. Column To do, position 2 of 5.' then 'Moved to In progress, position 1.'"],
-    ["Optimistic persistence", "Update the UI immediately, save to the server, roll back on failure."],
-    ["Fractional indexing", "Storing order as sortable keys between neighbours so a move updates only one card on the server."]
-  ],
-  like: [
-    "Moving sticky notes on a whiteboard",
-    "You pick up a sticky note, carry it across the board, and a gap opens where it will go (drop indicator). A colleague who cannot reach the board can tell you 'move note 3 right one column, up one place' (keyboard moves), and you say out loud where it ended up (announcements). The board's list of notes per column is the real record (state).",
-    [
-      ["Columns' cardIds", "The order of notes in each column."],
-      ["Pointer drag", "Carrying a note with your hand."],
-      ["Keyboard moves", "Instructions 'right one column, up one place'."],
-      ["Announcements", "Saying out loud where the note went."]
-    ]
-  ],
-  flow: [
-    "State: cards by id; columns with ordered cardIds",
-    "Pure move(state, cardId, toCol, toIndex)",
-    "Pointer drag: capture pointer, follow with a preview, hit-test for target, drop → move",
-    "Keyboard drag: Space pick up, arrows move, Space drop, Escape cancel",
-    "Announce each step; persist optimistically with rollback"
-  ],
-  who: ["normalized columns", "pure move", "pointer events", "keyboard moves", "announce and persist"],
-  read: "Model columns as ordered lists of card ids and write one pure move function. Drag with pointer events (capture the pointer, show a preview, hit-test columns and card midpoints for the drop index), provide a full keyboard alternative (Space to pick up, arrows to move, Space to drop, Escape to cancel), announce every step in a live region, and save optimistically with rollback.",
-  explain: [
-    "Start with the model, which makes everything else easy. Store `cards` as a map from id to card data and `columns` as a map from id to `{ title, cardIds }`, plus an ordered list of column ids. A move is then a pure function: remove the card id from its current column's cardIds and insert it into the target column at the target index. Both mouse dragging and keyboard moves call this same function, and it is trivial to unit test.",
-    "For dragging, use pointer events rather than the HTML5 drag-and-drop API, which does not work on most touch devices, is awkward to style and has accessibility gaps. On pointerdown on a card (or its handle), call setPointerCapture so you keep receiving events, and after a small movement threshold start dragging: render a floating preview that follows the pointer with transform, and on each pointermove hit-test. Find the column whose rectangle contains the pointer, then the index by comparing the pointer's y with the midpoints of that column's cards. Show a drop indicator at that position. On pointerup, call move; on Escape or pointercancel, abort. Auto-scroll columns when dragging near their edges.",
-    "Dragging must not be the only way. Give each card a focusable handle (a button). Space or Enter picks the card up; arrow Up and Down move it within the column, Left and Right move it to neighbouring columns; Space drops; Escape cancels and restores the original position. After each step, announce the result in a polite live region ('Fix login bug, column In progress, position 2 of 4'). Persist moves optimistically: update state immediately, send the change, and roll back with a message if it fails. Libraries such as dnd-kit implement all of this, but interviews expect you to understand the pieces."
-  ],
-  steps: [
-    [
-      "State and move",
-      "`function move(state, cardId, toCol, toIndex) { const fromCol = findColumn(state, cardId); const from = state.columns[fromCol].cardIds.filter(id => id !== cardId); const to = fromCol === toCol ? from : [...state.columns[toCol].cardIds]; to.splice(toIndex, 0, cardId); return { ...state, columns: { ...state.columns, [fromCol]: { ...state.columns[fromCol], cardIds: from }, [toCol]: { ...state.columns[toCol], cardIds: to } } }; }`",
-      "One pure function for every kind of move."
-    ],
-    [
-      "Pointer drag start",
-      "onPointerDown on the handle: `e.currentTarget.setPointerCapture(e.pointerId)`, store the start point and card id; start dragging after moving more than ~5px.",
-      "The threshold keeps clicks from becoming drags."
-    ],
-    [
-      "Hit testing",
-      "On pointermove: find the column whose getBoundingClientRect contains the pointer; within it, index = number of cards whose vertical midpoint is above the pointer (skipping the dragged card). Update a drop indicator state { col, index }.",
-      "Midpoints make insertion feel natural."
-    ],
-    [
-      "Drop and cancel",
-      "On pointerup: `setState(s => move(s, cardId, target.col, target.index))`; on Escape or pointercancel: clear drag state without moving. Release capture.",
-      "Always leave the board in a valid state."
-    ],
-    [
-      "Keyboard moves",
-      "Handle button onKeyDown: Space/Enter toggles 'grabbed'; when grabbed, ArrowUp/Down change index, ArrowLeft/Right change column (clamping index), Space drops, Escape restores the saved original position. Keep focus on the moved card's handle.",
-      "The same move function powers keyboard moves."
-    ],
-    [
-      "Announce and persist",
-      "Polite live region messages for pick up, each move, drop and cancel. Save optimistically: `api.moveCard(cardId, toCol, toIndex).catch(() => { setState(previous); announce('Move failed, card returned.'); })`.",
-      "Screen reader users always know where the card is; failures are visible."
-    ]
-  ],
-  detail: {
-    stepper: {
-      at: 1,
-      title: "Moving card B inside one column safely",
-      boxes: {
-        before: ["[A, B, C, D]", 0, 1],
-        rem: ["Remove B -> [A, C, D]", 1, 1],
-        ins: ["Insert at index 2", 2, 1],
-        after: ["[A, C, B, D]", 3, 1],
-        ann: ["aria-live announce", 3, 2]
-      },
-      arrows: [["before", "rem"], ["rem", "ins"], ["ins", "after"], ["after", "ann"]],
-      frames: [
-        {
-          caption: "We start with `[A, B, C, D]` and want to place B *before* D (target index 3 in the original list, or index 2 after removal).",
-          on: ["before"],
-          hide: ["rem", "ins", "after", "ann"]
-        },
-        {
-          caption: "Step 1: Remove B from `fromIndex = 1`. Every item after it (`C`, `D`) shifts left by 1.",
-          on: ["before", "rem"],
-          hide: ["ins", "after", "ann"]
-        },
-        {
-          caption: "If dragging inside the same column and `fromIndex < toIndex`, subtract 1 from `toIndex` (`3 -> 2`) so B lands right where the preview line showed.",
-          on: ["rem", "ins"],
-          hide: ["after", "ann"]
-        },
-        {
-          caption: "Step 2: Insert B at the adjusted index. Result: `[A, C, B, D]` — the exact position shown during drag.",
-          on: ["ins", "after"],
-          hide: ["ann"]
-        },
-        {
-          caption: "Both pointer drops and keyboard Space/Arrow moves call this same pure `moveCard` function, then announce the new position via `aria-live=\"polite\"`.",
-          on: ["after", "ann"]
-        }
-      ]
-    },
-    gives: "A board that works with mouse, touch, pen and keyboard, keeps state consistent through a single move function, tells assistive technology users what is happening and survives server failures.",
-    not: "Drag and drop is not inherently accessible; without the keyboard path and announcements, many users cannot use the board."
-  },
-  tables: [
-    {
-      at: 2,
-      title: "HTML5 drag and drop versus pointer events",
-      head: ["", "HTML5 DnD (draggable)", "Pointer events"],
-      rows: [
-        ["Touch devices", "Poor or no support", "Works"],
-        ["Custom preview and indicator", "Limited", "Full control"],
-        ["File drops from the OS", "Yes", "No (use DnD API for files)"],
-        ["Keyboard support", "None built in", "None built in (add your own)"]
-      ],
-      note: "Either way you must add keyboard moves and announcements yourself."
-    },
-    {
-      at: 5,
-      title: "Keyboard controls",
-      head: ["Key", "Not grabbed", "Grabbed"],
-      rows: [
-        ["Space / Enter", "Pick up card", "Drop card"],
-        ["Arrow Up / Down", "Move focus between cards", "Move card within column"],
-        ["Arrow Left / Right", "Move focus between columns", "Move card to adjacent column"],
-        ["Escape", "-", "Cancel, return to original position"]
-      ],
-      note: "Announce each change: column name and position 'n of total'."
-    }
-  ],
-  more: {
-    1: {
-      how: "The pure move function and drop-index calculation:",
-      lang: "js",
-      code: "const state = { columns: { todo: ['a', 'b', 'c'], doing: ['d'], done: [] } };\nfunction move(s, card, toCol, toIndex) {\n  const cols = Object.fromEntries(Object.entries(s.columns).map(([k, ids]) => [k, ids.filter((id) => id !== card)]));\n  cols[toCol].splice(toIndex, 0, card);\n  return { columns: cols };\n}\nconst dropIndex = (pointerY, midpoints) => midpoints.filter((m) => m < pointerY).length;\nconst idx = dropIndex(130, [40, 100, 160]);          // pointer between 2nd and 3rd card\nconst next = move(state, 'a', 'doing', 0);\nconsole.log('drop index:', idx, '| doing:', next.columns.doing.join(','), '| todo:', next.columns.todo.join(','));",
-      out: "drop index: 2 | doing: a,d | todo: b,c",
-      see: "Hit testing counts card midpoints above the pointer; move removes the card everywhere and inserts it at the target."
-    }
-  },
-  staff: [
-    "Once you're comfortable with the mechanics, use a library such as dnd-kit in production (sensors, collision detection, keyboard and screen reader support) and focus on product behaviour.",
-    "Persist order with fractional indexing (keys like 'a0', 'a0V') so a move updates one card row instead of renumbering a whole column, and resolve concurrent edits.",
-    "Virtualise long columns and keep drag hit-testing cheap by caching rectangles at drag start.",
-    "Support real-time collaboration carefully: apply remote moves without yanking a card out from under a user who is dragging it."
-  ],
-  deeper: {
-    titles: [
-      "dnd-kit and sensors",
-      "Fractional indexing for order",
-      "Performance in long columns",
-      "Real-time collaboration"
-    ],
-    next: ["nested-comments", "tic-tac-toe-nxn", "optimistic-add-to-cart-server-actions"]
-  },
-  practice: {
-    title: "Board checklist",
-    after: 3,
-    points: [
-      ["Model", "Columns with ordered cardIds; pure move."],
-      ["Input", "Pointer drag with indicator; keyboard pick-move-drop."],
-      ["Feedback", "Announcements and optimistic save with rollback."]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "Kanban problems",
-      head: ["Symptom", "Cause", "Fix"],
-      rows: [
-        ["Drag does nothing on phones", "HTML5 drag API", "Pointer events with capture"],
-        ["Cards end up in two columns", "Move not removing from source", "Pure move: remove everywhere, then insert"],
-        ["Keyboard users cannot move cards", "Drag-only interaction", "Space/arrows/Space/Escape handle"],
-        ["Screen reader users lost", "No announcements", "Polite live region messages"],
-        ["Order lost after save failure", "No rollback", "Keep previous state, restore on error"]
-      ],
-      note: "One move function, two input methods, constant feedback."
-    },
-    groups: [
-      [
-        "Hit testing",
-        [
-          ["Column", "Pointer inside the column's rectangle."],
-          ["Index", "Count of card midpoints above the pointer (excluding the dragged card)."]
-        ]
-      ]
-    ],
-    measure: [
-      "Drag frame rate on low-end phones; failed move rate; keyboard task completion."
-    ],
-    code: {
-      lang: "js",
-      src: "const columns = ['To do', 'In progress', 'Done'];\nlet col = 0, pos = 2;\ncol = Math.min(columns.length - 1, col + 1); // ArrowRight while grabbed\nconsole.log('Moved to', columns[col] + ', position', pos + 1);",
-      see: "`Moved to In progress, position 3`. The kind of message announced after each keyboard move."
-    },
-    add: "A strong answer models columns as ordered id lists with a pure move function, drags with pointer events, capture, a preview, threshold and midpoint hit testing, offers a full keyboard path with announcements, and persists optimistically with rollback, mentioning dnd-kit and fractional indexing."
-  },
-  scenario: {
-    title: "dragging a card down inside the same column drops it one slot too low",
-    text: [
-      "Your team built a custom Kanban board with HTML5 drag-and-drop. On desktop it mostly works — except dragging card #1 down to slot #2 lands it in slot #3 instead, touch screens cannot drag at all, and keyboard users have no way to move a card from To Do to Doing."
-    ],
-    code: {
-      lang: "js",
-      src: "function moveSameCol(ids, from, to) {\n  const next = [...ids];\n  const [moved] = next.splice(from, 1);   // indices after 'from' shift LEFT by 1!\n  next.splice(to, 0, moved);              // inserts one slot off when from < to\n  return next;\n}"
-    },
-    asks: [
-      "Why is storing `cards` by ID and `columns[colId].cardIds` better than nesting card objects inside columns?",
-      "Why do Pointer Events (`pointerdown`/`pointermove`/`pointerup` + `setPointerCapture`) beat HTML5 drag-and-drop?",
-      "How should a keyboard user pick up, move, drop and cancel a card?"
-    ]
-  },
-  prereqs: ["nested-comments", "tic-tac-toe-nxn", "optimistic-add-to-cart-server-actions"],
-  edge: [
-    {
-      q: "How do you avoid accidental drags when the user just meant to click a card?",
-      a: "Track the initial `(startX, startY)` on `pointerdown` and only enter dragging mode once pointer movement exceeds a small threshold (typically `5 px`)."
-    },
-    {
-      q: "The user drags fast outside the column or browser window and releases the mouse. What happens?",
-      a: "Call `el.setPointerCapture(event.pointerId)` on drag start so `pointermove`/`pointerup` keep firing even outside the card. Also cancel cleanly on `Escape` and `pointercancel` (for example, OS gestures on mobile)."
-    },
-    {
-      q: "Why does hitting `elementFromPoint(x, y)` keep returning the dragged card itself?",
-      a: "The floating ghost sits right under the pointer. Give the drag preview `pointer-events: none` so `elementFromPoint` sees the column and drop slot underneath it."
-    },
-    {
-      q: "What if the optimistic server reorder fails with a 500 or conflict?",
-      a: "Keep the previous `columns` snapshot before applying `moveCard`. If the request fails, roll back to the snapshot and show an error toast (or refetch canonical order on a 409 conflict)."
-    },
-    {
-      q: "How should keyboard drag-and-drop work?",
-      a: "Press Space/Enter on a card's move handle to pick it up (`grabbed`), ArrowUp/Down to reorder within the column, ArrowLeft/Right to jump columns, Space/Enter to drop, and Escape to cancel and restore the original column and index."
-    }
-  ],
-  verified: "2026-12-20",
-  sources: [
-    ["MDN: Pointer events and setPointerCapture", "https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture"],
-    ["dnd-kit documentation (accessibility)", "https://docs.dndkit.com/guides/accessibility"],
-    ["W3C WAI: Grid and keyboard interaction guidance", "https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/"]
-  ],
-  code: `import { useRef, useState } from 'react';
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
+    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const L = (d, k = 'd-line') => `<path class="${k}" d="${d}"/>`;
+  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
+  // Stepper frame: three columns of cards, then what is said and a note. A card is [name, colour].
+  const fr = (cols, said, note, k = 'd-dim') => `${cols.map((c, i) => `${T(14 + i * 144 + 64, 22, ['Waiting', 'On the bench', 'Ready'][i], 'd-bold d-small d-mid')}${B(14 + i * 144, 32, 128, 128, 'f-none')}${c.map(([n, f], j) => B(22 + i * 144, 40 + j * 38, 112, 30, f, [n, R])).join('')}`).join('')}${T(580, 50, 'what is heard', S + ' d-mid')}${B(456, 60, 250, 40, 'f-grey', [said, R])}${T(580, 136, note, k + ' d-small d-mid')}`;
+  const g = 'f-grey', y = 'f-yellow', b = 'f-blue', n = 'f-green';
 
-function move(columns, cardId, toCol, toIndex) {
-  const next = Object.fromEntries(Object.entries(columns).map(([k, ids]) => [k, ids.filter((id) => id !== cardId)]));
-  next[toCol].splice(Math.min(toIndex, next[toCol].length), 0, cardId);
-  return next;
-}
-const where = (columns, cardId) => {
-  for (const [col, ids] of Object.entries(columns)) { const i = ids.indexOf(cardId); if (i >= 0) return { col, i }; }
+  registerGuide('kanban-board', {
+    schema: 2,
+    id: 'kanban-board', track: 'machine', order: 30, level: 'Hard',
+    title: 'Custom Drag-and-Drop Kanban Board (pointer + keyboard)',
+    concepts: ['react', 'drag and drop', 'pointer events', 'accessibility', 'state', 'machine coding'],
+    build: {
+      time: '90 min',
+      needs: [
+        'Move cards with pointer and keyboard',
+        'Clear place marker while dragging',
+        'Moves are saved, and undone on error',
+        'Screen readers hear each move'
+      ]
+    },
+    verified: '2026-12-25',
+    goal: 'Fintan repairs musical instruments and keeps his jobs on a board: waiting, on the bench, ready. He drags the tuba to "Ready", then the harp to the bench. The first move could not be saved. The page puts back the old picture, and the harp jumps back as well, although nothing was wrong with it. By the end of this guide you will be able to build a board without a library, with mouse, finger and keyboard, where each move is saved by itself and only the failed one is taken back.',
+    question: ['Build a Kanban board without a library for dragging. Cards move within a column and between columns, with the pointer and with the keyboard. Each move is saved and is undone if saving fails.'],
+    ask: [
+      'How do you **describe** a move so that it is still right when others work on the board as well?',
+      'Why pointer events and not the drag and drop of HTML?',
+      'How does somebody move a card **without** dragging?',
+      'Two quick moves, and the first cannot be saved. What does the board show?'
+    ],
+    plain: 'Cards in columns are pushed around, by hand or by keyboard. How do you find the right place, tell everybody about it, and keep order when saving fails?',
+    expects: [
+      'That columns are lists of ids, and one **pure** function makes each move.',
+      'That a move names the **neighbour**, not a number.',
+      'That you measure once when the drag begins, and draw only when the place changes.',
+      'That there is a way **without dragging**, and that the focus travels with the card.',
+      'That a failed move is taken out alone, without the ones after it.'
+    ],
+    words: [
+      ['Board', 'Columns with cards in a fixed order.'],
+      ['Move', 'Three facts: which card, which column, behind which other card.'],
+      ['Pure function', 'The same input gives the same output, and nothing else is changed.'],
+      ['Pointer events', 'One kind of event for mouse, finger and pen.'],
+      ['`setPointerCapture`', 'From now on, all events of this pointer go to this element.'],
+      ['Threshold', 'A few pixels that have to be crossed before a click becomes a drag.'],
+      ['Layout', 'Where the columns and cards are on the screen.'],
+      ['Place marker', 'The line that shows where the card would land.'],
+      ['Lifted', 'A card that was picked up with the keyboard and is not put down yet.'],
+      ['Live region', 'Text that a screen reader reads out when it changes.'],
+      ['Optimistic', 'Show the move at once, save it afterwards.'],
+      ['Open move', 'Shown already, but not confirmed by the server.'],
+      ['`touch-action`', 'CSS that says which gestures the browser may keep for itself.'],
+      ['`<optgroup>`', 'A heading inside a list of options.']
+    ],
+    prereqs: [['js-dom-events', 'pointer events and how they travel'], ['choosing-state-management', 'a store outside of React'], ['keyboard-navigation-focus', 'where the focus goes and why']],
+    analogy: {
+      title: 'the hooks in the workshop',
+      paras: [
+        'In Fintan\'s workshop, the job cards hang on hooks. When he tells Seren where a card belongs, he does not say "on hook 4". While he is speaking, somebody may have hung up another one, and then hook 4 is another place. He says "**behind the fiddle**". That is right, however many cards have been added at the front.',
+        'If one card falls down because its hook was loose, he picks up that one. He does not take down all cards and hang them up as they were an hour ago. Otherwise everything that was done in the meantime would be lost.'
+      ]
+    },
+    figures: [
+      {
+        id: 'after', viewBox: '0 0 720 222', title: 'A number, or a neighbour',
+        desc: 'Fintan sees fiddle and banjo and wants the harp between them. Meanwhile Seren has put the zither at the top. With place 1, the harp lands between zither and fiddle. With "behind the fiddle", it lands between fiddle and banjo, as meant.',
+        caption: 'Both messages were right when they were sent. Only one is **still** right when it arrives.',
+        svg: `${T(90, 24, 'Fintan sees', 'd-bold d-small d-mid')}${B(14, 36, 152, 32, g, ['fiddle', R])}${B(14, 74, 152, 32, 'f-none', ['harp here', S])}${B(14, 112, 152, 32, g, ['banjo', R])}
+          ${T(270, 24, 'on the server', 'd-bold d-small d-mid')}${B(194, 36, 152, 32, 'f-orange', ['zither, new', R])}${B(194, 74, 152, 32, g, ['fiddle', R])}${B(194, 112, 152, 32, g, ['banjo', R])}
+          ${T(450, 24, 'at place 1', 'd-bold d-small d-mid')}${['zither', 'harp', 'fiddle', 'banjo'].map((t, i) => B(374, 36 + i * 38, 152, 32, t === 'harp' ? 'f-red' : g, [t, R])).join('')}
+          ${T(630, 24, 'behind the fiddle', 'd-bold d-small d-mid')}${['zither', 'fiddle', 'harp', 'banjo'].map((t, i) => B(554, 36 + i * 38, 152, 32, t === 'harp' ? n : g, [t, R])).join('')}${T(450, 208, 'one too early', 'd-bad d-small d-mid')}${T(630, 208, 'as he meant it', 'd-good d-small d-mid')}`
+      },
+      {
+        id: 'ways', viewBox: '0 0 720 192', title: 'Three ways in, one move',
+        desc: 'Pointer, keyboard and the list of places all end in the same object: card, to, after. This goes to board.move, which shows it at once and saves it.',
+        caption: 'Whoever writes the moving **three times** has three slightly different boards.',
+        svg: `${[['drag with the pointer', 14], ['lift with Space, then arrows', 70], ['choose from a list', 126]].map(([t, yy]) => `${B(14, yy, 218, 44, b, [t, R])}${A(`M232 ${yy + 22} L290 ${yy === 14 ? 78 : yy === 70 ? 92 : 106}`)}`).join('')}${B(294, 58, 178, 68, y, ['one move', 'd-bold d-small'], ['{ card, to, after }', M])}${A('M472 92 H514')}${B(518, 58, 188, 68, n, ['board.move()', 'd-mono d-small d-bold'], ['show at once, then save', S])}`
+      },
+      {
+        id: 'hit', viewBox: '0 0 720 210', title: 'Which place belongs to the pointer?',
+        desc: 'First the column whose left and right edge enclose the pointer. Then all cards whose middle lies above the pointer. The last of them is the neighbour. The pointer lies below the middle of fiddle and above the middle of banjo, so: behind the fiddle.',
+        caption: 'Two questions: **which column**, and which is the last card whose middle lies above the pointer?',
+        svg: `${B(14, 34, 200, 160, 'f-none')}${B(254, 34, 200, 160, 'f-none')}${T(114, 24, 'Waiting', 'd-bold d-small d-mid')}${T(354, 24, 'On the bench', 'd-bold d-small d-mid')}${B(24, 46, 180, 44, g, ['harp', R])}${B(264, 46, 180, 44, g, ['fiddle', R])}${B(264, 112, 180, 44, g, ['banjo', R])}<rect class="f-yellow" x="258" y="98" width="192" height="6" rx="3"/>${L('M464 68 H496', 'd-line d-dash')}${L('M464 134 H496', 'd-line d-dash')}${T(502, 72, 'middle of fiddle: above', S)}${T(502, 138, 'middle of banjo: below', S)}<circle class="f-yellow" cx="400" cy="101" r="8"/>${T(502, 105, 'pointer: behind the fiddle', 'd-bold d-small')}`
+      },
+      {
+        id: 'draws', viewBox: '0 0 720 164', title: 'What happens in one hundred movements',
+        desc: 'The naive way: for each movement measure all cards and draw the board: 100 times. Ours: measure once at the beginning, change the transform of one card 100 times, and draw the board 3 times, whenever the place changed.',
+        caption: 'Counted in the test: 100 movements across two columns, **3** drawings of the board.',
+        svg: `${['', 'measure', 'move the card', 'draw the board'].map((t, i) => T([0, 300, 460, 624][i], 24, t, 'd-bold d-small d-mid')).join('')}${[['state for each movement', ['100', '100', '100'], 'f-red'], ['ours', ['1', '100', '3'], n]].map(([t, v, f], i) => `${T(14, 66 + i * 54, t, R)}${v.map((c, j) => B([230, 390, 554][j], 42 + i * 54, 140, 40, c === '100' && j !== 1 ? f : i ? n : g, [c, 'd-bold'])).join('')}`).join('')}${T(460, 152, 'the middle one is cheap: only transform', S + ' d-mid')}`
+      },
+      {
+        id: 'open', viewBox: '0 0 720 224', title: 'The first move fails, the second one stays',
+        desc: 'Saved is the state of the server. On top lie two open moves: tuba to Ready, harp to the bench. The board shows saved plus both. When the first fails, it is taken out of the list. The board shows saved plus the second one. The usual way, putting back a copy of the old board, loses both.',
+        caption: 'What one sees is calculated: **saved, plus the open moves**. A failure takes one line out of the list.',
+        svg: `${B(14, 34, 190, 44, g, ['saved', 'd-bold d-small'])}${T(109, 100, '+', 'd-bold d-mid')}${B(14, 112, 190, 38, 'f-red', ['tuba to Ready', R])}${B(14, 158, 190, 38, 'f-yellow', ['harp to the bench', R])}${A('M204 115 H262')}${T(233, 104, '500', 'd-bad d-small d-mid')}${B(266, 34, 190, 44, g, ['saved', 'd-bold d-small'])}${T(361, 100, '+', 'd-bold d-mid')}${B(266, 158, 190, 38, 'f-yellow', ['harp to the bench', R])}${B(266, 112, 190, 38, 'f-none', ['taken out', S])}${A('M456 56 H514', '-good')}${B(518, 34, 188, 62, n, ['our board', 'd-bold d-small'], ['tuba back, harp stays', S])}${B(518, 134, 188, 62, 'f-red', ['a copy put back', 'd-bold d-small'], ['harp lost as well', S])}${T(612, 124, 'the usual way', S + ' d-mid')}`
+      }
+    ],
+    steppers: [{
+      id: 'journey', viewBox: '0 0 720 174', title: 'The harp goes to the bench, by keyboard',
+      desc: 'Seven frames with three columns. 1: tuba, harp, zither waiting, fiddle on the bench. 2: Space lifts the harp. 3: Arrow right, it is on the bench, place 2. 4: Arrow up, place 1. 5: Space, it is put down and shown at once. 6: the server refuses. 7: the harp is back, the focus too.',
+      svg: `<g class="step-frame" data-caption="Step 1: three jobs are waiting, the fiddle lies on the bench. The focus is on the harp.">${fr([[['tuba', g], ['harp', b], ['zither', g]], [['fiddle', g]], []], 'Harp, button, not pressed', 'blue: the focus')}</g>
+        <g class="step-frame" data-caption="Step 2: Space. The harp is lifted. The person hears where it is and which keys apply now.">${fr([[['tuba', g], ['harp', y], ['zither', g]], [['fiddle', g]], []], 'Lifted. Waiting, place 2 of 3', 'yellow: lifted, nothing saved')}</g>
+        <g class="step-frame" data-caption="Step 3: Arrow right. The harp appears in the other column. For the browser it is a new element, so we have to put the focus on it again. Otherwise the next key goes nowhere.">${fr([[['tuba', g], ['zither', g]], [['fiddle', g], ['harp', y]], []], 'On the bench, place 2 of 2', 'the focus comes along', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 4: Arrow up. It is before the fiddle now. Still nothing has been sent.">${fr([[['tuba', g], ['zither', g]], [['harp', y], ['fiddle', g]], []], 'On the bench, place 1 of 2', 'Escape would take it all back')}</g>
+        <g class="step-frame" data-caption="Step 5: Space again. Now, and only now, one single move goes to the server: harp, bench, at the top. The board shows it already.">${fr([[['tuba', g], ['zither', g]], [['harp', n], ['fiddle', g]], []], 'Harp is now On the bench ...', 'one move, not three')}</g>
+        <g class="step-frame" data-caption="Step 6: the server answers with 500. The open move is taken out of the list, and the board is calculated anew.">${fr([[['tuba', g], ['harp', 'f-red'], ['zither', g]], [['fiddle', g]], []], 'Harp could not be moved.', 'it says so, and where it is', 'd-warn')}</g>
+        <g class="step-frame" data-caption="Step 7: the harp is behind the tuba again, the focus is on it. Space, and she can try once more.">${fr([[['tuba', g], ['harp', b], ['zither', g]], [['fiddle', g]], []], 'Waiting, place 2 of 3', 'all others are untouched', 'd-good')}</g>`
+    }],
+    bigPicture: [
+      'One sees the dragging, and so one begins with it. That is the wrong end. A board is first of all **data**: columns, which are lists of ids. A move is a small object with three facts, and one function calculates the new board from the old one. With that, the hardest questions are answered, and it can be tested without a browser.',
+      { figure: 'ways' },
+      'Then come the ways in. Mouse and finger drag, the keyboard lifts, and a simple list works for everybody else. All three end in the same object. And at the very end stands the saving, which never says "put back the old picture", but always "take out this one move".'
+    ],
+    stepsIntro: ['Fintan has a workshop for musical instruments with three columns: Waiting, On the bench, Ready. Seren helps out and works on the same board. A plan for 90 minutes: data and moves with tests (15), drawing (10), keyboard (20), pointer (25), list of places (10), saving and failures (10). All tests ran in jsdom with React 19.3.1. There is no layout there, so the positions in the pointer test were given by hand.'],
+    steps: [
+      {
+        title: 'describe the move, not the result',
+        body: [
+          { figure: 'after' },
+          '`{ card: \'harp\', to: \'bench\', after: \'fiddle\' }`. If `after` is `null`, the card goes to the top. This solves a typical mistake at the same time: when a card moves **down** within its own column, all numbers behind it shift by one. With a neighbour, this cannot happen.',
+          'If the neighbour itself was moved away in the meantime, the card goes to the end of the column. This is not perfect, but it is a rule one can say out loud.',
+          'Columns that are not affected remain the same list. This lets React, or you with `memo`, skip them.'
+        ]
+      },
+      {
+        title: 'lift with the keyboard',
+        body: [
+          'Space lifts, the arrows move, Space puts down, Escape takes back. During this, `held` contains a move that has not been carried out, and the board shows `move(columns, held)`. So nothing has to be undone for Escape. One simply forgets `held`.',
+          'Now the detail nearly everybody misses. If a card changes its column, it gets another parent. React then creates a **new** element, and the old one takes the focus to its grave. In the test with a simple version, the focus was on `<body>` after the first arrow to the right. The next arrow scrolls the page.',
+          'So after drawing, a `useLayoutEffect` puts the focus on the card again, if it was us who moved it.',
+          { stepper: 'journey' }
+        ]
+      },
+      {
+        title: 'say what is happening',
+        body: [
+          'Whoever cannot see the board needs a sentence for each step: "On the bench, place 2 of 2". Column, place, number of places, in this order. No more, because the next key is already on its way.',
+          'The help stands at the card only as "Press Space to lift it". The rest is said when it has been lifted. If the whole instruction stood at each card, one would have to hear it forty times.'
+        ]
+      },
+      {
+        title: 'drag with pointer events',
+        body: [
+          'HTML has drag and drop of its own, with `draggable`. It is good for files and for dragging between windows. For a board, it is awkward: on phones it works only partly or after a long press, the picture under the pointer can hardly be styled, and for the keyboard there is nothing.',
+          'Pointer events are the same for mouse, finger and pen. On `pointerdown`, we remember the place. Only after **five pixels** does it become a drag, otherwise each click with an unsteady hand moves something. `setPointerCapture` makes sure that the events keep coming when the pointer leaves the card, or even the window.',
+          { callout: { kind: 'warn', paras: ['On a phone, the handle needs `touch-action: none`. Without it, the browser takes the finger for scrolling after a few pixels and sends `pointercancel`. Put it only on the handle. If it stood on the whole card, one could no longer scroll the column.'] } }
+        ]
+      },
+      {
+        title: 'measure once, draw rarely',
+        body: [
+          { figure: 'hit' },
+          'When the drag begins, all columns and cards are measured once. After that, finding the place is plain arithmetic, in a function `placeAt` that needs no browser. If the column is scrolled during the drag, one has to measure again.',
+          { figure: 'draws' },
+          'The card follows the pointer through `style.transform`, directly and without React. The board is only drawn when the place changes. The marker is a line on the neighbour, not a new element in the list. Otherwise everything would move below the pointer, and the measured places would be wrong.'
+        ]
+      },
+      {
+        title: 'offer a way without dragging',
+        body: [
+          'The keyboard is not enough. Somebody with a tremor uses a mouse or a finger and cannot hold and pull at the same time. The rule 2.5.7 of WCAG 2.2, level AA, demands a way with **single** clicks or taps, and says expressly that a keyboard alone does not count.',
+          'So each card has a small button "Move Harp to...". It opens a dialog with one `<select>` that contains every place on the board, with the columns as headings: "at the top", "below Fiddle". This is only thirty lines. It works with a finger, with a keyboard and with voice control, and it is often the fastest way if the board is wide.'
+        ]
+      },
+      {
+        title: 'save, and take back only what failed',
+        body: [
+          { figure: 'open' },
+          'The usual solution remembers the board before the move and puts it back in case of an error. With two quick moves, this destroys the second one. We tried it out: the tuba failed, and the harp was back in "Waiting" too, although the server had saved it.',
+          'So we keep two things: what the server has **confirmed**, and a list of open moves. What is shown is `open.reduce(move, saved)`. If a move is confirmed, it goes into `saved`. If it fails, it is taken out, and everything after it is calculated again on top of it.',
+          'The moves are sent one after the other. If they went out at the same time, the second could arrive first, and then "behind the harp" would mean something else.'
+        ]
+      }
+    ],
+    stepsAfter: [
+      'What do you leave out if the time gets short? Build in the order of the steps: data, keyboard, list of places, then the pointer. After forty minutes you have a board that everybody can use and that is saved properly, only without dragging. Whoever begins with dragging often has a card after forty minutes that follows the mouse, and nothing else.',
+      'And say when you would take a library. For real products nearly always: scrolling at the edge, several cards at once, nested lists. Libraries such as dnd-kit or Pragmatic drag and drop bring that along. The data, the moves with a neighbour and the saving remain yours in any case.'
+    ],
+    staffIntro: 'A staff-level answer adds four points: the order on the server, several people, large boards, and scrolling at the edge.',
+    staffPoints: [
+      { title: 'How the server stores the order', body: [
+        'A column `position` with 1, 2, 3 means that each move rewrites all the following rows. Better is a value that leaves room: the new card gets one **between** its two neighbours. With decimal numbers this ends after about fifty halvings at the same spot. So one uses texts that sort alphabetically, "a", "aM", "b", known as fractional indexing. Between two of them there is always another one.',
+        'The server calculates this value from `after`, not the browser. Otherwise two browsers choose the same one.'
+      ] },
+      { title: 'Two people, one board', body: [
+        'Changes by Seren arrive through a live connection as moves and go into `saved`. The open moves of Fintan lie on top, as always. So nothing jumps back and forth.',
+        { callout: { kind: 'staff', paras: ['Somebody else moves the very card that I am dragging. What now? Do not take it out of my hand. When I put it down, my move is the last one and wins. Show briefly that Seren had moved it as well. For a board, "the last one wins" is right. For the text of a card, it is not.'] } }
+      ] },
+      { title: 'Large boards', body: [
+        'With 2,000 cards, one draws only the visible ones. But then the measured layout knows only these. During a drag to the edge, the column scrolls, new cards appear, and one has to measure again. Do this at most once per picture, in `requestAnimationFrame`.',
+        'Ask first whether 300 cards in "Ready" are of any use to anybody. Mostly the last twenty and a link to the rest are better for everybody.'
+      ] },
+      { title: 'Scrolling at the edge', body: [
+        'If the pointer is less than about 40 pixels from the edge, the column scrolls, faster the closer it is. It has to go on while the pointer rests, so a loop in `requestAnimationFrame` and not in `pointermove`. A dragged card inside a scrolling column gets cut off at its border. So a copy of it is needed that lies above everything, for example as a `popover`.'
+      ] }
+    ],
+    walks: [
+      { label: 'moves.js: the board as data', lang: 'js',
+        code: `// moves.js: columns are lists of ids, and a move says "behind which card"
+export const where = (columns, card) => {
+  for (const [to, ids] of Object.entries(columns)) if (ids.includes(card)) return { to, at: ids.indexOf(card) };
 };
 
-export function Board({ cards, initialColumns, order, titles, api }) {
-  const [columns, setColumns] = useState(initialColumns);    // { todo: ['c1', ...], ... }
-  const [drag, setDrag] = useState(null);                    // { cardId, x, y, target }
-  const [grabbed, setGrabbed] = useState(null);              // keyboard: { cardId, original }
-  const [message, setMessage] = useState('');
-  const colRefs = useRef({});
+export function move(columns, { card, to, after }) {
+  const next = {};
+  for (const [name, ids] of Object.entries(columns)) next[name] = ids.includes(card) ? ids.filter(id => id !== card) : ids;
+  const at = after === null ? 0 : next[to].indexOf(after) + 1 || next[to].length;     // neighbour gone? To the end
+  next[to] = next[to].toSpliced(at, 0, card);
+  return next;
+}
 
-  async function commit(next, prev, cardId) {
-    setColumns(next);
-    const { col, i } = where(next, cardId);
-    try { await api.moveCard(cardId, col, i); }
-    catch { setColumns(prev); setMessage('Move failed. The card was returned.'); }
-  }
+// the place "number \`at\` in column \`to\`", said in terms of the neighbour above
+export const place = (columns, card, to, at) => ({ card, to, after: columns[to].filter(id => id !== card)[at - 1] ?? null });
 
-  function hitTest(x, y, cardId) {
-    for (const col of order) {
-      const r = colRefs.current[col]?.getBoundingClientRect();
-      if (r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
-        const mids = [...colRefs.current[col].querySelectorAll('[data-card]')]
-          .filter((el) => el.dataset.card !== cardId)
-          .map((el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; });
-        return { col, index: mids.filter((m) => m < y).length };
-      }
+// what the server has confirmed, and on top the moves that are on their way
+export function createBoard(columns, save) {
+  let saved = columns;
+  let open = [];
+  let busy = false;
+  let state = { columns, failed: null };
+  const listeners = new Set();
+  const publish = failed => { state = { columns: open.reduce(move, saved), failed }; listeners.forEach(tell => tell()); };
+
+  async function send() {
+    if (busy) return;
+    busy = true;                                            // one after the other, in the order of the person
+    while (open.length) {
+      const [first] = open;
+      let failed = null;
+      try { await save(first); saved = move(saved, first); } catch { failed = first; }
+      open = open.slice(1);                                 // failed: only this one move is taken out
+      publish(failed);
     }
-    return null;
+    busy = false;
   }
 
-  // Pointer dragging (mouse, touch, pen)
-  const onPointerDown = (e, cardId) => {
+  return {
+    move(step) {
+      const next = move(state.columns, step);
+      if (next[step.to].indexOf(step.card) === state.columns[step.to].indexOf(step.card)) return;    // nothing changes
+      open = [...open, step];
+      publish(null);
+      send();
+    },
+    get: () => state,
+    subscribe(tell) { listeners.add(tell); return () => listeners.delete(tell); }
+  };
+}
+
+// which place belongs to the pointer? \`layout\` was measured once, when the drag began
+export function placeAt(layout, card, x, y) {
+  const column = layout.find(c => x >= c.left && x <= c.right);
+  if (!column) return null;
+  const above = column.cards.filter(c => c.id !== card && c.middle < y);
+  return { card, to: column.name, after: above.at(-1)?.id ?? null };
+}`,
+        notes: [
+          '`indexOf(after) + 1 || length`: if the neighbour is not there, `indexOf` gives -1, plus 1 is 0, and 0 counts as false. Then the end applies.',
+          'In `placeAt`, the card itself has to be left out. Otherwise it could land behind itself, and that would be the end of the column. A test notices it.'
+        ] },
+      { label: 'Board.jsx: three ways in', lang: 'jsx',
+        code: `import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { move, place, placeAt, where } from './moves';
+
+const same = (a, b) => a?.to === b?.to && a?.after === b?.after;
+
+export function Board({ board, names, titles }) {
+  const { columns, failed } = useSyncExternalStore(board.subscribe, board.get, board.get);
+  const [held, setHeld] = useState(null);                 // lifted with the keyboard, and where it would go
+  const [target, setTarget] = useState(null);             // where the pointer would drop it
+  const [asking, setAsking] = useState(null);             // the card in the dialog
+  const [said, say] = useState('');
+  const root = useRef(null);
+  const drag = useRef(null);
+  const focusOn = useRef(null);
+  const shown = held ? move(columns, held) : columns;
+  const tell = (list, card) => { const { to, at } = where(list, card); return \`\${titles[to]}, place \${at + 1} of \${list[to].length}\`; };
+
+  // a card in another column is a new element, and the old one took the focus with it
+  useLayoutEffect(() => {
+    if (focusOn.current) root.current.querySelector(\`[data-card="\${focusOn.current}"] button\`).focus();
+    focusOn.current = null;
+  });
+  useEffect(() => {
+    if (failed && document.activeElement === document.body) root.current.querySelector(\`[data-card="\${failed.card}"] button\`).focus();
+  }, [failed]);
+
+  function put(step) {
+    focusOn.current = step.card;
+    board.move(step);
+    say(\`\${names[step.card]} is now in \${tell(move(columns, step), step.card)}.\`);
+  }
+
+  function onKeyDown(e, card) {
+    if (!held) {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      e.preventDefault();
+      const { to, at } = where(columns, card);
+      setHeld(place(columns, card, to, at));
+      return say(\`\${names[card]} is lifted. \${tell(columns, card)}. Arrow keys move it, Space puts it down, Escape takes it back.\`);
+    }
+    focusOn.current = card;
+    if (e.key === 'Escape' || e.key === 'Tab') { setHeld(null); return say(\`Taken back. \${names[card]} is in \${tell(columns, card)}.\`); }
+    e.preventDefault();
+    if (e.key === ' ' || e.key === 'Enter') { setHeld(null); return put(held); }
+
+    const all = Object.keys(columns);
+    const now = where(shown, card);
+    const side = { ArrowLeft: -1, ArrowRight: 1 }[e.key] ?? 0;
+    const to = all[all.indexOf(now.to) + side] ?? now.to;
+    const at = Math.max(0, now.at + ({ ArrowUp: -1, ArrowDown: 1 }[e.key] ?? 0));
+    const next = place(shown, card, to, Math.min(at, shown[to].filter(id => id !== card).length));
+    setHeld(next);
+    say(\`\${tell(move(columns, next), card)}.\`);
+  }
+
+  function onPointerDown(e, card) {
+    if (e.button !== 0 || held) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    setDrag({ cardId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, active: false, target: null });
-  };
-  const onPointerMove = (e) => {
-    if (!drag) return;
-    const active = drag.active || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 5;
-    setDrag({ ...drag, active, x: e.clientX, y: e.clientY, target: active ? hitTest(e.clientX, e.clientY, drag.cardId) : null });
-  };
-  const onPointerUp = () => {
-    if (drag?.active && drag.target) commit(move(columns, drag.cardId, drag.target.col, drag.target.index), columns, drag.cardId);
-    setDrag(null);
-  };
-
-  // Keyboard moving
-  function onKeyDown(e, cardId) {
-    const pos = where(columns, cardId);
-    if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault();
-      if (!grabbed) { setGrabbed({ cardId, original: columns }); setMessage(\`Picked up \${cards[cardId].title}. \${titles[pos.col]}, position \${pos.i + 1} of \${columns[pos.col].length}.\`); }
-      else { const original = grabbed.original; setGrabbed(null); commit(columns, original, cardId); setMessage(\`Dropped in \${titles[pos.col]}, position \${pos.i + 1}.\`); }
-      return;
-    }
-    if (!grabbed) return;
-    if (e.key === 'Escape') { setColumns(grabbed.original); setGrabbed(null); setMessage('Move cancelled.'); return; }
-    const c = order.indexOf(pos.col);
-    let toCol = pos.col, toIndex = pos.i;
-    if (e.key === 'ArrowUp') toIndex = Math.max(0, pos.i - 1);
-    if (e.key === 'ArrowDown') toIndex = Math.min(columns[pos.col].length - 1, pos.i + 1);
-    if (e.key === 'ArrowLeft' && c > 0) toCol = order[c - 1];
-    if (e.key === 'ArrowRight' && c < order.length - 1) toCol = order[c + 1];
-    if (toCol !== pos.col || toIndex !== pos.i) {
-      e.preventDefault();
-      const next = move(columns, cardId, toCol, toIndex);
-      setColumns(next);                                  // preview move; saved on drop
-      const p = where(next, cardId);
-      setMessage(\`\${titles[p.col]}, position \${p.i + 1} of \${next[p.col].length}.\`);
-    }
+    drag.current = { card, x: e.clientX, y: e.clientY, el: e.currentTarget.closest('li'), layout: null, step: null };
   }
+  function onPointerMove(e) {
+    const d = drag.current;
+    if (!d) return;
+    const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
+    if (!d.layout) {
+      if (Math.hypot(dx, dy) < 5) return;                 // still a click
+      d.layout = [...root.current.querySelectorAll('[data-column]')].map(c => {
+        const { left, right } = c.getBoundingClientRect();
+        const cards = [...c.querySelectorAll('[data-card]')].map(el => { const r = el.getBoundingClientRect(); return { id: el.dataset.card, middle: r.top + r.height / 2 }; });
+        return { name: c.dataset.column, left, right, cards };
+      });
+    }
+    d.el.style.transform = \`translate(\${dx}px, \${dy}px)\`;  // every move: only this
+    const step = placeAt(d.layout, d.card, e.clientX, e.clientY);
+    if (!same(step, d.step)) setTarget(step);              // draw only when the place changes
+    d.step = step;
+  }
+  function endDrag(drop) {
+    const d = drag.current;
+    if (!d) return;
+    d.el.style.transform = '';
+    drag.current = null;
+    setTarget(null);
+    if (drop && d.step) put(d.step);
+  }
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape') endDrag(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
-    <div className="board" onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-      onPointerCancel={() => setDrag(null)}>
-      {order.map((col) => (
-        <section key={col} ref={(el) => (colRefs.current[col] = el)} aria-labelledby={\`h-\${col}\`} className="column">
-          <h2 id={\`h-\${col}\`}>{titles[col]} ({columns[col].length})</h2>
+    <div ref={root} className="board" onPointerMove={onPointerMove} onPointerUp={() => endDrag(true)} onPointerCancel={() => endDrag(false)}>
+      {Object.entries(shown).map(([to, ids]) => (
+        <section key={to} data-column={to} aria-label={titles[to]} className={target?.to === to && target.after === null ? 'line-top' : ''}>
+          <h2>{titles[to]} ({ids.length})</h2>
           <ul>
-            {columns[col].map((id, i) => (
-              <li key={id} data-card={id} className={drag?.cardId === id && drag.active ? 'card dragging' : 'card'}>
-                {drag?.target?.col === col && drag.target.index === i && <div className="drop-indicator" />}
-                <button type="button" className="handle" aria-pressed={grabbed?.cardId === id}
-                  aria-describedby="kanban-help"
-                  onPointerDown={(e) => onPointerDown(e, id)} onKeyDown={(e) => onKeyDown(e, id)}>
-                  {cards[id].title}
-                </button>
+            {ids.map(id => (
+              <li key={id} data-card={id} className={\`card \${held?.card === id ? 'held' : ''} \${target?.to === to && target.after === id ? 'line-below' : ''}\`}>
+                <button type="button" className="handle" aria-describedby="how" aria-pressed={held?.card === id}
+                  onPointerDown={e => onPointerDown(e, id)} onKeyDown={e => onKeyDown(e, id)}>{names[id]}</button>
+                <button type="button" aria-label={\`Move \${names[id]} to…\`} onClick={() => setAsking(id)}>…</button>
               </li>
             ))}
           </ul>
         </section>
       ))}
-      <p id="kanban-help" className="visually-hidden">Press Space to pick up, arrow keys to move, Space to drop, Escape to cancel.</p>
-      <p className="visually-hidden" aria-live="polite">{message}</p>
+      <p id="how" hidden>Press Space to lift it.</p>
+      <p role="status" className="visually-hidden">{said}</p>
+      <p role="alert">{failed && \`\${names[failed.card]} could not be moved. It is in \${tell(columns, failed.card)}.\`}</p>
+      {asking && <MoveDialog key={asking} card={asking} columns={columns} names={names} titles={titles}
+        onClose={() => setAsking(null)} onMove={put} />}
     </div>
   );
+}
+
+// every place on the board in one list: works with one finger, with the keyboard and with a voice
+function MoveDialog({ card, columns, names, titles, onMove, onClose }) {
+  const dialog = useRef(null);
+  const [value, setValue] = useState('');
+  useEffect(() => { dialog.current.showModal(); }, []);
+  return (
+    <dialog ref={dialog} aria-label={\`Move \${names[card]}\`} onClose={onClose}>
+      <form method="dialog" onSubmit={() => { if (value) onMove(JSON.parse(value)); }}>
+        <label>To <select value={value} onChange={e => setValue(e.target.value)}>
+          <option value="">Choose a place</option>
+          {Object.entries(columns).map(([to, ids]) => (
+            <optgroup key={to} label={titles[to]}>
+              {[null, ...ids.filter(id => id !== card)].map(after => (
+                <option key={after} value={JSON.stringify({ card, to, after })}>{after === null ? \`\${titles[to]}: at the top\` : \`below \${names[after]}\`}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select></label>
+        <button>Move</button>
+        <button type="button" onClick={() => dialog.current.close()}>Never mind</button>
+      </form>
+    </dialog>
+  );
 }`,
-  walk: [
-    "Columns hold ordered card ids; `move` removes the card from every column and inserts it at the target index, used by both pointer and keyboard paths.",
-    "Pointer dragging captures the pointer on the handle, starts after a 5px threshold, and hit-tests columns and card midpoints to compute the drop target shown by an indicator.",
-    "On pointerup the move is committed optimistically: state updates, the server is called, and on failure the previous columns are restored with a message.",
-    "Keyboard: Space or Enter picks up, arrows preview moves within and between columns, Space drops and saves, Escape restores the original layout.",
-    "Each step is announced in a polite live region, and instructions are linked to each handle with aria-describedby."
-  ],
-  blocks: {
-    main: ["jsx", "Kanban board with a pure move function, pointer dragging, keyboard moves and announcements"],
-    intro: "The core logic without the DOM:",
-    blocks: [
-      "main",
-      {
-        lang: "js",
-        title: "Move and drop index",
-        src: "const state = { columns: { todo: ['a', 'b', 'c'], doing: ['d'], done: [] } };\nfunction move(s, card, toCol, toIndex) {\n  const cols = Object.fromEntries(Object.entries(s.columns).map(([k, ids]) => [k, ids.filter((id) => id !== card)]));\n  cols[toCol].splice(toIndex, 0, card);\n  return { columns: cols };\n}\nconst dropIndex = (pointerY, midpoints) => midpoints.filter((m) => m < pointerY).length;\nconst idx = dropIndex(130, [40, 100, 160]);          // pointer between 2nd and 3rd card\nconst next = move(state, 'a', 'doing', 0);\nconsole.log('drop index:', idx, '| doing:', next.columns.doing.join(','), '| todo:', next.columns.todo.join(','));",
-        out: "drop index: 2 | doing: a,d | todo: b,c",
         notes: [
-          "Pure functions like these are easy to unit test before wiring the UI."
-        ]
+          '`drag` is a ref: it changes with each movement, and nobody has to draw because of it. `target` is state: when it changes, the line moves.',
+          'Tab while something is lifted takes it back. Otherwise the focus would go away and the card would hang in the air.',
+          'After a failure, the focus is only set if nobody has it. If Fintan is typing somewhere else in the meantime, nothing may take it away from him.'
+        ] },
+      { label: 'Board.test.jsx: seven tests', lang: 'jsx',
+        code: `import { render, screen, cleanup, act, fireEvent, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, test, vi } from 'vitest';
+import { createBoard, move, placeAt } from './moves';
+import { Board } from './Board';
+
+afterEach(cleanup);
+
+const start = { waiting: ['tuba', 'harp', 'zither'], bench: ['fiddle'], ready: [] };
+const names = { tuba: 'Tuba', harp: 'Harp', zither: 'Zither', fiddle: 'Fiddle' };
+const titles = { waiting: 'Waiting', bench: 'On the bench', ready: 'Ready' };
+const settle = () => act(() => new Promise(r => setTimeout(r)));
+function setup(save = vi.fn(async () => {})) {
+  const board = createBoard(start, save);
+  render(<Board board={board} names={names} titles={titles} />);
+  return { board, save, user: userEvent.setup() };
+}
+const card = name => screen.getByRole('button', { name });
+const list = title => within(screen.getByRole('region', { name: title })).queryAllByRole('listitem').map(li => li.dataset.card);
+
+test('move: down in the same column, to an empty one, and behind a card that has gone', () => {
+  expect(move(start, { card: 'tuba', to: 'waiting', after: 'harp' }).waiting).toEqual(['harp', 'tuba', 'zither']);
+  expect(move(start, { card: 'tuba', to: 'ready', after: null }).ready).toEqual(['tuba']);
+  expect(move(start, { card: 'tuba', to: 'bench', after: 'harp' }).bench).toEqual(['fiddle', 'tuba']);
+  expect(move(start, { card: 'tuba', to: 'ready', after: null }).bench).toBe(start.bench);     // untouched: the same list
+  expect(start.waiting).toEqual(['tuba', 'harp', 'zither']);
+});
+
+test('one move fails, the later one stays, and nothing overtakes anything', async () => {
+  const save = vi.fn(async step => { if (step.card === 'tuba') throw new Error('500'); });
+  const board = createBoard(start, save);
+  board.move({ card: 'tuba', to: 'waiting', after: null });                       // it is there already
+  expect(save).not.toHaveBeenCalled();
+  board.move({ card: 'tuba', to: 'ready', after: null });
+  board.move({ card: 'harp', to: 'bench', after: 'fiddle' });
+  expect(board.get().columns).toEqual({ waiting: ['zither'], bench: ['fiddle', 'harp'], ready: ['tuba'] });    // at once
+  expect(save).toHaveBeenCalledTimes(1);                                          // the second one waits
+  await settle();
+  expect(board.get().columns).toEqual({ waiting: ['tuba', 'zither'], bench: ['fiddle', 'harp'], ready: [] });
+});
+
+test('keyboard: lift, across two columns, put down, and the focus comes along', async () => {
+  const { user, save } = setup();
+  act(() => card('Harp').focus());
+  await user.keyboard(' ');
+  expect(screen.getByRole('status').textContent).toMatch('Harp is lifted. Waiting, place 2 of 3.');
+  await user.keyboard('{ArrowRight}');
+  expect(screen.getByRole('status').textContent).toBe('On the bench, place 2 of 2.');
+  expect(document.activeElement).toBe(card('Harp'));
+  expect(save).not.toHaveBeenCalled();
+  await user.keyboard('{ArrowUp}');
+  await user.keyboard(' ');
+  expect(list('On the bench')).toEqual(['harp', 'fiddle']);
+  expect(save.mock.calls).toEqual([[{ card: 'harp', to: 'bench', after: null }]]);
+  await settle();
+  expect(document.activeElement).toBe(card('Harp'));
+});
+
+test('Escape takes it back, with the focus', async () => {
+  const { user, save } = setup();
+  act(() => card('Harp').focus());
+  await user.keyboard(' ');
+  await user.keyboard('{ArrowRight}');
+  await user.keyboard('{Escape}');
+  expect(list('Waiting')).toEqual(['tuba', 'harp', 'zither']);
+  expect(document.activeElement).toBe(card('Harp'));
+  expect(save).not.toHaveBeenCalled();
+});
+
+// three columns of 100 px, cards of 50 px
+function measure() {
+  screen.getAllByRole('region').forEach((c, i) => {
+    c.getBoundingClientRect = () => ({ left: i * 110, right: i * 110 + 100, top: 0, height: 400 });
+    c.querySelectorAll('li').forEach((li, k) => { li.getBoundingClientRect = () => ({ top: k * 50, height: 50 }); });
+  });
+}
+
+test('pointer: a click is not a drag, a drag moves, and Escape breaks it off', async () => {
+  const { save } = setup();
+  measure();
+  card('Tuba').setPointerCapture = () => {};
+  const go = (x, y) => fireEvent.pointerMove(card('Tuba'), { clientX: x, clientY: y, pointerId: 1 });
+  const down = () => fireEvent.pointerDown(card('Tuba'), { clientX: 50, clientY: 20, button: 0, pointerId: 1 });
+  down(); go(52, 22);
+  expect(card('Tuba').closest('li').style.transform).toBe('');
+  fireEvent.pointerUp(card('Tuba'), { pointerId: 1 });
+  expect(save).not.toHaveBeenCalled();
+
+  down(); go(150, 40);
+  expect(card('Tuba').closest('li').style.transform).toBe('translate(100px, 20px)');
+  expect(card('Fiddle').closest('li').className).toMatch('line-below');
+  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.pointerUp(card('Tuba'), { pointerId: 1 });
+  expect(save).not.toHaveBeenCalled();
+  expect(card('Tuba').closest('li').style.transform).toBe('');
+
+  down(); go(150, 40);
+  fireEvent.pointerUp(card('Tuba'), { pointerId: 1 });
+  await settle();
+  expect(list('On the bench')).toEqual(['fiddle', 'tuba']);
+  expect(document.activeElement).toBe(card('Tuba'));
+});
+
+test('which place belongs to the pointer', () => {
+  const layout = [{ name: 'waiting', left: 0, right: 100, cards: [{ id: 'tuba', middle: 25 }, { id: 'harp', middle: 75 }] }];
+  expect(placeAt(layout, 'tuba', 50, 40)).toEqual({ card: 'tuba', to: 'waiting', after: null });    // never behind itself
+  expect(placeAt(layout, 'tuba', 50, 80)).toEqual({ card: 'tuba', to: 'waiting', after: 'harp' });
+  expect(placeAt(layout, 'tuba', 500, 40)).toBe(null);
+});
+
+test('without dragging: choose the place in a list. It fails, and everybody is told', async () => {
+  const { user } = setup(vi.fn(async () => { throw new Error('500'); }));
+  await user.click(card('Move Zither to…'));
+  const dialog = screen.getByRole('dialog', { name: 'Move Zither' });
+  await user.selectOptions(within(dialog).getByLabelText('To'), JSON.stringify({ card: 'zither', to: 'bench', after: 'fiddle' }));
+  await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+  await settle();
+  expect(screen.getByRole('alert').textContent).toBe('Zither could not be moved. It is in Waiting, place 3 of 3.');
+  expect(list('Waiting')).toEqual(['tuba', 'harp', 'zither']);
+  expect(document.activeElement).toBe(card('Zither'));
+});`,
+        notes: [
+          'jsdom does not know where anything is. So `measure()` gives each column and each card a position. Whether it feels good under a finger can only be shown by a real device.',
+          'Eleven parts were broken on purpose, among them the threshold, the order of sending, both places for the focus and Escape. In the first round, five of them went unnoticed, and so the tests were sharpened. Vitest and Testing Library were replaced by a small stand-in.'
+        ] },
+      { label: 'the few lines of CSS that matter', lang: 'css',
+        code: `.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); overflow-x: auto; }
+
+.handle { touch-action: none; cursor: grab; min-height: 44px; }      /* only the handle, not the card */
+.handle:active { cursor: grabbing; }
+
+/* the marker takes no space, so nothing moves below the pointer */
+.card { position: relative; }
+.line-below::after, .line-top::before {
+  content: ''; position: absolute; inset-inline: 0; height: 3px; background: Highlight;
+}
+.line-below::after { bottom: -5px; }
+
+.held { outline: 3px solid; }                                        /* not only another colour */`,
+        notes: [
+          '`Highlight` is a colour of the system. In the high contrast mode of Windows it stays visible, a background of your own would disappear.'
+        ] }
+    ],
+    demos: [
+      {
+        title: 'Fintan\'s board',
+        intro: 'Drag a card by mouse or finger. Or tap it once: then it is lifted, and the arrows move it, on the keyboard or as buttons here.',
+        markup: `<div class="demo-controls"><button type="button" class="kb-go" data-k="ArrowLeft">Left</button><button type="button" class="kb-go" data-k="ArrowUp">Up</button><button type="button" class="kb-go" data-k="ArrowDown">Down</button><button type="button" class="kb-go" data-k="ArrowRight">Right</button><button type="button" class="kb-go" data-k=" ">Put down</button><button type="button" class="kb-go" data-k="Escape">Take back</button><label><input type="checkbox" class="kb-bad"> the server refuses</label></div>
+          <div class="demo-stage"><div class="kb-board"></div></div><p class="demo-readout kb-read" aria-live="polite"></p>`,
+        css: '.kb-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.kb-col{border:1px solid var(--line);border-radius:10px;padding:8px;min-height:210px;position:relative}.kb-col h4{margin:0 0 8px}.kb-col ul{list-style:none;margin:0;padding:0}.kb-card{position:relative;margin-bottom:8px}.kb-card button{width:100%;min-height:40px;touch-action:none;cursor:grab}.kb-card.kb-held button{outline:3px solid #ffd479}.kb-card.kb-fly{z-index:3;opacity:.85}.kb-below::after,.kb-first ul::before{content:"";display:block;position:absolute;left:0;right:0;height:3px;background:#7cc4ff}.kb-below::after{bottom:-6px}.kb-first ul::before{left:8px;right:8px;margin-top:-5px}:root[data-theme="light"] .kb-card.kb-held button{outline-color:#8a5a00}:root[data-theme="light"] .kb-below::after,:root[data-theme="light"] .kb-first ul::before{background:#1d4ed8}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), titles = { waiting: 'Waiting', bench: 'On the bench', ready: 'Ready' }, names = { tuba: 'Tuba', harp: 'Harp', zither: 'Zither', fiddle: 'Fiddle', banjo: 'Banjo' };
+          let saved = { waiting: ['tuba', 'harp', 'zither'], bench: ['fiddle', 'banjo'], ready: [] }, open = [], busy = false, held = null, drag = null, quiet = false; const el = {}, ul = {}, col = {};
+          const move = (c, { card, to, after }) => { const n = {}; for (const [k, v] of Object.entries(c)) n[k] = v.filter(i => i !== card); n[to].splice(after === null ? 0 : n[to].indexOf(after) + 1 || n[to].length, 0, card); return n; };
+          const where = (c, card) => { for (const [to, ids] of Object.entries(c)) if (ids.includes(card)) return { to, at: ids.indexOf(card), of: ids.length }; };
+          const now = () => open.reduce(move, saved), say = t => G.put($('.kb-read'), t), tell = (c, card) => { const w = where(c, card); return `${titles[w.to]}, place ${w.at + 1} of ${w.of}`; };
+          for (const to of Object.keys(titles)) { ul[to] = G.el('ul', {}); col[to] = G.el('section', { class: 'kb-col', 'aria-label': titles[to] }, G.el('h4', {}, titles[to]), ul[to]); $('.kb-board').append(col[to]); }
+          function paint(focus) { const c = held ? move(now(), held) : now(); for (const [to, ids] of Object.entries(c)) ids.forEach((id, i) => { if (ul[to].children[i] !== el[id]) ul[to].insertBefore(el[id], ul[to].children[i] || null); }); for (const id in el) { el[id].classList.toggle('kb-held', !!held && held.card === id); el[id].firstChild.setAttribute('aria-pressed', String(!!held && held.card === id)); } if (focus) el[focus].firstChild.focus(); }
+          function mark(step) { for (const id in el) el[id].classList.toggle('kb-below', !!step && step.after === id); for (const to in col) col[to].classList.toggle('kb-first', !!step && step.to === to && step.after === null); }
+          function put(step) { const a = where(now(), step.card), b = where(move(now(), step), step.card); if (a.to === b.to && a.at === b.at) { paint(step.card); return say(`${names[step.card]} stays where it was.`); } open.push(step); paint(step.card); say(`${names[step.card]} is now in ${tell(now(), step.card)}. Saving...`); send(); }
+          function send() { if (busy || !open.length) return; busy = true; setTimeout(() => { const s = open.shift(), bad = $('.kb-bad').checked, had = el[s.card].contains(document.activeElement); if (!bad) saved = move(saved, s); busy = false; paint(had ? s.card : null); say(bad ? `${names[s.card]} could not be moved. It is in ${tell(now(), s.card)}.` : `${names[s.card]} is saved: ${tell(now(), s.card)}.`); send(); }, 900); }
+          function lift(card) { const c = now(), w = where(c, card); held = { card, to: w.to, after: c[w.to][w.at - 1] || null }; paint(card); say(`${names[card]} is lifted. ${tell(c, card)}. Arrows move it.`); }
+          function key(k) {
+            if (!held) return say('Tap a card first, then it is lifted.'); const { card } = held;
+            if (k === 'Escape') { held = null; paint(card); return say(`Taken back. ${names[card]} is in ${tell(now(), card)}.`); }
+            if (k === ' ' || k === 'Enter') { const s = held; held = null; return put(s); }
+            const c = move(now(), held), all = Object.keys(c), w = where(c, card), to = all[all.indexOf(w.to) + ({ ArrowLeft: -1, ArrowRight: 1 }[k] || 0)] || w.to, rest = c[to].filter(i => i !== card), at = Math.min(rest.length, Math.max(0, w.at + ({ ArrowUp: -1, ArrowDown: 1 }[k] || 0))); held = { card, to, after: rest[at - 1] || null }; paint(card); say(`${tell(move(now(), held), card)}.`);
+          }
+          function stop(drop) { if (!drag) return; const d = drag; drag = null; el[d.card].style.transform = ''; el[d.card].classList.remove('kb-fly'); mark(null); if (d.layout) { quiet = true; setTimeout(() => { quiet = false; }); if (drop && d.step) put(d.step); else say('Nothing was moved.'); } }
+          for (const id in names) {
+            const b = G.el('button', { type: 'button', 'aria-pressed': 'false' }, names[id]); el[id] = G.el('li', { class: 'kb-card' }, b);
+            b.addEventListener('click', () => { if (quiet) return; if (held && held.card === id) key(' '); else { held = null; lift(id); } });
+            b.addEventListener('keydown', e => { if (drag && e.key === 'Escape') return stop(false); if (!held) return; if (/^Arrow|^Escape$/.test(e.key)) { e.preventDefault(); key(e.key); } });
+            b.addEventListener('pointerdown', e => { if (e.button || held) return; if (b.setPointerCapture) b.setPointerCapture(e.pointerId); drag = { card: id, x: e.clientX, y: e.clientY, layout: null, step: null }; });
+            b.addEventListener('pointermove', e => {
+              if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.layout) { if (Math.hypot(dx, dy) < 5) return; el[id].classList.add('kb-fly'); drag.layout = Object.keys(col).map(to => ({ to, r: col[to].getBoundingClientRect(), cards: now()[to].map(i => { const r = el[i].getBoundingClientRect(); return { i, m: r.top + r.height / 2 }; }) })); }
+              el[id].style.transform = `translate(${dx}px,${dy}px)`; const c = drag.layout.find(l => e.clientX >= l.r.left && e.clientX <= l.r.right), up = c && c.cards.filter(k => k.i !== id && k.m < e.clientY).pop(); drag.step = c ? { card: id, to: c.to, after: up ? up.i : null } : null; mark(drag.step);
+            });
+            b.addEventListener('pointerup', () => stop(true)); b.addEventListener('pointercancel', () => stop(false));
+          }
+          root.querySelectorAll('.kb-go').forEach(b => b.addEventListener('click', () => key(b.dataset.k))); paint(); say('Five jobs. Drag one, or tap it.');
+        },
+        read: 'Tick "the server refuses" and move two cards quickly. Untick it after the first one has jumped back: the second one stays where you put it.'
       },
       {
-        lang: "js",
-        title: "pure immutable moveCard for same-column & cross-column drops (runnable)",
-        src: "function moveCard(columns, cardId, fromCol, toCol, targetIndex) {\n  const sourceIds = columns[fromCol].cardIds;\n  const fromIndex = sourceIds.indexOf(cardId);\n  if (fromIndex === -1) return columns;\n\n  if (fromCol === toCol) {\n    const next = sourceIds.filter((id) => id !== cardId);\n    const adjusted = fromIndex < targetIndex ? targetIndex - 1 : targetIndex;\n    const clamped = Math.max(0, Math.min(adjusted, next.length));\n    next.splice(clamped, 0, cardId);\n    return { ...columns, [fromCol]: { ...columns[fromCol], cardIds: next } };\n  }\n\n  const nextSource = sourceIds.filter((id) => id !== cardId);\n  const nextTarget = [...columns[toCol].cardIds];\n  const clamped = Math.max(0, Math.min(targetIndex, nextTarget.length));\n  nextTarget.splice(clamped, 0, cardId);\n  return {\n    ...columns,\n    [fromCol]: { ...columns[fromCol], cardIds: nextSource },\n    [toCol]: { ...columns[toCol], cardIds: nextTarget },\n  };\n}\n\nconst cols = {\n  todo: { cardIds: ['A', 'B', 'C', 'D'] },\n  doing: { cardIds: ['E'] },\n};\nconsole.log('same col B before D:', moveCard(cols, 'B', 'todo', 'todo', 3).todo.cardIds);\nconsole.log('cross col A to end :', moveCard(cols, 'A', 'todo', 'doing', 99).doing.cardIds);",
-        out: "same col B before D: [ 'A', 'C', 'B', 'D' ]\ncross col A to end : [ 'E', 'A' ]",
-        notes: [
-          "Clamping `targetIndex` guarantees a stale drop index can never create holes or throw.",
-          "Because untouched columns keep the exact same object reference, `React.memo(Column)` skips re-rendering columns that did not change."
-        ]
+        title: 'Old picture back, or one move out',
+        intro: 'The tuba goes to Ready, and the server will refuse this. Right after it, the harp goes to the bench, and this works. Choose how the page undoes a mistake.',
+        markup: `<div class="demo-controls"><label>After a failure <select class="ub-how"><option value="old">put the old picture back</option><option value="one">take out this one move</option></select></label><button type="button" class="ub-go">Make both moves</button></div>
+          <div class="demo-stage"><dl class="ub-out"></dl></div><p class="demo-readout ub-read" aria-live="polite"></p>`,
+        css: '.ub-out{display:grid;grid-template-columns:8em 1fr;gap:8px 14px;margin:0}.ub-out dd{margin:0;font-family:ui-monospace,monospace;overflow-wrap:anywhere}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), start = { Waiting: ['tuba', 'harp', 'zither'], Bench: ['fiddle'], Ready: [] }; let run = 0;
+          const move = (c, card, to) => { const n = {}; for (const [k, v] of Object.entries(c)) n[k] = v.filter(i => i !== card); n[to].push(card); return n; };
+          const paint = c => G.put($('.ub-out'), Object.entries(c).flatMap(([k, v]) => [G.el('dt', {}, k), G.el('dd', {}, v.join(', ') || '(empty)')])), say = t => G.put($('.ub-read'), t);
+          $('.ub-go').addEventListener('click', () => { const mine = ++run, later = (t, f) => setTimeout(() => { if (mine === run) f(); }, t), one = $('.ub-how').value === 'one'; let c = start; paint(c); c = move(c, 'tuba', 'Ready'); paint(c); say('The tuba is in Ready. The request is on its way.'); later(500, () => { c = move(c, 'harp', 'Bench'); paint(c); say('The harp is on the bench, too.'); }); later(1400, () => { c = one ? move(start, 'harp', 'Bench') : start; paint(c); say(one ? 'The tuba is back. The harp stays on the bench.' : 'The tuba is back, and the harp as well. But the server has saved the harp on the bench. The page and the server no longer agree.'); }); });
+          paint(start); say('Press the button.');
+        },
+        read: 'The mistake never shows when trying it out with one move. It needs two, close together, and one bad answer.'
       }
-    ]
-  },
-  demo: {
-    controls: [
-      { id: "input", label: "Input (0 mouse, 1 touch, 2 keyboard)", min: 0, max: 2, value: 1 },
-      { id: "api", label: "Implementation (0 HTML5 draggable only, 1 pointer events + keyboard)", min: 0, max: 1, value: 0 }
     ],
-    run: v => {
-      if (v.api === 1) return "<b class='is-good'>Works</b> for every input, with announcements.";
-      return ["<b class='is-warn'>Works with a mouse.</b>", "<b class='is-bad'>Fails on most touch devices.</b>", "<b class='is-bad'>Not possible with the keyboard.</b>"][v.input];
+    mistakes: [
+      { wrong: 'Sending the place as a number.', right: 'When it arrives, the list may be another one. Name the neighbour.' },
+      { wrong: 'Calling `setState` for each `pointermove`.', right: 'Move the card with `transform`. Draw only when the place changes.' },
+      { wrong: 'The keyboard as the only way without dragging.', right: 'It also has to work with single taps: a list of places or arrow buttons.' },
+      { wrong: 'After an arrow to the right, the focus is gone.', right: 'The card is a new element there. Set the focus again after drawing.' },
+      { wrong: 'In case of an error, the old board is put back.', right: 'This also throws away later moves. Take out only the one that failed.' },
+      { wrong: 'Forgetting `touch-action`.', right: 'After a few pixels, the browser scrolls and sends `pointercancel`.' },
+      { wrong: 'A marker that takes up space in the list.', right: 'Everything shifts, and the measured places are wrong. Draw a line.' }
+    ],
+    say: [
+      'I begin with the data: columns are lists of ids, and a move has three facts, the card, the column and the card behind which it goes. I name the neighbour and not a number, because a number is out of date if somebody else changes the list. One pure function calculates the new board.',
+      'There are three ways in. With the keyboard, Space lifts, the arrows move, Space puts down and Escape takes back. For each step I say the column and the place. If the card changes its column, I set the focus again, because there it is a new element. And there is a list with all places, for everybody who cannot drag.',
+      'For the pointer I use pointer events with capture, because they work the same for mouse and finger. After five pixels I measure all cards once. Then the card follows with a transform, and React only draws when the place changes. In my test these were 3 drawings for 100 movements.',
+      'Moves are shown at once and sent one after the other. I keep the confirmed board and a list of open moves on top. If one fails, I take out only that one. With a copy of the old board, I would also lose the moves that came after it.'
+    ],
+    follow: [
+      ['How do you drag several cards at once?', 'The move gets a list of cards instead of one. They are taken out together and put in behind the neighbour in their old order. While dragging, one sees the first card and a number, "3 cards". The selection itself works as in a list of files: click, Ctrl and click, Shift and click, and with the keyboard a key of its own. The announcement becomes "3 cards, On the bench, places 2 to 4".'],
+      ['How do you animate the other cards making room?', 'With the trick called FLIP: measure before and after the change, put each card back to its old place with a transform, and let it slide to zero. Newer browsers can do this with view transitions as well. I would keep it to about 150 ms, only move `transform`, and leave it out when `prefers-reduced-motion` is set.'],
+      ['Is there a way not to lose the focus when changing the column?', 'The browser has a new method for it, `moveBefore`. It moves an element and keeps its state, also the focus. But it is not available everywhere yet, and React does not use it for a change of parent. Until then, I set the focus myself. It is one line, and it has to be tested.'],
+      ['What if a column may hold only three cards?', 'Then the rule belongs in the function that checks a move, and on the server. While dragging, the column shows that it is full, and the marker does not appear. For the keyboard I would say it: "On the bench is full, 3 of 3". It is better not to forbid it silently. In real Kanban, one may break the limit, but it is shown.'],
+      ['How do you test this in a real browser?', 'With Playwright: press the mouse, move it in several steps, let go. It is important to make several steps, since a jump of the pointer in one step does not show the mistakes. Also once with a touch device and once only with the keyboard. And at least once with a real screen reader, because many of them use the arrow keys for themselves, so one has to see whether they arrive.']
+    ],
+    quiz: [
+      ['Which three facts make up a move?', 'The card, the column, and the card behind which it goes.'],
+      ['The neighbour is no longer in the column. Where does the card go?', 'To the end of the column.'],
+      ['Why is the focus gone after the arrow to the right?', 'In the other column, React creates a new element. The old one had the focus.'],
+      ['When is something sent while lifting with the keyboard?', 'Only when putting it down. One single move.'],
+      ['Why is the keyboard not enough as an alternative to dragging?', 'WCAG 2.5.7 demands a way with a pointer, without dragging: with single clicks or taps.'],
+      ['What does the board show while two moves are open?', 'The confirmed state plus both moves.'],
+      ['Why does the marker take up no space?', 'Otherwise the cards shift, and the places measured at the beginning are wrong.']
+    ],
+    takeaways: [
+      'Data first: lists of ids and one pure function.',
+      'Name the neighbour, not the number.',
+      'Three ways in, one move.',
+      'The focus and a sentence go along with the card.',
+      'Measure once, draw only when the place changes.',
+      'There is always a way without dragging.',
+      'Confirmed board plus open moves.',
+      'One failure takes back one move.'
+    ],
+    related: ['js-dom-events', 'keyboard-navigation-focus', 'choosing-state-management', 'optimistic-add-to-cart-server-actions', 'nested-comments'],
+    staff: [
+      'Order as text values between two neighbours, set by the server.',
+      'Moves by others go into the confirmed state.',
+      'Scroll at the edge in `requestAnimationFrame`.',
+      'Name the point from which you would take a library.'
+    ],
+    sources: [
+      ['MDN: Pointer events', 'https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events'],
+      ['MDN: setPointerCapture', 'https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture'],
+      ['MDN: touch-action', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action'],
+      ['W3C: Understanding 2.5.7 Dragging Movements', 'https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html'],
+      ['MDN: moveBefore', 'https://developer.mozilla.org/en-US/docs/Web/API/Element/moveBefore'],
+      ['React: useOptimistic', 'https://react.dev/reference/react/useOptimistic'],
+      ['Figma: Realtime Editing of Ordered Sequences', 'https://www.figma.com/blog/realtime-editing-of-ordered-sequences/']
+    ],
+    portal: {
+      good: [
+        'Columns are lists of ids; a move is `{ card, to, after }` with a neighbour instead of an index, applied by one pure function. Pointer, keyboard and a "Move to" list all create the same move. WCAG 2.5.7 needs a way with single taps, a keyboard alone does not count.',
+        'Shown board = confirmed state plus open moves, sent in order; a failure removes one move, never restores a snapshot. Measure once at drag start, move the card with `transform`, render only when the target changes, refocus the card after it changes column.'
+      ],
+      code: { lang: 'js', tags: ['drag and drop', 'pure function', 'optimistic', 'machine coding'], src: "function move(columns, { card, to, after }) {\n  const next = {};\n  for (const [name, ids] of Object.entries(columns))\n    next[name] = ids.includes(card) ? ids.filter(id => id !== card) : ids;\n  const at = after === null ? 0 : next[to].indexOf(after) + 1 || next[to].length;\n  next[to] = next[to].toSpliced(at, 0, card);\n  return next;\n}\n// what one sees: confirmed, plus the moves on their way\nconst shown = open.reduce(move, saved);\n// one failed: open = open.filter(m => m !== failed)" }
     }
-  },
-  exercises: [
-    [
-      "Model",
-      "How would you store the board so moving a card is one simple operation?",
-      "Ordered ids per column.",
-      "cards by id, and columns with ordered cardIds; move removes the id from its column and splices it into the target column at the index."
-    ],
-    [
-      "Touch support",
-      "The board uses draggable and dragstart; it does not work on phones. What do you change?",
-      "Which events cover all pointer types?",
-      "Use pointer events with setPointerCapture (or a library like dnd-kit) instead of the HTML5 drag API."
-    ],
-    [
-      "Keyboard path",
-      "Describe how a keyboard user moves a card from To do to Done.",
-      "Pick up, move, drop.",
-      "Tab to the card handle, press Space to pick up, ArrowRight twice to move to Done, adjust position with arrows, Space to drop; each step is announced."
-    ]
-  ],
-  myths: [
-    ["HTML5 drag and drop works everywhere.", "It is poorly supported on touch devices."],
-    ["Drag and drop is accessible if cards are focusable.", "You need keyboard moves and announcements."],
-    ["Each input method needs its own move logic.", "One pure move function serves both."],
-    ["Server order can be an index per card.", "Moves would renumber many cards; fractional indexing updates one."],
-    ["Optimistic updates need no rollback.", "Save failures must restore the previous state."]
-  ],
-  mistakes: [
-    "Relying on HTML5 DnD only.",
-    "No movement threshold (clicks become drags).",
-    "No keyboard alternative.",
-    "No announcements.",
-    "No rollback on failed saves."
-  ],
-  say: "I model the board with cards by id and columns holding ordered arrays of card ids, and write one pure move function that removes the card id everywhere and splices it into the target column at the target index; both input methods use it and it's easy to test. For dragging I use pointer events rather than the HTML5 drag API, which fails on most touch devices: pointerdown on a handle captures the pointer, a 5px threshold separates clicks from drags, a preview follows the pointer, and on each move I hit-test column rectangles and count card midpoints above the pointer to get the drop index for an indicator. Pointerup commits the move; Escape or pointercancel aborts. For keyboard users each card has a handle button: Space picks up, arrows move within and across columns, Space drops and Escape restores; every step is announced in a polite live region with column and position. Saves are optimistic with rollback, and in production I'd use dnd-kit and fractional indexing for order.",
-  follow: [
-    "Close with: one move function, pointer and keyboard inputs, constant announcements, safe persistence.",
-    ["How do you auto-scroll while dragging?", "When the pointer nears a column's or the window's edge, scroll it in a requestAnimationFrame loop."],
-    ["How does fractional indexing work?", "Each card stores a sortable key between its neighbours' keys, so inserting computes a new key without renumbering others."],
-    ["How do you avoid layout thrashing during drag?", "Cache card and column rectangles at drag start and update the preview with transform only."],
-    ["How do you reorder columns too?", "Treat columns as draggable items in an ordered list with the same move pattern."]
-  ],
-  check: [
-    ["Why use pointer events instead of HTML5 drag and drop?", "They work for mouse, touch and pen and give full control of previews and indicators."],
-    ["How is the drop index computed?", "Count the card midpoints above the pointer in the target column (excluding the dragged card)."]
-  ],
-  quiz: [
-    ["What keeps a drag working when the pointer leaves the card?", "setPointerCapture."],
-    ["Which keys move a grabbed card between columns?", "ArrowLeft and ArrowRight."],
-    ["What should Escape do while grabbed?", "Cancel and restore the original position."],
-    ["What happens if saving a move fails?", "Restore the previous state and announce the failure."]
-  ],
-  keys: [
-    "Columns with ordered card ids; one pure move function.",
-    "Pointer events with capture, threshold and midpoint hit testing.",
-    "Keyboard pick up, move, drop and cancel.",
-    "Live-region announcements; optimistic save with rollback."
-  ],
-  moreKeys: [
-    "dnd-kit in production.",
-    "Fractional indexing for persisted order."
-  ],
-  rule: "One move function, every input, always say where the card went.",
-  portal: {
-    good: [
-      "State: cards by id + columns with ordered cardIds; pure move(cols, id, toCol, toIndex) used by pointer and keyboard paths.",
-      "Pointer events + setPointerCapture + 5px threshold + midpoint hit testing; keyboard Space/arrows/Space/Escape; polite announcements; optimistic save with rollback."
-    ],
-    code: {
-      lang: "js",
-      tags: ["react", "drag and drop", "machine coding"],
-      src: "const next = Object.fromEntries(Object.entries(cols).map(([k, ids]) => [k, ids.filter((x) => x !== id)]));\nnext[toCol].splice(toIndex, 0, id);"
-    }
-  }
-});
+  });
+})();
