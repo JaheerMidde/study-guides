@@ -546,14 +546,14 @@ Guide.mount("demo-tooltip-1", function js(root, G) {
 Guide.mount("demo-tooltip-2", function js(root, G) {
           const $ = s => root.querySelector(s), W = 360, H = 240, b = { width: 200, height: 48 }, gap = 8, edge = 8;
           const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
-          $('.pl-stage').appendChild(G.el('svg:svg', { class: 'pl-svg', viewBox: '-90 -70 540 380', role: 'img', 'aria-label': 'A screen with a button and its bubble' }));
+          $('.pl-stage').appendChild(G.el('svg:svg', { class: 'pl-svg', viewBox: '-90 -70 540 380', role: 'img', 'aria-labelledby': 'pl-title pl-desc' }));
           function draw() {
             const x = Number($('.pl-x').value), y = Number($('.pl-y').value), flip = $('.pl-flip').checked, shift = $('.pl-shift').checked;
             const above = y - gap - b.height, below = y + 44 + gap, fitsAbove = above >= edge, fitsBelow = below + b.height <= H - edge;
             const side = !flip || fitsAbove || (!fitsBelow && y > H - y - 44) ? 'top' : 'bottom';
             const mid = x + 22, want = mid - b.width / 2, left = shift ? clamp(want, edge, W - edge - b.width) : want, top = side === 'top' ? above : below, arrow = clamp(mid - left, 12, b.width - 12);
             const out = left < 0 || left + b.width > W || top < 0 || top + b.height > H, tipY = side === 'top' ? top + b.height : top, d = side === 'top' ? 7 : -7;
-            G.put($('.pl-svg'), G.el('svg:rect', { class: 'pl-screen', x: 0, y: 0, width: W, height: H, rx: 6 }), G.el('svg:rect', { class: 'pl-btn', x, y, width: 44, height: 44, rx: 6 }), G.el('svg:rect', { class: 'pl-tip' + (out ? ' is-out' : ''), x: left, y: top, width: b.width, height: b.height, rx: 6 }),
+            G.put($('.pl-svg'), G.el('svg:title', { id: 'pl-title' }, 'A screen with a button and its bubble'), G.el('svg:desc', { id: 'pl-desc' }, 'The bubble tries to stand above the button and in its middle. Where it is at the moment is written below the picture.'), G.el('svg:rect', { class: 'pl-screen', x: 0, y: 0, width: W, height: H, rx: 6 }), G.el('svg:rect', { class: 'pl-btn', x, y, width: 44, height: 44, rx: 6 }), G.el('svg:rect', { class: 'pl-tip' + (out ? ' is-out' : ''), x: left, y: top, width: b.width, height: b.height, rx: 6 }),
               G.el('svg:path', { class: 'pl-tip' + (out ? ' is-out' : ''), d: 'M' + (left + arrow - 7) + ' ' + tipY + ' l7 ' + d + ' l7 ' + -d }), G.el('svg:text', { x: left + 12, y: top + 29 }, 'Closed until 14:00: sheep'), G.el('svg:text', { x: W - 8, y: H + 18, 'text-anchor': 'end' }, 'screen 360 by 240'));
             const did = [flip && side === 'bottom' ? 'flipped below' : 'above', shift && left !== want ? 'shifted by ' + Math.round(Math.abs(left - want)) : 'not shifted'];
             G.put($('.pl-read'), 'Bubble ' + did.join(', ') + ': left ' + Math.round(left) + ', top ' + Math.round(top) + ', arrow at ' + Math.round(arrow) + '. ' + (out ? 'It leaves the screen.' : 'All of it is on the screen.'));

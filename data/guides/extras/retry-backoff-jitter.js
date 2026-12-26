@@ -59,7 +59,7 @@
       title: 'the radio of the lock keeper',
       paras: [
         'In the morning after the storm, the radio of the lock keeper works again. All 600 boats have heard it and speak at once. Nobody is understood. If they all count to sixty and speak again, nobody is understood again. It does not help to count to a hundred and twenty: they are still **together**.',
-        'Good skippers do three things. They wait longer after each failure, because the keeper is busy. They **roll a dice** for the time, so that they come one after the other. And if the keeper says "not before three o\'clock", they do not call at half past two. Some things need no second call at all. "Your boat is too wide for this lock" is still true in five minutes.'
+        'Good skippers do three things. They wait longer after each failure, because the keeper is busy. They **roll a die** for the time, so that they come one after the other. And if the keeper says "not before three o\'clock", they do not call at half past two. Some things need no second call at all. "Your boat is too wide for this lock" is still true in five minutes.'
       ]
     },
     figures: [
@@ -129,7 +129,7 @@
         ]
       },
       {
-        title: 'let the window grow, and roll a dice in it',
+        title: 'let the window grow, and roll a die in it',
         body: [
           { figure: 'window' },
           'The window is `base * 2 ** (attempt - 1)`, but never more than `max`. The pause is a random point in this window: `random() * window`. This is called **full jitter**. The name comes from an article by Amazon that compared several ways.',
@@ -194,7 +194,7 @@
     staffPoints: [
       { title: 'One layer tries again, the others do not', body: [
         { figure: 'layers' },
-        'Each layer means well. Together they turn one press into 64 requests, and they do it exactly when the database is weak. Decide on **one** place, usually the outermost one that knows what the person wants. Look for hidden ones, too: libraries for server data often try three times by default, and so do some gateways.'
+        'Each layer means well. Together they turn one press into 64 requests, and they do it exactly when the database is weak. Decide on **one** place, usually the outermost one that knows what the person wants. Look for hidden ones, too: libraries for server data often try again by themselves (TanStack Query up to three times, so four tries in all), and so do some gateways.'
       ] },
       { title: 'A budget for tries', body: [
         'If one request in a thousand fails, a second try costs nothing. If all fail, four tries mean four times the load. A budget handles both: count normal requests and repeated ones, and allow at most, say, one repeated request for each ten normal ones. In a broken hour nearly all errors then come out at once, and the server can breathe.',
@@ -498,7 +498,7 @@ for (const [name, wait] of Object.entries(rules)) {
             const n = +$('.st-boats').value, room = +$('.st-room').value, rule = $('.st-rule').value, win = a => Math.min(20000, 500 * 2 ** (a - 1)), wait = a => rule === 'same' ? 500 : rule === 'double' ? win(a) : Math.random() * win(a);
             let open = Array.from({ length: n }, () => ({ at: 0, a: 1 })), total = 0, end = 0; const bars = [];
             for (let t = 0; open.length && t < 900000; t += 100) { const now = open.filter(b => b.at < t + 100), ok = new Set(now.slice(0, room)); total += now.length; now.forEach(b => { if (!ok.has(b)) b.at = t + wait(b.a++); }); open = open.filter(b => !ok.has(b)); end = t; if (t < 12000) bars.push([ok.size, now.length - ok.size]); }
-            const svg = shape('svg', { viewBox: '0 0 720 160' }); bars.forEach(([a, b], i) => { const k = 150 / n; if (a) svg.append(shape('rect', { class: 'st-ok', x: i * 6, y: 155 - a * k, width: 5, height: Math.max(1.5, a * k) })); if (b) svg.append(shape('rect', { class: 'st-no', x: i * 6, y: 155 - (a + b) * k, width: 5, height: b * k })); });
+            const svg = shape('svg', { viewBox: '0 0 720 160', 'aria-hidden': 'true' }); bars.forEach(([a, b], i) => { const k = 150 / n; if (a) svg.append(shape('rect', { class: 'st-ok', x: i * 6, y: 155 - a * k, width: 5, height: Math.max(1.5, a * k) })); if (b) svg.append(shape('rect', { class: 'st-no', x: i * 6, y: 155 - (a + b) * k, width: 5, height: b * k })); });
             G.put($('.st-chart'), svg); G.put($('.st-read'), n + ' boats, ' + total + ' requests. The last boat was served after ' + (end / 1000).toFixed(1) + ' seconds.');
           }
           $('.st-go').addEventListener('click', run); ['.st-rule', '.st-boats', '.st-room'].forEach(s => $(s).addEventListener('input', run)); run();
@@ -550,7 +550,7 @@ for (const [name, wait] of Object.entries(rules)) {
       'I repeat network errors, 408, 429, 502, 503 and 504, and I respect Retry-After. Reading is safe. For a booking I make one idempotency key before the first try. And only one layer of the system should do this.'
     ],
     follow: [
-      ['Where would you put it in a React app?', 'Not into the components. I put it into the function that talks to the server, or I use the option of the library for server data. TanStack Query, for example, tries three times by default for reading, and not at all for changes. Then I must not wrap my own loop around it, or the tries multiply.'],
+      ['Where would you put it in a React app?', 'Not into the components. I put it into the function that talks to the server, or I use the option of the library for server data. TanStack Query, for example, repeats a failed read up to three times by default, which makes four tries, and a failed change not at all. Then I must not wrap my own loop around it, or the tries multiply.'],
       ['How do you test the random part?', 'I pass the random function in. With one that returns 1, I check the largest pauses, and with 0.25 one point in between. That the real `Math.random` is used by default, I read in the code. A test that looks at a hundred random pauses and hopes would fail one day without a reason.'],
       ['What if the task is not a request but a long upload?', 'Then starting again from the beginning is the wrong unit. I cut the file into parts, repeat only the part that has failed, and ask the server after a break which parts it already has. The same `retry` works for a part.'],
       ['Why not a fixed list of pauses, such as 1, 3 and 10 seconds?', 'It is easy to read, and I like it for a small tool. I would still multiply each number by a random factor. The formula is only one way to make such a list.'],

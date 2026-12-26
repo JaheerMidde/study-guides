@@ -640,8 +640,9 @@ Guide.mount("demo-image-carousel-1", function js(root, G) {
           let index = 0, from = 0, mode = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'auto', hover = false, timer = 0, drag = null, moved = false; const asked = new Set();
           const shape = (tag, at) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
           function picture(i) {
-            const s = shape('svg', { viewBox: '0 0 320 180', role: 'img', 'aria-label': 'Drawing of the treehouse ' + names[i] }), w = 70 + i * 8, x = 160 - w / 2;
-            s.append(shape('rect', { width: 320, height: 180, fill: skies[i] }), shape('rect', { y: 160, width: 320, height: 20, fill: '#3f6212' }), shape('rect', { x: 148, y: 90, width: 24, height: 75, fill: '#78350f' }), shape('circle', { cx: 110, cy: 62, r: 42, fill: '#166534' }), shape('circle', { cx: 210, cy: 62, r: 42, fill: '#166534' }), shape('circle', { cx: 160, cy: 40, r: 38, fill: '#15803d' }),
+            const s = shape('svg', { viewBox: '0 0 320 180', role: 'img', 'aria-labelledby': 'ca-t' + i + ' ca-d' + i }), w = 70 + i * 8, x = 160 - w / 2;
+            const title = shape('title', { id: 'ca-t' + i }), desc = shape('desc', { id: 'ca-d' + i }); title.textContent = 'The treehouse ' + names[i]; desc.textContent = 'A drawing: a small wooden house with a ladder, high up in a tree.';
+            s.append(title, desc, shape('rect', { width: 320, height: 180, fill: skies[i] }), shape('rect', { y: 160, width: 320, height: 20, fill: '#3f6212' }), shape('rect', { x: 148, y: 90, width: 24, height: 75, fill: '#78350f' }), shape('circle', { cx: 110, cy: 62, r: 42, fill: '#166534' }), shape('circle', { cx: 210, cy: 62, r: 42, fill: '#166534' }), shape('circle', { cx: 160, cy: 40, r: 38, fill: '#15803d' }),
               shape('rect', { x, y: 74, width: w, height: 44, fill: walls[i] }), shape('path', { d: `M${x - 8} 76 L160 ${50 - i * 3} L${x + w + 8} 76 Z`, fill: '#1c1917' }), shape('rect', { x: 150, y: 90, width: 20, height: 28, fill: '#fef3c7' }), shape('path', { d: 'M186 118 L200 164 M198 118 L212 164 M190 130 H202 M194 143 H206 M198 156 H210', stroke: '#451a03', 'stroke-width': 3 }));
             return s;
           }
@@ -678,8 +679,8 @@ Guide.mount("demo-image-carousel-1", function js(root, G) {
         });
 Guide.mount("demo-image-carousel-2", function js(root, G) {
           const $ = s => root.querySelector(s), shape = (tag, at, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); if (text) e.textContent = text; return e; };
-          const chart = shape('svg', { viewBox: '0 0 600 200', role: 'img', 'aria-label': 'Chart: time to the right, distance upwards' }), dot = shape('circle', { class: 'sw-dot', r: 8 });
-          chart.append(shape('path', { class: 'sw-yes', d: 'M0 0 H600 V100 H200 L40 180 H0 Z' }), shape('path', { class: 'sw-no', d: 'M0 180 H40 L200 100 H600 V200 H0 Z' }), shape('text', { class: 'sw-word', x: 330, y: 56 }, 'moves on'), shape('text', { class: 'sw-word', x: 400, y: 160 }, 'slides back'), dot);
+          const chart = shape('svg', { viewBox: '0 0 600 200', role: 'img', 'aria-labelledby': 'sw-title sw-desc' }), dot = shape('circle', { class: 'sw-dot', r: 8 });
+          chart.append(shape('title', { id: 'sw-title' }, 'Far or quick enough?'), shape('desc', { id: 'sw-desc' }, 'A chart with the time to the right and the distance upwards. Far or quick movements lie in the area "moves on", the others in "slides back". The dot is your movement.'), shape('path', { class: 'sw-yes', d: 'M0 0 H600 V100 H200 L40 180 H0 Z' }), shape('path', { class: 'sw-no', d: 'M0 180 H40 L200 100 H600 V200 H0 Z' }), shape('text', { class: 'sw-word', x: 330, y: 56 }, 'moves on'), shape('text', { class: 'sw-word', x: 400, y: 160 }, 'slides back'), dot);
           $('.sw-chart').append(chart);
           function tell(dx, ms) {
             const d = Math.abs(dx), far = d > 100, quick = d > 20 && d / ms > 0.5;
