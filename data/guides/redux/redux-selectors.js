@@ -1,421 +1,219 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const S = 'd-dim d-small', M = 'd-mono d-small', no = 'f-none d-dash', gr = 'f-grey', ok = 'f-green', bad = 'f-red', ye = 'f-yellow', bl = 'f-blue';
-  // One stepper frame: the action, the three inputs (same or new), calculated or not, what the component does.
-  const fr = (act, fresh, calc, out, note) => `${B(12, 12, 200, 40, ye, [act, M])}${T(236, 38, 'inputs:', S)}${['order', 'byId', 'min'].map((s, i) => B(300 + i * 138, 12, 130, 40, fresh.includes(i) ? bl : gr, [s + (fresh.includes(i) ? ': new' : ': same'), 'd-small'])).join('')}${A('M360 58 V80')}${B(180, 86, 360, 44, calc ? bl : gr, [calc ? 'calculate, and remember' : 'nothing to calculate', 'd-bold'])}${A('M360 136 V158')}${B(180, 164, 360, 40, out === 'drawn' ? ye : ok, [out === 'drawn' ? 'a new array: the list is drawn' : 'the same array: nothing is drawn', 'd-small'])}${T(12, 234, note)}`;
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('redux-selectors', {
-    schema: 2,
-    id: 'redux-selectors', track: 'redux', order: 3, level: 'Medium',
+    schema: 3,
+    id: 'redux-selectors',
+    track: 'redux',
+    order: 3,
+    level: 'Medium',
     title: 'Selectors and reselect: memoisation and avoiding needless re-renders',
     concepts: ['redux', 'selectors', 'memoisation', 'performance'],
     verified: '2026-12-26',
-    goal: 'Enora and Youen grow oysters in 400 baskets. Their page shows which baskets are ready, and at the top the water level, which changes every second. Since then, the whole list is drawn anew every second, although no oyster has moved. By the end of this guide you will be able to say why this happens, stop it with `createSelector`, write such a function yourself in ten lines, and explain what becomes difficult as soon as a selector takes an argument.',
-    question: ['What is a selector, and what does createSelector do for you?'],
-    ask: [
-      'Why does this component render after **every** action in the app?',
-      'By what does createSelector decide whether it calculates **anew**?',
-      'What happens if many rows share **one** selector, each with its own id?',
-      'Can you **write** createSelector yourself?',
-      'When is it **not** worth it?'
-    ],
-    plain: 'A selector is a question to the state. After each action, all the questions are asked again. If the answer is the same object as before, nobody has to draw anything. createSelector sees to it that it is the same object.',
-    expects: [
-      'The core: `useSelector` compares with `===`, so it asks "the same **object**?" and not "the same contents?".',
-      'That `filter`, `map` and `{ … }` create something new each time.',
-      'That the input selectors only read, and the last function calculates.',
-      'How big the memory is, and what happens with arguments.',
-      'That what can be calculated does not belong in the state.',
-      'That memory is not needed everywhere.'
-    ],
-    words: [
-      ['Selector', 'A function: state in, the wanted part out.'],
-      ['Derived data', 'What can be calculated out of the state, such as a sum.'],
-      ['Reference', 'Which object it is. Two equal lists are still two.'],
-      ['===', 'For objects it asks: is it the same one?'],
-      ['useSelector', 'Asks after each action, and draws if something else comes back.'],
-      ['Memoisation', 'Remembering the last inputs and the last answer.'],
-      ['Input selector', 'Only reads, and supplies the values for the calculation.'],
-      ['Result function', 'The one that calculates. It only gets the values.'],
-      ['Reselect', 'The library with createSelector. Redux Toolkit includes it.'],
-      ['weakMapMemoize', 'The usual memory in Reselect 5: one answer for each combination.'],
-      ['lruMemoize', 'A memory for only a few answers. The oldest one flies out.'],
-      ['shallowEqual', 'Compares the contents one level deep.'],
-      ['resultEqualityCheck', 'Keeps the old answer if the new one has the same contents.'],
-      ['recomputations()', 'Counts how often it was really calculated.']
-    ],
-    prereqs: [
-      ['redux-flow', 'action, reducer and store'],
-      ['shallow-deep-copy', 'the same object or only the same contents'],
-      ['redux-toolkit', 'why unchanged parts stay the same objects']
-    ],
-    analogy: {
-      title: 'the slip of paper at the inn',
-      paras: [
-        'Every few minutes you call into the kitchen: "What is there today that has no fish in it?" The forgetful helper goes through the whole menu each time, writes a **new** slip and brings it to you. You read it from top to bottom, because it could say something else. It never does.',
-        'The good helper looks first: is it still the same menu, and still the same question? Then you simply get the **same slip** back, the one with the coffee stain. You see the stain and know: I need not read on. If the menu has been changed, the helper writes a new one. And if ten tables ask ten different questions, the good helper needs more than one pocket in the apron.'
-      ]
+    goal: 'After this guide you can stop a component from being drawn again for no reason, and write createSelector yourself.',
+    ask: ['Why does this component render after **every** action in the app?', 'By what does createSelector decide whether it calculates **anew**?', 'What happens if many rows share **one** selector, each with its own id?', 'Can you **write** createSelector yourself?', 'When is it **not** worth it?'],
+    plain: 'A component shows a filtered list from the Redux store. Everything is right on the screen, and yet it is drawn again after every action, even if somebody only types into a search field elsewhere. Why, and how do you stop it?',
+    start: {
+      know: 'You know the store and `useSelector`, and you know that `[] === []` is `false`.',
+      need: 'This last fact explains the whole guide. Two lists with the same contents are still **two different objects**.'
     },
-    figures: [
-      {
-        id: 'same', viewBox: '0 0 720 208', title: 'Same contents, another object',
-        desc: 'Above: filter runs twice and gives two arrays with the same contents b4, b7, b9. Compared with three equals signs: not the same, so draw. Below: createSelector gives the same array twice. The same, so do nothing.',
-        caption: '`useSelector` does not look **into** the array. That would be too slow for big ones.',
-        svg: `${T(12, 22, 'filter each time', 'd-bold')}${B(12, 34, 190, 44, gr, ['[b4, b7, b9]', M])}${T(222, 62, '===', 'd-mono')}${B(270, 34, 190, 44, gr, ['[b4, b7, b9]', M])}${A('M466 56 H498')}${B(504, 34, 204, 44, bad, ['no: draw', 'd-bold'])}
-          <path class="d-line d-dash" d="M12 98 H708"/>${T(12, 126, 'createSelector', 'd-bold')}${B(12, 138, 190, 44, ok, ['[b4, b7, b9]', M])}${A('M208 160 H264')}${B(270, 138, 190, 44, ok, ['this very one again', 'd-small'])}${A('M466 160 H498')}${B(504, 138, 204, 44, ok, ['yes: do nothing', 'd-bold'])}${T(12, 202, 'an action that has nothing to do with it', S)}`
-      },
-      {
-        id: 'parts', viewBox: '0 0 720 212', title: 'How createSelector is put together',
-        desc: 'Three input selectors read order, byId and min from the state. Their values go to a comparison with the last time. If all are the same, the remembered answer comes out. If one is different, the result function calculates and the answer is remembered.',
-        caption: 'The left part runs after **each** action. So it must be cheap. The right part rarely runs.',
-        svg: `${[['s =&gt; s.baskets.order'], ['s =&gt; s.baskets.byId'], ['s =&gt; s.filter.minGrams']].map(([t], i) => B(12, 30 + i * 50, 210, 40, gr, [t, M]) + A(`M228 ${50 + i * 50} L262 ${88 + i * 12}`)).join('')}${T(12, 20, 'input selectors: only read', S)}${B(268, 68, 150, 64, ye, ['all the same', 'd-small'], ['as last time?', 'd-small'])}${A('M424 84 L470 56')}${A('M424 118 L470 146')}${T(432, 60, 'yes', S)}${T(432, 148, 'no', S)}${B(476, 30, 232, 50, ok, ['the remembered answer', 'd-bold'])}${B(476, 122, 232, 58, bl, ['result function', 'd-bold'], ['calculates, and it is noted', 'd-small'])}${T(12, 204, 'on the left always, on the right only if necessary', S)}`
-      },
-      {
-        id: 'count', viewBox: '0 0 720 192', title: '200 times the water level: who is drawn?',
-        desc: 'Bars of the measured draws after 200 changes of the water level. The water level itself 200, as it should. The list with filter 200, all for nothing. The list with createSelector 0, with shallowEqual 0, single baskets 0.',
-        caption: 'Measured with React 19.3.1 and React-Redux 9.3.3 in jsdom. The upper bar is wanted. The **second** one is the mistake.',
-        svg: `${[['water level', 200, ok], ['ready, with filter', 200, bad], ['ready, with createSelector', 0, ok], ['ready, with shallowEqual', 0, ok], ['single baskets', 0, ok]].map(([t, n, f], i) => T(12, 30 + i * 36, t, 'd-small') + B(210, 12 + i * 36, Math.max(n * 2.2, 4), 26, f) + T(222 + n * 2.2, 31 + i * 36, String(n), 'd-bold')).join('')}`
-      },
-      {
-        id: 'args', viewBox: '0 0 720 204', title: 'Three beds, one selector',
-        desc: 'Two memories. Above, a memory with one place: North, South, Deep, North each push out the last one, so it is calculated each time, 300 calculations in 100 rounds. Below, one place for each question: 3 calculations in 100 rounds.',
-        caption: 'The upper picture was the rule until Reselect 4. Since version **5**, the lower one applies by itself.',
-        svg: `${T(12, 22, 'one place', 'd-bold')}${['North', 'South', 'Deep', 'North', 'South'].map((s, i) => B(120 + i * 96, 34, 88, 36, bad, [s, 'd-small']) + (i ? T(120 + i * 96 - 6, 26, 'out', S + ' d-mid') : '')).join('')}${B(608, 34, 100, 36, bad, ['300', 'd-bold'])}<path class="d-line d-dash" d="M12 92 H708"/>
-          ${T(12, 118, 'one place each', 'd-bold')}${['North', 'South', 'Deep'].map((s, i) => B(120 + i * 160, 130, 148, 36, ok, [s + ': remembered', 'd-small'])).join('')}${B(608, 130, 100, 36, ok, ['3', 'd-bold'])}${T(12, 194, 'calculations in 100 rounds with 3 beds', S)}`
-      },
-      {
-        id: 'chain', viewBox: '0 0 720 178', title: 'Selectors out of selectors',
-        desc: 'From left to right: state, then selectReady with the filter, then selectReadyInBed with the argument bed, then the number for the screen. If only the water changes, it stops at the first one. If a basket is weighed, it goes through.',
-        caption: 'Each one stops the wave **for itself**. The last step makes a number out of it, and numbers compare by their value.',
-        svg: `${B(12, 40, 110, 56, gr, ['state', 'd-bold'])}${A('M128 68 H156')}${B(162, 40, 160, 56, bl, ['selectReady', M], ['which ones?', S])}${A('M328 68 H356')}${B(362, 40, 180, 56, bl, ['selectReadyInBed', M], ['in this bed?', S])}${A('M548 68 H576')}${B(582, 40, 126, 56, ok, ['.length', M], ['only a number', S])}${T(12, 26, 'one builds on the other', S)}${T(12, 130, 'water level: stops at selectReady', 'd-text')}${T(12, 156, 'a basket is weighed: goes through, but often the number stays the same', 'd-text')}`
-      }
+    words: [
+      ['Selector', 'A function that reads something out of the state.'], ['Derived data', 'What can be calculated from the state, for example a sum.'], ['Reference', 'Which object it is, not what is in it.'], ['Memoisation', 'Remembering the last result and returning it again.'], ['Reselect', 'The library with createSelector. It is part of Redux Toolkit.'], ['Input selector', 'Gets one piece out of the state, without calculating.'], ['Result function', 'Calculates from these pieces.'], ['shallowEqual', 'Compares the contents of two objects, one level deep.'], ['Cache size', 'How many results are remembered.']
     ],
-    steppers: [{
-      id: 'actions', viewBox: '0 0 720 248', title: 'Seven actions go by at one selector',
-      desc: 'Seven frames. Each shows the action, whether the inputs order, byId and min are the same or new, whether it calculates, and whether the list is drawn. The first question calculates, the water level does not, a weighing changes byId and gives a new array, the filter calculates, a second question in the same moment does not.',
-      svg: `<g class="step-frame" data-caption="Step 1: the very first question. There is nothing to remember yet, so it calculates.">${fr('start', [0, 1, 2], true, 'drawn', 'Three values are read, one array comes into being, and both are kept.')}</g>
-        <g class="step-frame" data-caption="Step 2: the water rises. All selectors are asked, also those that have nothing to do with it.">${fr('tide/rose', [], false, 'same', 'Three readings and three comparisons. That is all this action costs here.')}</g>
-        <g class="step-frame" data-caption="Step 3: a second component asks the same thing. It gets the same array.">${fr('(no action)', [], false, 'same', 'The memory belongs to the selector, and not to the component.')}</g>
-        <g class="step-frame" data-caption="Step 4: basket b0 is weighed: 41 grams, still too small. byId is a new object.">${fr('baskets/weighed', [1], true, 'drawn', 'A new array with the same contents. Correct, but drawn for nothing.')}</g>
-        <g class="step-frame" data-caption="Step 5: the same with resultEqualityCheck. It calculates, but keeps the old array.">${fr('baskets/weighed', [1], true, 'same', 'Worth it if calculating is cheap and drawing is expensive.')}</g>
-        <g class="step-frame" data-caption="Step 6: Enora wants to see only big ones. min is another number.">${fr('filter/minSet', [2], true, 'drawn', 'This is exactly what one wants: something has changed, so draw.')}</g>
-        <g class="step-frame" data-caption="Step 7: the same number is set once more. The reducer changes nothing, and so nothing happens.">${fr('filter/minSet', [], false, 'same', 'Because of Immer the state is even the same object as before.')}</g>`
-    }],
-    bigPicture: [
-      'The state should be small. It holds what has **happened**, and not what can be calculated from it: 400 baskets and a filter, but no list of the ready ones. Otherwise there are two truths, and one day somebody forgets the second. So the calculating has to happen somewhere else, and that is the selector.',
-      'It has a second use. Components do not have to know how the state is built. If the baskets move somewhere else, you change one line and not thirty files.',
-      { figure: 'same' },
-      'And then comes the trap. After **each** action, `useSelector` runs your function again and compares the answer with the last one by `===`. With a number this is harmless. With a fresh array the answer is always "something else", and it is drawn.'
+    big: [
+      { figure: 'after' },
+      { ordered: ['After **every** action, `useSelector` calls your selector.', 'It compares the result with the last one by `===`.', 'If it is the same object, nothing happens. Otherwise the component is drawn again.'] },
+      'So the question is always: does my selector return **the same object** if nothing has changed for it?'
     ],
-    stepsIntro: [
-      'First we find the mistake, then we repair it. Then we build the tool ourselves, and at the end come the arguments.'
-    ],
-    steps: [
+    lesson: [
       {
-        title: 'give each question a name',
+        title: 'What a selector is',
         body: [
-          'Begin with the simplest ones: `selectOrder`, `selectById`, `selectMin`. They only read one place, and they return what lies there. These need **no** memory, because they return the same object as long as nobody replaces it.',
-          'Put them beside the slice. In a component it then says `useSelector(selectMin)`, and one can read it aloud.',
-          'And take the smallest thing that you need. Who only shows how many there are should fetch the number and not the list. A number is the best protection against needless drawing.'
+          { word: ['Selector', 'A function that gets the whole state and returns a part of it:'] },
+          { lines: { title: 'Three selectors', lang: 'js', rows: [
+            ['const selectItems = state => state.cart.items;', 'Only reads.'],
+            ['const selectCount = state => state.cart.items.length;', 'Returns a number.'],
+            ['const selectCheap = state =>', ''],
+            ['  state.cart.items.filter(i => i.price < 100);', 'Makes a new list. Careful!']
+          ] } },
+          'Why write a function for this? If the shape of the state changes, you change one place and not thirty components.',
+          { word: ['Derived data', 'What can be calculated does not belong in the state. Store the articles and calculate the sum. Otherwise the two may differ at some point.'] },
+          { think: { q: 'Which of the three selectors could cause trouble, and why?', a: 'The third. `filter` makes a new list each time, even if the same articles are in it.' } }
         ]
       },
       {
-        title: 'recognise the forgetful one',
+        title: 'The selector that forgets',
         body: [
-          'Look for `filter`, `map`, `sort`, `Object.values`, `[…]` and `{ … }` in what a selector **returns**. Each of these makes something new. We changed the water level 1,000 times, and `readyForgetful` gave 1,000 new arrays, all with the same contents.',
-          { figure: 'count' },
-          'You do not have to search alone. In development, React-Redux asks each selector twice at the start and warns if two different objects come back. So take warnings in the console seriously, and do not switch them off.'
+          { word: ['Reference', '`===` with objects asks: is it the same one? It does not look inside.'] },
+          { play: { id: 'fresh', title: 'Try it: which one is the same object?', js: "const state = { cart: { items: [{ name: 'Pen', price: 20 }, { name: 'Bag', price: 900 }] }, search: '' };\n\nconst selectItems = s => s.cart.items;\nconst selectCheap = s => s.cart.items.filter(i => i.price < 100);\nconst selectTotal = s => s.cart.items.reduce((sum, i) => sum + i.price, 0);\n\n// somebody types into the search field: the cart stays the same object\nconst next = { ...state, search: 'p' };\n\nconsole.log('items ', selectItems(state) === selectItems(next));\nconsole.log('cheap ', selectCheap(state) === selectCheap(next));\nconsole.log('total ', selectTotal(state) === selectTotal(next));", task: 'Why is the sum no problem, although it is also calculated each time?' } },
+          'So `useSelector(selectCheap)` draws the component again after **every** action in the app. In development, React Redux warns you about it in the console.',
+          { table: { title: 'Returns something new each time', head: ['Code', 'New?'], rows: [['`.filter()`, `.map()`, `[...list].sort()`', 'yes'], ['`s => ({ a: s.a, b: s.b })`', 'yes'], ['`s => s.user.name`', 'no'], ['`.find()`', 'no, it returns an existing object'], ['`.length`, sums, `.some()`', 'no: numbers and true/false']] } },
+          { demo: 0 },
+          { think: { q: 'What is the simplest repair if you only need the number of cheap articles?', a: 'Return the number: `.filter(…).length`. Numbers are compared by value, so no library is needed.' } }
         ]
       },
       {
-        title: 'give it a memory',
+        title: 'createSelector remembers',
         body: [
-          { figure: 'parts' },
-          '`createSelector` takes a list of input selectors and a result function. The inputs run each time. If they give the same values as the last time, the remembered answer comes back, and it is the **same** array.',
-          { stepper: 'actions' },
-          'In our count: 1,000 times the water level, one calculation, not a single new array. And the most important sentence for an interview: it saves you less by not calculating than by **not drawing**.'
+          { word: ['Memoisation', 'If you do need the list, the selector has to remember its last answer.'] },
+          { word: ['Reselect', '`createSelector` comes from there, and you import it from `@reduxjs/toolkit`.'] },
+          { lines: { title: 'With a memory', lang: 'js', rows: [
+            ['const selectCheap = createSelector(', ''],
+            ['  [state => state.cart.items],', 'Input: what does it depend on?'],
+            ['  items => items.filter(i => i.price < 100)', 'Calculating: only when the input is new.'],
+            [');', '']
+          ] } },
+          { word: ['Input selector', 'The functions in the square brackets. They run each time, so they should be quick and only **read**.'] },
+          { word: ['Result function', 'The last function. It runs only if one of the inputs is a different object from last time. Otherwise the old answer comes back: the **same** object.'] },
+          { stepper: 'memory' },
+          { think: { q: 'Why does this work together with Redux?', a: 'Because a reducer returns new objects only where something has changed. If the cart has not changed, `state.cart.items` is still the same object.' } }
         ]
       },
       {
-        title: 'keep the inputs simple',
+        title: 'Build it yourself',
         body: [
-          'A memory helps only if the inputs stay the same. If one of them already contains a `map`, it gives something new each time, and everything is calculated each time. Then you have the same mistake as before, plus the work of remembering.',
-          'Reselect notices this in development: "An input selector returned a different result when passed same arguments." Our run printed exactly this sentence.',
-          'The opposite mistake is found too: a result function that only passes on its input, such as `order => order`. There is nothing to calculate there, so you do not need `createSelector`.'
+          'This is a popular exercise in interviews. You need only two variables: the last inputs and the last answer.',
+          { play: { id: 'own', title: 'Try it: createSelector in ten lines', js: "function createSelector(inputs, calculate) {\n  let lastInputs = null;\n  let lastAnswer;\n  return state => {\n    const now = inputs.map(input => input(state));\n    const same = lastInputs && now.every((value, i) => value === lastInputs[i]);\n    if (!same) {\n      lastAnswer = calculate(...now);\n      lastInputs = now;\n    }\n    return lastAnswer;\n  };\n}\n\nlet runs = 0;\nconst selectCheap = createSelector(\n  [s => s.items, s => s.limit],\n  (items, limit) => { runs++; return items.filter(i => i.price < limit); }\n);\n\nconst a = { items: [{ price: 20 }, { price: 900 }], limit: 100, search: '' };\nconst b = { ...a, search: 'pen' };\nconst c = { ...a, limit: 1000 };\n\nconst first = selectCheap(a);\nconsole.log('same object:', first === selectCheap(b), '| runs', runs);\nconsole.log('new limit:  ', first === selectCheap(c), '| runs', runs);", task: 'Call `selectCheap(a)` once more at the end. How many runs are there now? Why?' } },
+          { think: { q: 'What goes wrong if an input selector itself uses `filter`?', a: 'Then this input is new each time. The comparison always fails, and the memory never helps.' } }
         ]
       },
       {
-        title: 'build it once yourself',
+        title: 'Selectors with an argument',
         body: [
-          'Interviewers like to have it written, and it is short. An inner variable for the last inputs, one for the last answer, and a comparison value by value. That is all, and you find it below in `mini.js`.',
-          'We tested it against Reselect with 500 random actions, and the answers were the same each time.',
-          'Say aloud what your version **cannot** do: it remembers only one answer. This is the bridge to the next question, and it will come.'
+          'A shop shows three groups, and each wants only its own articles:',
+          { lines: { title: 'With an argument', lang: 'js', rows: [
+            ['const selectByGroup = createSelector(', ''],
+            ['  [state => state.items, (state, group) => group],', 'The second input passes the argument on.'],
+            ['  (items, group) => items.filter(i => i.group === group)', ''],
+            [');', ''],
+            ['useSelector(state => selectByGroup(state, group));', 'This is how you use it.']
+          ] } },
+          { word: ['Cache size', 'If the selector remembers only **one** answer, the three groups push each other out: A, B, C, A … Every call calculates anew. That was so in older versions.'] },
+          'Since Reselect 5 (and thus Redux Toolkit 2) it remembers one answer **for each** argument. The problem is gone.',
+          { demo: 1 },
+          'But a new one appears: if the argument is a search word that somebody types, the memory grows with each letter. Then set a limit: `memoizeOptions: { maxSize: 20 }` and the same for `argsMemoizeOptions`.',
+          { think: { q: 'How would you have solved it with a memory of one?', a: 'Each component gets its own selector: `const select = useMemo(makeSelectByGroup, [])`. You will still meet this in older code.' } }
         ]
       },
       {
-        title: 'think of the arguments',
+        title: 'Use it, and stop in time',
         body: [
-          'Now each bed should show its number: `selectReadyInBed(state, "North")`. If three beds share one memory with a single place, each pushes out the one before it. In 100 rounds it calculated 300 times. That is worse than without a memory.',
-          { figure: 'args' },
-          'In Reselect 4 one had to build a separate selector for each component, with a factory and `useMemo`. Since version 5, each combination of arguments has its own place, and it was 3 calculations. Say which version you mean.',
-          'But a memory without a limit has a price. We asked with 100,000 different words, as in a search box, and 26 MB stayed in the memory. Reselect 5.4 warns about this. `maxSize: 50` in **both** options limits it, and then there was nothing measurable left.'
-        ]
-      },
-      {
-        title: 'connect them, and stop in time',
-        body: [
-          { figure: 'chain' },
-          'Selectors may be inputs of other selectors. `selectReadyInBed` builds on `selectReady`, and so the filter is calculated only once for all beds.',
-          'And in the component you make it as small as possible at the end: `useSelector(s => selectReadyInBed(s, bed).length)`. If a basket is weighed and nothing changes in the number, nothing is drawn.',
-          'Do not give everything a memory. Reading a name is already as quick as it can be. It is worth it when something **new** is created, or when it really takes time to calculate.'
+          { word: ['shallowEqual', 'If you need several values, call `useSelector` several times. Or compare the contents: `useSelector(s => ({ a: s.a, b: s.b }), shallowEqual)`.'] },
+          'You do **not** need `createSelector` when the selector only reads (`s => s.user.name`) or returns a number. There is nothing to remember.',
+          'And always define selectors **outside** the component. Inside, a new one with an empty memory would come into being with each drawing.',
+          { think: { q: 'What does createSelector save more: calculating or drawing?', a: 'Mostly drawing. Filtering a hundred articles takes almost no time, but drawing a list again does.' } }
         ]
       }
     ],
-    stepsAfter: [
-      { h3: 'Which remedy for which illness?' },
-      { table: { title: 'It is drawn too often', head: ['What you see', 'What helps'], rows: [['the selector returns a fresh array', '`createSelector`'], ['it returns `{ a, b }` with two simple values', 'two calls of `useSelector`, or `shallowEqual`'], ['only the number is needed', 'return `.length`'], ['the list is new, but the contents are the same', '`resultEqualityCheck`'], ['the list has changed, and all rows are drawn', '`memo` for the row, and give it only the id'], ['the input contains a `map`', 'move the `map` into the result function']], note: 'The fifth one has nothing to do with selectors. A drawn parent draws its children too.' } },
-      '`shallowEqual` also gave 0 draws in our test. But it goes through all entries after each action, and it saves no calculation. For 400 ids nobody notices. It is a good choice for small objects.',
-      { callout: { kind: 'staff', paras: ['Interviewers like to ask: "Why not simply `useMemo`?" It can work: fetch the parts with `useSelector` and calculate in `useMemo`. But then each component has its own memory, and three components calculate three times. The selector belongs to all of them, can be tested without React, and can be used in a thunk. If only **one** component needs it, useMemo is honest and enough.'] } }
-    ],
-    staffIntro: 'With thirty people on one state, selectors become a border. What lies behind it may be rebuilt. What is not behind it becomes concrete.',
-    staffPoints: [
-      { title: 'Make selectors the only way in', body: [
-        'If each component reaches into `state.baskets.byId`, the shape of the state is a public interface, only nobody has decided on it. So agree: from outside, a slice is read only through its exported selectors. A lint rule can check it, because reading `state.` in a component is easy to recognise. The day on which you move an area to RTK Query, you change the inside of ten selectors, and no component notices anything.'
+    deeper: [
+      { title: 'New list, same contents', body: [
+        'Sometimes the input really changes, but the result is the same, for example a list of names when only a price has changed. The option `resultEqualityCheck: shallowEqual` in `memoizeOptions` then returns the old object.'
       ] },
-      { title: 'Measure the draws, and not the calculations', body: [
-        'Many teams wrap everything in `createSelector` and feel quick. Look instead at which components were drawn after an action that had nothing to do with them. React Developer Tools can highlight them. Take the action that occurs most often, here the water level, and count. If something is drawn that does not show the water, there is your list for the week. Everything else may stay as simple as it is.'
+      { title: 'Looking inside', body: [
+        'Each selector counts along: `selectCheap.recomputations()` says how often it has calculated. If the number grows with each action, an input is new each time.'
       ] },
-      { title: 'Ask whether the frequent thing belongs in there at all', body: [
-        'The water level comes every second, and every second it makes **all** selectors run. With 40 this is nothing. With 4,000 rows on the page it is 4,000 calls, even if none of them draws. Then the better question is not how to make the selectors quicker, but why the water level is in Redux. A small store of its own, or a ref in the one component that shows it, solves the problem at its root. Mouse positions, scrolling and typing never belong in there.'
+      { title: 'And the React Compiler?', body: [
+        'It remembers things inside components. But `useSelector` compares **before** the drawing, outside the component. So the selector still has to return the same object.'
       ] },
-      { title: 'Keep an eye on what is remembered for ever', body: [
-        'Since version 5, forgetting happens by itself, as long as the arguments are objects. With words and numbers it does not: these answers stay until the page is closed. On a phone nobody notices it in a day. On a screen in a harbour hall that runs for weeks, or on a server that handles all people with the same selector, it is a leak. So set `maxSize` wherever the argument comes from a person.'
+      { title: 'Building on each other', body: [
+        'A selector may be the input of another one: first the visible articles, from these the sum. So everything is written only once.'
       ] }
     ],
-    walks: [
-      { label: 'selectors.js: four stages', lang: 'js',
-        code: `import { createSelector } from 'reselect';
-
-// 1. Input selectors: they only read. These may run a million times.
-export const selectOrder = state => state.baskets.order;
-export const selectById = state => state.baskets.byId;
-export const selectMin = state => state.filter.minGrams;
-export const selectBasket = (state, id) => state.baskets.byId[id];
-
-// 2. Without memory: a new array each time, also when nothing has changed.
-export const readyForgetful = state => selectOrder(state).filter(id => selectById(state)[id].grams >= selectMin(state));
-
-// 3. With memory: calculates only when one of the three inputs is another one.
-export const selectReady = createSelector(
-  [selectOrder, selectById, selectMin],
-  (order, byId, min) => order.filter(id => byId[id].grams >= min),
-);
-
-// 4. Built on the third: the number for one bed. The bed is an argument.
-export const selectReadyInBed = createSelector(
-  [selectReady, selectById, (_, bed) => bed],
-  (ready, byId, bed) => ready.filter(id => byId[id].bed === bed),
-);`,
-        notes: [
-          'The second one is the mistake. It looks harmless, and it calculates correctly.',
-          'In the fourth, `(_, bed) => bed` hands the argument through as an input. So it takes part in the comparison.'
-        ] },
-      { label: 'mini.js: createSelector written by ourselves', lang: 'js',
-        code: `// createSelector in small: remembers the last inputs and the last answer.
-export function createMini(inputs, calculate) {
-  let last = null, answer, runs = 0;
-  const selector = (...args) => {
-    const now = inputs.map(input => input(...args));
-    if (!last || now.some((v, i) => v !== last[i])) { answer = calculate(...now); last = now; runs++; }
-    return answer;
-  };
-  selector.runs = () => runs;
-  return selector;
-}`,
-        notes: [
-          'It compares the values of the inputs, and not the state. The state is a new object after nearly each action.',
-          '`!last` is important: at the first call there is nothing to compare with.'
-        ] },
-      { label: 'Oysters.jsx: five components, and a count for each', lang: 'jsx',
-        code: `import { memo } from 'react';
-import { useSelector, shallowEqual } from 'react-redux';
-import { readyForgetful, selectReady, selectReadyInBed, selectBasket } from './selectors.js';
-
-export const drawn = { forgetful: 0, remembered: 0, shallow: 0, tide: 0, bed: 0, basket: 0 };
-
-export function Tide() { const cm = useSelector(s => s.tide.cm); drawn.tide++; return <p>Water: {cm} cm</p>; }
-export function Forgetful() { const ids = useSelector(readyForgetful); drawn.forgetful++; return <p>ready A: {ids.length}</p>; }
-export function Shallow() { const ids = useSelector(readyForgetful, shallowEqual); drawn.shallow++; return <p>ready B: {ids.length}</p>; }
-export function Ready() { const ids = useSelector(selectReady); drawn.remembered++; return <ul>{ids.map(id => <Basket key={id} id={id} />)}</ul>; }
-export function Bed({ bed }) { const n = useSelector(s => selectReadyInBed(s, bed).length); drawn.bed++; return <p>{bed}: {n}</p>; }
-export const Basket = memo(function Basket({ id }) { const b = useSelector(s => selectBasket(s, id)); drawn.basket++; return <li>{b.id}, {b.grams} g</li>; });`,
-        notes: [
-          '`Ready` hands on only ids. Each row fetches its own basket.',
-          'With this, a weighing draws one row. In the test it was one, plus the list once.'
-        ] },
-      { label: 'count.js, printed: arrays and calculations', lang: 'text',
-        code: `1,000 times the tide, new arrays without memory: 1000
-                          new arrays with memory   : 0 | calculated 1 time
-10 times weighed, same baskets still ready         : 10 new arrays
-3 beds, 100 rounds, memory for one answer          : 300 calculations
-3 beds, 100 rounds, Reselect 5 as it comes         : 3 calculations
-10 times weighed, with resultEqualityCheck         : 0 new arrays`,
-        notes: [
-          'The third line surprises many: the memory works, and there is still a new array, because byId is another object.',
-          'Reselect 5.4.0, Redux Toolkit 2.17.0, Node 24. 400 invented baskets.'
-        ] },
-      { label: 'memory.js: what stays after 100,000 words?', lang: 'js',
-        code: `import { createSelector } from 'reselect';
-const warned = []; console.warn = w => warned.push(String(w).split('\\n')[0]);
-const mb = () => { gc(); return process.memoryUsage().heapUsed / 1e6; };
-const state = { baskets: ['a'] }, inputs = [s => s.baskets, (_, word) => word], calc = (list, word) => ({ list, word });
-for (const [name, options] of [['as it comes', {}], ['maxSize 50', { memoizeOptions: { maxSize: 50 }, argsMemoizeOptions: { maxSize: 50 } }]]) {
-  const search = createSelector(inputs, calc, options), before = mb();
-  for (let i = 0; i < 100000; i++) search(state, 'word ' + i);
-  console.log(name.padEnd(12), (mb() - before).toFixed(1), 'MB kept after 100,000 different words'); search(state, 'x');
-}
-console.log(warned[0]);`,
-        notes: [
-          'Printed: 25.8 MB as it comes, and 0.0 MB with maxSize 50.',
-          'And the warning: "A function memoized with weakMapMemoize has seen over 1001 distinct values for the same primitive argument position."',
-          '`maxSize` has to stand in both options, because there are two memories: one for the arguments, one for the inputs.'
-        ] },
-      { label: 'sel.test.jsx: the draws as a test', lang: 'jsx',
-        code: `// @vitest-environment jsdom
-import { test, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, act } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { createSelector } from 'reselect';
-import { createMini } from './mini.js';
-import { makeStore, rose, weighed, minSet } from './store.js';
-import { selectReady, selectReadyInBed, readyForgetful, selectOrder, selectById, selectMin } from './selectors.js';
-import { drawn, Tide, Forgetful, Shallow, Ready, Bed } from './Oysters.jsx';
-
-afterEach(cleanup);
-
-test('something else changes: the same array again', () => {
-  const s = makeStore(30), a = selectReady(s.getState()); s.dispatch(rose(5)); expect(selectReady(s.getState())).toBe(a);
-  expect(readyForgetful(s.getState())).not.toBe(readyForgetful(s.getState())); expect(readyForgetful(s.getState())).toEqual(a);
-});
-test('an input changes: a new and correct array', () => {
-  const s = makeStore(30), a = selectReady(s.getState()); s.dispatch(minSet(60)); const b = selectReady(s.getState());
-  expect(b).not.toBe(a); expect(b.length).toBeGreaterThan(a.length); expect(b).toEqual(readyForgetful(s.getState()));
-});
-test('three beds do not push each other out', () => {
-  const s = makeStore(30), before = selectReadyInBed.recomputations();
-  for (let i = 0; i < 10; i++) for (const bed of ['North', 'South', 'Deep']) selectReadyInBed(s.getState(), bed);
-  expect(selectReadyInBed.recomputations() - before).toBe(3);
-});
-test('the small version by hand behaves like Reselect, with memory for one', () => {
-  const s = makeStore(60), mini = createMini([selectOrder, selectById, selectMin], (o, b, m) => o.filter(id => b[id].grams >= m));
-  let seed = 3; const rnd = n => (seed = (seed * 16807) % 2147483647) % n;
-  for (let i = 0; i < 500; i++) {
-    s.dispatch([rose(i), weighed({ id: 'b' + rnd(60), grams: rnd(100) }), minSet(50 + rnd(3))][rnd(3)]);
-    expect(mini(s.getState())).toEqual(selectReady(s.getState())); expect(mini(s.getState())).toBe(mini(s.getState()));
-  }
-  expect(mini.runs()).toBeLessThan(500);
-});
-test('200 tides: who is drawn again?', () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}), s = makeStore(30);
-  render(<Provider store={s}><Tide /><Forgetful /><Shallow /><Ready /><Bed bed="North" /></Provider>);
-  for (const k in drawn) drawn[k] = 0;
-  for (let i = 1; i <= 200; i++) act(() => { s.dispatch(rose(i)); });
-  expect(warn.mock.calls.map(String).join()).toContain('returned a different result when called with the same parameters');
-  expect(drawn).toEqual({ forgetful: 200, remembered: 0, shallow: 0, tide: 200, bed: 0, basket: 0 }); warn.mockRestore();
-});
-test('one basket weighed: its row, and the list only if it has to', () => {
-  const s = makeStore(30); render(<Provider store={s}><Ready /></Provider>); const id = selectReady(s.getState())[0]; for (const k in drawn) drawn[k] = 0;
-  act(() => { s.dispatch(weighed({ id, grams: 99 })); });
-  expect(drawn).toMatchObject({ basket: 1, remembered: 1 }); expect(screen.getByText(\`\${id}, 99 g\`)).toBeTruthy();
-});`,
-        notes: [
-          'All 6 passed with Vitest 5.1.2, React 19.3.1 and jsdom.',
-          'The fifth one is worth copying: if somebody builds in a `filter` next year, it turns red.'
-        ] }
+    walk: [
+      'A shop with articles, a filter for the price and groups. All selectors stand together beside the slice:',
+      { code: { label: 'selectors.js', lang: 'jsx', src: "import { createSelector } from '@reduxjs/toolkit';\nimport { useSelector } from 'react-redux';\n\n// 1. only read\nconst selectItems = state => state.shop.items;\nconst selectLimit = state => state.shop.limit;\n\n// 2. calculate, with a memory\nexport const selectAffordable = createSelector(\n  [selectItems, selectLimit],\n  (items, limit) => items.filter(item => item.price <= limit)\n);\n\n// 3. build on it, with an argument\nexport const selectAffordableIn = createSelector(\n  [selectAffordable, (state, group) => group],\n  (items, group) => items.filter(item => item.group === group)\n);\n\n// 4. a number needs no memory for the comparison\nexport const selectSearch = state => state.shop.search;" } },
+      { code: { label: 'Group.jsx', lang: 'jsx', src: "export function Group({ name }) {\n  const items = useSelector(state => selectAffordableIn(state, name));\n  return (\n    <section>\n      <h2>{name}</h2>\n      <ul>{items.map(item => <li key={item.id}>{item.name}</li>)}</ul>\n    </section>\n  );\n}" } },
+      { lines: { title: 'What happens now?', lang: 'text', rows: [
+        ['Somebody types in the search field', '`items` and `limit` are the same objects. No calculating, no drawing.'],
+        ['The limit changes', 'Everything is calculated once, and the groups are drawn.'],
+        ['An article is added', '`items` is a new list. Calculated once for each group.']
+      ] } },
+      'You test selectors without React: call them with a small state and check two things. Is the result right? And with a state that differs only in the search word: is it the **same object**?'
+    ],
+    mistakes: [
+      { wrong: '`useSelector(s => s.items.filter(…))`', right: '`createSelector`, or return only a number.' },
+      { wrong: '"useSelector compares the contents."', right: 'It compares with `===`. Only `shallowEqual` looks inside.' },
+      { wrong: '`filter` or `map` in an input selector.', right: 'Inputs only read. Calculate in the last function.' },
+      { wrong: '`createSelector` inside the component.', right: 'Outside, otherwise the memory is always empty.' },
+      { wrong: 'A memory for `state => state.user.name`.', right: 'Reading alone needs none.' }
+    ],
+    say: [
+      'A selector reads or calculates something from the state. So the components do not know its shape, and what can be calculated does not have to be stored.',
+      'useSelector runs after each action and compares by `===`. If my selector returns a new list, the component is drawn each time, also with actions that have nothing to do with it.',
+      'createSelector remembers the inputs and the answer. If the inputs are the same objects, it returns the same answer. The inputs only read, the last function calculates.',
+      'With arguments the size of the memory matters. Since Reselect 5 there is one place for each argument, and for typed words I set a limit.'
+    ],
+    follow: [
+      ['How do you find out which selector is to blame?', 'Look at the warnings of React Redux in development, and at `recomputations()`. The React Profiler shows which component is drawn.'],
+      ['When would you store a calculated value after all?', 'When it is very expensive, or when it has to stay as it was, for example the price at the time of the order.'],
+      ['Is it bad if a component is drawn once too often?', 'Mostly not. It becomes bad with long lists, or if it happens with every letter that somebody types.'],
+      ['Is this the same as useMemo?', 'The same idea. But `useMemo` belongs to one component, while a selector is shared by all of them and can prevent the drawing itself.']
+    ],
+    quiz: [
+      ['When does useSelector run?', 'After every action, and when the component is drawn.'],
+      ['By what does it compare?', '`===`: is it the same object?'],
+      ['When does the result function of createSelector run?', 'When an input is a different object from before.'],
+      ['What may an input selector do?', 'Only read.'],
+      ['Which selectors need no createSelector?', 'Those that only read, or return a number, a text or true/false.'],
+      ['Where do you define selectors?', 'Outside the component.']
+    ],
+    takeaways: [
+      'After every action: call, compare, perhaps draw.',
+      '`filter` and `map` always return something new.',
+      'createSelector returns the same object as long as the inputs are the same.',
+      'Inputs read, the last function calculates.',
+      'Numbers and texts need no memory.'
+    ],
+    figures: [
+      {
+        id: 'after', viewBox: '0 0 360 210', title: 'After every action',
+        desc: 'An action comes. The selector is called. Question: same object as before? Yes: nothing happens. No: draw again.',
+        caption: 'The selector decides with its answer whether the component is drawn.',
+        svg: `${B(110, 6, 140, 36, 'f-blue', 'any action')}${A('M180 42 V62')}${B(110, 66, 140, 36, 'f-blue', 'call selector')}${A('M180 102 V122')}${B(80, 126, 200, 36, 'f-yellow', 'the same object?')}${A('M110 162 L84 176')}${A('M250 162 L276 176')}${B(6, 178, 150, 30, 'f-green', 'yes: nothing')}${B(204, 178, 150, 30, 'f-red', 'no: draw again')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'memory', viewBox: '0 0 360 180', title: 'The memory at work',
+        desc: 'First call: calculates list A. Search changes: input the same, list A comes back. Item added: input new, list B is calculated.',
+        svg: frames([['items 1', 'calculate', 'list A', 'f-yellow', 'First call: the memory is empty. It calculates and remembers input and answer.'], ['items 1', 'remember', 'list A', 'f-green', 'Somebody types into the search field. The input is still items 1, so list A comes back. The same object: nothing is drawn.'], ['items 2', 'calculate', 'list B', 'f-yellow', 'An article is added. The input is a new object, so it calculates again.'], ['items 2', 'remember', 'list B', 'f-green', 'The next action has nothing to do with it. List B comes back.']].map(([i, w, r, c, t]) => [t, `${B(6, 40, 96, 48, 'f-blue', i, 'input')}${A('M102 64 H128')}${B(132, 40, 100, 48, c, w)}${A('M232 64 H256')}${B(260, 40, 94, 48, c, r, 'answer')}${B(60, 118, 240, 44, 'f-grey d-dash', 'memory: ' + i + ', ' + r)}`]))
+      }
     ],
     demos: [
       {
-        title: 'The water rises, and the list twitches',
-        intro: 'Let the water rise, weigh a basket or change the filter, and count how often the list is drawn.',
-        markup: `<div class="demo-controls"><button type="button" class="se-tide">Water rises 10 times</button><button type="button" class="se-weigh">Weigh b2</button><button type="button" class="se-min">Other filter</button><label><input type="checkbox" class="se-mem"> with memory</label></div>
-          <div class="demo-stage"><p>Water: <b class="se-cm">0</b> cm. Ready: <span class="se-list"></span></p><p>List drawn: <b class="se-drawn">0</b>, calculated: <b class="se-calc">0</b>, of these drawn for nothing: <b class="se-waste">0</b></p></div><p class="demo-readout se-read" aria-live="polite"></p>`,
-        css: '.se-list{font-family:monospace;border-bottom:2px solid #34d399}:root[data-theme="light"] .se-list{border-color:#047857}',
+        title: 'Who is drawn again?',
+        intro: 'Send actions and count the drawings of two components.',
+        markup: `<div class="demo-controls"><button type="button" class="wd-s">Type in the search</button><button type="button" class="wd-a">Add an article</button></div><div class="demo-stage"><p>with <code>filter</code> directly: <b class="wd-1">1</b> times drawn</p><p>with createSelector: <b class="wd-2">1</b> times drawn</p></div><p class="demo-readout wd-r" aria-live="polite">Both have been drawn once.</p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); let state, seen, n, last;
-          const select = s => { const now = [s.byId, s.min]; if ($('.se-mem').checked && last && now.every((v, i) => v === last.now[i])) return last.out; n.calc++; const out = Object.keys(s.byId).filter(id => s.byId[id] >= s.min); last = { now, out }; return out; };
-          function ask() { const out = select(state); if (out !== seen) { n.drawn++; if (seen && out.join() === seen.join()) n.waste++; seen = out; G.put($('.se-list'), out.join(', ') || 'none'); } G.put($('.se-cm'), String(state.cm)); for (const k of ['drawn', 'calc', 'waste']) G.put($('.se-' + k), String(n[k])); }
-          function start() { state = { cm: 0, min: 80, byId: { b1: 85, b2: 60, b3: 92, b4: 71 } }; seen = null; last = null; n = { drawn: 0, calc: 0, waste: 0 }; ask(); G.put($('.se-read'), ($('.se-mem').checked ? 'With memory.' : 'Without memory.') + ' The list was drawn once, as it has to be.'); }
-          const after = (words, f) => { const b = { ...n }; f(); G.put($('.se-read'), words + ' The list was drawn ' + (n.drawn - b.drawn) + (n.drawn - b.drawn === 1 ? ' time, ' : ' times, ') + (n.waste - b.waste) + ' of them for nothing.'); };
-          $('.se-tide').addEventListener('click', () => after('Ten actions that have nothing to do with it.', () => { for (let i = 0; i < 10; i++) { state = { ...state, cm: state.cm + 3 }; ask(); } }));
-          $('.se-weigh').addEventListener('click', () => { const g = state.byId.b2 + 5; after('b2 now weighs ' + g + ' grams.', () => { state = { ...state, byId: { ...state.byId, b2: g } }; ask(); }); });
-          $('.se-min').addEventListener('click', () => { const m = state.min === 80 ? 70 : 80; after('From ' + m + ' grams on.', () => { state = { ...state, min: m }; ask(); }); });
-          $('.se-mem').addEventListener('change', start); start();
+          const $ = s => root.querySelector(s); let a = 1, b = 1;
+          const show = t => { G.put($('.wd-1'), a); G.put($('.wd-2'), b); G.put($('.wd-r'), t); };
+          $('.wd-s').addEventListener('click', () => { a++; show('The articles have not changed. Only the one without a memory was drawn, for nothing.'); });
+          $('.wd-a').addEventListener('click', () => { a++; b++; show('Now there really is something new. Both have to be drawn.'); });
         },
-        read: 'Switch the memory on and let the water rise again. Then weigh b2 once: it is still drawn for nothing, because the baskets are a new object.'
+        read: 'Type ten letters, and one of the two has been drawn ten times for nothing.'
       },
       {
-        title: 'How many pockets does the apron have?',
-        intro: 'Ask for the beds in turn. Change how many answers the memory can keep.',
-        markup: `<div class="demo-controls"><label>Places in the memory <select class="po-size"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="99">one for each</option></select></label><button type="button" data-bed="North">North</button><button type="button" data-bed="South">South</button><button type="button" data-bed="Deep">Deep</button><button type="button" class="po-rounds">20 rounds</button></div>
-          <div class="demo-stage"><p>In the memory: <b class="po-mem"></b></p><p>Asked: <b class="po-asked">0</b>, calculated: <b class="po-calc">0</b></p></div><p class="demo-readout po-read" aria-live="polite"></p>`,
-        css: '.po-mem{font-family:monospace}',
+        title: 'Three groups share one selector',
+        intro: 'After each action, the groups A, B and C ask one after the other. How often is it calculated?',
+        markup: `<div class="demo-controls"><label>Places in the memory <select class="cs-s"><option value="1">1 (older versions)</option><option value="2">2</option><option value="3">one for each argument</option></select></label><button type="button" class="cs-g">10 actions</button></div><div class="demo-stage"><b class="cs-o">0 times calculated</b></div><p class="demo-readout cs-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); let mem, asked, calc;
-          function ask(bed) { asked++; const had = mem.includes(bed); mem = [bed, ...mem.filter(b => b !== bed)]; let gone = null; if (!had) { calc++; if (mem.length > +$('.po-size').value) gone = mem.pop(); } return { had, gone }; }
-          const show = t => { G.put($('.po-mem'), mem.length ? mem.join(', ') : 'nothing yet'); G.put($('.po-asked'), String(asked)); G.put($('.po-calc'), String(calc)); G.put($('.po-read'), t); };
-          const start = () => { mem = []; asked = 0; calc = 0; show('The memory is empty.'); };
-          root.querySelectorAll('[data-bed]').forEach(b => b.addEventListener('click', () => { const r = ask(b.dataset.bed); show(b.dataset.bed + (r.had ? ': remembered, the same object as before.' : ': calculated.' + (r.gone ? ' For this, ' + r.gone + ' flew out.' : ''))); }));
-          $('.po-rounds').addEventListener('click', () => { const b = calc; for (let i = 0; i < 20; i++) for (const x of ['North', 'South', 'Deep']) ask(x); const c = calc - b; show('60 questions, ' + c + (c === 1 ? ' calculation. ' : ' calculations. ') + (c === 60 ? 'The memory never helped.' : 'The memory did its work.')); });
-          $('.po-size').addEventListener('change', start); start();
+          const $ = s => root.querySelector(s);
+          function go() { const size = +$('.cs-s').value; let mem = [], n = 0; for (let i = 0; i < 10; i++) for (const g of 'ABC') { if (mem.includes(g)) mem = [...mem.filter(m => m !== g), g]; else { n++; mem.push(g); if (mem.length > size) mem.shift(); } } G.put($('.cs-o'), n + ' times calculated'); G.put($('.cs-r'), n > 3 ? 'They push each other out. With 30 questions the memory never helped.' : 'Three times at the beginning, and then never again.'); }
+          $('.cs-g').addEventListener('click', go); $('.cs-s').addEventListener('change', () => { G.put($('.cs-o'), '0 times calculated'); G.put($('.cs-r'), 'Now send the actions.'); });
         },
-        read: 'With 2 places and 3 beds in turn, it helps just as little as with 1. The one that would be needed next has always just flown out.'
+        read: 'Two places for three groups help just as little as one.'
       }
     ],
-    mistakes: [
-      { wrong: 'useSelector(s => s.items.filter(…))', right: 'createSelector, or fetch something smaller.' },
-      { wrong: '"useSelector compares the contents."', right: 'It compares with ===. Only shallowEqual looks inside.' },
-      { wrong: 'A map in the input selector.', right: 'Inputs only read. Calculate in the result function.' },
-      { wrong: 'createSelector inside the component.', right: 'Outside, otherwise the memory is new on each draw.' },
-      { wrong: 'Sum and number in the state.', right: 'Calculate them, so there is only one truth.' },
-      { wrong: 'A memory for state => state.user.name.', right: 'Reading alone needs none.' },
-      { wrong: 'A search word as an argument, without a limit.', right: 'maxSize, or lruMemoize.' }
-    ],
-    say: [
-      'A selector is a function that reads or calculates something from the state. So components do not know its shape, and what can be calculated does not have to be stored.',
-      'useSelector runs after each action and compares by ===. If my selector returns a fresh array, it is drawn each time, also with actions that have nothing to do with it.',
-      'createSelector remembers the inputs and the answer. If the inputs are the same objects, it returns the same answer. The inputs only read, the last function calculates.',
-      'With arguments, the size of the memory matters. Since Reselect 5 there is one place for each combination, and for words that somebody types I set a limit.'
-    ],
-    follow: [
-      ['What if two components need different filters?', 'Then the filter is an argument: selectReadyInBed(state, bed). Since Reselect 5 each value has its own place, and both can use the same selector. In an older version I would write a function that builds a new selector, and hold it with useMemo in each component. If one asks why this is necessary: because otherwise the two push each other out of the one place, and each of them calculates at each action.'],
-      ['Does the React Compiler make this superfluous?', 'Not this part. The compiler remembers what is calculated **inside** a component, and saves you useMemo and memo there. But the selector runs in useSelector, outside of the drawing, and its answer decides whether it is drawn at all. If it returns a new array, the component is already drawing when the compiler gets its turn. So derived lists still belong in createSelector.'],
-      ['How do you test a selector?', 'As an ordinary function: build a state, call it, compare the contents. In addition two lines for the memory: change something else, and expect toBe, the same object. For really important lists I count the draws in a test with a real store, as in our example with the water level. This test finds the mistake that nobody sees in a review, because the page works correctly and is only slow.'],
-      ['When would you store derived data after all?', 'When it can no longer be calculated: a price at the moment of buying must not change with the price list. Or when calculating takes so long that even once is too much; then I would rather do it in a worker or on the server, and store the result with a note of what it was calculated from. In both cases it is a decision with a reason, and I write the reason beside it.'],
-      ['How do you find out which selector is to blame?', 'I open the Profiler of React Developer Tools, trigger the frequent action, and look at what was drawn and why. For a component with several useSelector calls I look at the warnings of React-Redux in the console, because they name the selector. And each selector from Reselect has recomputations(). If this number grows along with the water level, one of its inputs is not stable, and I check them one by one.']
-    ],
-    quiz: [
-      ['After which actions does useSelector run your selector?', 'After every one, also after those that have nothing to do with it.'],
-      ['Why does a filter in the selector lead to needless drawing?', 'It creates a new array each time, and === sees another object, although the contents are the same.'],
-      ['What does createSelector compare?', 'The values of the input selectors with those of the last time, by ===.'],
-      ['A basket is weighed, and the same ones are ready. Is there a new array?', 'Yes, because byId is new. With resultEqualityCheck, the old one stays.'],
-      ['Three beds, a memory with one place, 100 rounds. How many calculations?', '300. Each one pushes out the one before.'],
-      ['What stays in the memory for ever with weakMapMemoize?', 'Answers for words and numbers as arguments, until clearCache() or a limit with maxSize.'],
-      ['When do you not need createSelector?', 'When only something is read, or when a number or a short text comes out quickly.']
-    ],
-    takeaways: [
-      'A selector is a question with a name.',
-      'All of them are asked after each action.',
-      '=== asks for the object, not the contents.',
-      'filter and map always make something new.',
-      'Inputs read, the end calculates.',
-      'Not drawing saves more than not calculating.',
-      'Arguments need places in the memory.',
-      'Fetch the smallest thing you need.'
-    ],
+    prereqs: [['redux-flow', 'action, reducer and store'], ['shallow-deep-copy', 'the same object or only the same contents'], ['redux-toolkit', 'why unchanged parts stay the same objects']],
     related: ['redux-toolkit', 'redux-flow', 'react-context-rerenders', 'zustand-rerender-storm', 'choosing-state-management'],
     staff: [
       'Let nobody read a slice except through its selectors.',
@@ -432,11 +230,8 @@ test('one basket weighed: its row, and the list only if it has to', () => {
       ['React: memo', 'https://react.dev/reference/react/memo']
     ],
     portal: {
-      good: [
-        'useSelector runs after EVERY action and compares with ===. filter/map/{…} return a new reference → a render each time. createSelector([inputs], calc): same input references → same result object. Inputs only read; the result function calculates. Saves renders more than calculations.',
-        'Arguments: lruMemoize with 1 place → 3 beds push each other out (300 calculations in 100 rounds); Reselect 5 weakMapMemoize → 3. Primitive arguments are kept for ever: set maxSize in memoizeOptions AND argsMemoizeOptions. Same contents but new array → resultEqualityCheck.'
-      ],
-      code: { lang: 'js', tags: ['redux', 'selectors', 'performance'], src: "// By hand: remembers the last inputs and the last answer\nfunction createMini(inputs, calculate) {\n  let last = null, answer;\n  return (...args) => {\n    const now = inputs.map(input => input(...args));\n    if (!last || now.some((v, i) => v !== last[i])) { answer = calculate(...now); last = now; }\n    return answer;                                  // the same object while the inputs are the same\n  };\n}\n\n// With Reselect (included in Redux Toolkit)\nconst selectReady = createSelector([selectOrder, selectById, selectMin],\n  (order, byId, min) => order.filter(id => byId[id].grams >= min));\nconst selectReadyInBed = createSelector([selectReady, selectById, (_, bed) => bed],\n  (ready, byId, bed) => ready.filter(id => byId[id].bed === bed));\n// const n = useSelector(s => selectReadyInBed(s, bed).length);\n\n// An argument that a person types: limit both memories\nconst search = createSelector([selectAll, (_, word) => word], find,\n  { memoizeOptions: { maxSize: 50 }, argsMemoizeOptions: { maxSize: 50 } });" }
+      good: ['useSelector runs after EVERY action and compares with ===. filter/map/{…} return a new reference → a render each time. createSelector([inputs], calc): same input references → same result object. Inputs only read; the result function calculates. Saves renders more than calculations.', 'Arguments: a memory of 1 lets several groups push each other out; Reselect 5 (RTK 2) keeps one result per argument. Typed words are kept as well: set maxSize in memoizeOptions AND argsMemoizeOptions. New list with equal contents → resultEqualityCheck.'],
+      code: { lang: 'js', tags: ['redux', 'selectors', 'performance'], src: "// By hand: remembers the last inputs and the last answer\nfunction createMini(inputs, calculate) {\n  let last = null, answer;\n  return (...args) => {\n    const now = inputs.map(input => input(...args));\n    if (!last || now.some((v, i) => v !== last[i])) { answer = calculate(...now); last = now; }\n    return answer;                                  // the same object while the inputs are the same\n  };\n}\n\n// With Reselect (part of Redux Toolkit)\nconst selectAffordable = createSelector([selectItems, selectLimit],\n  (items, limit) => items.filter(i => i.price <= limit));\nconst selectAffordableIn = createSelector([selectAffordable, (_, group) => group],\n  (items, group) => items.filter(i => i.group === group));\n// const items = useSelector(s => selectAffordableIn(s, 'office'));\n\n// An argument that somebody types needs a limit\n// createSelector([...], fn, { memoizeOptions: { maxSize: 20 }, argsMemoizeOptions: { maxSize: 20 } })" }
     }
   });
 })();
