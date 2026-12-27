@@ -1,475 +1,228 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: the originals, the copies, and the table "original -> copy".
-  const N = (x, y, on, c, ...t) => B(x, y, 110, 46, on ? c : 'f-none', ...(on ? t : [['', M]]));
-  const fr = (copies, links, table, now, note) => `${T(120, 20, 'original', 'd-dim d-small d-mid')}${T(380, 20, 'copy', 'd-dim d-small d-mid')}${T(606, 20, 'seen: original, copy', 'd-dim d-small d-mid')}
-    ${N(12, 34, 1, now === 'door' ? 'f-blue' : 'f-grey', ['door', 'd-bold d-small'])}${N(140, 34, 1, now === 'key' ? 'f-blue' : 'f-grey', ['key', 'd-bold d-small'])}${N(76, 122, 1, now === 'date' ? 'f-blue' : 'f-grey', ['date', 'd-bold d-small'])}
-    ${A('M122 48 H136')}${A('M140 68 H126')}${A('M66 80 L112 118')}${A('M196 80 L150 118')}
-    ${N(272, 34, copies.includes('door'), 'f-green', ['door copy', 'd-bold d-small'])}${N(400, 34, copies.includes('key'), 'f-green', ['key copy', 'd-bold d-small'])}${N(336, 122, copies.includes('date'), 'f-green', ['date copy', 'd-bold d-small'])}
-    ${links.includes('dk') ? A('M382 48 H396') : ''}${links.includes('kd') ? A('M400 68 H386', '-good') : ''}${links.includes('dd') ? A('M326 80 L372 118') : ''}${links.includes('kt') ? A('M456 80 L410 118', '-good') : ''}
-    ${['door', 'key', 'date'].map((n, i) => `<rect class="${table.includes(n) ? 'f-yellow' : 'f-none'}" x="530" y="${34 + i * 46}" width="178" height="40" rx="6"/>${table.includes(n) ? T(619, 59 + i * 46, n + ', its copy', 'd-small d-mid') : ''}`).join('')}
-    ${T(360, 198, note, 'd-dim d-mid')}`;
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('deep-clone-full', {
-    schema: 2,
-    id: 'deep-clone-full', track: 'vanilla', order: 8, level: 'Hard',
+    schema: 3,
+    id: 'deep-clone-full',
+    track: 'vanilla',
+    order: 8,
+    level: 'Hard',
     title: 'Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)',
     concepts: ['js', 'memory', 'recursion', 'structures'],
     verified: '2026-12-25',
-    goal: 'An escape room editor has an Undo button. After an undo everything looks right, but the lamps in the cellar no longer react. The copy that Undo restored had all the correct values and the wrong connections. By the end of this guide you will be able to write a deep clone that keeps values and connections, explain why each object is remembered before it is filled, say what `structuredClone` does better and what it loses, and name the three places where the usual interview solution is quietly wrong.',
-    question: ['Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays).'],
-    ask: [
-      'Write `deepClone(value)`. It has to survive an object that **points to itself**.',
-      'Why do you store the copy in `seen` **before** you copy the contents?',
-      'What do you do with a `Date`, a `Map`, and two **views** on the same bytes?',
-      'When would you **not** write this, and use `structuredClone`?'
-    ],
-    plain: 'Write a function that copies a whole tangle of objects, so that nothing in the copy is shared with the original, and everything that belonged together in the original belongs together in the copy.',
-    expects: [
-      'That you say **graph** and not tree: objects can be reached in two ways, or in a circle.',
-      'That each object is remembered **first** and filled **afterwards**, for every kind of object.',
-      'That you know which kinds have hidden contents that no loop over the keys can see.',
-      'That you offer `structuredClone` before you write anything, and know what it **drops** without a word.',
-      'That you say what cannot be copied, and that your function **refuses** it loudly.'
-    ],
-    words: [
-      ['Shallow copy', 'A new outer object whose values are the same inner objects as before.'],
-      ['Deep clone', 'A copy in which all inner objects are new as well.'],
-      ['Reference', 'What a variable or a property holds when the value is an object: a way to it, not the object itself.'],
-      ['Graph', 'Objects and the references between them. A tree is the simple case, in which each object is reached in one way only.'],
-      ['Cycle', 'A path of references that comes back to where it began: the door knows its key, and the key knows its door.'],
-      ['Shared object', 'One object that two others point to.'],
-      ['`seen`', 'The table in this guide that says for each original which copy belongs to it.'],
-      ['Internal slot', 'Data that belongs to a built-in object but is not a property, for example the time inside a `Date`.'],
-      ['Typed array, view', '`Uint8Array` and its relatives. They hold no numbers themselves. They look at a piece of an `ArrayBuffer`.'],
-      ['`ArrayBuffer`', 'A block of raw bytes.'],
-      ['Property descriptor', 'Everything about one property: its value or getter, and whether it is writable, enumerable and configurable.'],
-      ['Prototype', 'The object from which another one inherits its methods. For an instance it says which class it belongs to.'],
-      ['Realm', 'A separate set of built-in objects. Each iframe has its own `Date`, its own `Map` and so on.'],
-      ['`structuredClone`', 'A deep copy built into browsers and Node.']
-    ],
-    prereqs: [['shallow-deep-copy', 'references, shallow and deep copies'], ['deep-equal', 'walking through two graphs'], ['js-objects-arrays', 'objects and arrays']],
-    analogy: {
-      title: 'a second set of the room',
-      paras: [
-        'Fernside Escape Rooms wants to build the same room in a second town. Bram walks through the first room with a list. For every object he finds, he orders a new one and writes it down at once: "brass key, new brass key number 14". Then he writes what is attached to it. When a note on the cellar door says "opened by the brass key", he looks at his list, sees number 14, and writes that. He does not order a second key.',
-        'If he wrote a line only after an object was completely finished, he would never finish: the door needs the key, and the key needs the door. And if he did not use the list for "small things" such as the clock, the new room would have two clocks where the old one had a single clock that you can see from two sides.'
-      ]
+    goal: 'After this guide you can write a function that copies any object completely, even if it points to itself, and you know when you had better not write it.',
+    ask: ['May I use `structuredClone`, or shall I write it myself?', 'Which kinds occur: only plain objects, or also `Date`, `Map`, own classes?', 'Can an object point to itself?', 'What shall happen with functions: take over, leave out, or throw?'],
+    plain: 'Write `deepClone(value)`. The copy must share nothing with the original: whoever changes one must not change the other. This sounds like five lines. The difficulty comes with objects that point to themselves.',
+    start: {
+      know: 'You know that `const b = a` does not copy an object, and that `{ ...a }` copies only the top level.',
+      need: 'Objects are not a tree but a **net**: two places can point to the same thing, and there can be circles. Whoever copies a net needs a table: "I have copied this one already, here is the copy."'
     },
-    figures: [
-      {
-        id: 'room', viewBox: '0 0 720 300', title: 'One room, and why it is not a tree',
-        desc: 'The room object in the middle points to several things. The props map holds the door and the key as keys. Door and key point to each other. The solved set points to the same key. Opened and lastChange point to one Date. Lamps, left and right are three views on one block of 8 bytes.',
-        caption: 'Four connections that a copy can lose: the **circle** of door and key, the key that is in **two** collections, one `Date` under two names, and three views on **one** block of bytes.',
-        svg: `${B(290, 120, 130, 56, 'f-blue', ['room', 'd-bold'], ['The Lighthouse', S])}
-          ${B(12, 14, 110, 44, 'f-orange', ['door', 'd-bold d-small'])}${B(190, 14, 110, 44, 'f-orange', ['key', 'd-bold d-small'])}${A('M122 28 H186', '-bad')}${A('M190 46 H126', '-bad')}${T(156, 76, 'a circle', 'd-bad d-small d-mid')}
-          ${B(12, 120, 120, 44, 'f-purple', ['props: Map', M])}${B(12, 216, 120, 44, 'f-purple', ['solved: Set', M])}${A('M290 142 H136')}${A('M290 166 C210 166 200 238 136 238')}${A('M60 120 V62')}${A('M100 120 C130 96 200 96 236 62')}${A('M132 226 C250 226 262 110 256 62')}
-          ${B(560, 14, 148, 44, 'f-green', ['one Date', 'd-bold d-small'])}${A('M400 120 C420 50 500 24 556 24')}${A('M416 126 C450 80 500 48 556 48')}${T(440, 38, 'opened', R)}${T(500, 84, 'lastChange', R)}
-          ${['lamps', 'left', 'right'].map((n, i) => `${B(520, 104 + i * 44, 80, 36, 'f-yellow', [n, M])}${A(`M420 148 C470 148 470 ${122 + i * 44} 516 ${122 + i * 44}`)}`).join('')}
-          ${B(640, 104, 68, 124, 'f-grey', ['8', 'd-bold'], ['bytes', S])}${[122, 166, 210].map(y => A(`M600 ${y} H636`)).join('')}${T(610, 262, 'three views, one block', 'd-dim d-small d-mid')}`
-      },
-      {
-        id: 'late', viewBox: '0 0 720 220', title: 'Remember first, or remember last',
-        desc: 'Top: remember last. Copy the door, for that copy the key, for that copy the door, and so on until the stack overflows. Bottom: remember first. The door copy is noted, the key copy is noted, the key needs the door, the table already has it, done.',
-        caption: 'In both versions the table exists. Only the **moment** of writing into it is different.',
-        svg: `${T(14, 24, 'remember when the copy is finished', 'd-bold d-small')}${['door', 'key', 'door', 'key', 'door'].map((n, i) => `${B(14 + i * 122, 38, 96, 40, 'f-red', [n, R])}${i < 5 ? A(`M${110 + i * 122} 58 H${132 + i * 122}`, '-bad') : ''}`).join('')}${T(668, 54, 'Range', 'd-bad d-small d-mid')}${T(668, 72, 'Error', 'd-bad d-small d-mid')}
-          ${T(14, 122, 'remember while it is still empty', 'd-bold d-small')}${B(14, 136, 170, 48, 'f-green', ['door: note it, fill it', R])}${A('M184 160 H206')}${B(210, 136, 170, 48, 'f-green', ['key: note it, fill it', R])}${A('M380 160 H402')}${B(406, 136, 300, 48, 'f-green', ['needs door: already in the table, done', R])}`
-      },
-      {
-        id: 'bytes', viewBox: '0 0 720 262', title: 'Three views, and what became of them',
-        desc: 'Top: the original room and a correct copy. Lamps and left look at the same block of 8 bytes, and writing 9 through left can be seen through lamps. Bottom: the usual solution. Lamps got a block of 8 bytes, left got its own block of 4 bytes. Writing 9 through left is not seen through lamps.',
-        caption: 'After the undo the editor wrote into `left`, and the show sent `lamps`. All values were equal at the moment of the copy, so a test with **deepEqual was green**.',
-        svg: `${T(14, 26, 'connection kept', 'd-bold d-small')}${B(14, 40, 110, 34, 'f-yellow', ['left', M])}${B(14, 82, 110, 34, 'f-yellow', ['lamps', M])}
-          ${[9, 0, 0, 0, 0, 0, 0, 0].map((n, i) => `<rect class="${i ? 'f-green' : 'f-orange'}" x="${240 + i * 46}" y="50" width="42" height="42" rx="6"/>${T(261 + i * 46, 77, n, 'd-mono d-mid')}`).join('')}${A('M124 57 H234')}${A('M124 99 C180 99 190 80 234 80')}${T(660, 66, 'sends', 'd-good d-small d-mid')}${T(660, 84, '9 0 0 0 ...', 'd-good d-small d-mid')}
-          ${T(14, 156, 'connection lost', 'd-bold d-small')}${B(14, 170, 110, 34, 'f-yellow', ['left', M])}${B(14, 214, 110, 34, 'f-yellow', ['lamps', M])}
-          ${[9, 0, 0, 0].map((n, i) => `<rect class="${i ? 'f-red' : 'f-orange'}" x="${240 + i * 46}" y="168" width="42" height="38" rx="6"/>${T(261 + i * 46, 193, n, 'd-mono d-mid')}`).join('')}${[0, 0, 0, 0, 0, 0, 0, 0].map((n, i) => `<rect class="f-red" x="${240 + i * 46}" y="212" width="42" height="38" rx="6"/>${T(261 + i * 46, 237, n, 'd-mono d-mid')}`).join('')}${A('M124 187 H234')}${A('M124 231 H234')}${T(660, 226, 'sends', 'd-bad d-small d-mid')}${T(660, 244, '0 0 0 0 ...', 'd-bad d-small d-mid')}`
-      },
-      {
-        id: 'depth', viewBox: '0 0 720 190', title: 'How long may a chain of objects be?',
-        desc: 'The longest chain of nested objects that each function copied in the test. structuredClone about 1,600. The recursive solution about 2,900. deepClone with a loop: about two million, the largest chain tried. The last bar is cut because it does not fit.',
-        caption: 'A linked list, a deep comment tree or a long undo history can be a chain. The two recursive versions end with a **RangeError**. The loop does not use the call stack for this.',
-        svg: `${[['structuredClone', 1587, 'about 1,600', 'f-red'], ['recursive version', 2899, 'about 2,900', 'f-red'], ['loop over seen', 9000, 'two million were fine', 'f-green']].map(([n, v, t, c], i) => `${T(14, 42 + i * 48, n, R)}<rect class="${c}" x="180" y="${22 + i * 48}" width="${v * 0.038}" height="30" rx="4"/>${T(190 + v * 0.038, 42 + i * 48, t, R)}`).join('')}${L('M500 114 L512 154', ' d-dash')}
-          ${T(360, 180, 'Node 24.24.0 with its normal stack size; other programs have other limits', 'd-dim d-small d-mid')}`
-      },
-      {
-        id: 'kinds', viewBox: '0 0 720 262', title: 'Hidden contents: what a loop over the keys does not find',
-        desc: 'For five kinds of objects, the keys that a loop finds and where the contents really are. Date: no keys, the time is in an internal slot. Map and Set: no keys, the entries are in an internal slot. RegExp: only lastIndex, the pattern is in a slot. Uint8Array: the numbers appear as keys, but they live in the buffer. Class with a private field: the field is not a key and nobody outside can read it.',
-        caption: 'For the first four, JavaScript offers a way to read the contents. For the last one it does not, and that is on purpose.',
-        svg: `${T(14, 24, 'object', 'd-bold d-small')}${T(200, 24, 'its own keys', 'd-bold d-small')}${T(420, 24, 'how to get the contents', 'd-bold d-small')}
-          ${[['Date', 'none', 'getTime()', 'f-green'], ['Map, Set', 'none', 'for (const entry of map)', 'f-green'], ['RegExp', 'lastIndex', 'source, flags', 'f-green'], ['Uint8Array', '0, 1, 2 ...', 'buffer, byteOffset, length', 'f-green'], ['class with #code', 'none', 'only the class itself can', 'f-red']].map(([a, b, c, k], i) => `${T(14, 62 + i * 44, a, 'd-mono d-small')}${T(200, 62 + i * 44, b, S)}${B(416, 40 + i * 44, 292, 34, k, [c, M])}`).join('')}`
-      }
+    words: [
+      ['Reference', 'A variable does not hold the object but points to it.'], ['Shallow copy', 'Only the top level is new.'], ['Deep clone', 'Everything is new, down to the bottom.'], ['Cycle', 'An object leads back to itself.'], ['Shared object', 'Two places point to the same one.'], ['seen', 'The table: original to copy.'], ['Prototype', 'Where an object gets its methods from.'], ['Typed array', 'A view of raw bytes.'], ['Recursion', 'A function calls itself.'], ['structuredClone', 'The built-in deep copy.']
     ],
-    steppers: [{
-      id: 'walk', viewBox: '0 0 720 212', title: 'Copying a door, a key and one shared date',
-      desc: 'Seven frames with the originals on the left, the copies in the middle and the table seen on the right. The door is noted with an empty copy. While it is filled, the key is met and noted, then the date. Then the key is filled: it needs the door, which is in the table, and the date, which is in the table too. The date has no properties. The copy has the same shape as the original.',
-      svg: `<g class="step-frame" data-caption="Step 1: deepClone starts with the door. It makes an empty object for it and writes the pair into the table at once. The copy is still empty, but it can already be used as an address.">${fr(['door'], [], ['door'], 'door', 'noted, still empty')}</g>
-        <g class="step-frame" data-caption="Step 2: now the door is filled. Its property key holds an object that is not in the table yet. So the key gets an empty copy too, and a line in the table. The door copy can already point to it.">${fr(['door', 'key'], ['dk'], ['door', 'key'], 'door', 'met for the first time: note it')}</g>
-        <g class="step-frame" data-caption="Step 3: the door also has a property made, with a Date. A Date gets its contents when it is created: a new Date with the same time. It goes into the table like everything else. That is the step that many solutions leave out.">${fr(['door', 'key', 'date'], ['dk', 'dd'], ['door', 'key', 'date'], 'door', 'a Date is noted as well')}</g>
-        <g class="step-frame" data-caption="Step 4: the door is complete. The loop takes the next line of the table, the key. Nothing was called inside something else, so there is no deep stack, only a list that gets longer.">${fr(['door', 'key', 'date'], ['dk', 'dd'], ['door', 'key', 'date'], 'key', 'next line of the table')}</g>
-        <g class="step-frame" data-caption="Step 5: the key has a property opens that holds the original door. The table knows the door already. So the key copy gets the door copy. The circle is closed, and it is a circle of copies.">${fr(['door', 'key', 'date'], ['dk', 'dd', 'kd'], ['door', 'key', 'date'], 'key', 'known: use the copy from the table')}</g>
-        <g class="step-frame" data-caption="Step 6: the key has the same Date in made. The table knows it, so both copies share one new Date, just as the originals share one. If the Date were not in the table, there would be two now.">${fr(['door', 'key', 'date'], ['dk', 'dd', 'kd', 'kt'], ['door', 'key', 'date'], 'key', 'shared before, shared again')}</g>
-        <g class="step-frame" data-caption="Step 7: the last line of the table is the Date. It has no properties of its own, so nothing happens. The table has no more lines, and the copy is ready: three objects, four arrows, and none of them leads back to an original.">${fr(['door', 'key', 'date'], ['dk', 'dd', 'kd', 'kt'], ['door', 'key', 'date'], 'date', 'same shape, all new')}</g>`
-    }],
-    bigPicture: [
-      'Most explanations of a deep clone talk about values: is the date a date, is the map a map? That is the easier half. The harder half is about **connections**. If two places in the original hold the same object, two places in the copy must hold the same new object. If a path leads back to its start, the path in the copy must do so too.',
-      { figure: 'room' },
-      'One small table solves both. For every original object it knows the copy. The rule is short: **look into the table; if the object is not there, make an empty copy, write it down, and fill it later**. Everything else in this guide is about the word "empty": what does an empty `Date`, an empty `Map` or an empty view on some bytes look like?'
+    big: [
+      { figure: 'net' },
+      { ordered: ['Try the built-in one first.', 'The simple version, and where it breaks.', 'The table `seen`.', 'Special kinds: `Date`, `Map`, `Set`, …', 'Very deep objects.', 'What one cannot copy.'] }
     ],
-    stepsIntro: ['Fernside Escape Rooms builds its rooms in an editor on `escape.example`. Before each change the editor saves a copy of the room, and Undo puts the last copy back. Bram wrote the editor, and Noor uses it to plan the lamps. All code in this guide was run in Node 24.24.0. The clone was also compared with the original on 20,000 random graphs, by numbering all objects in the order in which they are met.'],
-    steps: [
+    lesson: [
       {
-        title: 'offer structuredClone first',
+        title: 'First name the built-in one',
         body: [
-          'The first sentence of a good answer is: "In a project I would call `structuredClone(room)`." It is built in, it knows circles and shared objects, dates, maps, sets, typed arrays and errors, and somebody else keeps it working. It copied 60,001 small objects in about 25 ms in the test.',
-          'The second sentence names its limits. Some things it **refuses**, with a `DataCloneError`: functions, symbols as values, `WeakMap`, promises and proxies. That is unpleasant but honest. Other things it **drops without a word**, and those are the dangerous ones. An instance of a class comes back as a plain object without its methods. Keys that are symbols and properties that are not enumerable are missing. A getter becomes a fixed value. `lastIndex` of a regular expression is 0 again.',
-          { table: { title: 'What came back in the test', head: ['In the original', '`JSON` there and back', '`structuredClone`', '`deepClone` from this guide'], rows: [
-            ['a circle', 'throws', 'kept', 'kept'],
-            ['one object in two places', 'two objects', 'kept', 'kept'],
-            ['`Date`, `Map`', 'text, `{}`', 'kept', 'kept'],
-            ['two views on one buffer', 'plain objects', 'kept', 'kept'],
-            ['class with methods', 'plain object', 'plain object', 'kept'],
-            ['class with a `#private` field', 'field lost', 'field lost', 'copy throws when it is used'],
-            ['function as a value', 'missing', 'throws', 'the same function']
-          ], note: 'JSON was the fastest, 11 ms. For plain data without any of the kinds above it is still a fair choice.' } }
+          { word: ['Reference', '`const b = a` does not make a second object. Both names point to the same one.'] },
+          { word: ['Shallow copy', '`{ ...a }` makes a new object, but what is inside is shared.'] },
+          { word: ['Deep clone', 'Everything new, on all levels.'] },
+          { word: ['structuredClone', 'Browser and Node can do this already. In a project you would nearly always take it:'] },
+          { play: { id: 'built', title: 'Try it: what does it do, and what not?', js: "class Money { constructor(n) { this.n = n; } show() { return '₹' + this.n; } }\n\nconst a = { day: new Date(0), tags: new Set(['new']), price: new Money(5) };\na.self = a;\n\nconst b = structuredClone(a);\nconsole.log(b.self === b, b.day instanceof Date, b.tags.has('new'));\nconsole.log('still a Money?', b.price instanceof Money, b.price.n);\n\ntry { structuredClone({ onClick() {} }); } catch (e) { console.log(e.name); }", task: 'The class was lost without a message. Where would you notice this in an app?' } },
+          { think: { q: 'And `JSON.parse(JSON.stringify(a))`?', a: 'Fails with circles, makes a text out of a `Date`, and loses `Map`, `Set` and `undefined`. All right for simple data, but not a deep copy.' } }
         ]
       },
       {
-        title: 'remember first, fill afterwards',
+        title: 'The simple version, and its two mistakes',
         body: [
-          { figure: 'late' },
-          'A door has a key, and the key has a door. A copy that is written into the table only when it is finished is never written, because it can never be finished. With the wrong order the test ended in "Maximum call stack size exceeded", although a table was there.',
-          { stepper: 'walk' },
-          'The same table does a second job that has nothing to do with circles: it keeps shared objects shared. That is why it must hold **every** object, including the ones that cannot contain others, such as a `Date`.'
+          { word: ['Recursion', 'The idea: copy each property, and if it is itself an object, call yourself for it:'] },
+          { lines: { title: 'A first attempt', lang: 'js', rows: [
+            ['function clone(v) {', ''],
+            ["  if (v === null || typeof v !== 'object') return v;", 'Numbers, texts and so on are passed on. (`typeof null` is also `object`.)'],
+            ['  const copy = Array.isArray(v) ? [] : {};', 'Empty, of the right kind.'],
+            ['  for (const key of Object.keys(v)) copy[key] = clone(v[key]);', 'Fill. Calls itself.'],
+            ['  return copy;', ''],
+            ['}', '']
+          ] } },
+          { word: ['Cycle', '**Mistake 1:** if `a.self = a`, it never ends: "Maximum call stack size exceeded".'] },
+          { word: ['Shared object', '**Mistake 2**, less visible: if two orders point to the **same** customer, there are two customers afterwards. If you change one, the other does not change. In the original it did.'] },
+          { play: { id: 'shared', title: 'Try it: the second mistake', js: "const clone = v => {\n  if (v === null || typeof v !== 'object') return v;\n  const copy = Array.isArray(v) ? [] : {};\n  for (const key of Object.keys(v)) copy[key] = clone(v[key]);\n  return copy;\n};\n\nconst asha = { name: 'Asha' };\nconst orders = [{ id: 1, by: asha }, { id: 2, by: asha }];\nconst copy = clone(orders);\n\nconsole.log('original, same person?', orders[0].by === orders[1].by);\nconsole.log('copy, same person?    ', copy[0].by === copy[1].by);", task: 'Would a comparison of all values have found this?' } },
+          { think: { q: 'Both mistakes have the same cause. Which one?', a: 'The function does not remember what it has already copied.' } }
         ]
       },
       {
-        title: 'use a loop, not recursion',
+        title: 'The table',
         body: [
-          { figure: 'depth' },
-          'The usual solution calls itself for each child. Each call takes space on the stack, and a chain of about 2,900 objects used it up. `structuredClone` gave up even earlier, at about 1,600. Real data can be that deep: a linked list, an undo history in which each step points to the one before, a long chain of replies.',
-          'There is a neat way out. A `Map` remembers the order of its entries, and a `for...of` loop over it also visits entries that are added during the loop. So the table is the list of work at the same time: take the next pair, fill the copy, and note the new objects you meet at the end of the same table. A chain of almost two million objects was no problem.',
-          'Many solutions use a `WeakMap` for the table, with the reason that it avoids a memory leak. For a table that lives only during one call this makes no difference: when the function returns, a normal `Map` is gone too. And a `WeakMap` cannot be walked through, so this loop would not work with it.'
+          { word: ['seen', 'A `Map` from each original to its copy. Before copying, look in it. If it is already there, take that one.'] },
+          'And now the most important point of the whole guide: enter the copy **while it is still empty**, before you fill it.',
+          { stepper: 'cycle' },
+          { play: { id: 'seen', title: 'Try it: with the table', js: "function clone(v, seen = new Map()) {\n  if (v === null || typeof v !== 'object') return v;\n  if (seen.has(v)) return seen.get(v);\n  const copy = Array.isArray(v) ? [] : {};\n  seen.set(v, copy);                                 // first enter …\n  for (const key of Object.keys(v)) copy[key] = clone(v[key], seen);   // … then fill\n  return copy;\n}\n\nconst a = { name: 'Asha' };\na.self = a;\na.friends = [a, a];\n\nconst b = clone(a);\nconsole.log(b !== a, b.self === b, b.friends[0] === b, b.friends[1] === b);", task: 'Move the line `seen.set` to the end, before `return`. What happens, and why?' } },
+          { think: { q: 'Why does it help that the copy is entered although it is still empty?', a: 'Inside the circle we need only the **reference** to the copy, not its content. The content is filled in later, and everybody who points to it sees it.' } }
         ]
       },
       {
-        title: 'make the right kind of empty copy',
+        title: 'The right kind of empty copy',
         body: [
-          { figure: 'kinds' },
-          'A loop over the keys finds nothing in a `Date`, because the time is not a property. The same is true for the entries of a `Map` and the pattern of a `RegExp`. So for each built-in kind you need to know how to read its contents and how to make a new one.',
-          'But how do you find out the kind? `value instanceof Date` is false for a date that comes from an iframe, because each frame has its own `Date`. `Object.prototype.toString.call(value)` gives "[object Date]" in both cases. An object can lie about this name with `Symbol.toStringTag`. In that case the function in the walk fails with an error, because the object has no `getTime`. A loud error is better than a wrong copy.',
-          'This was not theory. A first version of the clone in this guide used the name to create the map and `instanceof Map` to fill it. A `Map` from another realm came back as a real `Map`, **with nothing in it**. Use the same test in both places.'
+          'A `Date` has no properties that one could copy. Its time is hidden inside. So each kind needs its own way:',
+          { table: { title: 'Kind and copy', head: ['Kind', 'Empty copy', 'Then fill?'], rows: [
+            ['array', '`new Array(length)`', 'yes'],
+            ['object', '`Object.create(prototype)`', 'yes'],
+            ['`Date`', '`new Date(+v)`', 'no'],
+            ['`RegExp`', '`new RegExp(v.source, v.flags)`', 'no'],
+            ['`Map`, `Set`', 'empty', 'yes, keys as well']
+          ] } },
+          { word: ['Prototype', 'With `Object.create(Object.getPrototypeOf(v))` the copy keeps its methods. So a `Money` remains a `Money`, unlike with `structuredClone`.'] },
+          'And do not forget: a `Date` belongs in the table, too! If two places share the same date, they should also share it afterwards.',
+          { word: ['Typed array', 'A `Uint8Array` is only a **view** of a block of bytes. Two views can show the same block. So copy the block once (it goes into the table as well) and build new views of it.'] },
+          { demo: 0 },
+          { think: { q: 'Can a `Map` contain itself as a key?', a: 'Yes. That is why keys are copied as well, and why the table is needed for `Map` and `Set`, too.' } }
         ]
       },
       {
-        title: 'copy the bytes once, and the views on them',
+        title: 'Very deep objects',
         body: [
-          { figure: 'bytes' },
-          'The lamps of the cellar are 8 bytes. `room.lamps` is a view on all of them, `room.left` on the first four, `room.right` on the last four. The usual solution calls `slice()` on each view, and each gets its own bytes. The values are right, and the connection is gone. This was the bug behind the Undo button.',
-          'The repair is to treat the buffer as an object of its own. A view asks for the copy of its **buffer**, through the table like everybody else, and then creates a new view at the same place with the same length. The first view causes the bytes to be copied, and the next ones find them in the table.',
-          'There is a price. If a small view looks at a huge buffer, the whole buffer is copied. `structuredClone` does the same: a view on 10 numbers in a buffer of 10 MB came back with 10 MB. In Node, a short `Buffer` is often a view on a shared block of 64 KB, and came back with all 65,536 bytes. If you want only the part, call `slice()` yourself before you clone.'
+          'Every call of a function needs a little space. With a chain of some thousand objects one inside the other it runs out, and the program throws "Maximum call stack size exceeded".',
+          'The remedy without recursion is pretty: a `Map` can **grow while one walks through it**. So the table is at the same time the list of what is still to be done:',
+          { lines: { title: 'A loop instead of recursion', lang: 'js', rows: [
+            ['const copyOf = v => {', 'Gives the copy of a value, without filling it.'],
+            ["  if (v === null || typeof v !== 'object') return v;", ''],
+            ['  if (!seen.has(v)) seen.set(v, empty(v));', 'New? Make it empty and enter it.'],
+            ['  return seen.get(v);', ''],
+            ['};', ''],
+            ['const result = copyOf(root);', 'The table now has one entry.'],
+            ['for (const [v, copy] of seen) fill(copy, v, copyOf);', 'Filling enters new ones, and the loop goes on until nothing is added.']
+          ] } },
+          { think: { q: 'Why does this loop end at all?', a: 'Each object is entered only once. When all of them are in, nothing new is added, and the loop is finished.' } }
         ]
       },
       {
-        title: 'copy properties, not just values',
+        title: 'What cannot be copied',
         body: [
-          '`Object.keys` leaves out symbols and hidden properties, and `copy[key] = value[key]` calls a getter and stores its result. `Reflect.ownKeys` and property descriptors avoid both. The getter itself is copied, a property that was read-only stays read-only, and `lastIndex` of a regular expression comes along for free, because it is an ordinary property.',
-          'Is that always what you want? For a saved state, a fixed value may be better than a getter that calculates something new. Say which one you chose, and why. Here the copy replaces the room, so it should behave like the room.',
-          'An object that was frozen is not frozen in the copy. Its properties are still read-only, but new ones can be added. If that matters, call `Object.freeze` at the end, after all objects have been filled.'
-        ]
-      },
-      {
-        title: 'decide what you refuse',
-        body: [
-          'Some objects have no meaningful copy. Nobody can list the contents of a `WeakMap`. A promise belongs to work that is under way. An element of the page has a place in the page. For the first two, the function throws and names the kind. The naive solution returns `{}` here, and the error appears much later, somewhere else.',
-          'Classes with private fields are the difficult case. From outside you can neither read `#code` nor see that it exists. A copy with the right prototype looks perfect until a method touches the field: "Cannot read private member #code from an object whose class did not declare it". So let the class help. In the walk, a method with the name `CLONE` says how to make the copy. The class knows its fields, and nobody else has to.',
-          { callout: { kind: 'staff', paras: ['For Undo there is a better design than a perfect clone: never change the room, always make a new one and reuse the parts that stayed the same. Then "save a copy" means keeping one reference. The clone is the right tool when you do not control the code that changes the data.'] } }
+          'Say clearly what your function does **not** do, instead of returning something half right:',
+          { table: { title: 'Decide', head: ['Value', 'What one does'], rows: [
+            ['function', 'take over as it is. One cannot copy its surroundings'],
+            ['`WeakMap`, promise', 'throw: one cannot look inside'],
+            ['element of the page', 'throw, or take over'],
+            ['class with `#private` fields', 'let the class do it itself']
+          ] } },
+          'For the last one: private fields are only accessible inside the class. `Object.create` makes an object **without** them, and the first method then throws. So offer a door: if an object has a method `clone()`, use it.',
+          { demo: 1 },
+          { think: { q: 'Is a deep copy the right thing at all?', a: 'Often not. For React state one copies only the way to the changed place. That is quicker, and one can see what has changed.' } }
         ]
       }
     ],
-    stepsAfter: ['Bram replaced his function by `structuredClone`, because the room holds only data. The lamps worked, and the only thing he had to add was a line that restores `lastIndex`. He kept the test that had found the problem: write through one view, read through the other.'],
-    staffIntro: 'A staff-level answer adds four points: how to test a clone, what a copy costs, where copies cross a border, and why a clone in the code is a question about the design.',
-    staffPoints: [
-      { title: 'Test the shape, not only the values', body: [
-        'A test that compares values with `deepEqual` cannot see a lost connection. Test three things: the copy has the same values, it has the same **shape**, and it shares **no** object with the original. For the shape, walk through both graphs, give each object a number when you first meet it, and compare the two lists of numbers.',
-        'On 20,000 small random graphs with dates, sets, maps and views, the usual solution had a different shape in 17,561 cases. The version in the walk and `structuredClone` had none.'
+    deeper: [
+      { title: 'Which kind is it?', body: [
+        '`instanceof Date` fails for objects from an iframe, because that one has its own `Date`. `Object.prototype.toString.call(v)` gives `[object Date]` for both.'
       ] },
-      { title: 'A copy costs time and memory', body: [
-        'The function in the walk needed about 75 ms for 60,001 objects, about three times as long as `structuredClone`. Reading descriptors one by one is slow. At 60 pictures a second there are 16 ms for everything, so do not clone a large state for every key press.',
-        'An undo history of 100 full copies also holds the room 100 times. Save only the changes, or share the unchanged parts.'
+      { title: 'Properties with a getter', body: [
+        'If you want to copy exactly, take `Object.getOwnPropertyDescriptor`. It also contains getters and whether something may be changed. With `Reflect.ownKeys` you also get symbols.'
       ] },
-      { title: 'Know when you clone without asking for it', body: [
-        '`postMessage`, `history.pushState` and IndexedDB all copy your data with the same algorithm as `structuredClone`. So a class instance that is sent to a worker arrives without methods, and a function in it causes an error at the call.',
-        'For large buffers there is something faster than a copy: hand them over with the `transfer` option. The bytes move, and the sender cannot use them any more.'
+      { title: '`Map` or `WeakMap` for seen?', body: [
+        'A `Map` is enough. The table lives only during one call and is then cleared away. Besides, one cannot walk through a `WeakMap`.'
       ] },
-      { title: 'Ask why the clone is there', body: [
-        { callout: { kind: 'staff', paras: ['Many calls of a clone function mean "I do not trust the next function not to change my data". That is a missing agreement between two pieces of code. It is often cheaper to agree that arguments are not changed, and to let the types say so with `readonly`, than to copy at every border.'] } }
+      { title: 'Data from outside', body: [
+        'A key named `__proto__` can change the prototype if one assigns it with `copy[key] = …`. With `Object.defineProperty` this cannot happen.'
       ] }
     ],
-    walks: [
-      { label: 'the usual solution, and what it loses', lang: 'js',
-        code: `// the usual interview version
-export function firstClone(value, seen = new WeakMap()) {
-  if (value === null || typeof value !== 'object') return value;
-  if (seen.has(value)) return seen.get(value);
-  if (value instanceof Date) return new Date(value);
-  if (value instanceof RegExp) return new RegExp(value.source, value.flags);
-  if (ArrayBuffer.isView(value)) return value.slice();
-  const copy = value instanceof Map ? new Map() : value instanceof Set ? new Set() : Array.isArray(value) ? [] : {};
-  seen.set(value, copy);
-  if (value instanceof Map) for (const [k, v] of value) copy.set(firstClone(k, seen), firstClone(v, seen));
-  if (value instanceof Set) for (const v of value) copy.add(firstClone(v, seen));
-  for (const key of Object.keys(value)) copy[key] = firstClone(value[key], seen);
-  return copy;
-}
-
-// the room of the story, each line is a check on the copy
-//                                       firstClone   structuredClone   deepClone (next walk)
-// door.key.opens === door               true         true              true
-// solved holds the key that is in props true         true              true
-// opened and lastChange are one Date    false        true              true
-// writing to left[0] changes lamps[0]   false        true              true
-// code.lastIndex is the same            false        false             true`,
-        notes: [
-          'It is a fair answer for the first ten minutes: the circle works, because containers are written into `seen` before they are filled.',
-          'The three lines for `Date`, `RegExp` and views return **before** `seen.set`. That is where the connections get lost. They look harmless because such objects cannot be part of a circle.',
-          'It also loses classes, symbols, getters and hidden properties, and it turns a `WeakMap` into `{}`.'
-        ] },
-      { label: 'deep-clone.mjs: every object goes through the table', lang: 'js',
-        code: `// deep-clone.mjs
-export const CLONE = Symbol.for('deepClone');                  // a class can say how it wants to be copied
-
-const kindOf = value => Object.prototype.toString.call(value).slice(8, -1);  // 'Date', 'Map', 'Uint8Array' ...
-const NEVER = new Set(['WeakMap', 'WeakSet', 'WeakRef', 'Promise', 'Generator', 'AsyncGenerator']);
-
-// an empty copy of the right kind; the contents come later
-function shell(value, copyOf) {
-  if (typeof value[CLONE] === 'function') return value[CLONE](copyOf);
-  const kind = kindOf(value);
-  if (NEVER.has(kind)) throw new TypeError(\`deepClone cannot copy a \${kind}\`);
-  if (ArrayBuffer.isView(value))
-    return new value.constructor(copyOf(value.buffer), value.byteOffset, value.length ?? value.byteLength);
-  const copy =
-    Array.isArray(value) ? new Array(value.length) :
-    kind === 'Date' ? new Date(value.getTime()) :
-    kind === 'RegExp' ? new RegExp(value.source, value.flags) :
-    kind === 'Map' ? new Map() :
-    kind === 'Set' ? new Set() :
-    kind === 'ArrayBuffer' ? value.slice(0) :
-    kind === 'Error' ? new Error() : {};
-  return Object.setPrototypeOf(copy, Object.getPrototypeOf(value));          // keeps classes, also from another frame
-}
-
-export function deepClone(root) {
-  const seen = new Map();                                      // original -> copy, in the order in which they were met
-
-  const copyOf = value => {
-    if (value === null || typeof value !== 'object') return value;
-    if (!seen.has(value)) seen.set(value, shell(value, copyOf));
-    return seen.get(value);
-  };
-
-  const result = copyOf(root);
-  for (const [value, copy] of seen) {                          // grows while we walk: no recursion, no deep stack
-    if (typeof value[CLONE] === 'function') continue;
-    if (kindOf(value) === 'Map') for (const [k, v] of value) copy.set(copyOf(k), copyOf(v));
-    if (kindOf(value) === 'Set') for (const v of value) copy.add(copyOf(v));
-    const bytes = ArrayBuffer.isView(value);                   // its numbers were copied with the buffer
-    for (const key of Reflect.ownKeys(value)) {
-      if (bytes && typeof key === 'string' && /^\\d+$/.test(key)) continue;
-      const property = Object.getOwnPropertyDescriptor(value, key);
-      if ('value' in property) property.value = copyOf(property.value);
-      Object.defineProperty(copy, key, property);
-    }
-  }
-  return result;
-}`,
-        notes: [
-          '`copyOf` is the only place that makes a copy, and it always writes into the table. Properties, map entries and buffers of views all go through it.',
-          '`Object.setPrototypeOf` changes nothing when the prototype is already right. It matters for classes, for `class Stack extends Array`, and for objects from another frame.',
-          '`new Array(length)` keeps gaps: `[1, , 3]` still has no index 1 in the copy.',
-          'A copied error keeps its class, message, cause and own fields. Its `stack` is new and shows where the copy was made.'
-        ] },
-      { label: 'a class that helps', lang: 'js',
-        code: `import { deepClone, CLONE } from './deep-clone.mjs';
-
-class Lock {
-  #code;
-  constructor(code) { this.#code = code; }
-  opensWith(code) { return code === this.#code; }
-  [CLONE](copyOf) { return new Lock(copyOf(this.#code)); }        // only the class can read #code
-}
-
-const room = { lock: new Lock('721') };
-
-deepClone(room).lock.opensWith('721');           // true
-structuredClone(room).lock.opensWith;            // undefined: a plain, empty object
-
-// the same class without [CLONE]:
-// deepClone(room).lock.opensWith('721')
-//   TypeError: Cannot read private member #code from an object whose class did not declare it`,
-        notes: [
-          '`Symbol.for` gives the same symbol everywhere, so a class can support the clone without importing the module.',
-          'The class gets `copyOf` so that its own objects also go through the table. One limit remains: while the method runs, the lock itself is not in the table yet. If something inside points back to the lock, this leads to endless calls. A class with such circles needs two steps, create and fill, like the function itself.'
-        ] },
-      { label: 'a test that sees lost connections', lang: 'js',
-        code: `// numbers each object when it is first met; equal lists mean equal shape
-export function shape(root) {
-  const id = new Map(), out = [];
-  const name = v => {
-    if (v === null || typeof v !== 'object') return typeof v + ' ' + String(v);
-    if (!id.has(v)) id.set(v, id.size);
-    return '#' + id.get(v);
-  };
-  name(root);
-  for (const [v] of id) {
-    const parts = v instanceof Map ? [...v].map(([k, x]) => name(k) + ' > ' + name(x))
-      : v instanceof Set ? [...v].map(name)
-      : v instanceof Date ? [v.getTime()]
-      : ArrayBuffer.isView(v) ? [name(v.buffer), v.byteOffset, ...v]
-      : Object.keys(v).map(k => k + ': ' + name(v[k]));
-    out.push(v.constructor.name + '(' + parts.join(', ') + ')');
-  }
-  return out;
-}
-
-const day = new Date(0);
-const plan = { opened: day, lastChange: day };
-
-shape(plan);                    // ['Object(opened: #1, lastChange: #1)', 'Date(0)']
-shape(firstClone(plan));        // ['Object(opened: #1, lastChange: #2)', 'Date(0)', 'Date(0)']`,
-        notes: [
-          'Two times #1 means "the same object". In the second list there are two dates, and the test fails.',
-          'It uses the trick from the clone again: a loop over a `Map` that grows. So it also works for circles and for deep chains.'
-        ] }
+    walk: [
+      'The complete version:',
+      { play: { id: 'full', title: 'deepClone', js: "const kindOf = v => Object.prototype.toString.call(v).slice(8, -1);\n\nfunction deepClone(root) {\n  const seen = new Map();\n  const copyOf = v => {\n    if (v === null || typeof v !== 'object') return v;       // also functions\n    if (!seen.has(v)) seen.set(v, empty(v, copyOf));\n    return seen.get(v);\n  };\n  const result = copyOf(root);\n  for (const [v, copy] of seen) fill(copy, v, copyOf);       // grows while we walk\n  return result;\n}\n\nfunction empty(v, copyOf) {\n  switch (kindOf(v)) {\n    case 'Date': return new Date(+v);\n    case 'RegExp': return Object.assign(new RegExp(v.source, v.flags), { lastIndex: v.lastIndex });\n    case 'Map': return new Map();\n    case 'Set': return new Set();\n    case 'ArrayBuffer': return v.slice(0);\n    case 'WeakMap': case 'WeakSet': case 'Promise': throw new TypeError('Cannot copy ' + kindOf(v));\n  }\n  if (Array.isArray(v)) return new Array(v.length);\n  if (ArrayBuffer.isView(v)) return new v.constructor(copyOf(v.buffer), v.byteOffset, v.length ?? v.byteLength);\n  return Object.create(Object.getPrototypeOf(v));\n}\n\nfunction fill(copy, v, copyOf) {\n  if (ArrayBuffer.isView(v)) return;\n  if (v instanceof Map) for (const [key, value] of v) copy.set(copyOf(key), copyOf(value));\n  if (v instanceof Set) for (const value of v) copy.add(copyOf(value));\n  for (const key of Reflect.ownKeys(v)) {\n    if (key === 'length' && Array.isArray(v) || key === 'lastIndex') continue;\n    const d = Object.getOwnPropertyDescriptor(v, key);\n    if ('value' in d) d.value = copyOf(d.value);\n    Object.defineProperty(copy, key, d);\n  }\n}\n\nconst day = new Date(0), bytes = new Uint8Array([1, 2, 3, 4]);\nconst a = { day, again: day, tags: new Set(['new']), bytes, half: new Uint8Array(bytes.buffer, 2) };\na.self = a;\n\nconst b = deepClone(a);\nb.bytes[2] = 99;\nconsole.log('circle:', b.self === b, '| shared date:', b.day === b.again, '| new date:', b.day !== day);\nconsole.log('views share bytes:', b.half[0], '| original untouched:', a.half[0]);\n\nlet deep = {};\nfor (let i = 0; i < 50000; i++) deep = { deep };\nconsole.log('50,000 levels deep:', typeof deepClone(deep));", task: 'Add a kind of your own: objects with a method `clone()` should copy themselves.' } },
+      { lines: { title: 'Four functions, four tasks', lang: 'js', rows: [
+        ['copyOf', 'Looks in the table. The only way to a copy.'],
+        ['empty', 'Knows the kinds.'],
+        ['fill', 'Knows what is inside.'],
+        ['deepClone', 'Walks until nothing is added.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: 'Entering the copy in `seen` only when it is finished.', right: 'While it is still empty. In a circle it is never finished.' },
+      { wrong: 'Returning a `Date` early, past the table.', right: 'Everything that is an object goes through the table.' },
+      { wrong: 'Checking only whether all values are equal.', right: 'Also check whether shared things are still shared.' },
+      { wrong: 'Forgetting `null`.', right: '`typeof null` is `\'object\'`.' },
+      { wrong: 'A deep copy for each change of state.', right: 'Copy only the way to the changed place.' }
+    ],
+    say: [
+      'In a project I would first take `structuredClone`. It can do circles, `Map`, `Set` and `Date`. It loses classes and throws for functions.',
+      'If I write it myself, the core is a table from the original to the copy. I enter the copy while it is still empty, and only then fill it. That is how circles end, and shared things stay shared.',
+      'Each kind gets its own empty copy. `Date` and buffers go through the table as well.',
+      'I walk with a loop through the growing table instead of using recursion, so depth does not matter. What cannot be copied throws.'
+    ],
+    follow: [
+      ['How long does it take?', 'Each object and each property once. So in proportion to the size, for time and memory.'],
+      ['Why is the table not a plain object?', 'The keys are objects. In a plain object they would all become the text `[object Object]`.'],
+      ['How do you test this?', 'With circles, shared dates, two views of the same bytes, and a comparison with `structuredClone` for random data.'],
+      ['How would you leave some parts uncopied?', 'With a second argument: a function that is asked for each value and can say "take this one as it is". The answer goes into the table.']
+    ],
+    quiz: [
+      ['What is the difference between a shallow and a deep copy?', 'With the shallow one the inner objects are shared.'],
+      ['What is `seen` for?', 'It remembers the copy for each original.'],
+      ['When is the copy entered?', 'Before it is filled.'],
+      ['What does `structuredClone` do with a class?', 'It becomes a plain object, without methods.'],
+      ['Why a loop and not recursion?', 'Very deep objects would overflow the stack.'],
+      ['Why must a `Date` go into the table?', 'So that a shared date stays shared.']
+    ],
+    takeaways: [
+      'Name `structuredClone` first.',
+      'Objects form a net, not a tree.',
+      'First enter, then fill.',
+      'Every object goes through the table.',
+      'Throw instead of copying half.'
+    ],
+    figures: [
+      {
+        id: 'net', viewBox: '0 0 360 190', title: 'Not a tree but a net',
+        desc: 'Two orders point to the same Asha. Asha points back to order 1. Table: original to copy.',
+        caption: 'Asha may be copied only once, although two arrows lead there.',
+        svg: `${B(10, 14, 110, 48, 'f-blue', 'order 1')}${B(10, 118, 110, 48, 'f-blue', 'order 2')}${A('M120 42 L168 76')}${A('M120 138 L168 104')}${B(172, 64, 80, 52, 'f-yellow', 'Asha')}${A('M212 64 C212 14 180 24 124 26')}${T(306, 40, 'the table', 'd-dim d-small d-mid')}${B(268, 50, 82, 34, 'f-green', 'order 1')}${B(268, 90, 82, 34, 'f-green', 'Asha')}${B(268, 130, 82, 34, 'f-green', 'order 2')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'cycle', viewBox: '0 0 360 170', title: 'A circle ends',
+        desc: 'a.self = a. New empty copy is entered. Filling: self points to a, table has it, take the copy. Done.',
+        svg: frames([[1, 'The original a points to itself.'], [2, 'An empty copy is made and entered in the table at once.'], [3, 'Now filling: self points to a. Is a in the table? Yes.'], [4, 'So take the copy that is already there. The circle is closed, and nothing runs for ever.']].map(([n, t]) => [t, `${B(20, 36, 120, 54, 'f-blue', 'a', 'self: a')}${n > 1 ? B(216, 36, 124, 54, n === 4 ? 'f-green' : 'f-yellow', 'copy', n === 4 ? 'self: copy' : n === 3 ? 'self: ?' : 'empty') + A('M140 63 H212') + T(176, 54, 'table', 'd-dim d-small d-mid') : ''}${n === 4 ? A('M300 90 C300 136 256 136 256 94') : ''}`]))
+      }
     ],
     demos: [
       {
-        title: 'Press Undo, then use the lamps',
-        intro: 'The editor saved a copy of the room and has now restored it. Choose how the copy was made, then switch lamps through the view of the left side.',
-        markup: `<div class="demo-controls"><label>The copy was made with <select class="un-how"><option value="slice">slice() for each view</option><option value="table">the buffer in the table</option></select></label></div>
-          <div class="demo-stage"><p>Switch through <code>room.left</code>: <span class="un-buttons"></span></p><p><code>room.left</code> <span class="un-row un-left"></span></p><p><code>room.lamps</code>, sent to the cellar <span class="un-row un-all"></span></p></div><p class="demo-readout un-read" aria-live="polite"></p>`,
-        css: '.un-row span{display:inline-block;min-width:1.7em;text-align:center;margin:.12em;padding:.2em 0;border-radius:6px;border:1px solid #64748b;font-variant-numeric:tabular-nums}.un-row .is-on{background:#facc15;color:#1f2937;border-color:#ca8a04;font-weight:700}.un-buttons button{margin:.15em}',
+        title: 'What comes out?',
+        intro: 'Choose a value and a way of copying.',
+        markup: `<div class="demo-controls"><label>Value <select class="wo-v"><option value="0">a Date</option><option value="1">an object that points to itself</option><option value="2">an instance of a class</option><option value="3">an object with a function</option><option value="4">a Map</option></select></label></div><div class="demo-stage"><p>spread {...v}: <b class="wo-0"></b></p><p>JSON: <b class="wo-1"></b></p><p>structuredClone: <b class="wo-2"></b></p><p>our deepClone: <b class="wo-3"></b></p></div><p class="demo-readout wo-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s);
-          let room;
-          function undo() {
-            const lamps = new Uint8Array(8), left = lamps.subarray(0, 4);
-            if ($('.un-how').value === 'slice') room = { lamps: lamps.slice(), left: left.slice() };
-            else { const buffer = lamps.buffer.slice(0); room = { lamps: new Uint8Array(buffer, 0, 8), left: new Uint8Array(buffer, left.byteOffset, left.length) }; }
-            show('The room is restored. All lamps are off in both views, so a comparison of the values finds nothing wrong.');
-          }
-          function show(text) {
-            for (const [sel, view] of [['.un-left', room.left], ['.un-all', room.lamps]])
-              G.put($(sel), [...view].map(v => G.el('span', { class: v ? 'is-on' : '' }, String(v))));
-            G.put($('.un-read'), text);
-          }
-          G.put($('.un-buttons'), [0, 1, 2, 3].map(i => {
-            const b = G.el('button', { type: 'button' }, 'lamp ' + (i + 1));
-            b.addEventListener('click', () => {
-              room.left[i] = room.left[i] ? 0 : 9;
-              const same = room.lamps.subarray(0, 4).every((v, k) => v === room.left[k]);
-              show(same ? `Lamp ${i + 1} is ${room.left[i] ? 'on' : 'off'} in the cellar. Both views look at the same bytes.` : `The editor shows lamp ${i + 1} ${room.left[i] ? 'on' : 'off'}, but nothing is sent. The two views no longer share their bytes.`);
-            });
-            return b;
-          }));
-          $('.un-how').addEventListener('change', undo);
-          undo();
+          const $ = s => root.querySelector(s); const R = [['empty object', 'a text', 'right', 'right'], ['still points to the original', 'error', 'right', 'right'], ['without methods', 'without methods', 'without methods', 'right'], ['function taken over', 'function is missing', 'error', 'function taken over'], ['empty object', 'empty object', 'right', 'right']]; const W = ['The time of a Date is hidden inside.', 'Only with a table does a circle end.', 'Only Object.create keeps the prototype.', 'A function cannot really be copied.', 'The entries of a Map are not properties.'];
+          function draw() { const v = +$('.wo-v').value; R[v].forEach((t, i) => G.put($('.wo-' + i), t)); G.put($('.wo-r'), W[v]); }
+          $('.wo-v').addEventListener('change', draw); draw();
         },
-        read: 'The demo uses real typed arrays. With slice(), the numbers of the two rows drift apart as soon as you press a button.'
+        read: 'Four of the five are right with the built-in one, or it tells you so. That is why one tries it first.'
       },
       {
-        title: 'What comes back?',
-        intro: 'Pick something from the room and a way to copy it. The copy is made in your browser, and the answer is what your browser really returned.',
-        markup: `<div class="demo-controls"><label>Copy <select class="wb-what"></select></label><label>with <select class="wb-how"><option value="json">JSON there and back</option><option value="sc">structuredClone</option><option value="first">the usual solution</option></select></label></div>
-          <div class="demo-stage"><p>Check: <span class="wb-check"></span></p><p>Result: <strong class="wb-out"></strong></p></div><p class="demo-readout wb-read" aria-live="polite"></p>`,
-        css: '.demo-stage .wb-check{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;overflow-wrap:anywhere}',
+        title: 'Which answer do you give?',
+        intro: 'What should the clone function do with this value?',
+        markup: `<div class="demo-stage"><b class="ga-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Copy</button><button type="button" data-a="1">Take over</button><button type="button" data-a="2">Throw</button><button type="button" class="ga-n">Next</button></div><p class="demo-readout ga-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s);
-          const first = (v, seen = new Map()) => {
-            if (v === null || typeof v !== 'object') return v;
-            if (seen.has(v)) return seen.get(v);
-            if (v instanceof Date) return new Date(v);
-            if (v instanceof RegExp) return new RegExp(v.source, v.flags);
-            const c = v instanceof Map ? new Map() : Array.isArray(v) ? [] : {};
-            seen.set(v, c);
-            if (v instanceof Map) for (const [k, x] of v) c.set(first(k, seen), first(x, seen));
-            for (const k of Object.keys(v)) c[k] = first(v[k], seen);
-            return c;
-          };
-          const how = { json: v => JSON.parse(JSON.stringify(v)), sc: v => structuredClone(v), first };
-          class Lamp { constructor() { this.on = false; } toggle() { this.on = !this.on; } }
-          const things = {
-            circle: ['a door and its key', 'copy.key.opens === copy', () => { const d = { key: {} }; d.key.opens = d; return d; }, c => c.key.opens === c],
-            shared: ['one Date under two names', 'copy.opened is a Date, and copy.opened === copy.lastChange', () => { const d = new Date(0); return { opened: d, lastChange: d }; }, c => typeof c.opened.getTime === 'function' && c.opened === c.lastChange],
-            map: ['a Map of props', 'copy.props.size === 1', () => ({ props: new Map([['key', 'clock']]) }), c => c.props.size === 1],
-            cls: ['an instance of class Lamp', 'typeof copy.lamp.toggle === "function"', () => ({ lamp: new Lamp() }), c => typeof c.lamp.toggle === 'function'],
-            re: ['a regular expression in use', 'copy.code.lastIndex === 3', () => { const r = /7(\d)1/g; r.exec('7217'); return { code: r }; }, c => c.code.lastIndex === 3],
-            none: ['a property that is undefined', '"hint" in copy', () => ({ hint: undefined }), c => 'hint' in c],
-            fn: ['a function as a value', 'typeof copy.onOpen === "function"', () => ({ onOpen() {} }), c => typeof c.onOpen === 'function']
-          };
-          G.put($('.wb-what'), Object.entries(things).map(([k, [name]]) => G.el('option', { value: k }, name)));
-          function run() {
-            const [, check, make, test] = things[$('.wb-what').value];
-            G.put($('.wb-check'), check);
-            let ok, text;
-            try { ok = test(how[$('.wb-how').value](make())); text = ok ? 'The copy kept it.' : 'No error, and the copy is not the same. You would find out later.'; }
-            catch (e) { text = `It refused: ${e.name}. You find out at once.`; }
-            G.put($('.wb-out'), ok === undefined ? 'an error' : String(ok));
-            G.put($('.wb-read'), text);
-          }
-          for (const s of ['.wb-what', '.wb-how']) $(s).addEventListener('change', run);
-          run();
+          const $ = s => root.querySelector(s); const N = ['Copy', 'Take over', 'Throw']; const Q = [['the number 5', 1, 'Simple values cannot be changed. Nothing needs to be copied.'], ['an array in an array', 0, 'It can be changed, so it must be new.'], ['a WeakMap', 2, 'Nobody can see what is in it. A half copy would be worse than an error.'], ['a function', 1, 'It is not changed, and its surroundings cannot be copied.'], ['a Date', 0, 'It has methods such as setHours, so it can be changed.']]; let at = 0;
+          function draw() { G.put($('.ga-q'), Q[at][0]); G.put($('.ga-r'), 'Value ' + (at + 1) + ' of ' + Q.length); }
+          for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.ga-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + '. ') + w); });
+          $('.ga-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Compare the two kinds of failure. An error tells you at the right moment. The quiet "false" is the one that reaches your visitors.'
+        read: 'The question behind it: could a change to it be noticed in the original?'
       }
     ],
-    mistakes: [
-      { wrong: 'Write the copy into `seen` when it is finished.', right: 'In a circle it is never finished. Note it while it is empty.' },
-      { wrong: 'Dates and typed arrays cannot be in a circle, so they need no entry in `seen`.', right: 'They can be shared. Without an entry, one date becomes two, and two views lose their common bytes.' },
-      { wrong: '`seen` must be a `WeakMap`, or it leaks.', right: 'It lives for one call only. A `Map` is fine, and it can be walked through, so the recursion can go.' },
-      { wrong: '`instanceof` tells me the kind.', right: 'Not for objects from an iframe. Ask `Object.prototype.toString`, and use the same test for creating and for filling.' },
-      { wrong: 'The copy is `deepEqual` to the original, so it is right.', right: 'Equal values do not prove equal connections. Compare the shape as well.' },
-      { wrong: '`Object.create(proto)` copies any class instance.', right: 'Private fields are missing, and methods throw later. Let the class provide its own copy method.' },
-      { wrong: '`structuredClone` either works or throws.', right: 'It throws for functions, but drops methods, symbols, getters and `lastIndex` without a word.' }
-    ],
-    say: [
-      'In a project I would first try structuredClone. It handles circles, shared objects, dates, maps and typed arrays. I would write my own only if I need class instances, symbol keys or getters, because it drops those silently, and it throws for functions.',
-      'The core is a table from each original object to its copy. When I meet an object, I look into the table. If it is new, I create an empty copy of the right kind, write it down at once, and fill it later. Writing first is what makes circles end, and it also keeps shared objects shared.',
-      'So every object goes through the table, also a Date or a buffer. A common bug is to return a new Date early. Then one shared date becomes two, or two views on the same bytes become independent. The values are equal, so a simple test does not notice.',
-      'I would use a loop over the table and not recursion, because a Map can grow while I walk through it. The recursive version failed at a few thousand nested objects. And I would throw for things that cannot be copied, such as a WeakMap, and let classes with private fields provide their own method.'
-    ],
-    follow: [
-      ['Why not simply return the same Date, since nobody changes dates?', 'Dates can be changed, with `setHours` for example. If the copy shared the date with the original, a change in one would appear in the other. That is exactly what a deep clone promises to prevent. With the newer Temporal types it would be fine, because they cannot be changed.'],
-      ['Should functions be copied?', 'You cannot copy a function in a useful way, because the variables it remembers are not reachable from outside. I return the same function, and I say so. The danger is a function that belongs to the old object, for example one that was bound to it. If that matters, throwing is the safer choice.'],
-      ['How does this change for a clone that keeps some parts by reference?', 'I would add an option: a function that gets each value and may answer "use this one". The answer goes into the table like any copy. That is useful for DOM elements or for a large catalogue that never changes. The price is that the promise "nothing is shared" is no longer true.'],
-      ['How would you make it faster?', 'First I would measure, because the time is usually in one place. Here it is the property descriptors. For a plain object without getters, `Object.keys` and a simple assignment are much faster, so I would take that path when the prototype is `Object.prototype` and nothing is unusual. But the check costs time as well.'],
-      ['Is there a security risk in copying objects from outside?', 'A key named `__proto__` from parsed JSON is the classic one. With `copy[key] = value`, it would change the prototype of the copy. With `Object.defineProperty`, as in the walk, it is an ordinary property. I would also limit the size of what I accept, because a clone does as much work as the sender wants.']
-    ],
-    quiz: [
-      ['When exactly is a copy written into `seen`?', 'Right after the empty copy was made, before any of its contents are copied.'],
-      ['`a = { x: d, y: d }` with one Date `d`. What should `copy.x === copy.y` be?', 'True. The original shares one date, so the copy shares one new date.'],
-      ['Why does a `for...of` loop over the table finish all the work?', 'A `Map` also visits entries that are added during the loop. New objects are added at the end.'],
-      ['`room.left` is a view on the first half of `room.lamps`. How do you copy both?', 'Copy the buffer once, through the table, and create both views on the new buffer at the same places.'],
-      ['What does `structuredClone(new Lamp())` return?', 'A plain object with the own fields. The methods are gone, because the prototype is not kept.'],
-      ['Why is `instanceof Map` risky in a clone?', 'A `Map` from another frame gives false. Its contents would be skipped, and the copy would be empty.'],
-      ['Which is worse, a `DataCloneError` or a missing symbol key?', 'The missing key. The error is seen at once, the loss is seen much later.']
-    ],
-    takeaways: [
-      'Objects form a graph: a clone must keep the connections, not only the values.',
-      'Look into the table, make an empty copy, write it down, fill it later.',
-      'Every object belongs into the table, also dates and buffers.',
-      'A loop over a growing `Map` replaces the recursion and survives very deep data.',
-      'Copy a buffer once and rebuild its views on the copy.',
-      '`structuredClone` is the first choice; it throws for functions and quietly drops methods, symbols and getters.',
-      'Private fields can be copied only by the class itself.',
-      'Test the shape: the same object in two places must stay the same object.'
-    ],
+    prereqs: [['shallow-deep-copy', 'references, shallow and deep copies'], ['deep-equal', 'walking through two objects'], ['js-objects-arrays', 'objects and arrays']],
     related: ['shallow-deep-copy', 'deep-equal', 'web-workers-offscreencanvas', 'lodash-style-helpers', 'custom-event-emitter'],
     staff: [
       'Test values, shape and independence, and use random graphs to find the cases you did not think of.',
@@ -487,11 +240,8 @@ shape(firstClone(plan));        // ['Object(opened: #1, lastChange: #2)', 'Date(
       ['MDN: Private elements', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_elements']
     ],
     portal: {
-      good: [
-        'Keep a table original -> copy. Make an empty copy, store it **before** filling it, and send every object through it, also `Date` and `ArrayBuffer`, so cycles end and shared objects stay shared.',
-        'Try `structuredClone` first: it throws for functions and silently drops prototypes, symbols, getters and `lastIndex`. Loop over a growing `Map` to avoid stack overflow.'
-      ],
-      code: { lang: 'js', tags: ['js', 'memory', 'recursion', 'structures'], src: "const seen = new Map();\nconst copyOf = v => {\n  if (v === null || typeof v !== 'object') return v;\n  if (!seen.has(v)) seen.set(v, shell(v));   // empty, but already known\n  return seen.get(v);\n};\nconst result = copyOf(root);\nfor (const [v, copy] of seen) fill(copy, v, copyOf);   // grows while we walk" }
+      good: ['Keep a table original to copy. Make an empty copy, enter it **before** filling, and send every object through the table, also `Date` and `ArrayBuffer`. So cycles end and shared objects stay shared.', 'Try `structuredClone` first: it throws for functions and silently loses prototypes, symbols and getters. Walk with a loop over the growing `Map`, then depth does not matter.'],
+      code: { lang: 'js', tags: ['js', 'memory', 'recursion', 'structures'], src: "function deepClone(root) {\n  const seen = new Map();                                    // original -> copy\n  const copyOf = v => {\n    if (v === null || typeof v !== 'object') return v;\n    if (!seen.has(v)) seen.set(v, empty(v, copyOf));         // empty, but already known\n    return seen.get(v);\n  };\n  const result = copyOf(root);\n  for (const [v, copy] of seen) fill(copy, v, copyOf);       // the Map grows while we walk\n  return result;\n}\n// empty(): new Date(+v), new Map(), new Array(v.length), Object.create(Object.getPrototypeOf(v)) ..." }
     }
   });
 })();
