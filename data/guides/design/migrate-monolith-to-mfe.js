@@ -1,381 +1,211 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
-  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const L = (d, k = 'd-line') => `<path class="${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: the door with its share, the old house with its rooms, the new part.
-  const fr = (pct, old, neu, note, k = 'd-dim') => `${B(14, 36, 110, 60, 'f-yellow', ['the door', 'd-bold d-small'], [pct, M])}${A('M124 66 H158')}${T(330, 24, 'the old house', S + ' d-mid')}${['rooms', 'bar', 'spa', 'account'].map((p, i) => B(162 + i * 86, 36, 80, 60, p === 'spa' ? old : 'f-grey', [p, old === 'f-none' && p === 'spa' ? S : R])).join('')}${T(622, 24, 'new', S + ' d-mid')}${B(540, 36, 166, 60, neu, ['spa', 'd-bold d-small'], ['its own team', S])}${T(360, 130, note, k + ' d-small d-mid')}`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('migrate-monolith-to-mfe', {
-    schema: 2,
-    id: 'migrate-monolith-to-mfe', track: 'design', order: 22, level: 'Hard',
+    schema: 3,
+    id: 'migrate-monolith-to-mfe',
+    track: 'design',
+    order: 22,
+    level: 'Hard',
     title: 'Migrate a legacy monolith to micro-frontends incrementally, and know when not to',
     concepts: ['architecture', 'microfrontends', 'migration', 'staff'],
     verified: '2026-12-25',
-    goal: 'The website of the Grand Hotel Belvoir is eleven years old, and seven teams work in it. If the bar changes its menu, all seven have to wait for the same release. Somebody wants to rebuild everything from scratch, eighteen months, and then switch over. Wilhelmina says: "We do not close the hotel. We rebuild one room after another." By the end of this guide you will be able to plan a rebuild like this, with a door that sends visitors to the old or the new part, and a way back that takes a second. And you will know when it is better to leave the whole thing alone.',
-    question: ['You have a large old frontend, and several teams get in each other\'s way. Management has heard of micro frontends. Would you do it? If yes, how do you get there without stopping for a year? If no, what do you do instead?'],
-    ask: [
-      'What exactly **hurts**, and would micro frontends help against it?',
-      'Which part do you take out **first**?',
-      'How does a visitor get to the old or to the new page, **without noticing**?',
-      'The new part has a mistake on a Friday evening. What happens in the **next minute**?'
-    ],
-    plain: 'How do you replace an old, large website piece by piece while people are using it, and when is it wiser not to split it up at all?',
-    expects: [
-      'That you ask for the **reason** first and are ready to say no.',
-      'That you cut by **subjects**, such as "spa", and not by header, sidebar and button.',
-      'That there is a **door** in front, and a way back without a new release.',
-      'That you begin with something **small** that has few connections.',
-      'That the old part is really **deleted** in the end.'
-    ],
-    words: [
-      ['Monolith', 'One application, one release, all teams in it.'],
-      ['Modular monolith', 'One application, but with firm borders between the parts.'],
-      ['Micro frontend', 'A part of the site that a team builds and releases by itself.'],
-      ['Strangler', 'Growing the new around the old until nothing is left of the old. Named after a fig tree.'],
-      ['Door', 'The place that every request passes, and that decides: old or new. A proxy or a CDN.'],
-      ['Share', 'How many out of a hundred visitors get the new part.'],
-      ['Sticky', 'The same person always gets the same answer.'],
-      ['Way back', 'A switch that sends everybody to the old part again. Rollback.'],
-      ['Seam', 'The place where old and new meet. The simplest one is a normal link.'],
-      ['Distributed monolith', 'Many releases that only work together. The worst of both worlds.'],
-      ['Golden path', 'A ready-made way for a new part: build, release, monitoring.']
-    ],
-    prereqs: [['mfe-remote-entry-contracts', 'what the parts promise each other'], ['gitlab-ci-mfe-pipeline', 'how a part is released'], ['design-method', 'asking first, then drawing']],
-    analogy: {
-      title: 'rebuilding a hotel while guests are staying in it',
-      paras: [
-        'Two owners rebuild their hotels. The first one closes for a year and a half. In that time his guests get used to another hotel, the plans change twice, and on the opening day the hot water does not work anywhere. The second one is Wilhelmina. She begins with the **spa**, because it has a door of its own to the garden and only few guests need it.',
-        'At the reception, Leopold sends ten of a hundred spa guests into the new one. If the water is cold there, he sends everybody to the old one again, and nobody has to leave. Only when the new spa has run well for a month does she have the old one torn down. This last step matters. Whoever keeps both heats two spas for ever. And the seventh room she leaves as it is, because a new coat of paint is enough there.'
-      ]
+    goal: 'After this guide you can judge whether one large frontend should be split at all, and if so, how to do it piece by piece without a risky day.',
+    ask: ['What exactly hurts today?', 'How many teams work on it, and do they wait for each other?', 'How often is it released?', 'What happens if the new part has a mistake?'],
+    plain: 'A frontend has grown for eight years. Seven teams work on it. Whoever wants to release waits for the others. "We split it into micro-frontends." A year later there are seven small apps, the page is slower, and people still wait for each other. Sometimes splitting is right. Often it is not. How do you find out, and how do you do it if it is?',
+    start: {
+      know: 'You know what a build and a release are, and what a proxy or CDN in front of a website does.',
+      need: 'Micro-frontends solve **one** problem: teams that wait for each other when releasing. They do not make the code tidier and not the page quicker. And if you split, then never in one go: a **door** in front sends visitors to the old or the new part, and one part after the other moves.'
     },
-    figures: [
-      {
-        id: 'decide', viewBox: '0 0 720 226', title: 'What hurts, and what helps against it?',
-        desc: 'The build takes 18 minutes: cache, tests side by side, no splitting. Everybody changes everything: borders within one application. Seven teams wait for the same release: micro frontends can help. The page is slow: they do not help, rather the opposite.',
-        caption: 'Micro frontends solve **one** problem: teams that wait for each other when releasing. For the others there are cheaper means.',
-        svg: `${[['the build takes 18 minutes', 'cache, tests side by side', 'f-green'], ['everybody changes everything', 'borders in one application', 'f-green'], ['seven teams wait for one release', 'micro frontends', 'f-yellow'], ['the page is slow', 'not this: it gets slower', 'f-red']].map(([a, b, k], i) => `${B(14, 16 + i * 50, 290, 40, 'f-grey', [a, R])}${A(`M304 ${36 + i * 50} H396`)}${B(400, 16 + i * 50, 306, 40, k, [b, R])}`).join('')}`
-      },
-      {
-        id: 'door', viewBox: '0 0 720 226', title: 'The door: one address, two houses behind it',
-        desc: 'All visitors come to belvoir.example. The door looks at the path. For /spa it calculates a number from 0 to 99 from the part and the visitor. Below 10 it goes to the new part, otherwise to the old house. Everything else goes to the old house. If the new part answers with an error when reading, the door asks the old house.',
-        caption: 'Visitors only ever see **one** address. So neither links nor search engines have to know anything.',
-        svg: `${B(14, 80, 110, 56, 'f-grey', ['visitors', R])}${A('M124 108 H172')}${B(176, 60, 190, 96, 'f-yellow', ['the door', 'd-bold d-small'], ['/spa: number below 10?', S], ['the switch is on?', S])}${A('M366 84 L482 48', '-good')}${T(414, 52, 'yes', S + ' d-mid')}${B(486, 20, 220, 56, 'f-green', ['new: spa', R], ['its own release', S])}${A('M366 132 L482 168')}${T(414, 168, 'no', S + ' d-mid')}${B(486, 140, 220, 56, 'f-blue', ['the old house', R], ['everything else', S])}${L('M596 76 V136', 'd-line d-dash')}${T(466, 112, 'error when reading', S)}`
-      },
-      {
-        id: 'who', viewBox: '0 0 720 208', title: 'Six new parts, each for 10 % of the visitors: who gets them?',
-        desc: 'If the number is calculated only from the visitor, the same 10 percent get all six new parts, and 90 percent never see any. If the name of the part is included, 47 percent get at least one, and practically nobody gets all six.',
-        caption: 'On the left, one group of people tries out everything, for months. And if something goes wrong with them, nobody can tell which of the six parts it was.',
-        svg: `${T(180, 24, 'number from the visitor', 'd-bold d-small d-mid')}${T(546, 24, 'number from part and visitor', 'd-bold d-small d-mid')}${[0, 1].map(s => Array.from({ length: 50 }, (_, i) => { const n = s ? [1, 0, 2, 0, 1, 0, 0, 1, 0, 1][(i * 7 + Math.floor(i / 10) * 3) % 10] : i % 10 === 3 ? 6 : 0; return `<circle class="${n > 2 ? 'f-red' : n ? 'f-green' : 'f-none'}" cx="${40 + s * 366 + (i % 10) * 31}" cy="${50 + Math.floor(i / 10) * 26}" r="9"/>`; }).join('')).join('')}${T(180, 194, '10 % get all six', 'd-bad d-small d-mid')}${T(546, 194, '47 % get some of them', 'd-good d-small d-mid')}`
-      },
-      {
-        id: 'weight', viewBox: '0 0 720 154', title: 'What a page costs when each part brings everything along',
-        desc: 'One application with six small parts and one React: 69 kilobytes compressed. Six parts that each bring their own React: 414 kilobytes.',
-        caption: 'Measured with esbuild and React 19.3, compressed. Sharing React helps, but then all parts depend on the same version again.',
-        svg: `${T(14, 48, 'one application', 'd-bold d-small')}<rect class="f-green" x="200" y="24" width="67" height="40" rx="6"/>${T(280, 50, '69 KB', 'd-bold d-small')}${T(14, 110, 'six, each with its React', 'd-bold d-small')}<rect class="f-red" x="200" y="86" width="402" height="40" rx="6"/>${T(614, 112, '414 KB', 'd-bold d-small')}`
-      },
-      {
-        id: 'first', viewBox: '0 0 720 220', title: 'Which part first?',
-        desc: 'The parts of the hotel and who needs whom. Rooms, spa and account need money. Rooms also needs account. The bar needs nobody. Money is needed by three. Order: bar, spa, rooms, account, money.',
-        caption: 'Begin at the **edge**: with a part that few others need. What sits in the middle, such as prices, comes last or stays.',
-        svg: `${B(290, 84, 140, 52, 'f-red', ['money', 'd-bold d-small'], ['needed by 3', S])}${B(14, 20, 140, 52, 'f-green', ['bar', 'd-bold d-small'], ['needs nobody', S])}${B(14, 148, 140, 52, 'f-green', ['spa', 'd-bold d-small'], ['needs money', S])}${B(566, 20, 140, 52, 'f-orange', ['rooms', 'd-bold d-small'], ['needs two', S])}${B(566, 148, 140, 52, 'f-orange', ['account', 'd-bold d-small'], ['needed by rooms', S])}${A('M154 168 L286 126')}${A('M566 52 L434 98')}${A('M566 168 L434 126')}${A('M636 72 V144')}`
-      }
+    words: [
+      ['Monolith', 'One app, one build, one release.'], ['Modular monolith', 'One app, but with firm borders inside.'], ['Micro-frontend', 'A part of the page with its own build and release.'], ['Strangler', 'Replace the old one bit by bit until nothing is left.'], ['Door', 'The place that decides: old or new?'], ['Share', 'How many percent get the new part.'], ['Sticky', 'The same person always gets the same.'], ['Way back', 'Switch to the old part without a release.'], ['Seam', 'How the parts are put together.'], ['Distributed monolith', 'Split up, and yet everybody waits for everybody.']
     ],
-    steppers: [{
-      id: 'spa', viewBox: '0 0 720 146', title: 'The spa moves out: seven moments',
-      desc: 'Seven frames with the share at the door, the old spa and the new spa. 1: the door is there, 0 percent. 2: only employees. 3: 10 percent. 4: an error, switch off, 0 percent. 5: corrected, 10 percent, then 50. 6: 100 percent, the old one is still there. 7: the old one is deleted.',
-      svg: `<g class="step-frame" data-caption="Step 1: first only the door is built. Everything still goes to the old house. This sounds like nothing, but it is the riskiest step: from now on each request passes here. So it goes alone, without a new part.">${fr('0 %', 'f-blue', 'f-none', 'the door is there, and nobody notices')}</g>
-        <g class="step-frame" data-caption="Step 2: the new spa is there, but only employees get in, by a special cookie. They book, cancel and complain for two weeks.">${fr('us', 'f-blue', 'f-yellow', 'real data, only our own people')}</g>
-        <g class="step-frame" data-caption="Step 3: ten of a hundred visitors. Whoever is in stays in. In the numbers there are two groups that can be compared: bookings, errors, speed.">${fr('10 %', 'f-blue', 'f-green', 'the same people each time')}</g>
-        <g class="step-frame" data-caption="Step 4: Friday, 18:20. In the new spa, bookings for two do not work. Leopold turns the switch. The next request goes to the old spa. Then he looks for the mistake, without hurry.">${fr('off', 'f-blue', 'f-red', 'one switch, no release', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 5: corrected and tried out with employees. 10 percent again, after three days 50. Both spas write into the same booking system, so nobody loses an appointment when switching.">${fr('50 %', 'f-blue', 'f-green', 'both write to the same place', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 6: all visitors get the new spa. The old one is still there for four weeks, in case something turns up at the end of the month.">${fr('100 %', 'f-orange', 'f-green', 'the way back is still open', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 7: the old spa is deleted: code, tests, texts, database fields. Only now is the move finished. As long as both exist, each change costs double.">${fr('100 %', 'f-none', 'f-green', 'finished means: deleted', 'd-good')}</g>`
-    }],
-    bigPicture: [
-      'Two sentences belong at the beginning of this question. The first one: micro frontends are a solution for **people**, not for code. They help when teams wait for each other. The second one: never exchange everything at once. Whoever says these two things and can give reasons for them has already shown most of what is being looked for.',
-      { figure: 'decide' },
-      'Splitting has a price, and it has to be paid each day. More data for the visitor, more things that can fail separately, more versions at the same time, and somebody has to look after the common ground. With seven teams this can pay off. With two it hardly ever does.'
+    big: [
+      { figure: 'door' },
+      { ordered: ['Question the reason.', 'Cut by subject.', 'Build the door.', 'Move with a way back.', 'The simplest seam.', 'Delete, measure, stop.'] }
     ],
-    stepsIntro: ['Wilhelmina is responsible for the website, Leopold for the spa team. The door was built in Node, about 55 lines, and tried out with real HTTP requests between three servers. It has eight tests, and nine of its rules were broken on purpose, each with a test that noticed. In operation, a CDN or a proxy would take over this job; the rules stay the same.'],
-    steps: [
+    lesson: [
       {
-        title: 'question the reason',
+        title: 'Question the reason',
         body: [
-          '"The code is a mess" is not a reason. A mess that is cut into seven pieces is seven messes, with a network in between. "The build is slow" is not one either. For that there are caches, and tests that run side by side.',
-          'Ask for numbers. How often do we release, and how often did somebody have to **wait** for another team? How many releases were taken back because of somebody else\'s mistake? At Belvoir: one release per week, and in four of the last ten, at least five teams waited for one. That is a reason.',
-          'And then offer the cheap way first: one application with **borders**. Each part has a folder and one official entrance. Whoever reaches past it gets a red test. This takes days and not months, and it is the best preparation, for it shows where the borders really run. Often it is enough.'
+          { word: ['Micro-frontend', 'A part with its own repository or folder, its own build and its own release. That is its only real advantage: **a team can release alone**.'] },
+          { table: { title: 'What hurts, and what helps', head: ['Problem', 'What helps'], rows: [
+            ['the build takes 20 minutes', 'caching, Vite, Turborepo'],
+            ['the code is a mess', 'borders within the app'],
+            ['the page is slow', 'less JavaScript. Splitting makes it **worse**'],
+            ['seven teams wait for each other', 'micro-frontends can help']
+          ] } },
+          { word: ['Modular monolith', 'The cheaper step comes first: one app, but each team has its folder, and a linter forbids reaching into foreign folders. For many this is enough.'] },
+          { play: { id: 'worth', title: 'Try it: is it worth it?', js: "function advice({ teams, waitDays, buildMin }) {\n  if (teams < 4) return 'one app with borders inside';\n  if (waitDays < 1) return buildMin > 15 ? 'make the build quicker' : 'leave it as it is';\n  return 'splitting can help';\n}\nconsole.log(advice({ teams: 2, waitDays: 3, buildMin: 25 }));\nconsole.log(advice({ teams: 7, waitDays: 0.2, buildMin: 25 }));\nconsole.log(advice({ teams: 7, waitDays: 4, buildMin: 10 }));", task: 'The numbers are only a feeling. Which number should you measure before you begin?' } },
+          { think: { q: 'Why does the page become slower?', a: 'Each part brings its own code, perhaps even its own React. What used to be there once is now loaded several times.' } }
         ]
       },
       {
-        title: 'cut by subjects',
+        title: 'Cut by subject',
         body: [
-          'A part is something for which a guest comes: book a room, look at the bar, visit the spa. One team can finish a wish in it **alone**, from the text to the button to the request to the server.',
-          'Not good: "team header", "team sidebar", "team buttons". Then each wish needs three teams, and one has to agree more often than before. If you notice that two parts are always released together, they are **one** part.',
-          { figure: 'first' },
-          'For the first part, look at who needs whom. The same program that watches the borders can count it. The first one should be at the edge, small, and not the place where the money is earned. You will make all beginner\'s mistakes with it: sign-in, styles, monitoring. Better in the bar than when booking rooms.'
+          'How do you cut? The bad way is by **technology**: a team for the header, one for buttons, one for the state. Then each wish needs three teams.',
+          'The good way is by what a person **wants to do**: search, product page, checkout, account. A team then owns it from the button to the data.',
+          { word: ['Distributed monolith', 'Test for a cut: take the last 20 wishes. How many would have touched **one** part only? If it is fewer than 15, the cut is wrong. Then you have all the effort, and everybody still waits.'] },
+          { play: { id: 'cut', title: 'Try it: check the cut', js: "const wishes = [['search'], ['checkout'], ['product'], ['product', 'checkout'], ['account'], ['checkout'], ['search'], ['product']];\nconst byLayer = { search: ['header', 'lists', 'state'], checkout: ['forms', 'state'], product: ['lists', 'buttons'], account: ['forms'] };\nconst alone = cut => wishes.filter(w => new Set(w.flatMap(cut)).size === 1).length;\nconsole.log('by subject:   ', alone(s => [s]), 'of', wishes.length, 'need only one team');\nconsole.log('by technology:', alone(s => byLayer[s]), 'of', wishes.length);", task: 'Which two subjects should perhaps belong together?' } },
+          { think: { q: 'The page is made of header, product and basket preview. Who owns the page as a whole?', a: 'The team of the product. It includes the others. There must always be one team that answers for a page.' } }
         ]
       },
       {
-        title: 'build the door',
+        title: 'Build the door',
         body: [
-          { figure: 'door' },
-          'The door is the only new thing at the beginning. It knows a list: which path belongs to which part, what share, on or off. This list can be changed without a release.',
-          'Three details decide whether it works. The path must be compared up to the slash: with a simple `startsWith`, `/spa` also catches `/spare-parts`. The decision has to be **sticky**, or somebody gets the old page, then the new one, then the old one. And the number is calculated from the **part and the visitor** together.',
-          { figure: 'who' }
+          { word: ['Strangler', 'Never build everything anew and switch over on one day. This almost always goes wrong. Instead, the new grows around the old until nothing is left of it.'] },
+          { word: ['Door', 'For this put something in front: a proxy or the CDN. It looks at the address and decides. At first it sends **everybody** to the old app. So it can be tested without any risk.'] },
+          { stepper: 'move' },
+          { play: { id: 'path', title: 'Try it: which rule fits?', js: "const inside = (path, prefix) => path === prefix || path.startsWith(prefix + '/');\nconst rules = [{ prefix: '/shop', part: 'shop' }, { prefix: '/shop/help', part: 'help' }];\nfunction choose(path) {\n  const fits = rules.filter(r => inside(path, r.prefix)).sort((a, b) => b.prefix.length - a.prefix.length);\n  return fits[0]?.part ?? 'old';\n}\nfor (const p of ['/shop', '/shop/pen', '/shop/help/1', '/shopping-list', '/']) console.log(p.padEnd(15), choose(p));", task: 'Use only `path.startsWith(prefix)`. Which address goes wrong?' } },
+          { think: { q: 'Why test a door that still sends everybody to the old app?', a: 'It is a new place through which everything goes. If it has a mistake, everything is gone. So get it running first, before anything else is new.' } }
         ]
       },
       {
-        title: 'move out, with a way back',
+        title: 'Move with a way back',
         body: [
-          { stepper: 'spa' },
-          'If the new part fails when reading, the door may ask the old house instead. The visitor gets the old page and notices nothing. But only when **reading**. If a booking gets no answer, nobody knows whether it was carried out. If the door sent it to the old house as well, the guest would have two appointments. In the test, one can see that such a request goes out exactly once.',
-          { callout: { kind: 'warn', paras: ['A way back needs more than a switch. The old part has to understand what the new one has stored. As long as you want to be able to go back, both write in the same form, or the new one also writes the old one. This is the part of the plan that most people forget.'] } }
+          'Take a **small part at the edge** first, not the checkout. With the first part you make all beginner\'s mistakes.',
+          { word: ['Share', 'Then go in steps: the own company, 5 percent, 25, 50, 100. Wait a day or two in between and compare: errors, speed, sales.'] },
+          { word: ['Sticky', 'One person must not see the old page now and then the new one. So calculate the decision from their id, not by chance:'] },
+          { play: { id: 'sticky', title: 'Try it: always the same', js: "function bucket(text) {                                 // 0 to 99\n  let h = 2166136261;\n  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);\n  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;\n  return (h >>> 0) % 100;\n}\nconst goesNew = (part, visitor, percent) => bucket(part + ':' + visitor) < percent;\nconsole.log('v7, three times:', goesNew('help', 'v7', 25), goesNew('help', 'v7', 25), goesNew('help', 'v7', 25));\nconst people = Array.from({ length: 10000 }, (_, i) => 'v' + i);\nfor (const p of [5, 25, 50]) console.log(p + ' %:', people.filter(v => goesNew('help', v, p)).length);", task: 'Calculate the bucket only from the visitor, without the part. Who then gets **every** new part first?' } },
+          { word: ['Way back', 'And there must be a switch that takes effect within a minute, without a release. For this both parts have to understand the data that the other one has written.'] },
+          'If the new part answers with an error, the door may fetch the old page instead. But only when **reading** (GET). A sent order must never go to both.',
+          { demo: 0 },
+          { think: { q: 'The new part stores addresses in a new form. What is now with the way back?', a: 'The old part cannot read them. So during the move, write in a form that both understand. Only afterwards tidy up.' } }
         ]
       },
       {
-        title: 'the simplest seam',
+        title: 'The simplest seam',
         body: [
-          'How do old and new meet? The simplest way is a **link**. From the rooms, which are old, one gets to the new spa by a normal page change. No shared memory, no common version of React, no parts loaded at run time. The browser does it, and it has been working for thirty years.',
-          'This costs a moment when changing, and what stood in the memory of the page is gone. For a hotel that is fine, since people rarely jump back and forth between bar and rooms. Only if several parts have to be visible on **one** page do you need something like Module Federation. That is a second decision, for later, and not the entrance ticket.',
-          'What both sides need from the beginning: the same sign-in by cookie, the same header (as a small package, or put together by the server), and the same colours.',
-          { figure: 'weight' }
+          { word: ['Seam', 'How do the parts come together? From simple to complicated:'] },
+          { table: { title: 'Seams', head: ['Way', 'Good for', 'Price'], rows: [
+            ['links between pages', 'almost always, begin here', 'the page loads anew when crossing'],
+            ['put together on the server', 'header and footer', 'the server has to know both'],
+            ['Module Federation', 'several parts on one page', 'shared versions, more that can break'],
+            ['`<iframe>`', 'foreign, separate things', 'height, focus and sharing are laborious']
+          ] } },
+          'Begin with links: `/shop` is one app, `/account` another. Each page belongs to one team. This is already 90 percent of the benefit.',
+          { think: { q: 'How does the page look the same everywhere, although there are several apps?', a: 'With a shared package for header, colours and buttons. Therefore one needs a design system **before** one splits.' } }
         ]
       },
       {
-        title: 'a path for the next ones',
+        title: 'Delete, measure, stop',
         body: [
-          'The first part takes three months, of which two are for things that have nothing to do with the spa. Write them down and make a template out of it: a new part with build, tests, release, monitoring and a place in the list of the door, in one day. Two or three people look after this template. Without them, each team invents its own way, and after a year you have seven build systems.',
-          'What stays common is written down as well, and it should be little: how one signs in, how errors are reported with the name of the part, how much JavaScript a part may bring along, and which versions of React are allowed.',
-          { table: { title: 'When do you stop and think again?', head: ['Sign', 'What it means'], rows: [
-            ['One wish needs releases of three parts', 'Cut in the wrong place'],
-            ['Parts must go out in a fixed order', 'A distributed monolith'],
-            ['The template has no owner', 'Soon there will be seven'],
-            ['After six months there are still two spas', 'Nobody is deleting']
-          ] } }
-        ]
-      },
-      {
-        title: 'delete, measure, and stop in time',
-        body: [
-          'The old part goes four weeks after 100 percent. Put this into the plan as a task of its own with a name beside it, or it stays for ever. Then each change costs double, and new people do not know which of the two counts.',
-          'Before you begin, note the numbers that it is about: how often do we release, how long does somebody wait, how many mistakes, how quick is the page, how many bookings. After the third part, compare. If waiting has not become less, **stop**. That is no defeat. You then have a tidy application with three independent parts, and that is a good state.',
-          'Not everything has to move. The imprint of eleven years ago harms nobody. A part that is changed twice a year may stay old until the end.'
+          { word: ['Monolith', 'The work is not finished at 100 percent. The old part has to be **deleted**. Otherwise each change must be made twice, and nobody knows what counts. Set a date: four weeks after 100 percent.'] },
+          'And measure what it was about: how long does a finished change wait before it is live? After the third part, compare with the beginning.',
+          { demo: 1 },
+          'If it has not become better, **stop**. That is not a defeat. Three parts and one remaining app are an entirely good state.',
+          { think: { q: 'Who builds the template, the pipeline and the monitoring for the parts?', a: 'A small team for the platform. Without it, each team invents its own, and after a year there are seven kinds of everything.' } }
         ]
       }
     ],
-    stepsAfter: [
-      'In an interview, the first two minutes are decisive. Whoever begins to draw remotes and shells at once has lost the thread. Ask: "How many teams, how often do they release, and what have they already tried?" If the answer is "one team of eight people, and the build is slow", then the right answer to the question is **no**, together with a plan for the build. Many interviewers wait for exactly that.',
-      'If the answer is "twelve teams", say your plan in one breath: first borders, then the door, then a small part at the edge, with share and switch, simple links as the seam, a template, delete. For each step you can then say what goes wrong if one leaves it out.'
-    ],
-    staffIntro: 'A staff-level answer adds four points: how you convince people, what happens to the old one in the meantime, the data, and what you do when somebody has already split things wrongly.',
-    staffPoints: [
-      { title: 'Get a decision, not applause', body: [
-        'Write two pages. What does waiting cost us today, in weeks per year? What would the cheap way bring, and what the expensive one? After which part do we look again, and by which number do we decide? Whoever signs this has also agreed to stopping.',
-        { callout: { kind: 'staff', paras: ['The most frequent death of such a project is not technical. After the second part, the old house works well enough again, the people are needed elsewhere, and there it stands: half old, half new, for years. So each step has to be worth it by itself. If nobody goes on after the third part, everything must still be good.'] } }
+    deeper: [
+      { title: 'The cache in front', body: [
+        'If the CDN stores the page, the decision "old" or "new" has to be part of the cache key. But not the number of the visitor, or nothing is ever found. So first decide, then look into the cache.'
       ] },
-      { title: 'The old house goes on living', body: [
-        'During the rebuild, new wishes keep coming in. The rule: what is moving out at the moment gets no new functions for six weeks, only repairs. Everything else goes on as normal. Whoever freezes the whole old house for a year will lose the project in month four, when the first important wish arrives.'
+      { title: 'Signing in', body: [
+        'Old and new on the same domain can use the same cookie. This is one more reason for paths (`/shop`) and against subdomains.'
       ] },
-      { title: 'Micro frontends in front of one backend', body: [
-        'If seven independent frontends all need the same server, and it is released once a week, they are not independent. Look at the whole way of a wish. Sometimes the right first step is not in the frontend at all, but a small server for each part that puts together exactly what its page needs.'
+      { title: 'Search engines', body: [
+        'The addresses should not change. If they must, redirect permanently. And compare titles, descriptions and structured data before the first percent.'
       ] },
-      { title: 'When it was cut wrongly', body: [
-        'You join a company with fourteen micro frontends and four teams. Each wish touches three of them. Do not add a framework to manage them. Put them **together** again: those that are always released together become one. The door helps in this direction as well, since for it, "two parts become one" is the same as "old becomes new". Nobody is ever celebrated for this, but it helps more than anything else.'
+      { title: 'One repository or several?', body: [
+        'Separate releases also work in **one** repository. This makes shared changes easier. Many begin like this, and it is a good beginning.'
       ] }
     ],
-    walks: [
-      { label: 'route.js: who goes where?', lang: 'js',
-        code: `import { createHash } from 'node:crypto';
-
-// 0 to 99, always the same for the same person and the same part.
-// The name of the part is in it. Otherwise the same people would try out everything.
-export const bucket = (part, visitor) =>
-  createHash('sha256').update(\`\${part}:\${visitor}\`).digest().readUInt32BE(0) % 100;
-
-// "/spa" means /spa and /spa/..., but not /spare-parts.
-const inside = (path, prefix) => path === prefix || path.startsWith(prefix + '/');
-
-export function choose({ path, visitor, rules }) {
-  const rule = rules.filter(r => inside(path, r.prefix))
-    .sort((a, b) => b.prefix.length - a.prefix.length)[0];      // the most exact one
-  if (!rule || rule.off) return 'old';
-  return bucket(rule.part, visitor) < rule.percent ? rule.part : 'old';
-}`,
-        notes: [
-          'With 20,000 visitors, a share of 10 gave between 9 and 11 percent. And whoever is in at 10 is also in at 25, because their number does not change.',
-          'If two rules fit, the longer one counts. So `/spa/vouchers` can stay old, although `/spa` is new.'
-        ] },
-      { label: 'door.js: the proxy', lang: 'js',
-        code: `import http from 'node:http';
-import { randomUUID } from 'node:crypto';
-import { choose } from './route.js';
-
-// The only address that visitors know. Behind it stand the old house and the new parts.
-export function createDoor({ rules, houses, log = () => {} }) {
-  return http.createServer((req, res) => {
-    const path = new URL(req.url, 'http://x').pathname;
-    const known = /(?:^|;\\s*)visitor=([\\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
-    const visitor = known ?? randomUUID();
-    const asset = /^\\/_parts\\/([\\w-]+)\\//.exec(path)?.[1];          // files of a part always go there
-    const to = asset && houses[asset] ? asset : choose({ path, visitor, rules: rules() });
-
-    pass(to);
-
-    function pass(house) {
-      const out = http.request({ ...houses[house], path: req.url, method: req.method,
-        headers: { ...req.headers, 'x-visitor': visitor } }, answer => {
-        if (house !== 'old' && answer.statusCode >= 500 && again()) return answer.resume();
-        const headers = { ...answer.headers, 'x-house': house };
-        if (!known) headers['set-cookie'] = [answer.headers['set-cookie'] ?? [],
-          \`visitor=\${visitor}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly\`].flat();
-        res.writeHead(answer.statusCode, headers);
-        answer.pipe(res);
-      });
-      out.on('error', () => {
-        if (res.headersSent) return res.destroy();
-        if (house === 'old' || !again()) res.writeHead(502).end('Please try again.');
-      });
-      // Only reading may be done twice. A booking must never go to both houses.
-      function again() {
-        if (asset || !['GET', 'HEAD'].includes(req.method)) return false;
-        log({ path, house, fell: 'back to old' });
-        pass('old');
-        return true;
+    walk: [
+      'The door as one small function. It can run in a CDN worker or in a proxy:',
+      { code: { label: 'door.js', lang: 'js', src: "const inside = (path, prefix) => path === prefix || path.startsWith(prefix + '/');\n\nexport function bucket(text) {\n  let h = 2166136261;\n  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);\n  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;\n  return (h >>> 0) % 100;\n}\n\nexport function choose({ path, visitor, rules }) {\n  const rule = rules\n    .filter(r => inside(path, r.prefix))\n    .sort((a, b) => b.prefix.length - a.prefix.length)[0];                   // the longest fits best\n  if (!rule || rule.off) return 'old';                                       // the switch\n  return bucket(rule.part + ':' + visitor) < rule.percent ? rule.part : 'old';\n}\n\nexport function createDoor({ origins, getRules, load = fetch, report = () => {} }) {\n  return async function handle(request) {\n    const url = new URL(request.url);\n    const known = /visitor=([\\w-]+)/.exec(request.headers.get('cookie') ?? '')?.[1];\n    const visitor = known ?? crypto.randomUUID();\n    const target = choose({ path: url.pathname, visitor, rules: await getRules() });\n    const ask = name => load(new Request(origins[name] + url.pathname + url.search, request));\n\n    let answer;\n    try { answer = await ask(target); } catch { answer = new Response('', { status: 502 }); }\n    if (answer.status >= 500 && target !== 'old') {\n      report({ target, path: url.pathname, status: answer.status });\n      if (request.method === 'GET') answer = await ask('old');               // only when reading\n    }\n    const out = new Response(answer.body, answer);\n    if (!known) out.headers.append('set-cookie', `visitor=${visitor}; Path=/; Max-Age=31536000; Secure; SameSite=Lax`);\n    return out;\n  };\n}" } },
+      'And the rules. This is the only thing that changes in the everyday work:',
+      { code: { label: 'rules.json', lang: 'json', src: "[\n  { \"prefix\": \"/help\", \"part\": \"help\", \"percent\": 100 },\n  { \"prefix\": \"/shop\", \"part\": \"shop\", \"percent\": 25 },\n  { \"prefix\": \"/account\", \"part\": \"account\", \"percent\": 5, \"off\": true }\n]" } },
+      { lines: { title: 'What to notice', lang: 'js', rows: [
+        ["rule.part + ':' + visitor", 'With each part other people are the first.'],
+        ['if (!rule || rule.off)', 'One word in the rules, and everybody is back.'],
+        ["request.method === 'GET'", 'An order is never sent twice.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: 'Splitting because the code is untidy or the page is slow.', right: 'Only if teams wait for each other when releasing.' },
+      { wrong: 'Build everything anew and switch over on one day.', right: 'Part after part, with a share and a way back.' },
+      { wrong: 'Teams for header, lists and buttons.', right: 'Cut by what people want to do.' },
+      { wrong: 'Beginning with the checkout.', right: 'Beginning with a small part at the edge.' },
+      { wrong: 'The old part remains "just in case".', right: 'Delete it after four weeks.' }
+    ],
+    say: [
+      'First I ask what hurts. Micro-frontends help if teams wait for each other when releasing, and not against slow builds or slow pages. With few teams I take one app with firm borders inside.',
+      'If it is right, I put a door in front that decides by path between old and new. At first it sends everybody to the old one. Then a small part at the edge moves: own company, 5 percent, 25, 100.',
+      'The decision is sticky and calculated from part and visitor. There is a switch without a release. When reading, the door may fall back to the old part, but never with an order.',
+      'As a seam I begin with links between pages. The old part is deleted after four weeks. After the third part I measure whether releases wait less, and if not, I stop.'
+    ],
+    follow: [
+      ['How do you convince somebody who wants to do it all at once?', 'With numbers: how many months would nothing new appear? And I offer the first part in six weeks. After that one can decide anew with experience.'],
+      ['How do the parts share the basket?', 'The truth lies on the server. Each part asks for it. For the small number in the header an event is enough. A shared state in the browser ties the parts together again.'],
+      ['What do you do with shared libraries?', 'React and the design system in the same major version everywhere, agreed on for a period. Each team updates by itself within it.'],
+      ['How do you roll back if the database has changed?', 'Data only in small steps: first add, then use, then remove the old one. As long as the old part is running, its form must still be filled.']
+    ],
+    quiz: [
+      ['Which problem do micro-frontends solve?', 'Teams that wait for each other when releasing.'],
+      ['What is the cheaper first step?', 'One app with firm borders inside.'],
+      ['How do you cut?', 'By what people want to do, not by technology.'],
+      ['What does the door do at first?', 'It sends everybody to the old app.'],
+      ['Why is the decision calculated from an id?', 'So the same person always gets the same.'],
+      ['When may the door fall back to the old part by itself?', 'Only with GET.']
+    ],
+    takeaways: [
+      'Ask first what hurts.',
+      'Cut by subject.',
+      'The door first, then the parts.',
+      'Always a way back.',
+      'Delete the old, and dare to stop.'
+    ],
+    figures: [
+      {
+        id: 'door', viewBox: '0 0 360 180', title: 'The door in front',
+        desc: 'Visitor to door; door to old and to new parts.',
+        caption: 'The address stays the same. The visitor does not notice who answers.',
+        svg: `${B(4, 66, 80, 46, 'f-grey', 'visitor')}${A('M86 89 H112')}${B(116, 60, 88, 58, 'f-yellow', 'door', 'path, share')}${A('M206 80 L246 40')}${A('M206 98 L246 138')}${B(250, 10, 106, 56, 'f-grey', 'old app', 'the rest')}${B(250, 82, 106, 40, 'f-green', 'help')}${B(250, 130, 106, 40, 'f-green', 'shop')}`
       }
-      if (['GET', 'HEAD'].includes(req.method)) out.end(); else req.pipe(out);
-    }
-  });
-}`,
-        notes: [
-          'Files of a part have an address of their own and always go there, even if the switch is off. Otherwise a page that is still open could no longer load its files.',
-          '`again` is only for reading. This is the most important line in the file.',
-          'A real door also needs time limits, limits for size, and encrypted connections. A proxy such as nginx or the edge of a CDN brings these along.'
-        ] },
-      { label: 'borders.js: parts within one application', lang: 'js',
-        code: `// The parts of ONE application, with borders that a test watches over.
-import fs from 'node:fs';
-import path from 'node:path';
-
-const IMPORT = /(?:from|import)\\s*\\(?\\s*['"]([^'"]+)['"]/g;
-
-export function borders(root) {
-  const files = fs.readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter(f => f.isFile() && /\\.[jt]sx?$/.test(f.name)).map(f => path.join(f.parentPath, f.name));
-  const part = f => path.relative(root, f).split(path.sep)[0];
-  const uses = new Map(), wrong = [];
-
-  for (const file of files) {
-    for (const [, to] of fs.readFileSync(file, 'utf8').matchAll(IMPORT)) {
-      if (!to.startsWith('.')) continue;
-      const target = path.resolve(path.dirname(file), to), other = part(target), own = part(file);
-      if (other === own) continue;
-      uses.set(own, (uses.get(own) ?? new Set()).add(other));
-      const inner = path.relative(path.join(root, other), target).replace(/\\.[jt]sx?$/, '');
-      if (inner && inner !== 'index') wrong.push(\`\${path.relative(root, file)} reaches into \${other}/\${inner}\`);
-    }
-  }
-  const parts = [...new Set(files.map(part))];
-  const usedBy = p => parts.filter(o => uses.get(o)?.has(p));
-  return { wrong, parts: parts.map(p => ({ part: p, uses: [...uses.get(p) ?? []], usedBy: usedBy(p) }))
-    .sort((a, b) => a.uses.length + 2 * a.usedBy.length - b.uses.length - 2 * b.usedBy.length) };
-}`,
-        notes: [
-          'As a test in the pipeline: `assert.deepEqual(borders(\'src\').wrong, [])`. For a large application there are finished rules, for instance in Nx or for ESLint.',
-          'The order says who could move out most easily. Being needed counts double, because each one that needs a part has to be changed when it moves out.'
-        ] },
-      { label: 'what was measured', lang: 'text',
-        code: `the door, over HTTP, three servers
-  /spa/pool         -> new        /spare-parts      -> old
-  new part answers 500, reading   -> the old page, nobody notices
-  new part answers 500, booking   -> 500, and sent exactly once
-  switch off                      -> old with the next request
-  files of the new part           -> still there
-
-100,000 visitors, six new parts at 10 % each
-                                 at least one     all six
-  number from the visitor            10.1 %        10.1 %
-  number from part and visitor       46.9 %         0.0 %
-
-six small parts, React 19.3, compressed
-  one application                    69 KB
-  six, each with its own React      414 KB`,
-        notes: ['The order of the borders test for the hotel: bar, spa, rooms, account, money.'] }
+    ],
+    steppers: [
+      {
+        id: 'move', viewBox: '0 0 360 120', title: 'Part after part',
+        desc: 'All old; help new; shop too; old small.',
+        svg: frames([[['help', 'shop', 'account', 'checkout'], 0, 'The door is there. Everything is still old.'], [['help', 'shop', 'account', 'checkout'], 1, 'A small part at the edge moves first.'], [['help', 'shop', 'account', 'checkout'], 2, 'Then the next. The rest goes on as always.'], [['help', 'shop', 'account', 'checkout'], 3, 'Here one can stop. The checkout may remain in the old app if nobody has to wait for it.']].map(([l, n, t]) => [t, l.map((x, i) => B(4 + i * 89, 28, 83, 54, i < n ? 'f-green' : 'f-grey', x, i < n ? 'new' : 'old')).join('')]))
+      }
     ],
     demos: [
       {
-        title: 'At the door',
-        intro: 'A hundred visitors want to go to the spa. Set the share, break the new part, and turn the switch.',
-        markup: `<div class="demo-controls"><label>Share of the new spa <input type="range" class="dr-p" min="0" max="100" value="10"></label><label><input type="checkbox" class="dr-off"> switch off</label><label><input type="checkbox" class="dr-bad"> the new part answers 500</label><label>They want to <select class="dr-do"><option value="read">look at the page</option><option value="book">book an appointment</option></select></label></div>
-          <div class="demo-stage"><div class="dr-grid" role="img" aria-label="One hundred visitors, coloured by the house that answers"></div></div><p class="demo-readout dr-read" aria-live="polite"></p>`,
-        css: '.dr-grid{display:grid;grid-template-columns:repeat(20,1fr);gap:5px}.dr-grid i{aspect-ratio:1;border-radius:50%;background:#64748b}.dr-grid .dr-n{background:#16a34a}.dr-grid .dr-f{background:#f59e0b}.dr-grid .dr-x{background:#dc2626}',
+        title: 'Turn up the share',
+        intro: '100 visitors. The new part has a mistake that only shows sometimes.',
+        markup: `<div class="demo-controls"><label>Share <input type="range" class="sh-p" min="0" max="100" step="5" value="5"></label><button type="button" class="sh-o" aria-pressed="false">Switch: all back to old</button></div><div class="demo-stage"><div class="sh-g" role="img" aria-label="Visitors"></div></div><p class="demo-readout sh-r" aria-live="polite"></p>`,
+        css: `.sh-g{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}.sh-g i{aspect-ratio:1;border-radius:3px;background:var(--line)}.sh-g .n{background:var(--good)}.sh-g .b{background:var(--bad)}`,
         js(root, G) {
-          const $ = s => root.querySelector(s), nums = Array.from({ length: 100 }, (_, i) => (i * 37 + 11) % 100);
-          function show() { const p = +$('.dr-p').value, off = $('.dr-off').checked, bad = $('.dr-bad').checked, book = $('.dr-do').value === 'book'; let n = 0, f = 0, x = 0; G.put($('.dr-grid'), nums.map(v => { const neu = !off && v < p; let c = ''; if (neu) { if (!bad) { n++; c = 'dr-n'; } else if (book) { x++; c = 'dr-x'; } else { f++; c = 'dr-f'; } } return G.el('i', { class: c }); })); G.put($('.dr-read'), `Share ${p} %${off ? ', switched off' : ''}. New: ${n}, old: ${100 - n - f - x}` + (f ? `, sent back to the old one without noticing: ${f}` : '') + (x ? `, see an error: ${x}. A booking must not be sent twice, so only the switch helps.` : '.')); }
-          for (const c of ['.dr-p']) $(c).addEventListener('input', show); for (const c of ['.dr-off', '.dr-bad', '.dr-do']) $(c).addEventListener('change', show); show();
+          const $ = s => root.querySelector(s); let off = false; const b = Array.from({ length: 100 }, (_, i) => (i * 37 + 11) % 100);
+          function draw() { const p = off ? 0 : +$('.sh-p').value; let bad = 0; $('.sh-g').replaceChildren(...b.map((x, i) => { const e = document.createElement('i'); if (x < p) { const k = x % 8 === 3; e.className = k ? 'b' : 'n'; bad += k; } return e; })); $('.sh-o').setAttribute('aria-pressed', off); $('.sh-o').textContent = off ? 'Switch: use the share again' : 'Switch: all back to old'; G.put($('.sh-r'), off ? 'All are back on the old part. Without a release.' : p + ' of 100 see the new part, ' + bad + ' of them have an error.'); }
+          $('.sh-p').addEventListener('input', () => { off = false; draw(); }); $('.sh-o').addEventListener('click', () => { off = !off; draw(); }); draw();
         },
-        read: 'Green: new. Grey: old. Orange: the door has asked the old house instead. Move the share slowly: whoever is green stays green.'
+        read: 'Go up and down again. The same boxes always come first. That is what "sticky" means.'
       },
       {
-        title: 'Should we split at all?',
-        intro: 'Describe your situation. The advice follows the questions of step 1.',
-        markup: `<div class="demo-controls"><label>Teams in the same frontend <input type="range" class="sp-t" min="1" max="15" value="3"></label><label>Out of ten releases, how many waited for another team? <input type="range" class="sp-w" min="0" max="10" value="1"></label><label>What do people complain about most? <select class="sp-c"><option value="build">the build is slow</option><option value="mess">everybody changes everything</option><option value="wait">we wait for each other</option><option value="slow">the page is slow</option></select></label><label><input type="checkbox" class="sp-b"> there are firm borders in the code already</label></div>
-          <div class="demo-stage"><p class="sp-big"></p><p class="sp-why"></p></div><p class="demo-readout sp-read" aria-live="polite"></p>`,
-        css: '.sp-big{font-size:20px;font-weight:700;margin:0 0 6px}.sp-why{margin:0;min-height:48px}',
+        title: 'Did it help?',
+        intro: 'Compare before and after. Would you go on splitting?',
+        markup: `<div class="demo-controls"><label>Days a finished change waited, before <input type="range" class="hp-a" min="0" max="10" step="0.5" value="6"></label><label>now, after three parts <input type="range" class="hp-b" min="0" max="10" step="0.5" value="1"></label></div><div class="demo-stage"><b class="hp-o"></b></div><p class="demo-readout hp-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function show() { const t = +$('.sp-t').value, w = +$('.sp-w').value, c = $('.sp-c').value, b = $('.sp-b').checked; let a, y;
-            if (c === 'slow') [a, y] = ['Do not split', 'It makes the page heavier. Measure what is slow, and repair that.']; else if (c === 'build') [a, y] = ['Do not split', 'Cache the build and run the tests side by side. That takes weeks and not years.']; else if (t < 4 || w < 3) [a, y] = b ? ['Leave it as it is', 'You have borders, and hardly anybody waits. Enjoy it.'] : ['Borders in one application', 'Few teams or little waiting. One entrance per part and a test that watches over it.']; else if (!b) [a, y] = ['First borders, then we shall see', 'There is a reason to split, but nobody knows yet where the borders run. Find out within one application.']; else [a, y] = ['Move out one part, with a door', 'Several teams, a lot of waiting, known borders. Begin at the edge, and compare after the third part.'];
-            G.put($('.sp-big'), a); G.put($('.sp-why'), y); G.put($('.sp-read'), `${t} team${t === 1 ? '' : 's'}, ${w} of 10 releases waited${b ? ', borders are there' : ', no borders yet'}.`); }
-          for (const c of ['.sp-t', '.sp-w']) $(c).addEventListener('input', show); for (const c of ['.sp-c', '.sp-b']) $(c).addEventListener('change', show); show();
+          function draw() { const a = +$('.hp-a').value, b = +$('.hp-b').value; G.put($('.hp-o'), a + ' days before, ' + b + ' days now'); G.put($('.hp-r'), a < 1 ? 'Nobody waited before. The splitting had no reason.' : b <= a / 2 ? 'It has helped. Go on with the part for which people wait longest.' : b < a ? 'A little. Look first at what they are still waiting for.' : 'No improvement. Stop, and look for the real reason.'); }
+          root.addEventListener('input', draw); draw();
         },
-        read: 'The limits, four teams and three of ten, are a rule of thumb from this guide and not a law. Belvoir has seven teams and four of ten.'
+        read: 'Whoever has not measured the first number before the beginning can never answer this question.'
       }
     ],
-    mistakes: [
-      { wrong: 'Splitting because the build is slow or the code is untidy.', right: 'This solves neither. Caches for the one, borders for the other.' },
-      { wrong: 'Rebuilding everything and switching over on one day.', right: 'One part after another, with a share and a way back.' },
-      { wrong: 'Teams for header, sidebar and buttons.', right: 'Each wish then needs three teams. Cut by what a guest comes for.' },
-      { wrong: 'Beginning with the booking of rooms.', right: 'You make the beginner\'s mistakes with the first part. Take one at the edge.' },
-      { wrong: '`path.startsWith(\'/spa\')`.', right: 'Also catches `/spare-parts`. Compare up to the slash.' },
-      { wrong: 'Sending a failed booking to the old house as well.', right: 'Then there may be two bookings. Only reading may be repeated.' },
-      { wrong: 'Leaving the old part there "just in case".', right: 'After four weeks it goes. Otherwise each change costs double.' }
-    ],
-    say: [
-      'First I would ask what hurts. Micro frontends help when teams wait for each other when releasing. They do not help against a slow build, untidy code or a slow page; the page even gets heavier. With few teams I would take one application with firm borders and a test that watches over them.',
-      'If there are many teams and they really wait, I would never exchange everything at once. I put a door in front, a proxy or the CDN, which decides by path and visitor whether the old or the new page comes. At first it sends everybody to the old one. Then one small part at the edge moves out: employees, ten percent, half, all.',
-      'The decision is sticky and is calculated from the part and the visitor together. There is a switch that works without a release. When reading, the door may fall back to the old part, but not with a booking. And both parts write the data in a form that the other one understands, or the way back is only an illusion.',
-      'As a seam I begin with normal links. For the next parts there is a template with an owner. The old one is deleted four weeks after 100 percent. After the third part we compare the waiting with before, and if it has not become less, we stop.'
-    ],
-    follow: [
-      ['Where do you put the door: CDN, proxy, or in the old application?', 'Where it can be changed most quickly and fails least often. At the edge of a CDN it is close to the visitors, and the switch works worldwide within seconds. If there is a proxy already, take that one. In the old application itself I would only do it in an emergency, since then its failure takes the new parts with it, and each change of the list needs a release, which is exactly what one wanted to get away from.'],
-      ['How does it go together with the cache of the CDN?', 'If the page is the same for everybody, the cache must know which of the two variants it has. So the decision, "old" or "new", belongs into the key of the cache, and not the number of the visitor, or it never hits. The order is: decide first, then look into the cache. If one does it the other way round, the first visitor decides for all others what they see.'],
-      ['How do you share the header between old and new?', 'In the beginning I copy it, honestly. Two copies for three months are cheaper than a mechanism. If it turns out that it changes often, I make a small package with HTML and CSS that both take in, or the door puts it into the page. What I would avoid is loading it at run time from a third place, for then the page depends on something that it does not need for its task.'],
-      ['Search engines and speed: what do you watch?', 'The addresses stay the same, that is the advantage of the door. I compare the titles, descriptions and links of old and new automatically, page by page, before the first visitor gets there. For speed, I look at both groups separately: largest picture, reaction to clicks, amount of JavaScript. If the new one is slower, it does not get past ten percent. Nobody will thank us for a slower spa.'],
-      ['Module Federation, iframes, or web components for putting parts together on one page?', 'First ask whether they really have to be on one page. If yes: Module Federation if all use React and one can agree on versions. Iframes for something that must not touch the page, such as a payment or a partner. Web components if the frameworks are different. Putting together on the server if the first picture counts. For each of them, the parts have to promise each other something, and that is the real work.']
-    ],
-    quiz: [
-      ['Which one problem do micro frontends solve?', 'Teams that wait for each other when releasing.'],
-      ['Why is the first step a door that does nothing?', 'From then on, each request passes it. This risk should come alone.'],
-      ['Why does the name of the part go into the calculation?', 'Otherwise the same 10 percent get all new parts, and nobody can tell which one is to blame.'],
-      ['The new part answers a booking with 500. May the door ask the old one?', 'No. Nobody knows whether the booking was carried out. It could be there twice.'],
-      ['What does a way back need besides a switch?', 'The old part must understand what the new one has stored.'],
-      ['Which part comes first: bar, or money that three others need?', 'The bar. It is at the edge.'],
-      ['When is a move finished?', 'When the old part has been deleted.']
-    ],
-    takeaways: [
-      'First ask what hurts.',
-      'Borders in one application are often enough.',
-      'Cut by what a guest comes for.',
-      'A door in front, with share and switch.',
-      'Sticky, and calculated per part.',
-      'Only reading may be repeated.',
-      'A normal link is a good seam.',
-      'Finished means deleted.'
-    ],
+    prereqs: [['gitlab-ci-mfe-pipeline', 'how one part is released'], ['design-method', 'ask first, then draw'], ['mfe-remote-entry-contracts', 'what the parts promise each other']],
     related: ['mfe-remote-entry-contracts', 'mfe-independent-deploys-canaries', 'mfe-fault-isolation-degradation', 'mfe-federated-nextjs-routing', 'gitlab-ci-mfe-pipeline'],
     staff: [
       'Each step must be worth it by itself.',
@@ -393,11 +223,8 @@ six small parts, React 19.3, compressed
       ['Module Federation', 'https://module-federation.io/']
     ],
     portal: {
-      good: [
-        'Micro-frontends help only when teams block each other on releases, not against slow builds, messy code or slow pages (six parts with their own React: 414 KB instead of 69 KB). First try one app with tested borders. Otherwise strangle: a door in front, one edge part at a time.',
-        'The door decides by path (up to the slash) and a sticky hash of part + visitor; hashing the visitor alone gives the same 10 % every new part. A switch without a release, fallback to the old page only for reads, data readable by both sides, and the old part deleted after four weeks.'
-      ],
-      code: { lang: 'js', tags: ['microfrontends', 'migration', 'strangler', 'canary'], src: "const inside = (path, prefix) => path === prefix || path.startsWith(prefix + '/');\n\nfunction choose({ path, visitor, rules }) {\n  const rule = rules.filter(r => inside(path, r.prefix))\n    .sort((a, b) => b.prefix.length - a.prefix.length)[0];\n  if (!rule || rule.off) return 'old';                       // the switch, no release\n  return bucket(rule.part + ':' + visitor) < rule.percent    // 0-99, sticky, per part\n    ? rule.part : 'old';\n}\n// new part answers 5xx: GET -> ask the old one; POST -> never send it twice" }
+      good: ['Micro-frontends help only if teams wait for each other when releasing, not against slow builds, untidy code or slow pages. First one app with firm borders. Otherwise the strangler: a door in front, then part after part, beginning at the edge.', 'The door decides by path (up to the slash) and a sticky number from part + visitor. A switch without a release. Falling back to the old part only for GET. Both sides understand the data, and the old part is deleted after four weeks.'],
+      code: { lang: 'js', tags: ['microfrontends', 'migration', 'strangler', 'canary'], src: "const inside = (path, prefix) => path === prefix || path.startsWith(prefix + '/');\n\nfunction choose({ path, visitor, rules }) {\n  const rule = rules.filter(r => inside(path, r.prefix))\n    .sort((a, b) => b.prefix.length - a.prefix.length)[0];\n  if (!rule || rule.off) return 'old';                        // the switch, no release\n  return bucket(rule.part + ':' + visitor) < rule.percent     // 0 to 99, always the same\n    ? rule.part : 'old';\n}\n// the new part answers with 5xx: GET -> ask the old one. POST -> never send it twice" }
     }
   });
 })();
