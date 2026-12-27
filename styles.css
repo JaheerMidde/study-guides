@@ -582,5 +582,4 @@ figure.diagram svg{max-height:560px}
 .play iframe{width:100%;height:220px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .play-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .play-buttons button{background:var(--card);color:var(--text);border:1px solid var(--line)}
-.deep summary{font-weight:600}
 @media print{.play iframe,.play-buttons{display:none!important}}

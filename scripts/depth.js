@@ -20,12 +20,12 @@ const PROSE_WORDS = 3500; // below this a guide is flagged, not failed
 const LONG_PARAGRAPH = 120;
 
 // Schema 3 guides are lessons for beginners. They are measured by how gently they go, not by how much is in them.
-const LESSON_FLOOR = { parts: 5, thinks: 4, hands: 2, pictures: 2, quiz: 5, takeaways: 4, words: 5, sources: 1 };
-const LESSON_NAMES = { parts: 'lesson parts', thinks: '"stop and think" questions', hands: 'things to try (play or demo)', pictures: 'pictures', quiz: 'quiz questions', takeaways: 'takeaways', words: 'words in the recap', sources: 'sources' };
+const LESSON_FLOOR = { parts: 5, pairs: 4, thinks: 4, hands: 2, pictures: 2, quiz: 5, takeaways: 4, words: 5, sources: 1 };
+const LESSON_NAMES = { parts: 'steps', pairs: 'wrong/right pairs', thinks: '"stop and think" questions', hands: 'things to try (play or demo)', pictures: 'pictures', quiz: 'quiz questions', takeaways: 'takeaways', words: 'words in the list', sources: 'sources' };
 const LESSON_PARAGRAPH = 55, LESSON_SENTENCE = 24;
 
 const size = list => list?.length || 0;
-const lessonBlocks = g => [...g.lesson.flatMap(p => p.body), ...(g.practice || [])];
+const lessonBlocks = g => [...g.big, ...g.lesson.flatMap(p => p.body), ...(g.after || []), ...g.walk];
 // Schema 1 guides are counted with their old fields, so the numbers stay comparable.
 const counts = g => g.schema === 2 ? {
   words: size(g.words), steps: size(g.steps), pairs: size(g.mistakes), quiz: size(g.quiz),
@@ -47,7 +47,7 @@ const NAMES = {
 const missingDepth = g => {
   if (g.schema === 3) {
     const has = k => lessonBlocks(g).filter(b => b[k] !== undefined).length;
-    const n = { parts: size(g.lesson), thinks: has('think'), hands: has('play') + has('demo'), pictures: has('figure') + has('stepper'), quiz: size(g.quiz), takeaways: size(g.takeaways), words: size(g.words), sources: size(g.sources) };
+    const n = { parts: size(g.lesson), pairs: size(g.mistakes), thinks: has('think'), hands: has('play') + has('demo'), pictures: has('figure') + has('stepper'), quiz: size(g.quiz), takeaways: size(g.takeaways), words: size(g.words), sources: size(g.sources) };
     return Object.keys(LESSON_FLOOR).filter(k => n[k] < LESSON_FLOOR[k]).map(k => `${n[k]} of ${LESSON_FLOOR[k]} ${LESSON_NAMES[k]}`);
   }
   const c = counts(g);
@@ -74,7 +74,7 @@ const US = /\b(?!color-mix\b)\w*(sanitiz|behavior|optimiz|initializ|organiz|colo
 function lintLesson(g, errors, warnings) {
   const said = [];
   const clean = t => t.replace(/`[^`]*`/g, 'code').replace(/\*\*/g, '');
-  for (const part of g.lesson) for (const b of part.body) {
+  for (const b of lessonBlocks(g)) {
     if (b.word) said.push(b.word[0].toLowerCase());
     for (const text of typeof b === 'string' ? [b] : b.think ? [b.think.q, b.think.a] : b.lines ? b.lines.rows.map(r => r[1]) : []) {
       const n = clean(text).split(/\s+/).length;
@@ -82,7 +82,7 @@ function lintLesson(g, errors, warnings) {
       for (const one of clean(text).split(/(?<=[.?!])\s+/)) if (one.split(/\s+/).length > LESSON_SENTENCE) warnings.push(`sentence of ${one.split(/\s+/).length} words: "${one.slice(0, 60)}…"`);
     }
   }
-  for (const [w] of g.words) if (!said.includes(w.toLowerCase())) errors.push(`"${w}" is in the recap, but no { word } block explains it in the lesson`);
+  for (const [w] of g.words) if (!said.includes(w.toLowerCase())) errors.push(`"${w}" is in the word list, but no { word } block brings it back where it is needed`);
 }
 
 function lintPage(page, g) {

@@ -12,16 +12,26 @@
     concepts: ['html', 'semantics', 'accessibility'],
     verified: '2026-12-27',
     goal: 'In this guide you write a real web page yourself: a small site for a tea stall. You start with one line. At the end you have a title, a list, a link, a photo and a price table, and you know what every single line does.',
+    ask: ['What does semantic HTML mean, and why does it matter?', 'When do you use a link, and when a button?', 'What belongs in the `alt` text of a picture?', 'When is a table the right choice?'],
+    plain: 'I want to write a web page. How do I tell the browser what is a title, what is a list and what is a link?',
     start: {
       know: 'You need no programming for this. You only type text and put small marks around it.',
       need: 'Nothing to install. In this guide there are boxes with code that you can change. The result shows up right below them, on your phone too.'
     },
+    analogy: {
+      title: 'asking a friend to make a poster',
+      paras: ['You hand a friend a sheet of paper and say: "Make this into a poster." Your friend asks: "Which line is the title? Which one is normal text?"', 'A browser has exactly the same question. It gets your text, but it cannot guess what is what. So you tell it, by putting small **labels** around the text. These labels are HTML.']
+    },
+    big: [
+      'This is the page that you will build. On the left is what people see. On the right is the label that tells the browser what it is.',
+      { figure: 'whole' },
+      'You do not have to understand the labels yet. The steps below add them one by one.'
+    ],
     lesson: [
       {
         title: 'Your first line',
         body: [
-          'Imagine you hand a friend a sheet of paper and say: "Make this into a poster." Your friend asks: "Which line is the title? Which one is normal text?"',
-          'A browser has exactly the same question. It gets your text, but it cannot guess what is what. So you tell it, by putting small **labels** around the text.',
+          'We start with two lines: the name of the stall and one sentence. Each one gets a label, so that the browser knows what it is.',
           { lines: { lang: 'html', rows: [
             ['<h1>Corner Tea Stall</h1>', '"This is the main title of the page."'],
             ['<p>Fresh tea, made all day.</p>', '"This is a paragraph." That means normal text.']
@@ -56,7 +66,6 @@
             ['<p>All our tea is <strong>fresh</strong>.</p>', 'A paragraph. The word inside `<strong>` is important, so it is shown bold.']
           ] } },
           { word: ['Heading', 'The proper name for a title in HTML. There are six levels, from `<h1>` to `<h6>`.'] },
-          { mix: { wrong: 'choose `<h3>` because you like its size.', right: 'choose the number by the **level**: is this a chapter, or a part of a chapter? The size is changed later with CSS, and that is easy.' } },
           { think: { q: 'After the menu comes a part called "Opening hours". Is it an `<h2>` or an `<h3>`?', a: 'An `<h2>`. It is a chapter of its own and not a part of the menu.' } }
         ]
       },
@@ -88,8 +97,7 @@
           { figure: 'link' },
           { word: ['Attribute', 'Extra information inside an opening tag. It always looks like this: a name, `=`, and a value in quotation marks.'] },
           'The `a` stands for **anchor**, and `href` holds the address. You do not have to like these names. You will have typed them so often after a week that you stop noticing them.',
-          { think: { q: 'What is wrong with this link? `<a href="/hours"></a>`', a: 'There are no words between the tags, so there is nothing to see and nothing to tap.' } },
-          { mix: { wrong: '`To see our opening hours, click <a href="/hours">here</a>.`', right: '`See our <a href="/hours">opening hours</a>.` The link itself says where it goes, even if somebody reads only the links.' } }
+          { think: { q: 'What is wrong with this link? `<a href="/hours"></a>`', a: 'There are no words between the tags, so there is nothing to see and nothing to tap.' } }
         ]
       },
       {
@@ -174,13 +182,32 @@
         ]
       }
     ],
-    practice: [
+    walk: [
+      'Here is the finished page of the tea stall. There is nothing new in it. Try to say for each line what it does. If you get stuck, go back to that step.',
+      { code: { label: 'index.html, the whole page', lang: 'html', src: '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width">\n  <title>Corner Tea Stall</title>\n</head>\n<body>\n  <h1>Corner Tea Stall</h1>\n  <p>Fresh tea, made all day.</p>\n  <img src="tea.jpg" alt="A glass of ginger tea">\n\n  <h2>Our menu</h2>\n  <ul>\n    <li>Ginger tea</li>\n    <li>Lemon tea</li>\n  </ul>\n\n  <h2>Prices</h2>\n  <table>\n    <tr>\n      <th>Drink</th> <th>Small</th> <th>Large</th>\n    </tr>\n    <tr>\n      <th>Ginger tea</th> <td>10</td> <td>15</td>\n    </tr>\n  </table>\n\n  <p>See our <a href="/hours">opening hours</a>.</p>\n</body>\n</html>', notes: [
+        '**Lines 1 to 7** are the frame. They are for the browser.',
+        '**From `<body>` on** you see the page as visitors see it: name, sentence, photo, menu, prices, link.'
+      ] } },
       'Now write a page on your own. Do not copy. Look things up above when you need them, because everybody does that.',
       { play: { id: 'own', title: 'A page about you', task: 'Write a page with: your name as the main heading, one sentence about you, a smaller heading "Things I like", a list with three of them, and a link to your favourite website.', html: '<h1></h1>\n', solution: '<h1>Asha</h1>\n<p>I sell tea and I am learning to build websites.</p>\n\n<h2>Things I like</h2>\n<ul>\n  <li>Cricket</li>\n  <li>Old films</li>\n  <li>Ginger tea</li>\n</ul>\n\n<p>I read a lot on <a href="https://www.wikipedia.org">Wikipedia</a>.</p>' } },
       'Links do not open inside this little box, so do not worry if a tap does nothing.',
-      { callout: { kind: 'tip', title: 'Make it a real file (on a computer)', paras: ['Open a text editor, paste the frame from above with your own text in the body, and save it as `index.html`. Then double-click the file. Your browser opens it, and that is your own web page.'] } }
+      { callout: { kind: 'tip', title: 'Make it a real file (on a computer)', paras: ['Open a text editor, paste the whole page from above, and save it as `index.html`. Then double-click the file. Your browser opens it, and that is your own web page.'] } }
+    ],
+    mistakes: [
+      { wrong: 'Choosing `<h3>` because you like its size.', right: 'Choose the number by the **level**: is this a chapter, or a part of a chapter? The size is changed later with CSS.' },
+      { wrong: '`To see our opening hours, click <a href="/hours">here</a>.`', right: '`See our <a href="/hours">opening hours</a>.` The link itself says where it goes, even if somebody reads only the links.' },
+      { wrong: 'Forgetting the slash: `<p>Fresh tea<p>`', right: '`<p>Fresh tea</p>`. Without the slash, you open a second paragraph and do not close the first.' },
+      { wrong: 'A photo without `alt`, because "everybody can see it".', right: 'Photos fail to load, and some people cannot see them. Write what is in the photo.' },
+      { wrong: 'A link that does something, like `<a href="#">Add to order</a>`.', right: 'That is a job for a `<button>`. A link takes you somewhere.' },
+      { wrong: 'Putting the big title of the page into `<title>`.', right: '`<title>` is only the name on the tab. People see the `<h1>`.' }
     ],
     figures: [
+      {
+        id: 'whole', viewBox: '0 0 360 262', title: 'The finished page and its labels',
+        desc: 'A page with six parts from top to bottom, and the label of each on the right. Corner Tea Stall: h1. Fresh tea, made all day: p. A photo: img. A list of drinks: ul. The prices: table. Opening hours: a.',
+        caption: 'Six parts, six labels. That is nearly everything you need for a simple page.',
+        svg: `<rect class="f-none" x="6" y="6" width="232" height="250" rx="10"/>${[['Corner Tea Stall', 'h1', 'f-blue'], ['Fresh tea, made all day.', 'p', 'f-grey'], ['a photo', 'img', 'f-green'], ['a list of drinks', 'ul', 'f-yellow'], ['the prices', 'table', 'f-purple'], ['Opening hours', 'a', 'f-cyan']].map(([t, k, c], n) => `<rect class="${c}" x="14" y="${14 + n * 40}" width="216" height="34" rx="6"/>${T(122, 36 + n * 40, t, (n ? 'd-text' : 'd-bold') + ' d-mid')}${L(`M240 ${31 + n * 40} H272`)}${T(280, 36 + n * 40, `&lt;${k}&gt;`, 'd-mono d-bold')}`).join('')}`
+      },
       {
         id: 'tag', viewBox: '0 0 360 120', title: 'The three pieces of an element',
         desc: 'The opening tag, p in pointed brackets. Then the text, Fresh tea. Then the closing tag, slash p in pointed brackets. All three together are one element.',
@@ -268,39 +295,35 @@
       ['What is the difference between `<title>` and `<h1>`?', '`<title>` is the name on the browser tab. `<h1>` is the main heading that you see on the page.'],
       ['Your text looks like a heading, but it is a bold `<p>`. Who notices?', 'People who use a screen reader. Their program finds no heading there and cannot jump to it.']
     ],
-    interview: {
-      say: [
-        'Semantic HTML means that I choose elements by their meaning: headings for headings, a list for a list, a nav for the menu. It looks the same without it. But then screen readers and search engines cannot understand the structure.',
-        'The right element also brings its behaviour with it. A real button can be reached with the Tab key and works with Enter and Space. A div with a click handler can do none of that until I build it myself.',
-        'I use a link when the user goes somewhere, and a button when something happens on the page. Images get an alt text, or an empty one if they are only decoration.'
-      ],
-      deeper: [
-        { title: 'when alt should be empty', body: [
-          'Some pictures say nothing: a line between two parts, or a pattern in the background. For these, write `alt=""`. The screen reader then skips the picture.',
-          'Do not simply leave `alt` out. Then the screen reader knows that there is a picture, but not what it is, and may read out the name of the file.'
-        ] },
-        { title: 'tables that everybody can follow', body: [
-          { lines: { lang: 'html', rows: [
-            ['<caption>Prices in rupees</caption>', 'The title of the table. It stands directly after `<table>`.'],
-            ['<th scope="col">Small</th>', '"I am the heading of this **column**."'],
-            ['<th scope="row">Ginger tea</th>', '"I am the heading of this **row**."']
-          ] } },
-          'With `scope`, a screen reader can say "Ginger tea, Small, 10" and not only "10". For large tables, you also put the rows into `<thead>` and `<tbody>`.'
-        ] },
-        { title: 'div, span and ARIA', body: [
-          '`<div>` and `<span>` are boxes without any meaning. Use them when you need a box only for the design. If there is an element with a meaning, take that one.',
-          'ARIA is a set of extra attributes, such as `role="button"`. It changes what a screen reader **says**, but it adds no behaviour. So `<button>` is nearly always better than `<div role="button">`.'
-        ] }
-      ],
-      follow: [
-        ['Can a page have more than one `<h1>`?', 'The browser allows it. But one per page is the usual advice, because it is the name of the page. For parts of the page, use `<h2>` and below.'],
-        ['What does the browser do if you forget a closing tag?', 'It does not stop with an error. It repairs your HTML by its own rules, and the result may not be what you meant. In the Elements panel you can see what it made of it.'],
-        ['What is `<section>` for, compared to `<div>`?', '`<section>` is a part of the page with its own topic, and it normally starts with a heading. `<div>` is only a box for the design.'],
-        ['Why write `type="button"` on a button?', 'Because inside a form, a button without `type` sends the form. That is surprising if it was only meant to add one tea.']
-      ]
-    },
-    ask: ['What does semantic HTML mean, and why does it matter?', 'When do you use a link, and when a button?', 'What belongs in the `alt` text of a picture?', 'When is a table the right choice?'],
-    say: ['Semantic HTML means choosing elements by their meaning. Real headings, lists, links and buttons bring structure, keyboard use and screen reader support with them. A link goes somewhere, a button does something, images need an alt text, and tables are for data with rows and columns.'],
+    deeper: [
+      { title: 'When `alt` should be empty', body: [
+        'Some pictures say nothing: a line between two parts, or a pattern in the background. For these, write `alt=""`. The screen reader then skips the picture.',
+        'Do not simply leave `alt` out. Then the screen reader knows that there is a picture, but not what it is, and may read out the name of the file.'
+      ] },
+      { title: 'Tables that everybody can follow', body: [
+        { lines: { lang: 'html', rows: [
+          ['<caption>Prices in rupees</caption>', 'The title of the table. It stands directly after `<table>`.'],
+          ['<th scope="col">Small</th>', '"I am the heading of this **column**."'],
+          ['<th scope="row">Ginger tea</th>', '"I am the heading of this **row**."']
+        ] } },
+        'With `scope`, a screen reader can say "Ginger tea, Small, 10" and not only "10". For large tables, you also put the rows into `<thead>` and `<tbody>`.'
+      ] },
+      { title: 'div, span and ARIA', body: [
+        '`<div>` and `<span>` are boxes without any meaning. Use them when you need a box only for the design. If there is an element with a meaning, take that one.',
+        'ARIA is a set of extra attributes, such as `role="button"`. It changes what a screen reader **says**, but it adds no behaviour. So `<button>` is nearly always better than `<div role="button">`.'
+      ] }
+    ],
+    say: [
+      'Semantic HTML means that I choose elements by their meaning: headings for headings, a list for a list, a nav for the menu. It looks the same without it. But then screen readers and search engines cannot understand the structure.',
+      'The right element also brings its behaviour with it. A real button can be reached with the Tab key and works with Enter and Space. A div with a click handler can do none of that until I build it myself.',
+      'I use a link when the user goes somewhere, and a button when something happens on the page. Images get an alt text, or an empty one if they are only decoration.'
+    ],
+    follow: [
+      ['Can a page have more than one `<h1>`?', 'The browser allows it. But one per page is the usual advice, because it is the name of the page. For parts of the page, use `<h2>` and below.'],
+      ['What does the browser do if you forget a closing tag?', 'It does not stop with an error. It repairs your HTML by its own rules, and the result may not be what you meant. In the Elements panel you can see what it made of it.'],
+      ['What is `<section>` for, compared to `<div>`?', '`<section>` is a part of the page with its own topic, and it normally starts with a heading. `<div>` is only a box for the design.'],
+      ['Why write `type="button"` on a button?', 'Because inside a form, a button without `type` sends the form. That is surprising if it was only meant to add one tea.']
+    ],
     prereqs: [['page-load', 'what the browser does with your HTML file']],
     related: ['html-forms', 'css-basics', 'accessibility-basics', 'semantic-html-landmarks'],
     staff: ['Build the right elements into shared components, so that nobody has to remember them.', 'Use ARIA only for what HTML does not have.', 'Check a page with the keyboard, and not only by looking at it.'],

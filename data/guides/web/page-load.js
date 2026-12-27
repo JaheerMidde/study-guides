@@ -15,23 +15,25 @@
     concepts: ['networking', 'rendering'],
     verified: '2026-12-27',
     goal: 'You tap a link, and a second later you see a page. By the end of this guide you can explain, in your own words, what happened in that second.',
+    ask: ['What happens between the tap on a link and the finished page?', 'What are DNS, a request and a status code?', 'What does the browser wait for before it shows a page?', 'What does `defer` do?'],
+    plain: 'I tap on a link. What does my phone do until I see the page?',
     start: {
-      know: 'You need to know nothing yet. If you have ever opened a website, you are ready. Every new word is explained when it first comes up.',
+      know: 'You need to know nothing yet. If you have ever opened a website, you are ready.',
       need: 'Just this page. Read it slowly, and try to answer the yellow questions before you open the answers. That is where most of the learning happens.'
     },
+    analogy: {
+      title: 'eating at a restaurant',
+      paras: ['You tell the waiter what you want. The kitchen makes it, and it comes to your table. You never walk into the kitchen.', 'It is the same on the web. **You** tap a link. The **kitchen** is a computer far away, called a server. Your **table** is the screen.']
+    },
+    big: [
+      'Here is the whole story in three sentences. You tap a link, and your browser asks another computer for the page. That computer sends it back. Your browser draws it on your screen.',
+      { figure: 'ask' },
+      { word: ['Browser', 'The app you use to open websites. Chrome, Safari, Edge and Firefox are browsers.'] },
+      { word: ['Server', 'A computer that is always switched on and waits for others to ask it for something. Every website lives on one.'] },
+      'The steps below only look closer at these three sentences. If you ever feel lost, come back up here.',
+      { think: { q: 'You are on a train and your phone has no signal. You tap a link. Which part of the story fails?', a: 'The asking. Your browser cannot reach the server, so nothing comes back, and there is nothing to draw. The "no internet" page that you see was made by the browser itself.' } }
+    ],
     lesson: [
-      {
-        title: 'The whole story in three sentences',
-        body: [
-          'You tap a link. Your browser asks another computer for the page. That computer sends it back, and your browser draws it on your screen.',
-          'That is the complete answer. Everything else in this guide only looks closer at one of those sentences. If you ever feel lost, come back up here.',
-          { word: ['Browser', 'The app you use to open websites. Chrome, Safari, Edge and Firefox are browsers.'] },
-          { word: ['Server', 'A computer that is always switched on and waits for others to ask it for something. Every website lives on one.'] },
-          { figure: 'ask' },
-          'Think of a restaurant. You tell the waiter what you want, the kitchen makes it, and it comes to your table. You never walk into the kitchen. You are the browser, and the kitchen is the server.',
-          { think: { q: 'You are on a train and your phone has no signal. You tap a link. Which part of the story fails?', a: 'The asking. Your browser cannot reach the server, so nothing comes back, and there is nothing to draw. The "no internet" page that you see was made by the browser itself.' } }
-        ]
-      },
       {
         title: 'Reading a web address',
         body: [
@@ -63,8 +65,7 @@
           'Your browser has the number. Before it can ask for the menu, it does two quick things.',
           { ordered: ['**It checks that the server is there.** "Hello, can you hear me?" "Yes, I can." Now there is a connection.', '**They agree on a secret code.** From now on, nobody in between can read what they say. This is what the "s" in `https` stands for.'] },
           'You see none of this on your screen. But it takes time, because each message has to travel to the server and back.',
-          { word: ['Round trip', 'One message to the server, plus the answer on its way back. If the server is far away, each round trip takes longer.'] },
-          { mix: { wrong: '"There is a padlock, so I can trust this shop."', right: 'The padlock only says that nobody can **listen in**. A fake shop can have one as well. Check that the name in the address is really the one you want.' } }
+          { word: ['Round trip', 'One message to the server, plus the answer on its way back. If the server is far away, each round trip takes longer.'] }
         ]
       },
       {
@@ -142,11 +143,25 @@
         ]
       }
     ],
-    practice: [
+    after: [
       'Here is the whole journey once more, in seven pictures. Tap through it, and say each step out loud before you read it.',
-      { stepper: 'journey' },
+      { stepper: 'journey' }
+    ],
+    walk: [
+      'This is the whole file that the server of the tea stall sends. You have seen the important lines above. Read it from top to bottom, the way the browser does.',
+      { code: { label: 'index.html', lang: 'html', src: '<!doctype html>\n<html lang="en">\n<head>\n  <title>Our menu</title>\n  <link rel="stylesheet" href="style.css">\n  <script src="cart.js" defer></script>\n</head>\n<body>\n  <h1>Our menu</h1>\n  <img src="tea.jpg" alt="A cup of tea">\n  <ul>\n    <li>Ginger tea</li>\n    <li>Lemon tea</li>\n  </ul>\n</body>\n</html>', notes: [
+        '**The upper part, `<head>`,** is for the browser. Here it finds two files to fetch: the CSS, which it waits for, and the script, which it does not wait for.',
+        '**The lower part, `<body>`,** is what you see. The heading and the list are already in this file. Only the photo has to be fetched.'
+      ] } },
       'Now do it from memory. This is harder than reading, and that is the point.',
       { demo: 2 }
+    ],
+    mistakes: [
+      { wrong: '"There is a padlock, so I can trust this shop."', right: 'The padlock only says that nobody can **listen in**. A fake shop can have one too. Check the name in the address.' },
+      { wrong: '"DNS sends me the page."', right: 'DNS only gives you the **number** of the right computer. The page comes from the server.' },
+      { wrong: '"The page arrives in one piece."', right: 'First comes the HTML. The CSS, each script and each photo need a request of their own.' },
+      { wrong: '"The page stays empty because the photo is so big."', right: 'The browser does not wait for photos. Look for a slow CSS file, or for a script without `defer`.' },
+      { wrong: '"404 means that the website is down."', right: 'The server is fine and has answered you. It only has no page at this address.' }
     ],
     figures: [
       {
@@ -247,7 +262,7 @@
       'Write `defer` on your scripts, so that nobody has to wait for them.'
     ],
     words: [
-      ['Browser', 'The app that opens websites.'], ['Server', 'The computer that answers.'], ['URL', 'The full web address.'], ['IP address', 'The number of a computer.'], ['DNS', 'Turns names into numbers.'], ['Round trip', 'There and back again.'], ['Request', 'Your browser asks.'], ['Response', 'The server answers.'], ['Status code', 'The number that says how it went.'], ['HTML', 'The text, and what each part is.'], ['CSS', 'The looks.'], ['JavaScript', 'The small programs.'], ['DOM', 'The page as a tree in the memory of the browser.']
+      ['Browser', 'The app that opens websites.'], ['Server', 'The computer far away that sends you the page.'], ['URL', 'The full web address.'], ['IP address', 'The number of a computer on the internet.'], ['DNS', 'The contacts list of the internet. It turns names into numbers.'], ['Round trip', 'One message to the server and its answer back.'], ['Request', 'The message in which your browser asks for something.'], ['Response', 'The answer of the server.'], ['Status code', 'The number that says how it went.'], ['HTML', 'The file with the text of the page. It also says what each part is.'], ['CSS', 'The file for the looks: colours and sizes.'], ['JavaScript', 'Small programs that react when you tap something.'], ['DOM', 'The page as a tree in the memory of the browser.']
     ],
     quiz: [
       ['What is the difference between a browser and a server?', 'The browser is the app on your device that asks and draws. The server is the computer somewhere else that answers.'],
@@ -257,35 +272,31 @@
       ['The text appears, and a photo pops in later. Is something broken?', 'No. The browser does not wait for photos, so that you can start reading.'],
       ['What does `defer` tell the browser?', 'Fetch this script while you keep reading, and run it when you have read the whole HTML.']
     ],
-    interview: {
-      say: [
-        'The browser looks up the IP address of the host with DNS. Then it opens a connection to the server and sets up encryption. After that it sends an HTTP request, and the server answers with a status code and the HTML.',
-        'While the HTML arrives, the browser builds the DOM from it and requests the other files that it mentions. CSS blocks rendering, so nothing is shown until it is there. A normal script blocks reading the HTML, and that is why I use defer.',
-        'With the DOM and the styles, the browser calculates the layout and paints the page. Images come in later and do not block anything.'
-      ],
-      deeper: [
-        { title: 'the proper names for what you already know', body: [
-          { table: { title: 'The same story, in the words of an interview', head: ['In this guide', 'In an interview'], rows: [['saying hello', 'opening a **TCP** connection'], ['agreeing on a secret code', 'the **TLS** handshake'], ['the time until the first bit of the page arrives', '**TTFB**, time to first byte'], ['the browser waits for the CSS', 'CSS is **render-blocking**'], ['a normal script stops the reading', 'it is **parser-blocking**'], ['the CSS, sorted by the browser', 'the **CSSOM**'], ['placing, then painting', '**layout**, then **paint**']] } },
-          'There is also a quick helper, the **preload scanner**. It runs ahead through the HTML and looks only for file names. So the other files are requested early, even while the browser is stuck at a script.'
-        ] },
-        { title: 'defer, async and module', body: [
-          { table: { title: 'Four ways to load a script', head: ['Written as', 'Does the reading stop?', 'When does it run?'], rows: [['`<script src>`', 'Yes', 'Immediately'], ['`defer`', 'No', 'After the whole HTML has been read, in order'], ['`async`', 'Only while it runs', 'As soon as it has arrived, in any order'], ['`type="module"`', 'No', 'Like `defer`']] } },
-          'Use `async` only for scripts that need nothing else, such as a visitor counter. Two scripts that depend on each other need `defer`, because it keeps their order.'
-        ] },
-        { title: 'the second visit is faster', body: [
-          'The browser keeps copies of files in its **cache**. On the next page it already has the CSS and the script, and the connection may still be open. So only the new HTML and new photos have to travel.',
-          'The server decides how long a copy may be used, with a line called `Cache-Control` in its response.'
-        ] }
-      ],
-      follow: [
-        ['What are `DOMContentLoaded` and `load`?', 'Two signals that the browser sends to your JavaScript. `DOMContentLoaded` means that the HTML has been read and the deferred scripts have run. `load` means that everything is there, photos included. For your own code, the first one is nearly always enough.'],
-        ['The page is slow. Where do you look first?', 'In the Network panel. Is the first line slow? Then it is the server or the distance. Is the HTML there early, but the screen stays empty? Then I look for CSS and scripts that the browser waits for. Is only one photo late? Then the photo is too big.'],
-        ['Why does a server far away make a page slow, even with fast internet?', 'Because of the round trips. DNS, connection, encryption and the request itself each need at least one. If one takes 200 milliseconds, that is almost a second before the first text arrives. A CDN helps, because it keeps copies of the files in many places near the users.'],
-        ['What should you add to an `<img>` so that the page does not jump?', 'Its `width` and `height`. Then the browser keeps the right space free before the photo has arrived.']
-      ]
-    },
-    ask: ['What happens between the tap on a link and the finished page?', 'What are DNS, a request and a status code?', 'What does the browser wait for before it shows a page?', 'What does `defer` do?'],
-    say: ['The browser looks up the IP address with DNS, opens an encrypted connection and sends a request. The server answers with a status code and the HTML. The browser builds the DOM, requests CSS, scripts and images, waits for the CSS, then works out the layout and paints the page.'],
+    deeper: [
+      { title: 'The proper names for what you already know', body: [
+        { table: { title: 'The same story, in the words of an interview', head: ['In this guide', 'In an interview'], rows: [['saying hello', 'opening a **TCP** connection'], ['agreeing on a secret code', 'the **TLS** handshake'], ['the time until the first bit of the page arrives', '**TTFB**, time to first byte'], ['the browser waits for the CSS', 'CSS is **render-blocking**'], ['a normal script stops the reading', 'it is **parser-blocking**'], ['the CSS, sorted by the browser', 'the **CSSOM**'], ['placing, then painting', '**layout**, then **paint**']] } },
+        'There is also a quick helper, the **preload scanner**. It runs ahead through the HTML and looks only for file names. So the other files are requested early, even while the browser is stuck at a script.'
+      ] },
+      { title: 'defer, async and module', body: [
+        { table: { title: 'Four ways to load a script', head: ['Written as', 'Does the reading stop?', 'When does it run?'], rows: [['`<script src>`', 'Yes', 'Immediately'], ['`defer`', 'No', 'After the whole HTML has been read, in order'], ['`async`', 'Only while it runs', 'As soon as it has arrived, in any order'], ['`type="module"`', 'No', 'Like `defer`']] } },
+        'Use `async` only for scripts that need nothing else, such as a visitor counter. Two scripts that depend on each other need `defer`, because it keeps their order.'
+      ] },
+      { title: 'The second visit is faster', body: [
+        'The browser keeps copies of files in its **cache**. On the next page it already has the CSS and the script, and the connection may still be open. So only the new HTML and new photos have to travel.',
+        'The server decides how long a copy may be used, with a line called `Cache-Control` in its response.'
+      ] }
+    ],
+    say: [
+      'The browser looks up the IP address of the host with DNS. Then it opens a connection to the server and sets up encryption. After that it sends an HTTP request, and the server answers with a status code and the HTML.',
+      'While the HTML arrives, the browser builds the DOM from it and requests the other files that it mentions. CSS blocks rendering, so nothing is shown until it is there. A normal script blocks reading the HTML, and that is why I use defer.',
+      'With the DOM and the styles, the browser calculates the layout and paints the page. Images come in later and do not block anything.'
+    ],
+    follow: [
+      ['What are `DOMContentLoaded` and `load`?', 'Two signals that the browser sends to your JavaScript. `DOMContentLoaded` means that the HTML has been read and the deferred scripts have run. `load` means that everything is there, photos included. For your own code, the first one is nearly always enough.'],
+      ['The page is slow. Where do you look first?', 'In the Network panel. Is the first line slow? Then it is the server or the distance. Is the HTML there early, but the screen stays empty? Then I look for CSS and scripts that the browser waits for. Is only one photo late? Then the photo is too big.'],
+      ['Why does a server far away make a page slow, even with fast internet?', 'Because of the round trips. DNS, connection, encryption and the request itself each need at least one. If one takes 200 milliseconds, that is almost a second before the first text arrives. A CDN helps, because it keeps copies of the files in many places near the users.'],
+      ['What should you add to an `<img>` so that the page does not jump?', 'Its `width` and `height`. Then the browser keeps the right space free before the photo has arrived.']
+    ],
     prereqs: [],
     related: ['html-basics', 'css-basics', 'devtools', 'performance-basics'],
     staff: ['Count round trips before kilobytes.', 'Keep important files in the HTML, where the preload scanner sees them.', 'Look at real visitors, not only at your own laptop.'],
