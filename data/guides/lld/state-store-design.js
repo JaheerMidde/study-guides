@@ -1,429 +1,222 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const S = 'd-dim d-small', M = 'd-mono d-small', no = 'f-none d-dash', gr = 'f-grey', ok = 'f-green', bad = 'f-red', ye = 'f-yellow', bl = 'f-blue';
-  // One stepper frame: the call, the state in the middle, four parts with their selector results and whether they are drawn, a note.
-  const fr = (call, state, sk, parts, note) => `${B(12, 12, 200, 44, ye, [call, M])}${A('M218 34 H246')}${B(252, 12, 456, 44, sk, [state, M])}${['last number', 'card 7, 22', 'music', 'sign'].map((n, i) => { const [v, d] = parts[i]; return `<path class="d-line d-dash" d="M${96 + i * 176} 60 V84"/>` + B(12 + i * 176, 86, 168, 66, d ? ok : gr, [n, 'd-bold'], [v + (d ? ', drawn' : ', silent'), 'd-small']); }).join('')}${T(12, 184, note)}`;
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('state-store-design', {
-    schema: 2,
-    id: 'state-store-design', track: 'lld', order: 5, level: 'Medium',
+    schema: 3,
+    id: 'state-store-design',
+    track: 'lld',
+    order: 5,
+    level: 'Medium',
     title: 'Design a small state store: observer, singleton and testability',
     concepts: ['low-level design', 'state management', 'observer pattern', 'testing'],
     verified: '2026-12-26',
-    goal: 'It is bingo evening. Ignatius calls out numbers, the screen shows the last one, and on forty cards crosses appear. Beside it runs the music, and somebody turns it up. If everything is drawn anew each time, the page stutters. If two halls share the same store, one of them hears the numbers of the other. By the end of this guide you will be able to design a store in 17 lines, connect it to React so that only those are drawn whom it concerns, and explain why you should not export a finished store.',
-    question: ['Design a small state store, like Zustand, and connect it to React.'],
-    ask: [
-      'Which **functions** does it need at the very least?',
-      'How is only that component drawn whose part has **changed**?',
-      'What is `useSyncExternalStore` there for?',
-      'Why is a **finished** global store dangerous, in tests and on the server?',
-      'How would you add **undo**?'
-    ],
-    plain: 'A store is a value with a list of names. If the value changes, everybody on the list is told. Each of them looks at their own part, and if this has stayed the same, they go on sleeping.',
-    expects: [
-      'Three functions: read, change, sign on. And an explanation why no more.',
-      'That it changes by building something new, and stays silent if nothing is new.',
-      'Selectors, and the trap with freshly built objects.',
-      '`useSyncExternalStore` by name, and what went wrong before it.',
-      'A factory in place of a finished store, with the server as the reason.',
-      'That what comes from the server belongs somewhere else.'
-    ],
-    words: [
-      ['Store', 'A place outside of React that holds a value.'],
-      ['Observer pattern', 'Whoever wants to know puts themselves on a list.'],
-      ['Selector', 'A function that takes one part out of the state.'],
-      ['Snapshot', 'The state at one moment. It never changes afterwards.'],
-      ['Immutable', 'Not changed, but built anew.'],
-      ['useSyncExternalStore', 'The hook with which React reads from outside of itself.'],
-      ['Tearing', 'Two parts of the same page show two different moments.'],
-      ['Singleton', 'There is only one of it, and everybody shares it.'],
-      ['Factory', 'A function that makes a new one each time.'],
-      ['Object.is', 'The comparison that React uses. Nearly like `===`.'],
-      ['Shallow comparison', 'Looks at the fields one by one, but not deeper.'],
-      ['Middleware', 'Something put around the store that adds an ability.'],
-      ['Hydration', 'React takes over the page that the server has drawn.'],
-      ['Leak between requests', 'One person sees the data of another.']
-    ],
-    prereqs: [
-      ['event-emitter', 'signing on, emitting and signing off'],
-      ['redux-selectors', 'why a new array makes everything draw'],
-      ['choosing-state-management', 'what belongs in a store at all']
-    ],
-    analogy: {
-      title: 'the board in the hall and the megaphone',
-      paras: [
-        'In the hall hangs a board with the numbers, and beside it stands somebody with a megaphone. When something changes on the board, the megaphone calls only: "Something is new!" It does not say what. Everybody looks up, compares with their card and, in most cases, looks down again. Only whoever has the number picks up the pencil.',
-        'Two rules make this work. Nobody writes over an old number. A **new** sheet is hung up, so that whoever is just reading is not confused. And each hall has its **own** board. It would be cheaper to hang one between two halls. This goes well until both play on the same evening.'
-      ]
+    goal: 'After this guide you can build a small Zustand yourself: a store in twenty lines, connected to React, and safe in tests and on the server.',
+    ask: ['Which **functions** does it need at the very least?', 'How is only that component drawn whose part has **changed**?', 'What is `useSyncExternalStore` there for?', 'Why is a **finished** global store dangerous, in tests and on the server?', 'How would you add **undo**?'],
+    plain: 'Libraries like Zustand or Redux look large. The core of them is surprisingly small. In this design question you build it yourself and explain each decision.',
+    start: {
+      know: 'You know the event emitter (`on` and `emit`), and you know that React draws again when state changes.',
+      need: 'A store is almost the same as an event emitter. It only additionally **remembers** the present value. So whoever comes later can also ask for it.'
     },
-    figures: [
-      {
-        id: 'three', viewBox: '0 0 720 216', title: 'Three functions, and nothing else',
-        desc: 'In the middle the store with a state and a list of listeners. On the left setState comes in, on the right getState goes out, and below subscribe puts somebody on the list. After a change the list is called.',
-        caption: 'An emitter only calls. A store also **remembers**, so whoever comes late can read what applies.',
-        svg: `${B(230, 14, 260, 130, bl)}${T(360, 38, 'store', 'd-bold d-mid')}${B(246, 50, 228, 36, gr, ['{ called: [7], music: 3 }', M])}${B(246, 96, 228, 36, gr, ['listeners: 4', M])}${B(12, 50, 150, 44, ye, ['setState(…)', M])}${A('M166 72 H224')}${B(560, 50, 148, 44, ok, ['getState()', M])}${A('M494 72 H554')}${B(12, 160, 150, 44, ok, ['subscribe(f)', M])}${A('M166 182 C230 182 270 170 290 150')}${T(330, 182, 'after each change all listeners are called: f(now, before)', 'd-small')}`
-      },
-      {
-        id: 'who', viewBox: '0 0 720 208', title: 'Three numbers, and one turn of the music',
-        desc: 'Table with four components and the draws: last number 3 after three numbers and still 3 after the music; card 1 and 1; music 0 and 1; sign 0 and 1.',
-        caption: 'Counted in a test. The card has 7 and 22, and among the numbers 5, 7 and 60 **one** concerns it.',
-        svg: `${T(330, 24, 'after 5, 7, 60', 'd-bold d-mid')}${T(560, 24, 'and "Louder"', 'd-bold d-mid')}${[['last number', 's.called.at(-1)', 3, 3], ['card', 'how many hits?', 1, 1], ['music', 's.music', 0, 1], ['sign', '{ hall, music }', 0, 1]].map(([n, s, a, b], i) => T(12, 58 + i * 42, n, 'd-bold') + T(120, 58 + i * 42, s, M) + B(270, 38 + i * 42, 120, 32, a ? ok : gr, [String(a), 'd-bold']) + B(500, 38 + i * 42, 120, 32, b > a ? ok : gr, [String(b), 'd-bold'])).join('')}`
-      },
-      {
-        id: 'gap', viewBox: '0 0 720 214', title: 'What the old hook does not hear',
-        desc: 'Two time lines: drawing, then a gap, then signing on. In the gap the number 7 is called. The old hook with useState and useEffect signs on too late and shows none. useSyncExternalStore looks once more after signing on, sees the difference and draws again: 7.',
-        caption: 'The gap is short. That is why it is so hard to find.',
-        svg: `${[['useState + useEffect', 'shows "none"', bad, 0], ['useSyncExternalStore', 'shows 7', ok, 1]].map(([t, r, f, k], j) => T(12, 26 + j * 104, t, 'd-bold') + B(12, 38 + j * 104, 130, 44, gr, ['draws', 'd-bold'], ['reads: none', S]) + B(150, 38 + j * 104, 130, 44, ye, ['7 is called', 'd-small']) + B(288, 38 + j * 104, 130, 44, gr, ['signs on', 'd-bold']) + (k ? B(426, 38 + j * 104, 130, 44, bl, ['looks again', 'd-small'], ['7 is new!', S]) : '') + B(576, 38 + j * 104, 132, 44, f, [r, 'd-bold'])).join('')}<path class="d-line d-dash" d="M12 100 H708"/>${T(12, 206, 'time runs from left to right', S)}`
-      },
-      {
-        id: 'single', viewBox: '0 0 720 224', title: 'One store for everybody, or one for each evening',
-        desc: 'On the left a module with one finished store on the server; the request from the village hall writes 13, the request from the boathouse reads 13. On the right a factory; each request gets its own store, the boathouse sees nothing.',
-        caption: 'In the browser one hardly notices it, because each tab has its own. On the **server** all people share the same memory.',
-        svg: `${T(12, 22, 'export const store = …', M)}${B(12, 34, 140, 44, gr, ['Village hall', 'd-small'])}${B(12, 130, 140, 44, gr, ['Boathouse', 'd-small'])}${B(206, 80, 120, 50, bad, ['one store', 'd-bold'], ['[13]', M])}${A('M156 56 L202 88')}${A('M202 120 L156 146')}${T(12, 208, 'the boathouse sees 13', 'd-bold')}<path class="d-line d-dash" d="M356 14 V216"/>
-          ${T(376, 22, 'export const createStore = () =&gt; …', M)}${B(376, 34, 140, 44, gr, ['Village hall', 'd-small'])}${B(376, 130, 140, 44, gr, ['Boathouse', 'd-small'])}${A('M520 56 H556')}${A('M520 152 H556')}${B(562, 32, 140, 48, ok, ['its own', 'd-bold'], ['[13]', M])}${B(562, 128, 140, 48, ok, ['its own', 'd-bold'], ['[ ]', M])}${T(376, 208, 'the boathouse sees nothing', 'd-bold')}`
-      },
-      {
-        id: 'around', viewBox: '0 0 720 178', title: 'Abilities are put around it',
-        desc: 'In the middle the small store with 17 lines. Around it, as shells: undo, saving, a log for development. Each shell has the same three functions outside.',
-        caption: 'The core stays small, because whoever adds something looks the **same** from outside.',
-        svg: `<rect class="f-none d-line" x="12" y="14" width="500" height="150" rx="12"/>${T(28, 38, 'log for development', 'd-small')}<rect class="f-none d-line" x="110" y="46" width="386" height="106" rx="12"/>${T(126, 68, 'withUndo', M)}${B(210, 74, 270, 62, bl, ['createStore', 'd-bold'], ['getState, setState, subscribe', M])}${T(534, 60, 'from outside, each', 'd-small')}${T(534, 80, 'shell is a store:', 'd-small')}${T(534, 108, 'getState', M)}${T(534, 126, 'setState', M)}${T(534, 144, 'subscribe', M)}`
-      }
+    words: [
+      ['Store', 'An object that holds state and tells others about changes.'], ['Observer pattern', 'One tells, any number of others listen.'], ['Subscribe', 'To register for changes.'], ['Immutable', 'Never changed, but replaced by something new.'], ['Snapshot', 'The state at one moment.'], ['Selector', 'A function that takes one part out of the state.'], ['useSyncExternalStore', 'The React hook for state that lives outside React.'], ['Tearing', 'Two components show different states at the same time.'], ['Singleton', 'There is exactly one of it in the whole program.'], ['Factory', 'A function that builds a new one each time.'], ['Middleware', 'Something you put around the store to extend it.']
     ],
-    steppers: [{
-      id: 'evening', viewBox: '0 0 720 196', title: 'Seven moments of a bingo evening',
-      desc: 'Seven frames. On top the call and the state, below four parts with what their selector returns and whether they are drawn. At the start all are drawn. Number 5: only the last number. Number 7: the last number and the card. Louder: music and sign. The same volume again: nobody, not even a call. Number 22: bingo. Undo takes it back.',
-      svg: `<g class="step-frame" data-caption="Step 1: the page opens. Everybody reads their part and puts themselves on the list.">${fr('createBingo()', '{ called: [], music: 3 }', gr, [['none', 1], ['0 of 2', 1], ['3', 1], ['hall, 3', 1]], 'Four listeners, each with a selector of its own.')}</g>
-        <g class="step-frame" data-caption="Step 2: the 5 is called. All four are asked, and only one answer is different.">${fr('call(5)', '{ called: [5], music: 3 }', ok, [['5', 1], ['0 of 2', 0], ['3', 0], ['hall, 3', 0]], 'Asking costs hardly anything. Drawing is what costs.')}</g>
-        <g class="step-frame" data-caption="Step 3: the 7. Now the number of hits on the card has changed too.">${fr('call(7)', '{ called: [5, 7], music: 3 }', ok, [['7', 1], ['1 of 2', 1], ['3', 0], ['hall, 3', 0]], 'The card selects the number of hits, and not the whole list.')}</g>
-        <g class="step-frame" data-caption="Step 4: louder. The numbers do not care about it.">${fr('louder()', '{ called: [5, 7], music: 4 }', ok, [['7', 0], ['1 of 2', 0], ['4', 1], ['hall, 4', 1]], 'called is the same array as before. Only the outer object is new.')}</g>
-        <g class="step-frame" data-caption="Step 5: the same value once more. The store stays silent, and nobody is asked.">${fr('setState({ music: 4 })', '{ called: [5, 7], music: 4 }', gr, [['7', 0], ['1 of 2', 0], ['4', 0], ['hall, 4', 0]], 'Not all stores do this. Zustand calls its listeners here.')}</g>
-        <g class="step-frame" data-caption="Step 6: the 22. Bingo!">${fr('call(22)', '{ called: [5, 7, 22], music: 4 }', ok, [['22', 1], ['2 of 2: BINGO!', 1], ['4', 0], ['hall, 4', 0]], 'The word BINGO is stored nowhere. It is calculated.')}</g>
-        <g class="step-frame" data-caption="Step 7: a slip of the tongue, it was the 23. Undo puts the old array back.">${fr('undo()', '{ called: [5, 7], music: 4 }', ye, [['7', 1], ['1 of 2', 1], ['4', 0], ['hall, 4', 0]], 'This is so simple because nobody ever changed the old one.')}</g>`
-    }],
-    bigPicture: [
-      'This task is popular because it is small and leads deep. After ten minutes there is something that works. Then come the questions: who is drawn? What happens on the server? What about two tests one after the other? So keep the core tiny, and save your time for these.',
+    big: [
       { figure: 'three' },
-      'And say at the beginning what does **not** belong in it. Data from the server belongs in a query library, because it gets old. What only one component needs belongs in `useState`. What is left, for example the volume or the numbers called, is rarely much. For that, a store like this is just right.'
+      { ordered: ['Write the core: `getState`, `setState`, `subscribe`.', 'Put the actions beside the data.', 'Connect it to React.', 'Choose with a selector who is drawn.', 'Hand out a factory and not a finished store.', 'Put extras such as undo around it.'] }
     ],
-    stepsIntro: [
-      'We build the core, then connect it to React, then look for the three traps: the fresh object, the shared store and the gap when signing on.'
-    ],
-    steps: [
+    lesson: [
       {
-        title: 'write the core',
+        title: 'The core: three functions',
         body: [
-          'The state lies in a closure. Nobody gets at it except through the three functions. `setState` takes a part or a function that gets the old state. It builds a **new** object and never writes into the old one.',
-          'Decide aloud: what if nothing is different? We stay silent. Zustand, whose core is otherwise nearly the same, calls its listeners in this case. We tried it side by side. Both are allowed, only one should know it.',
-          'And the listeners get two things: the new state and the old one. So somebody can find out for themselves what has changed, which we will need for undo.'
+          { word: ['Store', 'The state is in a closure. Nobody gets at it except through three functions:'] },
+          { word: ['Observer pattern', 'The listeners stand in a `Set`, as with the event emitter.'] },
+          { play: { id: 'core', title: 'Try it: the whole core', js: "function createStore(initial) {\n  let state = initial;\n  const listeners = new Set();\n\n  const getState = () => state;\n\n  function setState(change) {\n    const part = typeof change === 'function' ? change(state) : change;\n    state = { ...state, ...part };              // a new object\n    for (const listener of [...listeners]) listener();\n  }\n\n  function subscribe(listener) {\n    listeners.add(listener);\n    return () => listeners.delete(listener);\n  }\n\n  return { getState, setState, subscribe };\n}\n\nconst store = createStore({ count: 0, name: 'Asha' });\nconst off = store.subscribe(() => console.log('changed:', store.getState()));\n\nstore.setState({ count: 1 });\nstore.setState(s => ({ count: s.count + 1 }));\noff();\nstore.setState({ count: 99 });\nconsole.log('at the end:', store.getState().count);", task: 'Why was the change to 99 not reported, and yet it is there?' } },
+          { word: ['Subscribe', 'It returns a function that ends the subscription. Exactly what React needs later.'] },
+          { think: { q: 'Why may `setState` also get a function?', a: 'If the new value depends on the old one, for example `count + 1`. The function always gets the newest state.' } }
         ]
       },
       {
-        title: 'put the actions beside the data',
+        title: 'New instead of changed',
         body: [
-          '`createStore((set, get) => ({ … }))` returns data and functions in one object. `call(n)` checks whether the number is between 1 and 90 and not yet there. Nobody outside has to know this rule.',
-          'The functions stay the same for the whole evening. So `useBingo(s => s.louder)` never leads to a new drawing.',
-          'And do not store what can be calculated. The word "BINGO!" stands nowhere in the state. It is calculated from the numbers, and so it can never contradict them.'
+          { word: ['Immutable', 'We never write into the old state. With each change a new object is made.'] },
+          'Why? Because this is how one can recognise a change **quickly**: is it the same object, or another one? Looking inside would be slow.',
+          { code: { label: 'nobody notices the first one', lang: 'js', src: "store.getState().items.push('Pen');                      // changed secretly, no message\n\nstore.setState(s => ({ items: [...s.items, 'Pen'] }));   // new list, everybody is told" } },
+          { word: ['Snapshot', 'As a bonus, each old state stays intact. You can keep it, for example for undo.'] },
+          'And if nothing has changed, say nothing: `if (Object.keys(part).every(key => Object.is(part[key], state[key]))) return;`',
+          { think: { q: 'Why `Object.is` and not `===`?', a: 'Because of `NaN`: `NaN === NaN` is `false`. A field with `NaN` would then be reported as changed each time. React also uses `Object.is`.' } }
         ]
       },
       {
-        title: 'connect it to React',
+        title: 'Actions beside the data',
         body: [
-          '`useSyncExternalStore` wants three things: how to sign on, how to read, and how to read on the server. With the selector inside, our hook has one line.',
-          { figure: 'gap' },
-          'Why not `useState` and `useEffect`? Because between drawing and signing on there is a gap. We called a number exactly there: the old hook showed "none", the new one 7. Besides, React 18 and later can pause while drawing. Then a part at the top could show the old number and one at the bottom the new one. This is called **tearing**, and the hook prevents it.'
+          'So that not every component knows how a cart works, put the functions right into the store. For this `createStore` gets a function that receives `set` and `get`:',
+          { lines: { title: 'A cart', lang: 'js', rows: [
+            ['const createCart = () => createStore((set, get) => ({', ''],
+            ['  items: [],', 'Data.'],
+            ['  search: \'\',', ''],
+            ['  add: item => set({ items: [...get().items, item] }),', 'Action. `get()` reads the present state.'],
+            ['  type: search => set({ search }),', ''],
+            ['}));', '']
+          ] } },
+          'Do **not** store what you can calculate, for example the number of articles. It is always `items.length`.',
+          { think: { q: 'Is a request to the server allowed in an action?', a: 'Yes: `load: async () => set({ items: await fetchItems() })`. The store does not care when `set` is called.' } }
         ]
       },
       {
-        title: 'let only those draw whom it concerns',
+        title: 'The bridge to React',
         body: [
-          { stepper: 'evening' },
-          'After each change **all** selectors run, and `Object.is` compares. So let everybody ask for the smallest thing: the card for the number of its hits, and not for the whole list.',
-          { figure: 'who' },
-          'If you want to use this with forty cards: 40 short functions for each number. Nobody notices it. With 10,000 rows it would be time to think of something else.'
+          { word: ['useSyncExternalStore', 'React does not know our store. This hook connects both. It wants two things: how one subscribes, and how one gets the present value.'] },
+          { lines: { title: 'useStore', lang: 'jsx', rows: [
+            ['function useStore(store, select = s => s) {', ''],
+            ['  return useSyncExternalStore(', ''],
+            ['    store.subscribe,', 'Tell me when something changes.'],
+            ['    () => select(store.getState()),', 'This is the present value.'],
+            ['    () => select(store.getInitialState()),', 'For the server: the start value.'],
+            ['  );', ''],
+            ['}', '']
+          ] } },
+          { word: ['Tearing', 'Why not simply `useEffect` and `useState`? Between drawing and subscribing there is a gap. If something changes just then, nobody notices. And with large updates, two components could show different values. This hook prevents both.'] },
+          { word: ['Selector', 'After each change React calls all selectors. Drawn are only those whose result is another one:'] },
+          { demo: 0 },
+          { think: { q: 'What happens with `useStore(cart, s => ({ a: s.a, b: s.b }))`?', a: 'A new object each time. React thinks that something changes all the time, and stops with "Maximum update depth exceeded". Better ask for single values, one after the other.' } }
         ]
       },
       {
-        title: 'beware of the freshly built object',
+        title: 'A factory, not a finished store',
         body: [
-          '`useBingo(s => ({ hall: s.hall }))` looks harmless. But each call gives a new object, so React believes that something has changed, draws, asks again, gets another new one. In our test, React first wrote "The result of getSnapshot should be cached", and then stopped with "Maximum update depth exceeded".',
-          'Three ways out, in this order. Ask twice, once for each value. Or select something simple, such as a number. Or put `useShallow` around it: it keeps the old object as long as the contents are the same.',
-          'With the ordinary comparison, this is the bug that everybody has exactly once.'
+          { word: ['Singleton', '`export const cart = createCart()`: one store for the whole app. In an app that runs only in the browser this is fine.'] },
+          'There are two places where it goes wrong:',
+          { list: ['**On the server:** all requests share the module. Asha\'s cart could then appear on Ravi\'s page. A serious mistake.', '**In tests:** the second test begins with what the first one left behind.'] },
+          { stepper: 'leak' },
+          { word: ['Factory', 'So export `createCart` and make **one per app**. Hand it down through a context:'] },
+          { code: { label: 'one per app', lang: 'jsx', src: "const CartContext = createContext(null);\n\nexport function CartProvider({ children }) {\n  const [store] = useState(() => createCart());   // only once\n  return <CartContext value={store}>{children}</CartContext>;\n}\nexport const useCart = select => useStore(useContext(CartContext), select);" } },
+          { think: { q: 'We give the store to a context. Is not everything drawn again with each change?', a: 'No. The context holds the **store**, and that is always the same object. The changes run through `subscribe`.' } }
         ]
       },
       {
-        title: 'export a factory, and not a store',
+        title: 'Extras go around it',
         body: [
-          { figure: 'single' },
-          '`export const store = createStore(…)` is a **singleton**: there is one, and everybody shares it. In a test, the numbers of the test before are still in it. On a server it is a leak: we let the village hall write a 13, and the page of the boathouse showed it.',
-          'So export `createBingo()`. In React, a component creates it **once** with `useState(() => createBingo(start))` and hands it down through a context. It does not matter that a context is involved: its value, the store, never changes, so nobody is drawn because of it.',
-          'If your app only ever runs in the browser, a finished store is convenient and all right. Say that too. But then clear it in the tests before each one.'
-        ]
-      },
-      {
-        title: 'put the extras around it',
-        body: [
-          { figure: 'around' },
-          '`withUndo(store, ["called"])` signs on, collects the old values and has one more function. It does not have to be built into the core. It takes only the numbers and leaves the music alone. Whoever takes back a number does not want it to become quiet as well.',
-          'In the same way: saving in `localStorage`, best with a version number and a check when reading. Or a log for development.',
-          'Our core with the hook weighs 337 bytes with gzip. Zustand weighs 403. So the reason for building it yourself is not the size. It is that afterwards you know what is inside.'
+          { word: ['Middleware', 'Undo, saving, logging do not belong in the core. Put them around it, as a wrapper that gets a store and gives something back:'] },
+          { play: { id: 'undo', title: 'Try it: undo', js: "function createStore(initial) {\n  let state = initial;\n  const listeners = new Set();\n  return {\n    getState: () => state,\n    setState(part) { const before = state; state = { ...state, ...part }; for (const l of [...listeners]) l(state, before); },\n    subscribe(l) { listeners.add(l); return () => listeners.delete(l); },\n  };\n}\n\nfunction withUndo(store, limit = 50) {\n  const past = [];\n  let undoing = false;\n  store.subscribe((now, before) => {\n    if (undoing) return;\n    past.push(before);                    // the old one is intact, so keeping it is enough\n    if (past.length > limit) past.shift();\n  });\n  return {\n    ...store,\n    undo() {\n      if (!past.length) return false;\n      undoing = true;\n      store.setState(past.pop());\n      undoing = false;\n      return true;\n    },\n  };\n}\n\nconst cart = withUndo(createStore({ items: [] }));\ncart.setState({ items: ['Pen'] });\ncart.setState({ items: ['Pen', 'Bag'] });\ncart.undo(); console.log(cart.getState().items);\ncart.undo(); console.log(cart.getState().items);\nconsole.log('one more?', cart.undo());", task: 'What would go wrong if somebody used `items.push(…)` instead of a new list?' } },
+          { demo: 1 },
+          { think: { q: 'Would you use your own store in a project?', a: 'Rather Zustand: it has almost the same shape, but is tested, has types and finished extras. Writing it yourself shows that you know what happens inside.' } }
         ]
       }
     ],
-    stepsAfter: [
-      { h3: 'What to test on a store' },
-      { table: { title: 'Without React first, and then with it', head: ['Question', 'Why'], rows: [['Is the old state unchanged after setState?', 'undo and React rely on it'], ['Do the other parts stay the same object?', 'otherwise everybody is drawn'], ['Is it silent if nothing is new?', 'or not, but then on purpose'], ['Who is drawn after a frequent change?', 'count it, do not guess'], ['Are two stores independent?', 'the test for the leak'], ['Does it work on the server?', '`renderToString` with a start value']] } },
-      { callout: { kind: 'staff', paras: ['Interviewers like to ask: "And how is this different from React context?" A context hands something **down**. It has no selectors: if its value changes, everybody who reads it is drawn. A store lies **beside** the tree and tells only those whose part is different. That is why the two go together so well: the context hands down the store, and the store does the rest.'] } }
-    ],
-    staffIntro: 'The store is quickly written. What costs money is what the others put into it over the years.',
-    staffPoints: [
-      { title: 'Guard the door, and not the shelf', body: [
-        'A store grows by itself, because it is convenient: "I will just put it in there." After a year, half of the server lies in it, together with the state of every dialog. So let there be one question before each new field: who else needs this, and why is it not in the address, in a query or in the component? If nobody has an answer, it stays outside. This question costs a minute in the review and saves the great clean-up later.'
+    deeper: [
+      { title: 'Saving in the browser', body: [
+        'A wrapper that writes to `localStorage` in `subscribe`, and reads at the beginning. Write a version number along with it, so that an old shape can be recognised after an update.'
       ] },
-      { title: 'Several small ones, cut by life span', body: [
-        'What lives as long as the app, such as the theme, is a different thing from what lives for one evening or as long as a dialog is open. If all three are in one store, somebody has to tidy up by hand, and one day it is forgotten: the next evening begins with old numbers. If each one has a store of its own, created by the part of the page to which it belongs, it disappears together with it. Nothing has to be reset.'
+      { title: 'Several setState in a row', body: [
+        'Each one tells everybody. React collects the updates within one event and draws only once. The store itself does not have to care.'
       ] },
-      { title: 'With several bundles, clarify who creates it', body: [
-        'If pages are put together from separately built parts, each part may bring its own copy of the store. Then the volume is changed on the left, and nobody hears it on the right. So either the shell creates the store and hands it in, or the parts only talk through events with an agreed shape. In both cases the shape is a contract, with a version. The code of the store itself should not be shared, only its three functions.'
+      { title: 'Server data', body: [
+        'They do not belong in here. They get old, and for that there are query libraries. In the store there is only what belongs to the page.'
       ] },
-      { title: 'Do not write it yourself, if you can help it', body: [
-        'In the interview yes, in the product mostly not. Not because of the 17 lines, but because of what comes afterwards: DevTools, saving, types, documentation, and the question of the new colleague why it works in this way. Zustand and others have answered all this. There are exceptions, for example a library that wants to bring no dependencies along. Then keep it as small as here and write the decisions beside it.'
+      { title: 'Signals', body: [
+        'With signals one subscribes not to a whole store but to single values. Then no selector is needed. Preact, Solid and Angular do it like this. React does not have it built in.'
       ] }
     ],
-    walks: [
-      { label: 'store.js: the core, 17 lines', lang: 'js',
-        code: `// A value, a way to change it, and a list of those who want to know.
-export function createStore(init) {
-  let state; const listeners = new Set();
-  const getState = () => state;
-  function setState(change) {
-    const part = typeof change === 'function' ? change(state) : change;
-    if (part == null || Object.keys(part).every(k => Object.is(part[k], state[k]))) return;   // nothing new, so be quiet
-    const before = state;
-    state = { ...state, ...part };
-    for (const listener of [...listeners]) listener(state, before);
-  }
-  function subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }
-  const api = { getState, setState, subscribe };
-  state = init(setState, getState);
-  const first = state;
-  return { ...api, getInitialState: () => first };
-}`,
-        notes: [
-          'The line with `every` is the silence. Whoever wants every call to be heard leaves it out.',
-          '`getInitialState` is needed by React for the page that comes from the server.'
-        ] },
-      { label: 'useStore.js: the bridge to React', lang: 'js',
-        code: `import { useRef, useSyncExternalStore } from 'react';
-
-export function useStore(store, select = s => s) {
-  return useSyncExternalStore(store.subscribe, () => select(store.getState()), () => select(store.getInitialState()));
-}
-
-// For selectors that build something: keeps the old object as long as the contents are the same.
-export function useShallow(select) {
-  const kept = useRef();
-  return state => { const next = select(state); return same(kept.current, next) ? kept.current : (kept.current = next); };
-}
-const same = (a, b) => a && b && typeof a === 'object' && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.is(a[k], b[k]));`,
-        notes: [
-          'The third function applies on the server and during hydration. If it is missing, React throws an error there.',
-          '`useShallow` keeps an object in a ref. This works because the selector is only a memory aid, and never decides what is right.'
-        ] },
-      { label: 'bingo.js: the factory, and undo around it', lang: 'js',
-        code: `import { createStore } from './store.js';
-
-// A factory: each evening, each test and each request gets a store of its own.
-export const createBingo = ({ hall = 'Village hall', called = [] } = {}) => createStore((set, get) => ({
-  hall, called, music: 3,
-  call: n => { if (Number.isInteger(n) && n >= 1 && n <= 90 && !get().called.includes(n)) set({ called: [...get().called, n] }); },
-  louder: () => set(s => ({ music: Math.min(10, s.music + 1) })),
-}));
-
-// Can be put around any store: remembers what was there before.
-export function withUndo(store, keys, limit = 50) {
-  const past = []; let going = false;
-  store.subscribe((now, before) => { if (!going && keys.some(k => now[k] !== before[k])) { past.push(Object.fromEntries(keys.map(k => [k, before[k]]))); if (past.length > limit) past.shift(); } });
-  return { ...store, undo() { const last = past.pop(); if (!last) return false; going = true; try { store.setState(last); } finally { going = false; } return true; } };
-}`,
-        notes: [
-          '`going` prevents undo from noting itself.',
-          'Only the old **values** are kept, and not copies. Unchanged arrays take no additional space.'
-        ] },
-      { label: 'Hall.jsx: the evening in React', lang: 'jsx',
-        code: `import { createContext, use, useEffect, useState } from 'react';
-import { createBingo } from './bingo.js';
-import { useStore, useShallow } from './useStore.js';
-
-const Bingo = createContext(null);
-export function BingoEvening({ start, children }) {
-  const [store] = useState(() => createBingo(start));       // once for each evening, and not in a module
-  return <Bingo value={store}>{children}</Bingo>;
-}
-export function useBingo(select) {
-  const store = use(Bingo);
-  if (!store) throw new Error('useBingo needs a <BingoEvening> around it');
-  return useStore(store, select);
-}
-export const drawn = { last: 0, card: 0, music: 0, both: 0 };
-export function Last() { drawn.last++; return <h2>{useBingo(s => s.called.at(-1)) ?? 'Get ready'}</h2>; }
-export function Card({ numbers }) { drawn.card++; const hits = useBingo(s => numbers.filter(n => s.called.includes(n)).length); return <p>{hits} of {numbers.length}{hits === numbers.length && ': BINGO!'}</p>; }
-export function Music() { drawn.music++; return <button onClick={useBingo(s => s.louder)}>Louder, now {useBingo(s => s.music)}</button>; }
-export function Sign() { drawn.both++; const { hall, music } = useBingo(useShallow(s => ({ hall: s.hall, music: s.music }))); return <p>{hall}, {music}</p>; }
-
-// The hook as it was often written before React 18. It overhears what happens before it signs on.
-export function useOld(store, select) {
-  const [value, set] = useState(() => select(store.getState()));
-  useEffect(() => store.subscribe(s => set(select(s))), [store]);
-  return value;
-}`,
-        notes: [
-          'The function in `useState` runs only once. `useState(createBingo(start))` would build a new store with each draw and throw it away.',
-          'Right at the bottom, for comparison, the hook with the gap.'
-        ] },
-      { label: 'store.test.jsx: beside Zustand, and with two halls', lang: 'jsx',
-        code: `// @vitest-environment jsdom
-import { test, expect, vi, afterEach, describe } from 'vitest';
-import { useLayoutEffect } from 'react';
-import { render, screen, cleanup, act } from '@testing-library/react';
-import { renderToString } from 'react-dom/server';
-import { createStore as zustand } from 'zustand/vanilla';
-import { createStore } from './store.js';
-import { createBingo, withUndo } from './bingo.js';
-import { useStore } from './useStore.js';
-import { BingoEvening, Last, Card, Music, Sign, useBingo, useOld, drawn } from './Hall.jsx';
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-
-describe.each([['ours', createStore], ['Zustand', zustand]])('%s', (_, make) => {
-  test('change a part, keep the rest, hear old and new, sign off', () => {
-    const s = make(set => ({ a: 1, b: { x: 1 }, more: () => set(o => ({ a: o.a + 1 })) })), hear = vi.fn(), b = s.getState().b, off = s.subscribe(hear);
-    s.getState().more(); expect(s.getState().a).toBe(2); expect(s.getState().b).toBe(b); expect([hear.mock.calls[0][0].a, hear.mock.calls[0][1].a]).toEqual([2, 1]);
-    off(); s.setState({ a: 9 }); expect(hear).toHaveBeenCalledTimes(1); expect(s.getInitialState().a).toBe(1);
-  });
-});
-test('the same value again: ours is quiet, Zustand announces it', () => {
-  const n = [createStore, zustand].map(make => { const s = make(() => ({ a: 1 })), f = vi.fn(); s.subscribe(f); s.setState({ a: 1 }); return f.mock.calls.length; }); expect(n).toEqual([0, 1]);
-});
-test('undo takes back a number, but leaves the music alone', () => {
-  const s = withUndo(createBingo(), ['called']); s.getState().call(7); s.getState().call(22); s.getState().louder(); expect(s.undo()).toBe(true); expect(s.getState()).toMatchObject({ called: [7], music: 4 }); s.undo(); expect(s.undo()).toBe(false);
-});
-const Evening = ({ children }) => <BingoEvening>{children}<Remote /></BingoEvening>;
-let hall; const Remote = () => { hall = useBingo(s => s); return null; };
-test('who is drawn? Three numbers and one turn of the music', () => {
-  render(<Evening><Last /><Card numbers={[7, 22]} /><Music /><Sign /></Evening>); for (const k in drawn) drawn[k] = 0;
-  for (const n of [5, 7, 60]) act(() => hall.call(n)); expect(drawn).toEqual({ last: 3, card: 1, music: 0, both: 0 });
-  act(() => hall.louder()); expect(drawn).toEqual({ last: 3, card: 1, music: 1, both: 1 }); act(() => hall.call(22)); expect(screen.getByText('2 of 2: BINGO!')).toBeTruthy();
-});
-test('a selector that builds an object each time: React complains and breaks off', () => {
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {}), Bad = () => { useBingo(s => ({ hall: s.hall })); return null; };
-  expect(() => render(<BingoEvening><Bad /></BingoEvening>)).toThrow(/Maximum update depth/); expect(String(error.mock.calls[0][0])).toContain('getSnapshot should be cached');
-});
-test('the old hook misses what happens before it signs on', () => {
-  for (const [use, want] of [[useOld, 'none'], [useStore, '7']]) {
-    const s = createBingo(), Early = () => { useLayoutEffect(() => { s.getState().call(7); }, []); return null; }, Show = () => <i>{use(s, x => x.called.at(-1)) ?? 'none'}</i>;
-    const { container } = render(<><Show /><Early /></>); expect(container.textContent).toBe(want); cleanup();
-  }
-});
-test('one store for the whole server: the second hall sees the numbers of the first', () => {
-  const shared = createBingo(), Page = ({ store }) => <p>{store.getState().called.join()}</p>; shared.getState().call(13);
-  expect(renderToString(<Page store={shared} />)).toBe('<p>13</p>'); expect(renderToString(<Page store={createBingo()} />)).toBe('<p></p>');
-  expect(renderToString(<BingoEvening start={{ hall: 'Boathouse', called: [4] }}><Last /></BingoEvening>)).toBe('<h2>4</h2>');
-});`,
-        notes: [
-          'All 8 passed with Vitest 5.1.2, React 19.3.1 and Zustand 5.1.1. The first scene runs against both stores.',
-          'The last one draws on the server with `renderToString`. One line is enough to see the leak.'
-        ] }
+    walk: [
+      'The whole thing: core, bridge, cart and components.',
+      { code: { label: 'store.js', lang: 'jsx', src: "export function createStore(init) {\n  let state;\n  const listeners = new Set();\n  const getState = () => state;\n\n  function setState(change) {\n    const part = typeof change === 'function' ? change(state) : change;\n    if (Object.keys(part).every(key => Object.is(part[key], state[key]))) return;\n    const before = state;\n    state = { ...state, ...part };\n    for (const listener of [...listeners]) listener(state, before);\n  }\n\n  function subscribe(listener) {\n    listeners.add(listener);\n    return () => listeners.delete(listener);\n  }\n\n  state = init(setState, getState);\n  const initial = state;\n  return { getState, setState, subscribe, getInitialState: () => initial };\n}\n\nexport function useStore(store, select = s => s) {\n  return useSyncExternalStore(\n    store.subscribe,\n    () => select(store.getState()),\n    () => select(store.getInitialState()),\n  );\n}" } },
+      { lines: { title: 'The important lines', lang: 'js', rows: [
+        ['if (… every … Object.is …) return;', 'Nothing new? Then nobody is disturbed.'],
+        ['const before = state;', 'The old state for extras such as undo.'],
+        ['for (const listener of [...listeners])', 'A copy: somebody may unsubscribe during the call.'],
+        ['state = init(setState, getState);', 'The start value with its actions.'],
+        ['getInitialState', 'So that server and browser first draw the same.']
+      ] } },
+      { code: { label: 'Cart.jsx', lang: 'jsx', src: "export const createCart = () => createStore((set, get) => ({\n  items: [],\n  search: '',\n  add: item => set({ items: [...get().items, item] }),\n  type: search => set({ search }),\n}));\n\nconst CartContext = createContext(null);\n\nexport function CartProvider({ children }) {\n  const [store] = useState(() => createCart());\n  return <CartContext value={store}>{children}</CartContext>;\n}\nconst useCart = select => useStore(useContext(CartContext), select);\n\nexport function Badge() {\n  const count = useCart(s => s.items.length);        // drawn only when the number changes\n  return <p>{count} in the cart</p>;\n}\n\nexport function Search() {\n  const search = useCart(s => s.search);\n  const type = useCart(s => s.type);\n  return <label>Search <input value={search} onChange={e => type(e.target.value)} /></label>;\n}\n\nexport function AddButton({ item }) {\n  const add = useCart(s => s.add);                   // never changes: never drawn again\n  return <button onClick={() => add(item)}>Add {item}</button>;\n}" } },
+      'In a test you do not need React at all: `const cart = createCart(); cart.getState().add(\'Pen\');` and then look at `getState().items`. Each test makes its own.'
+    ],
+    mistakes: [
+      { wrong: '`state.items.push(item)`', right: '`set({ items: [...items, item] })`, otherwise nobody notices.' },
+      { wrong: '`useStore(s => ({ a: s.a }))`', right: 'Ask for single values.' },
+      { wrong: '`export const cart = createCart()` with server rendering.', right: 'A factory, and one per request.' },
+      { wrong: '`useState(createCart())`', right: '`useState(() => createCart())`, otherwise a new one is built at each drawing and thrown away.' },
+      { wrong: 'Storing the number of articles.', right: 'Calculate it in the selector.' }
+    ],
+    say: [
+      'A store needs three functions: getState, setState and subscribe. It holds the state in a closure, builds a new object with each change, and tells all listeners.',
+      'In React I connect it with useSyncExternalStore and a selector. After each change all selectors run, but only those components are drawn whose result is different.',
+      'A selector must not build a new object each time, otherwise React goes round in circles.',
+      'I export a factory. A finished store would be shared by all requests on the server and by all tests.'
+    ],
+    follow: [
+      ['How does it differ from Context?', 'With a context every reader is drawn when the value changes. With a store each one says by its selector what concerns it.'],
+      ['How do you notice that a component is drawn too often?', 'With the React Profiler. Then I look at its selector: does it return something new each time?'],
+      ['What would you test?', 'Without React: does a change tell, does an unchanged value stay silent, does unsubscribing work, does undo go back? Then one test with a component.'],
+      ['How does this compare with Redux?', 'Redux additionally prescribes that every change is a named action and goes through a reducer. That is more to write, but one can follow everything.']
+    ],
+    quiz: [
+      ['Which three functions does a store need?', '`getState`, `setState`, `subscribe`.'],
+      ['How is a store different from an event emitter?', 'It remembers the present value.'],
+      ['Why a new object with each change?', 'So that one can recognise a change by comparing the object.'],
+      ['What does useSyncExternalStore need?', 'How to subscribe, and how to get the present value.'],
+      ['Why does a singleton leak on the server?', 'All requests share the same module.'],
+      ['Where does undo belong?', 'In a wrapper around the store.']
+    ],
+    takeaways: [
+      'Get, set, subscribe: that is the core.',
+      'Always replace, never change.',
+      'The selector decides who is drawn.',
+      'Export a factory.',
+      'Extras go around it.'
+    ],
+    figures: [
+      {
+        id: 'three', viewBox: '0 0 360 210', title: 'The core of a store',
+        desc: 'A component calls setState. The store holds the state and tells all subscribers. They ask with getState.',
+        caption: 'One changes, all subscribers are told, and each one fetches what it needs.',
+        svg: `${B(6, 80, 100, 46, 'f-blue', 'button')}${T(136, 74, 'setState', 'd-dim d-small d-mid')}${A('M106 103 H166')}${B(170, 64, 80, 78, 'f-yellow', 'store', 'state')}${['badge', 'list', 'total'].map((n, i) => B(284, 8 + i * 70, 70, 44, 'f-green', n) + A(`M250 ${86 + i * 17} L282 ${36 + i * 66}`)).join('')}${T(180, 186, 'subscribe, then getState', 'd-dim d-small d-mid')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'leak', viewBox: '0 0 360 190', title: 'One store for all requests',
+        desc: 'On the server one store in the module. Asha adds a pen. Ravi asks for the page and sees the pen. With a factory each gets an own store.',
+        svg: frames([[0, 'The server has one store in the module. It is empty.'], [1, 'Asha\'s request puts a pen into it.'], [2, 'Ravi\'s request reads the same store, and sees Asha\'s cart.'], [3, 'With a factory each request gets a store of its own.']].map(([n, t]) => [t, n < 3 ? `${B(10, 14, 96, 44, 'f-blue', 'Asha')}${B(10, 126, 96, 44, 'f-blue', 'Ravi')}${B(140, 66, 110, 52, n ? 'f-yellow' : 'f-grey', 'one store', n ? 'Pen' : 'empty')}${n > 0 ? A('M106 40 L150 62') : ''}${n > 1 ? A('M250 92 H276') + B(280, 66, 76, 52, 'f-red', 'Ravi', 'sees Pen') + A('M106 144 L150 122') : ''}` : `${B(10, 24, 96, 48, 'f-blue', 'Asha')}${A('M106 48 H136')}${B(140, 24, 110, 48, 'f-green', 'own store', 'Pen')}${B(10, 112, 96, 48, 'f-blue', 'Ravi')}${A('M106 136 H136')}${B(140, 112, 110, 48, 'f-green', 'own store', 'empty')}`]))
+      }
     ],
     demos: [
       {
         title: 'Who is drawn?',
-        intro: 'Call numbers and turn up the music. Choose what the components ask for.',
-        markup: `<div class="demo-controls"><button type="button" class="bg-call">Call a number</button><button type="button" class="bg-loud">Louder</button><button type="button" class="bg-same">Set the same volume</button><button type="button" class="bg-undo">Undo the number</button><label>They ask for <select class="bg-how"><option value="part">their part</option><option value="all">the whole state</option></select></label></div>
-          <div class="demo-stage"><div class="bg-parts"></div></div><p class="demo-readout bg-read" aria-live="polite"></p>`,
-        css: '.bg-parts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.bg-part{border:2px solid #8791a7;border-radius:8px;padding:6px 10px}.bg-part.bg-hot{border-color:#34d399}.bg-part p{margin:2px 0}:root[data-theme="light"] .bg-part.bg-hot{border-color:#047857}',
+        intro: 'Three components with different selectors read the same store.',
+        markup: `<div class="demo-controls"><button type="button" class="wh-a">Add an article</button><button type="button" class="wh-t">Type in the search</button><button type="button" class="wh-s">Set the same value</button></div><div class="demo-stage"><p>number of articles: <b class="wh-1">1</b>× drawn</p><p>search field: <b class="wh-2">1</b>× drawn</p><p>whole state: <b class="wh-3">1</b>× drawn</p></div><p class="demo-readout wh-r" aria-live="polite">Each was drawn once at the beginning.</p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), ORDER = [5, 7, 60, 22, 41, 13, 88, 2];
-          function createStore(state) { const ls = new Set(); return { get: () => state, set(p) { if (Object.keys(p).every(k => Object.is(p[k], state[k]))) return false; state = { ...state, ...p }; ls.forEach(l => l()); return true; }, on: l => ls.add(l) }; }
-          let store, parts, past;
-          const card = ns => s => ns.filter(n => s.called.includes(n)).length;
-          const P = [['Last number', s => s.called.at(-1) ?? 'none', v => String(v)], ['Card 7, 22', card([7, 22]), v => v + ' of 2' + (v === 2 ? ': BINGO!' : '')], ['Card 13, 60', card([13, 60]), v => v + ' of 2' + (v === 2 ? ': BINGO!' : '')], ['Music', s => s.music, v => 'volume ' + v]];
-          function start() {
-            store = createStore({ called: [], music: 3 }); past = []; const all = $('.bg-how').value === 'all';
-            parts = P.map(([name, sel, show]) => { const p = { name, n: 1, hot: false, last: all ? store.get() : sel(store.get()) }; p.text = () => show(sel(store.get())); store.on(() => { const now = all ? store.get() : sel(store.get()); p.hot = !Object.is(now, p.last); if (p.hot) { p.last = now; p.n++; } }); return p; });
-            draw('Everybody was drawn once.');
-          }
-          function draw(t) { G.put($('.bg-parts'), ...parts.map(p => G.el('div', { class: 'bg-part' + (p.hot ? ' bg-hot' : '') }, G.el('b', {}, p.name), G.el('p', {}, p.text()), G.el('p', {}, 'drawn: ' + p.n)))); G.put($('.bg-read'), t); }
-          function act(words, change) { parts.forEach(p => { p.hot = false; }); const heard = store.set(change); const n = parts.filter(p => p.hot).length; draw(words + (heard ? ': ' + n + ' of 4 drawn.' : ': nothing new, so nobody was even asked.')); }
-          $('.bg-call').addEventListener('click', () => { const c = store.get().called, n = ORDER.find(x => !c.includes(x)); if (!n) { draw('All eight numbers have been called.'); return; } past.push(c); act('Number ' + n, { called: [...c, n] }); });
-          $('.bg-loud').addEventListener('click', () => act('Volume ' + Math.min(10, store.get().music + 1), { music: Math.min(10, store.get().music + 1) }));
-          $('.bg-same').addEventListener('click', () => act('Volume ' + store.get().music + ' once more', { music: store.get().music }));
-          $('.bg-undo').addEventListener('click', () => { const c = past.pop(); if (!c) { draw('There is nothing to undo.'); return; } act('Undo', { called: c }); });
-          $('.bg-how').addEventListener('change', start); start();
+          const $ = s => root.querySelector(s); const n = [1, 1, 1]; let st = { items: 0, search: '' }; const L = [];
+          const set = p => { if (Object.keys(p).every(k => Object.is(p[k], st[k]))) return false; st = { ...st, ...p }; for (const l of L) l(); return true; };
+          [s => s.items, s => s.search, s => s].forEach((sel, i) => { let last = sel(st); L.push(() => { const now = sel(st); if (!Object.is(now, last)) { last = now; G.put($('.wh-' + (i + 1)), ++n[i]); } }); });
+          $('.wh-a').addEventListener('click', () => { set({ items: st.items + 1 }); G.put($('.wh-r'), 'All three selectors ran. Drawn were the number, and the one that reads everything.'); });
+          $('.wh-t').addEventListener('click', () => { set({ search: st.search + 'p' }); G.put($('.wh-r'), 'The number of articles does not care about the search. It was not drawn.'); });
+          $('.wh-s').addEventListener('click', () => { set({ items: st.items }); G.put($('.wh-r'), 'Nothing new, so nobody was told anything.'); });
         },
-        read: 'Choose "the whole state" and turn up the music: all four are drawn, although three do not care about it.'
+        read: 'Whoever selects the whole state is always drawn.'
       },
       {
-        title: 'Two halls on one server',
-        intro: 'Both halls ask the same server for their page. Choose how the store is created.',
-        markup: `<div class="demo-controls"><label>In the module it says <select class="sv-how"><option value="one">export const store</option><option value="many">export const createStore</option></select></label><button type="button" class="sv-a">Village hall calls a number</button><button type="button" class="sv-b">Boathouse calls a number</button></div>
-          <div class="demo-stage sv-two"></div><p class="demo-readout sv-read" aria-live="polite"></p>`,
-        css: '.sv-two{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.sv-two>div{border:1px solid #8791a7;border-radius:8px;padding:8px 12px}',
+        title: 'Does it belong in the store?',
+        intro: 'Where would you put it?',
+        markup: `<div class="demo-stage"><b class="ds-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Store</button><button type="button" data-a="1">useState</button><button type="button" data-a="2">Query library</button><button type="button" data-a="3">Calculate</button><button type="button" class="ds-n">Next</button></div><p class="demo-readout ds-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); let a, b, n, mine;
-          const make = () => ({ called: [] });
-          function start() { a = make(); b = $('.sv-how').value === 'one' ? a : make(); n = 12; mine = { a: [], b: [] }; draw(a === b ? 'One store, made when the server started.' : 'Each hall gets a store of its own.'); }
-          function draw(t) { const box = (name, s) => G.el('div', {}, G.el('b', {}, name), G.el('p', {}, 'Page shows: ' + (s.called.join(', ') || 'no numbers yet'))); G.put($('.sv-two'), box('Village hall', a), box('Boathouse', b)); G.put($('.sv-read'), t); }
-          const call = (who, s, name, other) => { n++; mine[who].push(n); s.called = [...s.called, n]; draw(name + ' called ' + n + '. ' + (a === b ? other + ' sees it too, although it plays on its own.' : other + ' notices nothing of it.')); };
-          $('.sv-a').addEventListener('click', () => call('a', a, 'The village hall', 'The boathouse')); $('.sv-b').addEventListener('click', () => call('b', b, 'The boathouse', 'The village hall'));
-          $('.sv-how').addEventListener('change', start); start();
+          const $ = s => root.querySelector(s); const N = ['the store', 'useState', 'a query library', 'calculating']; const Q = [['the cart, before it is sent', 0, 'Header, product page and checkout all need it.'], ['whether this menu is open', 1, 'Only this one component needs it.'], ['the list of products', 2, 'It belongs to the server and gets old.'], ['the total price', 3, 'It follows from the articles.'], ['light or dark', 0, 'The whole page needs it, and it belongs to the page.']]; let at = 0;
+          function draw() { G.put($('.ds-q'), Q[at][0]); G.put($('.ds-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
+          for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.ds-r'), (+b.dataset.a === a ? 'Yes: ' : 'I would take ') + N[a] + '. ' + w); });
+          $('.ds-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'With bingo it is annoying. With shopping baskets, names and addresses it is a breach of data protection.'
+        read: 'Often surprisingly little is left for the store.'
       }
     ],
-    mistakes: [
-      { wrong: 'state.called.push(n)', right: '{ called: [...called, n] }, otherwise nobody notices it, and undo breaks.' },
-      { wrong: 'useStore(s => ({ a: s.a }))', right: 'Ask for single values, or put useShallow around it.' },
-      { wrong: 'export const store = createStore(…) with server rendering.', right: 'A factory, and one for each request.' },
-      { wrong: 'useState(createBingo())', right: 'useState(() => createBingo())' },
-      { wrong: 'useEffect and useState as a bridge.', right: 'useSyncExternalStore closes the gap.' },
-      { wrong: 'Storing "BINGO!" in the state.', right: 'Calculate it in the selector.' },
-      { wrong: 'Data of the server in the store.', right: 'That belongs in a query library, because it gets old.' }
-    ],
-    say: [
-      'A store needs three functions: getState, setState and subscribe. It holds the state in a closure, builds a new object with each change and tells all listeners.',
-      'In React I connect it with useSyncExternalStore and a selector. After each change all selectors run, but only those are drawn whose result is different.',
-      'A selector must not build a new object each time, otherwise React goes round in circles. Then I select single values or compare shallowly.',
-      'I export a factory. A finished store would be shared by all requests on the server and by all tests.'
-    ],
-    follow: [
-      ['How would you save the state in the browser?', 'I put a shell around the store that signs on and writes the chosen fields into localStorage after a short pause. When reading, I check a version number and the shape, because yesterday\'s version of my app wrote it. On the server there is no localStorage, so the first picture must not contain it, otherwise the hydration does not match. I therefore load it after the start and show the default until then, or take a cookie if it would flicker.'],
-      ['What happens with several setState calls in a row?', 'Each of them tells the listeners. React bundles the drawing by itself, as long as they happen in the same task. So the page is drawn once. Other listeners, for example the one for saving, hear each of them. If this is a nuisance, or if in between a state would arise that must not exist, I put both fields into one setState. That is better anyway: one event, one change.'],
-      ['How do asynchronous actions work in it?', 'They need nothing special: a function in the store waits and then calls set. Important is to read the state **after** waiting with get(), and not to use a value from before. And think of late answers: note a number, and ignore what does not belong to the newest question. But if it is about loading data, I stop at this point and take a query library, because otherwise I would write its abilities one after the other myself.'],
-      ['How do you notice that a component is drawn too often?', 'I count. In a test with a counter in the component, as here, or in the Profiler of the React tools. Then I look at what the selector returns, and call it twice with the same state: is it the same thing? If not, that is the cause. If yes, and it is still drawn, the parent is the reason, and it is not about the store at all. I would not wrap everything in memo as a precaution.'],
-      ['When would you take signals or another model?', 'If very many small things change very often, such as the cells of a big table or a drawing programme. There it matters that not all selectors run with each change. Signals or atoms know who has read what, and tell only those. The price is a different way of thinking and a little more magic. For numbers, a theme and an open menu, a store like this is easier to understand, and nobody will be able to measure a difference.']
-    ],
-    quiz: [
-      ['Which three functions does a store need?', 'getState, setState and subscribe.'],
-      ['What distinguishes a store from an event emitter?', 'It remembers the present value, so latecomers can read it.'],
-      ['Music is turned up. Which selectors run, and who is drawn?', 'All selectors run. Only those are drawn whose result has changed.'],
-      ['What does useSyncExternalStore do after signing on?', 'It reads once more, and draws again if something has changed in the meantime.'],
-      ['Why does React stop with "Maximum update depth exceeded"?', 'The selector builds a new object each time, so there is always something "new".'],
-      ['What did the boathouse see with the shared store?', 'The 13 that the village hall had called.'],
-      ['Why is undo so easy here?', 'Old states are never changed, so it is enough to keep them.']
-    ],
-    takeaways: [
-      'Read, change, sign on.',
-      'Build anew, never write over.',
-      'All are asked, few are drawn.',
-      'Ask for the smallest thing.',
-      'Never build an object in the selector.',
-      'Export the factory.',
-      'Abilities go around it.',
-      'Do not store what you can calculate.'
-    ],
+    prereqs: [['event-emitter', 'subscribing, emitting and cleaning up'], ['redux-selectors', 'why a new array makes everything draw'], ['choosing-state-management', 'what belongs in a store at all']],
     related: ['event-emitter', 'redux-selectors', 'choosing-state-management', 'zustand-cross-user-ssr-leak', 'zustand-rerender-storm'],
     staff: [
       'One question before each new field.',
@@ -440,11 +233,8 @@ test('one store for the whole server: the second hall sees the numbers of the fi
       ['Zustand: Setup with Next.js', 'https://zustand.docs.pmnd.rs/learn/guides/nextjs']
     ],
     portal: {
-      good: [
-        'Store = getState + setState + subscribe around a closure. setState builds a new object, stays silent if nothing is new, passes (now, before). React: useSyncExternalStore(subscribe, () => select(getState()), () => select(getInitialState())): closes the gap between drawing and signing on, no tearing.',
-        'All selectors run, only changed results draw; a selector that builds an object → "Maximum update depth" → select single values or useShallow. Export a factory, create once with useState(() => create()), hand down by context; a module singleton leaks between requests and tests. Extras (undo, saving) go around the store.'
-      ],
-      code: { lang: 'js', tags: ['state management', 'observer pattern', 'react'], src: "export function createStore(init) {\n  let state; const listeners = new Set();\n  const getState = () => state;\n  function setState(change) {\n    const part = typeof change === 'function' ? change(state) : change;\n    if (part == null || Object.keys(part).every(k => Object.is(part[k], state[k]))) return;\n    const before = state;\n    state = { ...state, ...part };                         // a new sheet, never overwrite\n    for (const l of [...listeners]) l(state, before);\n  }\n  const subscribe = l => { listeners.add(l); return () => listeners.delete(l); };\n  state = init(setState, getState);\n  const first = state;\n  return { getState, setState, subscribe, getInitialState: () => first };\n}\n\nexport const useStore = (store, select = s => s) =>\n  useSyncExternalStore(store.subscribe, () => select(store.getState()), () => select(store.getInitialState()));\n\n// One for each evening, test or request\nconst createBingo = () => createStore((set, get) => ({\n  called: [], music: 3,\n  call: n => { if (!get().called.includes(n)) set({ called: [...get().called, n] }); },\n}));\nconst Bingo = createContext(null);\nfunction Evening({ children }) { const [store] = useState(createBingo); return <Bingo value={store}>{children}</Bingo>; }\n// const last = useStore(use(Bingo), s => s.called.at(-1));" }
+      good: ['Store = getState + setState + subscribe around a closure. setState builds a new object, stays silent if nothing is new, passes (now, before). React: useSyncExternalStore(subscribe, () => select(getState()), () => select(getInitialState())): closes the gap between drawing and subscribing, no tearing.', 'All selectors run, only changed results draw; a selector that builds an object → "Maximum update depth" → select single values. Export a factory, create once with useState(() => create()), hand down by context; a module singleton leaks between requests and tests. Extras (undo, saving) go around the store.'],
+      code: { lang: 'jsx', tags: ['state management', 'observer pattern', 'react'], src: "export function createStore(init) {\n  let state; const listeners = new Set();\n  const getState = () => state;\n  function setState(change) {\n    const part = typeof change === 'function' ? change(state) : change;\n    if (Object.keys(part).every(k => Object.is(part[k], state[k]))) return;\n    const before = state;\n    state = { ...state, ...part };                         // a new object, never change the old one\n    for (const l of [...listeners]) l(state, before);\n  }\n  const subscribe = l => { listeners.add(l); return () => listeners.delete(l); };\n  state = init(setState, getState);\n  const initial = state;\n  return { getState, setState, subscribe, getInitialState: () => initial };\n}\n\nexport const useStore = (store, select = s => s) =>\n  useSyncExternalStore(store.subscribe, () => select(store.getState()), () => select(store.getInitialState()));\n\n// One per app, test or request\nconst createCart = () => createStore((set, get) => ({\n  items: [],\n  add: item => set({ items: [...get().items, item] }),\n}));\nconst CartContext = createContext(null);\nfunction CartProvider({ children }) { const [store] = useState(() => createCart()); return <CartContext value={store}>{children}</CartContext>; }\n// const count = useStore(useContext(CartContext), s => s.items.length);" }
     }
   });
 })();
