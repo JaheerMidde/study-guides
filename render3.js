@@ -43,7 +43,7 @@ function v3play(g, p) {
   <textarea id="${id}-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="${code.split('\n').length + 1}">${esc(code)}</textarea>
   <div class="play-buttons"></div>
   <p class="play-label" id="${id}-label">${kind === 'js' ? 'Output' : 'What the browser shows'}</p>
-  <iframe title="Result of your code" aria-describedby="${id}-label" sandbox="${kind === 'live' ? '' : 'allow-scripts'}"${p.height || kind === 'js' ? ` style="height:${p.height || 130}px"` : ''} srcdoc="${kind === 'live' ? esc(code) : 'Press Run.'}"></iframe></div>`;
+  <iframe title="Result of your code" aria-describedby="${id}-label" sandbox="${kind === 'live' ? '' : kind === 'run' ? 'allow-scripts allow-forms' : 'allow-scripts'}"${p.height || kind === 'js' ? ` style="height:${p.height || 130}px"` : ''} srcdoc="${kind === 'live' ? esc(code) : 'Press Run.'}"></iframe></div>`;
 }
 
 function v3block(g, b) {
