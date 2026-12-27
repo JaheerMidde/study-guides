@@ -1,349 +1,209 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
-  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: four stations, the active one coloured, what is there right now below it.
-  const st = [['the network', 14], ['letters', 193], ['lines', 372], ['the page', 551]];
-  const fr = (at, what, got, line, c = 'f-yellow', k = 'd-dim', kw = M) => `${st.map(([n, x], i) => `${B(x, 14, 155, 42, i === at ? c : 'f-grey', [n, i === at ? 'd-bold d-small' : R])}${i < 3 ? A(`M${x + 155} 35 H${x + 175}`) : ''}`).join('')}${B(14, 74, 692, 46, c, [what, kw])}${T(14, 146, got, R)}${T(360, 176, line, k + ' d-small d-mid')}`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('streams-api-streaming-fetch', {
-    schema: 2,
-    id: 'streams-api-streaming-fetch', track: 'platform', order: 4, level: 'Hard',
+    schema: 3,
+    id: 'streams-api-streaming-fetch',
+    track: 'platform',
+    order: 4,
+    level: 'Hard',
     title: 'Streams API and streaming fetch: processing data as it arrives',
     concepts: ['platform', 'async', 'performance', 'networking'],
     verified: '2026-12-26',
-    goal: 'The bird reserve at Ravensmoor has a list of 600,000 sightings, 110 megabytes. Octavia opens it on an old tablet in the hide. For a long time nothing happens, and then the browser closes the tab. Nothing was wrong with the data, nor with the network. The page only wanted to have **everything** before it began. By the end of this guide you will be able to read a large answer while it is still arriving, show the first line after a moment, need little memory, stop halfway, and notice if the end is missing.',
-    question: ['Your page has to load a file with hundreds of thousands of records. How do you show the first ones at once, without holding the whole file in memory, and what can go wrong on the way?'],
-    ask: [
-      'What does `await res.json()` do while you wait, and what does it cost?',
-      'A piece arrives and ends in the **middle of an umlaut**. What happens?',
-      'The page is slower than the network. Where does all the data go?',
-      'The connection ended without an error. How do you know that you have **everything**?'
-    ],
-    plain: 'A large parcel comes in many small boxes. How do you start using the contents of the first box, while the others are still on the way?',
-    expects: [
-      'That you know the difference between **all at once** and **piece by piece**, in time and memory.',
-      'That pieces are cut **anywhere**, in letters and in lines.',
-      'That you can explain **backpressure** with one sentence and one example.',
-      'That stopping goes back all the way to the **server**.',
-      'That you notice an answer which ends **too early**.'
-    ],
-    words: [
-      ['Stream', 'Data that comes one piece after the other. You can begin before the end is there.'],
-      ['Piece', 'What arrives in one go. How large it is, the network decides and not you. Also called chunk.'],
-      ['`ReadableStream`', 'A source that one can read from. `res.body` is one.'],
-      ['`TransformStream`', 'A station in between: pieces go in, other pieces come out.'],
-      ['`WritableStream`', 'The end of the line: a file, for example.'],
-      ['`pipeThrough`, `pipeTo`', 'Connect these. Waiting, stopping and errors are passed on along the way.'],
-      ['Backpressure', 'The slow one at the end says: wait. And this goes back to the source.'],
-      ['`flush`', 'Is called when nothing more comes. The last chance to hand out what is left.'],
-      ['NDJSON', 'A file with one JSON record per line.'],
-      ['Locked', 'Somebody is already reading. A stream can be read only once, by one reader.'],
-      ['`tee`', 'Makes two streams out of one. With a trap.']
-    ],
-    prereqs: [['async-js', 'waiting for something without the page standing still'], ['cancellation-abort-backpressure', 'the signal that stops a request'], ['streaming', 'why the first word matters more than the last']],
-    analogy: {
-      title: 'the bucket chain',
-      paras: [
-        'A barn is on fire, and there is a well. One could fill a huge tank first and then drag it over. It takes long, and perhaps the cart breaks. Instead people stand in a line and pass on buckets. The first water arrives after a moment, and nobody ever holds more than one bucket.',
-        'If the person at the fire is slow, the neighbour keeps the full bucket in hand and cannot take the next one. Nor can the one before. Within seconds, the person at the well stops drawing water, without anybody having called out. That is backpressure. And if the last one calls "Enough!", this too goes back along the line, and the well is closed.'
-      ]
+    goal: 'After this guide you can show large answers from the server while they are still arriving, without losing half a line or filling the memory.',
+    ask: ['How large is the answer?', 'Do people need the first part at once?', 'Can the server send line by line?', 'What should happen if the connection breaks off?'],
+    plain: 'A list with 400,000 orders. With `await res.json()` one sees nothing for eight seconds: the browser waits for the last byte, then takes everything apart at once, and meanwhile the page is frozen. Yet the first order was already there after 50 milliseconds! Why does nobody show it? Because one would have to work with **half** an answer. That is possible, and there is an exact way of doing it.',
+    start: {
+      know: 'You know `fetch`, `await` and what JSON is.',
+      need: 'Imagine a pipe in which the data flow, with **stations**: bytes become text, text becomes lines, lines become objects. Each station has one rule: if something is still cut in half, keep it until the rest arrives. This is the most important idea of the whole guide.'
     },
-    figures: [
-      {
-        id: 'both', viewBox: '0 0 720 196', title: 'The same 110 megabytes in two ways',
-        desc: 'Everything at once: first record after 1,440 milliseconds, 650 megabytes of additional memory. As a stream: first record after 20 milliseconds, 120 megabytes of additional memory.',
-        caption: 'Measured with Node 24 on one computer, without a real network, 600,000 records. A tablet is slower, and there the memory is what decides.',
-        svg: `${T(14, 26, 'first record on the page', R)}${T(380, 26, 'additional memory', R)}${[['all at once', 1440, 650, 'f-red', '1,440 ms', '650 MB'], ['as a stream', 20, 120, 'f-green', '20 ms', '120 MB']].map(([n, a, b, c, ta, tb], i) => `${T(14, 62 + i * 66, n, S)}<rect class="${c}" x="14" y="${70 + i * 66}" width="${Math.max(4, a / 6)}" height="30" rx="4"/>${T(26 + Math.max(4, a / 6), 90 + i * 66, ta, 'd-bold d-small')}<rect class="${c}" x="380" y="${70 + i * 66}" width="${b / 2.6}" height="30" rx="4"/>${T(392 + b / 2.6, 90 + i * 66, tb, 'd-bold d-small')}`).join('')}`
-      },
-      {
-        id: 'cuts', viewBox: '0 0 720 204', title: 'The network cuts wherever it likes',
-        desc: 'The bytes of a line with the bird Möwe and the next line. First cut in the middle of the ö, which consists of two bytes. Second cut in the middle of the second line. The decoder keeps half of the ö until the other half arrives. The line station keeps half a line.',
-        caption: 'Each station has a pocket for what is not yet complete. Without the pocket for letters, "Möwe" becomes "M��we".',
-        svg: `${[['M', 14, 'f-grey'], ['ö', 74, 'f-orange'], ['ö', 134, 'f-orange'], ['w', 194, 'f-grey'], ['e', 254, 'f-grey'], ['\\n', 314, 'f-blue'], ['E', 374, 'f-grey'], ['u', 434, 'f-grey'], ['l', 494, 'f-grey'], ['e', 554, 'f-grey']].map(([t, x, c]) => B(x, 40, 54, 40, c, [t, M])).join('')}${[131, 431].map((x, i) => `<line class="d-line d-dash" x1="${x}" y1="22" x2="${x}" y2="98"/>${T(x, 16, 'cut', 'd-bad d-small d-mid')}`).join('')}${T(131, 122, 'half a letter: 1 of 2 bytes', S + ' d-mid')}${T(431, 122, 'half a line: "E"', S + ' d-mid')}${B(14, 140, 330, 44, 'f-green', ['TextDecoderStream', M], ['keeps the half letter', S])}${B(376, 140, 330, 44, 'f-green', ['lines()', M], ['keeps the half line', S])}`
-      },
-      {
-        id: 'back', viewBox: '0 0 720 204', title: 'The slow one at the end sets the pace',
-        desc: 'Server, network, stations, page. The page is busy. The stations are full, then the buffers of the network, then the server stops. In the test the page paused after 1,000 records: the server had sent 6 of 72 megabytes and then no more. Below: without waiting, everything lands in a list in memory.',
-        caption: 'Tried with a real server on the same computer. How much is under way before it stops depends on the buffers of the system.',
-        svg: `${[['server', '6 of 72 MB, waits', 'f-yellow'], ['network', 'buffers full', 'f-yellow'], ['stations', 'full', 'f-yellow'], ['page', 'is drawing', 'f-orange']].map(([a, b, c], i) => `${B(14 + i * 180, 30, 152, 56, c, [a, 'd-bold d-small'], [b, S])}${i < 3 ? A(`M${194 + i * 180} 58 H${168 + i * 180}`) : ''}`).join('')}${T(360, 108, '"wait" travels from right to left, by itself', 'd-good d-small d-mid')}${B(14, 130, 152, 50, 'f-grey', ['server', R])}${A('M166 155 H190', '-bad')}${B(194, 130, 332, 50, 'f-red', ['a list that grows and grows', R], ['whoever does not wait', S])}${A('M526 155 H550', '-bad')}${B(554, 130, 152, 50, 'f-orange', ['page', R], ['is drawing', S])}`
-      },
-      {
-        id: 'end', viewBox: '0 0 720 200', title: 'Three ways in which an answer can end',
-        desc: 'First: complete, the last line says end 4000. Second: the connection breaks, the reader gets an error. Third: the server had a problem after 2,000 records and ended politely. No error, half of the data. Only the missing last line gives it away.',
-        caption: 'The third case is the dangerous one. The status 200 had already been sent before the server noticed its problem.',
-        svg: `${[['4,000 records', '{"end":4000}', 'complete', 'f-green', 'd-good'], ['2,000 records', 'connection breaks', 'you get an error', 'f-yellow', 'd-warn'], ['2,000 records', 'ends politely', 'nobody notices', 'f-red', 'd-bad']].map(([a, b, c, f, k], i) => `${B(14, 18 + i * 58, 200, 42, 'f-blue', [a, R])}${A(`M214 ${39 + i * 58} H246`)}${B(250, 18 + i * 58, 220, 42, f, [b, i ? R : M])}${T(490, 44 + i * 58, c, k + ' d-small')}`).join('')}`
-      },
-      {
-        id: 'tee', viewBox: '0 0 720 186', title: 'tee: two readers, one of them asleep',
-        desc: 'One stream is split into two. The left branch is read quickly by the page. The right branch, for the cache, is read by nobody. Everything that the left one has read piles up for the right one, up to the whole file.',
-        caption: '`tee` waits for the **faster** one. In the test the forgotten branch held all 26 megabytes in the end.',
-        svg: `${B(14, 66, 150, 50, 'f-blue', ['res.body', M])}${A('M164 82 L226 46')}${A('M164 100 L226 134')}${B(230, 20, 180, 50, 'f-green', ['branch 1', R], ['the page reads', S])}${B(230, 110, 180, 50, 'f-red', ['branch 2', R], ['nobody reads', S])}${A('M410 135 H452', '-bad')}${B(456, 98, 250, 74, 'f-red', ['everything piles up here', R], ['up to the whole file', S])}${T(456, 50, 'gone after reading', S)}`
-      }
+    words: [
+      ['Stream', 'Data that arrive piece by piece.'], ['Chunk', 'One such piece. It is cut anywhere.'], ['ReadableStream', 'Out of this one can read pieces.'], ['TransformStream', 'A station: pieces go in, other pieces come out.'], ['pipeThrough', 'Connects one station with the next.'], ['NDJSON', 'One JSON object on each line.'], ['flush', 'Is called at the end: hand out what is left.'], ['Backpressure', 'The slow end holds back the fast one.'], ['Locked', 'Only one may read a stream.']
     ],
-    steppers: [{
-      id: 'way', viewBox: '0 0 720 190', title: 'Two records on their way to the page',
-      desc: 'Seven frames with the stations network, letters, lines and page. 1: first piece, cut in the middle of the ö. 2: the decoder keeps a byte. 3: second piece. 4: a line is complete. 5: the page gets the first record. 6: the last line without a line break. 7: the end marker.',
-      svg: `<g class="step-frame" data-caption="Step 1: the first piece arrives. It ends in the middle of the name of the bird, and even in the middle of a letter. The network knows nothing about letters. It counts bytes.">${fr(0, '7b 22 62 69 72 64 22 3a 22 4d c3', '11 bytes, the last one is half an ö', 'where it is cut is chance, and different each time', 'f-blue')}</g>
-        <g class="step-frame" data-caption="Step 2: the decoder turns the bytes into letters. With the last one it can do nothing yet. So it keeps it in its pocket, and does not hand out a wrong letter.">${fr(1, '{&quot;bird&quot;:&quot;M', 'in the pocket: c3', 'it knows that c3 needs a second byte', 'f-green')}</g>
-        <g class="step-frame" data-caption="Step 3: the second piece begins with the other half. Together this gives an ö. The line is still not finished, so the line station keeps everything.">${fr(1, 'öwe&quot;}\\n{&quot;bird&quot;:&quot;Eu', 'c3 and b6 make an ö', 'now there is a line break in it for the first time', 'f-green')}</g>
-        <g class="step-frame" data-caption="Step 4: a line break. Everything in front of it is a whole line and goes on. What comes after it is the beginning of the next one, and goes into the pocket.">${fr(2, '{&quot;bird&quot;:&quot;Möwe&quot;}', 'in the pocket: {&quot;bird&quot;:&quot;Eu', 'a whole line is a whole record', 'f-green', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 5: the page has a record, although most of the file is still on the way. It collects some for a tenth of a second and then draws them together. While it draws, it fetches nothing.">${fr(3, 'Möwe', 'on the page after a few milliseconds', 'Octavia can already read', 'f-yellow', 'd-good', R)}</g>
-        <g class="step-frame" data-caption="Step 6: the last piece. After it there is no line break, since many programs do not write one. No break, so nothing would ever leave the pocket. That is what flush is for: it is called at the end and hands out the rest.">${fr(2, '{&quot;end&quot;:2}', 'flush hands out the rest', 'forgotten often, noticed rarely: one record is missing', 'f-orange', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 7: the last line says how many there should be. Two arrived, two were meant. Only now may the page say: complete.">${fr(3, '2 of 2 sightings', 'end: 2, counted: 2', 'without this line, half a file looks like a whole one', 'f-green', 'd-good', R)}</g>`
-    }],
-    bigPicture: [
-      '`await res.json()` is comfortable. While you wait, the browser collects all the bytes, turns them into one long text, and this into objects. For a moment there are several copies of everything. With 20 kilobytes this is the right way. With 110 megabytes, it is a page that shows nothing for a long time and then perhaps closes.',
-      { figure: 'both' },
-      'A stream turns this round: begin with what is there. You put small stations one after the other, and each has only one job. Bytes to letters, letters to lines, lines to records. The browser takes care of the rest: waiting, stopping, passing on errors.'
+    big: [
+      { figure: 'pipe' },
+      { ordered: ['When is it worth it?', 'Read pieces.', 'Cut anywhere.', 'Stations.', 'The slow end sets the pace.', 'Stop, and a missing end.'] }
     ],
-    stepsIntro: ['Bramwell looks after the page of the reserve. The code of this guide has eleven tests. In them a real server sends real answers, whole, byte by byte, broken off and compressed. They run in Node 24, which has the same `fetch` and the same streams as a browser. It was not tried in a browser or on a tablet.'],
-    steps: [
+    lesson: [
       {
-        title: 'ask whether you need it at all',
+        title: 'When is it worth it?',
         body: [
-          'First the honest question: does a person need 600,000 sightings? Usually not. They need the 50 most recent ones and a search. Then the server should do the work, and `res.json()` is fine.',
-          'A stream is worth it in four cases. The answer is large and has to be large, such as an export. It takes long to be made, and the first part is useful already. It has no end, such as a log. Or it is only passing through: from the network into a file.'
+          { word: ['Stream', 'Each answer from the network arrives in pieces anyway. `res.json()` only hides that: it collects everything first.'] },
+          { play: { id: 'first', title: 'Try it: when does one see something?', js: "const rows = 400000, perSecond = 50000, start = 0.05;\nconst all = start + rows / perSecond;\nconsole.log('res.json():  first row after', all.toFixed(2), 's, all after', all.toFixed(2), 's');\nconsole.log('as a stream: first row after', (start + 1 / perSecond).toFixed(2), 's, all after', all.toFixed(2), 's');\nfor (const n of [50, 5000, 400000]) console.log(n, 'rows: waiting time', (start + n / perSecond).toFixed(2), 's ->', n > 20000 ? 'stream' : 'res.json() is fine');", task: 'Is the whole any quicker with a stream? What is the gain, then?' } },
+          'For the usual small answers, stay with `res.json()`. A stream is worth it with very large lists, exports, and the text of an AI model. Or if the server itself needs a long time.',
+          { think: { q: 'Would it not be better to load 100 orders at a time?', a: 'Often yes! For a list for scrolling, pages are simpler. A stream suits if one really needs **everything**: a file, a calculation over all, or a text.' } }
         ]
       },
       {
-        title: 'connect the stations',
+        title: 'Read pieces',
         body: [
-          { stepper: 'way' },
-          '`res.body` is a stream of bytes. `pipeThrough` puts a station after it, and the result is a stream again. So `records.js` reads like a sentence: count, decode, cut into lines.',
-          'Before that, check `res.ok`. A 404 also has a body, and it is an HTML page. Without the check, the first message to the reader is "Unexpected token <", and one looks for the mistake in the wrong place.',
-          'Use one record per line, NDJSON, if you may choose. A normal JSON list is only valid with the bracket at the end, so `JSON.parse` can do nothing with half of it. A line is complete in itself.'
+          { word: ['ReadableStream', '`res.body` is such a thing. With `for await` one gets one piece after the other:'] },
+          { lines: { title: 'The simplest form', lang: 'js', rows: [
+            ['const res = await fetch(url);', 'Is finished as soon as the **header** is there.'],
+            ['for await (const chunk of res.body) {', 'The next piece, as soon as it arrives.'],
+            ['  console.log(chunk.length);', 'A `Uint8Array`, so bytes and not text.'],
+            ['}', 'The end of the answer.']
+          ] } },
+          { word: ['Chunk', 'How large a piece is, the network decides. It has nothing to do with your lines or objects.'] },
+          { word: ['Locked', 'And only **one** may read. A second `for await` over the same stream causes an error, since the pieces are gone after reading.'] },
+          { play: { id: 'read', title: 'Try it: a stream of your own', wait: 500, js: "const stream = new ReadableStream({\n  async start(out) {\n    for (const word of ['Hello ', 'from ', 'the ', 'stream']) { await new Promise(r => setTimeout(r, 40)); out.enqueue(word); }\n    out.close();\n  },\n});\n(async () => {\n  const reader = stream.getReader();\n  for (let r = await reader.read(); !r.done; r = await reader.read()) console.log(JSON.stringify(r.value));\n  console.log('end');\n})();\nsetTimeout(() => console.log('locked:', stream.locked), 10);", task: 'Leave out `out.close()`. What does the reader do then?' } },
+          { think: { q: 'Older versions of Safari do not know `for await` over a stream. What does one do?', a: 'Use `getReader()` and `read()` in a loop, as in the exercise. This works everywhere.' } }
         ]
       },
       {
-        title: 'expect the cut anywhere',
+        title: 'Cut anywhere',
         body: [
-          { figure: 'cuts' },
-          'The commonest fault in this subject: one assumes that a piece is a line. On your own computer this is even true, since small answers arrive in one go. It breaks at the customer\'s.',
-          'So the server in the test also sends **byte by byte**. That is the hardest case, and it costs one line in the test. Whoever takes `new TextDecoder()` for each piece gets six broken letters in "Möwe 🪶". `TextDecoderStream` remembers the half ones.',
-          '`lines` does the same with lines. And there is a limit: if a line grows to a million characters, something is wrong, and it stops. Otherwise the pocket would become the very list that we wanted to avoid.'
+          'Now the trap into which nearly everybody falls. A piece ends **anywhere**: in the middle of a line, in the middle of a number, even in the middle of a letter! For ₹ consists of three bytes.',
+          { play: { id: 'cut', title: 'Try it: a letter in two halves', js: "const bytes = new TextEncoder().encode('Pen ₹20');\nconst pieces = [bytes.slice(0, 5), bytes.slice(5)];            // cut in the middle of ₹\nconsole.log('each by itself:', pieces.map(p => new TextDecoder().decode(p)).join(''));\nconst d = new TextDecoder();\nconsole.log('one decoder:   ', pieces.map(p => d.decode(p, { stream: true })).join('') + d.decode());", task: 'What does `{ stream: true }` tell the decoder?' } },
+          { word: ['NDJSON', 'And how do you recognise one object in the middle? Best if the server puts **one object on each line**, instead of one huge list. Then a line break is the border.'] },
+          { stepper: 'half' },
+          { play: { id: 'lines', title: 'Try it: put lines together', js: "let rest = '';\nfunction feed(piece) {\n  const parts = (rest + piece).split('\\n');\n  rest = parts.pop();                                    // perhaps half a line: keep it\n  return parts;\n}\nfor (const piece of ['{\"id\":1}\\n{\"i', 'd\":2}\\n', '{\"id\":3}']) console.log(JSON.stringify(piece).padEnd(24), '->', feed(piece), 'kept:', JSON.stringify(rest));", task: 'The third object is still in `rest` at the end. When does it come out?' } },
+          { think: { q: 'Why is the last part always kept, even if the piece ends exactly with a line break?', a: 'Then the last part is the empty text, and keeping this does no harm. So one rule is enough for all cases.' } }
         ]
       },
       {
-        title: 'let the slow one set the pace',
+        title: 'Stations',
         body: [
-          { figure: 'back' },
-          'As long as you ask for the next piece only when you are ready, everything happens by itself. `for await` does this, and so do `pipeTo` and `pipeThrough`. In the test the page paused after 1,000 records. The server sent about 6 of 72 megabytes, as much as fits into all the buffers, and then stood still.',
-          'You lose this if you pass things on without waiting: `reader.read().then(x => list.push(x))` in a circle, an event per record, or `write()` without looking at the promise. Then the list grows as fast as the network delivers.',
-          'With the page there is one more thing. Drawing 600,000 times is slow, no matter how the data arrives. `batches` collects for a tenth of a second, or 500 records at most. In the measurement, 600,000 records became 1,200 rounds of drawing. And do not put all of them into the page: a list that only draws the visible rows is part of it.'
+          { word: ['TransformStream', 'You can make a station of its own out of "put lines together". It has two functions: `transform` for each piece, and one for the end.'] },
+          { word: ['flush', 'This is called when nothing more comes. Here you hand out what has been kept. If one forgets it, the last line is lost, without an error.'] },
+          { word: ['pipeThrough', 'Then you connect the stations like pipes:'] },
+          { play: { id: 'stations', title: 'Try it: three stations', wait: 300, js: "const lines = () => { let rest = ''; return new TransformStream({\n  transform(piece, out) { const p = (rest + piece).split('\\n'); rest = p.pop(); p.forEach(l => out.enqueue(l)); },\n  flush(out) { if (rest) out.enqueue(rest); },\n}); };\nconst parse = () => new TransformStream({ transform(line, out) { out.enqueue(JSON.parse(line)); } });\nconst source = new ReadableStream({ start(out) { for (const p of ['{\"n\":1}\\n{\"n', '\":2}\\n{\"n\":3}']) out.enqueue(p); out.close(); } });\n(async () => {\n  const reader = source.pipeThrough(lines()).pipeThrough(parse()).getReader();\n  for (let r = await reader.read(); !r.done; r = await reader.read()) console.log(r.value);\n})();", task: 'Delete the line with `flush`. What is missing, and who would notice it?' } },
+          'In front of it belongs the station from bytes to text. The browser already has this: `new TextDecoderStream()`.',
+          { think: { q: 'What is the advantage of small stations over one large loop?', a: 'Each can be tested by itself and used again. And the holding back in the next step comes for free.' } }
         ]
       },
       {
-        title: 'let Stop go back to the server',
+        title: 'The slow end sets the pace',
         body: [
-          'Octavia has found the buzzard and closes the list. Then the remaining 100 megabytes should not come. With `for await`, a simple `break` is enough: `finally` cancels the reader, this goes back through all the stations, and the connection is closed. In the test the server notices it.',
-          'For a Stop button, or when the page is left, give `fetch` a `signal`. Both ways lead to the same result. Watch out for the opposite: `releaseLock()` alone does **not** stop anything. It only gives back the reader, and the data keeps coming.'
+          { word: ['Backpressure', 'The network delivers 50,000 rows a second, the page can draw 5,000. Where does the rest go? With a list of your own, into the memory, until it is full.'] },
+          'With a stream one **fetches** pieces. Whoever is still drawing fetches nothing. The pipe fills up, the browser no longer accepts anything, and the server waits. All by itself:',
+          { play: { id: 'pace', title: 'Try it: who waits for whom?', wait: 900, js: "let made = 0;\nconst source = new ReadableStream({ pull(out) { made++; out.enqueue(made); if (made === 6) out.close(); } });\n(async () => {\n  const reader = source.getReader();\n  for (let r = await reader.read(); !r.done; r = await reader.read()) {\n    await new Promise(s => setTimeout(s, 50));                 // the page is slow\n    console.log('drawn:', r.value, '| made so far:', made);\n  }\n})();", task: 'By how much is the source ahead at most? And with a normal list?' } },
+          'And do not draw after each row, but in **batches**: collect 200 rows, then draw once. Otherwise the drawing itself becomes the slowest part.',
+          { demo: 0 },
+          { think: { q: 'By what does one destroy backpressure most easily?', a: 'By pushing everything into an array first: `for await (…) all.push(row)`. Then one is as far as with `res.json()`.' } }
         ]
       },
       {
-        title: 'notice a missing end',
+        title: 'Stop, and a missing end',
         body: [
-          { figure: 'end' },
-          'With an ordinary answer, the status tells you whether it worked. With a stream, the 200 is sent at the beginning, when nobody knows yet how it will end. If the database fails after 2,000 records, the server cannot take back the 200.',
-          'If it breaks the connection, you get an error. But many servers catch the error, write it into the log and end the answer in good order. For the browser this is a complete answer. The table shows 2,000 sightings, the total at the bottom is wrong, and nobody notices.',
-          'So agree on a last line: `{"end": 4000}`. If it is missing, or the number does not match, `records` throws an error. The records that have already been shown can stay, with a note: "2,000 of an unknown number. Load again?"',
-          { callout: { kind: 'warn', paras: ['Never write "complete" anywhere before this line has been checked. A half export that looks like a whole one is worse than none, because somebody will do sums with it.'] } }
-        ]
-      },
-      {
-        title: 'split, save and show progress, with care',
-        body: [
-          { figure: 'tee' },
-          '**Splitting.** A stream can be read only once. `tee` makes two of it, but it follows the faster reader and keeps everything for the slower one. This is fine for small answers, and for two readers of equal speed. With a large file, put a station in between that counts or looks as it passes, instead of a second reader.',
-          '**Saving.** `pipeTo` a file does not need to know anything about records. In the test, there was never more than one piece on its way to the disk. `createWritable` for files of the user does not exist in every browser. The private folder of the page, OPFS, is more widely available.',
-          '**Progress.** `Content-Length` is the size on the wire. If the answer is compressed, you count the bytes **after** unpacking. In the test this gave 4,944 per cent. So have the server send the number of records, and count those.',
-          { table: { title: 'What you need, and what to take', head: ['Task', 'Take', 'Watch out for'], rows: [
-            ['A small answer', '`res.json()`', 'Nothing. It is right here'],
-            ['Large, to read', '`pipeThrough` and `for await`', 'Drawing in batches'],
-            ['Large, into a file', '`pipeTo`', 'Browser support for the target'],
-            ['Two readers', 'A station in between', '`tee` keeps everything'],
-            ['Text from a model', 'Server-sent events', 'Half letters, half events'],
-            ['Many small messages, both ways', 'WebSocket', 'It has no backpressure']
-          ] } }
+          'If somebody leaves the page, the server should stop as well. Pass an `AbortSignal` to `fetch`. A `break` in the loop also closes the connection.',
+          'The second case is nastier: the connection ends **politely**, but too early. The server has broken down in the middle. There is no error, and status 200 was sent long ago. You have 212,000 of 400,000 rows and do not know it.',
+          'So agree with the server on a last line: `{"end": true, "count": 400000}`.',
+          { play: { id: 'end', title: 'Try it: is everything there?', js: "function check(lines) {\n  const last = lines.at(-1);\n  if (!last?.end) return 'INCOMPLETE: only ' + lines.length + ' rows, the end is missing';\n  return last.count === lines.length - 1 ? 'complete, ' + last.count + ' rows' : 'INCOMPLETE: ' + (lines.length - 1) + ' of ' + last.count;\n}\nconst rows = n => Array.from({ length: n }, (_, i) => ({ id: i }));\nconsole.log(check([...rows(5), { end: true, count: 5 }]));\nconsole.log(check(rows(3)));\nconsole.log(check([...rows(4), { end: true, count: 5 }]));", task: 'The person has already seen 3 rows. What should the page write?' } },
+          { demo: 1 },
+          { think: { q: 'Can one show the progress in percent with `Content-Length`?', a: 'Rarely. With compression it is the size of the **compressed** data, while you count the unpacked ones. Better: send the number of rows in the first line.' } }
         ]
       }
     ],
-    stepsAfter: [
-      'In an interview, begin with the two numbers that matter: time to the first record, and memory. Then draw the chain. If somebody asks for details, tell them about the cut in the middle of the ö. It is small, everybody understands it, and it shows that you have done it yourself.',
-      'The missing end is the point where most answers stop. If you bring it up of your own accord, the conversation is about reliability from then on, and no longer about method names.'
-    ],
-    staffIntro: 'A staff-level answer adds four things: what stands between server and browser, where the work should run, how one resumes, and when a stream is the wrong answer.',
-    staffPoints: [
-      { title: 'Somebody in between collects everything', body: [
-        'On the developer\'s computer the first line arrives after 20 milliseconds, at the customer\'s after eight seconds, all at once. Then somebody on the way has collected the answer: a proxy, a load balancer, a compression that waits for a full block, or a framework that buffers. So test through the real way, with a small script: ask for an answer that takes ten seconds, and note when the first byte arrives. Put this into the monitoring. It breaks with the next change of settings, and nobody but the customers will tell you.',
-        { callout: { kind: 'staff', paras: ['Security programs in companies and some virus scanners also collect entire answers before they let them through. You cannot change that. So the page must work if everything arrives at once: correct, only later. A stream is an improvement, never a condition.'] } }
+    deeper: [
+      { title: 'Reading twice', body: [
+        '`stream.tee()` makes two out of one. But everything that the slower one has not yet read remains in the memory. For large data, better one station in between that does both.'
       ] },
-      { title: 'Off the main thread', body: [
-        'Unpacking and `JSON.parse` for 600,000 lines took about a second in the measurement on a fast computer. On a tablet it is several, in small portions between which the page reacts, but it reacts worse. Streams can be handed to a worker, and the whole chain can run there. Then only finished batches come back. Copying costs something too, so send what the page shows, and not everything that was read.'
+      { title: 'Uploading', body: [
+        'For a file, simply pass the `File` as `body`. The browser reads it from the disk piece by piece by itself. Sending a stream of your own works only in some browsers and needs HTTP/2.'
       ] },
-      { title: 'Go on where it stopped', body: [
-        'After 80 of 110 megabytes the train goes into the tunnel. Beginning anew is annoying, and with bad reception it never ends. If each record has a number that only grows, the page can ask: "from 436,000 on". For that, the order has to be fixed, and the list must not change in between, or else records are missing or doubled. So have the server give the export a name: `/exports/77?after=436000`. For files that do not change, HTTP has `Range`, but with bytes, and that does not get along with compression made on the fly.'
+      { title: 'Packed files', body: [
+        '`new DecompressionStream(\'gzip\')` is a ready-made station. So one can unpack a file while loading.'
       ] },
-      { title: 'When not', body: [
-        'A stream makes the code more difficult: the error comes in the middle, half of it has been drawn, and tests need a server that is slow. This price has to be worth it. If the answer has 200 kilobytes and takes two seconds, the server is slow, and a stream hides that. If people wait for a sum, the first records are of no use to them. And if a report takes five minutes to be made, nobody should have to keep a page open for it. Make a job of it, with a message when it is finished.'
+      { title: 'In a worker', body: [
+        'If taking the JSON apart keeps the page busy, put all stations into a worker and only send finished batches to the page.'
       ] }
     ],
-    walks: [
-      { label: 'lines.js: a station with a pocket', lang: 'js',
-        code: `// Pieces of text in, whole lines out. A piece can end in the middle of a line.
-export function lines({ longest = 1_000_000 } = {}) {
-  let rest = '';
-  return new TransformStream({
-    transform(piece, out) {
-      const parts = (rest + piece).split('\\n');
-      rest = parts.pop();                                  // perhaps only half a line
-      for (const line of parts) if (line.trim()) out.enqueue(line);
-      if (rest.length > longest) throw new Error('A line is too long. Is this really one record per line?');
-    },
-    flush(out) {                                           // the last line often has no line break
-      if (rest.trim()) out.enqueue(rest);
-    }
-  });
-}`,
-        notes: [
-          '`parts.pop()` is always the part after the last line break. If the piece ended exactly there, it is empty, and that is fine.',
-          'A `\\r` before the line break stays on the line. `JSON.parse` ignores it, other readers may not.'
-        ] },
-      { label: 'records.js: from the address to the records', lang: 'js',
-        code: `import { lines } from './lines.js';
-
-// One record after the other, as they arrive.
-export async function* records(url, { signal, onBytes = () => {}, get = fetch } = {}) {
-  const res = await get(url, { signal });
-  if (!res.ok) throw new Error(\`The server answered \${res.status}\`);
-  let bytes = 0;
-  const reader = res.body
-    .pipeThrough(new TransformStream({ transform(piece, out) { onBytes(bytes += piece.length); out.enqueue(piece); } }))
-    .pipeThrough(new TextDecoderStream())                  // knows letters that are cut in two
-    .pipeThrough(lines())
-    .getReader();
-  let count = 0, end = null;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      const record = JSON.parse(value);
-      if ('end' in record) { end = record.end; continue; }
-      count++;
-      yield record;
-    }
-    if (end !== count) throw new Error(\`Only \${count} records arrived\${end === null ? '' : \` of \${end}\`}\`);
-  } finally {
-    await reader.cancel().catch(() => {});                 // leaving early closes the connection too
-  }
-}`,
-        notes: [
-          'It uses `getReader` and not `for await` on the stream itself, since Safari can only do that from version 27 on (September 2026).',
-          'After an error or at the normal end, `cancel` has no effect. It is there for `break`.'
-        ] },
-      { label: 'batches.js: draw less often', lang: 'js',
-        code: `// Collects records, so that the page is drawn a few times a second and not once per record.
-export async function* batches(source, { most = 500, wait = 100, now = () => performance.now() } = {}) {
-  let batch = [], since = now();
-  for await (const record of source) {
-    batch.push(record);
-    if (batch.length >= most || now() - since >= wait) {
-      yield batch;                                         // while the page draws, nothing is fetched
-      batch = []; since = now();
-    }
-  }
-  if (batch.length) yield batch;
-}`,
-        notes: [
-          'The time is only checked when a record arrives. If the source falls silent, the last few wait. For a log with long pauses you need a timer as well.',
-          'In the page: `for await (const batch of batches(records(url))) { addRows(batch); }`'
-        ] },
-      { label: 'save.js: straight into a file', lang: 'js',
-        code: `// Straight into a file, without ever holding the whole of it.
-export async function save(url, file, { signal } = {}) {
-  const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(\`The server answered \${res.status}\`);
-  await res.body.pipeTo(await file.createWritable(), { signal });   // waits for the slower side
-}`,
-        notes: [
-          'If an error occurs on the way, `pipeTo` also gives up the target, and the half file is thrown away.',
-          'Often a plain link with `download` is enough. The browser then does all of this by itself, with a progress bar of its own.'
-        ] }
+    walk: [
+      'The stations and the reading, ready for use:',
+      { code: { label: 'rows.js', lang: 'js', src: "export function lines() {\n  let rest = '';\n  return new TransformStream({\n    transform(piece, out) {\n      const parts = (rest + piece).split('\\n');\n      rest = parts.pop();                                             // perhaps half a line\n      for (const line of parts) if (line.trim()) out.enqueue(line);\n    },\n    flush(out) { if (rest.trim()) out.enqueue(rest); },               // a last line without a break\n  });\n}\n\nexport async function* rows(res) {\n  if (!res.ok) throw new Error(`Status ${res.status}`);\n  const reader = res.body.pipeThrough(new TextDecoderStream()).pipeThrough(lines()).getReader();\n  let count = 0, end = null;\n  try {\n    while (true) {\n      const { done, value } = await reader.read();\n      if (done) break;\n      const row = JSON.parse(value);\n      if (row.end) { end = row; continue; }\n      count++;\n      yield row;\n    }\n  } finally {\n    await reader.cancel().catch(() => {});                            // also after break: close the connection\n  }\n  if (!end || end.count !== count) throw new Error(`Incomplete: ${count} of ${end?.count ?? 'unknown'}`);\n}\n\nexport async function* batches(source, size = 200) {\n  let batch = [];\n  for await (const row of source) {\n    batch.push(row);\n    if (batch.length === size) { yield batch; batch = []; }\n  }\n  if (batch.length) yield batch;\n}" } },
+      'And its use in a page:',
+      { code: { label: 'use.js', lang: 'js', src: "async function show(url, { draw, say, signal }) {\n  let n = 0;\n  try {\n    const res = await fetch(url, { signal });\n    for await (const batch of batches(rows(res))) {\n      draw(batch);\n      n += batch.length;\n      say(`${n} loaded …`);\n      await new Promise(requestAnimationFrame);                       // let the page breathe\n    }\n    say(`${n}, complete.`);\n  } catch (error) {\n    if (error.name === 'AbortError') return;\n    say(`Broken off after ${n}. Load again?`);                         // what is there stays there\n  }\n}" } },
+      { lines: { title: 'What to notice', lang: 'js', rows: [
+        ['rest = parts.pop()', 'The most important line of all.'],
+        ['finally { await reader.cancel() … }', 'Whoever leaves early closes the tap.'],
+        ['end.count !== count', 'A quiet end is no proof.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: 'Treating each piece as a line or an object.', right: 'It is cut anywhere. Keep the half one.' },
+      { wrong: '`new TextDecoder().decode(piece)` for each piece.', right: 'One decoder for all, or `TextDecoderStream`.' },
+      { wrong: 'Forgetting `flush`.', right: 'Otherwise the last line disappears silently.' },
+      { wrong: '"No error, so everything is there."', right: 'Agree on a last line with the number.' },
+      { wrong: 'Collecting everything in an array first.', right: 'Draw in batches, otherwise the gain is gone.' }
+    ],
+    say: [
+      '`res.json()` waits for everything. With large answers I read `res.body` as a stream, so that the first row appears after milliseconds and the memory stays small.',
+      'I build stations: bytes to text, text to lines, lines to objects. The network cuts anywhere, even in the middle of a letter. So each station keeps the half piece and hands out the last one in `flush`.',
+      'Backpressure comes for free: whoever is still drawing fetches nothing, and the server waits. I only lose it if I collect everything myself.',
+      'And I check the end. The status was sent before anybody knew whether it would work, so the last line contains the number of rows.'
+    ],
+    follow: [
+      ['What if the server can only deliver one large JSON list?', 'There are parsers that read a list piece by piece. But first ask whether the server can send NDJSON. That is usually a small change.'],
+      ['How is this connected with server-sent events?', 'The same principle with another format. For events with long pauses, `EventSource` is more comfortable, since it reconnects by itself.'],
+      ['How do you test the stations?', 'Cut the same text at **every** possible place, byte by byte, and compare the result. This finds all half letters and lines.'],
+      ['What about Next.js?', 'There a route can return a `ReadableStream` in the `Response`. React itself also sends its HTML in this way, with Suspense.']
+    ],
+    quiz: [
+      ['What does `res.json()` do while waiting?', 'It collects the whole answer.'],
+      ['Where does a chunk end?', 'Anywhere, even in the middle of a letter.'],
+      ['What does a station do with half a line?', 'Keep it until the rest comes.'],
+      ['What is `flush` for?', 'To hand out what is left at the end.'],
+      ['What is backpressure?', 'The slow end holds back the fast one.'],
+      ['How do you know that everything has arrived?', 'By a last line with the number.']
+    ],
+    takeaways: [
+      'The first row counts.',
+      'It is cut anywhere.',
+      'Keep the half one.',
+      'Whoever is slow sets the pace.',
+      'A quiet end is no proof.'
+    ],
+    figures: [
+      {
+        id: 'pipe', viewBox: '0 0 360 170', title: 'A pipe with stations',
+        desc: 'Bytes, text, lines, objects, page.',
+        caption: 'To the right flow the data, to the left flows "wait a moment".',
+        svg: `${B(4, 20, 74, 56, 'f-grey', 'bytes')}${A('M80 48 H96')}${B(99, 20, 74, 56, 'f-yellow', 'text')}${A('M175 48 H191')}${B(194, 20, 74, 56, 'f-yellow', 'lines')}${A('M270 48 H286')}${B(289, 20, 67, 56, 'f-blue', 'objects')}${A('M322 78 V104')}${B(270, 108, 86, 50, 'f-green', 'page')}${A('M264 133 H44')}${T(150, 124, 'wait a moment', 'd-dim d-small d-mid')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'half', viewBox: '0 0 360 140', title: 'Half a line is kept',
+        desc: 'piece1 with half; rest; piece2 completes.',
+        svg: frames([['{1} {2', '', '', 'The first piece: one whole object, and half of the second.'], ['', '{2', '{1}', 'The whole one goes on. The half one is kept.'], ['} {3}', '{2', '', 'The second piece arrives. It is put behind what was kept.'], ['', '{3}', '{2}', 'Now {2} is complete. {3} is kept as well, since nobody knows whether something still belongs to it.'], ['end', '', '{3}', 'Nothing more comes: flush hands out the last one.']].map(([a, r, o, t]) => [t, `${T(60, 22, 'arrives', 'd-dim d-small d-mid')}${T(180, 22, 'kept', 'd-dim d-small d-mid')}${T(300, 22, 'goes on', 'd-dim d-small d-mid')}${B(8, 36, 104, 56, a ? 'f-blue' : 'f-grey', a || ' ')}${B(128, 36, 104, 56, r ? 'f-yellow' : 'f-grey', r || ' ')}${B(248, 36, 104, 56, o ? 'f-green' : 'f-grey', o || ' ')}`]))
+      }
     ],
     demos: [
       {
-        title: 'Cut it up',
-        intro: 'Three birds, one per line, no line break at the end. Choose how large the pieces are, and which pockets there are.',
-        markup: `<div class="demo-controls"><label>Bytes per piece <input type="range" class="cu-n" min="1" max="30" value="7"></label><label><input type="checkbox" class="cu-d"> decoder keeps half letters</label><label><input type="checkbox" class="cu-l"> keep half lines</label><label><input type="checkbox" class="cu-f"> flush at the end</label></div>
-          <div class="demo-stage"><ol class="cu-out"></ol></div><p class="demo-readout cu-read" aria-live="polite"></p>`,
-        css: '.cu-out{margin:0;padding-left:24px;font:14px ui-monospace,monospace}',
+        title: 'Two ways of waiting',
+        intro: 'The same 60 rows. On the left all at once, on the right as they arrive.',
+        markup: `<div class="demo-controls"><button type="button" class="tw-g">Load</button></div><div class="demo-stage tw-s"><div><b>res.json()</b><div class="tw-a" role="img" aria-label="Rows shown all at once"></div></div><div><b>stream</b><div class="tw-b" role="img" aria-label="Rows shown while arriving"></div></div></div><p class="demo-readout tw-r" aria-live="polite"></p>`,
+        css: `.tw-s{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tw-a,.tw-b{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;min-height:110px;align-content:start;margin-top:6px}.tw-s i{height:8px;border-radius:2px;background:var(--accent)}`,
         js(root, G) {
-          const $ = s => root.querySelector(s), bytes = new TextEncoder().encode('Möwe\nZaunkönig\nBläßhuhn');
-          function show() { const n = +$('.cu-n').value, keep = $('.cu-d').checked, pocket = $('.cu-l').checked, flush = $('.cu-f').checked, d = new TextDecoder(), out = []; let rest = ''; for (let i = 0; i < bytes.length; i += n) { const piece = bytes.slice(i, i + n), text = keep ? d.decode(piece, { stream: true }) : new TextDecoder().decode(piece); const parts = ((pocket ? rest : '') + text).split('\n'); rest = pocket ? parts.pop() : ''; out.push(...parts.filter(Boolean)); } if (pocket && flush && rest) out.push(rest);
-            G.put($('.cu-out'), ...out.map(x => G.el('li', null, x))); const right = out.join('|') === 'Möwe|Zaunkönig|Bläßhuhn'; G.put($('.cu-read'), `${Math.ceil(bytes.length / n)} pieces, ${out.length} record${out.length === 1 ? '' : 's'}. ${right ? 'All three birds are right.' : out.some(x => x.includes('\ufffd')) ? 'Broken letters.' : out.length < 3 ? 'A bird is missing.' : 'Birds have been cut up.'}`); }
-          for (const s of ['.cu-n', '.cu-d', '.cu-l', '.cu-f']) $(s).addEventListener('input', show); show();
+          const $ = s => root.querySelector(s); let timer = 0;
+          const row = () => document.createElement('i');
+          $('.tw-g').addEventListener('click', () => { clearInterval(timer); let n = 0; $('.tw-a').replaceChildren(); $('.tw-b').replaceChildren(); G.put($('.tw-r'), 'Loading …'); timer = setInterval(() => { n += 3; $('.tw-b').append(row(), row(), row()); if (n >= 60) { clearInterval(timer); $('.tw-a').append(...Array.from({ length: 60 }, row)); G.put($('.tw-r'), 'Both finished at the same moment. But on the right one could read from the beginning.'); } }, 100); });
+          G.put($('.tw-r'), 'Press "Load".');
         },
-        read: 'Set the pieces to 30: without any pocket all is well, and that is why nobody notices it. Then to 7, and switch on one pocket after the other.'
+        read: 'A stream does not make the network quicker. It only stops hiding what is already there.'
       },
       {
-        title: 'The slow page',
-        intro: 'The network brings 10 records per step. The page can draw fewer. Watch what lies in between.',
-        markup: `<div class="demo-controls"><label>Page draws per step <input type="range" class="sl-n" min="1" max="12" value="3"></label><label><input type="checkbox" class="sl-w"> ask for more only when there is room</label><button type="button" class="demo-button sl-go">Ten steps</button><button type="button" class="demo-button sl-r">Start again</button></div>
-          <div class="demo-stage"><p class="sl-out"></p></div><p class="demo-readout sl-read" aria-live="polite"></p>`,
-        css: '.sl-out{margin:0;font:14px ui-monospace,monospace;overflow-wrap:anywhere}',
+        title: 'Cut it yourself',
+        intro: 'The text has three lines. Move the place at which the network cuts it.',
+        markup: `<div class="demo-controls"><label>Cut after character <input type="range" class="cs-c" min="1" max="23" value="12"></label><label><input type="checkbox" class="cs-k"> keep the half line</label></div><div class="demo-stage"><p>Pieces: <code class="cs-p"></code></p><p>Lines: <code class="cs-l"></code></p></div><p class="demo-readout cs-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); let queue = 0, drawn = 0, steps = 0, most = 0;
-          function show() { G.put($('.sl-out'), `in memory: ${'■'.repeat(Math.min(80, Math.ceil(queue / 5)))} ${queue}`); G.put($('.sl-read'), `After ${steps} steps: ${drawn} drawn, ${queue} waiting, ${most} at most.${most > 100 ? ' And it goes on growing.' : ''}`); }
-          function run() { const n = +$('.sl-n').value, waits = $('.sl-w').checked; for (let i = 0; i < 10; i++) { if (!waits || queue < 20) queue += 10; most = Math.max(most, queue); const now = Math.min(queue, n); queue -= now; drawn += now; steps++; } show(); }
-          $('.sl-go').addEventListener('click', run); $('.sl-r').addEventListener('click', () => { queue = drawn = steps = most = 0; show(); }); show();
+          const $ = s => root.querySelector(s), X = '{"n":1}\n{"n":2}\n{"n":3}';
+          function draw() { const c = Math.min(+$('.cs-c').value, X.length - 1), ps = [X.slice(0, c), X.slice(c)], keep = $('.cs-k').checked; let out = []; if (keep) { let rest = ''; for (const p of ps) { const q = (rest + p).split('\n'); rest = q.pop(); out.push(...q); } if (rest) out.push(rest); } else out = ps.flatMap(p => p.split('\n')).filter(Boolean); const bad = out.filter(l => { try { return typeof JSON.parse(l) !== 'object'; } catch { return true; } }).length; G.put($('.cs-p'), ps.map(p => JSON.stringify(p)).join('  ')); G.put($('.cs-l'), out.join('  |  ')); G.put($('.cs-r'), 'Cut after ' + c + ': ' + (bad ? bad + ' broken lines.' : 'all three lines are right.')); }
+          root.addEventListener('input', draw); draw();
         },
-        read: 'Press five times, first without the check mark, then start again with it. The page has drawn the same number both times.'
+        read: 'Without keeping, it works only if the cut happens to be at the end of a line. That is why the mistake is often noticed only in production.'
       }
     ],
-    mistakes: [
-      { wrong: 'Treating each piece as one line or one record.', right: 'It is cut anywhere. Keep what is not complete.' },
-      { wrong: '`new TextDecoder().decode(piece)` for each piece.', right: '`TextDecoderStream`, or one decoder with `{ stream: true }`.' },
-      { wrong: 'Forgetting `flush`.', right: 'The last line often has no line break. Without `flush` it is lost silently.' },
-      { wrong: '"No error, so everything has arrived."', right: 'A server can end politely halfway. Agree on a last line with the number.' },
-      { wrong: 'Collecting all records in a list and then showing them.', right: 'Then the memory is full again. Draw in batches, and keep only what is needed.' },
-      { wrong: '`tee` for a large file.', right: 'It keeps everything for the slower reader. Take a station in between.' },
-      { wrong: 'Bytes divided by `Content-Length` as progress.', right: 'With compression this goes far beyond 100 per cent. Count records.' }
-    ],
-    say: [
-      '`res.json()` waits for everything, and for a moment holds it several times over. For large answers I read `res.body` as a stream. In my measurement with 110 megabytes, the first record was there after 20 milliseconds instead of 1.4 seconds, with 120 instead of 650 megabytes of memory.',
-      'I build a chain with `pipeThrough`: bytes to text with `TextDecoderStream`, text to lines with a small `TransformStream` of my own, then `JSON.parse` per line. The network cuts anywhere, even in the middle of a letter, so each station keeps its half pieces and hands out the last one in `flush`.',
-      'Backpressure means that the slow end sets the pace. If the page is busy, it asks for nothing, the buffers fill up, and the server stops sending. I get this for free with `pipeTo` and `for await`, as long as I do not collect in a list of my own.',
-      'And I think of the end. The status 200 was sent before anybody knew whether it would work. So the last line contains the number of records. If it is missing, the export is not complete, and the page says so.'
-    ],
-    follow: [
-      ['Why not simply load page by page, 100 records each?', 'For looking at things, that is often the better way: each answer is small, can be repeated and cached, and the person decides whether to go on. A stream is ahead when everything is needed in any case. Then 6,000 requests of 100 records each are slower and heavier for the server, and between two of them the list can change. As a rule: a person leafs through pages, a machine takes a stream.'],
-      ['How does the text of a language model fit in with this?', 'It is the same stream, only with another format, mostly server-sent events: lines that begin with `data:`, and an empty line at the end of each event. Everything from this guide applies. Pieces are cut in the middle of a letter or of an event, and at the end there is a marker. `EventSource` does the cutting for you, but it can only GET and sends no headers of your own. So one often reads it with `fetch` and a station like `lines`.'],
-      ['Can one also **send** as a stream?', 'With `fetch` one can hand over a `ReadableStream` as the body, with `duplex: "half"`. In browsers this has been available in Chrome and its relatives for a while, needs HTTP/2 or newer, and is not something to rely on everywhere. For large files, take the ordinary way: hand over the `File` itself. The browser reads it from the disk piece by piece while sending, without your doing anything. If uploads have to survive an interruption, cut the file into parts and send them one by one.'],
-      ['What is `highWaterMark`?', 'How much a station may have lying around before it says "wait". Usually it is one piece, and you do not have to touch it. A larger number smooths things out if the source delivers in fits and starts, and costs memory at each station. It is not a hard limit but a wish: whoever goes on putting things in can do so. If you believe that you need it, measure first. Mostly the slow part is the drawing.'],
-      ['How do you test all of this?', 'With a real small server in the test, which is nasty in various ways. Byte by byte finds all wrong assumptions about cuts. Breaking off in the middle and ending politely in the middle are two different cases. For backpressure, let the reader pause, and look whether the server stops sending. For stopping, look whether the server notices it. An imitated `fetch` that returns everything in one piece shows none of this, and that is why these mistakes so often survive.']
-    ],
-    quiz: [
-      ['What does `res.json()` need before it gives you anything?', 'The entire answer, as bytes, as text and as objects.'],
-      ['A piece ends in the middle of an ö. Who takes care of it?', '`TextDecoderStream`. It keeps the first half until the second one arrives.'],
-      ['What is `flush` for?', 'To hand out what is still in the pocket at the end, such as a last line without a line break.'],
-      ['Explain backpressure in one sentence.', 'If the end is slow, it asks for nothing more, and this goes back all the way to the server, which stops sending.'],
-      ['The server ends the answer in good order after half of the records. What do you see?', 'Nothing, unless you have agreed on a last line with the number.'],
-      ['Why is `tee` risky with large files?', 'It follows the faster reader, and keeps everything for the slower one in memory.'],
-      ['Your progress bar shows 4,944 per cent. Why?', '`Content-Length` is the compressed size, and you count bytes after unpacking.']
-    ],
-    takeaways: [
-      'Begin with what is there.',
-      'Pieces are cut anywhere, even in letters.',
-      'Each station keeps what is not complete.',
-      '`flush` hands out the last line.',
-      'The slow end sets the pace, if you let it.',
-      'Leaving early closes the connection.',
-      'A 200 at the beginning says nothing about the end.',
-      'Small answers: stay with `res.json()`.'
-    ],
+    prereqs: [['async-js', 'waiting without the page standing still'], ['cancellation-abort-backpressure', 'the signal that stops a request'], ['streaming', 'why the first word matters']],
     related: ['cancellation-abort-backpressure', 'streaming', 'realtime-polling-sse-ws', 'virtualisation', 'web-workers-offscreencanvas'],
     staff: [
       'Measure the first byte through the real proxies, all the time.',
@@ -361,11 +221,8 @@ export async function save(url, file, { signal } = {}) {
       ['Web features: asynchronously iterable streams', 'https://web-platform-dx.github.io/web-features-explorer/features/async-iterable-streams']
     ],
     portal: {
-      good: [
-        '`res.json()` waits for everything and holds it several times. For large answers: `res.body.pipeThrough(new TextDecoderStream()).pipeThrough(lines())`, one JSON record per line, draw in batches. The network cuts **anywhere**, even inside a letter: each station keeps the half piece and hands out the last one in `flush`. `res.json()` stays right for small answers.',
-        '**Backpressure**: a slow end asks for nothing, buffers fill, the server stops; free with `pipeTo` / `for await`, lost if you collect in a list. `break` or a `signal` closes the connection. A 200 is sent before the end is known, so agree on a last line with the count. `tee` keeps everything for the slower reader; `Content-Length` is the compressed size.'
-      ],
-      code: { lang: 'js', tags: ['streams', 'fetch', 'ndjson', 'backpressure'], src: "function lines() {\n  let rest = '';\n  return new TransformStream({\n    transform(piece, out) {\n      const parts = (rest + piece).split('\\n');\n      rest = parts.pop();                        // perhaps half a line\n      for (const l of parts) if (l.trim()) out.enqueue(l);\n    },\n    flush(out) { if (rest.trim()) out.enqueue(rest); }   // last line without \\n\n  });\n}\nasync function* records(url, signal) {\n  const res = await fetch(url, { signal });\n  if (!res.ok) throw new Error(`Status ${res.status}`);\n  const reader = res.body.pipeThrough(new TextDecoderStream()).pipeThrough(lines()).getReader();\n  let count = 0, end;\n  try {\n    for (let r; !(r = await reader.read()).done;) {\n      const rec = JSON.parse(r.value);\n      if ('end' in rec) end = rec.end; else { count++; yield rec; }\n    }\n    if (end !== count) throw new Error('Not complete');  // the server ended too early\n  } finally { reader.cancel().catch(() => {}); }          // break closes the connection\n}" }
+      good: ['`res.json()` waits for everything. With large answers: `res.body.pipeThrough(new TextDecoderStream()).pipeThrough(lines())`, one JSON object on each line, and draw in batches. The network cuts **anywhere**, even in the middle of a letter: each station keeps the half piece and hands out the last one in `flush`. For small answers `res.json()` stays right.', '**Backpressure**: whoever is slow fetches nothing, the pipe fills up, and the server waits. It is lost if one collects in an array. `break` or a `signal` closes the connection. The status 200 is sent before the end is known, so agree on a last line with the number.'],
+      code: { lang: 'js', tags: ['streams', 'fetch', 'ndjson', 'backpressure'], src: "function lines() {\n  let rest = '';\n  return new TransformStream({\n    transform(piece, out) {\n      const parts = (rest + piece).split('\\n');\n      rest = parts.pop();                                    // perhaps half a line: keep it\n      for (const line of parts) if (line.trim()) out.enqueue(line);\n    },\n    flush(out) { if (rest.trim()) out.enqueue(rest); },      // the last line without a break\n  });\n}\nasync function* rows(url, signal) {\n  const res = await fetch(url, { signal });\n  if (!res.ok) throw new Error(`Status ${res.status}`);\n  const reader = res.body.pipeThrough(new TextDecoderStream()).pipeThrough(lines()).getReader();\n  try {\n    for (let r = await reader.read(); !r.done; r = await reader.read()) yield JSON.parse(r.value);\n  } finally { await reader.cancel().catch(() => {}); }       // also after break\n}" }
     }
   });
 })();
