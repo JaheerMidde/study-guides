@@ -1,414 +1,214 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
-  const M = 'd-mono', S = 'd-dim d-small';
-  // A small screen with one seat and, if given, a tooltip at (tx, ty) in class k.
-  const screen = (x, title, tip) => `${T(x + 95, 24, title, 'd-dim d-mid')}<rect class="f-grey" x="${x}" y="34" width="190" height="120" rx="8"/><rect class="f-blue" x="${x + 112}" y="112" width="30" height="26" rx="5"/>${tip ? `<rect class="${tip[2]}" x="${x + tip[0]}" y="${34 + tip[1]}" width="92" height="26" rx="5"/>${T(x + tip[0] + 46, 34 + tip[1] + 18, 'Row C, £42', 'd-small d-mid')}` : ''}`;
-  // One stepper frame: what React does, what the page (DOM) holds, what the eye sees.
-  const fr = (now, k, dom, eye) => `${B(14, 40, 210, 114, k, ...now)}${T(119, 24, 'React', 'd-dim d-mid')}${screen(266, 'the DOM', dom)}${screen(506, 'the screen', eye)}`;
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('uselayouteffect-tooltip-flicker', {
-    schema: 2,
-    id: 'uselayouteffect-tooltip-flicker', track: 'react', order: 18, level: 'Medium',
+    schema: 3,
+    id: 'uselayouteffect-tooltip-flicker',
+    track: 'react',
+    order: 18,
+    level: 'Medium',
     title: 'useLayoutEffect vs useEffect: fix a tooltip that flickers in the wrong position',
     concepts: ['react', 'hooks', 'rendering', 'browser'],
     verified: '2026-12-24',
-    goal: 'On a theatre website you move the mouse over the seats, and a small label shows the row and the price. For the blink of an eye the label appears in the top left corner and then jumps to the seat. By the end of this guide you will know what happens between a state change and a picture on the screen, why `useEffect` often comes one picture too late, how `useLayoutEffect` cures the jump, why you should still not use it everywhere, what happens on the server, and when CSS can do the whole job.',
-    question: ['useLayoutEffect vs useEffect: fix a tooltip that flickers in the wrong position.'],
-    ask: [
-      'Why does a tooltip positioned with `useEffect` flicker at `(0, 0)` before jumping into place?',
-      'Draw the exact browser timeline for **`useLayoutEffect`** vs **`useEffect`**.',
-      'Why shouldn\'t you replace every `useEffect` with `useLayoutEffect`?',
-      'What happens when you use `useLayoutEffect` during Server-Side Rendering (Next.js)?'
-    ],
-    plain: 'A label has to be on the page before you can measure it, and measured before you know where it belongs. How do you do both without anybody seeing the label in the wrong place?',
-    expects: [
-      'That you can put **render, commit, paint** and the two effects in the right order.',
-      'That you explain why the size is not known **before** the label is in the page.',
-      'That you say `useLayoutEffect` **blocks the paint**, and that this is both the cure and the danger.',
-      'That you keep `useEffect` as the **default**.',
-      'That you mention **keyboard users** and the options in **CSS**.'
-    ],
-    words: [
-      ['Render', 'React calls your components and works out what the page should look like.'],
-      ['Commit', 'React writes the changes into the DOM. From then on they can be measured.'],
-      ['Layout', 'The browser works out the size and position of each element.'],
-      ['Paint', 'The browser draws the picture that people see.'],
-      ['Frame', 'One picture on the screen. At 60 pictures per second each has about 16 ms.'],
-      ['`useEffect`', 'Runs after the commit. The browser is usually allowed to paint first.'],
-      ['`useLayoutEffect`', 'Runs after the commit and always **before** the browser paints.'],
-      ['Flicker', 'A wrong picture that is visible for one or two frames.'],
-      ['`getBoundingClientRect()`', 'Asks the browser for the size and position of an element in the visible window.'],
-      ['Anchor', 'The element to which a tooltip belongs, here a seat.'],
-      ['Flip', 'To place the tooltip below its anchor because there is no room above.'],
-      ['Forced layout', 'You ask for a size, and the browser has to do the layout at once instead of later.'],
-      ['Portal', 'A React feature that puts an element at another place in the DOM, for example at the end of `body`.'],
-      ['Anchor positioning', 'A CSS feature that attaches one element to another without JavaScript.']
-    ],
-    prereqs: [['useeffect-deps-cleanup', 'what an effect is'], ['usestate-vs-useref', 'reaching a DOM element with a ref'], ['critical-rendering-path', 'layout and paint in the browser']],
-    analogy: {
-      title: 'the stage hands and the curtain',
-      paras: [
-        'Between two scenes the curtain is closed. The stage hands carry in a sofa, look where it fits, and push it to the wall. Then the curtain opens, and the audience sees a finished room. How often the sofa was moved is nobody\'s business. In the other theatre the curtain opens as soon as the sofa is **on the stage**. The audience watches two people push it to the wall. The room is the same in the end, but everybody saw the work.',
-        '`useLayoutEffect` is the work behind the closed curtain, and `useEffect` is the work after it has opened. For most things it does not matter, because the audience does not see them: sending a message, starting a timer. For a sofa that has to move, you need the closed curtain. But while it is closed, the audience **waits**. If the stage hands do all their work then, the people go home.'
-      ]
+    goal: 'After this guide you know the order render, layout, paint, and can say exactly when `useLayoutEffect` is right and when it is harmful.',
+    ask: ['Why does a tooltip that is positioned in `useEffect` first appear at the wrong place and then jump?', 'In which order do render, `useLayoutEffect`, painting and `useEffect` run?', 'Why should you not replace every `useEffect` with `useLayoutEffect`?', 'What happens with it on the **server**?'],
+    plain: 'A small hint appears for a blink at the top left, and then jumps to the right place. Where does the blink come from?',
+    start: {
+      know: 'You know `useEffect`, and `useRef` for reaching an element.',
+      need: 'We look at what the browser does between "React has changed something" and "the user sees it". There lies a tiny gap that we need.'
     },
-    figures: [
-      {
-        id: 'order', viewBox: '0 0 720 226', title: 'Where the two effects stand',
-        desc: 'A row of six boxes: render, commit to the DOM, useLayoutEffect in green, layout and paint, and useEffect in blue. A red dashed line marks the moment at which the user sees the picture. useLayoutEffect stands before it and useEffect after it. Below, a bracket over the first three boxes says that the screen has to wait.',
-        caption: 'The **paint** lies between them. Everything in front of it is invisible, and everything in front of it makes people wait.',
-        svg: `${[['render', 'React calculates', 'f-grey', 12, 118], ['commit', 'DOM changes', 'f-grey', 148, 118], ['useLayoutEffect', 'measure, correct', 'f-green', 284, 142], ['paint', 'the browser draws', 'f-orange', 444, 124], ['useEffect', 'everything else', 'f-blue', 590, 118]].map(([a, b, k, x, w], i, l) => `${B(x, 50, w, 72, k, [a, 'd-mono d-bold'], [b, S])}${i < 3 ? A(`M${x + w} 86 H${l[i + 1][3] - 4}`) : ''}`).join('')}
-          ${L('M579 24 V150', ' d-dash')}${T(579, 18, 'the user sees it', 'd-bad d-mid')}${L('M12 140 V152 H426 V140')}${T(219, 174, 'the old picture stays on the screen for all this time', 'd-dim d-mid')}${T(219, 194, 'so keep it short', S + ' d-mid')}${T(649, 174, 'nobody waits', 'd-dim d-mid')}`
-      },
-      {
-        id: 'egg', viewBox: '0 0 720 250', title: 'Why the position cannot be known in advance',
-        desc: 'Two labels above the same seat. The label Row C, £42 is narrow, so its left edge is close to the seat. The label Row C, £42, restricted view is wide, so its left edge is far to the left. Next to them is the calculation: left is the middle of the seat minus half the width of the label. The width is only known when the label is in the page.',
-        caption: 'The position depends on the **width**, and the width depends on text, font and zoom. So it has to be measured.',
-        svg: `${B(76, 40, 120, 34, 'f-green', ['Row C, £42', 'd-text'])}${B(116, 88, 40, 36, 'f-blue', ['C7', M])}${L('M136 74 V88')}${T(136, 24, 'width 120', S + ' d-mid')}
-          ${B(14, 168, 244, 34, 'f-green', ['Row C, £42, restricted view', 'd-text'])}${B(116, 208, 40, 36, 'f-blue', ['C8', M])}${T(136, 156, 'width 244', S + ' d-mid')}
-          ${B(310, 40, 398, 86, 'f-grey')}${T(328, 72, 'left = seat middle - label width / 2', M)}${T(328, 98, 'top  = seat top - label height - 8', M)}
-          ${A('M509 126 V156')}${B(310, 162, 398, 62, 'f-yellow', ['both sizes exist only after the commit', 'd-bold'], ['so the first render has to guess', S])}`
-      },
-      {
-        id: 'frames', viewBox: '0 0 720 262', title: 'The same work, seen and unseen',
-        desc: 'Two film strips with three frames each. With useEffect the first frame shows no label, the second shows the label in the top left corner, in red, and the third shows it above the seat. With useLayoutEffect the first frame shows no label, and the second already shows it above the seat, in green.',
-        caption: 'Both versions render twice. The difference is whether a **picture** is taken in between.',
-        svg: `${T(12, 24, 'useEffect', 'd-mono d-bold')}${T(12, 150, 'useLayoutEffect', 'd-mono d-bold')}
-          ${[0, 1, 2].map(i => `<rect class="f-grey" x="${180 + i * 180}" y="10" width="164" height="104" rx="6"/><rect class="f-blue" x="${262 + i * 180}" y="80" width="24" height="22" rx="4"/><rect class="f-grey" x="${180 + i * 180}" y="136" width="164" height="104" rx="6"/><rect class="f-blue" x="${262 + i * 180}" y="206" width="24" height="22" rx="4"/>`).join('')}
-          <rect class="f-red" x="364" y="14" width="78" height="22" rx="4"/>${T(403, 30, 'Row C', 'd-small d-mid')}<rect class="f-green" x="596" y="50" width="78" height="22" rx="4"/>${T(635, 66, 'Row C', 'd-small d-mid')}
-          <rect class="f-green" x="416" y="176" width="78" height="22" rx="4"/>${T(455, 192, 'Row C', 'd-small d-mid')}<rect class="f-green" x="596" y="176" width="78" height="22" rx="4"/>${T(635, 192, 'Row C', 'd-small d-mid')}
-          ${T(262, 129, 'frame 1', S + ' d-mid')}${T(442, 129, 'frame 2', S + ' d-mid')}${T(622, 129, 'frame 3', S + ' d-mid')}${T(12, 48, 'one wrong picture', 'd-bad d-small')}${T(12, 174, 'no wrong picture', 'd-good d-small')}`
-      },
-      {
-        id: 'cost', viewBox: '0 0 720 230', title: 'What happens when the work is slow',
-        desc: 'Two time lines for work of 80 milliseconds. With useEffect the picture appears after 10 milliseconds and the slow work follows. With useLayoutEffect the slow work comes first, and the picture appears only after 90 milliseconds. In between the page looks frozen, shown in red.',
-        caption: 'In front of the paint, slow work freezes the page. **Measure and move** belongs there, and nothing else does.',
-        svg: `${T(12, 24, 'useEffect', 'd-mono d-bold')}${B(12, 36, 60, 44, 'f-grey', ['React', 'd-small'])}${B(76, 36, 62, 44, 'f-orange', ['paint', 'd-small'])}${B(142, 36, 480, 44, 'f-blue', ['80 ms of work, the new picture is already there', 'd-small'])}${L('M138 28 V92', ' d-dash')}${T(146, 98, 'visible after about 10 ms', 'd-good d-small')}
-          ${T(12, 134, 'useLayoutEffect', 'd-mono d-bold')}${B(12, 146, 60, 44, 'f-grey', ['React', 'd-small'])}${B(76, 146, 480, 44, 'f-red', ['80 ms of work, the page does not react', 'd-small'])}${B(560, 146, 62, 44, 'f-orange', ['paint', 'd-small'])}${L('M622 138 V202', ' d-dash')}${T(614, 212, 'visible after about 90 ms', 'd-bad d-small d-end')}`
-      },
-      {
-        id: 'choose', viewBox: '0 0 720 302', title: 'Which tool places this element?',
-        desc: 'A chain of three questions. Does the size of an element decide something visible? If not, use useEffect or no effect. If yes: can CSS do it, with anchor positioning or a simple rule? If yes, use CSS. If not: is it a common part such as a tooltip or a menu? If yes, use a library. Otherwise measure in useLayoutEffect.',
-        caption: '`useLayoutEffect` is the answer to a **small** question. Ask three others first.',
-        svg: `${[['Does a measured size change what is seen?', 'no', 'useEffect, or no effect', 'f-blue'], ['Can CSS place it on its own?', 'yes', 'CSS', 'f-green'], ['Is it a tooltip, menu or select?', 'yes', 'a tested library', 'f-green']].map(([q, a, r, k], i) => `${B(12, 12 + i * 74, 350, 50, 'f-grey', q)}${A(`M362 ${37 + i * 74} H484`)}${T(423, 29 + i * 74, a, 'd-dim d-mid')}${B(490, 12 + i * 74, 218, 50, k, r)}${A(`M187 ${62 + i * 74} V${80 + i * 74}`)}`).join('')}${B(12, 236, 350, 54, 'f-purple', ['measure in useLayoutEffect', 'd-bold'])}`
-      }
+    words: [
+      ['Render', 'React calls your component and calculates what the page should look like.'], ['Commit', 'React writes the result into the page (the DOM).'], ['Layout', 'The browser calculates sizes and positions.'], ['Paint', 'The browser draws. Only now does the user see something.'], ['useEffect', 'Usually runs after the painting.'], ['useLayoutEffect', 'Runs after the commit, but before the painting.'], ['getBoundingClientRect', 'Gives position and size of an element.'], ['Flicker', 'The user briefly sees a wrong intermediate state.']
     ],
-    steppers: [{
-      id: 'jump', viewBox: '0 0 720 170', title: 'How the label comes to jump',
-      desc: 'Eight frames with three columns: what React does, what is in the DOM, and what is on the screen. The mouse moves over a seat, React puts a label at 0, 0 into the DOM, the browser paints it there, useEffect measures and sets the position, and the browser paints again. Then the same with useLayoutEffect: the DOM briefly contains the label in the corner, but the screen never shows it.',
-      svg: `<g class="step-frame" data-caption="Step 1, with useEffect: the mouse moves over seat C7. React sets open to true and renders. The position is not known yet, so the state still says 0, 0.">${fr(['render', ['position: 0, 0', M]], 'f-blue', null, null)}</g>
-        <g class="step-frame" data-caption="Step 2: React commits. The label is now in the DOM, in the top left corner. The screen still shows the old picture.">${fr(['commit', ['position: 0, 0', M]], 'f-blue', [6, 6, 'f-yellow'], null)}</g>
-        <g class="step-frame" data-caption="Step 3: the browser paints. Now the wrong position is visible. This picture lasts for only one or two frames, and the eye notices it nevertheless, because the label jumps from there.">${fr([['the browser paints', 'd-bad'], ['React waits', S]], 'f-red', [6, 6, 'f-yellow'], [6, 6, 'f-red'])}</g>
-        <g class="step-frame" data-caption="Step 4: useEffect runs. It measures the seat and the label and sets the right position. React renders again and commits. The DOM is right, and the screen is one picture behind.">${fr([['useEffect', 'd-mono d-bold'], ['measure, setPos', S], ['position: 81, 46', M]], 'f-blue', [81, 46, 'f-green'], [6, 6, 'f-red'])}</g>
-        <g class="step-frame" data-caption="Step 5: the browser paints a second time. The label is where it belongs. In sum the user has seen a jump from the corner to the seat.">${fr([['the browser paints', 'd-text'], ['a second time', S]], 'f-grey', [81, 46, 'f-green'], [81, 46, 'f-green'])}</g>
-        <g class="step-frame" data-caption="Step 6, now with useLayoutEffect: render and commit are the same as before. The label is in the DOM in the corner. The browser has not painted.">${fr(['commit', ['position: 0, 0', M]], 'f-blue', [6, 6, 'f-yellow'], null)}</g>
-        <g class="step-frame" data-caption="Step 7: useLayoutEffect runs at once. It measures and sets the position, and React renders and commits a second time, still before the paint. The screen shows the old picture the whole time.">${fr([['useLayoutEffect', 'd-mono d-bold'], ['measure, setPos', S], ['position: 81, 46', M]], 'f-green', [81, 46, 'f-green'], null)}</g>
-        <g class="step-frame" data-caption="Step 8: only now does the browser paint. The first picture with a label is already the right one. The corner existed in the DOM for a moment, and nobody has seen it.">${fr([['the browser paints', 'd-good'], ['once', S]], 'f-green', [81, 46, 'f-green'], [81, 46, 'f-green'])}</g>`
-    }],
-    bigPicture: [
-      'When you call a setter, the page does not change at once. React first works out the new page, then writes it into the DOM, and only after that does the browser draw a picture. These are three different moments, and your eye knows only the last one.',
+    big: [
       { figure: 'order' },
-      'The DOM can therefore be wrong for a moment without anybody noticing, as long as it is right again **before the paint**. That is the whole idea of `useLayoutEffect`. It gives you a place where the new elements exist and can be measured, while the audience still sees the old picture.'
+      'The whole answer lies in this picture. If you measure **after** the painting, the user has already seen the wrong position. If you measure **before** it, never.'
     ],
-    stepsIntro: ['The page is the seat plan of `theatre.example`. Each seat is a button. When the mouse or the focus is on it, a label with row and price should appear above it, centred, with a distance of 8 pixels.'],
-    steps: [
+    lesson: [
       {
-        title: 'see why you have to measure',
+        title: 'Why do we have to measure at all?',
         body: [
-          'Where does the label belong? In the middle above the seat. For that you need the position of the seat **and** the width of the label. The seat is already there. The label is not.',
-          { figure: 'egg' },
-          'You could guess the width from the number of letters. That goes wrong with another language, another font, or a user who has set the text to 200%. The honest way is to put the label into the page, ask the browser how large it is, and then move it.',
-          'So there are always two passes: one with a provisional position and one with the right one. The question is only who gets to see the first.'
+          'The tooltip should stand above the button, in the middle. For this you need the width and the height of the tooltip. But these depend on its text. So you know them only when it is **already in the page**.',
+          { word: ['getBoundingClientRect', '`element.getBoundingClientRect()` gives `left`, `top`, `width` and `height`, measured from the visible area.'] },
+          { lines: { title: 'The calculation', lang: 'js', rows: [
+            ['const b = button.getBoundingClientRect();', 'Where is the button?'],
+            ['const t = tip.getBoundingClientRect();', 'How big is the tooltip?'],
+            ['left = b.left + b.width / 2 - t.width / 2;', 'In the middle above it.'],
+            ['top = b.top - t.height - 8;', 'Above it, with 8 pixels distance.'],
+            ['if (top < 0) top = b.bottom + 8;', 'No room above? Then below.']
+          ] } },
+          'So two renders are unavoidable: first with any position, then with the right one. The only question is whether the user sees the first one.',
+          { think: { q: 'Why can you not measure in the render itself?', a: 'At this time the tooltip is not in the page yet. The ref is still `null`.' } }
         ]
       },
       {
-        title: 'follow the flicker frame by frame',
+        title: 'The flicker with useEffect',
         body: [
-          'The first version measures in `useEffect`. The code is right, and the label ends in the right place.',
-          { stepper: 'jump' },
-          'Compare frames 3 and 8. In both versions the DOM contains the label in the corner for a moment. In the first, the browser takes a picture of it.',
-          'Why do some people never see the problem? React does not promise that the paint comes first. If an effect was caused by a click, React may run it before the paint, and the jump does not happen. With a mouse movement, a timer or a slow device it does. A bug that depends on such things is not repaired by luck, but by asking for the right moment.'
+          { word: ['Render', 'React calculates. Nothing is visible yet.'] },
+          { word: ['Commit', 'React puts the elements into the page. Still nothing visible!'] },
+          { word: ['Paint', 'The browser draws. Now the user sees it.'] },
+          { stepper: 'flicker' },
+          { word: ['useEffect', 'It usually comes **after** the painting. So between the first and the second position there is a picture.'] },
+          { word: ['Flicker', 'With a fast computer it lasts perhaps 16 milliseconds. You see it as a short twitch.'] },
+          { think: { q: 'Does it help to set the position in a `setTimeout(…, 0)`?', a: 'No, that makes it worse. The correction comes even later, and the wrong picture stays longer.' } }
         ]
       },
       {
-        title: 'move the measuring in front of the paint',
+        title: 'The repair: useLayoutEffect',
         body: [
-          'The repair is one word: `useLayoutEffect` instead of `useEffect`. React then guarantees that your code runs after the commit and before the paint. A state change inside it is also processed at once, including the second render and the second commit.',
-          { figure: 'frames' },
-          'The number of renders has not changed. The label still renders twice. What has changed is that no picture is taken in between.',
-          'Keep the dependency list honest here too. The position depends on the seat and on the text. If one of them changes while the label is open, it has to be measured again.'
+          { word: ['useLayoutEffect', 'The same syntax as `useEffect`. But it runs directly after the commit, and the browser must **wait** with the painting.'] },
+          { word: ['Layout', 'When you measure there, the browser calculates the sizes at once. The numbers are right.'] },
+          'If you call a setter in it, React does the second render **immediately**, still before the painting. The first position exists only in the memory. No eye has ever seen it.',
+          { code: { label: 'one word changed', lang: 'jsx', src: "useLayoutEffect(() => {\n  const b = buttonRef.current.getBoundingClientRect();\n  const t = tipRef.current.getBoundingClientRect();\n  setPosition(place(b, t));\n}, [text]);" } },
+          { demo: 0 },
+          { think: { q: 'How many times does the component render with `useLayoutEffect`?', a: 'Twice, exactly as before. The number is the same. Only the picture in between is missing.' } }
         ]
       },
       {
-        title: 'do not use it everywhere',
+        title: 'Why not always?',
         body: [
-          'If it is better, why not take it for every effect? Because the browser cannot draw while it runs. The user has clicked, and nothing happens.',
-          { figure: 'cost' },
-          'A measurement takes a fraction of a millisecond. A request, a large calculation or the start of a chart library does not belong there. INP, the figure for how quickly a page reacts, measures the time up to the next paint. Each millisecond in a layout effect that follows an input is part of it.',
-          'So the rule is easy to remember. Ask: "Would the user see something **wrong** if this ran a moment later?" Only if the answer is yes, take `useLayoutEffect`. Sending statistics, loading data, starting a timer, connecting to a server: the answer is no.'
+          'Everything in `useLayoutEffect` **delays the picture**. If it takes 100 ms, the user sees nothing new for 100 ms.',
+          { table: { title: 'Where does it belong?', head: ['Task', 'Hook'], rows: [['load data', '`useEffect`'], ['listeners, timers, subscriptions', '`useEffect`'], ['send statistics', '`useEffect`'], ['measure and then move something', '`useLayoutEffect`'], ['set a scroll position before it is seen', '`useLayoutEffect`']] } },
+          'The question for each case: **would the user see something wrong if this ran a moment later?** If not: `useEffect`.',
+          { demo: 1 },
+          { think: { q: 'Does `useEffect` always run after the painting?', a: 'Not guaranteed. After a click it can also run before it. So if the order matters to you, say it explicitly with `useLayoutEffect`.' } }
         ]
       },
       {
-        title: 'measure without making the browser work twice',
+        title: 'On the server',
         body: [
-          '`getBoundingClientRect()` returns the correct size, even if the browser has not yet done the layout. It does it immediately then. That is called a forced layout, and once per label is fine.',
-          'It becomes expensive when you **alternate**: measure one, move one, measure the next. Each measurement then forces a new layout. If you have to place forty labels, measure all of them first and then move all of them.',
-          'For the movement itself, `transform: translate(x, y)` is a good choice. It does not affect the layout of the rest of the page. And remember that `position: fixed` uses the coordinates of the window, exactly like `getBoundingClientRect()`, so the numbers fit without conversion.'
+          'With server rendering, HTML is created without a browser. There is no layout, no width and no height. So **neither** of the two effects runs there.',
+          'For a tooltip this does not matter: it appears only after hovering, and by then everything runs in the browser.',
+          'It matters for things that are visible **at once**. The first HTML must look right without measuring. For different widths you take CSS (media queries), not JavaScript.',
+          { think: { q: 'You read in old code `useIsomorphicLayoutEffect`. What is that for?', a: 'Older React versions showed a warning on the server. This hook only switched the warning off. In React 19 the warning no longer exists, so you no longer need it.' } }
         ]
       },
       {
-        title: 'think about the server',
+        title: 'Does CSS do it without measuring?',
         body: [
-          'On the server there is no layout, no screen and no measuring. Neither effect runs there. What counts is therefore the HTML of the first render.',
-          'A tooltip is harmless in this respect. It appears only after a movement of the mouse, so it is not in the HTML from the server. Something that is visible **from the start** is different, such as a menu that hides entries which do not fit. The server sends its best guess, the user sees it, and the browser corrects it after hydration. No hook can prevent that jump.',
-          { callout: { kind: 'version', paras: ['Up to React 18 the server printed the warning "useLayoutEffect does nothing on the server". React 19 no longer does. The trick with `useIsomorphicLayoutEffect`, which switches to `useEffect` on the server, only silenced this message. It never repaired the first picture.'] } },
-          'What does help: choose a first version that is right without measuring, for example with CSS. Or show a placeholder of the same size until the page runs in the browser.'
-        ]
-      },
-      {
-        title: 'ask whether CSS can do it',
-        body: [
-          'Many effects that measure are a memory of the time when CSS could not do something. Before you write one, look again.',
-          { figure: 'choose' },
-          'CSS anchor positioning attaches the label to the seat: `position-anchor` names the seat, `position-area: top` places the label above it, and `position-try-fallbacks: flip-block` moves it below if there is no room. The browser does all this during its own layout, so there is no second pass.',
-          { callout: { kind: 'version', paras: ['Anchor positioning reached the last of the large browsers only in December 2026. Many of your visitors do not have it yet. Use it with `@supports (position-area: top)` and keep a simple fallback, or let a library choose for you.'] } }
+          'Often you can save yourself the whole thing. The best measuring is none.',
+          { ordered: ['**Fixed distance:** `bottom: 100%` puts the tooltip above its parent, without knowing its height.', '**Anchor positioning:** CSS can attach an element to another (`anchor-name`, `position-anchor`) and even swap the side. New, so check which browsers you need.', '**A library:** Floating UI does the measuring, swapping and shifting for you. Radix uses it inside.'] },
+          { code: { label: 'centred above, only with CSS', lang: 'css', src: ".wrap { position: relative; }\n.tip {\n  position: absolute;\n  bottom: calc(100% + 8px);\n  left: 50%;\n  translate: -50%;\n}" } },
+          'What CSS does not do for you here: noticing that there is no room above.',
+          { think: { q: 'What else must a good tooltip be able to do, apart from standing in the right place?', a: 'Also appear when the button gets the **keyboard focus**, close with Escape, and be connected with `aria-describedby`. And it must never contain the only important information, because phones have no hovering.' } }
         ]
       }
     ],
-    stepsAfter: [
-      { h3: 'When something flickers' },
-      { ordered: ['Slow the page down in DevTools (CPU slowdown) and record it, so that you can look at single frames.', 'Is the wrong picture there from the start? Then it comes from the server, and no effect will help.', 'Is something measured in `useEffect` and then moved? Use `useLayoutEffect`.', 'Is a value copied from props into state by an effect? Work it out while rendering, and you need no effect at all.', 'Does an image or a font arrive late? Reserve the space in CSS.', 'After the repair, measure how long the layout effect takes on a slow phone.'] }
-    ],
-    staffIntro: 'A staff-level answer adds four points: a tooltip has to work for everybody, the position has to stay right, a library is usually the better home for this code, and layout effects need a budget.',
-    staffPoints: [
-      { title: 'A tooltip is not only for the mouse', body: [
-        'People who use a keyboard never "hover". Show the label on focus as well, connect it to the seat with `aria-describedby`, and give it `role="tooltip"`. The accessibility rules (WCAG 1.4.13) add three wishes: it can be closed with Escape without moving the mouse, you can move the mouse onto it, and it stays until you leave.',
-        { callout: { kind: 'staff', paras: ['Touch screens have no hover at all. If the price can be seen only in the tooltip, somebody on a phone will not see it before paying. Important information belongs on the page, and the tooltip may repeat it. This point is worth more in an interview than the name of the hook.'] } }
+    deeper: [
+      { title: 'Read first, then write', body: [
+        'If you measure, change and measure again, the browser must calculate the layout several times. This is called a forced layout. So first measure **everything**, then change everything.'
       ] },
-      { title: 'Right once is not right for ever', body: [
-        'After the label is placed, the user scrolls, turns the phone, or a font arrives. The seat moves, and the label stays behind. You can listen for `scroll` and `resize` and watch sizes with a `ResizeObserver`. Or you can close the label when the page scrolls, which is often enough for a tooltip.',
-        'There are more traps: an ancestor with `overflow: hidden` cuts the label off, and one with a `transform` changes what `position: fixed` refers to. A portal to the end of `body`, or the browser\'s own `popover`, avoids both.'
+      { title: 'Portal', body: [
+        'If a parent has `overflow: hidden`, it cuts off the tooltip. `createPortal(tip, document.body)` puts it to the end of the page. In the browser there is also the top layer, with `popover`.'
       ] },
-      { title: 'Let a library own the geometry', body: [
-        'Flip, shift, arrows, nested scroll areas, zoom, virtual keyboards: the list of cases is long. Floating UI has solved them, and Radix or React Aria add the behaviour. Your code shrinks to a wrapper with the design of the house.',
-        'Say in the interview that you could write it, show the fifteen lines, and then explain why you would not put them into production. Both halves count.'
+      { title: 'Scrolling and resizing', body: [
+        'After the opening, the button can move. Then the position must be calculated again. For a simple tooltip it is enough to close it when scrolling.'
       ] },
-      { title: 'Give layout effects a budget', body: [
-        'One tooltip that measures costs nothing. A table in which five hundred cells each have a layout effect with `setState` renders everything twice before the first picture. That happens when such an effect hides in a shared component.',
-        { callout: { kind: 'staff', paras: ['Search the code base for `useLayoutEffect` in shared components, and ask each time what would look wrong without it. Measure in the parent once instead of in each child. In the performance panel, forced layouts are marked, so you can find the place that measures and writes in turn.'] } }
+      { title: 'useInsertionEffect', body: [
+        'There is a third one, which runs even earlier. It is meant only for libraries that insert CSS. You will never need it in an app.'
       ] }
     ],
-    walks: [
-      { label: 'SeatTooltip.jsx: before, one picture too late', lang: 'jsx',
-        code: `// SeatTooltip.jsx: before, the first paint shows the label at 0, 0
-function SeatTooltip({ seatRef, text }) {
-  const tipRef = useRef(null);
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-
-  useEffect(() => {
-    const seat = seatRef.current.getBoundingClientRect();
-    const tip = tipRef.current.getBoundingClientRect();
-    setPos({ x: seat.left + seat.width / 2 - tip.width / 2, y: seat.top - tip.height - 8 });
-  }, [seatRef, text]);
-
-  const style = { position: 'fixed', left: 0, top: 0, transform: \`translate(\${pos.x}px, \${pos.y}px)\` };
-  return <div ref={tipRef} role="tooltip" style={style}>{text}</div>;
-}`,
-        notes: [
-          'The calculation is correct, and so are the dependencies. A review that looks only for wrong lines finds nothing.',
-          'The start value `{ x: 0, y: 0 }` is what flashes. It is not a mistake as such, because something has to be there before the measurement.',
-          'Hiding the label with `visibility: hidden` until it has been measured also avoids the wrong picture. The label then appears one frame later. That is acceptable, but it needs another state.'
-        ] },
-      { label: 'place.js: the geometry as a plain function', lang: 'js',
-        code: `// place.js: where the label goes, without React and without a browser
-export function place(seat, tip, view, gap = 8) {
-  const above = seat.top - tip.height - gap;
-  const fits = above >= gap;
-  const middle = seat.left + seat.width / 2 - tip.width / 2;
-
-  return {
-    x: Math.max(gap, Math.min(middle, view.width - tip.width - gap)),
-    y: fits ? above : seat.bottom + gap,
-    side: fits ? 'above' : 'below'
-  };
-}`,
-        notes: [
-          'If there is no room above, the label goes below the seat. That is the flip.',
-          '`Math.max` and `Math.min` keep the label inside the window, so the seats at the edge do not lose half of their text.',
-          'The function takes numbers and returns numbers. You can test it with ten lines and without a browser, which matters, because test environments such as jsdom report 0 for every size.',
-          'It also returns the side, so that CSS can point the small arrow in the right direction.'
-        ] },
-      { label: 'SeatTooltip.jsx: after, measured before the paint', lang: 'jsx',
-        code: `// SeatTooltip.jsx: after, the first visible picture is right
-import { useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { place } from './place';
-
-export function SeatTooltip({ seatRef, text, id }) {
-  const tipRef = useRef(null);
-  const [pos, setPos] = useState({ x: 0, y: 0, side: 'above' });
-
-  useLayoutEffect(() => {
-    const view = { width: window.innerWidth, height: window.innerHeight };
-    setPos(place(
-      seatRef.current.getBoundingClientRect(),
-      tipRef.current.getBoundingClientRect(),
-      view
-    ));
-  }, [seatRef, text]);
-
-  const style = { position: 'fixed', left: 0, top: 0, transform: \`translate(\${pos.x}px, \${pos.y}px)\` };
-  return createPortal(
-    <div ref={tipRef} id={id} role="tooltip" data-side={pos.side} style={style}>{text}</div>,
-    document.body
-  );
-}`,
-        notes: [
-          'Both measurements come first, and the change comes last. The browser has to do the layout only once for them.',
-          '`setPos` inside the layout effect leads to a second render before the paint. With one label nobody notices.',
-          'The portal puts the label at the end of `body`. No `overflow: hidden` of the seat plan can cut it off.',
-          '`document.body` does not exist on the server. The component is rendered only while a seat is active, so it never runs there.'
-        ] },
-      { label: 'Seat.jsx: mouse, keyboard and Escape', lang: 'jsx',
-        code: `// Seat.jsx: opens the label for everybody
-export function Seat({ seat, onPick }) {
-  const ref = useRef(null);
-  const id = useId();
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      <button
-        ref={ref}
-        type="button"
-        aria-label={'Row ' + seat.row + ', seat ' + seat.number}
-        aria-describedby={open ? id : undefined}
-        onPointerEnter={() => setOpen(true)}
-        onPointerLeave={() => setOpen(false)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}
-        onClick={() => onPick(seat.id)}
-      >
-        {seat.number}
-      </button>
-      {open && <SeatTooltip seatRef={ref} id={id} text={'Row ' + seat.row + ', £' + seat.price} />}
-    </>
-  );
-}`,
-        notes: [
-          'The label is not rendered while it is closed. For five hundred seats that is important: only one of them measures.',
-          '`onFocus` serves the keyboard, and `aria-describedby` lets a screen reader read the price after the name of the seat.',
-          'The label closes as soon as the mouse leaves the seat. To meet WCAG 1.4.13 fully, let it stay while the mouse is on the label itself, usually with a short delay. Libraries have that built in.',
-          'The name of the seat is on the button and does not depend on the tooltip. The price should also stand in the summary next to the plan.'
-        ] }
+    walk: [
+      'The complete tooltip with measuring:',
+      { code: { label: 'Tooltip.jsx', lang: 'jsx', src: "function place(button, tip) {\n  const above = button.top - tip.height - 8;\n  return {\n    left: Math.max(8, button.left + button.width / 2 - tip.width / 2),\n    top: above >= 0 ? above : button.bottom + 8\n  };\n}\n\nfunction Tooltip({ text, children }) {\n  const id = useId();\n  const [open, setOpen] = useState(false);\n  const [position, setPosition] = useState({ left: 0, top: 0 });\n  const buttonRef = useRef(null);\n  const tipRef = useRef(null);\n\n  useLayoutEffect(() => {\n    if (!open) return;\n    setPosition(place(\n      buttonRef.current.getBoundingClientRect(),\n      tipRef.current.getBoundingClientRect()\n    ));\n  }, [open, text]);\n\n  return (\n    <>\n      <button\n        ref={buttonRef}\n        aria-describedby={open ? id : undefined}\n        onPointerEnter={() => setOpen(true)}\n        onPointerLeave={() => setOpen(false)}\n        onFocus={() => setOpen(true)}\n        onBlur={() => setOpen(false)}\n        onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}\n      >\n        {children}\n      </button>\n      {open && (\n        <div ref={tipRef} id={id} role=\"tooltip\" style={{ position: 'fixed', ...position }}>\n          {text}\n        </div>\n      )}\n    </>\n  );\n}", notes: [
+        '**`place`** is a pure function outside. You can test it with numbers, without a browser.',
+        '**`position: \'fixed\'`** fits `getBoundingClientRect`: both measure from the visible area.',
+        '**Focus and Escape** are there too, for people without a mouse.',
+        '**`[open, text]`:** measure again if it opens or if the text gets longer.'
+      ] } },
+      'The calculation alone, for trying out:',
+      { play: { id: 'place', title: 'Try it: above or below?', wait: 100, js: "function place(button, tip) {\n  const above = button.top - tip.height - 8;\n  return {\n    left: Math.max(8, button.left + button.width / 2 - tip.width / 2),\n    top: above >= 0 ? above : button.bottom + 8\n  };\n}\n\nconst tip = { width: 120, height: 30 };\nconst middle = { left: 200, top: 300, bottom: 340, width: 80 };\nconst topLeft = { left: 10, top: 10, bottom: 50, width: 40 };\n\nconsole.log('middle  ', JSON.stringify(place(middle, tip)));\nconsole.log('top left', JSON.stringify(place(topLeft, tip)));", task: 'Prevent the tooltip from sticking out on the right. Pass the width of the window as a third argument.' } }
+    ],
+    mistakes: [
+      { wrong: '`useLayoutEffect` is earlier, so it is faster.', right: 'It delays the picture. Use it only if something wrong would be visible.' },
+      { wrong: 'With it, the old position is still visible for a moment.', right: 'No. React renders again before the browser paints.' },
+      { wrong: 'A `setTimeout` against the flicker.', right: 'It comes even later. The wrong picture stays longer.' },
+      { wrong: 'Loading data in `useLayoutEffect`.', right: 'The picture must not wait for that. `useEffect`.' },
+      { wrong: 'A tooltip only for the mouse.', right: 'Also on focus, and close with Escape.' }
+    ],
+    say: [
+      'The tooltip must be in the page before I can measure it. So there are two renders: one with a provisional position and one with the right one.',
+      'The order is render, commit, useLayoutEffect, paint, useEffect. With useEffect, the browser usually paints between the two renders, and one sees the jump. With useLayoutEffect, the second render happens before the paint.',
+      'I do not use it everywhere, because it holds up the picture. Data, listeners and timers stay in useEffect. In a project I would first check whether CSS or Floating UI does it.'
+    ],
+    follow: [
+      ['How do you make the flicker visible?', 'DevTools, slow the CPU down six times, and record in the Performance panel. In the individual pictures you see the wrong position.'],
+      ['Could you simply hide it at first?', 'Yes: `visibility: hidden` until the position is known. It can be measured all the same. But then you still need a second render.'],
+      ['What about a ref callback?', 'It also runs in the commit, before the painting. You can measure in it. For values that change later, an effect with a list is clearer.'],
+      ['Which one does React recommend as the default?', '`useEffect`. Only if you see a flicker, change to `useLayoutEffect`.']
+    ],
+    quiz: [
+      ['Put in order: paint, commit, `useEffect`, render, `useLayoutEffect`.', 'Render, commit, `useLayoutEffect`, paint, `useEffect`.'],
+      ['Why does the tooltip have to be in the page before measuring?', 'Its size depends on its text and is known only then.'],
+      ['How many renders are there with `useLayoutEffect`?', 'Two, but only the second one is painted.'],
+      ['Which hook for loading data?', '`useEffect`.'],
+      ['Which effects run on the server?', 'None.'],
+      ['Which question helps you to decide?', 'Would the user see something wrong if it ran a moment later?']
+    ],
+    takeaways: [
+      'Render, commit, layout effect, paint, effect.',
+      'Measure and move: `useLayoutEffect`.',
+      'Everything else: `useEffect`.',
+      'Layout effects hold up the picture, so keep them short.',
+      'First ask whether CSS can do it.'
+    ],
+    figures: [
+      {
+        id: 'order', viewBox: '0 0 360 280', title: 'From the render to the eye',
+        desc: 'Render, commit, useLayoutEffect, paint, useEffect from top to bottom. The user sees something only from paint on.',
+        caption: 'Above the line, everything is still invisible.',
+        svg: `${[['render', 'calculate', 'f-blue'], ['commit', 'change the page', 'f-blue'], ['useLayoutEffect', 'measure here', 'f-green'], ['paint', 'now it is visible', 'f-yellow'], ['useEffect', 'too late', 'f-red']].map(([a, b, c], i) => `${B(100, 6 + i * 57, 160, 40, c, a, b)}${i < 4 ? A('M180 ' + (46 + i * 57) + ' V' + (61 + i * 57)) : ''}`).join('')}${T(48, 90, 'invisible', 'd-dim d-small d-mid')}${T(314, 210, 'the user', 'd-dim d-small d-mid')}${T(314, 226, 'sees it', 'd-dim d-small d-mid')}<path class="d-line d-dash" fill="none" d="M8 168 H92"/><path class="d-line d-dash" fill="none" d="M268 168 H352"/>`
+      }
+    ],
+    steppers: [
+      {
+        id: 'flicker', viewBox: '0 0 360 180', title: 'What the user sees with useEffect',
+        desc: 'First the tooltip appears at the top left, then the effect measures, then it jumps above the button.',
+        svg: frames([
+          ['The user hovers. React renders the tooltip, position still 0, 0.', `${B(8, 8, 344, 164, 'f-grey', '')}${B(150, 110, 90, 40, 'f-blue', 'button')}`],
+          ['The browser paints. The tooltip is at the top left. The user sees it!', `${B(8, 8, 344, 164, 'f-grey', '')}${B(150, 110, 90, 40, 'f-blue', 'button')}${B(12, 12, 80, 30, 'f-red', 'Hint')}`],
+          ['Only now does useEffect run. It measures and sets the right position.', `${B(8, 8, 344, 164, 'f-grey', '')}${B(150, 110, 90, 40, 'f-blue', 'button')}${B(12, 12, 80, 30, 'f-red', 'Hint')}${A('M92 34 L152 78')}`],
+          ['Second render, second painting: it jumps above the button.', `${B(8, 8, 344, 164, 'f-grey', '')}${B(150, 110, 90, 40, 'f-blue', 'button')}${B(155, 70, 80, 30, 'f-green', 'Hint')}`]
+        ])
+      }
     ],
     demos: [
       {
-        title: 'Watch the label in slow motion',
-        intro: 'Choose a seat and a hook. The demo stops at each picture that the browser would paint, so that one frame lasts for as long as you set. The label is really measured.',
-        markup: `<div class="demo-controls"><label>Hook <select class="tt-hook"><option value="effect">useEffect</option><option value="layout">useLayoutEffect</option></select></label><label>Label <select class="tt-text"><option value="Row C, £42">short</option><option value="Row C, £42, restricted view">long</option></select></label><label>One frame lasts <select class="tt-ms"><option value="700">700 ms</option><option value="16">16 ms (real)</option></select></label></div>
-          <div class="demo-stage"><div class="tt-plan"><div class="tt-seats"></div><div class="tt-tip" hidden></div></div><ol class="tt-log"></ol></div><p class="demo-readout tt-read" aria-live="polite"></p>`,
-        css: '.tt-plan{position:relative;height:170px;border:1px solid var(--line);border-radius:8px;overflow:hidden}.tt-seats{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:space-around;padding:0 12px}.tt-tip{position:absolute;left:0;top:0;white-space:nowrap;background:var(--accent);color:#0b0d12;border-radius:6px;padding:3px 8px;font-size:.85rem;font-weight:600}.tt-tip.is-off{background:#f87171}',
+        title: 'Slow motion',
+        intro: 'We stretch the gap between the two pictures to half a second.',
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="sm-c"> useLayoutEffect</label><button type="button" class="sm-b">Show the hint</button></div><div class="demo-stage sm-s"><span class="sm-t" hidden>Hint</span><span class="sm-x">button</span></div><p class="demo-readout sm-r" aria-live="polite"></p>`,
+        css: `[data-demo] .sm-s { position: relative; height: 110px; } [data-demo] .sm-t { position: absolute; left: 6px; top: 6px; padding: 2px 10px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); } [data-demo] .sm-x { position: absolute; left: 50%; top: 64px; translate: -50%; padding: 4px 14px; border: 1px solid var(--line); border-radius: 6px; } [data-demo] .sm-t.ok { left: 50%; top: 28px; translate: -50%; }`,
         js(root, G) {
-          const $ = s => root.querySelector(s), tip = $('.tt-tip'), plan = $('.tt-plan');
-          let turn = 0;
-          const wait = ms => new Promise(r => setTimeout(r, ms));
-          async function hover(seat, name) {
-            const mine = ++turn, layout = $('.tt-hook').value === 'layout', ms = Number($('.tt-ms').value), log = [];
-            const say = t => { log.push(t); G.put($('.tt-log'), log.map(l => G.el('li', {}, l))); };
-            tip.hidden = true; G.put(tip, $('.tt-text').value); G.put($('.tt-log')); G.put($('.tt-read'), 'The mouse is on seat ' + name + '.');
-            await wait(Math.min(ms, 200)); if (mine !== turn) return;
-            tip.hidden = false; tip.style.transform = 'translate(0px, 0px)'; tip.style.visibility = layout ? 'hidden' : 'visible'; tip.classList.toggle('is-off', !layout);
-            say('commit: the label is in the DOM at 0, 0');
-            if (!layout) { say('paint: the label is visible at 0, 0'); await wait(ms); if (mine !== turn) return; }
-            const p = plan.getBoundingClientRect(), s = seat.getBoundingClientRect(), t = tip.getBoundingClientRect();
-            const x = Math.max(4, Math.min(s.left - p.left + s.width / 2 - t.width / 2, p.width - t.width - 4)), y = s.top - p.top - t.height - 8;
-            tip.style.transform = 'translate(' + x + 'px, ' + y + 'px)'; tip.style.visibility = 'visible'; tip.classList.remove('is-off');
-            say((layout ? 'useLayoutEffect' : 'useEffect') + ': measured a width of ' + Math.round(t.width) + ' px, moved to ' + Math.round(x) + ', ' + Math.round(y));
-            say('paint: the label is above the seat');
-            G.put($('.tt-read'), layout ? 'Seat ' + name + ': one picture, and it was right.' : 'Seat ' + name + ': two pictures, and the first was wrong.');
-          }
-          G.put($('.tt-seats'), ['C5', 'C6', 'C7', 'C8'].map(n => { const b = G.el('button', { type: 'button' }, n); b.addEventListener('click', () => hover(b, n)); return b; }));
-          G.put($('.tt-read'), 'Press a seat.');
+          const $ = s => root.querySelector(s), tip = $('.sm-t'); let t;
+          $('.sm-b').addEventListener('click', () => { clearTimeout(t); tip.classList.remove('ok'); if ($('.sm-c').checked) { tip.classList.add('ok'); tip.hidden = false; G.put($('.sm-r'), 'It appears at once in the right place.'); } else { tip.hidden = false; G.put($('.sm-r'), 'First picture: top left.'); t = setTimeout(() => { tip.classList.add('ok'); G.put($('.sm-r'), 'Second picture: now it is right. You saw the jump.'); }, 500); } });
+          G.put($('.sm-r'), 'Press once with and once without the tick.');
+          return () => clearTimeout(t);
         },
-        read: 'Set the frame to 16 ms and use useEffect. You will hardly see the corner, but you will feel that something twitched. That is how users describe this bug.'
+        read: 'In reality it takes only a few milliseconds, but the eye notices it.'
       },
       {
-        title: 'What belongs in front of the paint?',
-        intro: 'Pick a task and see how long the user waits for the next picture. The work is really done and really timed on your device.',
-        markup: `<div class="demo-controls"><label>Task <select class="tp-task"><option value="measure">measure one label</option><option value="many">measure and move 300 boxes in turn</option><option value="batch">measure 300 boxes, then move them</option><option value="calc">a calculation of about 120 ms</option></select></label><label>Hook <select class="tp-hook"><option value="layout">useLayoutEffect</option><option value="effect">useEffect</option></select></label><button type="button" class="tp-go">Click</button></div>
-          <div class="demo-stage"><p>The work took <strong class="tp-work">-</strong></p><p>In front of the next picture: <strong class="tp-wait">-</strong></p><div class="tp-box" aria-hidden="true"></div></div><p class="demo-readout tp-read" aria-live="polite"></p>`,
-        css: '.tp-box{position:relative;height:0;overflow:hidden}.tp-box span{display:inline-block;padding:1px 3px}',
+        title: 'Which hook?',
+        intro: 'Would the user see something wrong if it ran a moment later?',
+        markup: `<div class="demo-stage"><b class="wh-q"></b></div><div class="demo-controls"><button type="button" data-a="layout">useLayoutEffect</button><button type="button" data-a="effect">useEffect</button><button type="button" class="wh-n">Next</button></div><p class="demo-readout wh-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), box = $('.tp-box');
-          G.put(box, Array.from({ length: 300 }, (_, i) => G.el('span', {}, 'seat ' + i)));
-          const items = [...box.children];
-          const tasks = {
-            measure: () => { items[0].getBoundingClientRect(); },
-            many: () => { items.forEach((el, i) => { const w = el.getBoundingClientRect().width; el.style.marginLeft = (w + i + turn) % 5 + 'px'; }); },
-            batch: () => { const w = items.map(el => el.getBoundingClientRect().width); items.forEach((el, i) => { el.style.marginLeft = (w[i] + i + turn) % 5 + 'px'; }); },
-            calc: () => { const end = performance.now() + 120; while (performance.now() < end); }
-          };
-          let turn = 0;
-          $('.tp-go').addEventListener('click', () => {
-            turn++; items.forEach(el => { el.style.marginLeft = '0px'; }); box.getBoundingClientRect();
-            const t0 = performance.now(); tasks[$('.tp-task').value](); const ms = performance.now() - t0;
-            const text = ms < 0.1 ? 'less than 0.1 ms' : ms.toFixed(1) + ' ms', layout = $('.tp-hook').value === 'layout';
-            G.put($('.tp-work'), text); G.put($('.tp-wait'), layout ? text : 'nothing, the picture comes first');
-            G.put($('.tp-read'), !layout ? 'The user sees the new picture first. If the work moves something, there is a jump.' : ms < 4 ? 'Harmless: it easily fits into one frame of 16 ms.' : ms < 16 ? 'It fits into a frame here. A cheap phone needs several times as long.' : 'Too long: the page looks frozen for ' + Math.round(ms / 16.7) + ' frames.');
-          });
-          G.put($('.tp-read'), 'Choose a task and press Click.');
+          const $ = s => root.querySelector(s);
+          const Q = [['Load the reviews of a product', 'effect', 'The page may appear at once. The data comes later anyway.'], ['Measure a menu, and open it upwards if there is no room', 'layout', 'Otherwise it would jump.'], ['Send "page viewed" to the statistics', 'effect', 'The user sees nothing of it.'], ['Scroll a chat to the last message when it opens', 'layout', 'Otherwise you see the beginning for a moment.'], ['Listen for the resize event', 'effect', 'Nothing visible depends on this moment.']]; let at = 0;
+          function draw() { G.put($('.wh-q'), Q[at][0]); G.put($('.wh-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
+          for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => G.put($('.wh-r'), (b.dataset.a === Q[at][1] ? 'Right. ' : 'No. ') + Q[at][2]));
+          $('.wh-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Compare "in turn" with "measure, then move". It is the same work in another order, and only the first forces a new layout for each box.'
+        read: 'Nearly everything is useEffect. The exceptions have to do with sizes and positions.'
       }
     ],
-    mistakes: [
-      { wrong: '`useLayoutEffect` runs earlier, so it is faster and generally better.', right: 'It runs in front of the paint and makes the user wait. Use it only when something visible would be wrong otherwise.' },
-      { wrong: 'A state change in `useLayoutEffect` still shows the old position for a moment.', right: 'React processes it before the browser paints. The first position is never on the screen.' },
-      { wrong: '`useEffect` always runs after the paint.', right: 'Usually, but React does not promise it. After a click it may run before. Code that needs one of the two orders must ask for it.' },
-      { wrong: 'With a `setTimeout` of 0 the flicker goes away.', right: 'It postpones the correction even further. The wrong picture lasts longer.' },
-      { wrong: 'I need `useIsomorphicLayoutEffect` so that server rendering works.', right: 'It only silenced a warning that React 19 no longer has. The first HTML has to look right without measuring.' },
-      { wrong: 'The tooltip shows the price, so the price is on the page.', right: 'Not on a phone, and not for the keyboard if you forget the focus. Important information has to be visible without a tooltip.' },
-      { wrong: 'On my laptop it no longer flickers, so it is done.', right: 'Record it with a slowed-down CPU and look at the single frames. Then check INP in the field, because work in front of the paint shows up there.' }
-    ],
-    say: [
-      'The label has to be in the DOM before I can measure it. So there is a first render with a provisional position and a second with the right one. With useEffect the browser usually paints between the two, and the user sees the label at 0, 0 and then the jump.',
-      'The order is render, commit, useLayoutEffect, paint, useEffect. If I measure in useLayoutEffect and set the state there, React does the second render before the browser paints. The first visible picture is already right.',
-      'I would not use it everywhere, because it blocks the paint. Requests, timers and statistics stay in useEffect. My question is whether the user would see something wrong if the code ran a moment later.',
-      'On the server neither of them runs, and there is no layout. For a tooltip that does not matter, since it appears only after an interaction. In production I would use Floating UI or Radix, or CSS anchor positioning where it is supported. And the label must also work with the keyboard, and close with Escape.'
-    ],
-    follow: [
-      ['Could you use a ref callback instead of an effect?', 'Yes. React calls it during the commit, also before the paint, so I can measure there and set the state. It is handy when the element appears and disappears, because the callback runs exactly then. It does not run when only the text changes, unless the function itself changes. For a label that depends on text, I find the dependency list of `useLayoutEffect` clearer.'],
-      ['What is `useInsertionEffect` for?', 'It is meant for libraries that insert style rules from JavaScript. It runs before the layout effects, so that these measure with the right styles. Refs are not attached yet at that time, and you cannot set state in it. I would never use it in application code, but I would mention it to complete the order.'],
-      ['How do you test that nothing flickers?', 'jsdom has no layout, so a unit test cannot see it. I test the geometry as a plain function. For the timing I would use a browser test that looks at the label in the first frame after it appears, or I read the code. Honestly, for one tooltip a review rule is enough: whoever measures and moves uses `useLayoutEffect` or a library.'],
-      ['The label is inside a list that scrolls. How do you keep it in place?', 'The simplest answer is to close it on scroll, and for a tooltip that is fine. If it must stay, as with an open menu, I would let Floating UI update the position, because it listens to all the scroll containers above. Doing it by hand costs a listener and a layout for each scroll event. With CSS anchor positioning the browser does it itself.'],
-      ['Would you animate the tooltip?', 'A short fade is fine, because opacity does not need a layout. I would not animate the position when it first appears, since that would turn the hidden correction into a visible movement. When moving from seat to seat, a small transition can look good. I would respect `prefers-reduced-motion`, and I would keep it under 150 ms, so that nobody waits for a price.']
-    ],
-    quiz: [
-      ['Put into order: paint, `useEffect`, commit, render, `useLayoutEffect`.', 'Render, commit, `useLayoutEffect`, paint, `useEffect`. After an interaction React may run `useEffect` before the paint, but you cannot rely on it.'],
-      ['How many times does a label render that measures itself in `useLayoutEffect` and sets its position?', 'Twice, exactly as with `useEffect`. Only the picture in between is missing.'],
-      ['A page sends "seat plan opened" to a statistics server in `useLayoutEffect`. What do you say in the review?', 'Move it to `useEffect`. Nobody would see anything wrong if it is sent a moment later, and now it delays the first picture.'],
-      ['A menu shows as many entries as fit and hides the rest. On the first visit all of them are visible for a second, and then some vanish. The code uses `useLayoutEffect`. Why does it not help?', 'The first picture is the HTML from the server, and there nothing was measured. The effect runs only after hydration. Start with a version that fits everywhere, or let CSS decide.'],
-      ['The label for seat A1 at the top edge is cut off. What is missing?', 'The flip. If there is no room above, place it below. A library or `position-try-fallbacks` does this for you.'],
-      ['A table with 500 cells measures each cell in a layout effect and sets a state. Opening it takes a second. What would you change?', 'Measure once in the parent, or let CSS do it. Now 500 components render twice, all before the first picture.'],
-      ['A colleague copies the prop `price` into state with an effect, and the old price flashes for a moment. `useLayoutEffect`?', 'It would hide the flash, but no effect is needed. Use the prop directly while rendering.']
-    ],
-    takeaways: [
-      'The order is render, commit, `useLayoutEffect`, paint, `useEffect`.',
-      'An element has to be in the DOM before you can measure it, so there are always two passes.',
-      '`useLayoutEffect` hides the first pass, because React finishes the second before the browser paints.',
-      'Everything in front of the paint makes the user wait, so keep it to measuring and moving.',
-      '`useEffect` remains the default for requests, timers and connections.',
-      'Neither effect runs on the server, so the first HTML must look right without measuring.',
-      'Measure everything first and move afterwards, to avoid forcing the layout again and again.',
-      'Look at CSS anchor positioning and tested libraries before you write the geometry yourself.'
-    ],
+    prereqs: [['useeffect-deps-cleanup', 'what an effect is'], ['usestate-vs-useref', 'reaching an element with a ref'], ['critical-rendering-path', 'layout and paint']],
     related: ['useeffect-deps-cleanup', 'tooltip', 'reflow-repaint-composite', 'usestate-vs-useref', 'core-web-vitals-lcp-inp-cls'],
     staff: [
       'Make the label work with focus and Escape, and never hide information in it that people need before paying.',
@@ -424,11 +224,8 @@ export function Seat({ seat, onPick }) {
       ['WCAG 2.2: Content on Hover or Focus', 'https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html']
     ],
     portal: {
-      good: [
-        'The order is render, commit, `useLayoutEffect`, paint, `useEffect`. Measure and move in front of the paint, and the wrong position is never seen.',
-        'Keep `useEffect` as the default, since layout effects delay the paint. On the server neither runs, so the first HTML must be right on its own.'
-      ],
-      code: { lang: 'jsx', tags: ['react', 'hooks', 'rendering'], src: "useLayoutEffect(() => {\n  const seat = seatRef.current.getBoundingClientRect();\n  const tip = tipRef.current.getBoundingClientRect();\n  setPos(place(seat, tip)); // second render, still before the paint\n}, [seatRef, text]);" }
+      good: ['The order is render, commit, `useLayoutEffect`, paint, `useEffect`. Measure and move in front of the paint, and the wrong position is never seen.', 'Keep `useEffect` as the default, since layout effects delay the paint. On the server neither runs, so the first HTML must be right on its own.'],
+      code: { lang: 'jsx', tags: ['react', 'hooks', 'rendering'], src: "useLayoutEffect(() => {\n  const b = buttonRef.current.getBoundingClientRect();\n  const t = tipRef.current.getBoundingClientRect();\n  setPosition(place(b, t)); // second render, still before the paint\n}, [open, text]);" }
     }
   });
 })();
