@@ -1,537 +1,213 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
-  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const L = (d, k = 'd-line') => `<path class="${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: how many finds, the state, how many pages may still come by themselves.
-  const fr = (n, state, k, auto, note, nk = 'd-dim') => `${T(12, 24, 'finds on the page', S)}<rect class="f-none" x="12" y="34" width="300" height="40" rx="6"/>${n ? `<rect class="f-blue" x="12" y="34" width="${300 * n / 95}" height="40" rx="6"/>` : ''}${T(12, 100, n + ' of 95', 'd-bold d-small')}${T(410, 24, 'state', S + ' d-mid')}${B(340, 34, 140, 40, k, [state, 'd-mono d-small d-bold'])}${T(590, 24, 'by itself', S + ' d-mid')}${[0, 1, 2].map(i => B(522 + i * 48, 34, 40, 40, i < auto ? 'f-green' : 'f-none', [i < auto ? 'yes' : '-', S])).join('')}${T(510, 118, note, nk + ' d-small d-mid')}`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('infinite-scroll-feed', {
-    schema: 2,
-    id: 'infinite-scroll-feed', track: 'machine', order: 25, level: 'Hard',
+    schema: 3,
+    id: 'infinite-scroll-feed',
+    track: 'machine',
+    order: 25,
+    level: 'Hard',
     title: 'Infinite Scroll Feed with IntersectionObserver',
     concepts: ['react', 'IntersectionObserver', 'pagination', 'performance', 'accessibility', 'machine coding'],
-    build: {
-      time: '50 min',
-      needs: [
-        'Loads more near the end',
-        'No double requests and no duplicates',
-        'Error with retry, and a clear end',
-        'Scroll position survives going back'
-      ]
-    },
     verified: '2026-12-25',
-    goal: 'People who walk on the beach report what they have found: a glass float, a wooden shoe, a bottle with a letter. The page shows the newest finds and loads more when one scrolls down. With twenty finds for each page, it works at once. With five it stops after the first page. If the server is down, the page sends twenty requests a second. And whoever opens a find and comes back stands at the top again. By the end of this guide you will be able to build a feed that does none of this, and explain why the usual version does.',
-    question: ['Build a feed that loads the next 20 entries when the end comes near, never loads anything twice, can be tried again after an error, has a clear end, and is still there when one comes back.'],
-    ask: [
-      'How do you notice that the **end** is near, without listening to every scroll event?',
-      'Why does the usual version **stop** if the first page is too short?',
-      'How do you ask the server for "**the next ones**", if new entries arrive at the top all the time?',
-      'What does infinite scrolling take away from people, and how do you give it **back**?'
-    ],
-    plain: 'A list that never seems to end. How do you load exactly the right piece at the right moment, only once, and what do you do when something fails or somebody leaves and comes back?',
-    expects: [
-      'That you use an `IntersectionObserver` on an element at the end and know **when it reports**.',
-      'That you draw the **states**: idle, loading, error, end.',
-      'That an error is **not** repeated by itself.',
-      'That you ask with a **cursor** and not with a page number.',
-      'That you offer a **button**, keep the footer reachable, and think of the way back.'
-    ],
-    words: [
-      ['Feed', 'A list that gets longer while one is reading.'],
-      ['`IntersectionObserver`', 'The browser reports when an element comes into view or leaves it.'],
-      ['Sentinel', 'An empty element at the end of the list that is watched.'],
-      ['`rootMargin`', 'Makes the window bigger for the observer, so that it reports earlier.'],
-      ['Page', 'A piece of the list, for example 20 entries. Not a page of the website.'],
-      ['Offset', '"Skip 20 and give me 20." Counts from the top.'],
-      ['Cursor', '"Give me 20 after this entry." Holds on to an entry.'],
-      ['State', 'What the feed is doing at the moment. Always exactly one thing.'],
-      ['Stale answer', 'An answer to a question that nobody is asking any more.'],
-      ['Duplicate', 'The same entry twice in the list.'],
-      ['Scroll restoration', 'The browser remembers how far one had scrolled and goes back there.'],
-      ['Live region', 'A place whose changes are read out.'],
-      ['Virtual list', 'Only the visible entries are in the document, no matter how long the list is.'],
-      ['Backoff', 'Waiting longer after each failure.']
-    ],
-    prereqs: [['intersection', 'what the observer reports, and when'], ['offset-vs-cursor-pagination', 'the question to the server'], ['fix-fetch-race', 'answers in the wrong order']],
-    analogy: {
-      title: 'the box of finds at Sennet Cove',
-      paras: [
-        'Loveday sits at a table and reads cards about finds. Piran has the big box and brings her new cards, always twenty. He does not stand next to her and watch every movement of her eyes. He looks at one thing only: is the pile getting low? If yes, he fetches the next cards, a little before she needs them.',
-        'He says: "The next twenty after the wooden shoe", and not "cards 21 to 40". While he is walking, others are putting new cards into the box at the front, and then the numbers are no longer right. If the box is locked, he does not rattle at it all day. He says so and waits until Loveday tells him to try again. And when she comes back from lunch, the pile is still on the table.'
-      ]
+    build: { time: '50 min', needs: ['Loads more near the end', 'No double requests and no duplicates', 'Error with retry, and a clear end', 'Scroll position survives going back'] },
+    goal: 'After this guide you can build a list that loads more by itself, never twice the same, and that still lets people reach the footer and go back.',
+    ask: ['How does the server give pages: with a number or with a cursor?', 'Do new entries come in at the top while somebody is reading?', 'Is there something important in the footer?', 'Should the position be the same after going back?'],
+    plain: 'You scroll down, and shortly before the end more entries appear by themselves. The first version has ten lines and works. Then the reports come: "Some entries are there twice." "After an error it sends requests like mad." "I can never reach the footer." "After Back I am at the top again." What did the ten lines forget?',
+    start: {
+      know: 'You know lists in React, requests, and that a list can be loaded in pages.',
+      need: 'Keep two things apart. The **feed** knows what it has, whether it is loading, and how to go on. The **picture** shows this and only reports: "The end is near." So all difficult cases are in one small piece of code that you can test without a page.'
     },
-    figures: [
-      {
-        id: 'sentinel', viewBox: '0 0 720 246', title: 'What the observer looks at',
-        desc: 'The list is a long column. The window shows 800 pixels of it. Below the window, a margin of 600 pixels is added. The empty element at the end of the list is compared with window plus margin. As soon as it is inside, the observer reports.',
-        caption: 'With `rootMargin: \'600px 0px\'`, the next page is requested **600 pixels before** the end is visible.',
-        svg: `${B(60, 10, 200, 222, 'f-none', ['', R])}${[0, 1, 2, 3, 4, 5, 6].map(i => B(74, 18 + i * 29, 172, 23, 'f-grey', ['find', S])).join('')}<rect class="f-green" x="74" y="222" width="172" height="6" rx="3"/><rect class="f-none" x="30" y="44" width="260" height="87" rx="6"/>${T(306, 92, 'window, 800 px', 'd-bold d-small')}${L('M30 218 H290', 'd-line d-dash')}${L('M30 131 V218', 'd-line d-dash')}${L('M290 131 V218', 'd-line d-dash')}${T(306, 180, 'margin, 600 px', S)}${A('M470 225 H256', '-good')}${T(478, 230, 'the watched element', 'd-good d-small')}${B(500, 60, 206, 96, 'f-blue', ['inside? then report', 'd-bold d-small'], ['no event for each', S], ['scrolled pixel', S])}`
-      },
-      {
-        id: 'silence', viewBox: '0 0 720 228', title: 'It reports changes, not states',
-        desc: 'With pages of five finds of 100 pixels. The observer reports once: the end is visible. After the first page, the end is still visible. Nothing has changed, so nothing is reported, and the feed stops at 5. If a new observer is created after each page, it reports again: at 5, at 10 and at 15, where the end is out of sight.',
-        caption: 'In the test, the version with **one** observer stopped at 5 finds with 1 request. The other one filled the window: 15.',
-        svg: `${T(14, 26, 'one observer', 'd-bold d-small')}${B(14, 40, 150, 46, 'f-green', ['report: visible', 'd-bold d-small'])}${A('M164 63 H206')}${B(210, 40, 120, 46, 'f-blue', ['5 finds', 'd-bold d-small'])}${A('M330 63 H372', '-bad')}${B(376, 40, 330, 46, 'f-red', ['still visible: no change, no report', 'd-bold d-small'])}
-          ${T(14, 126, 'a new one after each page', 'd-bold d-small')}${[5, 10, 15].map((n, i) => `${B(14 + i * 184, 140, 78, 46, 'f-green', ['visible', R])}${A(`M${92 + i * 184} 163 H${110 + i * 184}`)}${B(114 + i * 184, 140, 66, 46, 'f-blue', [n + ' finds', 'd-bold d-small'])}${i < 2 ? A(`M${180 + i * 184} 163 H${194 + i * 184}`) : ''}`).join('')}${A('M548 163 H572')}${B(576, 140, 130, 46, 'f-grey', ['not visible', 'd-bold d-small'], ['finished', S])}${T(360, 216, 'pages of five, 100 pixels each, 800 + 600 pixels to fill', S + ' d-mid')}`
-      },
-      {
-        id: 'states', viewBox: '0 0 720 244', title: 'Four states, and who may start',
-        desc: 'idle goes to loading, by the observer or by the button. Loading goes back to idle, to end when there is no next page, or to error. From error, only the button leads back to loading. From end, nothing leads away.',
-        caption: 'There is **no** arrow from the observer to the state `error`. If there were one, a broken server would get 20 requests a second.',
-        svg: `${B(30, 84, 130, 52, 'f-grey', ['idle', 'd-mono d-bold'])}${A('M160 98 H290')}${T(225, 88, 'observer or button', S + ' d-mid')}${A('M290 124 H164')}${T(225, 146, 'page has come', S + ' d-mid')}${B(294, 84, 140, 52, 'f-blue', ['loading', 'd-mono d-bold'])}${A('M434 96 L556 44', '-good')}${B(560, 18, 140, 52, 'f-green', ['end', 'd-mono d-bold'])}${T(470, 50, 'no next page', S + ' d-mid')}${A('M434 124 L556 176', '-bad')}${B(560, 156, 140, 52, 'f-red', ['error', 'd-mono d-bold'])}${T(462, 172, 'failed', S + ' d-mid')}${A('M556 196 H364 V140')}${T(462, 214, 'only the button', 'd-warn d-small d-mid')}`
-      },
-      {
-        id: 'offset', viewBox: '0 0 720 228', title: 'Three new finds between two requests',
-        desc: 'The first request got the finds 60 to 41. Then 63, 62 and 61 are added at the top. With an offset of 20, the second request begins at 43: the finds 43, 42 and 41 come again. With a cursor after 41, it begins at 40.',
-        caption: 'Calculated: 40 rows with an offset held **37** different finds. With three deletions, three finds were never shown.',
-        svg: `${T(14, 26, 'on the page', 'd-bold d-small')}${B(150, 10, 250, 26, 'f-blue', ['60 ... 44', M])}${B(404, 10, 100, 26, 'f-blue', ['43 42 41', M])}
-          ${T(14, 78, 'now at the server', 'd-bold d-small')}${B(150, 62, 100, 26, 'f-yellow', ['63 62 61', M])}${B(254, 62, 146, 26, 'f-grey', ['60 ... 44', M])}${B(404, 62, 100, 26, 'f-grey', ['43 42 41', M])}${B(508, 62, 198, 26, 'f-grey', ['40 39 38 ...', M])}
-          ${T(14, 134, 'offset=20', M)}${A('M404 100 V116')}${B(404, 120, 100, 28, 'f-red', ['43 42 41', M])}${B(508, 120, 198, 28, 'f-green', ['40 ... 24', M])}${T(276, 139, 'counts from the top', S + ' d-mid')}
-          ${T(14, 192, 'after=41', M)}${A('M508 158 V174', '-good')}${B(508, 178, 198, 28, 'f-green', ['40 ... 21', M])}${T(330, 197, 'holds on to an entry', S + ' d-mid')}`
-      },
-      {
-        id: 'back', viewBox: '0 0 720 212', title: 'Away and back again',
-        desc: 'Above: the list lives in the component. When one opens a find, it is thrown away. On the way back there are only 20 finds, the page is too short, and the browser cannot scroll to 5,000 pixels. Below: the feed lives outside, in a map. On the way back, all 80 finds are there in the first picture, and the browser finds its place.',
-        caption: 'The browser wants to go back to the old place. It only needs a page that is **high enough** at that moment.',
-        svg: `${[['in the component', 'thrown away', '20 finds', '5,000 px does not exist', 'f-red', 20], ['in a map outside', 'stays', '80 finds', '5,000 px is there', 'f-green', 118]].map(([t, a, b, c, k, y]) => `${T(14, y - 4, t, 'd-bold d-small')}${B(14, y + 6, 130, 50, 'f-blue', ['80 finds', 'd-bold d-small'], ['at 5,000 px', S])}${A(`M144 ${y + 31} H186`)}${B(190, y + 6, 130, 50, 'f-grey', ['one find', 'd-bold d-small'], ['list: ' + a, S])}${A(`M320 ${y + 31} H392`)}${T(356, y + 22, 'back', S + ' d-mid')}${B(396, y + 6, 310, 50, k, [b, 'd-bold d-small'], [c, S])}`).join('')}`
-      }
+    words: [
+      ['Feed', 'A list that has no fixed end.'], ['IntersectionObserver', 'Reports when an element comes into view.'], ['Sentinel', 'An empty element at the end that is being watched.'], ['rootMargin', 'Report earlier, for example 600 pixels before.'], ['Cursor', 'A bookmark of the server: "go on after this".'], ['Offset', '"Skip 40": shifts if something is added.'], ['State', 'idle, loading, error or end.'], ['Duplicate', 'The same entry twice.'], ['Scroll restoration', 'The browser puts the position back.'], ['aria-disabled', 'Says "not now" without taking the focus away.']
     ],
-    steppers: [{
-      id: 'journey', viewBox: '0 0 720 140', title: 'From the first find to the last',
-      desc: 'Seven frames: number of finds, state, and how many pages may still be loaded without a press. 1: loading the first page. 2: 20, idle. 3: end near, loading. 4: 80, no automatic pages left. 5: button, error. 6: try again. 7: 95, end.',
-      svg: `<g class="step-frame" data-caption="Step 1: the page opens. The feed is empty and asks for the first page, without a cursor. In StrictMode the effect runs twice, but there is only one request: the state is already loading.">${fr(0, 'loading', 'f-blue', 3, 'request 1, no cursor')}</g>
-        <g class="step-frame" data-caption="Step 2: 20 finds are there. The answer also held the cursor for the next request. The window is full, the end is far away, and nothing happens.">${fr(20, 'idle', 'f-grey', 3, 'the end is far away')}</g>
-        <g class="step-frame" data-caption="Step 3: Loveday scrolls. 600 pixels before the end, the observer reports. The feed asks for the finds after the last one. One of the three automatic pages is used.">${fr(20, 'loading', 'f-blue', 2, 'after the last find, please')}</g>
-        <g class="step-frame" data-caption="Step 4: after three automatic pages there are 80 finds, and it stops. The end of the page is visible: the button Show more, and below it the footer with contact and imprint.">${fr(80, 'idle', 'f-grey', 0, 'now a person decides, and the footer can be reached', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 5: she presses the button, but the server is down. The state is error. A sentence says so, and the button now reads Try again. The observer reports as well, but nobody listens.">${fr(80, 'error', 'f-red', 3, 'no request without a person', 'd-bad')}</g>
-        <g class="step-frame" data-caption="Step 6: Try again. The same cursor as before is sent, because it only changes when a page has really come.">${fr(80, 'loading', 'f-blue', 3, 'the same question once more')}</g>
-        <g class="step-frame" data-caption="Step 7: the last 15 finds are there, and the server says that there is no next page. The state is end, the button is gone, and a sentence says: That was everything, 95 in all.">${fr(95, 'end', 'f-green', 0, 'a clear end', 'd-good')}</g>`
-    }],
-    bigPicture: [
-      'The interesting question is not how to load more. That is one `fetch`. The question is **when**, and who is allowed to decide it. The observer says "the end is near". The button says "a person wants more". The feed itself knows whether it may load now: it is loading already, it has reached the end, or something has gone wrong.',
-      { figure: 'states' },
-      'So we separate two things. The **feed** is an object with a state and a few methods. It does not know what a window is. The **component** draws the feed and reports to it what the observer and the button say. This makes both easy to test, and as a present we get the way back.'
+    big: [
+      { figure: 'loop' },
+      { ordered: ['Four states.', 'Watch the end.', 'The trap of the short first page.', 'Go on with a cursor.', 'After an error do not hammer.', 'Give back the footer, the focus and the position.'] }
     ],
-    stepsIntro: ['"The Driftwood Log" collects finds from the beach at Sennet Cove. At the moment there are 95. Loveday reads, Piran builds. A plan for 50 minutes: the feed with its states (15), list and button (10), the observer (5), error and end (5), the way back (5), tests (10). All tests ran in jsdom with an observer that was rebuilt for this: it reports once at the beginning and then only on a change, like the real one.'],
-    steps: [
+    lesson: [
       {
-        title: 'write down the states first',
+        title: 'Four states',
         body: [
-          'Four words: `idle`, `loading`, `error`, `end`. Not three true-or-false values, which allow nonsense such as "loading and finished and failed".',
-          'All guards then become one line. Is it loading, or is it at the end? Then do nothing. This also protects against two presses in the same moment, because the state is changed **at once** and not only when React draws again. In the test, two calls directly after each other gave one request. With a `useState` alone, both calls would still have seen the old value.'
+          { word: ['Feed', 'Before you think of scrolling: what can the feed be doing?'] },
+          { word: ['State', 'Exactly one of four:'] },
+          { play: { id: 'states', title: 'Try it: only one request at a time', js: "const pages = { start: { items: ['A', 'B'], next: 'c1' }, c1: { items: ['C'], next: null } };\nlet requests = 0;\nconst load = async cursor => { requests++; return pages[cursor ?? 'start']; };\n\nlet state = 'idle', items = [], cursor = null;\nasync function more() {\n  if (state === 'loading' || state === 'end') return;        // the guard\n  state = 'loading';\n  const page = await load(cursor);\n  items = [...items, ...page.items];\n  cursor = page.next;\n  state = cursor ? 'idle' : 'end';\n}\nasync function main() {\n  await Promise.all([more(), more(), more()]);               // three calls at once\n  console.log(items, state, '| requests:', requests);\n  await more(); await more();\n  console.log(items, state, '| requests:', requests);\n}\nmain();", task: 'Remove the guard. How many requests are there, and what is in the list twice?' } },
+          'The guard is a plain variable and not a `useState`. Two calls in the same moment would both still see the old value of a state.',
+          { think: { q: 'Why does "end" need a state of its own?', a: 'Otherwise it would go on asking for ever. And people should see: "That was everything."' } }
         ]
       },
       {
-        title: 'watch the end instead of scrolling',
+        title: 'Watch the end',
         body: [
-          { figure: 'sentinel' },
-          'A listener for `scroll` is called again and again while one is scrolling, and if it reads positions, the browser has to calculate the layout. The observer is called only when something changes, and the browser does the work outside of your code.',
-          'The watched element is empty and stands after the list. With `rootMargin`, it reports 600 pixels early. How much is right? About as much as people scroll while a request is under way. On a slow connection, more.',
-          'If the list scrolls in a box of its own, this box must be given as `root`. Otherwise the margin has no effect.'
+          'Formerly one listened to every scroll event and calculated. That is a lot of work for nothing.',
+          { word: ['IntersectionObserver', 'The browser reports by itself when an element comes into view.'] },
+          { word: ['Sentinel', 'Put an empty `<div>` below the list and watch it.'] },
+          { word: ['rootMargin', 'So that nobody has to wait, let it report **before** the end is visible:'] },
+          { code: { label: 'the watcher', lang: 'jsx', src: "useEffect(() => {\n  const observer = new IntersectionObserver(\n    ([entry]) => { if (entry.isIntersecting) feed.near(); },\n    { rootMargin: '600px 0px' },            // 600 pixels before it\n  );\n  observer.observe(end.current);\n  return () => observer.disconnect();\n}, [feed]);" } },
+          { think: { q: 'How do you choose the 600 pixels?', a: 'The faster one scrolls and the slower the server, the more. About one screen height is a good beginning. Measure how often people see the loading display.' } }
         ]
       },
       {
-        title: 'ask again after each page',
+        title: 'The short first page',
         body: [
-          { figure: 'silence' },
-          'This is the trap in most solutions. The observer reports that the end **has become** visible. If the page is short or the screen is big, it stays visible after loading. Nothing changes, so nothing is reported, and the feed stands still.',
-          'The remedy: a new observer after each page. It always reports once at the beginning. For this, the cursor stands in the list of dependencies of the effect. When it changes, a page has come.',
-          'It is not enough to remember "the end is near" and to load on after each answer. At that moment, the new entries are not in the page yet, and the old report is out of date. Then one page too many is loaded each time.'
+          'Now a mistake that is in very many tutorials. The observer reports only **changes**: in view, out of view. If the first page is short, the end is in view from the beginning, and **stays** there after loading. No change, no report. The feed stands still, although there is more.',
+          { stepper: 'short' },
+          'On your large screen you notice it, on the phone not, or the other way round. The repair: create the watcher anew after each page. A new one always reports the present state first.',
+          { lines: { title: 'One word more', lang: 'jsx', rows: [
+            ['}, [feed, cursor]);', 'With each new cursor the effect runs again: old watcher away, new one there, it reports at once.']
+          ] } },
+          { think: { q: 'Why do you notice this mistake so seldom while developing?', a: 'The test data mostly have 20 entries, enough for every screen. Test it with a page of 2.' } }
         ]
       },
       {
-        title: 'ask with a cursor',
+        title: 'Go on with a cursor',
         body: [
-          { figure: 'offset' },
-          'New finds arrive at the top all the time. Whoever counts from the top gets some finds twice, or, if something is deleted, some not at all. Removing duplicates in the browser hides the first mistake, but **not** the second. A find that was never sent cannot be noticed by anybody.',
-          'So the answer contains the entries and the cursor for the next question. `null` means: that was everything. The browser does not calculate it and does not look into it. It sends it back as it came.',
-          'We still filter by `id`, as a second safety net. In React, two elements with the same `key` would be a mistake.'
+          { word: ['Offset', '"Give me 2, skip 2." If in the meantime something new comes in at the **top**, everything shifts by one.'] },
+          { word: ['Duplicate', 'Then the last one of the first page appears again at the beginning of the second:'] },
+          { word: ['Cursor', 'Instead of a number, a bookmark: "Go on after entry 8." New ones at the top do not disturb this.'] },
+          { play: { id: 'cursor', title: 'Try it: something new at the top', js: "let entries = [10, 9, 8, 7, 6, 5];\nconst byOffset = (skip, n) => entries.slice(skip, skip + n);\nconst byCursor = (after, n) => entries.filter(e => after === null || e < after).slice(0, n);\n\nconst first = byOffset(0, 3);\nentries = [11, ...entries];                      // somebody writes something\nconsole.log('offset:', [...first, ...byOffset(3, 3)]);\nconsole.log('cursor:', [...first, ...byCursor(first.at(-1), 3)]);", task: 'Now let entry 10 be deleted in between instead of 11 coming in. What is missing with the offset?' } },
+          'Duplicates one can filter out. But if something is **missing**, nobody notices it. Therefore always the cursor.',
+          { think: { q: 'How do people learn of the new entries at the top?', a: 'With a button "3 new". It inserts them only when somebody presses it. Otherwise the text would jump away while reading.' } }
         ]
       },
       {
-        title: 'do not hammer on a closed door',
+        title: 'Do not hammer',
         body: [
-          'If a request fails, the end of the list is still visible. A version that asks again after each change of the state then goes round in a circle: error, observer, request, error. In the test, with a server that answered after 50 milliseconds, there were **20 requests in one second**, from one browser. With ten thousand visitors, this keeps a server down that was just about to get up.',
-          'So in the state `error`, only the button works. The sentence says what happened, and the finds that are already there stay. If you want to try again by itself, do it a few times, with a longer pause each time and a little chance in it.'
+          'The request fails. The end is still in view. If the watcher simply tries again, a circle comes about: fail, try, fail, try, many times per second. A server that has just come back is knocked down again.',
+          'So after an error **nothing** happens by itself. There is a sentence and a button:',
+          { code: { label: 'below the list', lang: 'jsx', src: "{state === 'error' && <p role=\"alert\">Loading did not work.</p>}\n{state === 'end' ? <p>That was everything.</p> : (\n  <button aria-disabled={state === 'loading'} onClick={() => feed.more()}>\n    {state === 'loading' ? 'Loading …' : state === 'error' ? 'Try again' : 'Load more'}\n  </button>\n)}" } },
+          { demo: 0 },
+          { word: ['aria-disabled', 'Why not `disabled`? A disabled button loses the focus. Somebody with a keyboard would be at the top of the page. With `aria-disabled` it keeps it, and the guard in the feed prevents double requests.'] },
+          { think: { q: 'So `near()` (from the watcher) and `more()` (from the button) differ. How?', a: '`near` only works in the state "idle". `more` also after an error. A person may try again, the machine not.' } }
         ]
       },
       {
-        title: 'give back the footer and the keyboard',
+        title: 'Give back what was taken',
         body: [
-          { stepper: 'journey' },
-          'Infinite scrolling takes something away. The footer runs off whenever one gets close to it. The scroll bar lies. With the keyboard, one needs hundreds of steps to leave the list. So it stops after three pages, and a button appears. After pressing it, three more come by themselves.',
-          'The button stays in its place while it is loading. If it disappeared, the focus would be gone. It gets `aria-disabled` and another text. Afterwards, the focus goes to the **first new** find. The new ones stand above the button, and without this step one would have to go back past all of them.',
-          'A live region says "20 more, 60 in all". There is also a pattern with `role="feed"`. It demands that Page Down and Page Up move from entry to entry. Whoever takes the role without these keys promises something that is not there. A normal list is more honest.'
-        ]
-      },
-      {
-        title: 'keep the feed for the way back',
-        body: [
-          { figure: 'back' },
-          'The feed does not live in the component, but in a `Map`, with the filter as the key. When somebody comes back, the component gets the same object, and all finds are there in the first picture. Then the browser can find the old place by itself.',
-          'The key solves a second problem. If somebody changes the filter while an answer is under way, it belongs to the **old** feed and is written there. In the new list, it never turns up. You do not even need to cancel anything.',
-          { callout: { kind: 'warn', paras: ['The map grows. Keep the last five feeds, for example, and throw one away when it is older than a few minutes. On the server, this map must not be used at all, because it would be shared by all visitors.'] } }
+          'Infinite scrolling takes three things away from people:',
+          { ordered: ['**The footer.** Each time it comes into view, new entries push it away. So stop after about three automatic pages, and then only the button loads.', '**The focus.** After pressing the button, set the focus to the first new entry. Otherwise one has to go through everything again.', '**The way back.** Whoever opens an entry and goes back wants to be where they were.'] },
+          { word: ['Scroll restoration', 'The browser remembers the position. But when coming back, the list has only 20 entries again, so this place does not exist. So keep the feed **outside** of the component:'] },
+          { code: { label: 'feeds.js', lang: 'js', src: "const feeds = new Map();\n\nexport function getFeed(filter, load) {\n  if (!feeds.has(filter)) feeds.set(filter, createFeed(cursor => load(filter, cursor)));\n  return feeds.get(filter);\n}" } },
+          'With the filter as the key there is one feed per filter. So a late answer for "pens" cannot get into the list of "bags" either.',
+          { demo: 1 },
+          { think: { q: 'When is a "Load more" button without automatic loading the better choice?', a: 'If people are looking for something particular or want to get to the footer: search results, shops. Automatic loading suits browsing without an aim.' } }
         ]
       }
     ],
-    stepsAfter: [
-      'Do you need all this by hand? With TanStack Query, `useInfiniteQuery` gives you the pages, the cursor, the states, the way back and the protection against stale answers. What remains for you are the observer that asks again, the limit with the button, the focus and the sentence for the ears. In an interview, name the library and still build it, because the questions are about what it does inside.',
-      'And ask whether endless scrolling is right at all. It fits when people are browsing without an aim. If they are looking for something, comparing or working through a list, pages with numbers are better: one can say "it was on page 3", come back, and one knows how much is left.'
-    ],
-    staffIntro: 'A staff-level answer adds four points: very long lists, new entries at the top, what search engines see, and what one measures.',
-    staffPoints: [
-      { title: 'After a thousand entries', body: [
-        'Every page makes the document longer. A thousand entries with pictures cost memory and make each change of the layout slower. First comes `content-visibility: auto` on the entries, one line of CSS. Only if this is not enough, a virtual list. It keeps only the visible entries in the document, but then the search of the browser no longer finds the others, and each height has to be known or measured.',
-        'With the button after three pages, most people never get that far.'
+    deeper: [
+      { title: 'A thousand entries', body: [
+        'After many pages there is a lot in the DOM. First `content-visibility: auto` on the entries. If this is not enough, a virtual list that draws only the visible ones.'
       ] },
-      { title: 'New ones at the top', body: [
-        'If new finds arrive while somebody is reading, do not push them in at the top. Everything would jump. Show "3 new finds" at the upper edge, and put them in when it is pressed. The cursor downwards is not affected by this. For the way up there is a second one: everything that is newer than the first entry.',
-        { callout: { kind: 'staff', paras: ['Decide with the people of the server what a cursor means: which order, what happens with two entries of the same second, how long it is valid. A cursor that only holds the date loses entries as soon as two have the same date. Date and id together are unique.'] } }
+      { title: '`role="feed"`?', body: [
+        'It promises certain keys (Page Down from entry to entry). If you do not build them, take an ordinary list `<ul>`.'
       ] },
-      { title: 'Without JavaScript', body: [
-        'A search engine does not scroll. Give the button a real address: a link to `?after=41`, which works without JavaScript and which your script takes over. Then every find can be reached, and somebody with a broken script can go on reading, too. The first page comes finished from the server.'
+      { title: 'With TanStack Query', body: [
+        '`useInfiniteQuery` gives pages, cursor, cache and states. The watcher, the stop after three pages and the focus you still write yourself.'
       ] },
-      { title: 'Measure the right thing', body: [
-        'Infinite scrolling increases the number of entries seen. This does not have to mean that people find what they want. Look at how far they scroll, how often they reach the button, how many press it, and how often they come back to the same place.',
-        'For the technology: how often does somebody see the end before the next page is there? If often, make `rootMargin` bigger. How many loaded pages are never seen? If many, make it smaller. This is data that somebody has to pay for.'
+      { title: 'Search engines', body: [
+        'They do not scroll. Give the pages real addresses in addition (`?after=…` or `?page=2`), and make the button a link to it.'
       ] }
     ],
-    walks: [
-      { label: 'feedStore.js: states, cursor, way back', lang: 'js',
-        code: `// feedStore.js: one feed for one list. No React, no observer.
-export function createFeed(load, { auto = 3 } = {}) {
-  let state = { items: [], cursor: null, status: 'idle', added: 0 };   // idle, loading, error, end
-  let autoLeft = auto;
-  const listeners = new Set();
-
-  function set(part) {
-    state = { ...state, ...part };
-    listeners.forEach(tell => tell());
-  }
-
-  async function fetchNext() {
-    if (state.status === 'loading' || state.status === 'end') return;
-    set({ status: 'loading' });
-    try {
-      const page = await load(state.cursor);
-      const known = new Set(state.items.map(item => item.id));
-      const fresh = page.items.filter(item => !known.has(item.id));
-      set({
-        items: [...state.items, ...fresh],
-        added: fresh.length,
-        cursor: page.next,
-        status: page.next === null ? 'end' : 'idle'
-      });
-    } catch {
-      set({ status: 'error' });
-    }
-  }
-
-  return {
-    // the first page
-    start() { if (state.items.length === 0 && state.status === 'idle') fetchNext(); },
-    // the end of the list is near
-    near() { if (state.items.length && state.status === 'idle' && autoLeft > 0) { autoLeft--; fetchNext(); } },
-    // somebody pressed the button
-    more() { autoLeft = auto; return fetchNext(); },
-    subscribe(tell) { listeners.add(tell); return () => listeners.delete(tell); },
-    getState: () => state
-  };
-}
-
-// the same feed again when somebody comes back
-const feeds = new Map();
-export function feedFor(key, load) {
-  if (!feeds.has(key)) feeds.set(key, createFeed(cursor => load(key, cursor)));
-  return feeds.get(key);
-}`,
-        notes: [
-          '`near` is for the observer and does nothing after an error. `more` is for people and works then, too.',
-          'The cursor is only changed together with the entries. So after an error, the same question is asked once more.'
-        ] },
-      { label: 'Feed.jsx: draws and reports', lang: 'jsx',
-        code: `import { useEffect, useRef, useSyncExternalStore } from 'react';
-
-export function Feed({ feed, title, renderItem }) {
-  const { items, cursor, status, added } = useSyncExternalStore(feed.subscribe, feed.getState, feed.getState);
-  const end = useRef(null);
-  const list = useRef(null);
-
-  useEffect(() => { feed.start(); }, [feed]);
-
-  // ask again after each page: is the end still near?
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) feed.near(); },
-      { rootMargin: '600px 0px' }
-    );
-    observer.observe(end.current);
-    return () => observer.disconnect();
-  }, [feed, cursor]);
-
-  async function showMore() {
-    const from = items.length;
-    await feed.more();
-    list.current?.children[from]?.focus();        // go on reading at the first new one
-  }
-
-  const busy = status === 'loading';
-  return (
-    <section aria-label={title}>
-      <ul ref={list} className="feed" aria-busy={busy}>
-        {items.map(item => <li key={item.id} tabIndex={-1}>{renderItem(item)}</li>)}
-      </ul>
-      <div ref={end} />
-
-      <p role="status" className={status === 'end' ? '' : 'sr-only'}>
-        {status === 'end' ? \`That was everything, \${items.length} in all.\` : added ? \`\${added} more, \${items.length} in all\` : ''}
-      </p>
-      {status === 'error' && <p role="alert">The next ones could not be loaded.</p>}
-      {status !== 'end' && (
-        <button type="button" aria-disabled={busy} onClick={() => { if (!busy) showMore(); }}>
-          {busy ? 'Loading…' : status === 'error' ? 'Try again' : 'Show more'}
-        </button>
-      )}
-    </section>
-  );
-}`,
-        notes: [
-          'The effect with the observer depends on `cursor`. This one word is the difference between a feed that fills the window and one that stops.',
-          'Each entry has `tabIndex={-1}`: it can get the focus from a script, but it is no additional stop for the Tab key.'
-        ] },
-      { label: 'Feed.test.jsx: with an observer that follows the rules', lang: 'jsx',
-        code: `import { StrictMode } from 'react';
-import { render, screen, cleanup, act } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { createFeed, feedFor } from './feedStore';
-import { Feed } from './Feed';
-
-// A window of 800 px, cards of 100 px, and an observer that keeps to the real rules:
-// one report at the beginning, and then only when the answer changes.
-let scrollY = 0;
-const observers = new Set();
-class Observer {
-  constructor(tell, { rootMargin }) { this.tell = tell; this.margin = parseInt(rootMargin); }
-  look() {
-    const top = document.querySelectorAll('li').length * 100 - scrollY;
-    const seen = top <= 800 + this.margin;
-    if (seen !== this.last) { this.last = seen; this.tell([{ isIntersecting: seen }]); }
-  }
-  observe() { observers.add(this); setTimeout(() => observers.has(this) && this.look()); }
-  disconnect() { observers.delete(this); }
-}
-const rest = (ms = 30) => act(() => new Promise(r => setTimeout(r, ms)));
-const scrollTo = async y => { scrollY = y; await act(async () => observers.forEach(o => o.look())); await rest(); };
-
-// a server with 95 finds from the beach
-const cards = Array.from({ length: 95 }, (_, i) => ({ id: 95 - i, text: \`Find \${95 - i}\` }));
-const server = (size = 20) => vi.fn(async cursor => {
-  const from = cursor === null ? 0 : cards.findIndex(c => c.id === cursor) + 1;
-  const items = cards.slice(from, from + size);
-  return { items, next: from + size < cards.length ? items.at(-1).id : null };
-});
-const show = feed => render(<StrictMode><Feed feed={feed} title="Finds" renderItem={c => c.text} /></StrictMode>);
-const count = () => screen.queryAllByRole('listitem').length;
-
-beforeEach(() => { scrollY = 0; globalThis.IntersectionObserver = Observer; });
-afterEach(() => { cleanup(); observers.clear(); });
-
-test('the first page, once, also in StrictMode', async () => {
-  const load = server();
-  show(createFeed(load));
-  await rest();
-  expect(count()).toBe(20);
-  expect(load.mock.calls).toEqual([[null]]);
-});
-
-test('small pages: it goes on until the window is full', async () => {
-  const load = server(5);
-  show(createFeed(load));
-  await rest(60);
-  expect(count()).toBe(15);                               // 1,500 px, more than 800 + 600
-});
-
-test('scrolling loads three times, then the button is asked for', async () => {
-  const user = userEvent.setup();
-  const load = server();
-  show(createFeed(load));
-  await rest();
-  for (const y of [1000, 3000, 5000, 7000]) await scrollTo(y);
-  expect(count()).toBe(80);
-  await user.click(screen.getByRole('button', { name: 'Show more' }));
-  await rest();
-  expect(count()).toBe(95);
-  expect(document.activeElement.textContent).toBe('Find 15');   // the first new one
-  expect(screen.queryByRole('button')).toBeNull();
-});
-
-test('an error waits for a person', async () => {
-  const user = userEvent.setup();
-  const good = server();
-  let broken = false;
-  const load = vi.fn(cursor => (broken ? Promise.reject(new Error('503')) : good(cursor)));
-  show(createFeed(load));
-  await rest();
-  broken = true;
-  await scrollTo(1000);
-  await scrollTo(0); await scrollTo(1000);
-  expect(load).toHaveBeenCalledTimes(2);                  // not again and again
-  broken = false;
-  await user.click(screen.getByRole('button', { name: 'Try again' }));
-  await rest();
-  expect(count()).toBe(40);
-  expect(load.mock.calls).toEqual([[null], [76], [76]]);  // the same page once more
-});
-
-test('back again: everything is there in the first picture', async () => {
-  const load = vi.fn((key, cursor) => server()(cursor));
-  const first = show(feedFor('all', load));
-  await rest();
-  await scrollTo(1000);
-  expect(count()).toBe(40);
-  first.unmount();
-  show(feedFor('all', load));
-  expect(count()).toBe(40);                               // no waiting
-});
-
-test('another filter: the late answer does not get mixed in', async () => {
-  let late;
-  const load = vi.fn((key, cursor) => key === 'glass'
-    ? new Promise(r => { late = () => r({ items: [{ id: 'g1', text: 'Glass' }], next: null }); })
-    : server()(cursor));
-  const { rerender } = show(feedFor('glass', load));
-  rerender(<Feed feed={feedFor('wood', load)} title="Finds" renderItem={c => c.text} />);
-  await rest();
-  await act(async () => late());
-  expect(count()).toBe(20);
-  expect(screen.queryByText('Glass')).toBeNull();
-});
-
-test('two presses in the same moment: one request', async () => {
-  const load = server(), feed = createFeed(load);
-  feed.start();
-  await rest();
-  feed.more(); feed.more();
-  await rest();
-  expect(load.mock.calls).toEqual([[null], [76]]);
-});`,
-        notes: [
-          'The usual mock calls the function whenever the test wants. It would never have found the feed that stops. A mock must also copy the **silence**.',
-          'Vitest and Testing Library were replaced by a small stand-in. In a real browser, one more test is worth it: scroll, open a find, go back, compare the position.'
-        ] },
-      { label: 'three mistakes, measured', lang: 'jsx',
-        code: `// 1. one observer for the whole life of the component
-useEffect(() => {
-  const observer = new IntersectionObserver(([e]) => { if (e.isIntersecting) loadMore(); });
-  observer.observe(end.current);
-  return () => observer.disconnect();
-}, []);
-//    pages of 5: stops at 5 finds, 1 request
-
-// 2. a new observer whenever the state changes, and no guard for errors
-useEffect(() => { /* the same */ }, [status]);
-//    server answers with an error after 50 ms: 20 requests in one second
-
-// 3. page numbers
-fetch(\`/api/finds?offset=\${items.length}&limit=20\`);
-//    3 new finds in between:       40 rows, 37 different ones, 3 of them twice
-//    3 finds deleted in between:   3 finds are never shown, and nobody notices
-//    with a cursor:                40 different ones in both cases`,
-        notes: [
-          'Number 1 looks right as long as the test data has 20 entries for each page and the screen is small. It breaks on a big monitor.'
-        ] }
+    walk: [
+      'The feed, without React:',
+      { code: { label: 'feed.js', lang: 'jsx', src: "export function createFeed(load, { automatic = 3 } = {}) {\n  let snapshot = { items: [], state: 'idle', cursor: null, firstNew: null };\n  let left = automatic;\n  const listeners = new Set();\n  const set = change => { snapshot = { ...snapshot, ...change }; for (const tell of listeners) tell(); };\n\n  async function fetchPage(byHand) {\n    set({ state: 'loading' });\n    try {\n      const page = await load(snapshot.cursor);\n      const known = new Set(snapshot.items.map(i => i.id));\n      const fresh = page.items.filter(i => !known.has(i.id));\n      set({\n        items: [...snapshot.items, ...fresh],\n        cursor: page.next,\n        state: page.next === null ? 'end' : 'idle',\n        firstNew: byHand ? fresh[0]?.id ?? null : null,\n      });\n    } catch {\n      set({ state: 'error' });\n    }\n  }\n\n  return {\n    near() {                                           // from the watcher\n      if (snapshot.state !== 'idle' || left === 0) return;\n      left--;\n      return fetchPage(false);\n    },\n    more() {                                           // from the button\n      if (snapshot.state === 'loading' || snapshot.state === 'end') return;\n      left = automatic;\n      return fetchPage(true);\n    },\n    subscribe(f) { listeners.add(f); return () => listeners.delete(f); },\n    get: () => snapshot,\n  };\n}" } },
+      'And the picture:',
+      { code: { label: 'Feed.jsx', lang: 'jsx', src: "import { useEffect, useRef, useSyncExternalStore } from 'react';\n\nexport function Feed({ feed, label }) {\n  const { items, state, cursor, firstNew } = useSyncExternalStore(feed.subscribe, feed.get);\n  const end = useRef(null);\n  const list = useRef(null);\n\n  useEffect(() => {\n    const observer = new IntersectionObserver(\n      ([entry]) => { if (entry.isIntersecting) feed.near(); },\n      { rootMargin: '600px 0px' },\n    );\n    observer.observe(end.current);\n    return () => observer.disconnect();\n  }, [feed, cursor]);                                 // anew after each page\n\n  useEffect(() => {\n    if (firstNew !== null) list.current.querySelector(`[data-id=\"${firstNew}\"]`)?.focus();\n  }, [firstNew]);\n\n  return (\n    <section aria-label={label}>\n      <ul ref={list}>\n        {items.map(i => <li key={i.id} data-id={i.id} tabIndex={-1}>{i.text}</li>)}\n      </ul>\n      <div ref={end} />\n      <p role=\"status\">{state === 'end' ? 'That was everything.' : items.length + ' entries'}</p>\n      {state === 'error' && <p role=\"alert\">Loading did not work.</p>}\n      {state !== 'end' && (\n        <button aria-disabled={state === 'loading'} onClick={() => feed.more()}>\n          {state === 'loading' ? 'Loading …' : state === 'error' ? 'Try again' : 'Load more'}\n        </button>\n      )}\n    </section>\n  );\n}" } },
+      { lines: { title: 'Where is which duty?', lang: 'text', rows: [
+        ['near: only in "idle"', 'No double requests, no hammering.'],
+        ['left', 'After three automatic ones the footer can be reached.'],
+        ['known', 'A second net against duplicates.'],
+        ['[feed, cursor]', 'The trap of the short page.'],
+        ['firstNew', 'The focus after pressing the button.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: 'One observer, created once.', right: 'Reports nothing if the end stays in view. Create it anew after each page.' },
+      { wrong: 'Trying again automatically after an error.', right: 'Many requests per second. Only the button.' },
+      { wrong: 'The guard as `useState`.', right: 'Two calls see the old value. A variable in the feed.' },
+      { wrong: '`offset`, and filtering duplicates.', right: 'What is missing you do not see. Use a cursor.' },
+      { wrong: 'The list lives in the component.', right: 'Then it is gone after Back.' }
+    ],
+    say: [
+      'I separate the feed from the picture. The feed has four states, idle, loading, error and end, holds the cursor, and allows only one request at a time.',
+      'I watch an empty element at the end with an IntersectionObserver and 600 pixels in advance. It reports only changes, so I create it anew after each page. Otherwise a short first page stops everything.',
+      'I ask with a cursor, because new entries come in at the top. After an error only the button tries again.',
+      'After three automatic pages I stop, so that the footer can be reached. After the button the focus goes to the first new entry. And the feed lives outside of the component, so Back works.'
+    ],
+    follow: [
+      ['How do you test the observer?', 'I replace `IntersectionObserver` in the test with a small class whose callback I call myself. The difficult cases I test directly in the feed, without a page. And one real test with Playwright.'],
+      ['How do you restore the position exactly?', 'The browser does it if the page has its full height at once. The feed from the `Map` provides this. Pictures need a fixed size, otherwise it shifts.'],
+      ['When do you throw old feeds away?', 'After some minutes without use, or on signing out. Otherwise the memory grows, and the data get old.'],
+      ['What if somebody jumps to the end with the End key?', 'Then a page is loaded, and they are somewhere in the middle again. One more reason for the button after three pages.']
+    ],
+    quiz: [
+      ['Which four states does a feed have?', 'idle, loading, error, end.'],
+      ['What does the observer report?', 'Only changes, and the state at the beginning.'],
+      ['Why create it anew after each page?', 'If the end stays in view, it would otherwise say nothing.'],
+      ['What is the advantage of a cursor?', 'New entries at the top do not shift anything.'],
+      ['Who may try again after an error?', 'Only a person, with the button.'],
+      ['How does one reach the footer?', 'After three automatic pages only the button loads.']
+    ],
+    takeaways: [
+      'First the states, then the scrolling.',
+      'A new watcher after each page.',
+      'Cursor instead of offset.',
+      'After an error only the button.',
+      'Give back footer, focus and position.'
+    ],
+    figures: [
+      {
+        id: 'loop', viewBox: '0 0 360 190', title: 'The four states',
+        desc: 'idle to loading by near or button; loading to idle, end, error; error to loading only by button.',
+        caption: 'From "error" only a person leads back to "loading".',
+        svg: `${B(10, 66, 90, 48, 'f-grey', 'idle')}${A('M100 80 H138')}${T(119, 60, 'end is near', 'd-dim d-small d-mid')}${B(142, 66, 90, 48, 'f-blue', 'loading')}${A('M142 102 H104')}${A('M232 80 L262 44')}${B(266, 16, 88, 48, 'f-green', 'end')}${A('M224 114 L262 150')}${B(266, 130, 88, 48, 'f-red', 'error')}${A('M266 168 H187 V118')}${T(150, 160, 'button', 'd-dim d-small d-mid')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'short', viewBox: '0 0 360 190', title: 'Why it stands still',
+        desc: 'Short page in tall window. End visible. Reports, loads 2. End still visible: no report. New watcher: reports.',
+        svg: frames([[2, 'reports: in view', 'f-green', 'Two entries, a tall window. The end is in view, and the watcher reports it.'], [4, 'says nothing', 'f-red', 'Two more. The end is still in view. Nothing has changed, so no report. Standstill.'], [4, 'new: reports', 'f-green', 'A new watcher always reports first how it is now. It goes on.'], [6, 'out of view', 'f-grey', 'Now the window is full. The next report comes only when scrolling.']].map(([n, s, c, t]) => [t, `<rect class="f-grey" x="20" y="8" width="150" height="150" rx="8"/>${Array.from({ length: n }, (_, i) => `<rect class="f-blue" x="32" y="${18 + i * 24}" width="126" height="18" rx="4"/>`).join('')}<rect class="f-yellow" x="32" y="${20 + n * 24}" width="126" height="6" rx="3"/>${B(210, 56, 136, 50, c, s)}`]))
+      }
     ],
     demos: [
       {
-        title: 'The beach in a small window',
-        intro: 'Scroll in the box. The list has 95 finds. The observer here is the real one of your browser.',
-        markup: `<div class="demo-controls"><label>Finds for each page <select class="fd-size"><option value="20">20</option><option value="3">3</option></select></label><label>Observer <select class="fd-obs"><option value="again">a new one after each page</option><option value="once">only one</option></select></label><label><input type="checkbox" class="fd-broken"> the server is down</label><button type="button" class="fd-reset">Start again</button></div>
-          <div class="demo-stage"><div class="fd-box" tabindex="0" role="region" aria-label="Finds"><ul class="fd-list"></ul><div class="fd-end"></div><p class="fd-msg"></p><button type="button" class="fd-more">Show more</button></div><p>State: <strong class="fd-state"></strong>, requests: <strong class="fd-req"></strong>, by itself: <strong class="fd-auto"></strong></p></div><p class="demo-readout fd-read" aria-live="polite"></p>`,
-        css: '.fd-box{height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.fd-list{list-style:none;margin:0;padding:0}.fd-list li{padding:9px 4px;border-bottom:1px solid var(--line)}.fd-list li:focus{outline:3px solid #7cc4ff}.fd-end{height:1px}:root[data-theme="light"] .fd-list li:focus{outline-color:#1d4ed8}',
-        js(root, G) {
-          const $ = s => root.querySelector(s), things = ['glass float', 'wooden shoe', 'bottle with a letter', 'piece of rope', 'blue shard', 'crab pot'], list = $('.fd-list'); let shown, state, requests, auto, observer, run = 0;
-          const paint = () => { G.put($('.fd-state'), state); G.put($('.fd-req'), String(requests)); G.put($('.fd-auto'), auto + ' more'); const b = $('.fd-more'); b.hidden = state === 'end'; b.setAttribute('aria-disabled', String(state === 'loading')); G.put(b, state === 'loading' ? 'Loading...' : state === 'error' ? 'Try again' : 'Show more'); G.put($('.fd-msg'), state === 'error' ? 'The next ones could not be loaded.' : state === 'end' ? 'That was everything, 95 in all.' : ''); };
-          function watch() { if (observer) observer.disconnect(); if (typeof IntersectionObserver !== 'function') return; observer = new IntersectionObserver(([e]) => { if (e.isIntersecting && state === 'idle' && shown && auto > 0) { auto--; load(false); } }, { root: $('.fd-box'), rootMargin: '80px 0px' }); observer.observe($('.fd-end')); }
-          function load(byHand) {
-            if (state === 'loading' || state === 'end') return; const mine = run, from = shown; state = 'loading'; requests++; paint();
-            setTimeout(() => {
-              if (mine !== run) return;
-              if ($('.fd-broken').checked) { state = 'error'; paint(); G.put($('.fd-read'), 'Error. The observer is ignored now, only the button works.'); return; }
-              const n = Math.min(95, shown + +$('.fd-size').value); for (let i = shown; i < n; i++) list.append(G.el('li', { tabindex: '-1' }, `Find ${95 - i}: ${things[(95 - i) % 6]}`)); shown = n; state = n === 95 ? 'end' : 'idle'; paint(); G.put($('.fd-read'), `${n - from} more, ${n} in all.`);
-              if (byHand && list.children[from]) list.children[from].focus(); if ($('.fd-obs').value === 'again') watch();
-            }, 400);
-          }
-          function start() { run++; shown = 0; state = 'idle'; requests = 0; auto = 3; G.put(list, ''); $('.fd-box').scrollTop = 0; watch(); load(false); }
-          $('.fd-more').addEventListener('click', () => { auto = 3; load(true); }); $('.fd-reset').addEventListener('click', start); $('.fd-size').addEventListener('change', start); $('.fd-obs').addEventListener('change', start); start();
-        },
-        read: 'First scroll down until the button appears. Then choose 3 finds for each page and only one observer: the feed stops, although there is room. With a new observer after each page, it goes on.'
-      },
-      {
-        title: 'Counting or holding on?',
-        intro: 'The first page shows the finds 60 to 41. Then something happens at the server, and the second page is loaded.',
-        markup: `<div class="demo-controls"><label>New at the top <input type="range" class="oc-new" min="0" max="12" value="3"> <output class="oc-nv"></output></label><label>Deleted from the first page <input type="range" class="oc-del" min="0" max="12" value="0"> <output class="oc-dv"></output></label></div>
-          <div class="demo-stage"><p>With an offset: <strong class="oc-off"></strong></p><p>With a cursor: <strong class="oc-cur"></strong></p></div><p class="demo-readout oc-read" aria-live="polite"></p>`,
+        title: 'A server that is down',
+        intro: 'The end of the list is in view. What happens in three seconds?',
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="hm-a" checked> tries again automatically</label><button type="button" class="hm-s">Let it run for 3 seconds</button></div><div class="demo-stage"><p>Requests: <b class="hm-o">0</b></p></div><p class="demo-readout hm-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s);
-          function run() {
-            const a = +$('.oc-new').value, b = +$('.oc-del').value, first = Array.from({ length: 20 }, (_, i) => 60 - i), rows = [...Array.from({ length: a }, (_, i) => 60 + a - i), ...Array.from({ length: 60 }, (_, i) => 60 - i).filter(x => !(x <= 60 && x > 60 - b))];
-            const off = rows.slice(20, 40), cur = rows.filter(x => x < 41).slice(0, 20), twice = off.filter(x => first.includes(x)), low = Math.min(...off), lost = rows.filter(x => x <= 60 && x >= low && !first.includes(x) && !off.includes(x));
-            G.put($('.oc-nv'), String(a)); G.put($('.oc-dv'), String(b)); G.put($('.oc-off'), `${off[0]} to ${off.at(-1)}`); G.put($('.oc-cur'), `${cur[0]} to ${cur.at(-1)}`);
-            G.put($('.oc-read'), 'With an offset: ' + (twice.length ? `${twice.length} twice (${twice.join(', ')}). The browser can filter them out.` : lost.length ? `${lost.length} never shown (${lost.join(', ')}). Nobody notices.` : a && b ? 'by chance everything is right, because as many were added as deleted.' : 'everything is right, because nothing has changed.') + ' With a cursor: always the next 20.');
-          }
-          for (const s of ['.oc-new', '.oc-del']) $(s).addEventListener('input', run);
-          run();
+          const $ = s => root.querySelector(s); let run = 0;
+          const reset = () => { run++; G.put($('.hm-o'), 0); G.put($('.hm-r'), 'Each answer takes 50 ms and says: error.'); };
+          $('.hm-s').addEventListener('click', () => { const me = ++run, auto = $('.hm-a').checked; let n = 0; const t0 = Date.now(); G.put($('.hm-r'), 'running …'); (function next() { if (me !== run || !root.isConnected) return; n++; G.put($('.hm-o'), n); if (auto && Date.now() - t0 < 3000) setTimeout(next, 50); else G.put($('.hm-r'), auto ? 'And this for every visitor. With 1,000 visitors about ' + (Math.round(n / 3) * 1000).toLocaleString('en') + ' per second.' : 'One. Now there is a sentence and a button.'); })(); });
+          $('.hm-a').addEventListener('change', reset); reset();
         },
-        read: 'Pull the first slider to 0 and the second to 3. Twice is annoying. Never shown is worse, because no error message appears.'
+        read: 'This is how one\'s own page knocks down the server that was just getting up.'
+      },
+      {
+        title: 'Can you reach the footer?',
+        intro: 'Scroll to the very bottom.',
+        markup: `<div class="demo-controls"><label>Automatic pages <select class="ff-m"><option value="99">without end</option><option value="2">2, then the button</option></select></label></div><div class="demo-stage"><div class="ff-b" tabindex="0" role="region" aria-label="Feed"><ul class="ff-l"></ul><button type="button" class="ff-n" hidden>Load more</button><p class="ff-f">Footer: imprint, help</p></div></div><p class="demo-readout ff-r" aria-live="polite"></p>`,
+        css: `.ff-b{height:170px;overflow:auto;border:1px solid var(--line);padding:0 12px}.ff-l{padding-left:18px;margin:6px 0}.ff-f{border-top:2px solid var(--accent);padding:10px 0;margin:8px 0 0}`,
+        js(root, G) {
+          const $ = s => root.querySelector(s), box = $('.ff-b'); let n = 0, left = 0, busy = false;
+          function add() { for (let i = 0; i < 8; i++) { const li = document.createElement('li'); li.textContent = 'Entry ' + ++n; $('.ff-l').append(li); } }
+          function draw(t) { $('.ff-n').hidden = left > 0; G.put($('.ff-r'), n + ' entries. ' + t); }
+          function reset() { n = 0; left = +$('.ff-m').value; $('.ff-l').replaceChildren(); add(); box.scrollTop = 0; draw('Scroll down.'); }
+          box.addEventListener('scroll', () => { if (busy || left <= 0 || box.scrollHeight - box.scrollTop - box.clientHeight > 60) return; busy = true; setTimeout(() => { left--; add(); busy = false; draw(left > 0 ? 'The footer was pushed away.' : 'Now the footer can be reached.'); }, 250); });
+          $('.ff-n').addEventListener('click', () => { left = +$('.ff-m').value; add(); draw('Loaded by hand.'); }); $('.ff-m').addEventListener('change', reset); reset();
+        },
+        read: 'In the first setting you see the footer for a moment, and then it is gone again.'
       }
     ],
-    mistakes: [
-      { wrong: 'One observer, created once.', right: 'If the end stays visible, it says nothing more. Create a new one after each page.' },
-      { wrong: 'After an error, the observer tries again.', right: 'That gave 20 requests a second. After an error, only the button works.' },
-      { wrong: 'The guard is a `useState`.', right: 'Two calls in the same moment both see the old value. Keep the state in the feed or in a ref.' },
-      { wrong: '`offset=40`, and duplicates are filtered out.', right: 'The filter does not see what is missing. Ask with a cursor.' },
-      { wrong: 'The list lives in the component.', right: 'Then it is gone on the way back, and the browser does not find its place.' },
-      { wrong: 'The button is removed while it is loading.', right: 'The focus is gone. Leave it with `aria-disabled` and set the focus to the first new entry afterwards.' },
-      { wrong: '`role="feed"`, because it sounds right.', right: 'It demands keys such as Page Down between the entries. Without them, take a normal list.' }
-    ],
-    say: [
-      'I separate the feed from the picture. The feed has four states: idle, loading, error and end. It keeps the entries and the cursor and makes sure that only one request is under way. The component draws it and tells it when the end is near or when somebody has pressed the button.',
-      'For the end, I watch an empty element with an IntersectionObserver and a margin of about 600 pixels. The observer only reports changes. If the first page does not fill the window, it would stay silent, so I create a new one after each page.',
-      'I ask the server with a cursor, not with a page number, because new entries arrive at the top. After an error I do not try again by myself, because the end is still visible and it would go round in a circle. There is a sentence and a button.',
-      'After three automatic pages it stops, so that one can reach the footer. After pressing the button, the focus goes to the first new entry. And the feed lives in a map outside of the component, with the filter as the key. So everything is still there on the way back, and late answers cannot get into the wrong list.'
-    ],
-    follow: [
-      ['How do you restore the scroll position exactly?', 'With normal navigation, the browser does it, as long as the page is high enough in the first picture. In an app with a router, I look at what the router offers, for example `ScrollRestoration` in React Router. For pictures, `width` and `height` must be given, or everything shifts afterwards. If entries were thrown out of the memory, I remember the id of the uppermost visible entry, load around it and scroll to it.'],
-      ['What if two requests are answered in the wrong order?', 'Within one feed, this cannot happen, because only one is under way. With a filter, it is the usual trap, and it is solved by the key: each filter has its own feed, and an answer always goes to the feed that asked. If I had only one, I would cancel the old request with `AbortController` and ignore its answer in addition.'],
-      ['How do you test the observer?', 'In jsdom it does not exist, so I write one with a simple rule for the height: entries times 100 pixels. It is important that it only reports on a change. A mock that one triggers by hand would have hidden the mistake with the short page. In addition, one test in a real browser with a big window and small pages.'],
-      ['When would you use a virtual list?', 'When there are really thousands of entries in the document and measuring shows that layout or memory are the problem. It has a price: search in the page, printing, jumping with a screen reader and different heights all become difficult. With 80 entries and a button, I do not need it. Before that, I try `content-visibility: auto`.'],
-      ['Is polling needed for new entries?', 'Not for scrolling down. For new ones at the top, a request every 30 seconds or so with "how many are newer than 95?" is enough, or Server-Sent Events if it has to be fast. The result is only a number at the edge: "3 new finds". They are put in when somebody presses it. Nothing moves while one is reading.']
-    ],
-    quiz: [
-      ['When does an `IntersectionObserver` report?', 'Once at the beginning and then only when the answer changes.'],
-      ['Pages of 5 on a big screen, one observer. What happens?', 'It loads one page and stops, because the end stays visible.'],
-      ['Which state has no way out except the button?', '`error`. Otherwise a broken server gets request after request.'],
-      ['Three entries are deleted between two pages. What does an offset do?', 'It skips three entries. They are never shown.'],
-      ['Why does the cursor not change after an error?', 'It is only set together with a page that has come. So the same question is asked again.'],
-      ['Why does it stop after three pages?', 'So that one can reach the footer and leave the list.'],
-      ['Where does the focus go after "Show more"?', 'To the first new entry.']
-    ],
-    takeaways: [
-      'Four states, and one place that decides.',
-      'Watch the end, with a margin, not the scrolling.',
-      'A new observer after each page, or it falls silent.',
-      'Cursor instead of offset. Missing entries are worse than double ones.',
-      'After an error, only a person may ask again.',
-      'Three pages by themselves, then a button.',
-      'The feed lives outside, with the filter as its key.',
-      'Set the focus to the first new entry, and say how many there are.'
-    ],
+    prereqs: [['intersection', 'what the observer reports, and when'], ['offset-vs-cursor-pagination', 'the question to the server'], ['fix-fetch-race', 'answers in the wrong order']],
     related: ['intersection', 'offset-vs-cursor-pagination', 'virtualisation', 'instant-back-forward', 'pagination-ellipsis'],
     staff: [
       'Try `content-visibility` before a virtual list.',
@@ -549,11 +225,8 @@ fetch(\`/api/finds?offset=\${items.length}&limit=20\`);
       ['MDN: content-visibility', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content-visibility']
     ],
     portal: {
-      good: [
-        'Feed object with states idle, loading, error, end, one request at a time, and a cursor from the server. Watch an empty end element with `rootMargin: 600px`. The observer reports changes only, so recreate it after each page or a short page stops the feed.',
-        'After an error only the button retries (a naive loop sent 20 requests a second). Stop after 3 automatic pages so the footer is reachable, focus the first new entry, and keep the feed in a Map keyed by filter so back navigation works.'
-      ],
-      code: { lang: 'jsx', tags: ['react', 'intersection observer', 'pagination', 'machine coding'], src: "useEffect(() => {\n  const observer = new IntersectionObserver(\n    ([entry]) => { if (entry.isIntersecting) feed.near(); },\n    { rootMargin: '600px 0px' }\n  );\n  observer.observe(end.current);\n  return () => observer.disconnect();\n}, [feed, cursor]);            // a new one after each page\n\n// near(): only if idle and automatic pages are left\n// more(): the button, also after an error" }
+      good: ['A feed object with the states idle, loading, error and end, one request at a time, and a cursor. Watch an empty element at the end with `rootMargin: 600px`. The observer reports only changes, so create it anew after each page, otherwise a short first page stops the feed.', 'After an error only the button tries again. After three automatic pages only the button loads, so that the footer can be reached. The focus goes to the first new entry, and the feed lives in a `Map` outside of the component, so that Back works.'],
+      code: { lang: 'jsx', tags: ['react', 'intersection observer', 'pagination', 'machine coding'], src: "useEffect(() => {\n  const observer = new IntersectionObserver(\n    ([entry]) => { if (entry.isIntersecting) feed.near(); },\n    { rootMargin: '600px 0px' },\n  );\n  observer.observe(end.current);\n  return () => observer.disconnect();\n}, [feed, cursor]);              // a new one after each page\n\n// near(): the watcher, only if idle and automatic pages are left\n// more(): the button, also after an error" }
     }
   });
 })();

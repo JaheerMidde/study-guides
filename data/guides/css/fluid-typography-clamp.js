@@ -75,7 +75,7 @@
         body: [
           'Must you now test all sizes with all zoom levels? No. There is a simple rule:',
           '**The largest size divided by the smallest: at most 2.5.**',
-          'The reason: browsers zoom up to 500 %. In the worst case the text falls from the largest to the smallest size meanwhile. If the largest is at most 2.5 times the smallest, then 5 / 2.5 = 2 remains. So double is reached with some zoom level. It need not be exactly at 200 %.',
+          'The reason: browsers zoom up to 500 %. In the worst case the text falls from the largest to the smallest size meanwhile. If the largest is at most 2.5 times the smallest, then 5 / 2.5 = 2 remains. So double is reached with some zoom level. Not necessarily at 200 %.',
           { play: { id: 'check', title: 'Try it: safe or not?', js: "const check = (min, max) => {\n  const ratio = max / min;\n  return min + ' to ' + max + ': ' + ratio.toFixed(2) + (ratio <= 2.5 ? ' safe' : ' NOT safe, at most ' + min * 2.5);\n};\nconsole.log(check(28, 48));\nconsole.log(check(16, 18));\nconsole.log(check(32, 120));", task: 'The designer insists on 120. What is the smallest size you may offer?' } },
           'And then look for yourself as well: Ctrl and plus until 200 %, then 400 %. Is anything cut off? Does something overlap?',
           { demo: 0 },
