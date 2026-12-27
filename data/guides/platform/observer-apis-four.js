@@ -41,7 +41,7 @@
           { lines: { title: 'Always the same', lang: 'js', rows: [
             ['const observer = new SomeObserver(entries => {', 'Create it with your function.'],
             ['  for (const entry of entries) { … }', 'It is always a list, even with one report.'],
-            ['});', ''],
+            ['});', 'End of your function.'],
             ['observer.observe(element);', 'Start watching.'],
             ['observer.disconnect();', 'Stop everything.']
           ] } },
