@@ -1,378 +1,200 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
-  const M = 'd-mono', S = 'd-dim d-small';
-  // One stepper frame: a whiteboard with the code line, the box for i, and the three posters waiting.
-  const fr = (code, boxes, later, note, k = 'd-dim') => `<rect class="f-none" x="8" y="8" width="704" height="244" rx="10"/>${T(360, 36, code, 'd-mono d-mid d-bold')}
-    ${T(24, 92, 'i', 'd-mono d-bold')}${boxes}${T(24, 172, 'timers', 'd-bold')}${later}${T(360, 236, note, k + ' d-mid')}`;
-  const one = (v, c = 'f-yellow') => B(150, 66, 120, 44, c, [v, 'd-mono d-bold']);
-  const three = c => [1, 2, 3].map((n, i) => B(150 + i * 180, 66, 120, 44, c, ['i = ' + n, 'd-mono d-bold'])).join('');
-  const waits = (words, c) => words.map((w, i) => B(150 + i * 180, 148, 120, 48, c, [w, 'd-mono'])).join('');
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
 
   registerGuide('let-var', {
-    schema: 2,
-    id: 'let-var', track: 'rapid', order: 1, level: 'Easy',
+    schema: 3,
+    id: 'let-var',
+    track: 'rapid',
+    order: 1,
+    level: 'Easy',
     title: 'var, let and const in one minute',
     concepts: ['language'],
     verified: '2026-12-25',
-    goal: 'A small circus has a printer number its posters: poster 1, poster 2, poster 3. The script printed "poster 4" three times. An interviewer asks you to explain this, and the three keywords, in one minute. By the end of this guide you will have a sixty-second answer, a twenty-second one, a whiteboard drawing for the loop, and exact replies to the four questions that usually come next.',
-    question: ['var, let and const in one minute.'],
-    ask: [
-      'What is the difference between `var`, `let` and `const`?',
-      'Why does a `var` loop print the **same number** every time?',
-      'What is the **temporal dead zone**?',
-      'Is a `const` object **unchangeable**?'
-    ],
-    plain: 'Give a short, correct and calm answer to a very common question, and survive the follow-ups.',
-    expects: [
-      'That you start with a **headline** and then give scope, reassignment and the dead zone.',
-      'That you say `let` and `const` are **block scoped**, and `var` is scoped to the function.',
-      'That you can draw the **loop** problem and say that all callbacks share one `i`.',
-      'That you say `const` locks the **name**, not the object.',
-      'That you admit what you are **not sure** of, and say how you would check.'
-    ],
-    words: [
-      ['Declaration', 'A line that creates a name, such as `var n = 1;`.'],
-      ['Scope', 'The part of the program where a name can be used.'],
-      ['Block', 'Code between `{` and `}`, such as the body of a loop or an `if`.'],
-      ['Function scope', 'The name works throughout the function around it.'],
-      ['Block scope', 'The name works only inside the nearest block.'],
-      ['Reassign', 'Give an existing name a new value.'],
-      ['Mutate', 'Change something inside an object while the name still holds the same object.'],
-      ['Hoisting', 'An informal word: the names of a scope are set up before its code runs.'],
-      ['Temporal dead zone', 'The time in which a `let` or `const` name exists but cannot be used yet.'],
-      ['Callback', 'A function that you give to something else to run later.'],
-      ['Closure', 'A function together with the variables it can still see.'],
-      ['Script', 'A classic file loaded with `<script>`. It shares the global scope.'],
-      ['Module', 'A file with its own scope, loaded with `type="module"` or `import`.'],
-      ['Lint rule', 'A check that a tool such as ESLint runs on your code.']
-    ],
-    prereqs: [['var-let-const', 'the full explanation, with drawings and examples'], ['closures', 'what a callback remembers'], ['js-basics', 'values, names and functions']],
-    analogy: {
-      title: 'the elevator pitch for a ringmaster',
-      paras: [
-        'A ringmaster has one minute before the show to tell a new helper how things work. A good one does not start with the history of the tent. They say the one thing the helper needs, then the three rules, then the one trap: "Three rules for the posters. Here is the one mistake everybody makes."',
-        'Your answer in an interview works the same way. Say the **headline** first (they differ in scope, reassignment and what happens before the line). Then give the rules in that order, then the trap (the loop), then your own habit. If the interviewer wants more, they ask, and you have the follow-ups ready. A long story that never reaches the trap is the common failure.'
-      ]
+    goal: 'After this guide you can answer this very frequent question in one minute, clearly and in a fixed order.',
+    ask: ['What is the difference between `var`, `let` and `const`?', 'Why does a loop with `var` print the **same number** every time?', 'What is the **temporal dead zone**?', 'Is an object in a `const` **unchangeable**?'],
+    plain: 'The question comes in nearly every interview. How do you answer it in one minute, without getting lost?',
+    start: {
+      know: 'You have already read the long guide about `var`, `let` and `const`, or you have used all three.',
+      need: 'This is a **short guide for repeating**. You learn less that is new, but an order in which you say it. Remember three questions: **where, again, before?**'
     },
-    figures: [
-      {
-        id: 'minute', viewBox: '0 0 720 196', title: 'The long answer, drawn to scale',
-        desc: 'A bar for the 146 words of the answer, divided in proportion: headline 19 words, scope 27, reassigning 20, before the line 37, loop 27, and habit 16.',
-        caption: 'The **headline** takes a few seconds and tells the listener what is coming.',
-        svg: `${[['headline', 19, 'f-blue'], ['scope', 27, 'f-green'], ['reassign', 20, 'f-yellow'], ['before line', 37, 'f-purple'], ['loop', 27, 'f-red'], ['habit', 16, 'f-grey']].reduce((acc, [n, w, c]) => { const x = 8 + acc.t * 4.83, width = w * 4.83; acc.t += w; acc.out += `<rect class="${c}" x="${x}" y="56" width="${width - 3}" height="62" rx="6"/>${T(x + width / 2, 84, n, 'd-mid d-small')}${T(x + width / 2, 104, String(w), 'd-dim d-mid d-small')}`; return acc; }, { t: 0, out: '' }).out}${T(8, 40, 'words in each part: 146 in all', 'd-dim')}${L('M8 140 H714')}${T(8, 164, '0 s', 'd-dim d-small')}${T(714, 164, 'about 58 to 67 s', 'd-dim d-small d-end')}`
-      },
-      {
-        id: 'short', viewBox: '0 0 720 224', title: 'What survives into twenty seconds',
-        desc: 'On the left the long answer has six parts. On the right the short answer keeps four of them: scope, what happens before the line, reassigning, and the habit. The headline and the loop are dropped.',
-        caption: 'Short answers keep the **facts** and drop the **story**. Offer the loop if they want it.',
-        svg: `${['headline', 'scope', 'before line', 'reassign', 'loop', 'habit'].map((n, i) => B(20, 12 + i * 32, 190, 26, i === 0 || i === 4 ? 'f-grey' : 'f-green', [n, 'd-small'])).join('')}${[['scope', 1], ['before line', 2], ['reassign', 3], ['habit', 5]].map(([n, src], k) => `${A(`M214 ${25 + src * 32} C300 ${25 + src * 32} 340 ${45 + k * 38} 446 ${45 + k * 38}`, '-good')}${B(450, 30 + k * 38, 250, 30, 'f-green', [n, 'd-small'])}`).join('')}${T(20, 218, '6 parts', 'd-dim d-small')}${T(450, 218, '4 parts', 'd-dim d-small')}`
-      },
-      {
-        id: 'now', viewBox: '0 0 720 250', title: 'Now and later: the var loop',
-        desc: 'A time line. First the loop runs completely: i is 1, then 2, then 3, then 4, and the loop stops. Only after that do the three timers run. Each reads the one variable i, which is now 4, so each prints poster 4.',
-        caption: 'The loop finishes **now**. The timers read `i` **later**, when it is already 4.',
-        svg: `${T(12, 24, 'now: the loop', 'd-bold')}${[1, 2, 3, 4].map((n, i) => B(12 + i * 90, 40, 80, 40, n === 4 ? 'f-red' : 'f-blue', ['i = ' + n, M])).join('')}${L('M390 14 V236')}${T(402, 24, 'later: the timers', 'd-bold')}${[0, 1, 2].map(i => `${B(410 + i * 100, 150, 90, 54, 'f-red', ['poster', M], ['4', M])}${A(`M322 82 C340 ${108 + i * 8} ${455 + i * 100} ${104 + i * 8} ${455 + i * 100} 146`, '-bad')}`).join('')}${T(150, 140, 'one variable i', 'd-bad d-mid')}${T(150, 160, 'for the whole loop', 'd-bad d-mid')}${T(560, 232, 'three timers, one answer', 'd-dim d-mid')}`
-      },
-      {
-        id: 'follow', viewBox: '0 0 720 262', title: 'The four questions that come next',
-        desc: 'In the centre, your answer. Four boxes lead from it: the loop with a timer, the temporal dead zone, const with objects, and top-level var on window and in modules.',
-        caption: 'Each one has a **one-sentence** reply. Have all four ready before you go in.',
-        svg: `${B(260, 101, 200, 60, 'f-blue', ['your answer', 'd-bold'])}${[['loop with a timer', 'one i, or one per turn', 12, 12], ['temporal dead zone', 'name set up, not ready', 468, 12], ['const objects', 'name locked, inside open', 12, 176], ['top-level var', 'window in scripts only', 468, 176]].map(([a, b, x, y]) => `${B(x, y, 240, 70, 'f-yellow', [a, 'd-bold'], [b, S])}`).join('')}${A('M262 112 L232 86')}${A('M458 112 L488 86')}${A('M262 150 L232 176')}${A('M458 150 L488 176')}`
-      },
-      {
-        id: 'top', viewBox: '0 0 720 228', title: 'Where does a top-level var go?',
-        desc: 'A table of three kinds of file. In a classic browser script, var total appears as window.total, but let and const do not. In a browser module neither does. In Node.js neither does in CommonJS or ES module files.',
-        caption: 'Only **`var`** in a **classic script** becomes a property of `window`.',
-        svg: `${['kind of file', 'var total', 'let / const'].map((h, i) => T([20, 410, 590][i], 28, h, 'd-title' + (i ? ' d-mid' : ''))).join('')}${[['classic browser script', 'window.total is 5', 'f-red', 'not on window'], ['module (browser)', 'not on window', 'f-green', 'not on window'], ['Node.js file', 'not on globalThis', 'f-green', 'not on globalThis']].map(([n, a, c, b], i) => `${T(20, 74 + i * 56, n, 'd-bold')}${B(315, 46 + i * 56, 190, 44, c, [a, 'd-small'])}${B(515, 46 + i * 56, 150, 44, 'f-green', [b, S])}`).join('')}`
-      }
+    words: [
+      ['Declare', 'To introduce a name: `let x`.'], ['Scope', 'The area in which a name is valid.'], ['Block', 'Everything between two curly brackets.'], ['Reassign', 'To give a name another value.'], ['Hoisting', 'Names are set up before the code of their area runs.'], ['Temporal dead zone', 'From the beginning of the block to the line with `let`: the name must not be used.']
     ],
-    steppers: [{
-      id: 'board', viewBox: '0 0 720 260', title: 'Draw the loop on a whiteboard',
-      desc: 'Seven frames of a whiteboard drawing. First the loop line is written. Then a single box for i is drawn. The turns of the loop move i from 1 to 4. The three timers wait and then all read 4. Then var is changed to let, three boxes appear, and each timer reads its own box.',
-      svg: `<g class="step-frame" data-caption="Step 1: write only the loop line. Say: here the printer numbers three posters, and each number is printed by a timer a moment later.">${fr('for (var i = 1; i &lt;= 3; i++) setTimeout(print, 0)', '', '', 'write less code, talk more')}</g>
-        <g class="step-frame" data-caption="Step 2: draw one box and label it i. Say: with var there is one i for the whole loop.">${fr('for (var i = 1; i &lt;= 3; i++) setTimeout(print, 0)', one('i = 1'), '', 'one box: this is the key drawing', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 3: cross out the number each turn. The box goes 1, 2, 3 and then 4, and the loop stops because 4 is not less than or equal to 3.">${fr('for (var i = 1; i &lt;= 3; i++) setTimeout(print, 0)', one('1, 2, 3, 4', 'f-red'), waits(['waiting', 'waiting', 'waiting'], 'f-grey'), 'the loop is over before any timer runs', 'd-bad')}</g>
-        <g class="step-frame" data-caption="Step 4: now the timers run. All three look into the same box and read 4, so the screen shows poster 4 three times.">${fr('for (var i = 1; i &lt;= 3; i++) setTimeout(print, 0)', one('4', 'f-red'), waits(['poster 4', 'poster 4', 'poster 4'], 'f-red'), 'same box, same answer', 'd-bad')}</g>
-        <g class="step-frame" data-caption="Step 5: rub out var and write let. Say: with let, each turn of the loop gets a new i of its own.">${fr('for (let i = 1; i &lt;= 3; i++) setTimeout(print, 0)', three('f-blue'), waits(['waiting', 'waiting', 'waiting'], 'f-grey'), 'three boxes, one for each turn', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 6: draw a line from each timer to its own box. Each reads its own number.">${fr('for (let i = 1; i &lt;= 3; i++) setTimeout(print, 0)', three('f-green'), waits(['poster 1', 'poster 2', 'poster 3'], 'f-green') + [0, 1, 2].map(i => A(`M${210 + i * 180} 146 V114`, '-good')).join(''), 'each timer keeps its own i', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 7: end with one sentence: the difference is one shared variable against a new variable for each turn. Then stop talking.">${fr('var: one i. let: one i per turn.', three('f-green'), waits(['poster 1', 'poster 2', 'poster 3'], 'f-green'), 'one sentence, then wait', 'd-good')}</g>`
-    }],
-    bigPicture: [
-      'This is one of the most common JavaScript interview questions. It is short, so the interviewer is judging **how** you answer as much as **what** you know: whether you lead with the point, use the right words and notice when you are guessing. This guide is about that performance. For the full explanation, with drawings and examples, read **var, let and const: scope, hoisting and the temporal dead zone** in the JavaScript track.',
-      { figure: 'minute' },
-      'Our story: a small circus, **Bellamy\'s**, has posters for three towns. A script numbers them with a loop and prints each number from a timer. With `var`, all three say "poster 4". With `let`, they say 1, 2 and 3. Keep that story to hand: it is short enough to tell, and it shows the one thing interviewers ask about.'
+    big: [
+      'The whole answer is in this table. Three questions, three columns:',
+      { table: { title: 'Where, again, before?', head: ['', 'Where is it valid?', 'Again?', 'Before its line?'], rows: [['`var`', 'In the whole function', 'Yes', '`undefined`'], ['`let`', 'In the block', 'Yes', 'Error'], ['`const`', 'In the block', 'No', 'Error']] } },
+      { figure: 'scope' },
+      'And in everyday life: **`const` always, `let` if the value changes, `var` never.**'
     ],
-    stepsIntro: ['Seven steps: the order of the answer, the two spoken versions, the drawing, the follow-ups, the honest "I am not sure", and the code review.'],
-    steps: [
+    lesson: [
       {
-        title: 'give the headline first, then keep one order',
+        title: 'Where: function or block',
         body: [
-          'Start with one sentence that tells the listener what you will compare: "All three declare a name. They differ in scope, reassignment and what happens before the line." Now you have a plan and they can follow it. If you start with "var is old and weird", you have told them a feeling and not a fact.',
-          'Then keep this order: **scope**, **reassignment** (with the `const` object point), **before the line**, the **loop**, and your **habit**. The order goes from the general to the trap. It also means that if the interviewer cuts you off after 20 seconds, they have already heard the most important facts.',
-          'Use the exact words. Say "function scoped" and "block scoped", not "global-ish" or "local". Say "reassign" for a new value in the name, and "mutate" for a change inside an object. Interviewers notice when these two are mixed, because the mix-up is the root of the `const` mistake.'
+          { word: ['Declare', 'All three do this. They differ in the rules.'] },
+          { word: ['Scope', 'Outside of it, the name does not exist.'] },
+          { word: ['Block', 'An `if`, a loop, or simply `{ … }`.'] },
+          { play: { id: 'scope', title: 'Try it: who gets out of the block?', wait: 100, js: "function test() {\n  if (true) {\n    var a = 1;\n    let b = 2;\n  }\n  console.log('a:', a);\n  console.log('b:', typeof b);\n}\n\ntest();", task: 'Replace `typeof b` with `b`. Which error do you get?' } },
+          '`var` ignores the block and is valid in the whole function. But it does not get out of a **function**.',
+          { think: { q: 'Why is this bad with `var`?', a: 'A name from an `if` or a loop is still there afterwards. In a long function, you overwrite something by mistake.' } }
         ]
       },
       {
-        title: 'learn the sixty-second version',
+        title: 'Again: may the value change?',
         body: [
-          'Here is the full answer. It has 146 words, which takes about 67 seconds at 130 words a minute and about 58 at 150. Learn the **order** and the key sentences, not every word. It is also in the box near the end of this guide.',
-          { callout: { kind: 'say', paras: ['"All three declare a name. They differ in scope, in reassignment, and in what happens before the declaring line. `var` is scoped to the whole function, so a block such as an `if` does not hold it. `let` and `const` are scoped to the nearest block. A `let` can take a new value and a `const` cannot, although an object behind a `const` can still change.', 'All three are set up before the code of their scope runs. A `var` reads as `undefined` there, but `let` and `const` throw if you touch them before their line. That gap is the temporal dead zone.', 'It matters in loops: `var` gives one variable for the whole loop, `let` gives a new one for each turn, so each callback keeps its own value. In new code I use `const` by default, `let` when the value changes, and no `var`."'] } },
-          'Time yourself with the first demo. Speaking is slower than reading in your head, and nerves usually make it faster. If you run over, drop the words about the `if` first. They are correct, but the least needed.'
+          { word: ['Reassign', '`let` allows it, `const` does not.'] },
+          '`const` locks the **name**, not the content. An object behind it can still be changed:',
+          { play: { id: 'const', title: 'Try it: const with an object', wait: 100, js: "const user = { name: 'Asha' };\nuser.name = 'Ravi';\nconsole.log(user.name);\n\ntry {\n  user = { name: 'Meena' };\n} catch (error) {\n  console.log(error.message);\n}", task: 'Write `const user = Object.freeze({ name: \'Asha\' })`. What is printed first now?' } },
+          { think: { q: 'How do you make an object unchangeable?', a: '`Object.freeze` for the first level. Objects inside it can still be changed. In TypeScript, `as const` or `readonly` help while writing.' } }
         ]
       },
       {
-        title: 'learn the twenty-second version',
+        title: 'Before: the dead zone',
         body: [
-          'Sometimes the interviewer says "quickly". Have a second version ready, 46 words, about 20 seconds:',
-          { callout: { kind: 'say', paras: ['"`var` is scoped to the function and starts as `undefined`. `let` and `const` are scoped to the block and cannot be used before their line. `let` can be reassigned and `const` cannot, though an object behind a `const` can still change. I use `const` by default."'] } },
-          { figure: 'short' },
-          'Do not try to say the long answer faster. A rushed answer sounds unsure. Choose the short one and offer the rest: "I can show the loop example if you like." That offer also tells them you know the trap.'
+          { word: ['Hoisting', 'JavaScript goes through each area first and notes all names. Only then does the code run.'] },
+          'With `var`, the name already exists at that time and has the value `undefined`. With `let` and `const` it is also noted, but locked:',
+          { word: ['Temporal dead zone', 'The short form is TDZ.'] },
+          { play: { id: 'tdz', title: 'Try it: use it before the line', wait: 100, js: "console.log(a);\nvar a = 1;\n\ntry {\n  console.log(b);\n  let b = 2;\n} catch (error) {\n  console.log(error.name + ':', error.message);\n}", task: 'Delete the line `let b = 2`. The error message changes. Why?' } },
+          'The error is better than `undefined`: you notice the mistake at once.',
+          { think: { q: 'Is `let` hoisted?', a: 'Do not argue about the word, but say what happens. "The name is known from the beginning of the block. But it cannot be used before its line."' } }
         ]
       },
       {
-        title: 'draw the loop on a whiteboard',
+        title: 'The loop',
         body: [
-          'If they give you a pen, draw the loop. Use the stepper below and copy its shape: the code on top, the box for `i`, and the three waiting timers. Keep the drawing small.',
-          { stepper: 'board' },
-          { figure: 'now' },
-          'The sentence that earns the mark is "with `var` there is one `i` for the whole loop, and the callbacks run after it has finished". Do not say "timers are slow". A timer with a delay of 0 still waits until the running code has finished, so the delay is not the reason. Sharing is the reason.',
-          'Note the number. With the condition `i <= 3` the final value is **4**, because the loop stops when `i` is 4. In the version of the question with `i < 3` the printout is 3, 3, 3. Read the condition before you answer.'
+          'This is the favourite follow-up question. What is printed?',
+          { play: { id: 'loop', title: 'Try it: var and let in a loop', wait: 200, js: "for (var i = 1; i <= 3; i++) {\n  setTimeout(() => console.log('var', i));\n}\n\nfor (let j = 1; j <= 3; j++) {\n  setTimeout(() => console.log('let', j));\n}", task: 'First say aloud what you expect. Then run it.' } },
+          { figure: 'loop' },
+          'With `var` there is **one** `i` for the whole loop. The functions run only after the loop, and then `i` is 4. With `let`, every round has its **own** `j`.',
+          { think: { q: 'Is it because `setTimeout` is slow?', a: 'No. Even with 0 milliseconds, the functions run only when the loop is finished. The reason is the common variable.' } }
         ]
       },
       {
-        title: 'have the four follow-ups ready',
+        title: 'Say it in one minute',
         body: [
-          { figure: 'follow' },
-          '**The loop.** "Why does `let` fix it?" Each turn of a `for` loop with `let` has its own `i`, and the callback made in that turn remembers it. If you cannot use `let`, give the value as an extra argument to `setTimeout`, or wrap the body in a function that receives it. All three of these printed poster 1, 2 and 3 when run.',
-          '**The dead zone.** "What is it?" From the start of the block until the declaration has run, a `let` or `const` name exists but throws a `ReferenceError` when used. Even `typeof` throws there.',
-          '**Const objects.** "Can I push into a `const` array?" Yes. Only the name is locked. `Object.freeze` stops changes to the object\'s own properties, one level deep. A frozen object ignores a write silently in a sloppy script and throws a `TypeError` in strict mode or a module.',
-          '**Top-level `var`.** "Where does it go?" In a classic browser script it becomes a property of `window`. In a module it does not, and neither `let` nor `const` ever does, although a later classic script can still use their names. In a Node.js file none of them lands on `globalThis`.',
-          { figure: 'top' },
-          'One strange case shows why this matters. In a classic script, `var name = 7; typeof name` gave `"string"`, because `window.name` is a built-in property that turns values into text. In a module the same lines gave `"number"`.'
-        ]
-      },
-      {
-        title: 'say "I am not sure" without losing marks',
-        body: [
-          'Nobody knows every corner. What loses marks is guessing loudly. Use a sentence that separates what you know from what you would check: "I know `let` is block scoped. I am not sure what a function inside a block does in sloppy mode, and I would check it in the console or on MDN."',
-          'Two more that work: "I would expect a `TypeError`, but let me run it to be sure", and "That depends on whether it is a script or a module, so I would first ask which it is." Both show that you know **what the answer depends on**.',
-          { table: { title: 'Say less, mean more', head: ['Instead of', 'Say'], rows: [['"I think it is like, global or something"', '"I am not sure of the scope here. Let me check."'], ['"It just works that way"', '"The specification sets the name up first and fills it later."'], ['"`const` is immutable"', '"`const` stops reassignment. The object can still change."']] } }
-        ]
-      },
-      {
-        title: 'use it in code review and let a lint rule enforce it',
-        body: [
-          'In a review, comment on the reason, not on taste. "This `let` is never reassigned, so `const` tells the reader that" is useful. "I prefer const" is not. For an old file with `var`, do not replace it blindly: a `var` may be read outside its block on purpose, and changing it then throws or changes the value.',
-          'Better than a review comment is a rule. ESLint has `no-var` and `prefer-const`, and `no-use-before-define` catches many early reads. `no-loop-func` warns when a function in a loop uses a changing outer variable. These are not all in the recommended set, so switch them on in your config. The last code block shows a run.',
-          'Turning rules on in an old code base should be done in steps. Turn them on for new files first, or fix one folder at a time and read the diff. A rule that reports a thousand problems on day one is soon switched off.'
+          'Now put it together. First the headline, then the three questions, then the habit:',
+          { lines: { title: 'Your answer in five sentences', lang: 'text', rows: [
+            ['Headline', '"They differ in where they are valid, whether they can be reassigned, and what happens before their line."'],
+            ['Where', '"var is valid in the whole function, let and const only in the block."'],
+            ['Again', '"const cannot be reassigned, but an object in it can be changed."'],
+            ['Before', '"var is undefined there, let and const throw an error."'],
+            ['Habit', '"I use const by default, let if the value changes, and no var."']
+          ] } },
+          { demo: 0 },
+          'Then **stop**. The interviewer will ask about the loop or the dead zone if they want to know more. If you say everything at once, they have nothing left to ask, and you have used three minutes.',
+          { think: { q: 'You are not sure about a detail. What do you say?', a: '"I am not certain about that. I would try it in the console." That is better than a wrong answer said with certainty.' } }
         ]
       }
     ],
-    stepsAfter: [],
-    staffIntro: 'A strong answer goes a little past the basics without getting lost: global scope, real immutability, how to check a claim, and how to make a team rule.',
-    staffPoints: [
-      { title: 'Know the global case precisely', body: [
-        'Say which kind of file you mean. "`var` creates a property on the global object" is true of classic scripts and not of modules, and a bundled app is usually made of modules. If a bug involves two scripts sharing a name, check how they are loaded before you blame `var`.'
+    deeper: [
+      { title: 'window.name', body: [
+        'A `var` at the very top of a classic script becomes a property of `window`. `let` and `const` do not, and in modules `var` does not either.'
       ] },
-      { title: 'Offer the right kind of immutability', body: [
-        '`const` is about the name. `Object.freeze` is shallow: after `freeze` on an object with a nested `size`, writing `size.width = 50` still changed it. For real protection you freeze every level, or you treat data as read-only by convention and copy before changing. In TypeScript, `readonly` helps at check time only.'
+      { title: 'const in loops', body: [
+        '`for (const item of list)` works, because every round has a new name. `for (const i = 0; i < 3; i++)` does not work, because `i++` reassigns it.'
       ] },
-      { title: 'Check claims, do not repeat them', body: [
-        'Many popular statements are half right. Run a two-line example in the console or in Node before you teach one. Also mind the **console**: Chrome\'s lets you declare the same `let` again in a new entry, which a script file does not, so test such a claim in a real file.'
+      { title: 'Declaring twice', body: [
+        '`var x; var x;` is allowed and unnoticed. `let x; let x;` is an error, and the script does not even start.'
       ] },
-      { title: 'Make it a team decision once', body: [
-        'Agree on `const` by default, `let` when reassigned, no `var`, and put it in the linter. The team then stops arguing about it in reviews and keeps attention for real problems.'
+      { title: 'The rule in the team', body: [
+        'Nobody has to discuss this. ESLint has the rules `no-var` and `prefer-const`, and repairs most places by itself.'
       ] }
     ],
-    walks: [
-      { label: 'posters.js: the story in two loops', lang: 'js',
-        code: `// posters.js: number three posters
-for (var i = 1; i <= 3; i++) {
-  setTimeout(() => console.log('poster ' + i), 0);
-}
-
-for (let n = 1; n <= 3; n++) {
-  setTimeout(() => console.log('poster ' + n), 0);
-}`,
-        notes: [
-          'Run with Node, it printed: poster 4, poster 4, poster 4, then poster 1, poster 2, poster 3.',
-          'All six timers wait until both loops have finished. They run in the order they were set, which is why the three with `var` come first.',
-          'The first loop has one `i` for everyone. The second has a new `n` for each turn.'
-        ] },
-      { label: 'follow.js: the follow-ups in one file', lang: 'js',
-        code: `// follow.js: run as a classic script or with node
-const posters = ['poster 1', 'poster 2'];
-posters.push('poster 3');
-console.log(posters.length);
-
-const order = Object.freeze({ copies: 100, size: { width: 30 } });
-order.size.width = 50;
-console.log(order.size.width);
-
-try {
-  order.copies = 200;
-} catch (error) {
-  console.log(error.constructor.name);
-}
-
-try {
-  console.log(late);
-  let late = 'printed';
-} catch (error) {
-  console.log(error.message);
-}
-
-console.log(early);
-var early = 'printed';`,
-        notes: [
-          'As `follow.js` (sloppy) it printed `3`, `50`, the message `Cannot access \'late\' before initialization`, then `undefined`.',
-          'As `follow.mjs` (a module, so strict) it also printed `TypeError` after the `50`, because writing to a frozen property throws there.',
-          'The `push` line works on a `const` array: the name still holds the same array.'
-        ] },
-      { label: 'two.html: what a later script can see', lang: 'html',
-        code: `<script>var total = 5; let copies = 10;</script>
-<script>console.log('second classic:', window.total, window.copies, copies);</script>
-<script type="module">var inModule = 1; console.log('module:', window.inModule, total, copies);</script>`,
-        notes: [
-          'In Chrome it printed `second classic: 5 undefined 10` and `module: undefined 5 10`.',
-          'The `let` is not on `window`, but the next script can still use the name `copies`. The module\'s own `var` stays inside the module.'
-        ] },
-      { label: 'eslint.config.mjs and review.js: rules that do the review', lang: 'js',
-        code: `// eslint.config.mjs
-import globals from 'globals';
-export default [
-  {
-    files: ['**/*.js'],
-    languageOptions: { sourceType: 'module', globals: globals.browser },
-    rules: {
-      'no-var': 'error',
-      'prefer-const': 'error',
-      'no-use-before-define': 'error',
-      'no-loop-func': 'error',
-      'no-const-assign': 'error'
-    }
-  }
-];
-
-// review.js
-for (var i = 1; i <= 3; i++) {
-  setTimeout(() => console.log('poster ' + i), 0);
-}
-let copies = 10;
-console.log(copies, size);
-const size = 'A3';`,
-        notes: [
-          'With ESLint 10.17.0 it reported four errors: `no-var` on the loop, `no-loop-func` on the timer callback, `prefer-const` on `copies` and `no-use-before-define` on `size`.',
-          'Of these rules, only `no-const-assign` is in the recommended set. The others you switch on yourself.'
-        ] }
+    walk: [
+      'A piece of code with three mistakes, as in a code review. Find them first:',
+      { play: { id: 'review', title: 'Repair it', wait: 200, js: "function show(names) {\n  var result = [];\n  for (var i = 0; i < names.length; i++) {\n    result.push(() => names[i]);\n  }\n  return result;\n}\n\nconst functions = show(['Asha', 'Ravi']);\nconsole.log(functions[0]());\nconsole.log(functions[1]());", task: 'It prints `undefined` twice. Only one word is really to blame. Then tidy up the rest as well.', solution: "function show(names) {\n  const result = [];\n  for (let i = 0; i < names.length; i++) {\n    result.push(() => names[i]);\n  }\n  return result;\n}\n\nconst functions = show(['Asha', 'Ravi']);\nconsole.log(functions[0]());\nconsole.log(functions[1]());" } },
+      { lines: { title: 'What was wrong', lang: 'js', rows: [
+        ['for (var i = 0; …)', 'All functions share one `i`. After the loop it is 2, and `names[2]` does not exist.'],
+        ['for (let i = 0; …)', 'Each round has its own `i`.'],
+        ['const result = []', 'It is never reassigned, only filled.']
+      ] } },
+      { demo: 1 }
+    ],
+    mistakes: [
+      { wrong: '`const` makes an object unchangeable.', right: 'It only locks the name. The content can be changed.' },
+      { wrong: '`var` gets out of functions.', right: 'Only out of blocks, never out of a function.' },
+      { wrong: 'The loop prints 4 because of the delay.', right: 'Because all functions share the same `i`.' },
+      { wrong: '`let` does not exist before its line.', right: 'It exists, but is locked. That is why you get an error of its own.' },
+      { wrong: 'Saying everything you know at once.', right: 'Headline, three points, habit, stop.' }
+    ],
+    say: [
+      'They differ in where they are valid, whether they can be reassigned, and what happens before their line. Var is valid in the whole function, let and const in the block.',
+      'Const cannot be reassigned, but an object in it can still be changed. Before its line var is undefined, while let and const throw an error. This is called the temporal dead zone.',
+      'In loops, var gives one variable for all rounds and let a new one for each. I use const by default, let if the value changes, and no var.'
+    ],
+    follow: [
+      ['How do you repair the loop without `let`?', 'Pass the value on as a parameter: `setTimeout(n => console.log(n), 0, i)`. A function call for each round works too.'],
+      ['Why does `var` still exist?', 'So that old websites keep working. In JavaScript, nothing is simply taken away.'],
+      ['What if you leave out the word completely: `x = 5`?', 'In a module an error. In an old script without strict mode, a global variable is created, which is a frequent mistake.'],
+      ['Is `const` faster than `let`?', 'You will not notice a difference. The advantage is for people: you see that the name keeps its value.']
+    ],
+    quiz: [
+      ['Which one is valid in the whole function?', '`var`.'],
+      ['`const list = []; list.push(1)`: allowed?', 'Yes. The name is not reassigned.'],
+      ['What gives `var` before its line?', '`undefined`.'],
+      ['What gives `let` before its line?', 'A `ReferenceError`.'],
+      ['What does the `var` loop from 1 to 3 print?', '4, 4, 4.'],
+      ['Which three questions structure your answer?', 'Where, again, before.']
+    ],
+    takeaways: [
+      'Where, again, before: this is the order.',
+      '`var` function, `let` and `const` block.',
+      '`const` locks the name, not the content.',
+      'Loop: `var` shares one variable, `let` makes a new one.',
+      '`const` always, `let` if necessary, `var` never.'
+    ],
+    figures: [
+      {
+        id: 'scope', viewBox: '0 0 360 180', title: 'Where is it valid?',
+        desc: 'A function box contains an if box. var is valid in the whole function, let only in the if.',
+        caption: 'Yellow: the area of var. Blue: the area of let and const.',
+        svg: `<rect class="f-yellow" x="6" y="6" width="348" height="168" rx="10"/>${T(20, 30, 'function', 'd-bold')}${T(20, 156, 'var a is still valid here', 'd-text')}<rect class="f-blue" x="40" y="44" width="280" height="88" rx="8"/>${T(54, 68, 'if { … }', 'd-bold')}${T(54, 94, 'var a', 'd-text')}${T(54, 116, 'let b, const c: only here', 'd-text')}`
+      },
+      {
+        id: 'loop', viewBox: '0 0 360 170', title: 'One variable or three',
+        desc: 'With var, three functions point to one i with the value 4. With let, each function points to its own j.',
+        caption: 'When the functions run, they look into their box.',
+        svg: `${T(86, 18, 'var', 'd-bold d-mid')}${T(274, 18, 'let', 'd-bold d-mid')}${[0, 1, 2].map(i => B(6, 30 + i * 46, 64, 34, 'f-grey', 'f' + (i + 1)) + A(`M74 ${47 + i * 46} L112 ${[84, 93, 102][i]}`)).join('')}${B(116, 70, 54, 46, 'f-red', 'i = 4')}${[0, 1, 2].map(i => B(194, 30 + i * 46, 64, 34, 'f-grey', 'f' + (i + 1)) + A(`M262 ${47 + i * 46} H286`) + B(290, 30 + i * 46, 64, 34, 'f-green', 'j = ' + (i + 1))).join('')}`
+      }
     ],
     demos: [
       {
-        title: 'Time your own answer',
-        intro: 'Edit the text into your own words. Then press Start, say it aloud and press Stop.',
-        markup: `<div class="demo-controls"><label class="vt-wide">Your answer <textarea class="vt-text" rows="7"></textarea></label><button type="button" class="vt-go">Start</button></div>
-          <div class="demo-stage"><p><span class="vt-count"></span></p><p>Stopwatch: <strong class="vt-time">0.0 s</strong></p><ul class="vt-points"></ul></div><p class="demo-readout vt-read" aria-live="polite"></p>`,
-        css: '.vt-wide{display:block;width:100%}.vt-text{width:100%;box-sizing:border-box;font:inherit}.vt-points{margin:0;padding-left:1.2em}',
-        js(root, G) {
-          const $ = s => root.querySelector(s), area = $('.vt-text');
-          area.value = 'All three declare a name. They differ in scope, in reassignment, and in what happens before the declaring line. var is scoped to the whole function, so a block such as an if does not hold it. let and const are scoped to the nearest block. A let can take a new value and a const cannot, although an object behind a const can still change. All three are set up before the code of their scope runs. A var reads as undefined there, but let and const throw if you touch them before their line. That gap is the temporal dead zone. It matters in loops: var gives one variable for the whole loop, let gives a new one for each turn, so each callback keeps its own value. In new code I use const by default, let when the value changes, and no var.';
-          const points = [['scope', /scope/i], ['reassignment', /reassign|new value/i], ['a const object can change', /(object|array).{0,60}chang/i], ['before the line, dead zone', /dead zone|before (its|their|the) line/i], ['the loop', /loop/i], ['your habit', /by default/i]];
-          function measure() {
-            const n = area.value.trim() ? area.value.trim().split(/\s+/).length : 0;
-            G.put($('.vt-count'), n + ' words: about ' + Math.round(n / 150 * 60) + ' to ' + Math.round(n / 130 * 60) + ' seconds at 130 to 150 words a minute.');
-            G.put($('.vt-points'), points.map(([name, re]) => G.el('li', {}, name + (re.test(area.value) ? ': mentioned' : ': missing'))));
-          }
-          let start = 0, timer = 0;
-          $('.vt-go').addEventListener('click', () => {
-            const b = $('.vt-go');
-            if (timer) { clearInterval(timer); timer = 0; b.textContent = 'Start'; const s = (Date.now() - start) / 1000; G.put($('.vt-time'), s.toFixed(1) + ' s'); G.put($('.vt-read'), s > 75 ? 'Longer than 75 seconds. Cut the least needed sentence.' : s < 40 ? 'Under 40 seconds. Did you rush, or use the short version?' : 'A good length.'); return; }
-            start = Date.now(); b.textContent = 'Stop'; G.put($('.vt-read'), 'Speak now.'); timer = setInterval(() => G.put($('.vt-time'), ((Date.now() - start) / 1000).toFixed(1) + ' s'), 100);
-          });
-          area.addEventListener('input', measure);
-          measure();
-        },
-        read: 'The word count and the checklist update as you type. The checklist only looks for certain words, so it cannot judge whether what you said was right.'
-      },
-      {
-        title: 'What does this print?',
-        intro: 'Choose a line, guess, and then look. The results were recorded by running each line in Chrome 159 and Node.js 26.',
-        markup: `<div class="demo-controls"><label>Code <select class="vp-code"></select></label><label>Your guess <input type="text" class="vp-guess" size="18"></label><button type="button" class="vp-show">Show result</button></div>
-          <div class="demo-stage"><p class="vp-src"></p><ul class="vp-out"></ul></div><p class="demo-readout vp-read" aria-live="polite"></p>`,
-        css: '.vp-src{white-space:pre-wrap;margin:0;font-family:ui-monospace,Menlo,monospace;font-size:.9em}.vp-out{margin:0;padding-left:1.2em;font-family:ui-monospace,Menlo,monospace;font-size:.9em}',
+        title: 'What is printed?',
+        intro: 'Quick round. Answer before you count to five.',
+        markup: `<div class="demo-stage"><div class="lv-q"></div></div><div class="demo-controls"><button type="button" class="lv-a"></button><button type="button" class="lv-b"></button><button type="button" class="lv-n">Next</button></div><p class="demo-readout lv-r" aria-live="polite"></p>`,
+        css: '.lv-q{white-space:pre-wrap;font-family:ui-monospace,monospace}',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          const same = (a, v) => ['Chrome, all three: ' + v, 'Node, all three: ' + v];
-          const cases = [
-            ['var loop with timers', "for (var i = 1; i <= 3; i++) setTimeout(() => out('poster ' + i), 0);", same(0, 'poster 4, poster 4, poster 4')],
-            ['let loop with timers', "for (let i = 1; i <= 3; i++) setTimeout(() => out('poster ' + i), 0);", same(0, 'poster 1, poster 2, poster 3')],
-            ['var read early', 'out(a); var a = 1;', same(0, 'undefined')],
-            ['let read early', 'out(b); let b = 1;', same(0, "ReferenceError: Cannot access 'b' before initialization")],
-            ['typeof in the dead zone', '{ out(typeof y); let y = 1; }', same(0, "ReferenceError: Cannot access 'y' before initialization")],
-            ['inner let hides outer', 'let x = 1; { out(x); let x = 2; }', same(0, "ReferenceError: Cannot access 'x' before initialization")],
-            ['reassign a const', 'const n = 1; n = 2; out(n);', same(0, 'TypeError: Assignment to constant variable.')],
-            ['write to a frozen object', 'const p = Object.freeze({ copies: 10 }); p.copies = 20; out(p.copies);', ['Chrome and Node, sloppy script: 10', "Chrome and Node, strict and module: TypeError: Cannot assign to read only property 'copies' of object '#<Object>'"]],
-            ['var called name', 'var name = 7; out(typeof name);', ['Chrome, sloppy and strict script: string', 'Chrome, module: number', 'Node, all three: number']]
-          ];
-          const sel = $('.vp-code');
-          cases.forEach(([label], i) => sel.append(G.el('option', { value: String(i) }, label)));
-          function show() { G.put($('.vp-src'), cases[Number(sel.value)][1]); G.put($('.vp-out')); G.put($('.vp-read'), 'What would you say?'); }
-          sel.addEventListener('change', () => { $('.vp-guess').value = ''; show(); });
-          $('.vp-show').addEventListener('click', () => {
-            G.put($('.vp-out'), cases[Number(sel.value)][2].map(line => G.el('li', {}, line)));
-            const g = $('.vp-guess').value.trim();
-            G.put($('.vp-read'), g ? 'You said "' + g + '". Compare it with the lines above.' : 'Next time, guess first.');
-          });
-          show();
+          const Q = [['if (true) { var x = 1; }\nconsole.log(x);', '1', 'an error', 0, 'var ignores the block.'], ['if (true) { let x = 1; }\nconsole.log(x);', '1', 'an error', 1, 'let is only valid in the block.'], ['const a = [1];\na.push(2);\nconsole.log(a.length);', '2', 'an error', 0, 'The name stays, the content may change.'], ['console.log(y);\nvar y = 3;', '3', 'undefined', 1, 'The name is there, the value comes only later.'], ['console.log(z);\nlet z = 3;', 'undefined', 'an error', 1, 'That is the temporal dead zone.']];
+          let at = 0;
+          function draw() { $('.lv-q').textContent = Q[at][0]; $('.lv-a').textContent = Q[at][1]; $('.lv-b').textContent = Q[at][2]; G.put($('.lv-r'), 'Question ' + (at + 1) + ' of ' + Q.length); }
+          const say = k => G.put($('.lv-r'), (k === Q[at][3] ? 'Right. ' : 'No, ' + Q[at][1 + Q[at][3]] + '. ') + Q[at][4]);
+          $('.lv-a').addEventListener('click', () => say(0)); $('.lv-b').addEventListener('click', () => say(1));
+          $('.lv-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Each line was run as a sloppy script, a strict script and a module in Chrome, and as a CommonJS file, a strict file and an ES module in Node. "out" stands for printing one value.'
+        read: 'If one was wrong, go back to the step with this question: where, again or before.'
+      },
+      {
+        title: 'Your one-minute clock',
+        intro: 'Start it and say your answer aloud.',
+        markup: `<div class="demo-controls"><button type="button" class="ck-s">Start</button><button type="button" class="ck-e">I am finished</button></div><div class="demo-stage"><p><b class="ck-t">0</b> s, now: <b class="ck-n">headline</b></p></div><p class="demo-readout ck-r" aria-live="polite"></p>`,
+        css: '',
+        js(root, G) {
+          const $ = s => root.querySelector(s), P = [[8, 'headline'], [20, 'where'], [32, 'again'], [44, 'before'], [56, 'habit'], [999, 'stop']]; let t, s = 0;
+          const draw = () => { $('.ck-t').textContent = s; $('.ck-n').textContent = P.find(p => s < p[0])[1]; };
+          $('.ck-s').addEventListener('click', () => { clearInterval(t); s = 0; draw(); G.put($('.ck-r'), 'The clock is running.'); t = setInterval(() => { s++; draw(); }, 1000); });
+          $('.ck-e').addEventListener('click', () => { if (!t) return; clearInterval(t); t = 0; G.put($('.ck-r'), s + ' seconds. ' + (s < 25 ? 'Short. Did you name all three points?' : s <= 75 ? 'Good.' : 'Too long. Leave out examples until somebody asks.')); });
+          G.put($('.ck-r'), 'Press Start.');
+          return () => clearInterval(t);
+        },
+        read: 'Three rounds are enough. After that, you no longer have to think about the order.'
       }
     ],
-    mistakes: [
-      { wrong: '`let` is not hoisted.', right: 'Say: the name is set up at the start of its block but cannot be used until its line. Some people call that not hoisted, so say what happens and do not argue about the word.' },
-      { wrong: '`const` makes an object unchangeable.', right: 'It stops the name getting another value. The object can still be changed.' },
-      { wrong: '`var` leaks out of functions.', right: 'It never leaves its function. It ignores **blocks**, such as an `if` or a loop body.' },
-      { wrong: 'The loop prints 4 because `setTimeout` is slow.', right: 'The callbacks share one `i`, and they run after the loop has finished. The delay is not the cause.' },
-      { wrong: 'A `var` at the top of any file is on `window`.', right: 'Only in a classic browser script. Not in a module and not in Node.js.' },
-      { wrong: '`typeof` never throws.', right: 'It returns `"undefined"` for an undeclared name, but throws for a `let` or `const` in its dead zone.' },
-      { wrong: 'I say everything I know, so they see that I know it.', right: 'Lead with the headline, stop after your habit, and let them ask.' }
-    ],
-    say: [
-      'All three declare a name. They differ in scope, in reassignment, and in what happens before the declaring line. `var` is scoped to the whole function, so a block such as an `if` does not hold it. `let` and `const` are scoped to the nearest block. A `let` can take a new value and a `const` cannot, although an object behind a `const` can still change.',
-      'All three are set up before the code of their scope runs. A `var` reads as `undefined` there, but `let` and `const` throw if you touch them before their line. That gap is the temporal dead zone.',
-      'It matters in loops: `var` gives one variable for the whole loop, `let` gives a new one for each turn, so each callback keeps its own value.',
-      'In new code I use `const` by default, `let` when the value changes, and no `var`.'
-    ],
-    follow: [
-      ['Why is `let` sometimes called "not hoisted"?', 'Because you cannot use it before its line. The name is set up, though: an inner `let x` hides an outer `x` from the start of the block. Say what happens and both camps agree.'],
-      ['How would you fix the loop without `let`?', 'Pass the number as a third argument: `setTimeout(n => ..., 0, i)`. Or call a function with `i` and let its parameter keep the value. Both were run and printed 1, 2, 3.'],
-      ['Can you redeclare a variable?', '`var` yes, silently. `let` and `const` no: the script fails with a `SyntaxError` before any line runs.'],
-      ['What if you assign to a name without declaring it?', 'In a sloppy script it creates a global, which is a bug waiting to happen. In strict mode and in modules it throws a `ReferenceError`.'],
-      ['Can `const` be used in a loop?', 'In `for...of`, yes: each turn has a new name. In a classic `for` loop with `i++` it fails, because the increment reassigns the `const`.']
-    ],
-    quiz: [
-      ['`for (var i = 1; i <= 3; i++) setTimeout(() => console.log(i), 0);` What prints?', '4, 4, 4. One `i`, read after the loop.'],
-      ['The same with `let`?', '1, 2, 3. A new `i` for each turn.'],
-      ['`console.log(n); let n = 1;` What happens?', 'A `ReferenceError`: the name is in its dead zone.'],
-      ['`const list = [1]; list.push(2);` Is this allowed?', 'Yes. The name is unchanged; the array changed.'],
-      ['A classic script has `let a = 1;`. What is `window.a`?', '`undefined`. Only `var` creates a property on `window`.'],
-      ['Someone says "`var` leaks out of functions". Correct it.', 'It does not leave its function. It ignores blocks inside it.'],
-      ['The interviewer asks for twenty seconds. What do you drop?', 'The headline and the loop example. Keep scope, the line rule, reassignment and your habit.']
-    ],
-    takeaways: [
-      'Lead with the headline: scope, reassignment, and what happens before the line.',
-      '`var` is function scoped. `let` and `const` are block scoped.',
-      '`const` locks the name, not the object.',
-      '`let` and `const` are set up early but cannot be used until their line.',
-      'With `var` a loop has one variable; with `let` one per turn.',
-      'Top-level `var` is on `window` only in classic scripts.',
-      'Say what you are unsure of and how you would check.',
-      'Put the rules into the linter.'
-    ],
+    prereqs: [['var-let-const', 'the full explanation'], ['closures', 'what a function remembers'], ['js-basics', 'values and names']],
     related: ['var-let-const', 'js-rapid-fire', 'js-output-prediction', 'closures', 'equality-coercion'],
     staff: [
       'State which kind of file you mean before talking about globals.',
@@ -392,12 +214,6 @@ const size = 'A3';`,
       ['ESLint: no-loop-func', 'https://eslint.org/docs/latest/rules/no-loop-func'],
       ['ESLint: no-use-before-define', 'https://eslint.org/docs/latest/rules/no-use-before-define']
     ],
-    portal: {
-      good: [
-        'Headline first: scope, reassignment, behaviour before the line. `var` is function scoped, `let` and `const` block scoped.',
-        '`const` locks the name, not the object. A `var` loop shares one variable, so late callbacks see its last value.'
-      ],
-      code: { lang: 'js', tags: ['language'], src: "for (var i = 1; i <= 3; i++) setTimeout(() => console.log(i)); // 4 4 4\nfor (let i = 1; i <= 3; i++) setTimeout(() => console.log(i)); // 1 2 3" }
-    }
+    portal: { good: ['Headline first: scope, reassignment, behaviour before the line. `var` is function scoped, `let` and `const` block scoped.', '`const` locks the name, not the object. A `var` loop shares one variable, so late callbacks see its last value.'], code: { lang: 'js', tags: ['language'], src: 'for (var i = 1; i <= 3; i++) setTimeout(() => console.log(i)); // 4 4 4\nfor (let i = 1; i <= 3; i++) setTimeout(() => console.log(i)); // 1 2 3' } },
   });
 })();
