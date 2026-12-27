@@ -145,7 +145,7 @@
           'So far you have written only the part that people see. A complete file also needs a frame around it. It is nearly the same on every website in the world, so you can copy it.',
           { lines: { title: 'index.html', lang: 'html', rows: [
             ['<!doctype html>', '"This is a modern web page." Always the first line.'],
-            ['<html lang="en">', 'Everything is inside this one. `lang` says which language you write in.'],
+            ['<html lang="en">', 'Everything else is inside this one. `lang` says which language you write in.'],
             ['<head>', 'Here begins the part that visitors do **not** see on the page.'],
             ['  <meta charset="utf-8">', '"My text may contain any letters and symbols, such as ₹, é or తెలుగు."'],
             ['  <meta name="viewport" content="width=device-width">', '"On a phone, use the width of the phone." Without it, everything is tiny.'],
@@ -166,7 +166,7 @@
           'You could cheat. You could make a normal paragraph big and bold, and it would look like a title. So why bother with `<h1>`?',
           'Because not everybody looks at your page. People who cannot see use a program that reads it aloud. It can jump from heading to heading, the way your eyes do. But it finds only **real** headings.',
           { word: ['Screen reader', 'A program that reads a page aloud, for people who cannot see it.'] },
-          'Try it. Both pages look the same. Listen to what the screen reader finds.',
+          'Try it. Both pages look the same. See what the screen reader finds.',
           { demo: 1 },
           'The same idea works for the big areas of a page. There are labels for them too:',
           { figure: 'areas' },
@@ -195,7 +195,7 @@
       },
       {
         id: 'table', viewBox: '0 0 360 160', title: 'The same table as a picture',
-        desc: 'Two rows and three columns. The first row holds the headings Drink, Small and Large. The second row holds the heading Ginger tea and the cells 10 and 15. An arrow says: tr is one whole row.',
+        desc: 'Two rows and three columns. The first row holds the headings Drink, Small and Large. The second row holds the heading Ginger tea and the cells 10 and 15. At the left of each row stands tr, because a tr is one whole row.',
         caption: 'Blue cells are headings (`th`). Grey cells are normal ones (`td`). A `tr` is one whole row.',
         svg: `${T(20, 46, 'tr', 'd-mono d-bold d-mid')}${T(20, 112, 'tr', 'd-mono d-bold d-mid')}${B(44, 14, 120, 54, 'f-blue', 'Drink', 'th')}${B(172, 14, 86, 54, 'f-blue', 'Small', 'th')}${B(266, 14, 86, 54, 'f-blue', 'Large', 'th')}${B(44, 80, 120, 54, 'f-blue', 'Ginger tea', 'th')}${B(172, 80, 86, 54, 'f-grey', '10', 'td')}${B(266, 80, 86, 54, 'f-grey', '15', 'td')}`
       },

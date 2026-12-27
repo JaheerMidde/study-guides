@@ -50,7 +50,7 @@ const v3blocks = (g, list) => (list || []).map(b => v3block(g, b)).join('');
 
 function sections3(g) {
   const s = [];
-  const first = `${g.prereqs?.length ? `<p>If you have not read ${g.prereqs.map(([id]) => guideLink(id)).join(' and ')} yet, start there.</p>` : ''}
+  const first = `${g.prereqs?.length ? `<p>If you have not read ${g.prereqs.map(([id]) => guideLink(id).replace(/ <span.*$/, '')).join(' and ')} yet, start there.</p>` : ''}
     <div class="callout callout-tip"><h4>Before you start</h4><p>${rich(g.start.know)}</p><p>${rich(g.start.need)}</p></div>`;
   g.lesson.forEach((part, i) => s.push([rich(part.title), (i ? '' : first) + v3blocks(g, part.body)]));
   if (g.practice) s.push(['Now you try', v3blocks(g, g.practice)]);
