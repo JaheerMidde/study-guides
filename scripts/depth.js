@@ -117,7 +117,8 @@ function lintPage(page, g) {
   const dashes = all(textOf(strip(article, ['script'])), /\u2014/g) + all(JSON.stringify(g) + String(g.demos?.map(d => d.js) || ''), /\u2014/g);
   if (dashes) errors.push(`${dashes} em dashes (page and data together)`);
   // The page prints its own id (for example "...-optimization"); an id is an address, not prose.
-  const us = [...new Set(proseOf(article).split(g.id).join(' ').match(US) || [])];
+  // "before initialization" is the browser's own error message, and it stands in one guide's title.
+  const us = [...new Set(proseOf(article).split(g.id).join(' ').split('before initialization').join(' ').match(US) || [])];
   if (us.length) errors.push(`US spelling outside code: ${us.join(', ')}`);
 
   // Diagrams: every SVG a reader is meant to see has role, title and desc; every figure a caption.
