@@ -1,528 +1,203 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
-  const M = 'd-mono', S = 'd-dim d-small';
-  // One stepper frame: the five stages of a bug on the way to a test. at: the stage in work.
-  const stages = ['report', 'choose level', 'red test', 'repair', 'keep it'];
-  const fr = (at, code, note, k = 'd-dim', col = 'f-yellow') => `${stages.map((s, i) => B(10 + i * 142, 26, 124, 52, i === at ? col : i < at ? 'f-green' : 'f-grey', [s, 'd-bold'])).join('')}${[0, 1, 2, 3].map(i => A(`M${136 + i * 142} 52 H${148 + i * 142}`)).join('')}
-    ${B(110, 112, 500, 56, 'f-grey', [code, M])}${T(360, 204, note, k + ' d-mid')}`;
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
 
   registerGuide('test-what', {
-    schema: 2,
-    id: 'test-what', track: 'testing', order: 1, level: 'Easy',
+    schema: 3,
+    id: 'test-what',
+    track: 'testing',
+    order: 1,
+    level: 'Easy',
     title: 'What should you test?',
     concepts: ['testing', 'architecture', 'quality'],
     verified: '2026-12-25',
-    goal: 'A laundrette lets customers book a washing machine online. There is a price with a morning discount and a reminder the day before. You cannot test everything, so what comes first? By the end of this guide you will be able to rank features by risk, choose the cheapest test that can find each fault, spot tests that protect nothing, and say no to a test with a good reason.',
-    question: ['What should you test?'],
-    ask: [
-      'How do you decide **what** to test, and at which **level**?',
-      'What should you **not** test?',
-      'Why is **100% code coverage** not a proof?',
-      'What makes a test **flaky**, and what do you do about it?'
-    ],
-    plain: 'Tests cost time to write, to run and to repair. Which few will protect the things that would really hurt if they broke?',
-    expects: [
-      'That you rank by **risk**: how much it hurts, times how often it changes or breaks.',
-      'That you pick the **cheapest level** that would find the fault.',
-      'That your tests check **behaviour**, so that a tidy-up does not break them.',
-      'That you read **coverage** as a map of what never ran, and not as proof.',
-      'That you can treat a **flaky** test as a fault and can say **no** to a test.'
-    ],
-    words: [
-      ['Risk', 'How much damage a fault does, multiplied by how likely it is.'],
-      ['Static check', 'A tool that reads code without running it, such as a type checker or a linter.'],
-      ['Unit test', 'A test of one small piece, such as the price rule, with nothing around it.'],
-      ['Integration test', 'A test of several pieces together, such as the form with the price rule. For a screen it is often called a **component test**.'],
-      ['End-to-end test', 'A test that uses the running app in a real browser.'],
-      ['Behaviour', 'What a user can see or do, such as the total on the page.'],
-      ['Implementation detail', 'How the code does it inside, such as a class name or a private function.'],
-      ['Boundary', 'The value where a rule changes, such as 10:00 for the discount.'],
-      ['Regression test', 'A test written because of a fault, so that it cannot come back unnoticed.'],
-      ['Coverage', 'A report of which lines and branches ran while the tests ran.'],
-      ['Mutation testing', 'Changing the code on purpose to see whether any test notices.'],
-      ['Flaky test', 'A test that passes and fails on the same code.'],
-      ['Fake', 'A stand-in for a real part, controlled by the test.'],
-      ['Snapshot test', 'A test that saves an output once and fails when it differs later.']
-    ],
-    prereqs: [['testing-basics', 'how to write and run unit, integration and end-to-end tests'], ['js-basics', 'functions and objects'], ['dom-events', 'what a click and a submit are']],
-    analogy: {
-      title: 'the laundrette\'s morning round',
-      paras: [
-        'Before opening, the manager of a laundrette cannot check every sock-sized detail. So the round follows what would hurt most. Is the coin and card reader charging the right amount? A wrong price loses money or trust at once, and it was changed last week. Do the doors lock? Can the tap leak? These get a careful look every day. The poster on the wall gets a glance once a month, because a torn corner harms nobody.',
-        'The round also uses the cheapest check that works. To see if the reader charges correctly, one test payment is enough; there is no need to wash a full load. To see if the machine really washes, you must run it, but not for every price. Testing software is the same: put your effort where a fault **hurts** and is **likely**, and use the **smallest** check that would see it.'
-      ]
+    goal: 'After this guide you can decide what is worth a test, which kind of test you take, and what you can leave out.',
+    ask: ['How do you decide **what** to test, and at which **level**?', 'What should you **not** test?', 'Why is **100% code coverage** not a proof?', 'What makes a test **flaky**, and what do you do about it?'],
+    plain: 'You cannot test everything. So where do you begin?',
+    start: {
+      know: 'You know what a test looks like: `test(\'…\', () => { expect(…).toBe(…) })`.',
+      need: 'A test costs time: to write, to run and to maintain. It pays only if it would **find a mistake that hurts**. Remember this one sentence.'
     },
-    figures: [
-      {
-        id: 'grid', viewBox: '0 0 720 300', title: 'Risk: how much it hurts times how often it breaks',
-        desc: 'A grid with three rows of damage and three columns of change. The price with discount is in the top right, scoring 9. Booking a slot scores 6. The reminder and the accessibility of the page score 4. The poster text about opening hours is bottom left, scoring 1.',
-        caption: 'Start at the **top right**. What sits bottom left may need no test at all.',
-        svg: `${T(400, 22, 'how often it changes or breaks', 'd-dim d-mid')}${['1 rarely', '2 sometimes', '3 often'].map((s, i) => T(230 + i * 180, 48, s, 'd-mid')).join('')}${T(16, 48, 'hurts', 'd-dim')}${['3 badly', '2 somewhat', '1 barely'].map((s, i) => T(16, 100 + i * 76, s)).join('')}
-          ${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect class="${(3 - r) * (c + 1) >= 6 ? 'f-red' : (3 - r) * (c + 1) >= 3 ? 'f-yellow' : 'f-grey'}" x="${142 + c * 180}" y="${60 + r * 76}" width="176" height="72" rx="8"/>`).join('')).join('')}
-          ${T(590, 101, 'price: 9', 'd-bold d-mid')}${T(410, 101, 'booking: 6', 'd-bold d-mid')}${T(410, 168, 'reminder: 4', 'd-bold d-mid')}${T(410, 188, 'accessibility: 4', 'd-bold d-mid')}${T(230, 254, 'opening hours: 1', 'd-bold d-mid')}`
-      },
-      {
-        id: 'levels', viewBox: '0 0 720 250', title: 'Four levels: what each can and cannot find',
-        desc: 'Four columns from cheap to expensive. Static checks find wrong types and misspelt names, but not a wrong rule. Unit tests find a wrong sum or boundary, but not that the form never calls it. Integration tests find wiring and double clicks, but not a server that does not send the files. End-to-end tests find broken connections, but it is costly to try every boundary with them.',
-        caption: 'Each level has a **blind spot** that the next one covers.',
-        svg: `${[['static', 'wrong type,', 'misspelt name', 'wrong rule', 'f-grey'], ['unit', 'wrong sum,', 'wrong boundary', 'broken wiring', 'f-blue'], ['integration', 'wiring, double', 'click, messages', 'real server', 'f-yellow'], ['end to end', 'server, files,', 'real browser', 'every case (cost)', 'f-purple']].map(([n, a, b, c, k], i) => { const x = 8 + i * 178; return `${B(x, 30, 170, 46, k, [n, 'd-bold'])}${T(x + 85, 100, 'finds', 'd-good d-mid')}${B(x, 110, 170, 58, 'f-green', [a, S], [b, S])}${T(x + 85, 192, 'misses', 'd-bad d-mid')}${B(x, 200, 170, 40, 'f-red', [c, S])}`; }).join('')}${T(360, 20, 'cheaper and faster on the left, more real on the right', 'd-dim d-mid')}`
-      },
-      {
-        id: 'time', viewBox: '0 0 720 190', title: 'Running time, drawn to scale',
-        desc: 'Two bars on the same scale. 400 unit tests of 5 milliseconds each take 2 seconds, a bar 5 units wide. 40 end-to-end tests of 6 seconds each take 240 seconds, a bar 600 units wide.',
-        caption: 'Ten times **fewer** tests can take 120 times **longer**.',
-        svg: `${T(20, 30, '400 tests × 5 ms = 2 s', 'd-bold')}<rect class="f-green" x="20" y="44" width="5" height="34" rx="1"/>${T(36, 66, '2 s', 'd-dim')}
-          ${T(20, 116, '40 tests × 6 s = 240 s (4 minutes)', 'd-bold')}<rect class="f-red" x="20" y="130" width="600" height="34" rx="3"/>${T(630, 152, '240 s', 'd-dim')}`
-      },
-      {
-        id: 'edges', viewBox: '0 0 720 230', title: 'Where the rules change',
-        desc: 'A time line from 07:00 to 14:00. Before 10:00 the price is 450 cents, from 10:00 on it is 600 cents. The test values 09:00 and 10:00 sit on both sides of the change. A second line shows the number of washes: 0 and 5 are refused, 1 and 4 are allowed.',
-        caption: 'Test **both sides** of every boundary: the last value that is in, and the first that is out.',
-        svg: `${T(12, 24, 'start hour', 'd-bold')}<rect class="f-green" x="40" y="40" width="270" height="34" rx="6"/><rect class="f-blue" x="310" y="40" width="370" height="34" rx="6"/>${T(175, 62, '450 cents', 'd-mid')}${T(495, 62, '600 cents', 'd-mid')}${[['07:00', 40], ['09:00', 220], ['10:00', 310], ['14:00', 670]].map(([t, x]) => `${L(`M${x} 74 V86`)}${T(x, 102, t, 'd-mid d-mono')}`).join('')}${T(220, 122, 'test', 'd-good d-mid')}${T(310, 122, 'test', 'd-good d-mid')}
-          ${T(12, 160, 'washes', 'd-bold')}${[[0, 'f-red', 'refused'], [1, 'f-green', 'allowed'], [4, 'f-green', 'allowed'], [5, 'f-red', 'refused']].map(([n, k, w], i) => B(130 + i * 140, 142, 110, 52, k, [String(n), 'd-mono d-bold'], [w, S])).join('')}${T(360, 220, 'and also 1.5, the text 2 and NaN', 'd-dim d-mid')}`
-      },
-      {
-        id: 'clock', viewBox: '0 0 720 230', title: '24 hours is not always one day',
-        desc: 'In Dublin the clocks go forward in the night to Sunday 28 March 2027, so that day has 23 hours. Going back 24 hours from Sunday 09:00 lands on Saturday 08:00. Going back one calendar day lands on Saturday 09:00, which is what the customer expects.',
-        caption: 'Ask the **calendar** for yesterday, and test the two nights when the clocks move.',
-        svg: `${B(470, 40, 230, 54, 'f-blue', ['slot: Sun 28 Mar, 09:00', 'd-bold'])}${B(20, 40, 230, 54, 'f-green', ['one calendar day back', 'd-bold'], ['Sat 27 Mar, 09:00', M])}${B(20, 140, 230, 54, 'f-red', ['24 hours back', 'd-bold'], ['Sat 27 Mar, 08:00', M])}
-          ${A('M466 58 H256', '-good')}${A('M540 98 C540 168 340 168 256 168', '-bad')}${T(360, 30, 'clock change between them', 'd-warn d-mid')}${T(500, 190, 'one hour is missing that night', 'd-dim d-mid')}`
-      }
+    words: [
+      ['Unit test', 'Tests one small part alone, for example a function.'], ['Integration test', 'Tests several parts together, for example a form.'], ['End-to-end test', 'Clicks through the real app in a real browser.'], ['Risk', 'How bad is a mistake, and how likely?'], ['Boundary', 'The place where the result changes, for example exactly 18.'], ['Implementation detail', 'How something is built inside. The user does not see it.'], ['Coverage', 'How much of the code has run during the tests.'], ['Flaky test', 'A test that sometimes fails without a change.'], ['Regression', 'Something that used to work is broken.']
     ],
-    steppers: [{
-      id: 'bug', viewBox: '0 0 720 224', title: 'A fault becomes a test',
-      desc: 'Seven frames about one fault. A customer booked at 10:00 and was charged the morning price. The team chooses a unit test, writes it, sees it fail with 450 where 600 was expected, repairs the less-than sign, sees it pass and keeps the test.',
-      svg: `<g class="step-frame" data-caption="Step 1: a report arrives. A customer booked one wash at 10:00 and paid 4.50 euros instead of 6. The tests were all green.">${fr(0, 'charged 450 at 10:00, expected 600', 'the report gives the exact case', 'd-bad', 'f-red')}</g>
-        <g class="step-frame" data-caption="Step 2: choose the cheapest level that shows the fault. The price rule is a plain function, so a unit test is enough. No page and no server are needed.">${fr(1, 'price(1, 10)', 'smallest thing that can be wrong')}</g>
-        <g class="step-frame" data-caption="Step 3: write the test before the repair. It states the right answer: one wash at 10:00 costs 600 cents.">${fr(2, 'expect(price(1, 10)).toBe(600)', 'the right answer, written down')}</g>
-        <g class="step-frame" data-caption="Step 4: run it. It must fail, with 450 received and 600 expected. A test that passes now would be testing the wrong thing.">${fr(2, 'Expected 600, received 450', 'red: the test really sees the fault', 'd-bad', 'f-red')}</g>
-        <g class="step-frame" data-caption="Step 5: repair the code. The rule said startHour &lt;= 10 and should say startHour &lt; 10.">${fr(3, 'startHour &lt; 10', 'one character', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 6: run all the tests again. The new one is green, and the other tests show that nothing else broke.">${fr(3, 'all tests pass', 'the repair is checked too', 'd-good', 'f-green')}</g>
-        <g class="step-frame" data-caption="Step 7: keep the test, with a name that tells the story, such as the first hour without the discount. The fault cannot come back unnoticed.">${fr(4, "test: the first hour without discount", 'it now guards the rule for ever', 'd-good', 'f-green')}</g>`
-    }],
-    bigPicture: [
-      'Nobody can test everything. A booking form with 4 wash counts and 16 start hours already has 64 combinations, before you think of dates, double clicks or a slow server. So testing is **choosing**. You choose what to protect, at which level, and what to leave alone.',
-      { figure: 'grid' },
-      'Our story: **Suds Lane Laundrette** has 4 washing machines and a booking page. One wash costs 6 euros, or 4.50 euros if the slot starts before 10:00. The customer gets a reminder the day before at the same clock time. The developer, Farah, has one afternoon for tests.'
+    big: [
+      'Two questions, always in this order:',
+      { ordered: ['**What** would hurt most if it were broken? Test that first.', '**Which kind** of test is the cheapest one that finds this mistake?'] },
+      { figure: 'levels' }
     ],
-    stepsIntro: ['The code in this guide was run with Vitest 5.1.2, Testing Library (dom 10.4.2), Playwright 1.66.1, axe-core for Playwright 4.14.1 and Stryker 10.2.0. How to write a first test is covered in the guide on testing basics. Here the question is which tests are worth writing.'],
-    steps: [
+    lesson: [
       {
-        title: 'rank the features by risk',
+        title: 'Begin where it hurts',
         body: [
-          'For each feature ask two questions and give each a score from 1 to 3. **What hurts if it breaks?** Money, safety, lost data and lost trust score high. A wrong font scores low. **How often does it change or break?** Code that is edited every week, or has failed before, scores high. Multiply the two.',
-          { table: { title: 'Farah\'s list for Suds Lane', head: ['Feature', 'Hurts × changes', 'Test it where'], rows: [['Price with the discount', '3 × 3 = 9', 'Unit tests on every boundary'], ['Booking a slot: never more than 4 machines, never twice', '3 × 2 = 6', 'Integration test, and one end-to-end trip'], ['Reminder the day before', '2 × 2 = 4', 'Unit test with a fixed time zone'], ['Page usable by keyboard and screen reader', '2 × 2 = 4', 'Automatic check, and a try by hand'], ['Opening hours text', '1 × 1 = 1', 'None: read it once']], note: 'The numbers are rough. Their job is to make you compare, not to be exact.' } },
-          'The numbers are guesses, and that is fine. They turn "test everything" into an order. You can also use evidence: which files change most often in version control, and where did past faults come from?',
-          'Write the list down and show it to someone who knows the business. The owner may say that a double booking is worse than a wrong price, because two people stand at one machine. Then the order changes, and the tests with it.'
+          { word: ['Risk', 'Multiply the damage by the probability.'] },
+          { table: { title: 'A shop', head: ['Part', 'Damage', 'Likely?', 'Test it?'], rows: [['Calculating the total', 'High: money', 'High: many rules', '**First**'], ['Paying', 'High', 'Medium', '**Yes**'], ['Searching products', 'Medium', 'Medium', 'Yes'], ['Text on "About us"', 'Low', 'Low', 'No']] } },
+          'What makes a mistake likely? Code that changes often, many `if`s, dates, money, and everything that has already been broken once.',
+          { demo: 0 },
+          { think: { q: 'You come to a project without any tests. What do you write first?', a: 'One test that goes through the most important way from beginning to end, for example buying something. Then small tests for the calculation of the money.' } }
         ]
       },
       {
-        title: 'know what each level can and cannot find',
+        title: 'Three kinds of tests',
         body: [
-          'There are four levels, from cheap to expensive. **Static checks** read the code without running it. A type checker sees that you passed a text where a number is needed, and a linter sees an unused variable. They cannot know that the discount should end at 10:00.',
-          '**Unit tests** run one piece alone. They are very fast and point at the exact spot, but they cannot see that the form forgets to call the price rule. **Integration tests** run the pieces together, for a screen often in an imitated page (jsdom). They find wiring mistakes and double clicks. They do not use a real server, and jsdom draws no layout.',
-          '**End-to-end tests** drive a real browser against the running app. They find a missing file, a wrong address or a server rule that differs from what the page expects. They are slow, and when one fails, the cause can be anywhere.',
-          { figure: 'levels' }
+          { word: ['Unit test', 'Runs in milliseconds. Ideal for calculating and checking.'] },
+          { word: ['Integration test', 'In React: show the form, type, click, check the message.'] },
+          { word: ['End-to-end test', 'The closest to reality, but slow. With Playwright or Cypress.'] },
+          { table: { title: 'Which mistake is found where?', head: ['Mistake', 'Cheapest test'], rows: [['Typing mistake in a name', 'TypeScript, no test at all'], ['Discount is calculated wrongly', 'Unit'], ['The button does not call the function', 'Integration'], ['Login, buying and paying do not fit together', 'End-to-end']] } },
+          'Take the **cheapest** one that would find the mistake. You do not need a real browser to check 10 percent of 200.',
+          { think: { q: 'How many end-to-end tests does a shop need?', a: 'A few: buying, logging in, perhaps cancelling. Only the ways that must never be broken.' } }
         ]
       },
       {
-        title: 'choose the cheapest level that would find the fault',
+        title: 'Finding the interesting cases',
         body: [
-          'For every risk, name one fault that could happen, then ask: what is the smallest thing I can run that would see it? If a unit test can see it, a browser test is a waste. If the fault lives between two pieces, a unit test is blind to it.',
-          { table: { title: 'Faults and the cheapest catcher', head: ['Fault at Suds Lane', 'Cheapest level', 'Why not lower'], rows: [['A text is passed where a number is needed', 'static', 'nothing is cheaper'], ['10:00 gets the discount', 'unit', 'types are right, the rule is wrong'], ['A double click books twice', 'integration', 'it needs the form and the server call'], ['The server does not send `booking.js`', 'end to end', 'only the real server sends files']] } },
-          'This gives the usual shape: many small tests, a fair number of integration tests, and only a few end-to-end tests for the journeys that must work, such as booking a wash. Some teams draw it as a pyramid and others as a "trophy" with integration tests the widest part. Do not argue about the drawing. Ask, for each fault, which test is cheapest.',
-          'Speed matters because you run tests often. The figure shows the arithmetic with round story numbers.',
-          { figure: 'time' },
-          'With 4 workers running in parallel, the unit tests would take about half a second and the end-to-end tests about a minute. Real times differ: in the lab for this guide one small booking trip took under half a second, because the app is tiny.'
+          { word: ['Boundary', 'Mistakes sit there, because people confuse `>` and `>=`.'] },
+          'The rule: free delivery **from** 500. So test 499, 500 and 501, and not 300 and 900.',
+          { play: { id: 'bound', title: 'Try it: find the mistake', wait: 100, js: "function delivery(total) {\n  return total > 500 ? 0 : 40;\n}\n\nfunction check(total, expected) {\n  const result = delivery(total);\n  console.log(total, result === expected ? 'ok' : 'WRONG: ' + result + ' instead of ' + expected);\n}\n\ncheck(499, 40);\ncheck(500, 0);\ncheck(501, 0);", task: 'Repair the function. With 300 and 900, you would never have found the mistake.', solution: "function delivery(total) {\n  return total >= 500 ? 0 : 40;\n}\n\nfunction check(total, expected) {\n  const result = delivery(total);\n  console.log(total, result === expected ? 'ok' : 'WRONG: ' + result + ' instead of ' + expected);\n}\n\ncheck(499, 40);\ncheck(500, 0);\ncheck(501, 0);" } },
+          'Go through this list for every function and every form:',
+          { list: ['**Nothing:** empty list, empty text, `null`', '**One** and **very many**', '**Exactly the boundary**, and one before and after it', '**Twice:** double click', '**It fails:** the server answers with an error', '**It is slow:** what do you see in the meantime?'] },
+          { think: { q: 'A field for the age accepts 18 to 99. Which values do you test?', a: '17, 18, 99, 100, and an empty field. Perhaps also "abc".' } }
         ]
       },
       {
-        title: 'find the edge cases methodically',
+        title: 'Test what the user sees',
         body: [
-          'Edge cases are not found by clever guessing. Go through a list, for each input and each output. Ask about the **boundaries** (9 and 10 o\'clock), **zero, one, many and the maximum** (no booking, one, several, all 4 machines), the **wrong type** (`\'2\'` instead of `2`), and **bad values** (1.5 washes, `NaN`).',
-          { figure: 'edges' },
-          'Then ask about **time**. Which time zone does the server use? What happens on the night when the clocks change? And about **people**: a double click, a second tab, the Back button, a slow network. Ask what happens when the request **fails**.',
-          'The reminder shows the value of this. "24 hours before" sounds the same as "one day before", and it is, except twice a year.',
-          { figure: 'clock' },
-          'Run the reminder tests with the laundrette\'s time zone, set in the test configuration. In a run with the zone set to UTC, the correct code **failed** the autumn test, and the wrong 24-hour code gave the very same results as the correct one. A test that runs in a different zone from the server proves nothing about the server. Set the server\'s zone to match, or pass the zone to the code.'
+          { word: ['Implementation detail', 'For example the name of a state variable, or which function was called inside.'] },
+          { code: { label: 'bad: checks the inside', lang: 'js', src: "expect(component.state.isOpen).toBe(true);" } },
+          { code: { label: 'good: checks what the user sees', lang: 'js', src: "await user.click(screen.getByRole('button', { name: 'Menu' }));\nexpect(screen.getByRole('link', { name: 'About us' })).toBeVisible();" } },
+          'The first test breaks if you rename `isOpen`, although everything works. The second one breaks only when the menu is really broken.',
+          { figure: 'inside' },
+          { think: { q: 'You tidy up the code without changing the behaviour. 30 tests fail. What does this tell you?', a: 'The tests check the inside and not the behaviour. They make tidying up harder instead of easier.' } }
         ]
       },
       {
-        title: 'test behaviour, so that tidying does not break tests',
+        title: 'What you do not test',
         body: [
-          'A test should check what a user sees and does. Testing Library\'s guiding principle says it: the more your tests resemble the way your software is used, the more confidence they give. So find a button by its **role and name**, a field by its **label**, and a result by its **text**.',
-          'Compare two changes that were tried on the booking form. First, the class of the total was renamed from `total` to `sum`. The page looks and works the same. The behaviour tests stayed green. The test that looked for `.total` failed, although no customer would notice anything.',
-          'Second, the `<button>` was replaced by a styled `<div>` with a click handler. It looked like a tidy-up. The behaviour tests failed with "Unable to find an accessible element with the role button". This time the test was right: a keyboard user can no longer press it. A refactoring that changes what users can do **is not** a refactoring.',
-          'The double click test works the same way. It clicks twice and counts the calls to the server. When the line that disables the button was removed, it failed with 2 calls instead of 1.'
+          'Leaving something out is also a decision. This usually needs no test:',
+          { list: ['That React or a library works. They have tests of their own.', 'What TypeScript already checks.', 'Exact colours and distances.', 'Simple passing on without any logic.', 'The whole page as a snapshot: it changes all the time, and at some point everybody presses "update" without looking.'] },
+          { word: ['Regression', 'So for every mistake that reached users: first write a test that **fails**, then repair it.'] },
+          'Why in this order? If the test fails first, you know that it really sees the mistake.',
+          { think: { q: 'You write the test after the repair, and it is green. What do you not know?', a: 'Whether it would have been red before. Perhaps it checks something else and is always green.' } }
         ]
       },
       {
-        title: 'write the failing test before the repair',
+        title: 'Coverage and flaky tests',
         body: [
-          'A fault that reached users tells you exactly which test was missing. Turn it into a test before touching the code.',
-          { stepper: 'bug' },
-          'The order matters. If you repair first and write the test afterwards, you never see it fail, so you do not know that it can. A test that has never been red may test nothing.'
-        ]
-      },
-      {
-        title: 'read coverage honestly, and let a robot check your tests',
-        body: [
-          'Coverage says which lines and branches **ran**. It does not say that anything was **checked**. Here is the proof. A tiny suite tried one wash at 09:00, two washes at 14:00, and zero washes. It reported 100% of lines and 100% of branches. Then `startHour < 10` was changed to `startHour <= 10`. The suite stayed green, and coverage stayed at 100%, while every 10:00 customer got the discount.',
-          'So use coverage to find code that **never ran**, such as an error path that no test reaches. A low number is a warning. A high number is not a promise, and a team that must reach 100% soon writes tests that run code without asserting anything.',
-          '**Mutation testing** asks the harder question. It changes the code on purpose, one small change at a time, and runs the tests. If a test fails, the mutant is **killed**. If all pass, it **survived**, and you have found a gap. You can do it by hand: change a `<` to `<=` and run the tests. Stryker does it automatically.',
-          'On the weak suite, Stryker made 20 mutants and 4 survived, a score of 80%. One was exactly `startHour <= 10`. With the fuller tests in the first code block, only one survived: the text of the error message became empty, and no test reads it. Whether that matters is your judgement. Stryker is slow on big code bases, so run it on the files where a mistake costs money.'
+          { word: ['Coverage', 'It says which lines have **run**. It does not say whether anybody checked the result.'] },
+          { play: { id: 'cov', title: 'Try it: 100 percent and still wrong', wait: 100, js: "function discount(price) {\n  return price * 0.9 - 5;   // the 5 is a mistake\n}\n\n// Test A: runs every line, checks nearly nothing\nconsole.log('A', typeof discount(100) === 'number' ? 'green' : 'red');\n\n// Test B: checks the result\nconsole.log('B', discount(100) === 90 ? 'green' : 'red');", task: 'Both tests have 100 percent coverage. Repair the function, so that B is green too.', solution: "function discount(price) {\n  return price * 0.9;\n}\n\nconsole.log('A', typeof discount(100) === 'number' ? 'green' : 'red');\nconsole.log('B', discount(100) === 90 ? 'green' : 'red');" } },
+          'So use coverage as a map: it shows places that **nobody** has looked at. A goal such as "100 percent" only leads to tests like A.',
+          { word: ['Flaky test', 'Today green, tomorrow red, then green again.'] },
+          { table: { title: 'Causes', head: ['Cause', 'Repair'], rows: [['Waiting for a fixed time', 'Wait for something visible: `findByText`'], ['The real time or date', 'Set the clock in the test'], ['One test leaves something behind for the next', 'Clean up after each one'], ['The real network', 'Use a pretend answer']] } },
+          { demo: 1 },
+          { think: { q: 'A colleague says: "It is always red the first time, just run it again." What do you answer?', a: 'Then soon nobody believes red tests any more, not even the real ones. It has to be repaired, or taken out until somebody repairs it.' } }
         ]
       }
     ],
-    stepsAfter: [
-      { h3: 'What not to test' },
-      { list: ['**The framework and the browser.** Do not test that `addEventListener` calls your function. Test what your function does.', '**Trivial code**, such as a function that returns a constant, or a getter.', '**Other people\'s services.** Playwright\'s advice is to test only what you control; replace a third-party server with a fake.', '**Snapshots of everything.** A large snapshot fails on any change, and people press "update" without reading. Keep them small and meaningful.'] },
-      'A snapshot of the whole booking page would break when a word in the footer changes. A check of the total and the status line breaks when something that matters changes.'
-    ],
-    staffIntro: 'A strong answer covers what to fake, how to keep tests trustworthy, what a machine can check about accessibility, and how to refuse a test.',
-    staffPoints: [
-      { title: 'Fake the edges, not your own logic', body: [
-        'Replace what is slow, costs money, sends messages or changes by itself: the booking server, the text message service, the clock and random numbers. Vitest can freeze the date with `vi.setSystemTime`. Its documentation warns that the date does not reset between tests by itself.',
-        'Do not fake the price rule or your own modules. If the form test replaces `price` with a fake that returns 450, it can no longer see that the price is wrong. The fake in the booking test stands at one edge: the call that leaves the browser.',
-        { callout: { kind: 'warn', paras: ['A fake can drift away from the real server. Keep at least one end-to-end trip per important journey, or check the server\'s contract.'] } }
+    deeper: [
+      { title: 'Pyramid or trophy?', body: [
+        'The pyramid says: many unit tests, few end-to-end tests. The trophy says: most of them as integration tests. For React apps the second often fits better. What matters is the question "What is the cheapest test that finds it?"'
       ] },
-      { title: 'Treat a flaky test as a fault', body: [
-        'The usual causes are a **fixed wait**, tests that **share data** or depend on their order, the **real clock** or random numbers, the real network, and animations. Each has a cure: wait for the result, give every test its own data, fix the clock and the random source, and fake the network.',
-        'A test that waited 30 ms while the fake server answered after 0 to 40 ms failed 80 times out of 400 in one run. Waiting for the word "Booked" passed every one of 200 repeats.',
-        'Retries are a bandage. Playwright can retry a failed test and marks it "flaky" when a retry passes. Move such a test out of the blocking build, give it an owner and a date, and repair or delete it. A team that learns to press "run again" no longer reads red.'
+      { title: 'Testing the tests', body: [
+        'A tool such as Stryker changes your code on purpose, for example `>` into `>=`. If all tests stay green, one is missing. This is called **mutation testing**.'
       ] },
-      { title: 'Let a machine check some of accessibility', body: [
-        'An automatic check such as axe finds missing labels, missing names and poor contrast. When the label of one select box was removed, the axe test failed with `select-name`. The authors of axe-core say it finds on average 57% of WCAG issues automatically, and lists others as needing review.',
-        'So also go through the booking with the keyboard alone, and with a screen reader now and then. A green automatic check does not mean the page is usable.'
+      { title: 'Replacing things', body: [
+        'Replace only what lies outside: the server, the clock, chance. If you replace your own code, you only test your replacement.'
       ] },
-      { title: 'Know how to say no', body: [
-        'Before writing a test, ask three questions. What would a customer lose if this failed? Would another test already fail? Is there a cheaper level? If the answers are "nothing", "yes" or "yes", do not write it.',
-        'Say it kindly and with the reason: "A browser test for every price would add minutes and find nothing a unit test would miss. I will add five unit cases instead." Delete tests that have never found anything and often need repairing.'
+      { title: 'Accessibility comes along', body: [
+        'If you look for elements with `getByRole`, the test finds a button only if it is a real button. So you check a part of the accessibility at the same time.'
       ] }
     ],
-    walks: [
-      { label: 'price.js and price.test.js: the rule and its boundaries', lang: 'js', code: `// price.js: 6 euros a wash, 4.50 if the slot starts before 10:00
-export function price(washes, startHour) {
-  if (!Number.isInteger(washes) || washes < 1 || washes > 4) {
-    throw new RangeError('1 to 4 washes');
-  }
-  const centsEach = startHour < 10 ? 450 : 600;
-  return washes * centsEach;
-}
-
-// price.test.js: the boundaries of the price
-import { test, expect } from 'vitest';
-import { price } from '../src/price.js';
-
-test.each([
-  [1, 9, 450],   // the last hour with the discount
-  [1, 10, 600],  // the first hour without it
-  [4, 9, 1800],  // the most washes
-  [1, 14, 600]
-])('%i wash(es) at %i:00 cost %i cents', (washes, hour, cents) => {
-  expect(price(washes, hour)).toBe(cents);
-});
-
-test.each([0, 5, 1.5, '2', NaN])('refuses %o washes', washes => {
-  expect(() => price(washes, 9)).toThrow(RangeError);
-});`,
-        notes: [
-          '`Number.isInteger` refuses the text `\'2\'`, the value 1.5 and `NaN` before any arithmetic.',
-          '`startHour < 10` is the boundary. The tests use 9 and 10, one on each side.',
-          '`test.each` writes one test for every row, so adding a case costs one line.',
-          'The second list checks the refused values, including 0 and 5, which lie just outside 1 to 4.'
-        ] },
-      { label: 'reminder.js, its test and vitest.config.js', lang: 'js', code: `// reminder.js: remind the day before, at the same time on the clock
-export function reminderAt(start) {
-  const reminder = new Date(start);
-  reminder.setDate(reminder.getDate() - 1);
-  return reminder;
-}
-
-// reminder.test.js: runs in the time zone of the laundrette
-import { test, expect } from 'vitest';
-import { reminderAt } from '../src/reminder.js';
-
-const local = date => date.toLocaleString('en-GB', { timeZone: 'Europe/Dublin', dateStyle: 'short', timeStyle: 'short' });
-
-test('the reminder keeps the clock time across the spring change', () => {
-  // the clocks go forward in the night to Sunday 28 March 2027
-  const slot = new Date(2027, 2, 28, 9, 0);
-  expect(local(reminderAt(slot))).toBe('27/03/2027, 09:00');
-});
-
-test('and across the autumn change', () => {
-  const slot = new Date(2027, 9, 31, 9, 0);
-  expect(local(reminderAt(slot))).toBe('30/10/2027, 09:00');
-});
-
-// vitest.config.js: every test runs in the laundrette's time zone
-import { defineConfig } from 'vitest/config';
-export default defineConfig({
-  test: { env: { TZ: 'Europe/Dublin' }, include: ['test/**/*.test.js'], coverage: { include: ['src/price.js'] } }
-});`,
-        notes: [
-          '`setDate` asks the calendar for the day before and keeps the clock time.',
-          'The two tests pick the nights when the clocks move in 2027. With `start.getTime() - 24 * 60 * 60 * 1000` the spring test failed with 08:00 and the autumn test with 10:00.',
-          'The `env` setting gives every test the zone `Europe/Dublin`. Without it the result depends on the computer.'
-        ] },
-      { label: 'booking.js and booking.test.js: behaviour', lang: 'js', code: `// booking.js: the booking form on the page
-import { price } from './price.js';
-
-export function mountBooking(root, api) {
-  const form = root.querySelector('form');
-  const button = form.querySelector('button');
-  const status = root.querySelector('[role="status"]');
-  const read = () => ({ washes: Number(form.elements.washes.value), hour: Number(form.elements.hour.value) });
-
-  const showTotal = () => {
-    const { washes, hour } = read();
-    root.querySelector('.total').textContent = \`Total: €\${(price(washes, hour) / 100).toFixed(2)}\`;
-  };
-  form.addEventListener('change', showTotal);
-  showTotal();
-
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (button.disabled) return;
-    button.disabled = true;
-    status.textContent = 'Booking...';
-    try {
-      await api.book(read());
-      status.textContent = 'Booked';
-    } catch {
-      status.textContent = 'That time has just been taken';
-    } finally {
-      button.disabled = false;
-    }
-  });
-}
-
-// @vitest-environment jsdom
-// booking.test.js: the form as a customer uses it, with a fake server
-import { test, expect, vi, afterEach } from 'vitest';
-import { screen, within } from '@testing-library/dom';
-import userEvent from '@testing-library/user-event';
-import { mountBooking } from '../src/booking.js';
-import { bookingHtml } from '../src/page.js';
-
-afterEach(() => { document.body.innerHTML = ''; });
-
-function open(api) {
-  document.body.innerHTML = bookingHtml;
-  mountBooking(document.body, api);
-  return userEvent.setup();
-}
-
-test('shows the new total when the time changes', async () => {
-  const user = open({ book: vi.fn() });
-  await user.selectOptions(screen.getByLabelText('Washes'), '2');
-  expect(screen.getByText('Total: €9.00')).toBeTruthy();
-  await user.selectOptions(screen.getByLabelText('Start time'), '10:00');
-  expect(screen.getByText('Total: €12.00')).toBeTruthy();
-});
-
-test('a double click books only once', async () => {
-  let finish;
-  const book = vi.fn(() => new Promise(resolve => { finish = resolve; }));
-  const user = open({ book });
-  await user.dblClick(screen.getByRole('button', { name: 'Book' }));
-  finish();
-  expect(book).toHaveBeenCalledTimes(1);
-  expect(book).toHaveBeenCalledWith({ washes: 1, hour: 9 });
-});
-
-test('tells the customer when the time is gone', async () => {
-  const user = open({ book: () => Promise.reject(new Error('409')) });
-  await user.click(screen.getByRole('button', { name: 'Book' }));
-  expect(screen.getByRole('status').textContent).toBe('That time has just been taken');
-});`,
-        notes: [
-          '`button.disabled = true` is set before the `await`, so the second click of a double click arrives at a disabled button.',
-          'The test finds things as a customer would: by label, role, name and text.',
-          'The fake `book` returns a promise that stays open until `finish()` is called, which is when a double click would do harm.',
-          'The third test makes the server refuse, to check the message. A real page would also tell a lost connection apart from a taken time.'
-        ] },
-      { label: 'Two tests to avoid: tied to internals, and waiting a fixed time', lang: 'js', code: `// @vitest-environment jsdom
-// booking.inner.test.js: tied to how the page is built
-import { test, expect } from 'vitest';
-import { mountBooking } from '../src/booking.js';
-import { bookingHtml } from '../src/page.js';
-
-test('writes the sum into the element with class total', () => {
-  document.body.innerHTML = bookingHtml;
-  mountBooking(document.body, { book: () => {} });
-  expect(document.querySelector('.total').textContent).toBe('Total: €4.50');
-});
-
-// @vitest-environment jsdom
-// flaky.test.js: one test waits a fixed time, one waits for the result
-import { test, expect, afterEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/dom';
-import userEvent from '@testing-library/user-event';
-import { mountBooking } from '../src/booking.js';
-import { bookingHtml } from '../src/page.js';
-
-afterEach(() => { document.body.innerHTML = ''; });
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const slowServer = { book: () => sleep(Math.random() * 40) };
-
-async function book() {
-  document.body.innerHTML = bookingHtml;
-  mountBooking(document.body, slowServer);
-  await userEvent.click(screen.getByRole('button', { name: 'Book' }));
-}
-
-test('waits 30 ms and hopes', { repeats: 199 }, async () => {
-  await book();
-  await sleep(30);
-  expect(screen.getByRole('status').textContent).toBe('Booked');
-});
-
-test('waits for the word', { repeats: 199 }, async () => {
-  await book();
-  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Booked'));
-});`,
-        notes: [
-          'The first test breaks when the class is renamed, although the page works the same.',
-          'The second file compares a fixed wait of 30 ms with `waitFor`, which tries again until the check passes or time runs out.',
-          'The fixed wait fails only sometimes, which is what makes flaky tests so hard to trust.'
-        ] },
-      { label: 'booking.spec.js and two config files: the real browser and the mutants', lang: 'js', code: `// booking.spec.js: one trip through the real page, and an automatic accessibility check
-import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-
-test('a customer can book a wash', async ({ page }) => {
-  await page.goto('/');
-  await page.getByLabel('Start time').selectOption('10:00');
-  await expect(page.getByText('Total: €6.00')).toBeVisible();
-  await page.getByRole('button', { name: 'Book' }).click();
-  await expect(page.getByRole('status')).toHaveText('Booked');
-});
-
-test('the page has no violations that axe can find', async ({ page }) => {
-  await page.goto('/');
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.map(v => v.id)).toEqual([]);
-});
-
-import { defineConfig } from '@playwright/test';
-export default defineConfig({
-  testDir: 'e2e',
-  use: { baseURL: 'http://localhost:4173', channel: 'chrome' },
-  webServer: { command: 'node server.js', url: 'http://localhost:4173', reuseExistingServer: false }
-});
-
-{ "testRunner": "vitest", "mutate": ["src/price.js"], "reporters": ["clear-text"], "vitest": { "configFile": "vitest.config.js" } }`,
-        notes: [
-          'The first test is one journey through the page and a real server. `server.js` (not shown) serves the page and refuses a fifth wash at one hour.',
-          '`AxeBuilder` runs the automatic accessibility check on the live page. The expected list of violations is empty.',
-          '`channel: \'chrome\'` uses the Chrome already on the computer. Both browser tests passed in under 2 seconds in one run.',
-          'The last block is `stryker.config.json`, which mutates only the price rule.'
-        ] }
+    walk: [
+      'A plan for a form "Register for the newsletter". First the thoughts, then the code:',
+      { table: { title: 'The plan', head: ['What can go wrong?', 'Kind'], rows: [['The check of the address accepts "abc"', 'Unit'], ['No message for a wrong address', 'Integration'], ['Double click sends twice', 'Integration'], ['The server answers with an error', 'Integration'], ['Colour of the button', 'No test']] } },
+      { code: { label: 'newsletter.test.jsx', lang: 'jsx', src: "test.each([\n  ['asha@example.com', true],\n  ['abc', false],\n  ['', false],\n  ['a@b', false]\n])('isEmail(%s) is %s', (text, expected) => {\n  expect(isEmail(text)).toBe(expected);\n});\n\ntest('shows an error if the server does not answer', async () => {\n  const user = userEvent.setup();\n  const send = vi.fn().mockRejectedValue(new Error('offline'));\n  render(<Newsletter send={send} />);\n\n  await user.type(screen.getByLabelText('Email'), 'asha@example.com');\n  await user.click(screen.getByRole('button', { name: 'Register' }));\n\n  expect(await screen.findByRole('alert')).toHaveTextContent('Try again');\n  expect(screen.getByLabelText('Email')).toHaveValue('asha@example.com');\n});", notes: [
+        '**`test.each`**: one test, many cases. New cases cost only one line.',
+        '**`mockRejectedValue`**: we pretend that the server is not there.',
+        '**`findByRole`** waits until the message appears, and no longer.',
+        '**The last line** checks something that is often forgotten: the input is still there after an error.'
+      ] } }
+    ],
+    mistakes: [
+      { wrong: 'Trying to test everything.', right: 'Begin where a mistake hurts most.' },
+      { wrong: 'Testing everything in the real browser.', right: 'The cheapest kind that finds the mistake.' },
+      { wrong: 'Checking state variables.', right: 'Check what the user sees and does.' },
+      { wrong: '100 percent coverage as a goal.', right: 'It only shows what has run.' },
+      { wrong: 'Simply repeating flaky tests.', right: 'Find the cause.' }
+    ],
+    say: [
+      'I do not test everything. I ask where a mistake would hurt most, and how likely it is. Money, login and code that changes often come first.',
+      'Then I take the cheapest test that would find the mistake: TypeScript for typing mistakes, unit tests for calculations and boundaries, integration tests for forms, and a few end-to-end tests for the most important ways.',
+      'I test what the user sees, so that tidying up does not break any test. For each mistake that reached users, I first write a failing test. Coverage is a map for me and not a goal.'
+    ],
+    follow: [
+      ['Do you write tests before or after the code?', 'For mistakes always before. For calculations with clear rules often before. For a new surface usually after, when its form is clear.'],
+      ['How do you convince a team without tests?', 'I begin with one test for the most important way, and one for each repaired mistake. The benefit shows by itself.'],
+      ['When is a mock a problem?', 'If it behaves differently from the real thing. Then the test is green and the app is broken. So replace only what lies outside.'],
+      ['What do you do if tests are too slow?', 'Move checks down: what an end-to-end test checks can often be done by an integration test. And run them side by side.']
+    ],
+    quiz: [
+      ['What are the two factors of risk?', 'Damage and probability.'],
+      ['Which test for the calculation of a discount?', 'A unit test.'],
+      ['The rule is "from 500". Which three values?', '499, 500 and 501.'],
+      ['What does coverage show?', 'Which lines have run, not whether the result is right.'],
+      ['What do you do first with a mistake: repair or test?', 'Write a failing test.'],
+      ['What is a frequent cause of flaky tests?', 'Waiting for a fixed time.']
+    ],
+    takeaways: [
+      'Test first what would hurt most.',
+      'Take the cheapest kind that finds the mistake.',
+      'Mistakes sit at the boundaries.',
+      'Check the behaviour, not the inside.',
+      'Coverage is a map. A flaky test is a mistake.'
+    ],
+    figures: [
+      {
+        id: 'levels', viewBox: '0 0 360 210', title: 'Four levels',
+        desc: 'From bottom to top: TypeScript and lint, unit, integration, end-to-end. Upwards slower and closer to reality.',
+        caption: 'The higher, the closer to reality, but the slower and more expensive.',
+        svg: `${B(90, 8, 130, 42, 'f-red', 'end-to-end')}${B(65, 56, 180, 42, 'f-yellow', 'integration')}${B(40, 104, 230, 42, 'f-green', 'unit')}${B(15, 152, 280, 42, 'f-blue', 'TypeScript and lint')}${A('M308 192 V14')}${T(334, 24, 'slow', 'd-dim d-small d-mid')}${T(334, 186, 'fast', 'd-dim d-small d-mid')}`
+      },
+      {
+        id: 'inside', viewBox: '0 0 360 160', title: 'From outside or inside',
+        desc: 'The good test presses the button and reads the menu. The bad test looks at isOpen inside the component.',
+        caption: 'The inside may change. The outside is the promise.',
+        svg: `${B(130, 10, 224, 140, 'f-grey', '')}${T(242, 30, 'component', 'd-dim d-small d-mid')}${B(146, 42, 90, 40, 'f-green', 'button')}${B(146, 96, 90, 40, 'f-green', 'menu')}${B(254, 68, 88, 40, 'f-red', 'isOpen')}${B(6, 56, 84, 52, 'f-blue', 'test')}${A('M94 72 L142 62')}${A('M94 94 L142 112')}`
+      }
     ],
     demos: [
       {
-        title: 'Which mutants survive your tests?',
-        intro: 'The price rule is changed in six ways, one at a time. Tick the test cases you want and see which changes nobody notices.',
-        markup: `<div class="demo-controls tw-tests"><label><input type="checkbox" data-t="0" checked> 1 wash at 09:00 is 450</label><label><input type="checkbox" data-t="1" checked> 2 washes at 14:00 are 1200</label><label><input type="checkbox" data-t="2" checked> 0 washes are refused</label><label><input type="checkbox" data-t="3"> 1 wash at 10:00 is 600</label><label><input type="checkbox" data-t="4"> 4 washes at 09:00 are 1800</label><label><input type="checkbox" data-t="5"> 5 washes are refused</label></div>
-          <div class="demo-stage"><p>Every branch of the real code ran: <strong class="tw-cov"></strong></p><ul class="tw-list"></ul></div><p class="demo-readout tw-read" aria-live="polite"></p>`,
-        css: '.tw-tests label{display:block}.tw-list{margin:0;padding-left:1.2em}.tw-list .is-alive{color:#f87171;font-weight:700}:root[data-theme="light"] .tw-list .is-alive{color:#b91c1c}',
+        title: 'What do you test first?',
+        intro: 'Set the damage and the probability for the part "Calculating the total".',
+        markup: `<div class="demo-controls"><label>Damage <input type="range" class="tw-d" min="1" max="5" value="5"> <span class="tw-dv"></span></label><label>Likely <input type="range" class="tw-l" min="1" max="5" value="4"> <span class="tw-lv"></span></label></div><div class="demo-stage"><ol class="tw-o"></ol></div><p class="demo-readout tw-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          const make = o => (w, h) => {
-            const bad = !Number.isInteger(w) || (o.low ? w <= 1 : w < 1) || (o.high === 'none' ? false : o.high === 'eq' ? w >= 4 : w > 4);
-            if (bad && !o.noCheck) throw new RangeError('1 to 4 washes');
-            return w * ((o.hour === 'eq' ? h <= 10 : h < 10) ? (o.swap ? 600 : 450) : (o.swap ? 450 : 600));
-          };
-          const real = make({});
-          const mutants = [['startHour <= 10 instead of < 10', { hour: 'eq' }], ['washes >= 4 is refused', { high: 'eq' }], ['no upper limit', { high: 'none' }], ['washes <= 1 is refused', { low: true }], ['the two prices swapped', { swap: true }], ['no check of washes at all', { noCheck: true }]];
-          const cases = [[1, 9, 450], [2, 14, 1200], [0, 9, 'error'], [1, 10, 600], [4, 9, 1800], [5, 9, 'error']];
-          const passes = (fn, [w, h, want]) => { try { return fn(w, h) === want; } catch (e) { return want === 'error'; } };
-          function update() {
-            const chosen = cases.filter((c, i) => root.querySelector('[data-t="' + i + '"]').checked);
-            const ok = chosen.filter(c => c[2] !== 'error'), thrown = chosen.some(c => c[2] === 'error');
-            const all = thrown && ok.some(c => c[1] < 10) && ok.some(c => c[1] >= 10);
-            G.put($('.tw-cov'), all ? 'yes, 100%' : 'no');
-            const alive = mutants.map(([name, o]) => [name, chosen.every(c => passes(make(o), c) === passes(real, c))]);
-            G.put($('.tw-list'), alive.map(([name, a]) => G.el('li', { class: a ? 'is-alive' : null }, name + (a ? ': survived' : ': killed'))));
-            const n = alive.filter(x => x[1]).length;
-            G.put($('.tw-read'), n ? n + ' of 6 mutants survived. Each one is a fault your tests would not notice.' : 'All 6 mutants are killed by your tests.');
-          }
-          root.querySelectorAll('input').forEach(i => i.addEventListener('change', update));
-          update();
+          function draw() { const d = +$('.tw-d').value, l = +$('.tw-l').value; $('.tw-dv').textContent = d; $('.tw-lv').textContent = l; const L = [['Calculating the total', d * l], ['Paying', 15], ['Search', 9], ['Dark theme', 4], ['About us', 1]].sort((a, b) => b[1] - a[1]); $('.tw-o').replaceChildren(...L.map(([n, s]) => { const li = document.createElement('li'); li.textContent = n + ': ' + s; return li; })); const at = L.findIndex(x => x[0] === 'Calculating the total') + 1; G.put($('.tw-r'), 'Risk ' + d + ' × ' + l + ' = ' + d * l + '. It is now number ' + at + ' on the list.'); }
+          $('.tw-d').addEventListener('input', draw); $('.tw-l').addEventListener('input', draw); draw();
         },
-        read: 'With the first three cases the coverage line already says 100%, yet 3 mutants survive. The six mutants are chosen by hand for this demo. Stryker makes more.'
+        read: 'The numbers are only estimates. The order is what you need.'
       },
       {
-        title: 'What does the suite cost, and how often is it red for no reason?',
-        intro: 'Change the numbers. The chance of a red run assumes that each end-to-end test fails by itself, independently, with the rate you pick.',
-        markup: `<div class="demo-controls"><label>Unit tests <input type="number" class="tc-u" min="0" max="5000" value="400"></label><label>ms each <input type="number" class="tc-um" min="1" max="1000" value="5"></label><label>End-to-end tests <input type="number" class="tc-e" min="0" max="500" value="40"></label><label>s each <input type="number" class="tc-es" min="0.5" max="60" step="0.5" value="6"></label><label>Workers <input type="number" class="tc-w" min="1" max="16" value="1"></label><label>Random failure rate (%) <input type="number" class="tc-p" min="0" max="20" step="0.5" value="1"></label></div>
-          <div class="demo-stage"><p>Unit tests: <strong class="tc-ut"></strong></p><p>End-to-end tests: <strong class="tc-et"></strong></p><p>Runs that go red for no real reason: <strong class="tc-red"></strong></p></div><p class="demo-readout tc-read" aria-live="polite"></p>`,
-        css: '.demo-controls input[type="number"]{width:6em}',
+        title: 'Which kind of test?',
+        intro: 'Choose the cheapest kind that would find the mistake.',
+        markup: `<div class="demo-stage"><b class="tk-q"></b></div><div class="demo-controls"><button type="button" data-a="0">TypeScript or lint</button><button type="button" data-a="1">Unit</button><button type="button" data-a="2">Integration</button><button type="button" data-a="3">End-to-end</button><button type="button" data-a="4">No test</button><button type="button" class="tk-n">Next</button></div><p class="demo-readout tk-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s);
-          const num = c => Math.max(0, Number($(c).value) || 0);
-          const time = s => s < 60 ? Math.round(s * 10) / 10 + ' s' : Math.floor(Math.round(s) / 60) + ' min ' + (Math.round(s) % 60) + ' s';
-          function update() {
-            const w = Math.max(1, Math.round(num('.tc-w'))), u = num('.tc-u') * num('.tc-um') / 1000 / w, e = num('.tc-e') * num('.tc-es') / w;
-            const red = 1 - Math.pow(1 - Math.min(100, num('.tc-p')) / 100, num('.tc-e'));
-            G.put($('.tc-ut'), time(u)); G.put($('.tc-et'), time(e));
-            G.put($('.tc-red'), Math.round(red * 100) + ' in 100');
-            G.put($('.tc-read'), red > 0.2 ? 'Too often. People will stop believing a red build.' : 'Manageable, but every random failure should still be fixed.');
-          }
-          root.querySelectorAll('input').forEach(i => i.addEventListener('input', update));
-          update();
+          const $ = s => root.querySelector(s), K = ['TypeScript or lint', 'Unit', 'Integration', 'End-to-end', 'No test'];
+          const Q = [['Exactly at 500 the delivery is not free', 1, 'A calculation at a boundary.'], ['The error message does not appear when the server fails', 2, 'Form, state and message work together.'], ['usr.nmae instead of user.name', 0, 'The editor underlines it at once.'], ['After the login, buying does not work any more', 3, 'Several pages and the real server.'], ['The blue is a little too light', 4, 'Somebody looks at it. A test would only be a nuisance.'], ['A double click sends the order twice', 2, 'Click twice, and check that it was sent once.']];
+          let at = 0;
+          function draw() { G.put($('.tk-q'), Q[at][0]); G.put($('.tk-r'), 'Question ' + (at + 1) + ' of ' + Q.length); }
+          for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.tk-r'), (+b.dataset.a === a ? 'Right. ' : 'Cheaper or better: ' + K[a] + '. ') + w); });
+          $('.tk-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'With 40 tests that each fail 1 time in 100, about 33 runs in 100 are red for no real reason, because 0.99 multiplied by itself 40 times is about 0.67.'
+        read: 'Sometimes a neighbouring kind works too. Then the faster one wins.'
       }
     ],
-    mistakes: [
-      { wrong: 'We have 100% coverage, so the code is tested.', right: 'Coverage shows what ran. Check what is asserted, and try breaking the code.' },
-      { wrong: 'More end-to-end tests give more confidence.', right: 'They are slow and flaky in numbers. Push each check to the cheapest level that finds the fault.' },
-      { wrong: 'I test that the component calls `setState` with the right value.', right: 'Test what the user sees. A tidy-up should not break a test.' },
-      { wrong: 'This test fails sometimes, just run it again.', right: 'A flaky test is a fault. Find the cause, or move it out of the build with an owner and a date.' },
-      { wrong: 'I will write the test after the fix.', right: 'Write it first and watch it fail, so that you know it can see the fault.' },
-      { wrong: 'A snapshot of the whole page covers everything.', right: 'It fails on every change and gets approved without reading. Assert the few things that matter.' },
-      { wrong: 'The automatic accessibility check passed, so the page is accessible.', right: 'It finds only part of the problems. Try the keyboard and a screen reader as well.' }
-    ],
-    say: [
-      'I do not try to test everything. I rank features by risk: how much damage a fault does, multiplied by how likely it is, for example because the code changes often. Money, data and safety go first.',
-      'Then for each risk I pick the cheapest test that would find the fault: types and lint for simple mistakes, unit tests for rules and their boundaries, integration tests for how parts work together, and a few end-to-end tests for the journeys that must never break.',
-      'My tests check behaviour, such as the text and buttons a user sees, so that refactoring does not break them. For every fault that reaches users I write a failing test first. I read coverage as a map of what never ran, not as a goal, and I might run mutation testing on money code.',
-      'A flaky test is a fault: I find the cause, and if I cannot at once, I move it out of the build with an owner. And I say no to tests that would protect nothing.'
-    ],
-    follow: [
-      ['What would you test first in a codebase with no tests?', 'The riskiest journeys, with one or two end-to-end tests as a safety net, then unit tests for the logic that handles money. The safety net is slow, but it lets you change code while you add better tests below it.'],
-      ['How many end-to-end tests are enough?', 'As many as there are journeys that would be a disaster to break, and no more. For the laundrette that is booking a wash, perhaps cancelling. Every extra one costs time on every run.'],
-      ['When is a mock a problem?', 'When it replaces your own logic, or when it behaves differently from the real thing. Then tests pass while users fail. Fake only the edges and keep one real journey.'],
-      ['Is test-driven development necessary?', 'No, but writing the test first is very useful for bugs and for rules with clear answers. For exploring a new screen, write the code first and add tests once the shape is settled, and then check that they can fail.'],
-      ['How do you know a test is good?', 'It fails when the behaviour breaks, stays green when only the inside changes, and its name says what it protects. Mutation testing can check the first of these automatically.']
-    ],
-    quiz: [
-      ['The footer text of the laundrette changes. Should a test fail?', 'No. It is not a risk. If a snapshot fails, the test is too broad.'],
-      ['A suite covers every line, yet the discount applies at 10:00. How is that possible?', 'The line ran with other values, but no test tried 10:00. Coverage counts running, not checking.'],
-      ['Where would you test that a double click books only once?', 'In an integration test of the form with a fake server call. It needs the form, but not a browser or a server.'],
-      ['Your reminder test passes on your laptop and fails in the build. What do you check first?', 'The time zone. Set it in the test configuration, and match the server.'],
-      ['Farah renames a CSS class, and one test fails. What does this say about the test?', 'It checked an implementation detail. Rewrite it to look at text or a role.'],
-      ['Stryker shows a survivor: `washes > 4` became `washes >= 4`. What is missing?', 'A test with exactly 4 washes, which is the last allowed value.'],
-      ['A test fails about 1 time in 5 and passes on retry. What now?', 'Treat it as a fault: find the fixed wait, shared data or clock behind it, or quarantine it with an owner and a date.']
-    ],
-    takeaways: [
-      'Testing is choosing: rank by damage times likelihood.',
-      'Pick the cheapest level that would find the fault.',
-      'Test what users see and do, not how the code is built.',
-      'Test both sides of every boundary, and time zones and double clicks.',
-      'Write the failing test before the repair.',
-      'Coverage shows what never ran, not what is correct.',
-      'A flaky test is a fault with an owner.',
-      'It is fine to say no to a test that protects nothing.'
-    ],
+    prereqs: [['testing-basics', 'how a test is written'], ['js-basics', 'functions and conditions'], ['react-basics', 'components']],
     related: ['testing-basics', 'rtl-jest-vitest-behaviour', 'mock-network-msw', 'frontend-testing-strategy', 'accessibility-testing-ci-axe'],
     staff: [
       'Keep a written risk list and revisit it after every serious fault.',
@@ -543,11 +218,8 @@ export default defineConfig({
       ['Stryker: Mutant states and metrics', 'https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/']
     ],
     portal: {
-      good: [
-        'Rank by risk, then use the cheapest level that would find the fault.',
-        'Test behaviour, add a failing test for every fault, and treat coverage as a map and not a goal.'
-      ],
-      code: { lang: 'js', tags: ['testing'], src: "test.each([[1, 9, 450], [1, 10, 600]])(\n  '%i wash at %i:00 costs %i', (n, hour, cents) => expect(price(n, hour)).toBe(cents));" }
+      good: ['Rank by risk, then use the cheapest level that would find the fault.', 'Test behaviour, add a failing test for every fault, and treat coverage as a map and not a goal.'],
+      code: { lang: 'js', tags: ['testing'], src: "test.each([[499, 40], [500, 0], [501, 0]])(\n  'delivery for %i costs %i', (total, cost) => expect(delivery(total)).toBe(cost));" }
     }
   });
 })();
