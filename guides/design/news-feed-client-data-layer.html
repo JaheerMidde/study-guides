@@ -17,423 +17,188 @@
   <a class="ui-btn" href="../../index.html#/guide/news-feed-client-data-layer">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">news-feed-client-data-layer</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">news-feed-client-data-layer</span><span class="tag chip">About 22 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a></p>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">news-feed-client-data-layer</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a></p>
   <h1>Design the client data layer for a news feed with likes and comments</h1>
-  <p class="lede">&quot;Patches&quot; is an app in which quilters show their quilts. Ines likes a quilt and writes &quot;Lovely colours&quot; below it, on a train with a bad network. The like fails, and the comment disappears with it. By the end of this guide you will be able to design the layer between the server and the page: each thing stored once, my own changes kept apart from the answers of the server, one request after the other, and a page that draws only what has changed. The difficult part is about 60 lines, and you will see why.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <p class="lede">After this guide you can explain where the data of a feed is stored in the browser, how a like appears at once, and how old answers are kept out.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
   <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
   <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
   <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
 </defs></svg>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Design the client data layer for a news feed with likes and comments.</p>
-    <ol class="steps"><li>The same post is on the home page, in the search and on its own page. Where is it <b>stored</b>?</li><li>What does the page show <b>before the server has answered</b>, for a like and for a comment?</li><li>Somebody taps the heart five times on a bad network. Which <b>requests</b> go out, and what is the end result?</li><li>One like in a list of 50 posts: how many cards are <b>drawn again</b>?</li></ol></div>
-    <p>In everyday words: <em>“Your changes appear at once, and nothing that you did disappears because something else went wrong. If a comment could not be sent, it is still there with a button. And a like on one page is there on all pages.”</em></p>
-    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That each thing is stored <b>once</b>, and lists hold only ids.</li><li>That you keep <b>what the server said</b> apart from <b>what I have changed</b>.</li><li>That requests about one thing go <b>one after the other</b>, and old answers cannot win.</li><li>That a new comment has an <b>id of its own</b> from the beginning, also for the second try.</li><li>That you know what a library such as TanStack Query does for you, and what is left for you.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../design/feed.html">Design an infinite news feed</a> <span class="tag Medium">Medium</span>: the page around this layer: order, pictures, new posts, Back</li><li><a href="../lld/state-store-design.html">Design a small state store: observer, singleton and testability</a> <span class="tag Medium">Medium</span>: how a store tells its listeners</li><li><a href="../extras/concurrency-promise-pool.html">A concurrency-limited promise pool (mapLimit)</a> <span class="tag Medium">Medium</span>: waiting for a turn with promises</li></ul></div>
-    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>Data layer</dt><dd>The part of the app that loads, keeps and changes data. Components only ask it.</dd></div><div><dt>Normalised</dt><dd>Each thing is stored once under its id. Others point to it.</dd></div><div><dt>Truth</dt><dd>Our word for the newest thing that the server has said.</dd></div><div><dt>Note</dt><dd>Our word for a change of mine that the server has not confirmed yet.</dd></div><div><dt>View</dt><dd>What the page shows: the truth with my notes on top.</dd></div><div><dt>Optimistic</dt><dd>The page shows the result before the server has agreed.</dd></div><div><dt>Rollback</dt><dd>To take a change back because the server refused it.</dd></div><div><dt><code>clientId</code></dt><dd>An id that the browser gives to a new comment.</dd></div><div><dt>Idempotent</dt><dd>Doing it twice has the same result as doing it once.</dd></div><div><dt>Version</dt><dd>A number that grows with each change, so you can see which answer is newer.</dd></div><div><dt>Subscribe</dt><dd>To ask to be told when one certain thing changes.</dd></div><div><dt><code>useSyncExternalStore</code></dt><dd>The React hook that connects a component to a store outside of React.</dd></div><div><dt>Garbage collection</dt><dd>Here: to throw away things that no list needs any more.</dd></div><div><dt>TanStack Query</dt><dd>A well-known library that loads and keeps server data. It keeps one copy for each query.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the tracing paper on the pattern</h4><p>Ines draws quilts together with friends. The <b>pattern</b> hangs on the wall and belongs to all of them. Ines never draws on it. For each idea they take a sheet of <b>tracing paper</b>, draw one change on it and lay it on top: a red border on one sheet, a star on another. Whoever looks at the wall sees the finished picture, pattern and sheets together.</p><p>If the friends say yes to the star, it goes into the pattern, and the sheet comes off. If they say no to the border, that <b>one sheet</b> comes off, and the star stays. And when somebody brings a newer pattern, it is hung <b>under</b> the sheets, and nothing is lost. The other way would be to draw everything directly on the pattern and to take a photo before each change. Then &quot;no&quot; to the border means: put back the old photo. And the star that came later is gone.</p></div><p>The usual answer to this question is: &quot;I store everything by id, I change it at once, and I roll back if it fails.&quot; This is right until <b>two things</b> happen at the same time. On a phone, that is all the time.</p><figure class="diagram" id="fig-news-feed-client-data-layer-photo"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The photo takes too much back"><svg class="dg" viewBox="0 0 720 214" role="img" aria-labelledby="news-feed-client-data-layer-photo-t news-feed-client-data-layer-photo-d" preserveAspectRatio="xMidYMid meet">
-  <title id="news-feed-client-data-layer-photo-t">The photo takes too much back</title><desc id="news-feed-client-data-layer-photo-d">A time line from 0 to 220 milliseconds. At 0 the like is made with a photo of the state with no comments. At 10 the comment is written. At 50 the like fails and the photo is put back: the comment is gone from the page. At 220 the server answers and the comment is there again.</desc><path class="d-line" d="M60 110 H690"/><path class="d-line" d="M60 102 V118"/><text class="d-dim d-small d-mid" x="60" y="138">0 ms</text><text class="d-text d-small" x="20" y="90">like, photo taken</text><path class="d-line" d="M150 102 V118"/><text class="d-dim d-small d-mid" x="150" y="138">10</text><text class="d-text d-small d-mid" x="150" y="166">comment written</text><path class="d-line" d="M290 102 V118"/><text class="d-dim d-small d-mid" x="290" y="138">50</text><text class="d-bad d-small d-mid" x="290" y="90">like fails, photo back</text><path class="d-line" d="M650 102 V118"/><text class="d-dim d-small d-mid" x="650" y="138">220</text><text class="d-good d-small d-end" x="708" y="166">loaded again</text>
-          <text class="d-dim" x="12" y="32">comments</text><rect class="f-green" x="150" y="14" width="136" height="28" rx="8"/><text class="d-bold d-mid" x="218" y="33">1</text><rect class="f-red" x="290" y="14" width="356" height="28" rx="8"/><text class="d-small d-mid" x="468" y="33">0, the comment is gone</text><rect class="f-green" x="650" y="14" width="56" height="28" rx="8"/><text class="d-bold d-mid" x="678" y="33">1</text></svg></div>
-  <figcaption>Measured with TanStack Query 5.108.9 and the recipe with a snapshot: the comment was <b>away for 170 ms</b>. On a train it is seconds.</figcaption></figure><p>So the heart of this design is not the storing. It is one decision: never write my changes into the data of the server.</p><figure class="diagram" id="fig-news-feed-client-data-layer-layers"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three layers instead of one"><svg class="dg" viewBox="0 0 720 236" role="img" aria-labelledby="news-feed-client-data-layer-layers-t news-feed-client-data-layer-layers-d" preserveAspectRatio="xMidYMid meet">
-  <title id="news-feed-client-data-layer-layers-t">Three layers instead of one</title><desc id="news-feed-client-data-layer-layers-d">At the bottom the truth: post 7, not liked, 10 likes, 0 comments. On top two notes: like it, and a comment with the text Lovely colours. The view above is calculated: liked, 11 likes, 1 comment. Answers of the server write only into the truth. Taps write only notes.</desc><rect class="f-green" x="200" y="12" width="320" height="46" rx="8"/><text class="d-mono d-small d-mid" x="360" y="40">view: liked, 11 likes, 1 comment</text><path class="d-arrow" d="M360 90 V62"/><rect class="f-yellow" x="200" y="94" width="154" height="46" rx="8"/><text class="d-mono d-small d-mid" x="277" y="122">like: true</text><rect class="f-yellow" x="366" y="94" width="154" height="46" rx="8"/><text class="d-mono d-small d-mid" x="443" y="122">"Lovely colours"</text><rect class="f-blue" x="200" y="176" width="320" height="46" rx="8"/><text class="d-mono d-small d-mid" x="360" y="204">post 7: not liked, 10 likes, 0 comments</text><path class="d-arrow" d="M360 172 V144"/>
-          <text class="d-warn" x="12" y="122">a tap writes a note</text><path class="d-arrow" d="M150 128 H196"/><text class="d-text" x="12" y="194">the server writes</text><text class="d-text" x="12" y="212">the truth</text><path class="d-arrow" d="M140 199 H196"/><text class="d-good" x="536" y="40">the page only reads</text><text class="d-dim" x="536" y="122">notes</text><text class="d-dim" x="536" y="204">truth</text></svg></div>
-  <figcaption>The page is <b>calculated</b>. Nobody writes into the view, so nobody has to repair it.</figcaption></figure><p>With this decision, most of the hard cases disappear. There is no rollback, because nothing was overwritten. A refresh cannot delete my comment, because it writes somewhere else. The rest of the guide builds this up, first as an idea and then as four small files.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The example is the app &quot;Patches&quot;: posts with quilts, people, likes and comments. The posts are on the home page, in the search, on the page of a person and on a page of their own.</p><h3>Step 1: store each thing once</h3><p>The server sends nested data: a list of posts, in each post the author, in each post the first comments. If we keep it like this, the name of Ines is there fifty times, and quilt 8 is there twice, once in the home list and once in the search. A like in the search is then missing on the home page.</p><figure class="diagram" id="fig-news-feed-client-data-layer-once"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Each thing once, lists hold ids"><svg class="dg" viewBox="0 0 720 224" role="img" aria-labelledby="news-feed-client-data-layer-once-t news-feed-client-data-layer-once-d" preserveAspectRatio="xMidYMid meet">
-  <title id="news-feed-client-data-layer-once-t">Each thing once, lists hold ids</title><desc id="news-feed-client-data-layer-once-d">Three lists on the left: home with 7, 8, 9, search with 8, 12, and the comments of post 7 with c2, c5. In the middle the posts 7, 8 and 12. On the right the person Ines. Home and search both point to post 8. All posts point to the same person.</desc><text class="d-dim" x="12" y="24">lists</text><rect class="f-grey" x="12" y="36" width="190" height="42" rx="8"/><text class="d-mono d-small d-mid" x="107" y="62">home: 7, 8, 9</text><rect class="f-grey" x="12" y="96" width="190" height="42" rx="8"/><text class="d-mono d-small d-mid" x="107" y="122">search: 8, 12</text><rect class="f-grey" x="12" y="156" width="190" height="42" rx="8"/><text class="d-mono d-small d-mid" x="107" y="182">comments:7: c2, c5</text>
-          <text class="d-dim" x="290" y="24">things</text><rect class="f-none d-line" x="290" y="36" width="170" height="42" rx="8"/><text class="d-bold d-mid" x="375" y="62">post 7</text><rect class="f-blue" x="290" y="96" width="170" height="42" rx="8"/><text class="d-bold d-mid" x="375" y="122">post 8</text><rect class="f-none d-line" x="290" y="156" width="170" height="42" rx="8"/><text class="d-bold d-mid" x="375" y="182">post 12</text><path class="d-arrow" d="M204 52 H286"/><path class="d-arrow" d="M204 62 L286 110"/><path class="d-arrow" d="M204 112 L286 120"/><path class="d-arrow" d="M204 124 L286 172"/><rect class="f-green" x="560" y="96" width="148" height="42" rx="8"/><text class="d-bold d-mid" x="634" y="122">person ines</text><path class="d-arrow" d="M462 58 L556 106"/><path class="d-arrow" d="M462 117 H556"/><path class="d-arrow" d="M462 176 L556 128"/></svg></div>
-  <figcaption>A new name for Ines is <b>one</b> change, although it is on fifty cards.</figcaption></figure><p>So take the answer apart when it arrives. People, posts and comments each get a drawer, with the id as the key. A <b>list</b> is only a name, some ids and the cursor for the next page.</p><p>This is work, and not each app needs it. The question that decides: <b>is the same thing on several pages, and can it be changed there?</b> For a feed with likes, yes. For a page of settings, no; there one copy for each query is simpler, and simpler is better.</p><h3>Step 2: keep my changes apart</h3><div class="svg-stepper" data-stepper id="stepper-news-feed-client-data-layer-train">
-  <div class="stepper-head"><b>A like and a comment on the train</b> <span class="stepper-count">7 steps</span></div>
-  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: A like and a comment on the train"><svg class="dg" viewBox="0 0 720 216" role="img" aria-labelledby="news-feed-client-data-layer-train-t news-feed-client-data-layer-train-d" preserveAspectRatio="xMidYMid meet">
-  <title id="news-feed-client-data-layer-train-t">A like and a comment on the train</title><desc id="news-feed-client-data-layer-train-d">Seven frames with notes, truth, page and requests on the way. A like becomes a note, a comment becomes a second note, a refresh brings a newer truth under the notes, the like fails and only its note goes, the comment is confirmed, and an old answer is ignored.</desc><g class="step-frame" data-caption="Step 1: the quilt as the server has sent it. No notes, so the page shows the truth."><text class="d-warn" x="12" y="20">Ines opens the app</text>
-    <text class="d-dim" x="12" y="60">notes</text><rect class="f-none d-dash" x="110" y="38" width="170" height="34" rx="8"/><text class="d-dim d-small d-mid" x="195" y="60">none</text>
-    <text class="d-dim" x="12" y="110">truth</text><rect class="f-blue" x="110" y="88" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="110">v1: not liked, 10 likes, 0 comments</text>
-    <text class="d-dim" x="12" y="160">on the page</text><rect class="f-green" x="110" y="138" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="160">not liked, 10 likes, 0 comments</text>
-    <text class="d-dim" x="490" y="60">on the way</text><rect class="f-none d-dash" x="490" y="88" width="218" height="34" rx="8"/><text class="d-mono d-small d-mid" x="599" y="110">nothing</text><text class="d-text" x="12" y="204">The page is calculated from the two rows above it.</text></g>
-        <g class="step-frame" data-caption="Step 2: a tap on the heart. Only a note is written, and the page is calculated again. The request goes out."><text class="d-warn" x="12" y="20">a tap on the heart</text>
-    <text class="d-dim" x="12" y="60">notes</text><rect class="f-yellow" x="110" y="38" width="170" height="34" rx="8"/><text class="d-mono d-small d-mid" x="195" y="60">like: true</text>
-    <text class="d-dim" x="12" y="110">truth</text><rect class="f-blue" x="110" y="88" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="110">v1: not liked, 10 likes, 0 comments</text>
-    <text class="d-dim" x="12" y="160">on the page</text><rect class="f-green" x="110" y="138" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="160">liked, 11 likes, 0 comments</text>
-    <text class="d-dim" x="490" y="60">on the way</text><rect class="f-grey" x="490" y="88" width="218" height="34" rx="8"/><text class="d-mono d-small d-mid" x="599" y="110">like 7: true</text><text class="d-text" x="12" y="204">The truth has not been touched.</text></g>
-        <g class="step-frame" data-caption="Step 3: a comment is a second note. It has an id of its own from the first moment."><text class="d-warn" x="12" y="20">writes "Lovely colours"</text>
-    <text class="d-dim" x="12" y="60">notes</text><rect class="f-yellow" x="110" y="38" width="170" height="34" rx="8"/><text class="d-mono d-small d-mid" x="195" y="60">like: true</text><rect class="f-yellow" x="290" y="38" width="170" height="34" rx="8"/><text class="d-mono d-small d-mid" x="375" y="60">comment 5f2…</text>
-    <text class="d-dim" x="12" y="110">truth</text><rect class="f-blue" x="110" y="88" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="110">v1: not liked, 10 likes, 0 comments</text>
-    <text class="d-dim" x="12" y="160">on the page</text><rect class="f-green" x="110" y="138" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="160">liked, 11 likes, 1 comment</text>
-    <text class="d-dim" x="490" y="60">on the way</text><rect class="f-grey" x="490" y="88" width="218" height="34" rx="8"/><text class="d-mono d-small d-mid" x="599" y="110">like 7, comment 5f2…</text><text class="d-text" x="12" y="204">Two notes, two lines of requests.</text></g>
-        <g class="step-frame" data-caption="Step 4: somebody else has liked the quilt, and a refresh brings version 2. It goes under the notes, and nothing of Ines is lost."><text class="d-warn" x="12" y="20">a refresh arrives</text>
-    <text class="d-dim" x="12" y="60">notes</text><rect class="f-yellow" x="110" y="38" width="170" height="34" rx="8"/><text class="d-mono d-small d-mid" x="195" y="60">like: true</text><rect class="f-yellow" x="290" y="38" width="170" height="34" rx="8"/><text class="d-mono d-small d-mid" x="375" y="60">comment 5f2…</text>
-    <text class="d-dim" x="12" y="110">truth</text><rect class="f-blue" x="110" y="88" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="110">v2: not liked, 11 likes, 0 comments</text>
-    <text class="d-dim" x="12" y="160">on the page</text><rect class="f-green" x="110" y="138" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="160">liked, 12 likes, 1 comment</text>
-    <text class="d-dim" x="490" y="60">on the way</text><rect class="f-grey" x="490" y="88" width="218" height="34" rx="8"/><text class="d-mono d-small d-mid" x="599" y="110">like 7, comment 5f2…</text><text class="d-text" x="12" y="204">11 from the server, plus the one of Ines.</text></g>
-        <g class="step-frame" data-caption="Step 5: the like fails. Its note is taken away, and nothing else. The comment is still there."><text class="d-warn" x="12" y="20">the like fails</text>
-    <text class="d-dim" x="12" y="60">notes</text><rect class="f-yellow" x="110" y="38" width="170" height="34" rx="8"/><text class="d-mono d-small d-mid" x="195" y="60">comment 5f2…</text>
-    <text class="d-dim" x="12" y="110">truth</text><rect class="f-blue" x="110" y="88" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="110">v2: not liked, 11 likes, 0 comments</text>
-    <text class="d-dim" x="12" y="160">on the page</text><rect class="f-yellow" x="110" y="138" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="160">not liked, 11 likes, 1 comment</text>
-    <text class="d-dim" x="490" y="60">on the way</text><rect class="f-grey" x="490" y="88" width="218" height="34" rx="8"/><text class="d-mono d-small d-mid" x="599" y="110">comment 5f2…</text><text class="d-text" x="12" y="204">No photo is put back. One sheet comes off.</text></g>
-        <g class="step-frame" data-caption="Step 6: the comment is saved. In one step the note goes and the answer comes, so the number does not jump from 1 to 2 or to 0."><text class="d-warn" x="12" y="20">the comment is saved</text>
-    <text class="d-dim" x="12" y="60">notes</text><rect class="f-none d-dash" x="110" y="38" width="170" height="34" rx="8"/><text class="d-dim d-small d-mid" x="195" y="60">none</text>
-    <text class="d-dim" x="12" y="110">truth</text><rect class="f-blue" x="110" y="88" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="110">v3: not liked, 11 likes, 1 comment</text>
-    <text class="d-dim" x="12" y="160">on the page</text><rect class="f-green" x="110" y="138" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="160">not liked, 11 likes, 1 comment</text>
-    <text class="d-dim" x="490" y="60">on the way</text><rect class="f-none d-dash" x="490" y="88" width="218" height="34" rx="8"/><text class="d-mono d-small d-mid" x="599" y="110">nothing</text><text class="d-text" x="12" y="204">The same number, now from the server.</text></g>
-        <g class="step-frame is-last" data-caption="Step 7: an old answer that was slow arrives at last. Its version is smaller than the one that we have. It is ignored."><text class="d-warn" x="12" y="20">an old answer comes late</text>
-    <text class="d-dim" x="12" y="60">notes</text><rect class="f-none d-dash" x="110" y="38" width="170" height="34" rx="8"/><text class="d-dim d-small d-mid" x="195" y="60">none</text>
-    <text class="d-dim" x="12" y="110">truth</text><rect class="f-blue" x="110" y="88" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="110">v3: not liked, 11 likes, 1 comment</text>
-    <text class="d-dim" x="12" y="160">on the page</text><rect class="f-green" x="110" y="138" width="350" height="34" rx="8"/><text class="d-mono d-small d-mid" x="285" y="160">not liked, 11 likes, 1 comment</text>
-    <text class="d-dim" x="490" y="60">on the way</text><rect class="f-none d-dash" x="490" y="88" width="218" height="34" rx="8"/><text class="d-mono d-small d-mid" x="599" y="110">nothing</text><text class="d-text" x="12" y="204">v2 is older than v3: nothing changes.</text></g></svg></div>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>The same post is on the home page, in the search and on its own page. Where is it <b>stored</b>?</li><li>What does the page show <b>before the server has answered</b>?</li><li>Somebody presses the heart <b>five times quickly</b>. What happens?</li><li>One like in a list of 50 posts: how many cards are <b>drawn again</b>?</li></ol></div>
+    <p>In everyday words: <em>“You like a post on the home page. Then you open its own page, and there the heart is still empty. How do you prevent such a thing?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the state in React, and what an optimistic update is.</p><p>Between your components and the server there is a layer that loads, stores and changes data: the <b>data layer</b>. We build its four most important rules in small pieces.</p><p>It helps to read <a href="../design/feed.html">Design an infinite news feed</a> and <a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> and <a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Data layer</dt><dd>The part of the app that loads, stores and changes data.</dd></div><div><dt>Normalised</dt><dd>Each thing is stored exactly once, by its id.</dd></div><div><dt>Entity</dt><dd>One such thing: a post, a person, a comment.</dd></div><div><dt>Optimistic</dt><dd>Shown before the server has confirmed it.</dd></div><div><dt>Rollback</dt><dd>Taking back an optimistic change.</dd></div><div><dt>Subscribe</dt><dd>A component is told when &quot;its&quot; data changes.</dd></div><div><dt>Client id</dt><dd>An id that the browser gives to a new entry.</dd></div><div><dt>Invalidate</dt><dd>Mark as outdated, so that it is loaded again.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-news-feed-client-data-layer-once"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One post, three pages"><svg class="dg dg-fit" viewBox="0 0 360 190" role="img" aria-labelledby="news-feed-client-data-layer-once-t news-feed-client-data-layer-once-d" preserveAspectRatio="xMidYMid meet">
+  <title id="news-feed-client-data-layer-once-t">One post, three pages</title><desc id="news-feed-client-data-layer-once-d">Home, search and detail page each contain only the id p7. The post itself is stored once.</desc><rect class="f-blue" x="8" y="8" width="100" height="48" rx="8"/><text class="d-bold d-mid" x="58" y="28">Home</text><text class="d-dim d-small d-mid" x="58" y="46">id p7</text><path class="d-arrow" d="M58 56 L130 112"/><rect class="f-blue" x="130" y="8" width="100" height="48" rx="8"/><text class="d-bold d-mid" x="180" y="28">Search</text><text class="d-dim d-small d-mid" x="180" y="46">id p7</text><path class="d-arrow" d="M180 56 L180 112"/><rect class="f-blue" x="252" y="8" width="100" height="48" rx="8"/><text class="d-bold d-mid" x="302" y="28">Post page</text><text class="d-dim d-small d-mid" x="302" y="46">id p7</text><path class="d-arrow" d="M302 56 L230 112"/><rect class="f-green" x="90" y="116" width="180" height="60" rx="8"/><text class="d-bold d-mid" x="180" y="142">p7</text><text class="d-dim d-small d-mid" x="180" y="160">text, likes: 12</text></svg></div>
+  <figcaption>One change to p7 is visible on all three pages.</figcaption></figure><ol class="steps"><li>Store each thing once.</li><li>Show changes at once, but keep them separate.</li><li>Send one request after the other.</li><li>Draw only what has changed.</li></ol></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Store each thing once</h3><div class="new-word"><p><b>Data layer:</b> Without a plan, every page loads its own copy: the home page has post 7, the search has post 7, the detail page too. Three copies, and a like changes only one.</p></div><div class="new-word"><p><b>Normalised:</b> So each thing is stored once under its id. Lists only contain <b>ids</b>.</p></div><div class="new-word"><p><b>Entity:</b> Posts and people are entities: they appear in several places and can change.</p></div><div class="play" data-play="js" id="play-news-feed-client-data-layer-norm">
+  <h3>Try it: take an answer apart</h3><p>Change the name of Asha in <code>store.people</code>. In how many posts does the new name appear?</p>
+  <label for="play-news-feed-client-data-layer-norm-code">Your code</label>
+  <textarea id="play-news-feed-client-data-layer-norm-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">const answer = [
+  { id: 'p1', text: 'A new book', likes: 12, author: { id: 'u7', name: 'Asha' } },
+  { id: 'p2', text: 'A blue pen', likes: 3, author: { id: 'u7', name: 'Asha' } },
+];
+
+const store = { posts: {}, people: {}, home: [] };
+for (const { author, ...post } of answer) {
+  store.people[author.id] = author;                      // Asha only once
+  store.posts[post.id] = { ...post, authorId: author.id };
+  store.home.push(post.id);                              // the list: only ids
+}
+console.log(store.home);
+console.log(store.posts.p1);
+console.log(store.people);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-news-feed-client-data-layer-norm-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-news-feed-client-data-layer-norm-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Must everything be normalised?</p><details class="qa"><summary>Show the answer</summary><p>No. Only what appears in several places and can be changed there. For the rest, one copy per page is simpler.</p></details></div><h3>Step 2: Show the change at once</h3><div class="new-word"><p><b>Optimistic:</b> The heart fills immediately. Waiting 300 milliseconds feels broken.</p></div><div class="new-word"><p><b>Rollback:</b> If the request fails, the change must disappear again. The usual way: copy the old state before and put it back.</p></div><p>This has a trap. In the meantime something else may have changed: a new comment has arrived. The old copy does not know about it, and would delete it again.</p><div class="svg-stepper" data-stepper id="stepper-news-feed-client-data-layer-notes">
+  <div class="stepper-head"><b>What does the failed like take away?</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: What does the failed like take away?"><svg class="dg dg-fit" viewBox="0 0 360 180" role="img" aria-labelledby="news-feed-client-data-layer-notes-t news-feed-client-data-layer-notes-d" preserveAspectRatio="xMidYMid meet">
+  <title id="news-feed-client-data-layer-notes-t">What does the failed like take away?</title><desc id="news-feed-client-data-layer-notes-d">Server data 12 likes 4 comments, change like. You see 13 and 4. Comment arrives, 5. Like fails: only the change goes: 12 and 5.</desc><g class="step-frame" data-caption="You press the heart. The change stands beside the data. You see both together."><rect class="f-blue" x="8" y="10" width="200" height="50" rx="8"/><text class="d-bold d-mid" x="108" y="31">server</text><text class="d-dim d-small d-mid" x="108" y="49">12 likes, 4 comments</text><rect class="f-yellow" x="236" y="10" width="116" height="50" rx="8"/><text class="d-bold d-mid" x="294" y="31">my change</text><text class="d-dim d-small d-mid" x="294" y="49">like: on</text><path class="d-arrow" d="M108 60 L150 96"/><path class="d-arrow" d="M294 60 L220 96"/><rect class="f-green" x="80" y="100" width="200" height="50" rx="8"/><text class="d-bold d-mid" x="180" y="121">you see</text><text class="d-dim d-small d-mid" x="180" y="139">13 likes, 4 comments</text></g><g class="step-frame" data-caption="Meanwhile a comment arrives from the server."><rect class="f-blue" x="8" y="10" width="200" height="50" rx="8"/><text class="d-bold d-mid" x="108" y="31">server</text><text class="d-dim d-small d-mid" x="108" y="49">12 likes, 5 comments</text><rect class="f-yellow" x="236" y="10" width="116" height="50" rx="8"/><text class="d-bold d-mid" x="294" y="31">my change</text><text class="d-dim d-small d-mid" x="294" y="49">like: on</text><path class="d-arrow" d="M108 60 L150 96"/><path class="d-arrow" d="M294 60 L220 96"/><rect class="f-green" x="80" y="100" width="200" height="50" rx="8"/><text class="d-bold d-mid" x="180" y="121">you see</text><text class="d-dim d-small d-mid" x="180" y="139">13 likes, 5 comments</text></g><g class="step-frame is-last" data-caption="The like fails. Only the change is removed. The new comment stays."><rect class="f-blue" x="8" y="10" width="200" height="50" rx="8"/><text class="d-bold d-mid" x="108" y="31">server</text><text class="d-dim d-small d-mid" x="108" y="49">12 likes, 5 comments</text><rect class="f-red" x="236" y="10" width="116" height="50" rx="8"/><text class="d-bold d-mid" x="294" y="31">my change</text><text class="d-dim d-small d-mid" x="294" y="49">failed</text><path class="d-arrow" d="M108 60 L150 96"/><path class="d-arrow" d="M294 60 L220 96"/><rect class="f-green" x="80" y="100" width="200" height="50" rx="8"/><text class="d-bold d-mid" x="180" y="121">you see</text><text class="d-dim d-small d-mid" x="180" y="139">12 likes, 5 comments</text></g></svg></div>
   <p class="stepper-caption" aria-live="polite"></p>
-  <ol class="stepper-captions"><li>Step 1: the quilt as the server has sent it. No notes, so the page shows the truth.</li><li>Step 2: a tap on the heart. Only a note is written, and the page is calculated again. The request goes out.</li><li>Step 3: a comment is a second note. It has an id of its own from the first moment.</li><li>Step 4: somebody else has liked the quilt, and a refresh brings version 2. It goes under the notes, and nothing of Ines is lost.</li><li>Step 5: the like fails. Its note is taken away, and nothing else. The comment is still there.</li><li>Step 6: the comment is saved. In one step the note goes and the answer comes, so the number does not jump from 1 to 2 or to 0.</li><li>Step 7: an old answer that was slow arrives at last. Its version is smaller than the one that we have. It is ignored.</li></ol>
-  <div class="stepper-controls"></div></div><p>A tap writes a <b>note</b>: &quot;post 7, liked, true&quot;. The page shows the truth with all notes on top. For a like this means <code>liked: true</code> and one more. For a comment, one more row and one more in the number.</p><p>Look at one detail in the note for a like. It is not &quot;plus one&quot;. It says what I <b>want</b>. If a refresh brings a truth in which <code>liked</code> is true already, because my request was quicker than its answer, the note changes nothing. With &quot;plus one&quot;, the page would show 12 for a moment.</p><p>When the answer comes, two things happen in <b>one step</b>: the note goes, and the answer goes into the truth. If you do them one after the other and draw in between, the heart flickers. This is the most frequent small bug in such layers.</p><h3>Step 3: one request after the other</h3><p>Ines taps the heart quickly: on, off, on, off, on. If each tap sends a request, five are on the way together, and nobody knows in which order they arrive. The page says &quot;liked&quot;, and the server may say &quot;not liked&quot; for ever.</p><figure class="diagram" id="fig-news-feed-client-data-layer-taps"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Five taps, two requests"><svg class="dg" viewBox="0 0 720 220" role="img" aria-labelledby="news-feed-client-data-layer-taps-t news-feed-client-data-layer-taps-d" preserveAspectRatio="xMidYMid meet">
-  <title id="news-feed-client-data-layer-taps-t">Five taps, two requests</title><desc id="news-feed-client-data-layer-taps-d">Five taps on the heart: like, unlike, like, unlike, like. The note always holds the newest wish. The first request is on the way with like. When it has come back, the newest wish is compared with the truth. If it is the same, no request follows. If not, one more goes out.</desc><rect class="f-grey" x="110" y="16" width="60" height="36" rx="8"/><text class="d-bold d-mid" x="140" y="39">on</text><rect class="f-grey" x="180" y="16" width="60" height="36" rx="8"/><text class="d-bold d-mid" x="210" y="39">off</text><rect class="f-grey" x="250" y="16" width="60" height="36" rx="8"/><text class="d-bold d-mid" x="280" y="39">on</text><rect class="f-grey" x="320" y="16" width="60" height="36" rx="8"/><text class="d-bold d-mid" x="350" y="39">off</text><rect class="f-green" x="390" y="16" width="60" height="36" rx="8"/><text class="d-bold d-mid" x="420" y="39">on</text><text class="d-dim" x="12" y="39">taps</text><text class="d-dim" x="12" y="95">note</text><rect class="f-yellow" x="110" y="72" width="340" height="36" rx="8"/><text class="d-text d-mid" x="280" y="95">always the newest wish: on</text><text class="d-dim" x="12" y="155">line</text><rect class="f-blue" x="110" y="132" width="200" height="36" rx="8"/><text class="d-text d-mid" x="210" y="155">request 1: on</text><rect class="f-none d-dash" x="330" y="132" width="180" height="36" rx="8"/><text class="d-text d-mid" x="420" y="155">does it fit already?</text><path class="d-arrow" d="M312 150 H328"/>
-          <path class="d-arrow-good" d="M512 144 L556 124"/><rect class="f-green" x="560" y="104" width="148" height="34" rx="8"/><text class="d-text d-mid" x="634" y="126">yes: ready</text><path class="d-arrow" d="M512 158 L556 180"/><rect class="f-blue" x="560" y="166" width="148" height="34" rx="8"/><text class="d-text d-mid" x="634" y="188">no: request 2</text></svg></div>
-  <figcaption>There is only one note for each heart, and it holds the <b>newest wish</b>. At most one more request follows.</figcaption></figure><p>Two rules solve it. <b>One line for each thing</b>: the next request about the heart of post 7 starts when the last one is back. And <b>only the newest wish counts</b>: when its turn comes, the job looks at the note as it is now, not as it was at the tap. In our test, five taps led to two requests when the first one failed. When the first one works and the last wish is the same, no second one is needed.</p><p>Lines are per thing, and not one for the whole app. A slow comment on quilt 7 must not hold back a like on quilt 8.</p><h3>Step 4: give a comment its own id</h3><figure class="diagram" id="fig-news-feed-client-data-layer-row"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The life of a comment"><svg class="dg" viewBox="0 0 720 196" role="img" aria-labelledby="news-feed-client-data-layer-row-t news-feed-client-data-layer-row-d" preserveAspectRatio="xMidYMid meet">
-  <title id="news-feed-client-data-layer-row-t">The life of a comment</title><desc id="news-feed-client-data-layer-row-d">A comment gets a client id when it is written, state sending. From there it is either confirmed with the real id c2, or failed. From failed, sending again uses the same client id, and discarding removes it. The key of the row is the client id all the time.</desc><rect class="f-yellow" x="12" y="70" width="180" height="56" rx="8"/><text class="d-bold d-mid" x="102" y="94">sending</text><text class="d-mono d-small d-mid" x="102" y="112">clientId 5f2…</text><path class="d-arrow-good" d="M194 86 L286 46"/><rect class="f-green" x="290" y="16" width="200" height="56" rx="8"/><text class="d-bold d-mid" x="390" y="40">confirmed</text><text class="d-mono d-small d-mid" x="390" y="58">id c2, clientId 5f2…</text><path class="d-arrow-bad" d="M194 110 L286 150"/><rect class="f-red" x="290" y="126" width="200" height="56" rx="8"/><text class="d-bold d-mid" x="390" y="150">failed</text><text class="d-dim d-small d-mid" x="390" y="168">the text is still there</text><path class="d-arrow" d="M290 168 C180 190 100 170 100 130"/><text class="d-dim" x="24" y="178">send again</text><path class="d-arrow" d="M492 154 H556"/><rect class="f-none d-dash" x="560" y="134" width="148" height="40" rx="8"/><text class="d-text d-mid" x="634" y="159">discarded</text><text class="d-mono d-small" x="510" y="48">key stays 5f2…</text></svg></div>
-  <figcaption>The row on the page keeps its <code>key</code>. Only the state changes, so nothing flickers.</figcaption></figure><p>A like changes something that exists. A comment is <b>new</b>, and it has no id until the server has saved it. So the browser makes one with <code>crypto.randomUUID()</code>, and it does three jobs.</p><p>It is the <code>key</code> of the row, from the first moment to the end, so React keeps the row when the real id arrives. It goes to the server, which stores it and can say at a second try: &quot;I have this one already&quot;. And it recognises my own comment if it comes back by another way, with a refresh or a live message, so it is not shown twice.</p><p>If it fails, the behaviour is different from a like. A failed like may quietly go back. A failed comment is a <b>text that somebody has written</b>. It stays where it is, with &quot;Send again&quot; and &quot;Discard&quot;.</p><h3>Step 5: do not let old answers win</h3><p>A list was asked for at 9:00:00 and is slow. At 9:00:01 the like is saved. At 9:00:02 the list arrives, with the state from before the like. Whoever writes last wins, and the heart goes out again.</p><p>You cannot see from an answer when it was made, unless the server tells you. So ask for a <b>version</b> in the contract: a number for each post that grows with each change. An answer with a smaller number is ignored. <code>updatedAt</code> does almost the same, as long as one clock writes it.</p><p>And answers may hold <b>fewer fields</b>. The list has the title and the picture, the page of the post also has the long text. So new fields are laid over the old ones, and the long text does not disappear because the list was loaded again. This asks for one agreement: &quot;empty&quot; is sent as an empty value and not left out.</p><h3>Step 6: draw only what has changed</h3><p>If the whole feed is one object in a context, one like draws all 50 cards. The better way: each card <b>listens to its own post</b>, by its id. The list component listens to the list of ids, which does not change with a like.</p><p>We counted it with the React Profiler: a like on one of 50 cards drew <b>1</b> card. A new name for Ines drew 50, and that is right, because it stands on all of them.</p><p>There is one trap with <code>useSyncExternalStore</code>. The view is calculated, and a new object each time would mean &quot;something has changed&quot; each time, without an end. So the store keeps the finished view and gives the <b>same object</b> until something about this post changes.</p><h3>Step 7: forget, and leave nothing behind</h3><p>After an hour of scrolling, the drawers are full of quilts that nobody will see again. When a page is closed, its list is closed. From time to time a small function goes through all lists that are left and marks what they need: posts, comments and their authors. Everything without a mark goes. Notes count as well, or a comment would lose its post while it is on the way.</p><p>The other end is the <b>logout</b>. Do not empty the drawers one by one; somebody will add a new one and forget it here. Throw away the whole store and make a new one. Requests that are still on the way then write into the old store, which nobody looks at.</p><p>What about the drafts, the open menu, the scroll position? They are not data of the server. They live in the components, or in a store of their own. If you mix them, each refresh is a danger for them.</p><h3>Library or your own?</h3><h4>What you get, and what is left</h4><div class="scroll" tabindex="0" role="region" aria-label="What you get, and what is left"><table>
-  <thead><tr><th scope="col">Way</th><th scope="col">Good for</th><th scope="col">Left for you</th></tr></thead>
-  <tbody><tr><th scope="row">TanStack Query, one copy per query</th><td>most apps: loading, ages, retries, focus</td><td>the same post in several queries; several changes at once</td></tr><tr><th scope="row">TanStack Query, and notes in the UI</th><td>few places with changes</td><td>calculate the view with <code>useMutationState</code></td></tr><tr><th scope="row">A store like the one below</th><td>feeds, chats, boards: same things on many pages</td><td>loading, ages, retries, developer tools</td></tr><tr><th scope="row">Apollo, Relay</th><td>GraphQL: they store by id and have layers for optimistic changes</td><td>the schema, and a larger library</td></tr></tbody></table></div>
-  <p>The documentation of TanStack Query shows both: a recipe with a snapshot, and one that leaves the cache alone and draws the waiting change in the UI.</p><p>In an interview, say first that you would take a library, and which one. Then say which part of this problem it does <b>not</b> solve. With TanStack Query, <code>scope: { id }</code> on a mutation gives you the line of requests. The notes on top are your part.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A senior answer adds four things: the exact place where this design is not perfect, several tabs, the bad day on the train, and the contract. Here is each point in plain language.</p>
-    <h3>Say where it is not exact</h3><p>For a like, the note can be compared with the truth. For the <b>number of comments</b> it cannot. If a refresh of the post arrives after the server has saved my comment and before I have its answer, the number is one too high for a moment, because the refresh has counted it and the note counts it again. When the answer comes, it is right. You can live with it, or show &quot;1 more is being sent&quot; beside the number. But know it before the interviewer finds it.</p><h3>Two tabs</h3><p>A like in one tab should be in the other one. A <code>BroadcastChannel</code> can send the <b>answers of the server</b> to the other tabs, and they put them into their truth. The version makes this safe, because an old one is ignored. Do not send notes. They belong to the tab that has the request on the way, and only this tab knows how it ends.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>Send the logout through the same channel, and first. Two tabs with two different people are a worse problem than an old like.</p></div><h3>What survives a reload?</h3><p>Notes in memory are gone when the browser closes the tab. For a like that is fine. For a long comment it is not. Keep comment notes in IndexedDB and load them at the start, as failed ones, with the button. Do not send them by themselves after two days; the talk has gone on. The <code>clientId</code> is stored too, so a comment that did arrive is recognised.</p><h3>The contract is half of the design</h3><p>This layer needs four things from the server: a version on each thing, <code>PUT liked: true</code> instead of &quot;toggle&quot;, a <code>clientId</code> that is stored and sent back, and changed things as the answer of a change, so no second request is needed. Ask for them at the first meeting. Each of them is a small job for the server, and each one that is missing is a page of clever code in all clients.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">store.js: truth, notes and views</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="store.js: truth, notes and views"><code><span class="c">// store.js: what the server said, and my notes on top of it</span>
-<span class="k">const</span> later = {
-  like: (post, note) =&gt; post.liked === note.to ? post          <span class="c">// the server knows it already</span>
-    : { ...post, liked: note.to, likes: post.likes + (note.to ? <span class="n">1</span> : -<span class="n">1</span>) },
-  comment: post =&gt; ({ ...post, comments: post.comments + <span class="n">1</span> }),
-};
+  <ol class="stepper-captions"><li>You press the heart. The change stands beside the data. You see both together.</li><li>Meanwhile a comment arrives from the server.</li><li>The like fails. Only the change is removed. The new comment stays.</li></ol>
+  <div class="stepper-controls"></div></div><p>The better way: keep the data of the server and <b>your own changes</b> separate. What you see is calculated from both. If something fails, you only remove this one change.</p><div class="play" data-play="js" id="play-news-feed-client-data-layer-view">
+  <h3>Try it: data plus changes</h3><p>What happens if the server already has the like, so <code>liked: true, likes: 13</code>, and the change is still in the list?</p>
+  <label for="play-news-feed-client-data-layer-view-code">Your code</label>
+  <textarea id="play-news-feed-client-data-layer-view-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18">const server = { id: 'p1', likes: 12, liked: false, comments: 4 };
+let changes = [{ id: 1, type: 'like', to: true }];
 
-<span class="k">export</span> <span class="k">function</span> <span class="f">createStore</span>() {
-  <span class="k">const</span> truth = { person: <span class="k">new</span> <span class="f">Map</span>(), post: <span class="k">new</span> <span class="f">Map</span>(), comment: <span class="k">new</span> <span class="f">Map</span>() };   <span class="c">// only answers of the server</span>
-  <span class="k">const</span> lists = <span class="k">new</span> <span class="f">Map</span>();                                     <span class="c">// 'home' or 'comments:7' -&gt; { ids, next }</span>
-  <span class="k">const</span> notes = <span class="k">new</span> <span class="f">Map</span>();                                     <span class="c">// my changes that are not confirmed</span>
-  <span class="k">const</span> views = <span class="k">new</span> <span class="f">Map</span>(), listeners = <span class="k">new</span> <span class="f">Map</span>();
-
-  <span class="k">function</span> <span class="f">changed</span>(keys) {                                     <span class="c">// first forget all old views, then tell</span>
-    <span class="k">for</span> (<span class="k">const</span> key <span class="k">of</span> keys) views.<span class="k">delete</span>(key);
-    <span class="k">for</span> (<span class="k">const</span> key <span class="k">of</span> <span class="k">new</span> <span class="f">Set</span>(keys)) listeners.<span class="k">get</span>(key)?.<span class="f">forEach</span>(tell =&gt; <span class="f">tell</span>());
-  }
-  <span class="k">function</span> <span class="f">view</span>(key, make) {                                   <span class="c">// the same object until something changes</span>
-    <span class="k">if</span> (!views.<span class="f">has</span>(key)) views.<span class="k">set</span>(key, <span class="f">make</span>());
-    <span class="k">return</span> views.<span class="k">get</span>(key);
-  }
-  <span class="k">function</span> <span class="f">write</span>({ list, ids, next = <span class="n">null</span>, ...kinds }) {
-    <span class="k">const</span> keys = [];
-    <span class="k">for</span> (<span class="k">const</span> [kind, items] <span class="k">of</span> Object.<span class="f">entries</span>(kinds)) <span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> items) {
-      <span class="k">const</span> old = truth[kind].<span class="k">get</span>(item.id);
-      <span class="k">if</span> (old &amp;&amp; item.version &lt; old.version) <span class="k">continue</span>;         <span class="c">// an answer that was overtaken</span>
-      truth[kind].<span class="k">set</span>(item.id, { ...old, ...item });
-      keys.<span class="f">push</span>(<span class="s">`${kind}:${item.id}`</span>);
-      <span class="k">if</span> (kind === <span class="s">'comment'</span>) keys.<span class="f">push</span>(<span class="s">`comments:${item.post}`</span>);
+function view(post, changes) {
+  return changes.reduce((p, change) =&gt; {
+    if (change.type === 'like' &amp;&amp; p.liked !== change.to) {
+      return { ...p, liked: change.to, likes: p.likes + (change.to ? 1 : -1) };
     }
-    <span class="k">if</span> (list) { lists.<span class="k">set</span>(list, { ids, next }); keys.<span class="f">push</span>(list); }
-    <span class="k">return</span> keys;
-  }
-  <span class="k">const</span> touches = note =&gt; [<span class="s">`post:${note.post}`</span>, <span class="s">`comments:${note.post}`</span>];
-  <span class="k">const</span> ofPost = id =&gt; [...notes.<span class="f">values</span>()].<span class="f">filter</span>(note =&gt; note.post === id);
-
-  <span class="k">return</span> {
-    put: answer =&gt; <span class="f">changed</span>(<span class="f">write</span>(answer)),
-    <span class="f">note</span>(note) { notes.<span class="k">set</span>(note.key, note); <span class="f">changed</span>(<span class="f">touches</span>(note)); },
-    noted: key =&gt; notes.<span class="k">get</span>(key),
-    <span class="f">settle</span>(note, answer = {}) {                                <span class="c">// the note goes and the answer comes, in one step</span>
-      <span class="k">const</span> keys = <span class="f">write</span>(answer);
-      <span class="k">if</span> (notes.<span class="k">get</span>(note.key) === note) notes.<span class="k">delete</span>(note.key);   <span class="c">// a newer note with this key stays</span>
-      <span class="f">changed</span>([...keys, ...<span class="f">touches</span>(note)]);
-    },
-    truth: (kind, id) =&gt; truth[kind].<span class="k">get</span>(id),
-    person: id =&gt; truth.person.<span class="k">get</span>(id),
-    list: key =&gt; lists.<span class="k">get</span>(key) ?? <span class="n">null</span>,
-    post: id =&gt; <span class="f">view</span>(<span class="s">`post:${id}`</span>, () =&gt; {
-      <span class="k">const</span> base = truth.post.<span class="k">get</span>(id);
-      <span class="k">return</span> base &amp;&amp; <span class="f">ofPost</span>(id).<span class="f">reduce</span>((post, note) =&gt; later[note.<span class="k">type</span>](post, note), base);
-    }),
-    comments: id =&gt; <span class="f">view</span>(<span class="s">`comments:${id}`</span>, () =&gt; {
-      <span class="k">const</span> known = (lists.<span class="k">get</span>(<span class="s">`comments:${id}`</span>)?.ids ?? []).<span class="f">map</span>(one =&gt; truth.comment.<span class="k">get</span>(one));
-      <span class="k">const</span> arrived = <span class="k">new</span> <span class="f">Set</span>(known.<span class="f">map</span>(one =&gt; one.clientId));
-      <span class="k">return</span> [...known, ...<span class="f">ofPost</span>(id).<span class="f">filter</span>(note =&gt; note.<span class="k">type</span> === <span class="s">'comment'</span> &amp;&amp; !arrived.<span class="f">has</span>(note.clientId))];
-    }),
-    <span class="f">subscribe</span>(key, tell) {
-      <span class="k">if</span> (!listeners.<span class="f">has</span>(key)) listeners.<span class="k">set</span>(key, <span class="k">new</span> <span class="f">Set</span>());
-      listeners.<span class="k">get</span>(key).<span class="f">add</span>(tell);
-      <span class="k">return</span> () =&gt; listeners.<span class="k">get</span>(key).<span class="k">delete</span>(tell);
-    },
-    <span class="f">close</span>(list) { lists.<span class="k">delete</span>(list); },
-    <span class="f">sweep</span>() {                                                  <span class="c">// throw away what no list and no note needs</span>
-      <span class="k">const</span> used = <span class="k">new</span> <span class="f">Set</span>([...lists].<span class="f">flatMap</span>(([key, { ids }]) =&gt; ids.<span class="f">map</span>(id =&gt; (key.<span class="f">startsWith</span>(<span class="s">'comments:'</span>) ? <span class="s">'comment:'</span> : <span class="s">'post:'</span>) + id)));
-      <span class="k">for</span> (<span class="k">const</span> note <span class="k">of</span> notes.<span class="f">values</span>()) used.<span class="f">add</span>(<span class="s">`post:${note.post}`</span>);
-      <span class="k">for</span> (<span class="k">const</span> kind <span class="k">of</span> [<span class="s">'post'</span>, <span class="s">'comment'</span>]) <span class="k">for</span> (<span class="k">const</span> [id, item] <span class="k">of</span> truth[kind]) {
-        <span class="k">if</span> (used.<span class="f">has</span>(<span class="s">`${kind}:${id}`</span>)) used.<span class="f">add</span>(<span class="s">`person:${item.author}`</span>);
-      }
-      <span class="k">for</span> (<span class="k">const</span> kind <span class="k">in</span> truth) <span class="k">for</span> (<span class="k">const</span> id <span class="k">of</span> truth[kind].<span class="f">keys</span>()) {
-        <span class="k">if</span> (!used.<span class="f">has</span>(<span class="s">`${kind}:${id}`</span>)) { truth[kind].<span class="k">delete</span>(id); views.<span class="k">delete</span>(<span class="s">`${kind}:${id}`</span>); }
-      }
-    },
-  };
-}</code></pre>
-  <div class="walk-note"><p><code>later</code> holds the whole knowledge about optimistic changes. A new kind of change, such as &quot;save for later&quot;, is one more line there.</p><p><code>changed</code> first forgets all old views and only then tells the listeners. The other way round, a listener could read an old view of something else.</p><p><code>settle</code> compares the note itself, not only its key. If a newer wish has been written in the meantime, that one stays.</p><p>A comment without its clientId, from other people, never matches a note, because <code>undefined</code> is not the id of any note.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">actions.js: note it, show it, send it</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="actions.js: note it, show it, send it"><code><span class="c">// actions.js: note it, show it, send it, one after the other</span>
-<span class="k">export</span> <span class="k">function</span> <span class="f">createActions</span>(store, api, me) {
-  <span class="k">const</span> lines = <span class="k">new</span> <span class="f">Map</span>();
-  <span class="k">function</span> <span class="f">inLine</span>(name, job) {                    <span class="c">// jobs with the same name never run side by side</span>
-    <span class="k">const</span> next = (lines.<span class="k">get</span>(name) ?? Promise.<span class="f">resolve</span>()).<span class="f">then</span>(job);
-    lines.<span class="k">set</span>(name, next);
-    <span class="k">return</span> next;
-  }
-
-  <span class="k">function</span> <span class="f">like</span>(post, to) {
-    <span class="k">const</span> key = <span class="s">`like:${post}`</span>;
-    store.<span class="f">note</span>({ key, <span class="k">type</span>: <span class="s">'like'</span>, post, to });  <span class="c">// the same key: a new wish replaces the old one</span>
-    <span class="k">return</span> <span class="f">inLine</span>(key, <span class="k">async</span> () =&gt; {
-      <span class="k">const</span> wish = store.<span class="f">noted</span>(key);              <span class="c">// the newest wish, not the one from this tap</span>
-      <span class="k">if</span> (!wish) <span class="k">return</span>;                          <span class="c">// an earlier request has done it already</span>
-      <span class="k">if</span> (store.<span class="f">truth</span>(<span class="s">'post'</span>, post).liked === wish.to) <span class="k">return</span> store.<span class="f">settle</span>(wish);   <span class="c">// there and back again</span>
-      <span class="k">try</span> { store.<span class="f">settle</span>(wish, { post: [<span class="k">await</span> api.<span class="f">like</span>(post, wish.to)] }); }
-      <span class="k">catch</span> { store.<span class="f">settle</span>(wish); }               <span class="c">// only this note goes, everything else stays</span>
-    });
-  }
-
-  <span class="k">function</span> <span class="f">send</span>(note) {
-    <span class="k">return</span> <span class="f">inLine</span>(<span class="s">`comments:${note.post}`</span>, <span class="k">async</span> () =&gt; {
-      <span class="k">if</span> (store.<span class="f">noted</span>(note.key) !== note) <span class="k">return</span>; <span class="c">// discarded while it was waiting</span>
-      <span class="k">try</span> {
-        <span class="k">const</span> { post, comment } = <span class="k">await</span> api.<span class="f">comment</span>(note.post, { clientId: note.clientId, text: note.text });
-        <span class="k">const</span> list = <span class="s">`comments:${note.post}`</span>, { ids = [], next } = store.<span class="f">list</span>(list) ?? {};
-        store.<span class="f">settle</span>(note, { post: [post], comment: [comment], list, ids: [...<span class="k">new</span> <span class="f">Set</span>([...ids, comment.id])], next });
-      } <span class="k">catch</span> { store.<span class="f">note</span>({ ...note, state: <span class="s">'failed'</span> }); }     <span class="c">// the text of the person stays</span>
-    });
-  }
-
-  <span class="k">function</span> <span class="f">comment</span>(post, text) {
-    <span class="k">const</span> clientId = crypto.<span class="f">randomUUID</span>();
-    <span class="k">const</span> note = { key: clientId, clientId, <span class="k">type</span>: <span class="s">'comment'</span>, post, text, author: me, state: <span class="s">'sending'</span> };
-    store.<span class="f">note</span>(note);
-    <span class="k">return</span> <span class="f">send</span>(note);
-  }
-  <span class="k">function</span> <span class="f">retry</span>(key) {
-    <span class="k">const</span> note = { ...store.<span class="f">noted</span>(key), state: <span class="s">'sending'</span> };
-    store.<span class="f">note</span>(note);
-    <span class="k">return</span> <span class="f">send</span>(note);                            <span class="c">// the same clientId, so the server can recognise it</span>
-  }
-  <span class="k">const</span> discard = key =&gt; store.<span class="f">settle</span>(store.<span class="f">noted</span>(key));
-
-  <span class="k">return</span> { like, comment, retry, discard };
-}</code></pre>
-  <div class="walk-note"><p>A line is a chain of promises: each job waits for the one before. Both jobs catch their own errors, so a line never breaks.</p><p>If a like fails, the note goes without a word. In a real app, tell the person in a short message, and keep the difference between &quot;no network&quot; and &quot;not allowed&quot;.</p><p>Retry uses the same <code>clientId</code>. The server must look at it, or a comment that was saved, but whose answer was lost, is there twice.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">hooks.jsx: each card listens to its own post</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="hooks.jsx: each card listens to its own post"><code><span class="c">// hooks.jsx: each card listens only to its own post</span>
-<span class="k">import</span> { createContext, use, useSyncExternalStore } <span class="k">from</span> <span class="s">'react'</span>;
-
-<span class="k">export</span> <span class="k">const</span> Feed = <span class="f">createContext</span>(<span class="n">null</span>);          <span class="c">// { store, actions }</span>
-
-<span class="k">function</span> <span class="f">useView</span>(key, read) {
-  <span class="k">const</span> { store } = <span class="f">use</span>(Feed);
-  <span class="k">return</span> <span class="f">useSyncExternalStore</span>(tell =&gt; store.<span class="f">subscribe</span>(key, tell), () =&gt; <span class="f">read</span>(store));
-}
-<span class="k">export</span> <span class="k">const</span> useList = name =&gt; <span class="f">useView</span>(name, store =&gt; store.<span class="f">list</span>(name));
-<span class="k">export</span> <span class="k">const</span> usePost = id =&gt; <span class="f">useView</span>(<span class="s">`post:${id}`</span>, store =&gt; store.<span class="f">post</span>(id));
-<span class="k">export</span> <span class="k">const</span> usePerson = id =&gt; <span class="f">useView</span>(<span class="s">`person:${id}`</span>, store =&gt; store.<span class="f">person</span>(id));
-<span class="k">export</span> <span class="k">const</span> useComments = post =&gt; <span class="f">useView</span>(<span class="s">`comments:${post}`</span>, store =&gt; store.<span class="f">comments</span>(post));
-
-<span class="k">export</span> <span class="k">function</span> <span class="f">Card</span>({ id }) {
-  <span class="k">const</span> post = <span class="f">usePost</span>(id), author = <span class="f">usePerson</span>(post.author), { actions } = <span class="f">use</span>(Feed);
-  <span class="k">return</span> (
-    <span class="t">&lt;article</span> <span class="a">aria-label</span>={post.title}&gt;
-      <span class="t">&lt;h3</span>&gt;{post.title}<span class="t">&lt;/h3</span>&gt;<span class="t">&lt;p</span>&gt;{author.name}, {post.comments} comments&lt;/p&gt;
-      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-pressed</span>={post.liked} <span class="a">onClick</span>={() =&gt; actions.<span class="f">like</span>(id, !post.liked)}&gt;Like, {post.likes}<span class="t">&lt;/button</span>&gt;
-    <span class="t">&lt;/article</span>&gt;
-  );
+    return p;
+  }, post);
 }
 
-<span class="k">export</span> <span class="k">function</span> <span class="f">Comments</span>({ post }) {
-  <span class="k">const</span> { actions } = <span class="f">use</span>(Feed);
-  <span class="k">return</span> (
-    <span class="t">&lt;ul</span>&gt;
-      {<span class="f">useComments</span>(post).<span class="f">map</span>(one =&gt; (
-        <span class="t">&lt;li</span> <span class="a">key</span>={one.clientId ?? one.id}&gt;{one.text}{one.state === <span class="s">'sending'</span> &amp;&amp; <span class="s">' (sending)'</span>}
-          {one.state === <span class="s">'failed'</span> &amp;&amp; <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; actions.<span class="f">retry</span>(one.key)}&gt;Send again&lt;/button&gt;}
-        <span class="t">&lt;/li</span>&gt;
-      ))}
-    <span class="t">&lt;/ul</span>&gt;
-  );
-}</code></pre>
-  <div class="walk-note"><p>The context holds only the store and the actions. They never change, so the context never draws anything again.</p><p>For a server-rendered page, <code>useSyncExternalStore</code> needs a third argument, which reads the first state there.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">snapshot.mjs: the photo that takes too much back</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="snapshot.mjs: the photo that takes too much back"><code><span class="c">// snapshot.mjs: a failed like takes a comment with it (TanStack Query, the recipe with a snapshot)</span>
-<span class="k">import</span> { MutationObserver, QueryClient, QueryObserver } <span class="k">from</span> <span class="s">'@tanstack/query-core'</span>;
+console.log('you see', view(server, changes));
 
-<span class="k">const</span> wait = ms =&gt; <span class="k">new</span> <span class="f">Promise</span>(done =&gt; <span class="f">setTimeout</span>(done, ms));
-<span class="k">const</span> client = <span class="k">new</span> <span class="f">QueryClient</span>();
-<span class="k">const</span> key = [<span class="s">'post'</span>, <span class="n">7</span>];
-<span class="k">const</span> server = { liked: <span class="n">false</span>, likes: <span class="n">10</span>, comments: [] };
-<span class="k">const</span> load = <span class="k">async</span> () =&gt; { <span class="k">await</span> <span class="f">wait</span>(<span class="n">60</span>); <span class="k">return</span> <span class="f">structuredClone</span>(server); };
-<span class="k">await</span> client.<span class="f">prefetchQuery</span>({ queryKey: key, queryFn: load });
-<span class="k">new</span> <span class="f">QueryObserver</span>(client, { queryKey: key, queryFn: load, staleTime: <span class="n">Infinity</span> }).<span class="f">subscribe</span>(() =&gt; {});
+server.comments = 5;                 // meanwhile a comment arrives
+changes = [];                        // and the like fails: only remove it
+console.log('then   ', view(server, changes));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-news-feed-client-data-layer-view-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-news-feed-client-data-layer-view-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does the change say <code>to: true</code>, and not &quot;plus one&quot;?</p><details class="qa"><summary>Show the answer</summary><p>If the server already counted the like, nothing would be counted twice.</p></details></div><h3>Step 3: Five quick clicks</h3><p>On, off, on, off, on. If each click sends a request, five are on their way. On a bad network they arrive in any order, and the <b>last to arrive</b> wins, not the last click.</p><ol class="steps"><li>For each post, only <b>one</b> request runs at a time.</li><li>Whatever is clicked meanwhile only changes the wish.</li><li>When the answer is there: is the wish different from what the server has? Then send the newest wish. Otherwise finished.</li></ol><div class="play" data-play="js" id="play-news-feed-client-data-layer-queue">
+  <h3>Try it: only the newest wish</h3><p>Click four times instead of five. How many requests are sent now, and why?</p>
+  <label for="play-news-feed-client-data-layer-queue-code">Your code</label>
+  <textarea id="play-news-feed-client-data-layer-queue-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18">let onServer = false, wish = false, running = false;
+const sent = [];
 
-<span class="k">const</span> change = (send, edit) =&gt; <span class="k">new</span> <span class="f">MutationObserver</span>(client, {
-  mutationFn: send,
-  onMutate: <span class="k">async</span> value =&gt; {
-    <span class="k">await</span> client.<span class="f">cancelQueries</span>({ queryKey: key });
-    <span class="k">const</span> before = client.<span class="f">getQueryData</span>(key);                     <span class="c">// a picture of everything</span>
-    client.<span class="f">setQueryData</span>(key, old =&gt; <span class="f">edit</span>(old, value));
-    <span class="k">return</span> { before };
-  },
-  onError: (_error, _value, { before }) =&gt; client.<span class="f">setQueryData</span>(key, before),
-  onSettled: () =&gt; client.<span class="f">invalidateQueries</span>({ queryKey: key }),
-});
-<span class="k">const</span> like = <span class="f">change</span>(<span class="k">async</span> () =&gt; { <span class="k">await</span> <span class="f">wait</span>(<span class="n">40</span>); <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'no'</span>); }, old =&gt; ({ ...old, liked: <span class="n">true</span>, likes: old.likes + <span class="n">1</span> }));
-<span class="k">const</span> comment = <span class="f">change</span>(<span class="k">async</span> text =&gt; { <span class="k">await</span> <span class="f">wait</span>(<span class="n">150</span>); server.comments.<span class="f">push</span>(text); }, (old, text) =&gt; ({ ...old, comments: [...old.comments, text] }));
+async function send() {
+  if (running || wish === onServer) return;
+  running = true;
+  const value = wish;
+  sent.push(value ? 'on' : 'off');
+  await new Promise(resolve =&gt; setTimeout(resolve, 20));    // the network
+  onServer = value;
+  running = false;
+  send();                                                   // has the wish changed?
+}
+function click() { wish = !wish; send(); }
 
-<span class="k">const</span> start = Date.<span class="f">now</span>();
-<span class="k">let</span> last = <span class="s">''</span>;
-<span class="k">const</span> stop = client.<span class="f">getQueryCache</span>().<span class="f">subscribe</span>(() =&gt; {
-  <span class="k">const</span> { liked, comments } = client.<span class="f">getQueryData</span>(key);
-  <span class="k">const</span> line = <span class="s">`liked ${liked}, comments ${comments.length}`</span>;
-  <span class="k">if</span> (line !== last) console.<span class="f">log</span>(<span class="s">`${String(Math.round((Date.now() - start) / 10) * 10).padStart(3)} ms: ${line}`</span>);
-  last = line;
-});
-like.<span class="f">mutate</span>().<span class="k">catch</span>(() =&gt; {});
-<span class="k">await</span> <span class="f">wait</span>(<span class="n">10</span>);
-comment.<span class="f">mutate</span>(<span class="s">'Lovely colours'</span>);
-<span class="k">await</span> <span class="f">wait</span>(<span class="n">400</span>);
-<span class="f">stop</span>();
-client.<span class="f">clear</span>();</code></pre>
-  <div class="walk-note"><p>Printed with TanStack Query 5.108.9: <code>0 ms: liked true, comments 0</code>, <code>10 ms: liked true, comments 1</code>, <code>50 ms: liked false, comments 0</code>, <code>220 ms: liked false, comments 1</code>.</p><p>This is not a bug of the library. The recipe is fine for one change at a time. It is the photo that cannot know what came later.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">layer.test.jsx: the bad network as a test</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="layer.test.jsx: the bad network as a test"><code><span class="c">// layer.test.jsx</span>
-<span class="k">import</span> { act, render, screen } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
-<span class="k">import</span> userEvent <span class="k">from</span> <span class="s">'@testing-library/user-event'</span>;
-<span class="k">import</span> { Profiler } <span class="k">from</span> <span class="s">'react'</span>;
-<span class="k">import</span> { beforeEach, describe, expect, test } <span class="k">from</span> <span class="s">'vitest'</span>;
-<span class="k">import</span> { createActions } <span class="k">from</span> <span class="s">'./actions.js'</span>;
-<span class="k">import</span> { Card, Comments, Feed } <span class="k">from</span> <span class="s">'./hooks.jsx'</span>;
-<span class="k">import</span> { createStore } <span class="k">from</span> <span class="s">'./store.js'</span>;
+for (let i = 0; i &lt; 5; i++) click();
+setTimeout(() =&gt; console.log('sent:', sent.join(', '), '| server:', onServer), 100);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-news-feed-client-data-layer-queue-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-news-feed-client-data-layer-queue-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Five clicks, but only one request. Why is this right?</p><details class="qa"><summary>Show the answer</summary><p>The first one sends &quot;on&quot;. At the end the wish is also &quot;on&quot;. The server already has it, so nothing more is needed.</p></details></div><h3>Step 4: New comments need an id at once</h3><p>A new comment should also appear immediately. But the id is given by the server. And React needs a key!</p><div class="new-word"><p><b>Client id:</b> So the browser gives an id itself: <code>crypto.randomUUID()</code>. It has three advantages:</p></div><ol class="steps"><li>It is the <code>key</code> in React, from the beginning, and never changes.</li><li>If the answer is lost and we send again, the server recognises it: no second comment.</li><li>If the comment also arrives by another way (live update), we recognise it.</li></ol><p>And if sending fails? <b>Never</b> delete the text. Somebody has written it. Show it with &quot;Not sent. Try again&quot;.</p><div class="think"><p><b>Stop and think.</b> What goes wrong with the index as key until the real id is there?</p><details class="qa"><summary>Show the answer</summary><p>When the id arrives, the key changes. React throws the element away and creates a new one: focus and animations are lost.</p></details></div><h3>Step 5: Draw only one card</h3><div class="new-word"><p><b>Subscribe:</b> If all data is in one context, every like draws all 50 cards again. Better: each card listens only to <b>its</b> post.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">a card listens to its post</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="a card listens to its post"><code><span class="k">function</span> <span class="f">usePost</span>(id) {
+  <span class="k">return</span> <span class="f">useSyncExternalStore</span>(store.subscribe, () =&gt; store.<span class="f">getPost</span>(id));
+}
 
-<span class="k">let</span> store, actions, calls;
-<span class="k">const</span> quilt = (id, more) =&gt; ({ id, version: <span class="n">1</span>, title: <span class="s">`Quilt ${id}`</span>, author: <span class="s">'ines'</span>, liked: <span class="n">false</span>, likes: <span class="n">10</span>, comments: <span class="n">0</span>, ...more });
-<span class="k">const</span> answer = <span class="k">async</span> (call, value) =&gt; { call.<span class="f">yes</span>(value); <span class="k">await</span> <span class="f">tick</span>(); };
-<span class="k">const</span> refuse = <span class="k">async</span> call =&gt; { call.<span class="f">no</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'no network'</span>)); <span class="k">await</span> <span class="f">tick</span>(); };
-<span class="k">const</span> tick = () =&gt; <span class="f">act</span>(() =&gt; <span class="k">new</span> <span class="f">Promise</span>(done =&gt; <span class="f">setTimeout</span>(done)));
-
-<span class="f">beforeEach</span>(() =&gt; {
-  calls = [];
-  <span class="k">const</span> call = (...what) =&gt; <span class="k">new</span> <span class="f">Promise</span>((yes, no) =&gt; calls.<span class="f">push</span>({ what, yes, no }));
-  store = <span class="f">createStore</span>();
-  actions = <span class="f">createActions</span>(store, { like: (id, to) =&gt; <span class="f">call</span>(<span class="s">'like'</span>, id, to), comment: (id, body) =&gt; <span class="f">call</span>(<span class="s">'comment'</span>, id, body) }, <span class="s">'me'</span>);
-  store.<span class="f">put</span>({ person: [{ id: <span class="s">'ines'</span>, name: <span class="s">'Ines'</span> }], post: [<span class="f">quilt</span>(<span class="n">7</span>), <span class="f">quilt</span>(<span class="n">8</span>)], list: <span class="s">'home'</span>, ids: [<span class="n">7</span>, <span class="n">8</span>] });
-});
-
-<span class="f">describe</span>(<span class="s">'likes'</span>, () =&gt; {
-  <span class="f">test</span>(<span class="s">'the like shows at once and is confirmed later'</span>, <span class="k">async</span> () =&gt; {
-    actions.<span class="f">like</span>(<span class="n">7</span>, <span class="n">true</span>); <span class="k">await</span> <span class="f">tick</span>();
-    <span class="f">expect</span>(store.<span class="f">post</span>(<span class="n">7</span>)).<span class="f">toMatchObject</span>({ liked: <span class="n">true</span>, likes: <span class="n">11</span> });
-    <span class="f">expect</span>(store.<span class="f">truth</span>(<span class="s">'post'</span>, <span class="n">7</span>).likes).<span class="f">toBe</span>(<span class="n">10</span>);
-    <span class="k">await</span> <span class="f">answer</span>(calls[<span class="n">0</span>], <span class="f">quilt</span>(<span class="n">7</span>, { version: <span class="n">2</span>, liked: <span class="n">true</span>, likes: <span class="n">14</span> }));
-    <span class="f">expect</span>(store.<span class="f">post</span>(<span class="n">7</span>)).<span class="f">toMatchObject</span>({ liked: <span class="n">true</span>, likes: <span class="n">14</span> });
-  });
-
-  <span class="f">test</span>(<span class="s">'a fresh answer that knows the like already does not count it twice'</span>, <span class="k">async</span> () =&gt; {
-    actions.<span class="f">like</span>(<span class="n">7</span>, <span class="n">true</span>); <span class="k">await</span> <span class="f">tick</span>();
-    store.<span class="f">put</span>({ post: [<span class="f">quilt</span>(<span class="n">7</span>, { version: <span class="n">2</span>, liked: <span class="n">true</span>, likes: <span class="n">11</span> })] });
-    <span class="f">expect</span>(store.<span class="f">post</span>(<span class="n">7</span>).likes).<span class="f">toBe</span>(<span class="n">11</span>);
-  });
-
-  <span class="f">test</span>(<span class="s">'five quick taps: two requests, and the last wish wins'</span>, <span class="k">async</span> () =&gt; {
-    <span class="k">for</span> (<span class="k">const</span> to <span class="k">of</span> [<span class="n">true</span>, <span class="n">false</span>, <span class="n">true</span>, <span class="n">false</span>, <span class="n">true</span>]) { actions.<span class="f">like</span>(<span class="n">7</span>, to); <span class="k">await</span> <span class="f">tick</span>(); }
-    <span class="f">expect</span>(calls).<span class="f">toHaveLength</span>(<span class="n">1</span>);
-    <span class="k">await</span> <span class="f">refuse</span>(calls[<span class="n">0</span>]);                       <span class="c">// the first one fails, a newer wish is waiting</span>
-    <span class="f">expect</span>(store.<span class="f">post</span>(<span class="n">7</span>).liked).<span class="f">toBe</span>(<span class="n">true</span>);
-    <span class="f">expect</span>(calls.<span class="f">map</span>(call =&gt; call.what)).<span class="f">toEqual</span>([[<span class="s">'like'</span>, <span class="n">7</span>, <span class="n">true</span>], [<span class="s">'like'</span>, <span class="n">7</span>, <span class="n">true</span>]]);
-    <span class="k">await</span> <span class="f">answer</span>(calls[<span class="n">1</span>], <span class="f">quilt</span>(<span class="n">7</span>, { version: <span class="n">2</span>, liked: <span class="n">true</span>, likes: <span class="n">11</span> }));
-    <span class="f">expect</span>([store.<span class="f">post</span>(<span class="n">7</span>).likes, calls.length]).<span class="f">toEqual</span>([<span class="n">11</span>, <span class="n">2</span>]);
-  });
-
-  <span class="f">test</span>(<span class="s">'there and back again needs no second request'</span>, <span class="k">async</span> () =&gt; {
-    actions.<span class="f">like</span>(<span class="n">7</span>, <span class="n">true</span>); <span class="k">await</span> <span class="f">tick</span>();
-    actions.<span class="f">like</span>(<span class="n">7</span>, <span class="n">false</span>); actions.<span class="f">like</span>(<span class="n">7</span>, <span class="n">true</span>);
-    <span class="k">await</span> <span class="f">answer</span>(calls[<span class="n">0</span>], <span class="f">quilt</span>(<span class="n">7</span>, { version: <span class="n">2</span>, liked: <span class="n">true</span>, likes: <span class="n">11</span> }));
-    <span class="f">expect</span>(calls).<span class="f">toHaveLength</span>(<span class="n">1</span>);
-    <span class="f">expect</span>(store.<span class="f">post</span>(<span class="n">7</span>)).<span class="f">toMatchObject</span>({ liked: <span class="n">true</span>, likes: <span class="n">11</span> });
-  });
-
-  <span class="f">test</span>(<span class="s">'a failed like takes nothing else with it'</span>, <span class="k">async</span> () =&gt; {
-    actions.<span class="f">like</span>(<span class="n">7</span>, <span class="n">true</span>); actions.<span class="f">comment</span>(<span class="n">7</span>, <span class="s">'Lovely colours'</span>); <span class="k">await</span> <span class="f">tick</span>();
-    store.<span class="f">put</span>({ post: [<span class="f">quilt</span>(<span class="n">7</span>, { version: <span class="n">2</span>, likes: <span class="n">12</span> })] });
-    <span class="k">await</span> <span class="f">refuse</span>(calls[<span class="n">0</span>]);
-    <span class="f">expect</span>(store.<span class="f">post</span>(<span class="n">7</span>)).<span class="f">toMatchObject</span>({ liked: <span class="n">false</span>, likes: <span class="n">12</span>, comments: <span class="n">1</span> });
-    <span class="f">expect</span>(store.<span class="f">comments</span>(<span class="n">7</span>)).<span class="f">toMatchObject</span>([{ text: <span class="s">'Lovely colours'</span>, state: <span class="s">'sending'</span> }]);
-  });
-
-  <span class="f">test</span>(<span class="s">'an answer that was overtaken changes nothing'</span>, <span class="k">async</span> () =&gt; {
-    store.<span class="f">put</span>({ post: [<span class="f">quilt</span>(<span class="n">7</span>, { version: <span class="n">5</span>, likes: <span class="n">20</span> })] });
-    store.<span class="f">put</span>({ post: [<span class="f">quilt</span>(<span class="n">7</span>, { version: <span class="n">4</span>, likes: <span class="n">3</span> })] });
-    <span class="f">expect</span>(store.<span class="f">post</span>(<span class="n">7</span>).likes).<span class="f">toBe</span>(<span class="n">20</span>);
-  });
-});
-
-<span class="f">describe</span>(<span class="s">'comments'</span>, () =&gt; {
-  <span class="k">const</span> saved = (call, id) =&gt; ({ post: <span class="f">quilt</span>(<span class="n">7</span>, { version: id, comments: <span class="n">1</span> }), comment: { id: <span class="s">`c${id}`</span>, version: <span class="n">1</span>, post: <span class="n">7</span>, author: <span class="s">'me'</span>, ...call.what[<span class="n">2</span>] } });
-
-  <span class="f">test</span>(<span class="s">'keeps the row when the real id comes'</span>, <span class="k">async</span> () =&gt; {
-    <span class="f">render</span>(<span class="t">&lt;Feed</span> <span class="a">value</span>={{ store, actions }}&gt;<span class="t">&lt;Comments</span> <span class="a">post</span>={<span class="n">7</span>} <span class="s">/&gt;&lt;/</span>Feed&gt;);
-    <span class="f">act</span>(() =&gt; { actions.<span class="f">comment</span>(<span class="n">7</span>, <span class="s">'Lovely colours'</span>); }); <span class="k">await</span> <span class="f">tick</span>();
-    <span class="k">const</span> row = screen.<span class="f">getByRole</span>(<span class="s">'listitem'</span>);
-    <span class="f">expect</span>(row.textContent).<span class="f">toBe</span>(<span class="s">'Lovely colours (sending)'</span>);
-    <span class="k">await</span> <span class="f">answer</span>(calls[<span class="n">0</span>], <span class="f">saved</span>(calls[<span class="n">0</span>], <span class="n">2</span>));
-    <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'listitem'</span>)).<span class="f">toBe</span>(row);
-    <span class="f">expect</span>(row.textContent).<span class="f">toBe</span>(<span class="s">'Lovely colours'</span>);
-    <span class="f">expect</span>(store.<span class="f">post</span>(<span class="n">7</span>).comments).<span class="f">toBe</span>(<span class="n">1</span>);
-  });
-
-  <span class="f">test</span>(<span class="s">'a failed comment stays, and is sent again with the same id'</span>, <span class="k">async</span> () =&gt; {
-    <span class="f">render</span>(<span class="t">&lt;Feed</span> <span class="a">value</span>={{ store, actions }}&gt;<span class="t">&lt;Comments</span> <span class="a">post</span>={<span class="n">7</span>} <span class="s">/&gt;&lt;/</span>Feed&gt;);
-    <span class="f">act</span>(() =&gt; { actions.<span class="f">comment</span>(<span class="n">7</span>, <span class="s">'Lovely colours'</span>); }); <span class="k">await</span> <span class="f">tick</span>();
-    <span class="k">await</span> <span class="f">refuse</span>(calls[<span class="n">0</span>]);
-    <span class="k">await</span> userEvent.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Send again'</span> })); <span class="k">await</span> <span class="f">tick</span>();
-    <span class="f">expect</span>(calls[<span class="n">1</span>].what).<span class="f">toEqual</span>(calls[<span class="n">0</span>].what);
-    <span class="k">await</span> <span class="f">answer</span>(calls[<span class="n">1</span>], <span class="f">saved</span>(calls[<span class="n">1</span>], <span class="n">2</span>));
-    <span class="f">expect</span>(screen.<span class="f">getAllByRole</span>(<span class="s">'listitem'</span>).<span class="f">map</span>(row =&gt; row.textContent)).<span class="f">toEqual</span>([<span class="s">'Lovely colours'</span>]);
-  });
-
-  <span class="f">test</span>(<span class="s">'comments go out one after the other, and a discarded one never goes'</span>, <span class="k">async</span> () =&gt; {
-    actions.<span class="f">comment</span>(<span class="n">7</span>, <span class="s">'one'</span>); actions.<span class="f">comment</span>(<span class="n">7</span>, <span class="s">'two'</span>); actions.<span class="f">comment</span>(<span class="n">7</span>, <span class="s">'three'</span>); <span class="k">await</span> <span class="f">tick</span>();
-    actions.<span class="f">discard</span>(store.<span class="f">comments</span>(<span class="n">7</span>)[<span class="n">1</span>].key);
-    <span class="k">await</span> <span class="f">answer</span>(calls[<span class="n">0</span>], <span class="f">saved</span>(calls[<span class="n">0</span>], <span class="n">2</span>));
-    <span class="f">expect</span>(calls.<span class="f">map</span>(call =&gt; call.what[<span class="n">2</span>].text)).<span class="f">toEqual</span>([<span class="s">'one'</span>, <span class="s">'three'</span>]);
-  });
-
-  <span class="f">test</span>(<span class="s">'a comment that arrives by another way is not shown twice'</span>, <span class="k">async</span> () =&gt; {
-    actions.<span class="f">comment</span>(<span class="n">7</span>, <span class="s">'one'</span>); <span class="k">await</span> <span class="f">tick</span>();
-    <span class="k">const</span> { comment } = <span class="f">saved</span>(calls[<span class="n">0</span>], <span class="n">2</span>);
-    store.<span class="f">put</span>({ comment: [comment], list: <span class="s">'comments:7'</span>, ids: [<span class="s">'c2'</span>] });
-    <span class="f">expect</span>(store.<span class="f">comments</span>(<span class="n">7</span>)).<span class="f">toHaveLength</span>(<span class="n">1</span>);
-  });
-});
-
-<span class="f">test</span>(<span class="s">'one like draws one card again, not fifty'</span>, <span class="k">async</span> () =&gt; {
-  store.<span class="f">put</span>({ post: Array.<span class="k">from</span>({ length: <span class="n">50</span> }, (_, i) =&gt; <span class="f">quilt</span>(i)), list: <span class="s">'home'</span>, ids: Array.<span class="k">from</span>({ length: <span class="n">50</span> }, (_, i) =&gt; i) });
-  <span class="k">const</span> drawn = [];
-  <span class="f">render</span>(<span class="t">&lt;Feed</span> <span class="a">value</span>={{ store, actions }}&gt;{store.<span class="f">list</span>(<span class="s">'home'</span>).ids.<span class="f">map</span>(id =&gt; <span class="t">&lt;Profiler</span> <span class="a">key</span>={id} <span class="a">id</span>={<span class="s">`${id}`</span>} <span class="a">onRender</span>={name =&gt; drawn.<span class="f">push</span>(name)}&gt;<span class="t">&lt;Card</span> <span class="a">id</span>={id} <span class="s">/&gt;&lt;/</span>Profiler&gt;)}<span class="t">&lt;/Feed</span>&gt;);
-  drawn.length = <span class="n">0</span>;
-  <span class="k">await</span> userEvent.<span class="f">click</span>(screen.<span class="f">getAllByRole</span>(<span class="s">'button'</span>)[<span class="n">7</span>]);
-  <span class="f">expect</span>(drawn).<span class="f">toEqual</span>([<span class="s">'7'</span>]);
-  drawn.length = <span class="n">0</span>;
-  <span class="f">act</span>(() =&gt; store.<span class="f">put</span>({ person: [{ id: <span class="s">'ines'</span>, name: <span class="s">'Ines M.'</span> }] }));
-  <span class="f">expect</span>(drawn).<span class="f">toHaveLength</span>(<span class="n">50</span>);
-  <span class="f">expect</span>(screen.<span class="f">getAllByText</span>(<span class="s">/Ines M\./</span>)).<span class="f">toHaveLength</span>(<span class="n">50</span>);
-});
-
-<span class="f">test</span>(<span class="s">'sweep keeps what a list or a note still needs'</span>, () =&gt; {
-  store.<span class="f">put</span>({ person: [{ id: <span class="s">'olu'</span>, name: <span class="s">'Olu'</span> }], post: [<span class="f">quilt</span>(<span class="n">9</span>, { author: <span class="s">'olu'</span> })], list: <span class="s">'search'</span>, ids: [<span class="n">8</span>, <span class="n">9</span>] });
-  store.<span class="f">close</span>(<span class="s">'search'</span>); store.<span class="f">sweep</span>();
-  <span class="f">expect</span>([store.<span class="f">truth</span>(<span class="s">'post'</span>, <span class="n">9</span>), store.<span class="f">person</span>(<span class="s">'olu'</span>)]).<span class="f">toEqual</span>([<span class="n">undefined</span>, <span class="n">undefined</span>]);
-  <span class="f">expect</span>(store.<span class="f">truth</span>(<span class="s">'post'</span>, <span class="n">8</span>)).<span class="f">toBeDefined</span>();
-  store.<span class="f">close</span>(<span class="s">'home'</span>); actions.<span class="f">like</span>(<span class="n">8</span>, <span class="n">true</span>); store.<span class="f">sweep</span>();
-  <span class="f">expect</span>([store.<span class="f">truth</span>(<span class="s">'post'</span>, <span class="n">7</span>), store.<span class="f">truth</span>(<span class="s">'post'</span>, <span class="n">8</span>)?.id, store.<span class="f">person</span>(<span class="s">'ines'</span>)?.name]).<span class="f">toEqual</span>([<span class="n">undefined</span>, <span class="n">8</span>, <span class="s">'Ines'</span>]);
+<span class="k">const</span> PostCard = <span class="f">memo</span>(<span class="k">function</span> <span class="f">PostCard</span>({ id }) {
+  <span class="k">const</span> post = <span class="f">usePost</span>(id);
+  <span class="k">return</span> &lt;article&gt;{post.text} {post.likes}<span class="t">&lt;/article</span>&gt;;
 });</code></pre>
-  <div class="walk-note"><p>These 12 tests passed with Vitest 5.1.2, React 19.3.1 and jsdom 31.3.0.</p><p>The test decides when each request ends, so all orders can be played. Without this, races are tested by luck.</p></div></div>
-    <div class="demo" id="demo-news-feed-client-data-layer-1">
-  <div class="demo-head"><h3>Truth, notes, page</h3><p>Like and comment as you wish. The requests wait until you decide how they end. Bring a refresh in between.</p></div>
-  <style>.dl-row{display:grid;grid-template-columns:100px 1fr;gap:12px;align-items:center;padding:10px 12px;border:1px solid #64748b;border-radius:10px;margin-block-end:8px}.dl-row b{color:inherit}.dl-page{border:2px solid #4ade80}.dl-way{list-style:none;margin:0;padding:0}.dl-way li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block-end:8px}:root[data-theme="light"] .dl-page{border-color:#15803d}</style><div class="demo-controls"><button type="button" class="dl-like">Heart</button><button type="button" class="dl-comment">Comment</button><button type="button" class="dl-other">Somebody else likes it</button></div>
-          <div class="demo-stage"><div class="dl-rows"></div><h4>On the way</h4><ul class="dl-way"></ul></div><p class="demo-readout dl-read" aria-live="polite"></p>
+  <div class="walk-note"></div></div><p>React compares the result of <code>getPost(id)</code>. Is it the same object as before? Then this card is not drawn. So <code>getPost</code> must return the same object as long as nothing has changed.</p><div class="demo" id="demo-news-feed-client-data-layer-1">
+  <div class="demo-head"><h3>How many cards are drawn?</h3><p>Six posts. Press a heart and look at the counters.</p></div>
+  <style>.dr-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.dr-l button{padding:8px}</style><div class="demo-controls"><label>Data <select class="dr-w"><option value="a">all posts in one context</option><option value="s">each card listens to its post</option></select></label></div><div class="demo-stage"><div class="dr-l"></div></div><p class="demo-readout dr-r" aria-live="polite"></p>
   <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
-  <p class="demo-read muted">Tap the heart several times while the first request is on the way: there is never a second one beside it. For a comment that fails, this small demo removes the note; the real layer keeps it with a &quot;Send again&quot; button.</p></div><div class="demo" id="demo-news-feed-client-data-layer-2">
-  <div class="demo-head"><h3>Five taps, all at once or in a line</h3><p>The same five taps on the heart are played with random waiting times. Compare what the page shows with what the server has at the end.</p></div>
-  <style>.dt-out{display:grid;gap:10px}.dt-box{border:1px solid #64748b;border-radius:10px;padding:10px 12px}.dt-box p{margin:4px 0}.dt-bad{color:#f87171}.dt-good{color:#4ade80}:root[data-theme="light"] .dt-bad{color:#b91c1c}:root[data-theme="light"] .dt-good{color:#15803d}</style><div class="demo-controls"><button type="button" class="dt-one">Play once</button><button type="button" class="dt-many">Play 1,000 times</button></div>
-          <div class="demo-stage"><div class="dt-out"></div></div><p class="demo-readout dt-read" aria-live="polite"></p>
+  <p class="demo-read muted">With 50 heavy cards, the difference can be felt.</p></div><div class="think"><p><b>Stop and think.</b> The list hands over only <code>id</code>, not the whole post. Why?</p><details class="qa"><summary>Show the answer</summary><p>The id never changes. So <code>memo</code> can skip the card, and only its own data draws it again.</p></details></div><h3>Step 6: Do you build it yourself?</h3><p>In a real project hardly ever. <b>TanStack Query</b> loads, stores, and asks again. <b>RTK Query</b> and <b>Apollo</b> are similar.</p><div class="new-word"><p><b>Invalidate:</b> TanStack Query stores <b>one copy per query</b>, not normalised. After a like you say: &quot;Everything with posts is outdated&quot;, and it loads again. Simple, but more requests.</p></div><h4>Two ways</h4><div class="scroll" tabindex="0" role="region" aria-label="Two ways"><table>
+  <thead><tr><th scope="col"></th><th scope="col">One copy per query</th><th scope="col">Normalised</th></tr></thead>
+  <tbody><tr><th scope="row">Simple?</th><td>yes</td><td>more work</td></tr><tr><th scope="row">After a change</th><td>load again</td><td>changed everywhere at once</td></tr><tr><th scope="row">Good for</th><td>most apps</td><td>feeds, chats, many changes</td></tr><tr><th scope="row">Example</th><td>TanStack Query</td><td>Apollo, Relay, Redux</td></tr></tbody></table></div>
+  <div class="demo" id="demo-news-feed-client-data-layer-2">
+  <div class="demo-head"><h3>One copy or many?</h3><p>The post is on two pages. Like it on the first one.</p></div>
+  <div class="demo-controls"><label>Storage <select class="nc-w"><option value="c">one copy per page</option><option value="n">normalised</option></select></label><button type="button" class="nc-b">Like on the home page</button></div><div class="demo-stage"><p>Home page: <b class="nc-a"></b></p><p>Search: <b class="nc-c"></b></p></div><p class="demo-readout nc-r" aria-live="polite"></p>
   <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
-  <p class="demo-read muted">The waiting times are invented, between 50 and 950 ms, with a tap every 150 ms. In a line, the server is never wrong at the end, and it gets fewer requests.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I change the post in the cache and keep a copy for the rollback.</p><p><span class="right">Right</span> The copy does not know what came later. Keep your change as a note, and take only the note away.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A like is <code>likes + 1</code>.</p><p><span class="right">Right</span> Say what you want: <code>liked: true</code>. If the truth has it already, nothing is counted twice.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Each tap sends a request, the last one wins.</p><p><span class="right">Right</span> The last one to <b>arrive</b> wins. Send one after the other, and only the newest wish.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The new comment gets the index as its key until the real id comes.</p><p><span class="right">Right</span> Then the row is made again when the id comes. Use the <code>clientId</code> all the time.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> If a comment fails, I remove it and show an error.</p><p><span class="right">Right</span> Somebody has written it. Keep the text, with &quot;Send again&quot;.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Everything must be normalised.</p><p><span class="right">Right</span> Only things that are on several pages and can be changed there. For the rest, one copy per query is simpler.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> At logout I clear posts and people.</p><p><span class="right">Right</span> Throw away the whole store. The drawer that is added next month will be forgotten otherwise.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>“I take the answers apart: people, posts and comments are stored once by id, and lists are only ids with a cursor. I do this because the same post is on several pages and can be changed on each of them.”</p><p>“My own changes are never written into this data. They are notes, and the page shows the data with the notes on top. If a like fails, only its note goes. A refresh goes under the notes. So I need no rollback.”</p><p>“Requests about one thing go one after the other, and a job takes the newest wish. A version on each thing keeps old answers out. A comment has a <code>clientId</code> from the beginning, for the key, for the second try and against doubles.”</p><p>“Each card listens to its own post, so one like draws one card. In a real project I would take TanStack Query for loading, and add the notes where people change things. At logout the whole store goes.”</p></div>
-    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do edits of a comment fit in?</summary><p>As a third kind of note: <code>edit</code>, with the id of the comment and the new text. The view shows the new text at once. If somebody else has changed the comment in the meantime, the server refuses it because of the version, and I show both texts and ask. An edit is a text of a person, so it is never thrown away quietly.</p></details><details class="qa"><summary>And deleting?</summary><p>Deleting is a note as well: the comment is hidden, and the number is one lower. After the answer, the truth gets the comment with <code>deleted: true</code> and a higher version, instead of losing it. Otherwise an old answer that comes late would bring it back, because there would be no version to compare with. If it fails, it is visible again, with a message.</p></details><details class="qa"><summary>The network is away for ten minutes. What happens to all the notes?</summary><p>They stay, and the page goes on showing them. I would not let each one run into its own error. A small gate in front of the lines waits until the browser is online and a first request has worked. Then the lines go on in order. Likes that went there and back again disappear without a request.</p></details><details class="qa"><summary>How do you make sure that nobody writes into the truth by accident?</summary><p>The store gives out only finished views and three ways to write: <code>put</code>, <code>note</code> and <code>settle</code>. During development I freeze the views with <code>Object.freeze</code>, so an accidental change throws at once. In TypeScript, the views are <code>Readonly</code>. The most useful guard is that there is no function called <code>setPost</code>.</p></details><details class="qa"><summary>Why not Redux?</summary><p>It works well with it: <code>createEntityAdapter</code> makes the drawers, and the notes are one more slice. The view is then a memoised selector. The design is the same, and a team that knows Redux should use it. What I would not do is keep the changed posts in the drawers and the old ones in a second place, in any library.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> The truth says 10 likes and not liked. There is a note &quot;liked: true&quot;. A refresh brings 11 likes and liked. What does the page show?</summary><h4>Answer</h4><p>11 likes. The note finds that the wish is true already and changes nothing.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Quilt 8 is on the home page and in the search. How many copies are there?</summary><h4>Answer</h4><p>One. Both lists hold only the id 8.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> The like is on the way, and the person taps two more times: off, on. How many requests go out in the end, if the first one works?</summary><h4>Answer</h4><p>One. When it comes back, the newest wish is &quot;on&quot;, and that is the truth already.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Post 7 has version 5. An answer with version 4 arrives. What happens?</summary><h4>Answer</h4><p>Nothing. It was overtaken and is ignored.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why must a like not be a note with &quot;plus one&quot;?</summary><h4>Answer</h4><p>If a refresh already contains the like, it would be counted twice until the answer comes.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> A comment was saved, but its answer was lost. The person presses &quot;Send again&quot;. Why is it not there twice?</summary><h4>Answer</h4><p>The second try has the same <code>clientId</code>. The server finds it and sends back the comment that exists.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> One like in 50 cards: which components are drawn again?</summary><h4>Answer</h4><p>Only the card of this post, because only it listens to <code>post:7</code>. The list of ids has not changed.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Each thing once, lists hold ids, if a thing is on several pages.</li><li>Truth from the server, notes from me, and the page is calculated.</li><li>No rollback: take away the one note that failed.</li><li>A note says what is wanted, not how much to add.</li><li>One line for each thing, and only the newest wish goes out.</li><li>A version keeps old answers out.</li><li>A <code>clientId</code> is the key, the proof for a second try, and the guard against doubles.</li><li>A card listens to its own post. At logout, throw away the store.</li></ul></div>
-    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates" target="_blank" rel="noopener noreferrer">TanStack Query: Optimistic Updates</a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/mutations" target="_blank" rel="noopener noreferrer">TanStack Query: Mutations and their scopes</a></li><li><a href="https://react.dev/reference/react/useSyncExternalStore" target="_blank" rel="noopener noreferrer">React: useSyncExternalStore</a></li><li><a href="https://www.apollographql.com/docs/react/performance/optimistic-ui" target="_blank" rel="noopener noreferrer">Apollo Client: Optimistic mutation results</a></li><li><a href="https://redux-toolkit.js.org/api/createEntityAdapter" target="_blank" rel="noopener noreferrer">Redux Toolkit: createEntityAdapter</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel" target="_blank" rel="noopener noreferrer">MDN: BroadcastChannel</a></li></ul></div>
+  <p class="demo-read muted">Loading again is a good answer, too. It only costs a request.</p></div><div class="think"><p><b>Stop and think.</b> What do you say in the interview?</p><details class="qa"><summary>Show the answer</summary><p>&quot;I would begin with TanStack Query. If the same post is changed in many places, I normalise. The rules for likes and comments are the same in both cases.&quot;</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Old answers</h3><p>You like a post, and at the same moment an old request of the list returns, still without the like. A version number or a time in each post helps: only take over what is newer.</p><h3>Without a network</h3><p>Keep the changes in IndexedDB. When the network is back, send them one after the other. Because each has an id, nothing happens twice.</p><h3>Clean up</h3><p>After a long session, thousands of posts are stored. Delete what no list contains any more, after some minutes.</p><h3>Logging out</h3><p>Throw away the <b>whole</b> store, not single parts. Otherwise the next person sees something of the previous one.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A small store that follows all rules. It can be used in React with <code>useSyncExternalStore</code>:</p><div class="play" data-play="js" id="play-news-feed-client-data-layer-store">
+  <h3>The store</h3><p>Tell the user that the like failed. Where would you add this?</p>
+  <label for="play-news-feed-client-data-layer-store-code">Your code</label>
+  <textarea id="play-news-feed-client-data-layer-store-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="69">function createStore(api) {
+  const posts = new Map();        // data of the server
+  const wishes = new Map();       // my changes: id -&gt; liked
+  const seen = new Map();         // the last calculated result
+  const listeners = new Set();
+  const running = new Set();
+
+  function changed(id) { seen.delete(id); for (const f of listeners) f(id); }
+
+  function getPost(id) {
+    if (!seen.has(id)) {
+      const post = posts.get(id), wish = wishes.get(id);
+      seen.set(id, wish === undefined || wish === post.liked ? post
+        : { ...post, liked: wish, likes: post.likes + (wish ? 1 : -1) });
+    }
+    return seen.get(id);
+  }
+
+  async function send(id) {
+    if (running.has(id) || !wishes.has(id)) return;
+    const value = wishes.get(id);
+    if (value === posts.get(id).liked) { wishes.delete(id); return changed(id); }
+    running.add(id);
+    try {
+      const answer = await api.like(id, value);
+      posts.set(id, answer);
+    } catch {
+      wishes.delete(id);                     // only this change goes
+    }
+    running.delete(id);
+    changed(id);
+    send(id);                                // is there a newer wish?
+  }
+
+  return {
+    getPost,
+    subscribe(f) { listeners.add(f); return () =&gt; listeners.delete(f); },
+    add(list) { for (const p of list) { posts.set(p.id, p); changed(p.id); } },
+    like(id) { wishes.set(id, !getPost(id).liked); changed(id); send(id); },
+  };
+}
+
+// a server for trying out
+let broken = false;
+const server = { p1: { id: 'p1', likes: 12, liked: false } };
+const api = { async like(id, liked) {
+  await new Promise(resolve =&gt; setTimeout(resolve, 20));
+  if (broken) throw new Error('offline');
+  const p = server[id];
+  return server[id] = { ...p, liked, likes: p.likes + (liked === p.liked ? 0 : liked ? 1 : -1) };
+} };
+
+const wait = ms =&gt; new Promise(resolve =&gt; setTimeout(resolve, ms));
+async function main() {
+  const store = createStore(api);
+  store.add([server.p1]);
+  store.like('p1');
+  console.log('at once ', store.getPost('p1').likes, '| server', server.p1.likes);
+  await wait(60);
+  console.log('later   ', store.getPost('p1').likes, '| server', server.p1.likes);
+  console.log('same object?', store.getPost('p1') === store.getPost('p1'));
+  broken = true;
+  store.like('p1');
+  console.log('at once ', store.getPost('p1').likes);
+  await wait(60);
+  console.log('failed  ', store.getPost('p1').likes);
+}
+main();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-news-feed-client-data-layer-store-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-news-feed-client-data-layer-store-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="lines-box"><p class="lines-title">The four rules again</p><dl class="by-line"><div><dt><code>posts and wishes</code></dt><dd>Data of the server and my changes, separate.</dd></div><div><dt><code>running</code></dt><dd>Only one request per post.</dd></div><div><dt><code>seen</code></dt><dd>The same object as long as nothing changes. So React can skip.</dd></div><div><dt><code><span class="f">send</span>(id) at the end</code></dt><dd>Perhaps the wish has changed in the meantime.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Each page stores its own copy of the post.</p><p><span class="right">Right</span> Once by id, and lists with ids.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A copy of the whole state for the rollback.</p><p><span class="right">Right</span> It deletes what has arrived in the meantime. Remove only the one change.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A like is <code>likes + 1</code>.</p><p><span class="right">Right</span> Say the wish: <code>liked: true</code>. Then nothing is counted twice.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Every click sends a request.</p><p><span class="right">Right</span> One after the other, and only the newest wish.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A failed comment disappears.</p><p><span class="right">Right</span> Keep the text, with &quot;Try again&quot;.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>“I store posts and people once by id, and lists contain only ids. So a change is visible everywhere at once.”</p><p>“My own changes are kept separately from the data of the server. What you see is calculated from both. If a like fails, only this change disappears.”</p><p>“Per post only one request runs, and it takes the newest wish. New comments get an id from the browser. Each card listens to its own post, so a like draws one card. In a project I begin with TanStack Query.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you test the quick clicks?</summary><p>With a pretend server that answers slowly and in the wrong order. At the end, page and server must agree.</p></details><details class="qa"><summary>How does an optimistic update look in TanStack Query?</summary><p>In <code>onMutate</code> change the cache and remember the old state, in <code>onError</code> put it back, in <code>onSettled</code> load again.</p></details><details class="qa"><summary>Where does the state of an open menu belong?</summary><p>Not in this layer. This is state of the interface and stays in the component.</p></details><details class="qa"><summary>What does React 19 offer?</summary><p><code>useOptimistic</code> keeps a change separate from the real data, exactly as here, but only within one component.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does &quot;normalised&quot; mean?</summary><h4>Answer</h4><p>Each thing is stored exactly once, by its id.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does a list contain then?</summary><h4>Answer</h4><p>Only ids.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why is a copy of the whole state dangerous for the rollback?</summary><h4>Answer</h4><p>It deletes what has changed in the meantime.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How many requests may run per post?</summary><h4>Answer</h4><p>One.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is the client id of a comment for?</summary><h4>Answer</h4><p>Key in React, and recognising it when sending again.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you prevent all cards from being drawn?</summary><h4>Answer</h4><p>Each card listens only to its own post.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Each thing once, lists of ids.</li><li>Server data and own changes separate.</li><li>One request after the other, newest wish.</li><li>Never throw away what somebody has written.</li><li>Start with a library, know the rules.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates" target="_blank" rel="noopener noreferrer">TanStack Query: Optimistic Updates</a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/mutations" target="_blank" rel="noopener noreferrer">TanStack Query: Mutations and their scopes</a></li><li><a href="https://react.dev/reference/react/useSyncExternalStore" target="_blank" rel="noopener noreferrer">React: useSyncExternalStore</a></li><li><a href="https://www.apollographql.com/docs/react/performance/optimistic-ui" target="_blank" rel="noopener noreferrer">Apollo Client: Optimistic mutation results</a></li><li><a href="https://redux-toolkit.js.org/api/createEntityAdapter" target="_blank" rel="noopener noreferrer">Redux Toolkit: createEntityAdapter</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel" target="_blank" rel="noopener noreferrer">MDN: BroadcastChannel</a></li></ul></div>
     <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
-    <p><b>Read first if any term here is new</b></p><ul><li><a href="../design/feed.html">Design an infinite news feed</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/state-store-design.html">Design a small state store: observer, singleton and testability</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/concurrency-promise-pool.html">A concurrency-limited promise pool (mapLimit)</a> <span class="tag Medium">Medium</span></li></ul>
     <p><b>Related guides</b></p><ul><li><a href="../design/feed.html">Design an infinite news feed</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/state-store-design.html">Design a small state store: observer, singleton and testability</a> <span class="tag Medium">Medium</span></li><li><a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/nested-comments.html">Multi-level Nested Comments (reply, edit, delete, collapse)</a> <span class="tag Hard">Hard</span></li><li><a href="../extras/concurrency-promise-pool.html">A concurrency-limited promise pool (mapLimit)</a> <span class="tag Medium">Medium</span></li></ul>
     <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/news-feed-client-data-layer">interactive view</a>.</p></div>
@@ -618,40 +383,84 @@ var Guide = (function () {
 
   return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
 })();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
 Guide.initSteppers(document);
+Guide.initPlays(document);
 Guide.mount("demo-news-feed-client-data-layer-1", function js(root, G) {
-          const $ = s => root.querySelector(s), words = ['Lovely colours', 'What a star!', 'How big is it?'], total = { likes: 10, comments: 0, liked: false, v: 1 };
-          let truth = { ...total }, notes = [], way = [], n = 0;
-          const view = () => notes.reduce((p, x) => x.type === 'like' ? (p.liked === x.to ? p : { ...p, liked: x.to, likes: p.likes + (x.to ? 1 : -1) }) : { ...p, comments: p.comments + 1 }, truth);
-          const text = p => (p.liked ? 'liked' : 'not liked') + ', ' + p.likes + ' likes, ' + p.comments + (p.comments === 1 ? ' comment' : ' comments');
-          const label = x => x.type === 'like' ? 'like: ' + x.to : 'comment "' + x.text + '"';
-          const row = (name, value, c) => G.el('div', { class: 'dl-row ' + (c || '') }, G.el('b', {}, name), G.el('span', {}, value));
-          function draw(say) {
-            const button = (t, go) => G.el('button', { type: 'button', onclick: go }, t);
-            G.put($('.dl-rows'), row('Notes', notes.length ? notes.map(label).join(' + ') : 'none'), row('Truth', 'version ' + truth.v + ': ' + text(truth)), row('On the page', text(view()), 'dl-page'));
-            G.put($('.dl-way'), way.length ? way.map(x => G.el('li', {}, label(x), button('works', () => end(x, true)), button('fails', () => end(x, false)))) : [G.el('li', {}, 'nothing')]);
-            G.put($('.dl-read'), say);
-          }
-          function send() { const wish = notes.find(x => x.type === 'like'); if (!wish || way.some(x => x.type === 'like')) return; if (wish.to === truth.liked) { notes = notes.filter(x => x !== wish); return; } way.push(wish); }
-          function end(x, good) {
-            way = way.filter(y => y !== x);
-            if (good) { total.v++; if (x.type === 'like') { total.likes += x.to === total.liked ? 0 : x.to ? 1 : -1; total.liked = x.to; } else total.comments++; truth = { ...total }; }
-            notes = notes.filter(y => y !== x); send();
-            draw(good ? 'Saved: ' + label(x) + '. The note went and version ' + total.v + ' came, in one step.' : 'Failed: ' + label(x) + '. Only this note is gone.');
-          }
-          $('.dl-like').addEventListener('click', () => { const note = { type: 'like', to: !view().liked }; notes = [note, ...notes.filter(x => x.type !== 'like')]; send(); draw('The newest wish is noted: ' + label(note) + '. Requests about the heart on the way: ' + way.filter(x => x.type === 'like').length + '.'); });
-          $('.dl-comment').addEventListener('click', () => { const note = { type: 'comment', text: words[n++ % 3] }; notes.push(note); way.push(note); draw('A second kind of note. The truth has not been touched.'); });
-          $('.dl-other').addEventListener('click', () => { total.likes++; total.v++; truth = { ...total }; draw('A refresh: version ' + total.v + ' went under your notes.'); });
-          draw('Press the heart, then write a comment, then let the like fail.');
+          const $ = s => root.querySelector(s), n = Array(6).fill(1), on = Array(6).fill(false);
+          const b = n.map((_, i) => { const x = document.createElement('button'); x.type = 'button'; x.addEventListener('click', () => { on[i] = !on[i]; const all = $('.dr-w').value === 'a'; for (let k = 0; k < 6; k++) if (all || k === i) n[k]++; draw(); G.put($('.dr-r'), (all ? 6 : 1) + ' card' + (all ? 's were' : ' was') + ' drawn for one like.'); }); $('.dr-l').append(x); return x; });
+          function draw() { b.forEach((x, i) => { x.textContent = (on[i] ? '♥' : '♡') + ' post ' + (i + 1) + ', drawn ' + n[i] + 'x'; x.setAttribute('aria-pressed', on[i]); }); }
+          draw(); G.put($('.dr-r'), 'Press a heart.');
         });
 Guide.mount("demo-news-feed-client-data-layer-2", function js(root, G) {
-          const $ = s => root.querySelector(s), taps = [true, false, true, false, true];
-          function together() { const sent = taps.map((to, i) => ({ to, tap: i + 1, at: i * 150 + 50 + Math.random() * 900 })).sort((a, b) => a.at - b.at); return { requests: 5, order: sent.map(x => x.tap), server: sent[4].to }; }
-          function line() { let server = false, free = 0, requests = 0, i = 0; const order = []; while (i < 5) { const start = Math.max(free, i * 150); while (i + 1 < 5 && (i + 1) * 150 <= start) i++; if (taps[i] !== server) { requests++; order.push(i + 1); server = taps[i]; free = start + 50 + Math.random() * 900; } i++; } return { requests, order, server }; }
-          const box = (name, r) => G.el('div', { class: 'dt-box' }, G.el('strong', {}, name), G.el('p', {}, r.requests + (r.requests === 1 ? ' request' : ' requests') + ', arrived in this order: tap ' + r.order.join(', ')), G.el('p', { class: r.server ? 'dt-good' : 'dt-bad' }, 'Page: liked. Server: ' + (r.server ? 'liked.' : 'not liked.')));
-          function once() { const a = together(), b = line(); G.put($('.dt-out'), box('All at once', a), box('In a line, newest wish', b)); G.put($('.dt-read'), a.server ? 'This time both are right. Play it again.' : 'All at once: the page and the server disagree, until somebody loads the page again.'); }
-          function many() { let a = 0, b = 0, ra = 0, rb = 0; for (let i = 0; i < 1000; i++) { const x = together(), y = line(); a += !x.server; b += !y.server; ra += x.requests; rb += y.requests; } G.put($('.dt-read'), 'Of 1,000 times, the server was wrong at the end ' + a + ' times when all went at once, and ' + b + ' times in a line. Requests: ' + ra + ' and ' + rb + '.'); }
-          $('.dt-one').addEventListener('click', once); $('.dt-many').addEventListener('click', many); once();
+          const $ = s => root.querySelector(s); let on = false;
+          function draw() { const n = $('.nc-w').value === 'n'; G.put($('.nc-a'), on ? '13 likes, ♥' : '12 likes'); G.put($('.nc-c'), on && n ? '13 likes, ♥' : '12 likes'); G.put($('.nc-r'), !on ? 'Press the button.' : n ? 'Both read the same post.' : 'The search has an old copy. It must be loaded again (invalidate).'); }
+          $('.nc-b').addEventListener('click', () => { on = !on; draw(); }); $('.nc-w').addEventListener('change', () => { on = false; draw(); }); draw();
         });
 </script>
 </body>
