@@ -174,8 +174,8 @@
       {
         id: 'saw', viewBox: '0 0 360 180', title: 'Healthy and leaking',
         desc: 'Two saw curves. Healthy: lows stay at the same height. Leaking: lows rise.',
-        caption: 'The dashed line goes through the lowest points. It is what counts.',
-        svg: `${T(86, 20, 'healthy', 'd-dim d-small d-mid')}${L('M10 130 L46 50 L46 130 L84 44 L84 130 L122 56 L122 130 L160 50')}<path d="M10 134 H164" style="stroke:var(--good);stroke-width:2;fill:none;stroke-dasharray:5 4"/>${T(274, 20, 'leak', 'd-dim d-small d-mid')}${L('M198 140 L232 70 L232 116 L266 52 L266 92 L300 36 L300 68 L340 26')}<path d="M198 144 L304 72" style="stroke:var(--bad);stroke-width:2;fill:none;stroke-dasharray:5 4"/>${T(86, 164, 'comes back down', 'd-dim d-small d-mid')}${T(274, 164, 'rises each time', 'd-dim d-small d-mid')}`
+        caption: 'The line below goes through the lowest points. On the right it climbs.',
+        svg: `${T(86, 20, 'healthy', 'd-dim d-small d-mid')}${L('M10 130 L46 50 L46 130 L84 44 L84 130 L122 56 L122 130 L160 50')}${L('M10 136 H164')}${T(274, 20, 'leak', 'd-dim d-small d-mid')}${L('M198 140 L232 70 L232 116 L266 52 L266 92 L300 36 L300 68 L340 26')}${L('M198 148 L304 76')}${T(86, 164, 'comes back down', 'd-dim d-small d-mid')}${T(274, 164, 'rises each time', 'd-dim d-small d-mid')}`
       }
     ],
     steppers: [
