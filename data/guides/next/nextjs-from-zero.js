@@ -1,457 +1,250 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const M = 'd-mono', S = 'd-dim d-small';
-  // One stepper frame: the visitor, the Next.js server and the ticket system. on lists the lit boxes.
-  const fr = (top, on, note, arrows = '', k = 'd-dim') => `${T(360, 22, top, 'd-dim d-mid')}
-    ${B(12, 40, 184, 84, on[0][0], ...on[0][1])}${B(268, 40, 184, 84, on[1][0], ...on[1][1])}${B(524, 40, 184, 84, on[2][0], ...on[2][1])}${arrows}${T(360, 176, note, k + ' d-mid')}`;
-  const V = (c, a) => [c, [['visitor', 'd-bold'], [a, S]]], N = (c, a) => [c, [['Next.js server', 'd-bold'], [a, S]]], K = (c, a) => [c, [['ticket system', 'd-bold'], [a, S]]];
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
 
   registerGuide('nextjs-from-zero', {
-    schema: 2,
-    id: 'nextjs-from-zero', track: 'next', order: 1, level: 'Easy',
+    schema: 3,
+    id: 'nextjs-from-zero',
+    track: 'next',
+    order: 1,
+    level: 'Easy',
     title: 'Next.js from zero: what it adds to React, the App Router and its file conventions',
     concepts: ['nextjs', 'app router', 'routing', 'react', 'file conventions'],
     verified: '2026-12-24',
-    goal: 'A small cinema wants a website: tonight\'s programme, a page for each film, and a newsletter form. You know some React, and React alone does not say which address shows which component, or where the data comes from. By the end of this guide you will know what Next.js adds, which file name does what, which code runs on the server and which in the browser, when a page is built in advance, and how to run the finished site.',
-    question: ['Next.js from zero: what it adds to React, the App Router and its file conventions.'],
-    ask: [
-      'What does Next.js give you that **React alone** does not?',
-      'How do **folders and file names** become addresses and screens?',
-      'What is the difference between a **server component** and a **client component**?',
-      'When is a page prepared at **build time**, and when for each **request**?'
-    ],
-    plain: 'React draws components. Next.js is the structure around it: addresses, pages, a server and a build. Which file does which job?',
-    expects: [
-      'That you can say React is a **library** and Next.js a **framework** built on it.',
-      'That you can turn a URL into the **files** that render it.',
-      'That you know components are **server** components unless you mark them.',
-      'That you know a server action is a **public door** and must check its input.',
-      'That you can explain what is **prerendered** and what waits for the request.'
-    ],
-    words: [
-      ['React', 'A library for building a user interface from components.'],
-      ['Framework', 'A ready structure with rules, tools and a server, in which you fill in your own code.'],
-      ['Route', 'An address of your site, such as `/films/paper-moons`, and what it shows.'],
-      ['App Router', 'The part of Next.js that turns the folders inside `app/` into routes.'],
-      ['Segment', 'One part of an address between slashes, and the folder that matches it.'],
-      ['Layout', 'A component that frames the pages below it, such as a header with a menu.'],
-      ['Dynamic segment', 'A folder in square brackets, such as `[slug]`, that matches any value.'],
-      ['Server component', 'A component that runs only on the server. Its code is not sent to the browser.'],
-      ['Client component', 'A component marked with `\'use client\'`. It can use state and events in the browser.'],
-      ['Hydration', 'React in the browser takes over the HTML that the server sent.'],
-      ['Prerendering', 'Making the HTML before anybody asks for it, mostly during the build.'],
-      ['Streaming', 'Sending one response in pieces, so the first part can be shown before the rest is ready.'],
-      ['Server action', 'A function marked `\'use server\'` that a form or button can call. It runs on the server.'],
-      ['Environment variable', 'A setting given to the program from outside, such as the address of another service.']
-    ],
-    prereqs: [['react-basics', 'components, props and state'], ['html-forms', 'how a form sends its fields'], ['async-js', '`async` and `await`']],
-    analogy: {
-      title: 'the cinema building',
-      paras: [
-        'React is a very good projector. It shows a picture and changes it when the film changes. But a projector is not a cinema. You still need a front door, halls with numbers on them, somebody who fetches the reels, and a plan of what can be prepared in the morning and what must wait for the audience.',
-        'Next.js is the building around the projector. The folders are the doors and halls: the address a visitor types leads to one of them. Posters are printed in the morning (prerendering). The number of free seats is written on a board only when a visitor stands there (request time). And the box office is behind a counter that visitors cannot walk behind (the server).'
-      ]
+    goal: 'After this guide you know what Next.js adds to React, where each file belongs, and what runs on the server and what in the browser.',
+    ask: ['What does Next.js give you that **React alone** does not?', 'How do **folders and file names** become addresses and screens?', 'What is the difference between a **server component** and a **client component**?', 'When is a page prepared at **build time**, and when for each **request**?'],
+    plain: 'I know React. What is Next.js, and how is such a project built?',
+    start: {
+      know: 'You can write React components with props and state, and you know `async` and `await`.',
+      need: 'You do not have to install anything. If you want to try it, you need Node.js 20.9 or newer and `npx create-next-app@latest`.'
     },
-    figures: [
-      {
-        id: 'adds', viewBox: '0 0 720 260', title: 'React in the middle, Next.js around it',
-        desc: 'A small box labelled React: components, state and events. Around it a larger frame labelled Next.js with six parts: routing by folders, server rendering, data fetching on the server, caching, server actions, and a build with a server.',
-        caption: 'React decides what a component **shows**. Next.js decides **where, when and on which machine** it runs.',
-        svg: `<rect class="f-none d-dash" x="8" y="8" width="704" height="244" rx="10"/>${T(360, 32, 'Next.js', 'd-title d-mid')}
-          ${B(260, 100, 200, 74, 'f-blue', ['React', 'd-bold'], ['components, state, events', S])}
-          ${[['routes from folders', 24, 48], ['HTML from the server', 24, 112], ['data on the server', 24, 176], ['caching', 484, 48], ['server actions', 484, 112], ['build and server', 484, 176]].map(([t, x, y]) => B(x, y, 212, 50, 'f-green', [t, 'd-small'])).join('')}`
-      },
-      {
-        id: 'tree', viewBox: '0 0 720 300', title: 'Folders become addresses',
-        desc: 'On the left the files of the app folder, on the right the address each one answers. app/page.tsx answers the address slash. app/newsletter/page.tsx answers slash newsletter. app/films/[slug]/page.tsx answers slash films slash any film name. app/api/films/route.ts answers slash api slash films with data.',
-        caption: 'Only a **`page`** or a **`route`** file makes an address answer. Other files can sit in the same folder unseen.',
-        svg: `${T(190, 22, 'files', 'd-title d-mid')}${T(560, 22, 'addresses', 'd-title d-mid')}${[['app/page.tsx', '/', 'f-blue'], ['app/newsletter/page.tsx', '/newsletter', 'f-blue'], ['app/films/[slug]/page.tsx', '/films/paper-moons', 'f-blue'], ['app/api/films/route.ts', '/api/films', 'f-orange'], ['app/newsletter/signup-form.tsx', 'no address of its own', 'f-grey']].map(([f, u, c], i) => `${B(12, 38 + i * 52, 356, 40, c, [f, M])}${A(`M372 ${58 + i * 52} H436`, i === 4 ? '-bad' : '-good')}${B(440, 38 + i * 52, 268, 40, c, [u, M])}`).join('')}`
-      },
-      {
-        id: 'wrap', viewBox: '0 0 720 320', title: 'How the special files wrap each other',
-        desc: 'Boxes inside boxes. The layout is outside. Inside it the error boundary from error.tsx, inside that the Suspense boundary with loading.tsx, inside that not-found.tsx, and in the middle the page.',
-        caption: 'The **layout stays outside**, so it is still there while the page loads or after it fails.',
-        svg: `<rect class="f-blue" x="12" y="10" width="696" height="300" rx="10"/>${T(28, 34, 'layout.tsx: menu and frame', 'd-bold')}
-          <rect class="f-red" x="48" y="46" width="624" height="250" rx="10"/>${T(64, 70, 'error.tsx: shown if something below throws', 'd-bold')}
-          <rect class="f-yellow" x="84" y="82" width="552" height="200" rx="10"/>${T(100, 106, 'loading.tsx: shown while waiting', 'd-bold')}
-          <rect class="f-grey" x="120" y="118" width="480" height="150" rx="10"/>${T(136, 142, 'not-found.tsx: shown after notFound()', 'd-bold')}
-          ${B(160, 158, 400, 90, 'f-green', ['page.tsx', 'd-bold'], ['the content of this address', S])}`
-      },
-      {
-        id: 'sides', viewBox: '0 0 720 250', title: 'Server component and client component',
-        desc: 'On the server the newsletter page is a server component. It renders the heading and places the SignupForm. The SignupForm is a client component marked use client: its HTML is also made on the server, and its code is sent to the browser, where it becomes interactive. When the form is sent, the server action subscribe runs on the server.',
-        caption: 'The mark `\'use client\'` is a **border**: from that file on, code also goes to the browser.',
-        svg: `${T(180, 24, 'on the server only', 'd-title d-mid')}${T(540, 24, 'also in the browser', 'd-title d-mid')}
-          ${B(30, 46, 300, 56, 'f-blue', ['newsletter/page.tsx', M], ['server component', S])}${A('M334 74 H386', '-good')}${B(390, 46, 300, 56, 'f-green', ['signup-form.tsx', M], ['\'use client\'', S])}
-          ${B(30, 164, 300, 56, 'f-orange', ['newsletter/actions.ts', M], ['\'use server\'', S])}${A('M386 192 H334', '-good')}${B(390, 164, 300, 56, 'f-grey', ['the visitor presses Subscribe', 'd-small'])}
-          ${A('M540 106 V158')}${T(552, 138, 'form is sent', 'd-dim d-small')}`
-      },
-      {
-        id: 'shell', viewBox: '0 0 720 250', title: 'The home page arrives in two pieces',
-        desc: 'The first piece is the shell, prepared at build time: the heading Tonight, the three films with their times, and the text Counting seats. The second piece arrives in the same response at request time: Free seats tonight 79, which replaces the fallback.',
-        caption: 'What is known in advance is sent **at once**. Only the part inside `Suspense` waits.',
-        svg: `${T(190, 24, 'ready from the build', 'd-good d-mid d-bold')}${T(540, 24, 'made for this request', 'd-warn d-mid d-bold')}
-          ${B(30, 40, 320, 40, 'f-green', ['Tonight', 'd-bold'])}${B(30, 88, 320, 40, 'f-green', ['17:00 The Glass Harbour', 'd-small'])}${B(30, 136, 320, 40, 'f-green', ['19:30 Paper Moons', 'd-small'])}${B(30, 184, 320, 40, 'f-green', ['21:45 Night Ferry', 'd-small'])}
-          ${B(390, 88, 300, 40, 'f-grey', ['Counting seats...', 'd-small'])}${A('M540 132 V180')}${B(390, 184, 300, 40, 'f-yellow', ['Free seats tonight: 79', 'd-bold'])}${T(552, 162, 'replaces it', 'd-dim d-small')}`
-      }
+    words: [
+      ['Framework', 'A finished structure in which you put your own code.'], ['Route', 'An address in your app, such as `/products`.'], ['page.tsx', 'The file that makes a page out of a folder.'], ['layout.tsx', 'The frame around pages, for example with the menu.'], ['Dynamic segment', 'A part of the address that can change, such as `[id]`.'], ['Server Component', 'A component that runs only on the server.'], ['Client Component', 'A component that also runs in the browser.'], ['Hydration', 'The browser loads the code and makes finished HTML clickable.'], ['Server Action', 'A function on the server that a form can call directly.']
     ],
-    steppers: [{
-      id: 'request', viewBox: '0 0 720 196', title: 'From the build to a visit',
-      desc: 'Seven frames with the visitor, the Next.js server and the ticket system. The build asks the ticket system for the films and prerenders the pages. A visitor asks for the home page, gets the shell at once, the server asks for the free seats and streams them. The link to a film was fetched in advance, and clicking it changes the page without reloading the document.',
-      svg: `<g class="step-frame" data-caption="Step 1: npm run build. Next.js runs the cached function getFilms, which asks the ticket system for the programme.">${fr('build time', [V('f-grey', 'nobody yet'), N('f-orange', 'building'), K('f-orange', '/films')], 'the programme is asked before any visitor', A('M456 82 H520', '-good'), 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 2: the build stores a ready shell of the home page and a full page for each of the three films. The seat count is not known, so its place holds the fallback.">${fr('build time', [V('f-grey', 'nobody yet'), N('f-green', 'shell + 3 film pages'), K('f-grey', 'not asked for seats')], 'stored as files, ready to send')}</g>
-        <g class="step-frame" data-caption="Step 3: a visitor opens /. The server sends the shell at once: heading, three films and Counting seats.">${fr('request time', [V('f-blue', 'sees the programme'), N('f-green', 'sends the shell'), K('f-grey', 'idle')], 'first piece of the response', A('M264 82 H200', '-good'), 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 4: the server runs the Seats component, which asks the ticket system for the free seats. The response is still open.">${fr('request time', [V('f-blue', 'sees Counting seats'), N('f-orange', 'runs Seats'), K('f-orange', '/seats')], 'this call happens on every visit', A('M456 82 H520', '-good'))}</g>
-        <g class="step-frame" data-caption="Step 5: the answer arrives. The server sends the second piece in the same response, and the page shows Free seats tonight: 79.">${fr('request time', [V('f-green', 'sees 79 seats'), N('f-green', 'streams the rest'), K('f-grey', 'answered 79')], 'one request, two pieces', A('M264 82 H200', '-good'))}</g>
-        <g class="step-frame" data-caption="Step 6: the links on the page are visible, so Next.js has already fetched the film routes in the background.">${fr('before the click', [V('f-blue', 'has film routes'), N('f-green', 'sends them early'), K('f-grey', 'idle')], 'prefetching, only in the production build', A('M264 82 H200', '-good'))}</g>
-        <g class="step-frame" data-caption="Step 7: the visitor clicks Paper Moons. The title and content change, and the document is not loaded again. The menu from the layout stays.">${fr('after the click', [V('f-green', 'sees Paper Moons'), N('f-grey', 'no new document'), K('f-grey', 'idle')], 'client-side navigation', '', 'd-good')}</g>`
-    }],
-    bigPicture: [
-      'React gives you components. To make a website from them, somebody has to decide which address shows which component, how HTML reaches the browser, where the data comes from and how the whole thing is built. A plain React project leaves those choices to you. **Next.js makes them**, with file names as the rules.',
-      { figure: 'adds' },
-      'Our site is **Lantern Cinema**. It has one hall with 80 seats and three films tonight: The Glass Harbour at 17:00, Paper Moons at 19:30 and Night Ferry at 21:45. A separate ticket system knows the programme and the number of free seats. In the tests for this guide it was a small program on port 4000 that counted how often it was asked.',
-      'Everything below was run with **Next.js 16.5.3** and React 19.3.1, both in development and as a production build.'
+    big: [
+      'React only draws components. For a real website you need more: several addresses, HTML for search engines, loading data, small images, a server. You would have to choose and connect all these parts yourself. **Next.js brings them along.**',
+      { table: { title: 'What you get', head: ['You need', 'React alone', 'Next.js'], rows: [['Several pages', 'Add a library', 'Create a folder'], ['Finished HTML at the start', 'Build it yourself', 'Built in'], ['Loading data', '`useEffect` in the browser', '`await` on the server'], ['A server for forms', 'A second project', 'Server Actions'], ['Small images and fonts', 'Do it by hand', '`next/image`, `next/font`']] } },
+      { figure: 'way' }
     ],
-    stepsIntro: ['We create the project, add pages file by file, decide what runs where, and then build it. Each step adds one idea.'],
-    steps: [
+    lesson: [
       {
-        title: 'create the project',
+        title: 'Folders become addresses',
         body: [
-          'You need Node.js 20.9 or newer. Then run `npx create-next-app@latest cinema`, answer the questions (or accept the defaults with `--yes`), and go into the folder with `cd cinema`. You get TypeScript, a linter, an `app/` folder with a first page, and three commands: `npm run dev`, `npm run build` and `npm start`.',
-          'The settings file `next.config.ts` of a new 16.5.3 project contains `cacheComponents: true` and `partialPrefetching: true`. They choose the current caching model, which step 6 explains. An older project without them behaves differently, so look in that file first.',
-          'Next.js can send anonymous usage data. To switch that off, run `npx next telemetry disable`, or set the variable `NEXT_TELEMETRY_DISABLED=1`.',
-          'Two folders matter at the start. `app/` holds your pages, and `public/` holds files that are served as they are, such as `public/logo.png` at the address `/logo.png`. Code that is not a page, such as `lib/films.ts` for talking to the ticket system, can live in any other folder.'
-        ]
-      },
-      {
-        title: 'turn folders into addresses',
-        body: [
-          'Inside `app/`, a folder is a **segment** of the address. A file named `page.tsx` makes that address show something. `app/page.tsx` is the home page `/`, and `app/newsletter/page.tsx` is `/newsletter`.',
-          'A film page for each film would be tiresome, so the folder `app/films/[slug]` uses square brackets: a **dynamic segment**. It matches `/films/paper-moons`, `/films/night-ferry` and anything else. A *slug* is the readable name of a thing in an address.',
+          { word: ['Framework', 'With React you call a library. With Next.js it is the other way round: Next.js calls your files.'] },
+          { word: ['Route', 'You do not write a list of addresses. The folders in `app/` are the list.'] },
+          { word: ['page.tsx', 'A folder becomes an address only when this file is in it.'] },
           { figure: 'tree' },
-          'The page receives the value in `params`, and since Next.js 15 `params` is a **promise**. You write `const { slug } = await params;`. Without `await`, TypeScript 5 in the project reports `Property \'slug\' does not exist on type \'Promise<{ slug: string; }>\'`. In version 16 the old way of reading it directly is gone.',
-          'A `route.ts` file is different from a page: it answers with data and no screen. `app/api/films/route.ts` exports a function named `GET` and returns the programme as JSON. A folder cannot have both a `page` and a `route` file.',
-          'Because a folder only gets an address through `page` or `route`, you can keep a form component or a helper right next to the page that uses it.'
+          { word: ['Dynamic segment', 'A folder in square brackets fits every value. `app/products/[id]` works for `/products/1`, `/products/2` and so on.'] },
+          { lines: { title: 'app/products/[id]/page.tsx', lang: 'tsx', rows: [
+            ['export default async function ProductPage({ params }) {', 'Next.js calls this function and passes the values from the address.'],
+            ['  const { id } = await params;', '`params` is a promise since version 15. So you need `await`.'],
+            ['  return <h1>Product {id}</h1>;', 'For `/products/7`: "Product 7".'],
+            ['}', 'The end.']
+          ] } },
+          { demo: 0 },
+          { think: { q: 'You create `app/about/info.tsx`. Does `/about/info` work now?', a: 'No. Only `page.tsx` makes an address. For `/about/info` you need `app/about/info/page.tsx`. So you can put other files next to your pages without any risk.' } }
         ]
       },
       {
-        title: 'frame pages with layouts and the other special files',
+        title: 'The special files',
         body: [
-          'A `layout.tsx` is a component that receives `children` and puts something around them. The **root layout** at `app/layout.tsx` is required, and it writes the `<html>` and `<body>` tags. Ours holds the menu with "Programme" and "Newsletter".',
-          'Layouts **nest**. `app/films/layout.tsx` adds "Back to the programme" around every film page, inside the root layout. When you move from one film to another, the layouts stay in place and only the page changes. So a layout keeps its state, such as an open menu.',
-          { figure: 'wrap' },
-          '`loading.tsx` is shown while the page next to it is not ready. Next.js puts the page inside React\'s `Suspense` for you. `not-found.tsx` is shown when your code calls `notFound()`, for example for `/films/nope`. `error.tsx` is an **error boundary**: if something below it throws, it shows instead. It must be a client component, and it receives `error` and a function `retry` that tries again.',
-          { table: { title: 'The special file names', head: ['File', 'Job'], rows: [['`page.tsx`', 'the content of an address'], ['`layout.tsx`', 'the frame around this folder and everything below'], ['`loading.tsx`', 'shown while waiting'], ['`error.tsx`', 'shown when rendering throws'], ['`not-found.tsx`', 'shown after `notFound()`'], ['`route.ts`', 'answers with data instead of a page']] } },
-          'One detail surprises people. In the test build, `/films/nope` answered with status **200**, not 404, because the page had already started to stream with "Loading the film..." before `notFound()` ran. The response contained `<meta name="robots" content="noindex">`, so search engines skip it. An address that matches no folder at all, such as `/nowhere`, did answer 404.'
+          { word: ['layout.tsx', 'It gets `children` and puts something around them. It stays when the user goes from one page to the next one, with its state.'] },
+          { table: { title: 'File names that Next.js knows', head: ['File', 'Task'], rows: [['`page.tsx`', 'The content of an address'], ['`layout.tsx`', 'The frame around it'], ['`loading.tsx`', 'Is shown while the page is waiting'], ['`error.tsx`', 'Is shown when something goes wrong'], ['`not-found.tsx`', 'Is shown when you call `notFound()`'], ['`route.ts`', 'Answers with data, not with a page']] } },
+          'The layout directly in `app/` is required. It contains `<html>` and `<body>`. Layouts in subfolders lie inside it.',
+          'For going from page to page, use `<Link href="/about">`. It changes only the part that is different, and does not load the whole page again.',
+          { think: { q: 'The menu should be on every page. In which file do you put it?', a: 'In `app/layout.tsx`. Every page lies inside it.' } }
         ]
       },
       {
-        title: 'decide what runs on the server',
+        title: 'Server and client components',
         body: [
-          'Every component inside `app/` is a **server component** unless you say otherwise. It runs on the server, can be `async`, and can read the ticket system or a database directly. Its code is not sent to the browser. It cannot use `useState` or `onClick`, because nothing of it lives in the browser.',
-          'For that you write `\'use client\'` at the top of a file. Such a **client component** can use state, effects and events. "Client" is a little misleading: its HTML is also made on the server for the first view, and then the browser loads its code and takes over (hydration).',
+          'This is the most important idea of today\'s Next.js, and nearly every interview asks about it.',
+          { word: ['Server Component', 'The normal case. It runs on the server, and only its result goes to the browser. Its code does **not**.'] },
+          { word: ['Client Component', 'It begins with `\'use client\'`. You need it as soon as something should react to the user.'] },
+          { table: { title: 'Who can do what?', head: ['', 'Server', 'Client'], rows: [['`await` data or a database', 'Yes', 'No'], ['Use secret keys', 'Yes', '**Never**'], ['`useState`, `useEffect`', 'No', 'Yes'], ['`onClick`, `onChange`', 'No', 'Yes'], ['Code in the browser', 'None', 'Yes']] } },
+          { word: ['Hydration', 'Client components are also drawn on the server first, so that the user sees something at once. Then the browser loads their code, and the buttons begin to work.'] },
           { figure: 'sides' },
-          'Keep the client part small. Our newsletter page is a server component, and only the form inside it is a client component. If you put `\'use client\'` on a whole page, everything it imports goes to the browser too. The guide `react/use-client-bundle-bloat` shows how much that can cost.'
+          'Keep the client part small. Do not put `\'use client\'` at the top of the page but only in the file with the button. All files that a client component imports also go to the browser.',
+          { demo: 1 },
+          { think: { q: 'Why may a secret key never be in a client component?', a: 'Its code goes to the browser, and everybody can read it there.' } }
         ]
       },
       {
-        title: 'fetch data where the component is',
+        title: 'Loading data',
         body: [
-          'A server component can simply `await` data. The home page asks `getFilms()` for the programme and renders a list. There is no `useEffect`, no loading state in your code, and the address of the ticket system never reaches the browser.',
-          'The second piece of data is the number of free seats, which changes all the time. A separate component, `Seats`, fetches it, and the page wraps it in `<Suspense fallback={<p>Counting seats...</p>}>`. The rest of the page does not wait for it.',
-          { figure: 'shell' },
-          'Two calls to the same address with `fetch` during one render are answered once, so two components may each ask for the data they need. Nothing is kept for the **next** visitor unless you ask for it.'
+          'A server component can simply wait for its data. You need no `useEffect` and no state for it:',
+          { lines: { title: 'app/products/page.tsx', lang: 'tsx', rows: [
+            ['export default async function Products() {', 'The component may be `async`. This works only on the server.'],
+            ["  const res = await fetch('https://api.example.com/products');", 'Runs on the server. The browser does not see this address.'],
+            ['  const products = await res.json();', 'Read the data.'],
+            ['  return <ul>{products.map(p => <li key={p.id}>{p.name}</li>)}</ul>;', 'The browser gets the finished list.'],
+            ['}', 'The end.']
+          ] } },
+          'If one part is slow, put it into a component of its own and wrap it in `Suspense`. Then the rest of the page does not have to wait:',
+          { lines: { lang: 'tsx', rows: [
+            ['<Suspense fallback={<p>Loading…</p>}>', 'Show this text first.'],
+            ['  <Reviews />', 'As soon as it is ready, the server sends it later.'],
+            ['</Suspense>', 'The end.']
+          ] } },
+          { think: { q: 'Is there still a reason to load data in the browser?', a: 'Yes, for data that changes while the user is on the page, such as suggestions while typing.' } }
         ]
       },
       {
-        title: 'know what is built in advance and what waits',
+        title: 'At the build or at the request?',
         body: [
-          'A page can be made **at build time**, or **at request time**. With `cacheComponents`, one page can do both. Everything that can be known in advance goes into a static **shell**. The parts that cannot are inside `Suspense` and arrive when somebody visits.',
-          'Two things make a part wait for the request: fetching data that you did not cache, and reading something that only a request has, such as cookies or headers. To put fetched data **into** the shell, you say so with `\'use cache\'`, as `getFilms` does. `cacheLife(\'hours\')` means: after an hour the server may make a new copy, and after a day without a request the copy is thrown away. `cacheTag(\'films\')` gives the copy a name, so code can throw it away when the programme changes.',
-          'If you fetch without cache and without `Suspense`, the build stops. When the wrapper around `Seats` was removed for a test, `npm run build` said: `Route "/": Next.js encountered uncached or runtime data during prerendering.` It suggests `Suspense`, `\'use cache\'`, or an explicit setting that lets the whole page wait.',
-          { table: { title: 'The three kinds of content on the home page', head: ['Content', 'How it is written', 'When it is made'], rows: [['Menu, heading', 'plain JSX', 'build'], ['Programme', '`\'use cache\'`', 'build, renewed about hourly'], ['Free seats', '`Suspense` around an uncached fetch', 'every visit']] } },
-          'The build prints a table of routes. Ours marked `/` with `◐` (partial prerender: a static shell with parts streamed in), and `/newsletter` and the three film pages with `○` (static). The film pages are built in advance because `generateStaticParams` returns their slugs. The guide `react/gssp-to-app-router` goes deeper into this model.',
-          { stepper: 'request' }
+          'Next.js can prepare HTML before anybody visits the page. This is very fast, because the server only has to send a finished file.',
+          { table: { title: 'Two times', head: ['When', 'Good for', 'Example'], rows: [['**At the build**', 'The same for everybody', 'About us, a blog article'], ['**At the request**', 'Personal or always new', 'My orders, free seats']] } },
+          'In a new project (`cacheComponents: true` in the settings), **one page can mix both**. The fixed part is prepared as a shell. Everything in `Suspense` that is not cached comes at the request.',
+          { lines: { title: 'Saying that a result may be stored', lang: 'ts', rows: [
+            ['async function getProducts() {', 'A function on the server.'],
+            ["  'use cache';", 'Next.js may store the result.'],
+            ["  cacheLife('hours');", 'It is renewed about once an hour.'],
+            ['  …', 'Load the data here.'],
+            ['}', 'The end.']
+          ] } },
+          'Older projects without this setting have other rules. So look into the file `next.config.ts` first.',
+          { think: { q: 'A page shows the logged-in user\'s name. Can it be prepared at the build?', a: 'The frame of the page can. The name cannot, because nobody is logged in at the build. Put this part into `Suspense`.' } }
         ]
       },
       {
-        title: 'add the form, the settings, and run it',
+        title: 'Forms with Server Actions',
         body: [
-          'The newsletter form uses a **server action**. The file `actions.ts` starts with `\'use server\'` and exports `subscribe`. The form\'s `action` prop calls it, with the fields as `FormData`. No API address has to be written by hand. In the test, the form also worked with JavaScript switched off in the browser.',
-          'An action is a **public door**: anybody can send a request to it, not only your form. So check the input on the server, and in a real app check who is asking. A check in the browser only helps the user.',
-          'Settings live in **environment variables**, for local work in `.env.local`, which the new project already keeps out of git. A normal variable such as `TICKETS_URL` is meant for the server. Only names that start with `NEXT_PUBLIC_` are copied into the browser code, and they are fixed at **build** time: after changing one and restarting without a new build, the page still showed the old value.',
-          'Do not read a secret variable in a client component. It is undefined in the browser, but the HTML made on the server can still contain it, as a test showed. Images go through the `Image` component from `next/image`, which asks for width and height to avoid jumps and loads them lazily. Fonts go through `next/font`, which downloads them at build time and serves them from your own site. For the title and description of a page, export `metadata`, or `generateMetadata` when it depends on the address.',
-          '`npm run dev` is for working: it reloads as you save and shows helpful errors. `npm run build` followed by `npm start` is what visitors get. Test that one before you release, because prefetching and prerendering behave differently.',
-          'When you change the programme, the shell does not change at once. In production it is renewed according to the cache life. To renew it sooner, a server action can call `updateTag(\'films\')`, as the guide `react/optimistic-add-to-cart-server-actions` uses it.'
+          { word: ['Server Action', 'You write a function with `\'use server\'` and give it to the form. Next.js builds the connection to the server for you.'] },
+          { lines: { title: 'app/contact/actions.ts', lang: 'ts', rows: [
+            ["'use server';", 'The functions in this file run only on the server.'],
+            ['export async function send(formData) {', 'Gets all fields of the form.'],
+            ["  const email = String(formData.get('email') ?? '');", 'Read one field.'],
+            ["  if (!email.includes('@')) throw new Error('Wrong email');", 'Always check on the server too.'],
+            ['  await save(email);', 'Store it.'],
+            ['}', 'The end.']
+          ] } },
+          { lines: { title: 'In the page', lang: 'tsx', rows: [
+            ['<form action={send}>', 'The function takes the place of an address.'],
+            ['  <input name="email" type="email" />', 'The `name` is important.'],
+            ['  <button>Send</button>', 'Sends the form.'],
+            ['</form>', 'The end.']
+          ] } },
+          { callout: { kind: 'warn', title: 'An action is open to everybody', paras: ['Anybody can send a request to it, also without your form. So check in the function who is asking, and whether the data is right.'] } },
+          { think: { q: 'The delete button is visible only to admins. Is the action behind it safe?', a: 'No. A hidden button protects nothing. The action itself must check whether the user is an admin.' } }
         ]
       }
     ],
-    stepsAfter: [
-      { h3: 'Reading a project you did not write' },
-      { ordered: ['Open `next.config.ts` and the version in `package.json`.', 'Turn the address into folders under `app/`, and find the `page.tsx`.', 'Collect every `layout.tsx` on the way down.', 'Look for `\'use client\'` and `\'use server\'` to see the borders.', 'Run `npm run build` and read the route table.'] }
-    ],
-    staffIntro: 'A stronger answer adds four points about using the framework well.',
-    staffPoints: [
-      { title: 'Draw the client border low', body: [
-        'Every client file and everything it imports is shipped to the browser. Put `\'use client\'` on the button or the form, not on the page.',
-        { callout: { kind: 'staff', paras: ['A useful question in review: "which part of this file needs the browser?" Often it is ten lines.'] } }
+    deeper: [
+      { title: 'Two ways to order a project', body: [
+        'You will also see projects with the folder `pages/`. This is the older Pages Router with functions like `getServerSideProps`. It still works. New projects use the App Router with the folder `app/`.'
       ] },
-      { title: 'Treat actions and route handlers as an API', body: [
-        'Validate input, check permissions inside the function, and limit how often it may be called. Return only what the screen needs.',
-        { callout: { kind: 'warn', paras: ['Hiding a button does not protect the action behind it.'] } }
+      { title: 'Environment variables', body: [
+        'Secret values belong in `.env.local`. Only names that begin with `NEXT_PUBLIC_` get into the browser. They are fixed at the **build**, so a later change needs a new build.'
       ] },
-      { title: 'Decide how fresh each piece must be', body: [
-        'The programme may be an hour old, the seat count may not, and the price at checkout must never be. Write that down before writing `\'use cache\'`.',
-        'A production build with several servers also needs a shared cache if they must agree.'
+      { title: 'Server inside client', body: [
+        'A client component cannot import a server component. But it can receive one as `children`. For example, a menu that opens and closes is a client component, and its content comes from the server.'
       ] },
-      { title: 'Pin versions and read the upgrade notes', body: [
-        { callout: { kind: 'version', paras: ['Checked with Next.js 16.5.3. The caching defaults changed more than once: a project without `cacheComponents` follows older rules, where a page that only uses `fetch` can be built once into HTML and show the data of the build.'] } },
-        'When you read advice online, check which version and which settings it assumes.'
+      { title: 'dev and build are different', body: [
+        '`npm run dev` is for working. `npm run build` and `npm start` show what users get. Test the second one too, because some mistakes appear only at the build.'
       ] }
     ],
-    walks: [
-      { label: 'lib/films.ts: the programme, cached', lang: 'ts', code: `// lib/films.ts: the programme, asked from the ticket system
-import { cacheLife, cacheTag } from 'next/cache';
-
-export type Film = { slug: string; title: string; minutes: number; time: string };
-
-export async function getFilms(): Promise<Film[]> {
-  'use cache';
-  cacheLife('hours');
-  cacheTag('films');
-  const res = await fetch(\`\${process.env.TICKETS_URL}/films\`);
-  if (!res.ok) throw new Error('the ticket system answered ' + res.status);
-  return res.json();
-}`,
-        notes: [
-          '`\'use cache\'` as the first line of the function keeps its result, so it can go into the shell.',
-          '`TICKETS_URL` is read on the server only. An error is thrown for a bad answer, so that `error.tsx` can show it.'
-        ] },
-      { label: 'app/page.tsx: the home page', lang: 'tsx', code: `// app/page.tsx: the programme, at the address /
-import { Suspense } from 'react';
-import Link from 'next/link';
-import { getFilms } from '@/lib/films';
-
-async function Seats() {
-  const res = await fetch(\`\${process.env.TICKETS_URL}/seats\`);
-  const { free } = await res.json();
-  return <p>Free seats tonight: {free}</p>;
-}
-
-export default async function Home() {
-  const films = await getFilms();
-  return (
-    <main>
-      <h1>Tonight</h1>
-      <ul>
-        {films.map(film => (
-          <li key={film.slug}>
-            {film.time} <Link href={\`/films/\${film.slug}\`}>{film.title}</Link>
-          </li>
-        ))}
-      </ul>
-      <Suspense fallback={<p>Counting seats...</p>}>
-        <Seats />
-      </Suspense>
-    </main>
-  );
-}`,
-        notes: [
-          '`Home` is an `async` server component. It awaits the programme and renders it.',
-          '`Seats` is uncached, so it sits inside `Suspense`. Each visit asks the ticket system again: in the test, the number went down by one for every visit.',
-          'When the ticket system was stopped, this page showed "Something went wrong" from `error.tsx` with a code, while the already built film pages still worked.'
-        ] },
-      { label: 'app/films/[slug]/page.tsx: one page for every film', lang: 'tsx', code: `// app/films/[slug]/page.tsx: one page for every film
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { getFilms } from '@/lib/films';
-
-async function findFilm(slug: string) {
-  return (await getFilms()).find(f => f.slug === slug);
-}
-
-export async function generateStaticParams() {
-  return (await getFilms()).map(f => ({ slug: f.slug }));
-}
-
-export async function generateMetadata({ params }: PageProps<'/films/[slug]'>): Promise<Metadata> {
-  const film = await findFilm((await params).slug);
-  return { title: film ? film.title : 'Film not found' };
-}
-
-export default async function FilmPage({ params }: PageProps<'/films/[slug]'>) {
-  const { slug } = await params;
-  const film = await findFilm(slug);
-  if (!film) notFound();
-  return (
-    <article>
-      <h1>{film.title}</h1>
-      <p>{film.time}, {film.minutes} minutes</p>
-    </article>
-  );
-}`,
-        notes: [
-          '`generateStaticParams` returns the three slugs, so the three pages are built in advance.',
-          '`params` is awaited. An unknown slug calls `notFound()`, which shows `not-found.tsx`.',
-          '`generateMetadata` gives each page its own title. The layout turns it into "Paper Moons | Lantern Cinema".'
-        ] },
-      { label: 'app/newsletter: a server action and its form', lang: 'tsx', code: `'use server'; // app/newsletter/actions.ts: runs only on the server
-
-export type State = { message: string };
-
-export async function subscribe(previous: State, formData: FormData): Promise<State> {
-  const email = String(formData.get('email') ?? '').trim();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
-    return { message: 'Please write a full email address.' };
-  }
-  console.log('new subscriber:', email); // a real site saves it here
-  return { message: 'Thank you. Look for our mail on Friday.' };
-}
-
-'use client'; // app/newsletter/signup-form.tsx: needs state, so it is a client component
-import { useActionState } from 'react';
-import { subscribe } from './actions';
-
-export default function SignupForm() {
-  const [state, formAction, pending] = useActionState(subscribe, { message: '' });
-  return (
-    <form action={formAction}>
-      <label htmlFor="email">Email</label>
-      <input id="email" name="email" type="text" />
-      <button disabled={pending}>Subscribe</button>
-      <p role="status">{state.message}</p>
-    </form>
-  );
-}`,
-        notes: [
-          'These are two files, `actions.ts` and `signup-form.tsx`, shown one after the other.',
-          'The action trims and checks the address. With "mira" it answers "Please write a full email address.", with "mira@example.com" it says thank you and logs the address.',
-          '`useActionState` holds the answer, and `pending` disables the button while the action runs.',
-          'The field has `type="text"` here so that "mira" reaches the check on the server. On a real site use `type="email"`: phones show a better keyboard, and the browser checks first.'
-        ] },
-      { label: 'terminal: build the site and start it', lang: 'bash',
-        code: `# the ticket system must be running: the build asks it for the programme
-export NEXT_TELEMETRY_DISABLED=1
-npm run build
-npm start
-
-# part of what the build printed
-Route (app)                 Revalidate  Expire
-┌ ◐ /                               1h      1d
-├ ○ /_not-found
-├ ○ /api/films                      1h      1d
-├   /films/[slug]
-│ ├ ◐ /films/[slug]
-│ ├ ○ /films/glass-harbour          1h      1d
-│ ├ ○ /films/paper-moons            1h      1d
-│ └ ○ /films/night-ferry            1h      1d
-└ ○ /newsletter`,
-        notes: [
-          '`○` means fully static and `◐` means a static shell with parts that arrive later. `1h` and `1d` are the cache life of the programme.',
-          '`/films/[slug]` marked `◐` is the general version for a slug that was not listed at build time.'
-        ] }
+    walk: [
+      'A small but complete shop page. Server and client work together here:',
+      { code: { label: 'app/products/[id]/page.tsx (server)', lang: 'tsx', src: "import { notFound } from 'next/navigation';\nimport { AddButton } from './add-button';\nimport { getProduct } from '@/lib/products';\n\nexport async function generateMetadata({ params }) {\n  const product = await getProduct((await params).id);\n  return { title: product?.name ?? 'Not found' };\n}\n\nexport default async function ProductPage({ params }) {\n  const { id } = await params;\n  const product = await getProduct(id);\n  if (!product) notFound();\n\n  return (\n    <main>\n      <h1>{product.name}</h1>\n      <p>{product.price} INR</p>\n      <AddButton id={product.id} />\n    </main>\n  );\n}", notes: [
+        '**`generateMetadata`** sets the title of the browser tab and for search engines.',
+        '**`notFound()`** shows `not-found.tsx`.',
+        '**`AddButton`** is the only part that reacts to clicks.'
+      ] } },
+      { code: { label: 'app/products/[id]/add-button.tsx (client)', lang: 'tsx', src: "'use client';\nimport { useState } from 'react';\n\nexport function AddButton({ id }: { id: string }) {\n  const [count, setCount] = useState(0);\n  return (\n    <button data-product={id} onClick={() => setCount(c => c + 1)}>\n      Add to cart ({count})\n    </button>\n  );\n}", notes: [
+        '**`\'use client\'`** is the first line.',
+        '**Only this small file** goes to the browser, not the whole page.'
+      ] } }
+    ],
+    mistakes: [
+      { wrong: '`\'use client\'` at the top of every file, because then everything works.', right: 'Then all the code goes to the browser. Use it only where something reacts to the user.' },
+      { wrong: 'Client components run only in the browser.', right: 'Their first HTML is also made on the server. So `window` does not exist there.' },
+      { wrong: 'Reading `params.id` without `await`.', right: '`params` is a promise. Write `const { id } = await params;`.' },
+      { wrong: 'Trusting a Server Action, because only my form calls it.', right: 'Anybody can call it. Check the user and the data.' },
+      { wrong: 'A normal `<a>` for links inside the app.', right: 'It loads the whole page again. Use `<Link>`.' }
+    ],
+    say: [
+      'Next.js is a framework around React. It brings routing, drawing on the server, loading data, Server Actions, and help with images and fonts. The folders in app become the addresses, and page, layout, loading and error are special files.',
+      'Components are server components by default. They can wait for data, and their code does not go to the browser. As soon as I need state or a click, I write use client, and I keep this part small.',
+      'What is the same for everybody can be prepared at the build. Personal or always new data comes at the request. With Suspense, one page can have both.'
+    ],
+    follow: [
+      ['When do you use a route handler and not a Server Action?', 'When something outside of my own pages calls: another app or a webhook. For my own forms, the action is simpler.'],
+      ['What is the difference between a layout and a page?', 'The page is the content of one address. The layout lies around several pages and stays when the user changes between them.'],
+      ['Do you always need Next.js for React?', 'No. For an app behind a login that does not need search engines, Vite and React are often simpler.'],
+      ['How can a server component be inside a client component?', 'As `children`. The page puts both together, and the client component only shows what it has got.']
+    ],
+    quiz: [
+      ['Which file makes the address `/about`?', '`app/about/page.tsx`.'],
+      ['What does `app/blog/[slug]/page.tsx` fit?', 'Every address such as `/blog/anything`.'],
+      ['You need `useState`. Which line do you add?', "`'use client'` as the first line of the file."],
+      ['Where does the code of a server component run?', 'Only on the server.'],
+      ['Which file is shown while a page is loading?', '`loading.tsx`.'],
+      ['Which environment variables reach the browser?', 'Only those that begin with `NEXT_PUBLIC_`.']
+    ],
+    takeaways: [
+      'Next.js is React plus everything that a website needs.',
+      'Folder plus `page.tsx` is an address.',
+      'Server components are the normal case. `\'use client\'` only for state and events.',
+      'Load data with `await` on the server, slow parts in `Suspense`.',
+      'Prepare what is the same for all, and wait for the request with the rest.',
+      'Check the user and the data in every Server Action.'
+    ],
+    figures: [
+      {
+        id: 'way', viewBox: '0 0 360 110', title: 'The way of a page',
+        desc: 'The server runs the components and sends finished HTML. The browser shows it, then loads the code for the clickable parts.',
+        caption: 'The user sees the page before the JavaScript is there.',
+        svg: `${B(6, 18, 104, 66, 'f-blue', 'server', 'makes HTML')}${B(128, 18, 104, 66, 'f-green', 'browser', 'shows it')}${B(250, 18, 104, 66, 'f-yellow', 'code', 'clicks work')}${A('M112 51 H124')}${A('M234 51 H246')}`
+      },
+      {
+        id: 'tree', viewBox: '0 0 360 230', title: 'From the folder to the address',
+        desc: 'app/page.tsx is /. app/about/page.tsx is /about. app/products/page.tsx is /products. app/products/[id]/page.tsx is /products/7.',
+        caption: 'Every page.tsx is one address. [id] fits every value.',
+        svg: [['page.tsx', '/'], ['about/page.tsx', '/about'], ['products/page.tsx', '/products'], ['products/[id]/page.tsx', '/products/7']].map(([a, b], i) => B(6, 8 + i * 54, 212, 44, 'f-blue', a) + A(`M222 ${30 + i * 54} H242`) + B(246, 8 + i * 54, 108, 44, 'f-green', b)).join('')
+      },
+      {
+        id: 'sides', viewBox: '0 0 360 190', title: 'A page with one clickable part',
+        desc: 'The product page is a server component. In it lies the AddButton, a client component. Only its code goes to the browser.',
+        caption: 'Only the yellow part sends its code to the browser.',
+        svg: `<rect class="f-blue" x="6" y="6" width="348" height="178" rx="10"/>${T(24, 32, 'page.tsx (server)', 'd-bold')}${T(24, 62, 'name, price, text', 'd-text')}${B(70, 92, 220, 70, 'f-yellow', 'AddButton', "'use client'")}`
+      }
     ],
     demos: [
       {
-        title: 'Which files answer this address?',
-        intro: 'Pick an address of the cinema site. The list shows the files that take part, from the outside in.',
-        markup: `<div class="demo-controls"><label>Address <select class="nx-url"><option value="/">/</option><option value="/newsletter">/newsletter</option><option value="/films/paper-moons">/films/paper-moons</option><option value="/films/nope">/films/nope</option><option value="/api/films">/api/films</option></select></label></div>
-          <div class="demo-stage"><ol class="nx-files"></ol></div><p class="demo-readout nx-read" aria-live="polite"></p>`,
-        css: '.nx-files{margin:0;padding-left:1.4em;font-family:ui-monospace,Menlo,monospace}',
+        title: 'Which files answer?',
+        intro: 'Choose an address of the shop. You see the files that take part, from the outside to the inside.',
+        markup: `<div class="demo-controls"><label>Address <select class="nr-a"></select></label></div><div class="demo-stage"><ol class="nr-l"></ol></div><p class="demo-readout nr-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          const film = ['app/layout.tsx', 'app/error.tsx', 'app/films/layout.tsx', 'app/films/[slug]/loading.tsx'];
-          const map = {
-            '/': [['app/layout.tsx', 'app/error.tsx', 'app/page.tsx'], 'The root frame around the home page. The seat count arrives after the shell.'],
-            '/newsletter': [['app/layout.tsx', 'app/error.tsx', 'app/newsletter/page.tsx', 'app/newsletter/signup-form.tsx'], 'The page is a server component, the form inside it a client component.'],
-            '/films/paper-moons': [[...film, 'app/films/[slug]/not-found.tsx', 'app/films/[slug]/page.tsx'], 'Two layouts nest. slug is "paper-moons".'],
-            '/films/nope': [[...film, 'app/films/[slug]/not-found.tsx'], 'The page calls notFound(), so not-found.tsx is shown in the two layouts.'],
-            '/api/films': [['app/api/films/route.ts'], 'A route handler answers with JSON. No layout takes part.']
-          };
-          function draw() {
-            const [files, text] = map[$('.nx-url').value];
-            G.put($('.nx-files'), files.map(f => G.el('li', {}, f)));
-            G.put($('.nx-read'), text);
-          }
-          $('.nx-url').addEventListener('change', draw);
-          draw();
+          const M = [['/', ['app/layout.tsx', 'app/page.tsx'], 'The frame, and in it the start page.'], ['/about', ['app/layout.tsx', 'app/about/page.tsx'], 'The same frame, another page.'], ['/products/7', ['app/layout.tsx', 'app/products/layout.tsx', 'app/products/[id]/loading.tsx', 'app/products/[id]/page.tsx'], 'Two layouts lie inside each other. id is "7". loading.tsx is shown until the page is ready.'], ['/products/999', ['app/layout.tsx', 'app/products/layout.tsx', 'app/products/[id]/not-found.tsx'], 'There is no product 999. The page calls notFound().'], ['/api/products', ['app/api/products/route.ts'], 'Answers with data. No layout takes part.']];
+          M.forEach(([a], i) => { const o = document.createElement('option'); o.value = i; o.textContent = a; $('.nr-a').append(o); });
+          function draw() { const m = M[$('.nr-a').value]; $('.nr-l').replaceChildren(...m[1].map(t => { const li = document.createElement('li'); li.textContent = t; return li; })); G.put($('.nr-r'), m[2]); }
+          $('.nr-a').addEventListener('change', draw); $('.nr-a').value = '0'; draw();
         },
-        read: 'For `/films/paper-moons` you see both layouts, then the loading, error and not-found files that wait in case they are needed, and the page. `/films/nope` ends with `not-found.tsx` instead of the page. `/api/films` uses one file only.'
+        read: 'If you come into an unknown project, do exactly this: take the address and look for the folders.'
       },
       {
-        title: 'Build once, visit many times',
-        intro: 'Choose how the home page gets the seat count. Build the site, then visit it. The counter shows how often the ticket system is asked for seats.',
-        markup: `<div class="demo-controls"><label>Seat count is <select class="nb-how"><option value="suspense">fetched inside Suspense</option><option value="cached">cached with 'use cache'</option><option value="bare">fetched with neither</option></select></label><button type="button" class="nb-build">npm run build</button><button type="button" class="nb-visit">Visit /</button></div>
-          <div class="demo-stage"><p>Calls for seats: <strong class="nb-calls"></strong></p><p class="nb-page"></p></div><p class="demo-readout nb-read" aria-live="polite"></p>`,
-        css: '.nb-page{margin:0;font-family:ui-monospace,Menlo,monospace}',
+        title: 'Server or client?',
+        intro: 'What do you need for this part of the page?',
+        markup: `<div class="demo-stage"><b class="sc-q"></b></div><div class="demo-controls"><button type="button" data-a="server">Server Component</button><button type="button" data-a="client">Client Component</button><button type="button" class="sc-n">Next</button></div><p class="demo-readout sc-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); let built, calls, free, stored;
-          const show = (page, text) => { G.put($('.nb-calls'), String(calls)); G.put($('.nb-page'), page); G.put($('.nb-read'), text); };
-          const ask = () => { calls++; return --free; };
-          function reset() { built = false; calls = 0; free = 80; stored = null; show('not built yet', 'Press "npm run build".'); }
-          $('.nb-build').addEventListener('click', () => {
-            reset(); const how = $('.nb-how').value;
-            if (how === 'bare') { show('the build stopped', 'Uncached data outside Suspense: the build fails with "Next.js encountered uncached or runtime data during prerendering".'); return; }
-            built = true;
-            if (how === 'cached') { stored = ask(); show('shell: programme, ' + stored + ' seats', 'Built. The number is now part of the shell.'); }
-            else show('shell: programme, Counting seats...', 'Built. The seat count waits for a visitor.');
-          });
-          $('.nb-visit').addEventListener('click', () => {
-            if (!built) { G.put($('.nb-read'), 'Build the site first.'); return; }
-            if (stored !== null) show('programme, ' + stored + ' seats', 'Sent from the cache. The number is as old as the copy.');
-            else { const n = ask(); show('programme, ' + n + ' seats', 'Shell first, then the fresh number from the ticket system.'); }
-          });
-          $('.nb-how').addEventListener('change', reset);
-          reset();
+          const $ = s => root.querySelector(s);
+          const Q = [['A list of products from the database', 'server', 'It only shows data.'], ['A button that opens a menu', 'client', 'It needs a click and state.'], ['The text of a blog article', 'server', 'Nothing reacts here.'], ['A search field with suggestions while typing', 'client', 'It reacts to each key press.'], ['A component that uses a secret key', 'server', 'The key must not get into the browser.'], ['A component that reads window.innerWidth', 'client', 'window exists only in the browser. Read it in an effect.']];
+          let at = 0;
+          function draw() { G.put($('.sc-q'), Q[at][0]); G.put($('.sc-r'), 'Question ' + (at + 1) + ' of ' + Q.length); }
+          for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.sc-r'), (b.dataset.a === a ? 'Right. ' : 'Not quite, it is: ' + a + '. ') + w); });
+          $('.sc-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'With "fetched inside Suspense" the build makes no call for seats, and every visit makes one: 79, then 78, and so on. With "cached" the build makes the only call, and every visit shows the same 79 until the copy is renewed, which this demo does not simulate. With "neither" the build stops. The demo imitates these rules; it does not run Next.js.'
+        read: 'The short rule: does it react to the user, or does it need the browser? Then client. Otherwise server.'
       }
     ],
-    mistakes: [
-      { wrong: 'Next.js replaces React.', right: 'It is a framework built on React. Your components are React components.' },
-      { wrong: 'Any file in `app/` gets an address.', right: 'Only `page` and `route` files make an address answer. Other files can sit beside them.' },
-      { wrong: 'I put `\'use client\'` at the top of every page, so hooks work.', right: 'Mark only the small component that needs state or events, so less code goes to the browser.' },
-      { wrong: 'A client component never runs on the server.', right: 'Its HTML is made on the server for the first view, and it then continues in the browser.' },
-      { wrong: 'I read `params.slug` directly.', right: '`params` is a promise. Await it first.' },
-      { wrong: 'My server action is safe because only my form calls it.', right: 'Anybody can send a request to it. Validate input and check permissions inside.' },
-      { wrong: 'It works with `npm run dev`, so it will work when released.', right: 'Run `npm run build` and `npm start`. Prerendering and prefetching differ there.' }
-    ],
-    say: [
-      'React is a library for user interfaces. Next.js is a framework around it that adds routing by folders, rendering on the server, data fetching, caching, server actions and a build.',
-      'In the App Router, folders are segments and special files have jobs: page for content, layout for the frame, loading and error for waiting and failure, not-found, and route for data.',
-      'Components are server components by default, so they can fetch directly and send no code to the browser. I add use client only for interaction, as low as possible.',
-      'With cache components, I cache what may be a bit old, so it goes into the static shell, and put what must be fresh inside Suspense, so it streams on each request.'
-    ],
-    follow: [
-      ['What is the difference between a layout and a page?', 'A page is the content of one address. A layout wraps all pages below its folder and stays in place while you move between them, keeping its state.'],
-      ['Why not fetch in `useEffect` as before?', 'The server can fetch before sending HTML, near the data, without sending the code or secrets to the browser. Fetching in the browser still makes sense for data that changes as the user interacts.'],
-      ['How does `Link` differ from a normal `a` tag?', '`Link` changes the page without reloading the whole document and, in production, fetches routes in advance. A normal `a` asks the server for a new document.'],
-      ['When would you use a route handler and not a server action?', 'When something outside your own pages needs data or sends a request: another app, a webhook, a feed. For forms and buttons in your own pages, an action is simpler.'],
-      ['Is every page static unless it uses cookies?', 'No. In the current model, uncached data also has to wait for the request, and the build tells you if it is not inside Suspense. Without the setting, the old rules apply.']
-    ],
-    quiz: [
-      ['Which file makes `/newsletter` show something?', '`app/newsletter/page.tsx`.'],
-      ['Can a server component call `useState`?', 'No. It runs only on the server. Put the state in a client component.'],
-      ['What is wrong with `const { slug } = params;`?', '`params` is a promise, so write `await params`.'],
-      ['You put a fresh `fetch` in a page without `Suspense` and build with cache components. What happens?', 'The build stops with a message about uncached or runtime data during prerendering.'],
-      ['`/films/nope` returns status 200. Why can that be correct?', 'The response had started to stream before `notFound()` ran. It carries a `noindex` tag.'],
-      ['You change `NEXT_PUBLIC_CINEMA_NAME` on the server and restart. Does the browser show it?', 'No. It was copied into the code at build time, so build again.'],
-      ['Who can call the `subscribe` action?', 'Anybody who can send a request to the site, so it must check its input itself.']
-    ],
-    takeaways: [
-      'Next.js adds routing, a server, data fetching, caching and a build around React.',
-      'In `app/`, folders are address segments and special file names have jobs.',
-      'Components are server components unless marked with `\'use client\'`.',
-      '`params` is a promise, so await it.',
-      'Cached data goes into the shell; fresh data waits inside `Suspense`.',
-      'A server action is public: validate on the server.',
-      'Only `NEXT_PUBLIC_` variables reach the browser, and they are fixed at build time.',
-      'Test a production build before you release.'
-    ],
+    prereqs: [['react-basics', 'components, props and state'], ['html-forms', 'how a form sends its fields'], ['async-js', '`async` and `await`']],
     related: ['routing-and-proxy', 'rendering-modes', 'caching-revalidation-next16', 'server-actions-route-handlers', 'gssp-to-app-router'],
     staff: [
       'Keep the client border as low as possible.',
@@ -468,12 +261,6 @@ Route (app)                 Revalidate  Expire
       ['Next.js Docs: loading.js and status codes', 'https://nextjs.org/docs/app/api-reference/file-conventions/loading'],
       ['Next.js Docs: Environment Variables', 'https://nextjs.org/docs/app/guides/environment-variables']
     ],
-    portal: {
-      good: [
-        'Next.js is a React framework: folders become routes, special files handle layout, waiting and errors, and components are server components by default.',
-        'Cache what may be old, stream what must be fresh inside Suspense, and validate every server action.'
-      ],
-      code: { lang: 'tsx', tags: ['nextjs', 'app router', 'routing'], src: "export default async function Page({ params }) {\n  const { slug } = await params;\n  return <h1>{slug}</h1>;\n}" }
-    }
+    portal: { good: ['Next.js is a React framework: folders become routes, special files handle layout, waiting and errors, and components are server components by default.', 'Cache what may be old, stream what must be fresh inside Suspense, and validate every server action.'], code: { lang: 'tsx', tags: ['nextjs', 'app router', 'routing'], src: 'export default async function Page({ params }) {\n  const { slug } = await params;\n  return <h1>{slug}</h1>;\n}' } },
   });
 })();
