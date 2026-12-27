@@ -1,424 +1,222 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
-  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: the stations as nested bars, one is active; below, what is sent to the server.
-  const RING = ['diary', 'cache', 'retry', 'signIn', 'server'];
-  const fr = (on, sent, what, line, k = 'd-dim', c = 'f-blue') => `${RING.map((n, i) => B(14 + i * 140, 16, 128, 40, i === on ? c : 'f-grey', [n, 'd-bold d-small'])).join('')}${[0, 1, 2, 3].map(i => A(`M${142 + i * 140} 36 H${152 + i * 140}`)).join('')}${B(14, 78, 430, 42, 'f-none', [what, R])}${T(462, 96, 'sent to the server', S)}${T(462, 114, sent, M)}${T(360, 150, line, k + ' d-small d-mid')}`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('plugin-pipeline', {
-    schema: 2,
-    id: 'plugin-pipeline', track: 'lld', order: 6, level: 'Hard',
+    schema: 3,
+    id: 'plugin-pipeline',
+    track: 'lld',
+    order: 6,
+    level: 'Hard',
     title: 'Design a plugin or middleware pipeline',
     concepts: ['low-level design', 'extensibility', 'middleware', 'async'],
     verified: '2026-12-26',
-    goal: 'The harbour of Greyfen shows wind and waves from forty measuring stations. Every request to the server needs a key, should be repeated if there is a fault, is written down, and may come from the cache. In the beginning all of that was in one function with 90 lines. Rupert has made it into a chain of small stations. Since then something odd has been happening: exactly once an hour everybody is thrown out. No station is broken. They are only standing in the **wrong order**. By the end of this guide you will be able to build such a chain, calculate its order instead of guessing it, and run other people’s plugins so that one bad one does not bring everything down.',
-    question: ['Design a pipeline for requests that supports logging, sign-in and retries, and into which other teams can plug their own steps.'],
-    ask: [
-      'Who writes the plugins: your team, others, or strangers?',
-      'What does `next` do, and what if it is called twice?',
-      'How does the **order** come about?',
-      'What happens when a plugin throws, hangs or is to be removed?'
-    ],
-    plain: 'You have a job with many small steps, and others should be able to add steps without touching your code. How do you build this so that it stays in order and nobody can break it for all?',
-    expects: [
-      'That you write `compose` with `next`, so that a step can act before **and** after.',
-      'That you say what a second call of `next` means.',
-      'That the order is **calculated** from wishes, and circles are reported.',
-      'That errors carry the name of the plugin.',
-      'That there is a way to start, to stop and to switch off.'
-    ],
-    words: [
-      ['Pipeline, chain', 'Steps one after another, each of which can stand around all the later ones.'],
-      ['Station, middleware', 'One step in the chain. Gets the request and `next`.'],
-      ['next', 'Runs everything that comes after me, and gives back the answer.'],
-      ['Plugin', 'A named package: how it starts, what it does, how it is closed.'],
-      ['Host', 'The program that starts the plugins and watches over them.'],
-      ['Hook', 'A fixed point at which the host asks everybody: does somebody want to do something here?'],
-      ['compose', 'Making one function out of many.'],
-      ['Short circuit', 'A station answers by itself and does not call `next`. The cache does this.'],
-      ['Teardown, closing', 'Undoing everything a plugin has set up: timers, listeners, connections.'],
-      ['Topological sorting', 'Lining things up so that each one comes after those it needs.'],
-      ['401, 503', 'Answers of a server: "your key is not valid", "I cannot at the moment".']
-    ],
-    prereqs: [['event-emitter', 'the simplest form of "others can join in"'], ['redux-middleware', 'the same form with next, without waiting'], ['async-errors-boundaries', 'what await does with an error']],
-    analogy: {
-      title: 'the kitchen brigade',
-      paras: [
-        'In a large kitchen a plate passes several people. One writes down when the order came. One looks whether the dish is already finished. One sends it back if it is burnt. One adds the sauce. Each has only one job, and a new person can be put in between without the others having to learn anything.',
-        'But the order counts. If the sauce is put on before the "send back if burnt" person, a burnt dish comes back **with the old sauce**, three times in a row. Everybody has done their job properly. That is what happened at Greyfen. And if one cook falls asleep, the head of the kitchen must be able to say who it is, and to go on without this person.'
-      ]
+    goal: 'After this guide you can build a program so that others can plug something in, without one bad plugin bringing down everything.',
+    ask: ['Who writes the plugins: your team, other teams, or strangers?', 'What may a plugin change?', 'Does the order matter?', 'What happens if one breaks or hangs?'],
+    plain: 'You have a function that sends requests to the server. Then something is added: write a log. Sign in. Try again when something fails. Keep answers in the cache. After half a year the function has 300 lines, and four teams change it at the same time. Would it not be nicer if each of these things were a small **piece of its own** that one plugs in? That is possible, with about 20 lines. But then new questions arise: in which order? And what if one of the pieces is broken?',
+    start: {
+      know: 'You know functions that take functions, and what `await` does with an error.',
+      need: 'The whole idea stands in one word: **`next`**. Each piece gets the request and a function `next`, which means "everything that comes after me". So it can do something beforehand, call `next`, and do something afterwards. Or not call it at all.'
     },
-    figures: [
-      {
-        id: 'order', viewBox: '0 0 720 226', title: 'The same two stations, two orders',
-        desc: 'Wrong: signIn outside, retry inside. The old key is sent three times, then error. Right: retry outside, signIn inside. First the old key, then a fresh one, done.',
-        caption: 'Measured with a real small server: at the top three times "key2" and an error, at the bottom the old key once and the new one once.',
-        svg: `${T(14, 24, 'wrong', 'd-bold d-small')}${B(14, 32, 300, 66, 'f-yellow')}${T(28, 52, 'signIn: takes the key once', S)}${B(40, 60, 250, 30, 'f-blue', ['retry: 3 times', S])}${A('M314 65 H350')}${['key2', 'key2', 'key2'].map((k, i) => B(354 + i * 84, 46, 76, 38, 'f-red', [k, M])).join('')}${T(616, 70, 'thrown out', 'd-bad d-small')}${T(14, 134, 'right', 'd-bold d-small')}${B(14, 142, 300, 66, 'f-blue')}${T(28, 162, 'retry: up to 3 times', S)}${B(40, 170, 250, 30, 'f-yellow', ['signIn: asks for a key each time', S])}${A('M314 175 H350')}${B(354, 156, 76, 38, 'f-red', ['key2', M])}${B(438, 156, 76, 38, 'f-green', ['key3', M])}${T(532, 180, 'nobody notices anything', 'd-good d-small')}`
-      },
-      {
-        id: 'around', viewBox: '0 0 720 196', title: 'What a station can do with next',
-        desc: 'Four examples: act before and after (diary), do not call next (cache), call it several times one after another (retry), catch the error (signIn).',
-        caption: 'All four stations have the same form. Only what they do with next is different.',
-        svg: `${[['diary', 'before and after', 'f-blue', '1 x'], ['cache', 'answers by itself', 'f-green', '0 x'], ['retry', 'again, if it went wrong', 'f-yellow', '1 to 3 x'], ['signIn', 'looks at the error', 'f-orange', '1 x']].map(([n, w, c, x], i) => `${B(14 + i * 177, 24, 162, 74, c, [n, 'd-bold'], [w, S])}${A(`M${95 + i * 177} 98 V132`, i === 1 ? ' d-dash' : '')}${T(95 + i * 177, 154, 'next: ' + x, M + ' d-mid')}`).join('')}${T(360, 184, 'not allowed: two at the same time, or not waiting for it', 'd-bad d-small d-mid')}`
-      },
-      {
-        id: 'sort', viewBox: '0 0 720 202', title: 'Calculating the order from wishes',
-        desc: 'Registered: diary, cache, signIn, retry. signIn wishes after retry. Result: diary, cache, retry, signIn. Error cases: a needs b, which is missing; a circle a > b > c > a.',
-        caption: 'Only who has a wish is moved. For the two error cases there is a clear sentence when starting, and not a puzzle on Friday evening.',
-        svg: `${T(14, 28, 'registered', S)}${['diary', 'cache', 'signIn', 'retry'].map((n, i) => B(130 + i * 142, 10, 130, 34, n === 'signIn' ? 'f-yellow' : 'f-grey', [n, R])).join('')}${T(484, 64, "after: ['retry']", M + ' d-mid')}${T(14, 104, 'calculated', S)}${['diary', 'cache', 'retry', 'signIn'].map((n, i) => B(130 + i * 142, 86, 130, 34, n === 'signIn' ? 'f-green' : 'f-grey', [n, R])).join('')}${A('M484 70 L608 82', '-good')}${B(14, 148, 340, 38, 'f-red', ['"signIn" needs "retry", which is missing', S])}${B(366, 148, 340, 38, 'f-red', ['a circle: a > b > c > a', S])}`
-      },
-      {
-        id: 'life', viewBox: '0 0 720 200', title: 'The life of a plugin',
-        desc: 'Registered, started with a time limit, running, closed. If starting fails: left out and reported; if required, everything is closed backwards.',
-        caption: 'The way back is the part that is forgotten. Whoever is started has to be closed, in the reverse order, even if starting took too long.',
-        svg: `${[['registered', 'name, after', 'f-grey'], ['starting', 'setup(api), 1 s', 'f-yellow'], ['running', 'run(trip, next)', 'f-green'], ['closed', 'close()', 'f-grey']].map(([a, b, c], i) => `${B(14 + i * 180, 24, 152, 56, c, [a, 'd-bold d-small'], [b, M])}${i < 3 ? A(`M${166 + i * 180} 52 H${190 + i * 180}`) : ''}`).join('')}${A('M270 80 V122', '-bad')}${B(170, 126, 200, 52, 'f-red', ['left out, reported', 'd-bold d-small'], ['throws or is too slow', S])}${A('M374 152 H424', '-bad')}${B(428, 126, 264, 52, 'f-red', ['required? then stop', 'd-bold d-small'], ['close the others, backwards', S])}`
-      },
-      {
-        id: 'which', viewBox: '0 0 720 186', title: 'Chain, hooks or events?',
-        desc: 'Chain: one thing goes through all, each can change or stop it. Hooks: several fixed points, the host asks. Events: only tell, nobody answers.',
-        caption: 'Ask what the plugin is to be allowed to do: stop it, change it, or only hear about it. Give the least that is enough.',
-        svg: `${[['events', 'only hears about it', 'the host does not wait', 'emit("loaded")', 'f-grey'], ['hooks', 'may change one point', 'several fixed points', 'transform(code)', 'f-blue'], ['chain', 'may stop, repeat, replace', 'stands around everything', 'run(trip, next)', 'f-yellow']].map(([n, a, b, m, c], i) => `${B(14 + i * 236, 18, 220, 112, c, [n, 'd-bold'], [a, S], [b, S], [m, M])}`).join('')}${A('M60 158 H660')}${T(360, 178, 'more power, more risk', 'd-dim d-small d-mid')}`
-      }
+    words: [
+      ['Pipeline', 'A row of stations through which something runs.'], ['Middleware', 'One such station.'], ['next', 'A function that runs all the following stations.'], ['compose', 'Makes one function out of a list of stations.'], ['Short circuit', 'A station answers by itself, and the rest does not run.'], ['Plugin', 'A piece that others deliver.'], ['Host', 'The program into which one plugs something.'], ['Topological sorting', 'Calculates an order from wishes such as "after X".'], ['Teardown', 'Tidying up when a plugin is taken out.']
     ],
-    steppers: [{
-      id: 'trip', viewBox: '0 0 720 164', title: 'A request for the wind, just after the key has expired',
-      desc: 'Seven frames with the stations diary, cache, retry, signIn and the server. First attempt with the old key, 401, forget, second attempt with the new key, 200, into the cache.',
-      svg: `<g class="step-frame" data-caption="Step 1: the request comes in at the front. The diary looks at the clock and calls next. It will write its line only when everything has come back.">${fr(0, '-', 'the diary notes the time', 'before next')}</g>
-        <g class="step-frame" data-caption="Step 2: the cache looks for the person AND the address. Nothing there, so next. If there were something, the request would end here, and the server would never hear of it.">${fr(1, '-', 'eudora /wind: nothing there', 'a hit would be finished here')}</g>
-        <g class="step-frame" data-caption="Step 3: retry begins attempt 1. Everything to the right of it belongs to this attempt and can be run again.">${fr(2, '-', 'attempt 1', 'everything inside can be repeated')}</g>
-        <g class="step-frame" data-caption="Step 4: signIn adds the key it has. It expired a minute ago. Nobody can know that before the server says so.">${fr(3, 'key2', 'takes the key from its memory', 'the key is too old', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 5: the server says 401. The error runs back through the chain. signIn sees it first, throws away its key and passes the error on. It does not repeat anything itself.">${fr(3, 'key2', '401: forgets the key, passes the error on', 'each one does only its own job', 'd-bad', 'f-red')}</g>
-        <g class="step-frame" data-caption="Step 6: retry catches the error and calls next again. So signIn runs again too, finds no key and gets a fresh one. That is only possible because it stands INSIDE.">${fr(2, 'key2, key3', 'attempt 2: signIn gets a fresh key', 'this is why the order matters', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 7: 200. On the way back the cache keeps the answer, the diary writes: /wind, 2 attempts, 143 ms. Eudora sees the wind and has noticed nothing.">${fr(0, 'key2, key3', '/wind   2 attempts   143 ms', 'the way back, from the inside out', 'd-good', 'f-green')}</g>`
-    }],
-    bigPicture: [
-      'Without a chain, everything sits in one function: sign-in, repeating, writing down, cache. Every new wish makes it longer, and nobody dares to touch it any more. With a chain, each wish is a small station with the same form. The basic part stays small and does not have to know what is plugged in.',
-      { figure: 'around' },
-      'The price: the behaviour is now also in the **order**, and this is not written in any single station. At Greyfen every station had good tests, and all of them passed. What was missing was a test for all together, and a sentence in the program that says who stands inside whom.'
+    big: [
+      { figure: 'onion' },
+      { ordered: ['What `next` can do.', 'Write `compose`.', 'The order is behaviour.', 'Calculate the order.', 'Bad plugins.', 'Who plugs in?'] }
     ],
-    stepsIntro: ['Greyfen and its people are invented. The five small files are real and have 15 tests, some with a real server on the same computer that lets keys expire and answers 503 once. The numbers of attempts come from there. Koa, Vite and webpack are only described from their documentation.'],
-    steps: [
+    lesson: [
       {
-        title: 'ask who plugs in',
+        title: 'What next can do',
         body: [
-          { figure: 'which' },
-          'Before you write code: who writes the plugins? If it is only **your team**, a list of functions is enough. If it is **other teams**, you need names, a fixed interface and good error messages. If it is **strangers**, their code does not belong in your page at all, but in an iframe or a worker, and you only talk to it through messages.',
-          'And what should they be allowed to do? Only hear about something: an event. Change something at one point: a hook. Stop, repeat or replace: a chain with `next`. Take the weakest form that is enough. What you have once allowed you will never be able to take away again.'
+          { word: ['Pipeline', 'A request runs through a row of stations to the server, and the answer comes back the same way.'] },
+          { word: ['Middleware', 'Each station is a function with two parameters: the request, and'] },
+          { word: ['next', 'a function that runs **everything after it** and hands back the answer. With this, four things are possible:'] },
+          { lines: { title: 'Four kinds of stations', lang: 'js', rows: [
+            ['async (req, next) => { const t = Date.now(); const res = await next(); print(Date.now() - t); return res; }', 'Something before **and** after: measure the time.'],
+            ["async (req, next) => { req.headers.token = token(); return await next(); }", 'Change the request beforehand: sign in.'],
+            ['async (req, next) => cache.get(req.url) ?? await next()', 'Perhaps not call `next` at all: cache.'],
+            ['async (req, next) => { try { return await next(); } catch { return await next(); } }', 'Call it a second time: try again.']
+          ] } },
+          { word: ['Short circuit', 'In the third case the server is never asked. All stations behind it do not notice anything of the request.'] },
+          { play: { id: 'four', title: 'Try it: before and after', wait: 200, js: "const time = async (req, next) => { console.log('time starts'); const res = await next(); console.log('time stops'); return res; };\nconst cache = async (req, next) => req.url === '/known' ? 'from the cache' : await next();\nconst server = async req => { console.log('   server is asked'); return 'answer to ' + req.url; };\nconst run = req => time(req, () => cache(req, () => server(req)));      // put together by hand\n(async () => { for (const url of ['/new', '/known']) console.log('->', await run({ url })); })();", task: 'What would change if the cache were on the outside and the time on the inside?' } },
+          { think: { q: 'Why always `return await next()` and not only `next()`?', a: 'Without `return` the answer is lost. Without `await`, a `try` around it catches no errors, and "after" comes too early.' } }
         ]
       },
       {
-        title: 'write compose',
+        title: 'Write compose',
         body: [
-          { stepper: 'trip' },
-          'The core is a function `go(i)`: it calls station number i and gives it a `next` that calls `go(i + 1)`. At the end stands `last`, the real request. Because each station **waits** for its `next`, it comes back into play afterwards, as with Koa: first down, then back up again.',
-          'The state belongs in the call. The same chain runs for twenty requests at the same time. If a counter stood outside, they would get in each other’s way. A test sends two of different length through at once.'
+          'By hand, this nesting becomes unreadable from the third station on. A function should do it from a list.',
+          { word: ['compose', 'The trick is a small function `go(i)`: "run station number i". Its `next` is simply `go(i + 1)`:'] },
+          { stepper: 'go' },
+          { play: { id: 'compose', title: 'Try it: compose', wait: 200, js: "const compose = stations => (req, last) => {\n  const go = async i => i === stations.length ? last(req) : stations[i](req, () => go(i + 1));\n  return go(0);\n};\nconst say = name => async (req, next) => { console.log(name, 'in'); const r = await next(); console.log(name, 'out'); return r; };\ncompose([say('A'), say('B')])({ url: '/x' }, async () => { console.log('server'); return 42; }).then(r => console.log('answer', r));", task: 'What happens with an empty list `compose([])`?' } },
+          'Two lines, and nothing more. Koa, Hono and many others have the same thing at their heart.',
+          { think: { q: 'A station calls `next()` twice **at the same time**. Is this all right?', a: 'Hardly ever: the server would get two requests at the same moment. One after the other is all right, that is trying again. So report it if the first one is still running.' } }
         ]
       },
       {
-        title: 'decide what a second next means',
+        title: 'The order is behaviour',
         body: [
-          'In many published versions a second `next()` in the same station throws an error. This is a sensible protection: whoever calls it twice by mistake sends an order twice. But then one cannot build `retry` as a station, since repeating **is** calling `next` again.',
-          'So here there is a finer rule: **one after another** is allowed, **at the same time** is not. As long as the first one is running, `running` is true, and a second one gets an error with the name of the station.',
-          'The same variable finds a second mistake, for free. If a station is finished while its `next` is still running, it has forgotten `await`. Then errors get lost, and the diary writes 0 milliseconds. `compose` reports: "hasty: did not wait for next()".'
+          'The same stations in another order do something different. An example: "sign in" puts a key into the request, "try again" repeats. The key has expired.',
+          { table: { title: 'Outside or inside?', head: ['Order', 'What happens'], rows: [
+            ['sign in, then try again', 'the key is fetched **once**. All three attempts use the same expired one'],
+            ['try again, then sign in', 'with **each** attempt a fresh key is fetched. The second one succeeds']
+          ] } },
+          'The rule: what stands **outside** runs once. What stands **inside** runs with each attempt.',
+          { play: { id: 'order', title: 'Try it: expired key', wait: 200, js: "const compose = s => (req, last) => { const go = async i => i === s.length ? last(req) : s[i](req, () => go(i + 1)); return go(0); };\nfunction world() {\n  let keys = 0;\n  return {\n    signIn: async (req, next) => { req.key = ++keys; return next(); },\n    again: async (req, next) => { for (let i = 1; ; i++) { try { return await next(); } catch (e) { console.log('  attempt', i, 'with key', req.key + ':', e.message); if (i === 3) return 'given up'; } } },\n    server: async req => { if (req.key < 2) throw new Error('401 expired'); return 'answer'; },\n  };\n}\n(async () => {\n  for (const names of [['signIn', 'again'], ['again', 'signIn']]) { const w = world(); console.log(names.join(', then ')); console.log(' ', await compose(names.map(n => w[n]))({}, w.server)); }\n})();", task: 'Where does \"measure the time\" belong: outside, so that all attempts together are measured, or inside?' } },
+          { demo: 0 },
+          { think: { q: 'The cache uses only the address as its key. What goes wrong when signed in?', a: 'Ravi gets the answer that Asha\'s request had fetched. The key must contain the person. This is a real gap in security, and not only a small mistake.' } }
         ]
       },
       {
-        title: 'find the right order',
+        title: 'Calculate the order',
         body: [
-          { figure: 'order' },
-          'Rupert had written: sign-in, then retry. Reads well. But outside means: runs **once**. So the key was fetched once and sent three times. After an hour it expired, the server said 401 three times, and the program threw everybody out.',
-          'A question helps with every pair: "If the outer one repeats, should the inner one happen again?" Should a fresh key be fetched for each attempt? Yes, so sign-in inside. Should each attempt be a line of its own in the diary? If yes, diary inside, if no, outside.',
-          'The cache stands in front of retry and sign-in, so that a hit costs nothing. This makes something else dangerous.',
-          { callout: { kind: 'warn', paras: ['A cache that stands **outside** the sign-in does not know who is asking. With only the address as the key, Rupert gets what Eudora saw. So the person belongs in the key of the cache. There is a test of its own for this, and in an interview it is a good point to bring up yourself.'] } }
+          'With four stations one writes the list by hand. With 15 from five teams nobody knows any more why "sign in" is in place seven. Numbers do not help: soon somebody writes 7.5.',
+          { word: ['Topological sorting', 'So each one says only its **wish**: "after `retry`". And a program calculates an order from them that satisfies all.'] },
+          { play: { id: 'sort', title: 'Try it: from wishes to an order', js: "function sort(list) {\n  const byName = new Map(list.map(p => [p.name, p])), out = [], state = new Map();\n  function visit(p, way) {\n    if (state.get(p) === 'done') return;\n    if (state.get(p) === 'busy') throw new Error('circle: ' + [...way, p.name].join(' -> '));\n    state.set(p, 'busy');\n    for (const n of p.after ?? []) {\n      if (!byName.has(n)) throw new Error(p.name + ' wants to stand after ' + n + ', but this does not exist');\n      visit(byName.get(n), [...way, p.name]);\n    }\n    state.set(p, 'done'); out.push(p.name);\n  }\n  list.forEach(p => visit(p, []));\n  return out;\n}\nconsole.log(sort([{ name: 'signIn', after: ['retry'] }, { name: 'retry', after: ['log'] }, { name: 'log' }]));\nfor (const bad of [[{ name: 'a', after: ['b'] }, { name: 'b', after: ['a'] }], [{ name: 'a', after: ['x'] }]]) try { sort(bad); } catch (e) { console.log(e.message); }", task: 'Why report a circle when **starting** and not only when a request comes?' } },
+          { think: { q: 'Two plugins have no wish at all with regard to each other. Which one comes first?', a: 'Then it should not matter, but the result must be the **same** each time. So keep the order in which they were registered.' } }
         ]
       },
       {
-        title: 'calculate the order',
+        title: 'Bad plugins',
         body: [
-          { figure: 'sort' },
-          'A comment "Please leave retry in front of signIn!" lasts until the next person sorts the list by the alphabet. So the station itself says what it needs: `after: [\'retry\']`. `order` lines everybody up in such a way that all the wishes are fulfilled. Whoever has no wishes stays where they were registered.',
-          'Three mistakes are reported on starting: a name is there twice, a name is missing, or there is a circle. With a circle the message shows the whole way, `a > b > c > a`. Without this, one searches for a long time.',
-          'Avoid numbers such as `priority: 50`. Soon somebody writes 49, then 48.5, and nobody knows why any more. Vite has only two coarse groups for this, `pre` and `post`, and that is enough for astonishingly many plugins.'
+          { word: ['Plugin', 'Now the pieces come from others, with a name and functions for beginning and ending.'] },
+          { word: ['Host', 'Your program is the host. It has to stand it if a guest behaves badly:'] },
+          { table: { title: 'What can happen', head: ['The plugin', 'The host'], rows: [
+            ['throws an error when starting', 'leave it out, write down its name'],
+            ['never gets ready', 'a time limit, then leave it out'],
+            ['is **necessary** and does not start', 'stop everything, with a clear message'],
+            ['has left timers and listeners behind', 'have `close` called when taking it out']
+          ] } },
+          { word: ['Teardown', 'When closing, go **backwards**: whoever came last goes first. For the later ones may still need the earlier ones.'] },
+          { play: { id: 'host', title: 'Try it: a patient host', wait: 500, js: "const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('not ready after ' + ms + ' ms')), ms))]);\nasync function start(plugins) {\n  const running = [];\n  for (const p of plugins) {\n    try { await limit(Promise.resolve().then(() => p.open()), 60); running.push(p); console.log('runs:    ', p.name); }\n    catch (e) { if (p.required) throw new Error(p.name + ' is necessary: ' + e.message); console.log('left out:', p.name, '(' + e.message + ')'); }\n  }\n  return async () => { for (const p of running.reverse()) { await p.close?.(); console.log('closed:  ', p.name); } };\n}\n(async () => {\n  const stop = await start([\n    { name: 'log', open() {} }, { name: 'broken', open() { throw new Error('typing mistake'); } },\n    { name: 'slow', open: () => new Promise(() => {}) }, { name: 'cache', open() {} },\n  ]);\n  await stop();\n})();", task: 'Give \"slow\" the field `required: true`. What happens now?' } },
+          { think: { q: '"slow" becomes ready after all, after two seconds. What must one not forget?', a: 'It has already been left out. So call its `close`, or its timers run on without anybody knowing it.' } }
         ]
       },
       {
-        title: 'a bad plugin must not bring down the others',
+        title: 'Who plugs in?',
         body: [
-          { figure: 'life' },
-          '`setup` gets a small `api` and not the entire host. What is not in there nobody can use, and you may change it later.',
-          'If starting throws an error, the plugin is left out and reported **by name**. If it takes longer than a second, as well. Only if it is marked as `required` does everything stop, for example without a sign-in. Then the host closes those already started, backwards, since the later ones may need the earlier ones.',
-          'One corner is easily overlooked, and I had missed it at first too: a plugin is given up after a second, but **finishes starting** after three. Now it has a timer and a connection, and nobody closes them. So the host waits for the latecomer in the background and closes it immediately.',
-          'While running, each error carries `error.station`. `??=` makes sure that the innermost name stays. Otherwise every message would say "diary", since that is the outermost one.'
-        ]
-      },
-      {
-        title: 'switch off, measure, keep small',
-        body: [
-          '`off("map")` closes one plugin while everything goes on. This is your best tool on a bad evening: switch off, then look for the reason.',
-          'Requests which are already on their way still use the old list, since `compose` was called with it. That is mostly what one wants. But the plugin is closed at that moment. If that is a problem, count the requests under way and close when the last one has come back.',
-          { table: { title: 'Which design for whom?', head: ['Who writes plugins', 'Form', 'You also need'], rows: [
-            ['Only your team', 'a list of functions, compose', 'a test for all together'],
-            ['Other teams', 'names, after, api, setup and close', 'time limit, switching off, measuring by name'],
-            ['Strangers, reviewed', 'the same, plus rights', 'versions of the api, a shop with checks'],
-            ['Strangers, not reviewed', 'iframe or worker, messages', 'checking each message, limits for everything']
-          ] } }
+          'How much of all this do you need? That depends on a single question, and it should be your **first** one in the interview:',
+          { table: { title: 'Three cases', head: ['Who writes them', 'What you need'], rows: [
+            ['your own team', 'a list of functions and `compose`. That is all'],
+            ['other teams in the company', 'names, wishes for the order, time limits, a small interface'],
+            ['strangers', 'a **wall**: an iframe on another domain, or a worker. Never in your own page']
+          ] } },
+          'A plugin in the same page can do everything that you can do. No `try` helps against that.',
+          'And give plugins only a small `api`: `addButton`, `onSave`. Not the whole program. Whatever is in there you have to support for years.',
+          { demo: 1 },
+          { think: { q: 'When should you build **no** plugin system at all?', a: 'If there is only one case, or if you do not yet know the second and third one. Then an `if` is more honest. A wrong interface is worse than none.' } }
         ]
       }
     ],
-    stepsAfter: [
-      'In an interview: first the question about who writes the plugins, then `compose`, then the example with retry and sign-in. This example shows in one minute that you have understood what a chain is.',
-      'If there is time left, talk about closing. Nearly everybody shows how plugins are added. Hardly anybody shows how they go away again.'
-    ],
-    staffIntro: 'A staff-level answer sees the interface as a contract with people one does not know: it stays small, it has versions, it is measured by name, and trust has levels.',
-    staffPoints: [
-      { title: 'The api is a promise for years', body: [
-        'Forty plugins from other teams mean: each function in `api` is used, in ways you had not thought of. So offer little. Three functions that you understand are better than access to the entire store. Give it a version, `api.version`, and let plugins say which one they need. Before you take something away, first report its use for a quarter with the name of the plugin. Then you know whom to write to. And write down what is **not** promised, for example the order in which two plugins without wishes run. Somebody will otherwise rely on it.',
-        { callout: { kind: 'staff', paras: ['Build your own features with the same interface. If the team itself needs a back door, something is missing for the others too. webpack writes about itself that it is built on the same plugin system as its plugins.'] } }
+    deeper: [
+      { title: 'Loading only when needed', body: [
+        'Name, wishes and "when" are small and always there. The code itself comes with `import()` when it is needed. So the order can be calculated without loading anything.'
       ] },
-      { title: 'Measure by name', body: [
-        'When the page becomes slow, your team gets the complaint, not the plugin. Measure for each station its **own** time: the total minus the time it spent waiting for `next`. Without this subtraction the outermost one always looks like the slowest. Put time, errors and size for each plugin on one page that everybody can see. Mostly that is enough. Nobody likes being at the top of this list. And agree on a limit beforehand: whoever costs more than 50 milliseconds on starting is loaded later.'
+      { title: 'Several want to change the same thing', body: [
+        'Do not let them write into the same variable. Collect suggestions, and the host decides by a rule that is written down, for example: "the last one in the order wins".'
       ] },
-      { title: 'Levels of trust', body: [
-        'A plugin in your page can do anything that you can: read the sign-in, change the page, listen to typing. An `api` object does not protect you from that, it is only a polite agreement. For reviewed plugins from your own company that is fine. For unknown ones you need a real wall: an iframe with `sandbox` on another domain, or a worker, and messages whose form you check. That is slower and more work, and some things are not possible at all then. So decide this on the first day. Moving 40 plugins behind a wall later is a year of work.'
+      { title: 'Events or a pipeline?', body: [
+        'If others only want to **know** that something happened, an event is enough. A pipeline is needed if they want to change something, hold it up or answer themselves.'
       ] },
-      { title: 'Give them something to test with', body: [
-        'Most of the errors in plugins come from the author having to guess how the host behaves. So deliver a small false host: `testHost(plugin).run(trip)`, with the same `compose`, a clock that can be put forward, and checks. Is there an error if `next` is forgotten? Is everything closed after stopping? Can it be started twice? A plugin has to pass these tests before it is accepted. Your team then writes less in reviews, and the authors find out in a minute what would otherwise take a week.'
+      { title: 'Finding the slow one', body: [
+        'Measure in `compose` for each station the time without the time of `next`. Then a list says: "sign in 3 ms, translate 180 ms".'
       ] }
     ],
-    walks: [
-      { label: 'compose.js: many become one', lang: 'js',
-        code: `// Many stations become one function. Each one gets the shared \`trip\`
-// and a \`next\` that runs everything after it.
-export function compose(stations) {
-  return (trip, last) => {
-    const go = async i => {
-      if (i === stations.length) return last(trip);
-      const { name, run } = stations[i];
-      let running = false;
-      const next = async () => {
-        if (running) throw new Error(\`\${name}: next() twice at the same time\`);
-        running = true;
-        try { return await go(i + 1); } finally { running = false; }
-      };
-      try {
-        const answer = await run(trip, next);
-        if (running) throw new Error(\`\${name}: did not wait for next()\`);
-        return answer;
-      } catch (error) {
-        error.station ??= name;               // the innermost one, once
-        throw error;
+    walk: [
+      'The heart, with the checks from step 2:',
+      { code: { label: 'compose.js', lang: 'js', src: "// stations: [{ name, run: async (req, next) => answer }]\nexport const compose = stations => (req, last) => {\n  const go = async i => {\n    if (i === stations.length) return last(req);\n    const { name, run } = stations[i];\n    let running = false;\n    const next = async () => {\n      if (running) throw new Error(`${name}: next() twice at the same time`);\n      running = true;\n      try { return await go(i + 1); } finally { running = false; }      // once more afterwards is all right\n    };\n    const answer = await run(req, next);\n    if (running) throw new Error(`${name}: did not wait for next()`);\n    return answer;\n  };\n  return go(0);\n};" } },
+      'And the host around it:',
+      { code: { label: 'host.js', lang: 'js', src: "export function sort(list) {\n  const byName = new Map(list.map(p => [p.name, p])), out = [], state = new Map();\n  const visit = (p, way) => {\n    if (state.get(p) === 'done') return;\n    if (state.get(p) === 'busy') throw new Error(`Circle: ${[...way, p.name].join(' -> ')}`);\n    state.set(p, 'busy');\n    for (const n of p.after ?? []) {\n      if (!byName.has(n)) throw new Error(`${p.name} wants to stand after ${n}, which does not exist`);\n      visit(byName.get(n), [...way, p.name]);\n    }\n    state.set(p, 'done');\n    out.push(p);\n  };\n  list.forEach(p => visit(p, []));\n  return out;\n}\n\nexport async function createHost(plugins, { api = {}, limit = 2000, print = console.warn } = {}) {\n  const running = [];\n  for (const p of sort(plugins)) {\n    let late = false, timer;\n    const opening = Promise.resolve().then(() => p.open?.(api));\n    opening.then(() => { if (late) p.close?.(); }, () => {});               // too late: tidy up at once\n    try {\n      await Promise.race([opening, new Promise((_, no) => { timer = setTimeout(() => { late = true; no(new Error(`not ready after ${limit} ms`)); }, limit); })]);\n      running.push(p);\n    } catch (error) {\n      if (p.required) { await closeAll(running, print); throw new Error(`${p.name} is necessary: ${error.message}`); }\n      print(`Left out: ${p.name} (${error.message})`);\n    } finally { clearTimeout(timer); }\n  }\n  const off = new Set();\n  return {\n    names: () => running.filter(p => !off.has(p)).map(p => p.name),\n    run: (req, last) => compose(running.filter(p => p.run && !off.has(p)))(req, last),\n    async remove(name) {                                                    // while everything is running\n      const p = running.find(p => p.name === name && !off.has(p));\n      if (p) { off.add(p); await closeAll([p], print); }\n    },\n    close: () => closeAll(running.filter(p => !off.has(p) && off.add(p)), print),\n  };\n}\n\nasync function closeAll(list, print) {\n  for (const p of [...list].reverse()) {                                    // backwards\n    try { await p.close?.(); } catch (error) { print(`${p.name} did not close: ${error.message}`); }\n  }\n}" } },
+      { lines: { title: 'What to notice', lang: 'js', rows: [
+        ['() => go(i + 1)', 'The whole secret of `next`.'],
+        ['if (late) p.close?.()', 'Whoever comes too late is let out again politely.'],
+        ['reverse()', 'Close backwards.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: 'Sign in on the outside, try again on the inside.', right: 'What has to be new with each attempt stands further inside.' },
+      { wrong: 'Forgetting `return await` before `next()`.', right: 'Otherwise the answer or the error is lost.' },
+      { wrong: 'A cache with only the address as its key.', right: 'Person and address.' },
+      { wrong: 'The order by numbers.', right: 'Wishes by name, and calculate.' },
+      { wrong: 'Handing over the whole program to plugins.', right: 'A small `api`. Everything in it stays for years.' }
+    ],
+    say: [
+      'First I ask who writes the plugins. For my own team a list of functions is enough, for other teams I need names, time limits and a small interface, and for strangers a wall such as an iframe.',
+      'The core is `compose`: each station gets the request and `next`, which runs everything after it. So it can act before and after, answer by itself, or repeat.',
+      'The order is part of the behaviour: what stands outside runs once, what stands inside runs with each attempt. So each station names its wishes, and I sort topologically. Circles are reported when starting.',
+      'The host starts plugins with a time limit, leaves out bad ones by name, stops if a necessary one is missing, and closes backwards.'
+    ],
+    follow: [
+      ['How do you add a time limit for the whole request?', 'As a station on the very outside: with an `AbortSignal` in the request that all the others pass on. After the limit it aborts and answers with an error.'],
+      ['How does this differ from Redux middleware?', 'The same idea with `next`. But there `next` answers at once, while here one waits. So here one can repeat, and there one cannot.'],
+      ['How do you test that the order stays right?', 'Not the list, but the behaviour: "with an expired key the second attempt succeeds". Then you may change the list, and the test still says whether it works.'],
+      ['How does the interface change later without breaking plugins?', 'Only add. Give the `api` a version, and let each plugin say which one it needs. Remove something only when nobody uses it any more.']
+    ],
+    quiz: [
+      ['What does `next` do?', 'It runs all the following stations and hands back the answer.'],
+      ['What is a short circuit?', 'A station answers by itself, and the rest does not run.'],
+      ['What runs with each attempt?', 'What stands inside "try again".'],
+      ['Why wishes instead of numbers?', 'So one can calculate the order, and sees why it is like that.'],
+      ['In which order does one close?', 'Backwards.'],
+      ['What do you need for strangers?', 'A wall, such as an iframe or a worker.']
+    ],
+    takeaways: [
+      '`next` is everything after me.',
+      'compose is two lines.',
+      'Outside once, inside each time.',
+      'A guest must not bring down the house.',
+      'Strangers get a room of their own.'
+    ],
+    figures: [
+      {
+        id: 'onion', viewBox: '0 0 360 180', title: 'Each station lies around the next',
+        desc: 'Nested boxes log retry sign in server.',
+        caption: 'The request goes from the outside inwards, the answer from the inside outwards.',
+        svg: `<rect class="f-grey" x="40" y="8" width="312" height="164" rx="10"/><rect class="f-yellow" x="104" y="34" width="238" height="128" rx="10"/><rect class="f-blue" x="178" y="58" width="154" height="94" rx="10"/>${B(244, 80, 78, 54, 'f-green', 'server')}${T(72, 28, 'log', 'd-bold d-mid')}${T(144, 54, 'try again', 'd-bold d-mid')}${T(222, 76, 'sign in', 'd-bold d-mid')}${A('M4 98 H238')}${A('M238 120 H4')}`
       }
-    };
-    return go(0);
-  };
-}`,
-        notes: [
-          'All the variables are inside the call. So the same chain can be used by many requests at once.',
-          '`last(trip)` is the real request. It is passed in, so that the chain does not know anything about fetch.'
-        ] },
-      { label: 'parts.js: four stations', lang: 'js',
-        code: `export const diary = write => ({
-  name: 'diary',
-  async run(trip, next) {
-    const began = Date.now();
-    try { return await next(); }
-    finally { write(trip.url, trip.tries ?? 1, Date.now() - began); }
-  },
-});
-
-export const cache = (store, who) => ({
-  name: 'cache',
-  async run(trip, next) {
-    if (trip.method !== 'GET') return next();
-    const key = who() + ' ' + trip.url;       // never only the address!
-    if (store.has(key)) return store.get(key); // next is not called
-    const answer = await next();
-    store.set(key, answer);
-    return answer;
-  },
-});
-
-export const retry = (times = 3, pause = 100) => ({
-  name: 'retry',
-  async run(trip, next) {
-    for (trip.tries = 1; ; trip.tries++) {
-      try { return await next(); } catch (error) {
-        const again = trip.method === 'GET' && (error.status === 401 || error.status >= 500);
-        if (!again || trip.tries === times) throw error;
-        await new Promise(r => setTimeout(r, pause * trip.tries));
+    ],
+    steppers: [
+      {
+        id: 'go', viewBox: '0 0 360 130', title: 'go(0), go(1), go(2)',
+        desc: 'go through stations then back.',
+        svg: frames([[0, 1, 'go(0) runs the first station. It calls next().'], [1, 1, 'next() is go(1): the second station runs. The first one is waiting.'], [2, 1, 'go(2): the list is at its end, so the server is asked.'], [1, 0, 'The answer comes. The second station goes on after its next().'], [0, 0, 'And the first one, too. Everything is finished.']].map(([n, fwd, t]) => [t, `${['A', 'B', 'server'].map((x, i) => B(10 + i * 120, 34, 100, 52, i === n ? 'f-green' : i < n ? 'f-yellow' : 'f-grey', x, i === n ? 'runs' : i < n ? 'is waiting' : fwd ? 'not yet' : 'finished')).join('')}${T(180, 116, fwd ? 'there' : 'back', 'd-bold d-mid')}`]))
       }
-    }
-  },
-});
-
-export const signIn = keys => ({
-  name: 'signIn',
-  after: ['retry'],                            // or else the old key is sent again
-  async run(trip, next) {
-    trip.headers.authorization = 'Bearer ' + (await keys.get());
-    try { return await next(); } catch (error) {
-      if (error.status === 401) keys.forget();
-      throw error;
-    }
-  },
-});`,
-        notes: [
-          '`signIn` does not repeat anything. It forgets the key and passes the error on. Repeating is the job of `retry`.',
-          'Only GET is repeated. With POST, nobody knows whether the first one had not arrived after all.'
-        ] },
-      { label: 'order.js: from wishes to an order', lang: 'js',
-        code: `// \`after: ['retry']\` means: I stand further inside than retry.
-// Whoever has no wishes keeps the order in which they were registered.
-export function order(stations) {
-  const byName = new Map();
-  for (const s of stations) {
-    if (byName.has(s.name)) throw new Error(\`"\${s.name}" is there twice\`);
-    byName.set(s.name, s);
-  }
-  const done = new Set(), out = [];
-  const visit = (s, way) => {
-    if (done.has(s)) return;
-    if (way.includes(s.name)) {
-      throw new Error('a circle: ' + [...way.slice(way.indexOf(s.name)), s.name].join(' > '));
-    }
-    for (const name of s.after ?? []) {
-      if (!byName.has(name)) throw new Error(\`"\${s.name}" needs "\${name}", which is missing\`);
-      visit(byName.get(name), [...way, s.name]);
-    }
-    done.add(s);
-    out.push(s);
-  };
-  for (const s of stations) visit(s, []);
-  return out;
-}`,
-        notes: [
-          'Depth first: first everybody I need, then me. `way` is the path up to here and finds the circles.',
-          'The registered order remains for all those without wishes. So one can predict the result.'
-        ] },
-      { label: 'host.js: start, watch, stop', lang: 'js',
-        code: `import { compose } from './compose.js';
-import { order } from './order.js';
-
-// Starts the plugins, watches over them, and can switch each one off.
-export function createHost(plugins, { api, limit = 1000, report }) {
-  const active = [];
-  const stop = async p => {
-    try { await p.close?.(); } catch (e) { report(p.name, 'stopping', e); }
-  };
-  const inTime = (p, work) => {
-    let t;
-    const late = new Promise((_, no) => {
-      t = setTimeout(() => {
-        no(new Error(\`not ready after \${limit} ms\`));
-        work.then(made => stop({ ...p, ...made }), () => {});   // comes too late: close
-      }, limit);
-    });
-    return Promise.race([work, late]).finally(() => clearTimeout(t));
-  };
-  return {
-    async start() {
-      for (const p of order(plugins)) {
-        try {
-          const made = (await inTime(p, Promise.resolve().then(() => p.setup?.(api)))) ?? {};
-          active.push({ ...p, ...made });
-        } catch (error) {
-          report(p.name, 'starting', error);
-          if (p.required) { await this.stop(); throw error; }
-        }
-      }
-      return active.map(p => p.name);
-    },
-    run: (trip, last) => compose(active.filter(p => p.run))(trip, last),
-    async off(name) {
-      const i = active.findIndex(p => p.name === name);
-      if (i >= 0) await stop(active.splice(i, 1)[0]);
-    },
-    async stop() { while (active.length) await stop(active.pop()); },   // backwards
-  };
-}`,
-        notes: [
-          'The line "comes too late: close" was missing in the first version. A test for it is worthwhile.',
-          '`active.pop()` closes backwards. If closing fails, it is reported and the next one has its turn.'
-        ] }
     ],
     demos: [
       {
-        title: 'Put the stations in order',
-        intro: 'The key expired a minute ago. The server only accepts the new one. Which order lets Eudora see the wind?',
-        markup: `<div class="demo-controls"><label>Order, from outside to inside <select class="or-o"><option value="sr">signIn, retry</option><option value="rs">retry, signIn</option><option value="s">only signIn</option></select></label><label><input type="checkbox" class="or-b"> the server is also busy once (503)</label></div>
-          <div class="demo-stage"><p class="or-out"></p></div><p class="demo-readout or-read" aria-live="polite"></p>`,
-        css: '.or-out{margin:0;font:14px ui-monospace,monospace;white-space:pre-wrap}',
-        js(root, G) {
-          const $ = s => root.querySelector(s); let turn = 0;
-          const compose = list => (t, last) => { const go = async i => i === list.length ? last(t) : list[i](t, () => go(i + 1)); return go(0); };
-          async function show() { const mine = ++turn, log = []; let memory = 'old key', busy = $('.or-b').checked; const signIn = async (t, next) => { if (!memory) { memory = 'new key'; log.push('signIn   fetches a new key'); } t.key = memory; try { return await next(); } catch (e) { if (e.message === '401') { memory = null; log.push('signIn   forgets the key'); } throw e; } }; const retry = async (t, next) => { for (let i = 1; ; i++) { try { return await next(); } catch (e) { if (i === 3) throw e; log.push(`retry    attempt ${i + 1}`); } } }; const server = async t => { const a = t.key !== 'new key' ? '401' : busy ? (busy = false, '503') : '200'; log.push(`server   ${t.key}: ${a}`); if (a !== '200') throw new Error(a); return 'wind 7'; }; const list = { sr: [signIn, retry], rs: [retry, signIn], s: [signIn] }[$('.or-o').value]; let end; try { end = `Eudora sees: ${await compose(list)({}, server)}.`; } catch (e) { end = `Error ${e.message}. Eudora is thrown out.`; } if (mine !== turn) return; G.put($('.or-out'), log.join('\n')); G.put($('.or-read'), `${log.filter(l => l.startsWith('server')).length} requests. ${end}`); }
-          for (const s of ['.or-o', '.or-b']) $(s).addEventListener('input', show); show();
-        },
-        read: 'In the first order "forgets the key" comes only after the third attempt. Too late. In the second one retry runs around signIn. Then switch on the 503: the same three attempts are just enough.'
-      },
-      {
-        title: 'Let the order be calculated',
-        intro: 'Write one station per line. After a colon come the ones after which it wants to stand.',
-        markup: `<div class="demo-controls"><label>Stations <textarea class="so-t" rows="5">diary
-cache
-signIn: retry
-retry</textarea></label></div>
-          <p class="demo-readout so-read" aria-live="polite"></p>`,
-        css: '.so-t{font:14px ui-monospace,monospace;width:min(100%,20rem)}',
+        title: 'Change the order',
+        intro: 'The key has expired, and the server is unavailable for the first attempt. Move the stations.',
+        markup: `<div class="demo-controls"><label>Outside <select class="co-a"><option value="0">sign in</option><option value="1" selected>try again</option></select></label><button type="button" class="co-g">Send the request</button></div><div class="demo-stage"><ol class="co-l"></ol></div><p class="demo-readout co-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function order(list) { const by = new Map(); for (const s of list) { if (by.has(s.name)) throw new Error(`"${s.name}" is there twice`); by.set(s.name, s); } const done = new Set(), out = []; const visit = (s, way) => { if (done.has(s)) return; if (way.includes(s.name)) throw new Error('a circle: ' + [...way.slice(way.indexOf(s.name)), s.name].join(' > ')); for (const n of s.after) { if (!by.has(n)) throw new Error(`"${s.name}" needs "${n}", which is missing`); visit(by.get(n), [...way, s.name]); } done.add(s); out.push(s.name); }; for (const s of list) visit(s, []); return out; }
-          function show() { const list = $('.so-t').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [name, rest = ''] = l.split(':'); return { name: name.trim(), after: rest.split(',').map(x => x.trim()).filter(Boolean) }; }); try { const o = order(list); G.put($('.so-read'), o.length ? `From outside to inside: ${o.join(', ')}.` : 'No stations.'); } catch (e) { G.put($('.so-read'), `Does not start: ${e.message}.`); } }
-          $('.so-t').addEventListener('input', show); show();
+          async function run() { const out = []; let keys = 0; const sign = async (r, n) => { r.key = ++keys; out.push('sign in: key ' + r.key); return n(); }, again = async (r, n) => { for (let i = 1; i <= 3; i++) { try { return await n(); } catch (e) { out.push('attempt ' + i + ': ' + e.message); } } return null; }; const list = $('.co-a').value === '0' ? [sign, again] : [again, sign]; const go = async (i, r) => i === 2 ? (() => { if (r.key < 2) throw new Error('key ' + r.key + ' has expired'); return 'answer'; })() : list[i](r, () => go(i + 1, r)); const a = await go(0, {}); out.push(a ? 'the answer is there' : 'given up'); $('.co-l').replaceChildren(...out.map(x => { const li = document.createElement('li'); li.textContent = x; return li; })); G.put($('.co-r'), a ? 'A fresh key was fetched for the second attempt.' : 'Three times the same expired key.'); }
+          $('.co-g').addEventListener('click', run); $('.co-a').addEventListener('change', run); run();
         },
-        read: 'Write "retry: signIn" and make a circle. Then delete the line with retry. Both are found when starting and not on Friday evening.'
+        read: 'The same two stations. Only the order is different.'
+      },
+      {
+        title: 'What do you need here?',
+        intro: 'Choose the simplest thing that is enough.',
+        markup: `<div class="demo-stage"><b class="wh2-q"></b></div><div class="demo-controls"><button type="button" data-a="0">An ordinary function</button><button type="button" data-a="1">A list with compose</button><button type="button" data-a="2">Plugins with a host</button><button type="button" data-a="3">A wall (iframe)</button><button type="button" class="wh2-n">Next</button></div><p class="demo-readout wh2-r" aria-live="polite"></p>`,
+        css: '',
+        js(root, G) {
+          const $ = s => root.querySelector(s), N = ['an ordinary function', 'a list with compose', 'plugins with a host', 'a wall']; const Q = [['Requests: log, sign in, try again. All from your team.', 1, 'Three functions in a list. Nobody needs names and time limits.'], ['Anybody on the internet can offer extensions for your editor.', 3, 'Foreign code must not get into your page.'], ['One single place formats the date differently.', 0, 'An if. No system for one case.'], ['Six teams deliver panels for the internal dashboard.', 2, 'Names, an order, time limits, and one broken panel must not disturb the others.']]; let at = 0;
+          const draw = () => { G.put($('.wh2-q'), Q[at][0]); G.put($('.wh2-r'), 'Case ' + (at + 1) + ' of ' + Q.length); };
+          for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wh2-r'), (+b.dataset.a === a ? 'Right. ' : 'Better ' + N[a] + '. ') + w); });
+          $('.wh2-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
+        },
+        read: 'Always begin with the smallest. Going up is easy, going back hardly ever.'
       }
     ],
-    mistakes: [
-      { wrong: 'Sign-in outside, retry inside.', right: 'What is to happen anew at each attempt stands further inside.' },
-      { wrong: 'Forgetting `await` before `next()`.', right: 'Always `return await next()`. `compose` reports it.' },
-      { wrong: 'A cache with only the address as the key.', right: 'Person and address. Otherwise one sees what belongs to another.' },
-      { wrong: 'Order through numbers or a comment.', right: 'Wishes by name, and calculate.' },
-      { wrong: 'Handing over the entire host to plugins.', right: 'A small `api`. What is in it stays for years.' },
-      { wrong: 'Only thinking of adding.', right: '`close`, backwards, also for those that come too late.' },
-      { wrong: 'Repeating everything that goes wrong.', right: 'Only reading, only 401 and 5xx, only a few times.' }
-    ],
-    say: [
-      'First I ask who writes the plugins. For my own team a list of functions is enough, for other teams I need names, a small interface and time limits, for strangers a wall such as an iframe.',
-      'The core is `compose`: each station gets the request and `next`, which runs everything after it. So it can act before and after, answer by itself like a cache, or repeat like a retry. I allow `next` again one after another but not at the same time, and I notice if somebody does not wait for it.',
-      'The order is part of the behaviour. If the sign-in stands outside the retry, the same expired key is sent three times. So each station names the ones after which it wants to stand, and I sort. Missing names and circles are reported on starting.',
-      'The host starts plugins with a time limit, leaves out bad ones and names them, stops if a required one is missing, and closes in the reverse order. And I can switch off each one while everything is running.'
-    ],
-    follow: [
-      ['How would you add a time limit for each request?', 'As a station of its own, with an `AbortController`: it puts `trip.signal` in, starts a clock, and cancels when it runs out. Where it stands decides what it means. **Outside** retry it is the limit for everything together, for example ten seconds until the user sees an answer. **Inside** it is the limit for each attempt. Often one wants both, and then they need two names. It is important that `send` really gives the signal to `fetch`. A race between a promise and a clock gives an answer earlier, but the request goes on in the background and uses up the connection.'],
-      ['Two plugins want to change the same value. Who wins?', 'With a chain, the inner one on the way there and the outer one on the way back. That is hard to explain to anybody. So I avoid it: each plugin gets its own place, `trip.extra[name]`, and nobody writes in that of another. If they really have to change the same thing, such as the headers, I offer a function that **reports** a second change of the same field, with both names. With hooks one often lets them run one after another, and each gets the result of the one before. Vite calls such hooks sequential. That is at least predictable.'],
-      ['How do you load plugins only when they are needed?', 'The description is small and always there: name, wishes, and when it is needed, for example "when a map opens". The code behind it comes with `import()`. The host calculates the order from the descriptions, so before anything is loaded. When the moment comes, it loads and starts, with the same time limit. For a chain that is delicate: a station that is still loading either has to hold up requests or be left out, and only the author knows which is right. So the plugin says so itself. For a sign-in: hold up. For the diary: leave out.'],
-      ['How does this differ from Redux middleware?', 'The form with `next` is the same. Redux is made for immediate results: when `next` comes back, the state is new. My chain waits at each station, so there can be a server at the end. In Redux the order is a list in one file, with a team that knows it. Here several teams plug in, hence names, wishes, starting and closing. And in Redux `dispatch` can send something through from the front again. I have deliberately left that out here, since with requests one quickly builds a circle.'],
-      ['How do you test that the order is right, and stays right?', 'With one test for all together, against a small server that behaves badly: it lets the key expire, answers 503 once, and writes down what it gets. The check is what **arrived**: the old key once, the new one once. This test would have found the fault at Greyfen, all the individual ones did not. In addition a test that the calculated order is precisely this list. If somebody adds a station, it fails, and the person has to think about it for a moment and change it deliberately. I find this kind of small stumbling block useful.']
-    ],
-    quiz: [
-      ['What does next do?', 'It runs everything that comes after this station and returns the answer.'],
-      ['Why does signIn have to stand inside retry?', 'So that it fetches a fresh key at each attempt. Outside, it runs only once.'],
-      ['Which station does not call next, and when?', 'The cache, if it finds the answer.'],
-      ['When is a second next() all right, when not?', 'After the first one has finished: yes. At the same time: no.'],
-      ['How does the program notice a forgotten await?', 'The station is finished while its next is still running.'],
-      ['Which three things does the sorting report?', 'A name twice, a name missing, a circle.'],
-      ['In which order are plugins closed?', 'Backwards. The later ones may still need the earlier ones.']
-    ],
-    takeaways: [
-      'First: who writes the plugins?',
-      'Before, after, not at all, several times: everything through next.',
-      'Outside happens once, inside at each attempt.',
-      'Wishes by name, not numbers.',
-      'Errors carry the name of the station.',
-      'Left out and reported is better than everything down.',
-      'Whoever is started has to be closed, latecomers too.',
-      'Test all of them together, against a bad server.'
-    ],
+    prereqs: [['event-emitter', 'the simplest form of "others can take part"'], ['redux-middleware', 'the same form with next, without waiting'], ['async-errors-boundaries', 'what await does with an error']],
     related: ['redux-middleware', 'event-emitter', 'dependency-injection', 'frontend-api-client', 'solid-patterns'],
     staff: [
       'Keep the api small and give it a version. It stays for years.',
@@ -436,11 +234,8 @@ retry</textarea></label></div>
       ['MDN: the iframe element and sandbox', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe']
     ],
     portal: {
-      good: [
-        '`compose`: each station is `run(trip, next)`; `next` runs everything after it. Before and after (diary), not at all (cache), again (retry), look at the error (sign-in). `next` again **one after another** yes, **at the same time** no; finished without waiting for `next` is an error. The order is behaviour: **outside runs once, inside at each attempt**, so sign-in stands inside retry.',
-        'Order from wishes (`after: ["retry"]`), topologically sorted, circles and missing names reported on starting. Host: small `api`, time limit when starting, leave out bad ones by name, `required` stops everything, **close backwards** (latecomers too), switch off one at a time. Cache key = person + address. Strangers’ code goes into an iframe or worker.'
-      ],
-      code: { lang: 'js', tags: ['lld', 'middleware', 'plugin', 'compose', 'pipeline'], src: "export const compose = stations => (trip, last) => {\n  const go = async i => {\n    if (i === stations.length) return last(trip);\n    const { name, run } = stations[i];\n    let running = false;\n    const next = async () => {\n      if (running) throw new Error(name + ': next() twice at the same time');\n      running = true;\n      try { return await go(i + 1); } finally { running = false; }\n    };\n    try {\n      const answer = await run(trip, next);\n      if (running) throw new Error(name + ': did not wait for next()');\n      return answer;\n    } catch (e) { e.station ??= name; throw e; }\n  };\n  return go(0);\n};\n\nexport function order(list) {                 // after: ['retry'] = further inside\n  const by = new Map(list.map(s => [s.name, s])), done = new Set(), out = [];\n  const visit = (s, way) => {\n    if (done.has(s)) return;\n    if (way.includes(s.name)) throw new Error('circle: ' + [...way, s.name].join(' > '));\n    for (const n of s.after ?? []) {\n      if (!by.has(n)) throw new Error(s.name + ' needs ' + n);\n      visit(by.get(n), [...way, s.name]);\n    }\n    done.add(s); out.push(s);\n  };\n  list.forEach(s => visit(s, []));\n  return out;\n}" }
+      good: ['`compose`: each station is `run(req, next)`, and `next` runs everything after it. Before and after (log), not at all (cache), again (retry). `next` again **one after the other** yes, **at the same time** no. The order is behaviour: **outside runs once, inside with each attempt**, so "sign in" stands inside "try again".', 'The order comes from wishes (`after: ["retry"]`), topologically sorted, with circles and missing names reported when starting. Host: a small `api`, a time limit, leave out bad ones by name, `required` stops everything, **close backwards** (latecomers too). Cache key = person and address. Code by strangers goes into an iframe or a worker.'],
+      code: { lang: 'js', tags: ['lld', 'middleware', 'plugin', 'compose'], src: "export const compose = stations => (req, last) => {\n  const go = async i => {\n    if (i === stations.length) return last(req);\n    const { name, run } = stations[i];\n    let running = false;\n    const next = async () => {\n      if (running) throw new Error(`${name}: next() twice at the same time`);\n      running = true;\n      try { return await go(i + 1); } finally { running = false; }   // again afterwards is all right\n    };\n    const answer = await run(req, next);\n    if (running) throw new Error(`${name}: did not wait for next()`);\n    return answer;\n  };\n  return go(0);\n};\n\nconst send = compose([log, retry, signIn]);      // outside once, inside with each attempt" }
     }
   });
 })();
