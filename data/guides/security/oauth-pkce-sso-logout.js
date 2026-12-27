@@ -1,380 +1,207 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
-  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: browser, our server, sign-in service, each with what it holds; one arrow between two of them.
-  const X = [14, 255, 496];
-  const fr = (holds, from, to, msg, line, k = 'd-dim', ak = '') => { const a = X[from] + (to > from ? 210 : 0), b = X[to] + (to > from ? -4 : 214); return `${['browser', 'our server', 'sign-in service'].map((n, i) => B(X[i], 14, 210, 76, ['f-blue', 'f-green', 'f-yellow'][i], [n, 'd-bold d-small'], [holds[i], S])).join('')}${from === to ? '' : Math.abs(from - to) === 1 ? A(`M${a} 52 H${b}`, ak) : A(from < to ? 'M119 90 V122 H601 V94' : 'M601 90 V122 H119 V94', ak)}${T(360, 146, msg, M + ' d-mid')}${T(360, 180, line, k + ' d-small d-mid')}`; };
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('oauth-pkce-sso-logout', {
-    schema: 2,
-    id: 'oauth-pkce-sso-logout', track: 'security', order: 5, level: 'Hard',
+    schema: 3,
+    id: 'oauth-pkce-sso-logout',
+    track: 'security',
+    order: 5,
+    level: 'Hard',
     title: 'OAuth 2.0 with PKCE, SSO and logout in a single-page app',
     concepts: ['security', 'auth', 'oauth', 'architecture'],
     verified: '2026-12-25',
-    goal: 'The Merrowdown libraries have three apps: books, reading rooms and events. People sign in once and are in all three. On a computer in the reading room, Hyacinth clicks "Sign out" in the books app, sees "Goodbye" and leaves. Augustin sits down, clicks "Sign in", and is Hyacinth: without a password, with all borrowed books. By the end of this guide you will be able to explain each value that travels along when signing in, and which attack it stops. And you will be able to build a "Sign out" that really signs out.',
-    question: ['Your app does not have passwords of its own but sends people to a central sign-in service. How does this work step by step, what can go wrong on the way, and what exactly has to happen on "Sign out"?'],
-    ask: [
-      'What do **`state`**, **`nonce`** and the **`code_verifier`** each protect against?',
-      'Why does the service send a **code** and not the token straight away?',
-      'Where do the **tokens** end up?',
-      '"Sign out" was clicked. **Who** still thinks that you are signed in?'
-    ],
-    plain: 'Several apps share one sign-in. How does an app find out safely who somebody is, without ever seeing the password? And how does one end this again, on all sides?',
-    expects: [
-      'That you can tell the way **in order**, with who sends what to whom.',
-      'That you know a **separate attack** for each of the three random values.',
-      'That tokens stay on **your server** if you have one.',
-      'That you check the **id token** properly, and not only decode it.',
-      'That you know **three kinds** of signing out.'
-    ],
-    words: [
-      ['OAuth 2.0', 'A set of rules for how an app gets permission from another service without seeing the password.'],
-      ['OpenID Connect', 'An addition to OAuth that also says **who** has signed in.'],
-      ['Sign-in service', 'The one place that knows passwords. Also called identity provider.'],
-      ['Code', 'A short text that travels through the browser. It can be exchanged for tokens once.'],
-      ['PKCE', 'Spoken "pixie". Proof that whoever exchanges the code is the one who started the sign-in.'],
-      ['`state`', 'A random value by us. It comes back and shows that this browser started this sign-in.'],
-      ['`nonce`', 'A random value that is written inside the signed id token.'],
-      ['Id token', 'A signed note: who it is, for which app, until when.'],
-      ['SSO', 'Single sign-on: signing in once, for several apps.'],
-      ['BFF', 'Backend for frontend: our own small server, which holds the tokens in place of the browser.'],
-      ['Back channel', 'From server to server, past the browser.']
-    ],
-    prereqs: [['auth-token-storage', 'where tokens may lie'], ['cookies-samesite-csrf', 'cookies and forged requests'], ['mfe-auth-bff-step-up', 'the small server in between']],
-    analogy: {
-      title: 'the cloakroom ticket',
-      paras: [
-        'You want to get your coat from the central cloakroom. You tear a note in two and give one half to the cloakroom attendant beforehand. The other half stays in your pocket. The attendant shouts a number across the hall: "Coat 47!" Everybody can hear this. But only whoever comes with the matching half gets the coat. The shouted number is the **code**, and the half in your pocket is the **verifier**.',
-        'And when you leave? If you hand in your visitor\'s badge at the exit of the reading room, you are out of **this** room. At the main entrance they still know you. If somebody goes there in your name, they are simply given a new badge. So whoever really wants to go has to sign off at the main entrance, and the main entrance has to call the other rooms.'
-      ]
+    goal: 'After this guide you can explain step by step how "Sign in with …" works, what the three random values are for, and why signing out is harder than signing in.',
+    ask: ['Is there a small server belonging to the app?', 'Which other apps use the same sign-in?', 'Does anybody use the app on a shared computer?', 'What should "Sign out" mean: this app, or all of them?'],
+    plain: 'Your company has five apps and does not want five passwords. So one **service** does the signing in: Google, Okta, or one of your own. Your app sends people there, they sign in, and come back. The app learns "this is Asha", but it never sees the password. It sounds simple. But everything goes through the **address bar**, and anybody can write addresses. That is why there are three random values, and each prevents a different trick.',
+    start: {
+      know: 'You know what a cookie with `HttpOnly` is, and that a server can store something for a visitor.',
+      need: 'Follow the path once: away, back with a **code**, exchange the code on the server. The app never gets the result through the address bar, only a voucher for it. And for each random value ask one question: what could somebody do **without** it?'
     },
-    figures: [
-      {
-        id: 'three', viewBox: '0 0 720 216', title: 'Three random values, three attacks',
-        desc: 'state: Mallory sends a link with a code of Mallory\'s own, so that the victim is signed in as Mallory. verifier: somebody has read the code, for instance in a log. nonce: somebody slips in an old id token. Next to each who checks: our server, the service, our server.',
-        caption: 'All three are random, long and used once. But each closes a different door, and a different side does the checking.',
-        svg: `${[['state', 'a link signs you in as somebody else', 'our server, on return', 'f-blue'], ['code_verifier', 'somebody else has read the code', 'the service, on exchange', 'f-green'], ['nonce', 'an old id token is slipped in', 'our server, in the id token', 'f-yellow']].map(([a, b, c, f], i) => `${B(14, 38 + i * 58, 150, 46, f, [a, M])}${B(180, 38 + i * 58, 290, 46, 'f-red', [b, R])}${B(486, 38 + i * 58, 220, 46, 'f-grey', [c, R])}`).join('')}${T(89, 24, 'value', S + ' d-mid')}${T(325, 24, 'stops this', S + ' d-mid')}${T(596, 24, 'is checked by', S + ' d-mid')}`
-      },
-      {
-        id: 'front', viewBox: '0 0 720 186', title: 'Two ways between the same two sides',
-        desc: 'Above: through the browser, visible in the address bar, in the history and perhaps in logs. Only the code and state go here. Below: from server to server, with secret and verifier. Tokens go only here.',
-        caption: 'This is why there is a code at all. The old way, in which the token itself was in the address, should not be used any more.',
-        svg: `${B(14, 20, 130, 146, 'f-green', ['our', 'd-bold d-small'], ['server', 'd-bold d-small'])}${B(576, 20, 130, 146, 'f-yellow', ['sign-in', 'd-bold d-small'], ['service', 'd-bold d-small'])}${B(250, 20, 220, 56, 'f-red', ['browser: address bar,', R], ['history, logs', R])}${A('M576 48 H474')}${A('M250 48 H148')}${T(523, 38, 'code', M + ' d-mid')}${T(198, 38, 'code', M + ' d-mid')}${A('M144 124 H572')}${T(360, 114, 'code + verifier + secret', M + ' d-mid')}${A('M576 152 H148', '-good')}${T(360, 170, 'tokens', 'd-good d-small d-mid')}`
-      },
-      {
-        id: 'sessions', viewBox: '0 0 720 206', title: 'After signing in, there are four sessions',
-        desc: 'The sign-in service has a session with a cookie of its own. Below it the three apps books, rooms and events, each with a cookie of its own. Clicking sign out in books only deletes the one of books.',
-        caption: 'With Hyacinth, the upper one was left. It is enough to get back into each app without a password.',
-        svg: `${B(230, 14, 260, 60, 'f-yellow', ['sign-in service', 'd-bold d-small'], ['cookie: still signed in', S])}${[['books', 'f-grey', 'signed out'], ['rooms', 'f-green', 'still signed in'], ['events', 'f-green', 'still signed in']].map(([n, c, s], i) => `${A(`M${290 + i * 70} 74 L${119 + i * 241} 122`)}${B(14 + i * 241, 126, 210, 60, c, [n, 'd-bold d-small'], [s, S])}`).join('')}`
-      },
-      {
-        id: 'note', viewBox: '0 0 720 210', title: 'What is checked in the id token',
-        desc: 'Signature: with the public key of the service, always RS256. iss: from our service. aud: for our app and not for rooms. exp: not expired. nonce: from this sign-in. If one is wrong: no sign-in.',
-        caption: 'Decoding is not checking. Anybody can write a note in which they are somebody else. Eleven forged ones were refused in the test.',
-        svg: `${[['signature', 'made with the key of the service?', 'the method is fixed by us: RS256'], ['iss', 'from our sign-in service?', 'id.merrowdown.example'], ['aud', 'written for our app?', 'books, not rooms'], ['exp', 'still valid?', 'usually a few minutes'], ['nonce', 'from exactly this sign-in?', 'fits our cookie']].map(([a, b, c], i) => `${B(14, 12 + i * 38, 130, 32, 'f-blue', [a, M])}${T(162, 33 + i * 38, b, R)}${T(440, 33 + i * 38, c, S)}`).join('')}`
-      },
-      {
-        id: 'out', viewBox: '0 0 720 206', title: 'Three kinds of signing out',
-        desc: 'Only here: delete the session of books. Everywhere: in addition, send the browser to the end address of the service. The service then tells rooms and events from server to server, and they delete their sessions.',
-        caption: 'On a shared computer, only the second is a real "Sign out". The third happens by itself, if the apps listen.',
-        svg: `${B(14, 20, 210, 60, 'f-blue', ['1  only here', 'd-bold d-small'], ['books forgets you', R])}${A('M224 50 H251')}${B(255, 20, 210, 60, 'f-yellow', ['2  everywhere', 'd-bold d-small'], ['the service forgets you', R])}${A('M465 50 H492', '-good')}${B(496, 20, 210, 60, 'f-green', ['3  the others hear it', 'd-bold d-small'], ['server to server', R])}${A('M560 80 V122', '-good')}${A('M650 80 V122', '-good')}${B(496, 126, 98, 44, 'f-grey', ['rooms', R])}${B(608, 126, 98, 44, 'f-grey', ['events', R])}${T(119, 104, 'enough on your own phone', S + ' d-mid')}${T(360, 104, 'needed on a shared computer', S + ' d-mid')}${T(601, 192, 'sessions with this sid are gone', S + ' d-mid')}`
-      }
+    words: [
+      ['OAuth 2.0', 'Rules by which one app gets limited access through another service.'], ['OpenID Connect', 'An addition to it that says **who** somebody is.'], ['Sign-in service', 'Knows the passwords and confirms who somebody is.'], ['Code', 'A voucher in the address, valid once and briefly.'], ['PKCE', 'A secret that proves: the same one who began is redeeming the code.'], ['state', 'Connects the return with this browser.'], ['nonce', 'Connects the id token with this sign-in.'], ['Id token', 'A signed note: who, for which app, until when.'], ['SSO', 'Signed in once, valid in all apps.'], ['Back channel', 'Server speaks to server, without a browser.']
     ],
-    steppers: [{
-      id: 'way', viewBox: '0 0 720 194', title: 'Hyacinth signs in to the books app',
-      desc: 'Seven frames with browser, our server and sign-in service. 1: click sign in. 2: our server makes three values. 3: browser goes to the service. 4: sign in there, code comes back. 5: state checked. 6: exchange with verifier. 7: session cookie.',
-      svg: `<g class="step-frame" data-caption="Step 1: Hyacinth clicks Sign in. The browser asks our own server. It was looking at page 2 of the shelf, and wants to return there afterwards.">${fr(['wants to sign in', 'nothing yet', 'nothing yet'], 0, 1, '/login?returnTo=/shelf?page=2', 'our own address, still no OAuth')}</g>
-        <g class="step-frame" data-caption="Step 2: our server rolls three random values: state, nonce and verifier. They go into a short-lived cookie which scripts cannot read. It sends the browser on.">${fr(['cookie: attempt', 'made three values', 'nothing yet'], 1, 0, '303 to the sign-in service', 'the verifier itself never leaves cookie and server')}</g>
-        <g class="step-frame" data-caption="Step 3: the browser goes to the sign-in service. In the address are state, nonce, and the HASH of the verifier. From a hash, nobody can calculate back.">${fr(['cookie: attempt', 'waits', 'remembers the hash'], 0, 2, 'state, nonce, code_challenge', 'whoever reads along here can do nothing with it')}</g>
-        <g class="step-frame" data-caption="Step 4: Hyacinth types in the password at the service, or is already known there. We never see it. The service sends the browser back, to an address that was registered beforehand, letter for letter.">${fr(['has the code', 'waits', 'cookie: signed in'], 2, 0, '/callback?code=...&amp;state=...', 'only to exactly the registered address', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 5: the browser delivers code and state to us. Is this the state from the cookie? If not, somebody else began this sign-in, and we stop.">${fr(['delivers', 'state fits', 'waits'], 0, 1, 'code, state', 'this check stops links by strangers', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 6: from server to server we exchange the code, and show the verifier. The service calculates the hash and compares. The code is used up now. Back come the tokens.">${fr(['waits', 'gets the tokens', 'hash fits'], 1, 2, 'code + verifier + secret', 'a stolen code would end here', 'd-good', '-good')}</g>
-        <g class="step-frame" data-caption="Step 7: we check the id token, with its nonce. Then the browser gets an ordinary session cookie and goes to page 2 of the shelf. No token was ever in the browser.">${fr(['cookie: session', 'keeps the tokens', 'cookie: signed in'], 1, 0, '303 to /shelf?page=2', 'finished, and the address is clean again', 'd-good', '-good')}</g>`
-    }],
-    bigPicture: [
-      'Signing in like this looks complicated, because four things travel back and forth at once. It becomes easy if you ask about each value: **what would happen without it?** Then a list to learn by heart turns into a list of doors, each with its own lock.',
-      { figure: 'three' },
-      'And signing out is not simply signing in backwards. After signing in, several sides know about you, each on its own. Signing out means telling **all** those who should forget it.'
+    big: [
+      { figure: 'path' },
+      { ordered: ['Away and back.', 'PKCE: a stolen code is worthless.', '`state` and `nonce`.', 'Check the note.', 'Signed in once, everywhere.', 'Really sign out.'] }
     ],
-    stepsIntro: ['Eustace builds the books app for Merrowdown. The code in this guide runs on its small server. It has nine tests against a sign-in service which I wrote for them: with real RSA signatures, codes that are valid once and a real PKCE check. It was not tried with a real provider. For your app, take a tested library. The code is here so that you know what it does.'],
-    steps: [
+    lesson: [
       {
-        title: 'send people away with three values',
+        title: 'Away and back',
         body: [
-          { stepper: 'way' },
-          'Our server makes `state`, `nonce` and `verifier`, each from 32 random bytes. All three go into a cookie that is valid for ten minutes. If two tabs sign in at once, each needs a cookie of its own, with a part of the state in its name.',
-          'Of the verifier, only the hash goes on the journey, with `code_challenge_method=S256`. There is also the method `plain`, in which the verifier itself is sent. Never use it: then everybody who can read the address has it.',
-          'The address to return to has to be registered at the service, and the service compares it **exactly**. With a pattern such as "everything under merrowdown.example", one forgotten subdomain is enough for the codes to go somewhere else.'
+          { word: ['Sign-in service', 'It alone sees the password. Your app sends the browser there, with an address in which it says who is asking and where to go back to.'] },
+          { word: ['OAuth 2.0', 'This is the set of rules for how the two talk to each other.'] },
+          { word: ['OpenID Connect', 'It builds on this and adds the answer to "who is it?". For signing in, you nearly always use both together.'] },
+          { stepper: 'trip' },
+          { word: ['Code', 'The service does not send the result back directly, only a voucher: `/callback?code=abc`. It is valid once and for about a minute. Your **server** exchanges it for the real thing.'] },
+          { play: { id: 'away', title: 'Try it: build the address', js: "const to = new URL('https://login.example/authorize');\nto.search = new URLSearchParams({\n  response_type: 'code',                        // please a voucher, no token\n  client_id: 'shop',                            // who is asking\n  redirect_uri: 'https://shop.example/callback', // registered there beforehand\n  scope: 'openid email',                         // what we would like to know\n});\nconsole.log(to.href);\nconst back = new URL('https://shop.example/callback?code=abc123');\nconsole.log('back with:', back.searchParams.get('code'));", task: 'Where does an address remain everywhere? Think of the history, logs, and what you copy to a colleague.' } },
+          { think: { q: 'Why not send the result itself in the address?', a: 'Because addresses are remembered in many places. A used voucher in the history does no harm. A valid token would.' } }
         ]
       },
       {
-        title: 'check on return: was it us?',
+        title: 'A stolen code is worthless',
         body: [
-          'The attack that `state` prevents is an unusual one. Mallory does not want to get into **your** account. Mallory wants **you** to be in the account of Mallory. So Mallory signs in, stops the browser just before the end, and sends you the link with the code. You click, and are signed in as Mallory without noticing. Then you save your address there, or your card.',
-          'With `state`, this ends at once: your browser has no cookie that fits. If the service is known to support PKCE, PKCE protects against this too, according to the current recommendations, as the verifier is missing. I still check both. It costs one line.',
-          'If the answer contains `iss`, compare this as well. It is important when an app knows more than one sign-in service, so that nobody can mix them up.'
+          'And if somebody steals the code before it is redeemed? For example an app on the phone that catches the address.',
+          { word: ['PKCE', 'Pronounced "pixy". Before sending away, the server thinks up a secret (the verifier). Only its **hash** goes along. When redeeming, the server shows the secret itself. The service calculates: does it fit the hash?'] },
+          { play: { id: 'pkce', title: 'Try it: without the secret, nothing', js: "// a toy hash for looking at. The real one is SHA-256\nconst hash = t => { let h = 7; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) ^ (h >>> 13); return (h >>> 0).toString(16); };\nconst service = { codes: new Map() };\nfunction authorize(challenge) { service.codes.set('abc', challenge); return 'abc'; }\nfunction redeem(code, verifier) {\n  const challenge = service.codes.get(code);\n  service.codes.delete(code);\n  return challenge && hash(verifier) === challenge ? 'token for Asha' : 'refused';\n}\nconst verifier = 'long-random-text-81723';\nlet code = authorize(hash(verifier));\nconsole.log('in the address stand:', { code, challenge: hash(verifier) });\nconsole.log('thief: ', redeem(code, 'guessed'));\ncode = authorize(hash(verifier));\nconsole.log('server:', redeem(code, verifier));", task: 'The thief also sees the hash. Why does this not help?' } },
+          { think: { q: 'Your server already has a secret of its own with the service. Is PKCE still needed?', a: 'Yes. The secret says "I am the shop". PKCE says "I am the one who began **this** sign-in". Today it is recommended for all apps.' } }
         ]
       },
       {
-        title: 'exchange the code, server to server',
+        title: 'state and nonce',
         body: [
-          { figure: 'front' },
-          'The code travelled through the browser. So it was in the address bar, in the history, and perhaps in a log or in an extension. That is all right, since alone it is worth nothing. It is valid once, only briefly, and only together with the verifier. In the test, a thief with a stolen code gets "invalid_grant".',
-          'For a long time there was a shorter way, called "implicit": the token itself came back in the address. The current recommendation of the IETF advises against it. If you come across `response_type=token` in an old project, this is the first thing to change.'
+          'The other direction: a thief does not steal your code but gives you **theirs**. They begin a sign-in, stop before the end, and send you the link `/callback?code=…`. You click, and you are signed in to **their** account. If you enter your card there, it is with them.',
+          { word: ['state', 'So a random value goes along and is also put into a cookie. The service sends it back unchanged. If it does not fit the cookie of **this** browser, this browser did not begin.'] },
+          { play: { id: 'state', title: 'Try it: a foreign link', js: "const cookies = {};                                                      // of your browser\nfunction begin() { cookies.attempt = 's-' + Math.random().toString(36).slice(2, 8); return cookies.attempt; }\nfunction callback(address) {\n  const state = new URL(address).searchParams.get('state'), mine = cookies.attempt;\n  delete cookies.attempt;                                               // once\n  return mine && state === mine ? 'on we go' : 'stop: you did not begin this';\n}\nconst mine = begin();\nconsole.log('own return:  ', callback('https://shop.example/callback?code=abc&state=' + mine));\nconsole.log('foreign link:', callback('https://shop.example/callback?code=evil&state=s-other'));", task: 'What if the comparison did not check `mine` and both were empty?' } },
+          { word: ['nonce', 'The third value goes along as well and comes back **inside** the signed id token. So nobody can slip in a genuine note from another sign-in.'] },
+          { table: { title: 'Three values, three tricks', head: ['Value', 'Without it'], rows: [
+            ['`state`', 'somebody signs you in as themselves'],
+            ['PKCE', 'somebody redeems your stolen code'],
+            ['`nonce`', 'somebody slips in an old note']
+          ] } },
+          { think: { q: 'Where do the three values lie between going away and coming back?', a: 'In a cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, for ten minutes. `Strict` would not work here, since the return comes from another site.' } }
         ]
       },
       {
-        title: 'check the id token, not just read it',
+        title: 'Check the note',
         body: [
-          { figure: 'note' },
-          'The id token consists of three parts with dots in between, and the middle one can be read by anybody. That tempts people to unpack it and take the name out. But only the signature shows that it comes from the service.',
-          'Two classic mistakes are in the header, in the field `alg`. It says how the note was signed. If you believe it, somebody writes `none`, and no signature is needed any more. So **we** determine the method, and do not let the note tell us.',
-          'And look at `aud`. A real, properly signed note for the app "rooms" is not valid for "books". Otherwise each app in the house could sign in to all others with its notes.'
+          { word: ['Id token', 'When exchanging, the server gets a signed note (a JWT). Everybody can **read** it. That does not mean that it is genuine. So check five things:'] },
+          { play: { id: 'five', title: 'Try it: five questions', js: "function check(t, { nonce, now }) {\n  if (!t.signatureOk) return 'signature is wrong';\n  if (t.iss !== 'https://login.example') return 'from another service';\n  if (t.aud !== 'shop') return 'meant for another app: ' + t.aud;\n  if (t.exp <= now) return 'expired';\n  if (t.nonce !== nonce) return 'from another sign-in';\n  return 'signed in: ' + t.sub;\n}\nconst good = { signatureOk: true, iss: 'https://login.example', aud: 'shop', exp: 900, nonce: 'n1', sub: 'asha' };\nfor (const wrong of [{}, { aud: 'game' }, { exp: 100 }, { nonce: 'old' }, { signatureOk: false }]) console.log(check({ ...good, ...wrong }, { nonce: 'n1', now: 500 }));", task: 'A small game also uses this service. What could its maker do if you did not check `aud`?' } },
+          'For the signature: **you** determine the method. The note itself names one in `alg`, but one does not ask the suspect. Otherwise somebody writes `none`. So take a well-known library for this, such as `jose`.',
+          'Then: the tokens stay on the server. The browser only gets a session cookie. And finally the server sends it on to a clean address, so that no `?code=…` remains.',
+          { think: { q: 'After signing in, one should get back to where one was: `?returnTo=/basket`. Which trap lies here?', a: '`returnTo=//evil.example` also begins with a slash, but leads to another site. So build the full address with `new URL(…)` and compare the origin.' } }
         ]
       },
       {
-        title: 'put the tokens away, and clean up the address',
+        title: 'Signed in once, everywhere',
         body: [
-          'The tokens stay with our server. The browser receives an ordinary session cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, with the prefix `__Host-`. A script that gets into the page through a gap can then still do nonsense while the page is open, but it cannot carry away any token.',
-          'Then we send people back to where they came from. This `returnTo` comes from the address, so from anybody. My first version checked the origin and then sent only the path. For `/.//evil.example`, this gave the path `//evil.example`, and that is a different website for the browser! Now the whole address is sent.',
-          { callout: { kind: 'version', paras: ['**And without a server of your own?** Then the app itself is the client: PKCE as here, but without a secret, because there are no secrets in a browser. Keep the access token in memory only. If you need a refresh token, then only with rotation: each one is valid once, and if an old one appears, the service ends the whole chain. It works, but everything in the page can reach it. If you can choose, take the small server.'] } }
+          { word: ['SSO', '"Single sign-on". You open the second app and are signed in without typing anything. How? Not because the apps know each other.'] },
+          'The **service** has set its own cookie in your browser. The second app sends you there just as the first did. The service recognises you, does not ask, and sends you straight back. It takes less than a second.',
+          { demo: 0 },
+          'So there are now **several** sessions: one at the service, and one in each app. This is exactly why signing out becomes difficult.',
+          { think: { q: 'Could the app do this trip in a hidden iframe, so that one sees nothing?', a: 'This used to be usual. But many browsers block the cookie of the service there, as it counts as a third party. So do it with the whole page.' } }
         ]
       },
       {
-        title: 'signed in once, in all apps',
+        title: 'Really sign out',
         body: [
-          { figure: 'sessions' },
-          'When Hyacinth opens the app "rooms", it does exactly the same: three values, off to the service. But there, a cookie is already lying. The service asks nothing and sends a code straight back. This looks as if nothing had happened. That is all there is to SSO.',
-          'An app can also ask silently: with `prompt=none` the service must not show anything. Either a code comes, or the error `login_required`. In the past this was done in a hidden iframe. As several browsers now block cookies of foreign sites in iframes, this often no longer works, even if the person is signed in. So do it with the whole page, at the first visit, and only once. Otherwise people without a sign-in go round in circles.'
-        ]
-      },
-      {
-        title: 'really sign out',
-        body: [
-          { figure: 'out' },
-          'First we delete **our** session, on the server and not only the cookie. Whatever goes wrong after that, here it is over. The refresh token is revoked at the service as well.',
-          'Then comes the question: only here, or everywhere? For "everywhere", we send the browser to the end address of the service, with the old id token as a hint as to who it is about. The service deletes its cookie, and sends the browser back to "Goodbye".',
-          'The other apps learn of it via the back channel: the service sends each a signed logout note, server to server. We check it like an id token, and in addition: does it contain the logout event? Is there **no** `nonce` in it? Otherwise somebody could use an ordinary id token to sign people out. Then all sessions with this `sid` are deleted. In the test, the laptop is signed out and the phone, with a different sign-in, stays.',
-          { table: { title: 'Which button for whom', head: ['Situation', 'What "Sign out" does'], rows: [
-            ['Your own phone', 'Only here, the others go on'],
-            ['Computer in the reading room', 'Everywhere, without asking'],
-            ['Password was changed', 'Everywhere, on all devices'],
-            ['Somebody leaves the company', 'The service ends it, the apps hear about it'],
-            ['Open tabs of the same app', 'A message by BroadcastChannel, page empty']
-          ] } }
+          'Asha clicks "Sign out" in the library and leaves. The next person clicks "Sign in" and is signed in as Asha, without a password. Why? The session of the app is gone, but that of the **service** is not.',
+          { ordered: ['**This app**: delete the session on the server, and the cookie.', '**The service**: send the browser to its end address (`end_session_endpoint`).', '**The other apps**: they have to be told.'] },
+          { word: ['Back channel', 'For the third, the service calls the server of each app directly: "the session with the number `sid` is over", signed. That works even if the browser has long been closed.'] },
+          { play: { id: 'out', title: 'Try it: who still thinks you are there?', js: "const service = new Set(['sid1']);\nconst apps = { shop: new Map([['sess-a', 'sid1']]), mail: new Map([['sess-b', 'sid1']]) };\nconst who = () => 'service ' + (service.size ? 'yes' : 'no') + ', shop ' + (apps.shop.size ? 'yes' : 'no') + ', mail ' + (apps.mail.size ? 'yes' : 'no');\nconsole.log('before:               ', who());\napps.shop.delete('sess-a');\nconsole.log('only this app:        ', who());\nservice.delete('sid1');\nconsole.log('also the service:     ', who());\nfor (const app of Object.values(apps)) for (const [s, sid] of app) if (sid === 'sid1') app.delete(s);   // back channel\nconsole.log('the others were told: ', who());", task: 'Why must the session in each app remember the `sid` for this?' } },
+          'And if the call does not arrive? Then the session must also expire by itself, for example after 30 minutes without activity.',
+          { demo: 1 },
+          { think: { q: 'Should "Sign out" always sign one out everywhere?', a: 'On shared computers yes. On one\'s own laptop it would be annoying to be thrown out of the mail as well. Ask: "Only here, or everywhere?"' } }
         ]
       }
     ],
-    stepsAfter: [
-      'In an interview, first draw the three boxes: browser, our server, sign-in service. Then the way, in seven steps. Most people get this far. What sets you apart are the reasons: for each value the attack, and with `state` the unusual one, in which the victim gets into the attacker\'s account.',
-      'And do not wait to be asked about signing out. "There are four sessions now, and the click has deleted one" is a sentence after which the conversation goes well.'
-    ],
-    staffIntro: 'A staff-level answer adds four things: how the keys are changed, how long everything is valid, what happens when the service is down, and what one does not build oneself.',
-    staffPoints: [
-      { title: 'Keys change, and nobody may notice', body: [
-        'The service publishes its public keys at an address, each with a name, `kid`. From time to time a new one is added. So keep the list for a while, and fetch it again when an unknown `kid` turns up. But not for **every** unknown one: otherwise somebody sends you a thousand notes with invented names, and you attack your own sign-in service. Once a minute at most is enough.',
-        { callout: { kind: 'staff', paras: ['Practise this. In many companies, the first change of keys for years is also the first test of this code, on a day when the old key had to be replaced in a hurry. Do it every three months, on a Tuesday morning.'] } }
+    deeper: [
+      { title: 'Without a server of your own', body: [
+        'A pure browser app can do all this itself, too, with PKCE. But then the tokens lie in the browser, where every script can use them. A small server (BFF) in between is safer.'
       ] },
-      { title: 'How long is what valid?', body: [
-        'There are three clocks: our session, the tokens, the session at the service. If ours runs for 30 days but the service would like to have people out after one evening, then ours is the one that counts, and nobody understands why. So write the three times next to each other and have them decided by whoever is responsible for security. For the reading room: 15 minutes without a click, and not longer than the opening hours.'
+      { title: 'Id token or access token?', body: [
+        'The id token says **who** it is, and is meant for your app. The access token opens a door at an **API**. Do not send the id token to APIs, and do not look into the access token.'
       ] },
-      { title: 'When the service is down', body: [
-        'Then nobody can sign in, in any app. Whoever is already in should be able to go on, though. So do not ask the service with each click, but only when a token has expired, and then allow a short grace period for reading. And the back channel: if our server was down at the moment of the note, it is lost. That is why sessions also end by themselves, and why the refresh token is checked regularly. The note makes it fast. The clock makes it certain.'
+      { title: 'If the session ends while writing', body: [
+        'Never simply redirect: the text would be gone. Show "Please sign in again" in a small window, and then send the same request once more.'
       ] },
-      { title: 'What one does not write oneself', body: [
-        'The sign-in service: never. The client side: preferably not either. There are certified libraries for each language, and they know the cases that you will only meet in two years. Your work is the part around it: which address one returns to, how long the session lasts, what "Sign out" means on which device. And tests that try out the attacks from this guide against your finished app. These tests stay valid even if you change the library.'
+      { title: 'And passkeys?', body: [
+        'They replace the password **at the service**. The way there and back remains exactly the same.'
       ] }
     ],
-    walks: [
-      { label: 'login.js: there and back', lang: 'js',
-        code: `// Our server between the browser and the sign-in service. The browser never sees a token.
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { readIdToken } from './idtoken.js';
-
-const random = () => randomBytes(32).toString('base64url');
-const hash = text => createHash('sha256').update(text).digest('base64url');
-const same = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).digest(), createHash('sha256').update(String(b)).digest());
-
-export function safeReturn(to, home) {                    // home: 'https://books.merrowdown.example'
-  try {
-    const url = new URL(to, home);
-    return url.origin === home ? url.href : \`\${home}/\`;     // whole address, not only the path
-  } catch { return \`\${home}/\`; }
-}
-
-export function begin({ service, clientId, home }, returnTo = '/', extra = {}) {
-  const attempt = { state: random(), nonce: random(), verifier: random(), returnTo: safeReturn(returnTo, home) };
-  const to = new URL(service.authorize);
-  to.search = new URLSearchParams({
-    response_type: 'code', client_id: clientId, redirect_uri: \`\${home}/callback\`, scope: 'openid',
-    state: attempt.state, nonce: attempt.nonce,
-    code_challenge: hash(attempt.verifier), code_challenge_method: 'S256', ...extra,
-  });
-  return { location: to.href, attempt };                  // attempt: into a short-lived HttpOnly cookie
-}
-
-export async function finish({ service, clientId, secret, home, exchange, keys, now }, query, attempt) {
-  if (!attempt || !query.state || !same(query.state, attempt.state)) return { status: 400, why: 'state' };
-  if (query.iss && query.iss !== service.issuer) return { status: 400, why: 'other service' };
-  if (query.error) return { status: 401, why: query.error };        // for example login_required
-
-  const tokens = await exchange({
-    grant_type: 'authorization_code', code: query.code, redirect_uri: \`\${home}/callback\`,
-    client_id: clientId, client_secret: secret, code_verifier: attempt.verifier,
-  });
-  if (!tokens?.id_token) return { status: 401, why: 'code' };
-
-  const who = await readIdToken(tokens.id_token, { issuer: service.issuer, clientId, keys, now });
-  if (!who || who.nonce !== attempt.nonce) return { status: 401, why: 'id token' };
-  return { status: 303, to: attempt.returnTo, session: { user: who.sub, sid: who.sid, tokens } };
-}`,
-        notes: [
-          '`attempt` goes into a cookie with `HttpOnly`, `Secure`, `SameSite=Lax` and ten minutes. `Strict` would not work here, since the browser comes back from another site.',
-          'After `finish`, the cookie with the attempt is deleted, even if it went wrong.',
-          'The secret and the verifier do not replace each other. The secret says which app it is, the verifier which sign-in.'
-        ] },
-      { label: 'idtoken.js: is the note real?', lang: 'js',
-        code: `// A signed note from the sign-in service: who it is, for whom, and until when.
-import { createPublicKey, verify } from 'node:crypto';
-
-export async function readIdToken(token, { issuer, clientId, keys, now = Date.now }) {
-  try {
-    const [head, body, mark, more] = token.split('.');
-    const { alg, kid } = JSON.parse(Buffer.from(head, 'base64url'));
-    if (alg !== 'RS256' || more !== undefined) return null;            // we decide how it is signed, not the note
-    const jwk = (await keys()).find(k => k.kid === kid);
-    if (!jwk) return null;
-    const key = createPublicKey({ key: jwk, format: 'jwk' });
-    if (!verify('sha256', Buffer.from(\`\${head}.\${body}\`), key, Buffer.from(mark, 'base64url'))) return null;
-
-    const note = JSON.parse(Buffer.from(body, 'base64url')), t = now() / 1000;
-    const forUs = [note.aud].flat();
-    if (note.iss !== issuer || !forUs.includes(clientId)) return null;
-    if (forUs.length > 1 && note.azp !== clientId) return null;
-    if (!(note.exp > t) || !(note.iat <= t + 60)) return null;
-    return note;
-  } catch { return null; }
-}`,
-        notes: [
-          '`verify` is always called with SHA-256 and an RSA key. So even without the line with `alg`, `none` would not get through. The line is the second wall.',
-          'Times: 60 seconds of tolerance for clocks that are slightly fast.'
-        ] },
-      { label: 'logout.js: three kinds of signing out', lang: 'js',
-        code: `// Signing out: here, at the service, and when it happens in another app.
-import { readIdToken } from './idtoken.js';
-
-const EVENT = 'http://schemas.openid.net/event/backchannel-logout';
-
-export function makeSessions() {
-  const all = new Map();                                   // id -> { user, sid, tokens }
-  const endWhere = test => { for (const [id, s] of all) if (test(s)) all.delete(id); };
-  return { all, endWhere };
-}
-
-// A POST from our own page. Answers with the address to go to next.
-export function signOut({ service, clientId, home, sessions }, id, everywhere) {
-  const session = sessions.all.get(id);
-  sessions.all.delete(id);                                  // first here, whatever happens later
-  if (!everywhere || !session) return \`\${home}/goodbye\`;
-  const to = new URL(service.endSession);
-  to.search = new URLSearchParams({
-    id_token_hint: session.tokens.id_token, client_id: clientId,
-    post_logout_redirect_uri: \`\${home}/goodbye\`,
-  });
-  return to.href;
-}
-
-// A POST from the service to our server: this person has signed out somewhere else.
-export async function signedOutElsewhere({ service, clientId, keys, sessions, seen, now }, logoutToken) {
-  const note = await readIdToken(logoutToken, { issuer: service.issuer, clientId, keys, now });
-  if (!note || !note.events?.[EVENT] || 'nonce' in note) return 400;   // an ordinary id token is not enough
-  if (!note.sid && !note.sub) return 400;
-  if (!note.jti || seen.has(note.jti)) return 400;
-  seen.add(note.jti);
-  sessions.endWhere(s => note.sid ? s.sid === note.sid : s.user === note.sub);
-  return 200;
-}`,
-        notes: [
-          '`signOut` must be a POST with protection against forged requests. Otherwise a picture on a foreign page can sign people out.',
-          'The list `seen` only has to remember notes for as long as they are valid. The specification leaves this check up to you.',
-          'For real, the sessions are in a shared store, with an index by `sid` and by person.'
-        ] }
+    walk: [
+      'Beginning, on the server:',
+      { code: { label: 'begin.js', lang: 'js', src: "import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';\n\nconst random = () => randomBytes(32).toString('base64url');\n\nexport function begin({ authorize, clientId, home }, returnTo) {\n  const attempt = { state: random(), nonce: random(), verifier: random(), returnTo: safeReturn(returnTo, home) };\n  const to = new URL(authorize);\n  to.search = new URLSearchParams({\n    response_type: 'code', client_id: clientId, scope: 'openid',\n    redirect_uri: `${home}/callback`,\n    state: attempt.state,\n    nonce: attempt.nonce,\n    code_challenge: createHash('sha256').update(attempt.verifier).digest('base64url'),   // only the hash\n    code_challenge_method: 'S256',\n  });\n  return { location: to.href, attempt };         // attempt: into a cookie, HttpOnly, SameSite=Lax, 10 minutes\n}\n\nexport function safeReturn(wish, home) {\n  try {\n    const url = new URL(wish ?? '/', home);\n    return url.origin === new URL(home).origin ? url.pathname + url.search : '/';\n  } catch { return '/'; }\n}" } },
+      'Coming back, and the message for signing out:',
+      { code: { label: 'callback.js', lang: 'js', src: "const same = (a, b) => {\n  const x = Buffer.from(String(a ?? '')), y = Buffer.from(String(b ?? ''));\n  return x.length > 0 && x.length === y.length && timingSafeEqual(x, y);\n};\n\n// exchange(code, verifier) asks the service; verify(jwt) checks signature, iss, aud and exp (library: jose)\nexport async function callback({ query, attempt }, { exchange, verify, sessions }) {\n  if (!attempt || !same(query.state, attempt.state)) return { status: 400, why: 'not begun here' };\n  if (query.error) return { status: 302, to: '/?signin=cancelled' };\n  const tokens = await exchange(query.code, attempt.verifier);\n  const who = await verify(tokens.id_token);\n  if (!same(who.nonce, attempt.nonce)) return { status: 400, why: 'another sign-in' };\n  const id = random();                                                     // a new session, always\n  await sessions.set(id, { user: who.sub, sid: who.sid, tokens });         // the tokens stay here\n  return { status: 302, to: attempt.returnTo, session: id };\n}\n\nconst LOGOUT = 'http://schemas.openid.net/event/backchannel-logout';\n\nexport async function onLogout(jwt, { verify, sessions }) {                // called by the service, no browser\n  const note = await verify(jwt);\n  if (!note.events?.[LOGOUT] || note.nonce !== undefined || !note.sid) return { status: 400 };\n  for (const [id, session] of await sessions.all()) if (session.sid === note.sid) await sessions.delete(id);\n  return { status: 200 };\n}" } },
+      { lines: { title: 'What to notice', lang: 'js', rows: [
+        ['x.length > 0', 'Two empty values must not count as equal.'],
+        ['const id = random()', 'A new session number after signing in, never a taken-over one.'],
+        ['note.nonce !== undefined', 'So nobody can pass off an id token as a sign-out message.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: '`response_type=token`: the token in the address.', right: 'Code with PKCE.' },
+      { wrong: 'Unpacking the id token and believing it.', right: 'Check signature, issuer, app, expiry, nonce.' },
+      { wrong: 'Leaving out `state`, "since we have PKCE".', right: 'Each of them prevents a different trick.' },
+      { wrong: '`returnTo.startsWith("/")`', right: '`//evil.example` begins like this, too. Compare the origin.' },
+      { wrong: '"Sign out" only deletes the cookie of the app.', right: 'Delete the session on the server, and on shared computers also at the service.' }
+    ],
+    say: [
+      'I use the authorization code flow with PKCE. The server makes `state`, `nonce` and a verifier, puts them in a short-lived cookie, and sends the browser to the sign-in service. Only the hash of the verifier goes along.',
+      'On return, `state` shows that this browser began. PKCE makes a stolen code worthless. In the id token I check signature, issuer, app, expiry and `nonce`, with a method that I determine.',
+      'The tokens stay on the server, and the browser gets a session cookie. SSO works because the service has its own cookie and sends the next app straight back.',
+      'Signing out has three levels: this app, the service, and the other apps, which are told by the back channel. And everything also expires by itself.'
+    ],
+    follow: [
+      ['What if the person clicks "Cancel" at the service?', 'Then `?error=access_denied` comes back instead of a code. Show the start page and a friendly sentence, no error page.'],
+      ['Two tabs begin a sign-in at the same time. Does that break?', 'If there is only one cookie, the second overwrites the first. So put the first characters of `state` into the name of the cookie. Then each has its own.'],
+      ['How do you test it?', 'With a small fake service in the test that signs with its own key. Then try each trick: wrong state, wrong nonce, another app, expired, no signature.'],
+      ['How long is a session valid?', 'Two limits: 30 minutes without activity, and for example 12 hours in total. For a bank less, for a news page more.']
+    ],
+    quiz: [
+      ['What comes back in the address?', 'A code, a voucher valid once.'],
+      ['What does PKCE protect against?', 'Somebody redeems a stolen code.'],
+      ['What does `state` protect against?', 'Somebody signs you in to their account by a link.'],
+      ['Which five things do you check in the id token?', 'Signature, issuer, app, expiry, nonce.'],
+      ['Why does the second app not ask for a password?', 'The service recognises you by its own cookie.'],
+      ['What are the three levels of signing out?', 'This app, the service, the other apps.']
+    ],
+    takeaways: [
+      'A voucher in the address, never the token.',
+      'Three values, three tricks.',
+      'Reading is not checking.',
+      'Tokens belong on the server.',
+      'Signing out has three levels.'
+    ],
+    figures: [
+      {
+        id: 'path', viewBox: '0 0 360 190', title: 'Above through the browser, below from server to server',
+        desc: 'Browser goes to service, back with code; server exchanges code for tokens.',
+        caption: 'Only the voucher goes through the browser. The real thing never leaves the servers.',
+        svg: `${B(4, 14, 96, 54, 'f-blue', 'browser')}${B(246, 14, 110, 54, 'f-yellow', 'sign-in', 'service')}${B(4, 126, 96, 54, 'f-green', 'our server')}${A('M102 32 H242')}${A('M244 54 H104')}${T(172, 24, 'sign in, please', 'd-dim d-small d-mid')}${T(172, 72, 'back with code', 'd-dim d-small d-mid')}${A('M52 70 V122')}${T(76, 102, 'code', 'd-dim d-small d-mid')}${A('M102 144 L270 72')}${A('M296 72 L104 164')}${T(262, 134, 'code for tokens', 'd-dim d-small d-mid')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'trip', viewBox: '0 0 360 130', title: 'The trip',
+        desc: 'Click; at service; back with code; exchanged.',
+        svg: frames([['shop.example', 'Sign in', 'f-blue', 'Asha clicks "Sign in" in your shop.'], ['login.example', 'password', 'f-yellow', 'Now Asha is on the page of the service. Look at the address: your app sees nothing here.'], ['shop.example/callback', '?code=abc', 'f-blue', 'Back at your place. In the address there is a voucher.'], ['shop.example/basket', 'Hello Asha', 'f-green', 'Your server has exchanged the voucher and sends the browser on to a clean address.']].map(([u, c, k, t]) => [t, `<rect class="f-grey" x="30" y="8" width="300" height="114" rx="10"/><rect class="f-yellow" x="44" y="18" width="272" height="24" rx="6"/>${T(180, 35, u, 'd-dim d-small d-mid')}${B(110, 56, 140, 50, k, c)}`]))
+      }
     ],
     demos: [
       {
-        title: 'Take one value out',
-        intro: 'Choose an attack, and switch off individual checks.',
-        markup: `<div class="demo-controls"><label>Attack <select class="oa-a"><option value="link">Mallory sends a link with a code of their own</option><option value="code">somebody has read your code in a log</option><option value="note">an old id token is slipped in</option><option value="rooms">a real id token for the app rooms</option><option value="none">an id token with alg none</option></select></label><label><input type="checkbox" value="state" checked> state</label><label><input type="checkbox" value="pkce" checked> PKCE</label><label><input type="checkbox" value="nonce" checked> nonce</label><label><input type="checkbox" value="token" checked> check signature and aud</label></div>
-          <div class="demo-stage"><ol class="oa-list"></ol></div><p class="demo-readout oa-read" aria-live="polite"></p>`,
-        css: '.oa-list{margin:0;padding-left:22px;font-size:14px;display:grid;gap:6px}',
-        js(root, G) {
-          const $ = s => root.querySelector(s), on = v => root.querySelector(`input[value=${v}]`).checked;
-          const cases = { link: [['You click on the link. Your browser delivers Mallory\'s code.'], [['state', 'There is no cookie with this state.'], ['pkce', 'Your browser has no verifier for this code.']], 'You are signed in as Mallory, and save your card there.'], code: [['The thief starts a sign-in and puts your code in.'], [['pkce', 'The verifier of the thief does not fit your code.']], 'The thief is in your account.'], note: [['The exchange returns an id token from last week.'], [['nonce', 'The nonce in it does not fit this sign-in.']], 'Somebody is signed in with an old note.'], rooms: [['The note is real and properly signed, but written for rooms.'], [['nonce', 'The nonce is not from us.'], ['token', 'aud says rooms, not books.']], 'Each app of the house can sign in to books as anybody.'], none: [['The note says: I am Hyacinth, and alg is none.'], [['nonce', 'The nonce was guessed wrongly.'], ['token', 'We only accept RS256, with a signature that fits.']], 'Anybody can be Hyacinth.'] };
-          function show() { const [start, walls, bad] = cases[$('.oa-a').value], hit = walls.filter(([k]) => on(k)), rows = [...start, ...(hit.length ? hit.map(([k, t]) => `${k === 'token' ? 'Check' : k === 'pkce' ? 'PKCE' : k}: ${t}`) : ['Nobody objects.'])]; G.put($('.oa-list'), rows.map(t => G.el('li', {}, t))); G.put($('.oa-read'), hit.length ? `Stopped${hit.length > 1 ? ', by two walls' : ', by one wall'}.` : bad); }
-          $('.oa-a').addEventListener('change', show); for (const i of root.querySelectorAll('input')) i.addEventListener('change', show); show();
-        },
-        read: 'For the first attack, take out only `state`, and then PKCE too. For the second there is only one single wall.'
-      },
-      {
-        title: 'In the reading room',
-        intro: 'Hyacinth is signed in to books and rooms. Then Hyacinth signs out in books, and Augustin sits down.',
-        markup: `<div class="demo-controls"><label>Sign out <select class="so-k"><option value="cookie">delete only the cookie in the browser</option><option value="here">only here</option><option value="all">everywhere</option></select></label><label><input type="checkbox" class="so-b"> apps listen to the back channel</label></div>
-          <div class="demo-stage"><ul class="so-list"></ul></div><p class="demo-readout so-read" aria-live="polite"></p>`,
-        css: '.so-list{margin:0;padding-left:20px;font-size:14px;display:grid;gap:6px}',
+        title: 'Leave a check out',
+        intro: 'A thief tries three tricks. Which one works if something is missing?',
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="oa" value="s" checked> check state</label><label><input type="checkbox" class="oa" value="p" checked> PKCE</label><label><input type="checkbox" class="oa" value="a" checked> check aud</label></div><div class="demo-stage"><ul class="oa-l"></ul></div><p class="demo-readout oa-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function show() { const k = $('.so-k').value, back = $('.so-b').checked, all = k === 'all'; G.put($('.so-list'), [`Session of books on the server: ${k === 'cookie' ? 'still there, for whoever has copied the cookie' : 'gone'}`, `Session at the sign-in service: ${all ? 'gone' : 'still there'}`, `Session of rooms: ${all && back ? 'gone, the service has told it' : 'still there'}`, `Augustin clicks "Sign in" in books: ${all ? 'the service asks for a password' : 'is Hyacinth, without a password'}`, `Augustin opens rooms: ${all && back ? 'has to sign in' : 'is Hyacinth'}`].map(t => G.el('li', {}, t)));
-            G.put($('.so-read'), all && back ? 'Now Hyacinth can go home.' : all ? 'Better, but rooms has not heard of it.' : back ? 'The back channel stays silent, because nobody has told the service anything.' : 'This is what happened at Merrowdown.'); }
-          $('.so-k').addEventListener('change', show); $('.so-b').addEventListener('change', show); show();
+          function draw() { const h = new Set([...root.querySelectorAll('.oa:checked')].map(x => x.value)); const T = [['s', 'Sends you a link with their own code', 'you are in their account and enter your card there'], ['p', 'Steals your code on the way', 'they redeem it and are signed in as you'], ['a', 'Takes a genuine note from their own small game', 'they are signed in as you in this shop']]; const bad = T.filter(t => !h.has(t[0])); $('.oa-l').replaceChildren(...T.map(([k, what, result]) => { const li = document.createElement('li'); li.textContent = what + ': ' + (h.has(k) ? 'refused' : 'WORKS, ' + result); return li; })); G.put($('.oa-r'), bad.length ? bad.length + ' of 3 tricks work.' : 'All three are refused.'); }
+          root.addEventListener('change', draw); draw();
         },
-        read: 'Only one combination makes all five lines right.'
+        read: 'Each check stops exactly one trick. No one of them replaces another.'
+      },
+      {
+        title: 'In the library',
+        intro: 'Asha has signed out and left. Now somebody else clicks "Sign in".',
+        markup: `<div class="demo-controls"><label>"Sign out" has done <select class="lb-s"><option value="0">only deleted the cookie in the browser</option><option value="1">also the session on our server</option><option value="2">also the one at the service</option><option value="3">also told the other apps</option></select></label></div><div class="demo-stage"><ul class="lb-l"></ul></div><p class="demo-readout lb-r" aria-live="polite"></p>`,
+        css: '',
+        js(root, G) {
+          const $ = s => root.querySelector(s);
+          function draw() { const n = +$('.lb-s').value; const p = [n < 1 && 'A copied cookie still works.', n < 2 && '"Sign in" lets the next person straight in as Asha.', n < 3 && 'The mail app in the other tab is still open.'].filter(Boolean); $('.lb-l').replaceChildren(...(p.length ? p : ['Nothing is open any more.']).map(x => { const li = document.createElement('li'); li.textContent = x; return li; })); G.put($('.lb-r'), p.length ? 'Still open: ' + p.length + '.' : 'Really signed out.'); }
+          root.addEventListener('change', draw); draw();
+        },
+        read: 'Each level closes one more gap.'
       }
     ],
-    mistakes: [
-      { wrong: '`response_type=token`, the token in the address.', right: 'Code and PKCE. The token goes from server to server only.' },
-      { wrong: 'Unpacking the id token and believing the name.', right: 'Check signature, `iss`, `aud`, `exp` and `nonce`. Only then read it.' },
-      { wrong: 'Using the method that the note names in `alg`.', right: 'You determine the method. Otherwise somebody writes `none`.' },
-      { wrong: 'A constant or predictable `state`.', right: 'Random each time, tied to this browser by a cookie, valid once.' },
-      { wrong: 'Checking `returnTo` with `startsWith(\'/\')`.', right: '`//evil.example` begins with it too. Build the whole address and compare the origin.' },
-      { wrong: 'Silent sign-in in a hidden iframe.', right: 'Several browsers block the cookie in there. With the whole page, once.' },
-      { wrong: '"Sign out" deletes only the cookie of the app.', right: 'Delete the session on the server, and on shared devices the one at the service too.' }
-    ],
-    say: [
-      'I use the authorization code with PKCE. Our server makes state, nonce and a verifier, puts them in a short-lived HttpOnly cookie and sends the browser to the sign-in service. Only the hash of the verifier goes along.',
-      'On return, state shows that this browser started this sign-in. Without it, somebody could sign you in to their own account with a link. Then our server exchanges the code, together with the verifier, so that a stolen code is useless. In the id token we check signature, issuer, audience, expiry and nonce, with a method that we determine.',
-      'The tokens stay on our server. The browser only gets a session cookie. SSO is the cookie at the sign-in service: each further app does the same round trip, and it goes through without a question.',
-      'For signing out there are three levels. Our own session is always deleted, on the server. On shared devices we also send the browser to the end address of the service. The other apps get a signed logout note via the back channel and delete the sessions with this sid. And everything also expires by itself, in case a note gets lost.'
-    ],
-    follow: [
-      ['Why PKCE, if our server has a secret anyway?', 'The secret proves which **app** is exchanging the code. It does not prove that this code belongs to this sign-in. If somebody manages to slip a stolen code into a sign-in of their own in **your** app, then your server helpfully adds the secret itself, and the exchange works. The verifier prevents this, because it is tied to the browser with which it began. That is why it is also recommended for apps with a server.'],
-      ['What is the difference between the access token and the id token?', 'The id token is for **us**: it says who has signed in. We read it once, and then it has done its job. The access token is for an **interface**: we send it along and do not look into it. Some people send the id token to interfaces, as it contains the name. That is wrong, since it was not made out for them, and a careful interface refuses it because of `aud`. In the other direction, an access token does not prove who is sitting in front of the browser.'],
-      ['How does one handle it when the session expires in the middle of writing?', 'First, do not lose anything: what has been written stays in the page. The request gets a 401, and the page shows "Please sign in again", with a button. This opens the sign-in in a small window or a second tab. When it is done, a message comes via `BroadcastChannel`, and the page sends the request again. Never simply redirect, or the text is gone. If the person is still signed in at the service, the window is open for less than a second.'],
-      ['Can one test this without the real service?', 'Yes, and one should. For the tests in this guide I wrote a small service with real keys: it remembers the hash, gives out codes once, and signs. This took some 20 lines. With it, one can play through the attacks, which a real service would not allow. In addition there is one single test against the real test environment each night, which signs in and out. It finds out when somebody has changed a setting over there.'],
-      ['Is a passkey a replacement for all this?', 'For the password, yes, but not for the rest. The passkey decides how the **service** recognises somebody. How the app then finds out about it is still code, PKCE and id token. A single app without SSO could use passkeys directly and would not need any OAuth. As soon as there are three apps, a mobile app and perhaps a partner, one wants a central place again. For signing out, passkeys change nothing at all: the session is there, no matter how one got in.']
-    ],
-    quiz: [
-      ['Mallory sends you a link with a valid code from Mallory\'s own account. Which value stops this?', '`state`: your browser has no matching cookie. PKCE does as well.'],
-      ['Somebody reads your code in a log. Why is this no use?', 'The verifier is missing, and the code is valid only once.'],
-      ['Which part of the verifier travels through the browser\'s address bar?', 'Only its hash, as `code_challenge`.'],
-      ['A properly signed id token has `aud: rooms`. Your app is called books. What do you do?', 'Refuse it. It was written for another app.'],
-      ['Why is `returnTo=//evil.example` dangerous?', 'It begins with a slash, but for the browser it is another website.'],
-      ['Somebody signs out in books, clicks "Sign in" and is in without a password. Why?', 'The session at the sign-in service is still there.'],
-      ['How do you tell a logout note from an ordinary id token?', 'It contains the logout event, and no `nonce`.']
-    ],
-    takeaways: [
-      'For each value, ask: what would happen without it?',
-      '`state`: it was this browser.',
-      'Verifier: whoever has the code is whoever began.',
-      '`nonce`: the note is from this sign-in.',
-      'Through the browser only the code, never a token.',
-      'Check the id token, do not just read it.',
-      'Several sessions: each has to be ended.',
-      'Shared computer: sign out at the service too.'
-    ],
+    prereqs: [['auth-token-storage', 'where tokens may lie'], ['cookies-samesite-csrf', 'cookies and forged requests'], ['mfe-auth-bff-step-up', 'the small server in between']],
     related: ['auth-token-storage', 'cookies-samesite-csrf', 'mfe-auth-bff-step-up', 'mfe-cross-device-upgrade-flow', 'security-headers-csp'],
     staff: [
       'Fetch keys again for an unknown `kid`, but once a minute at most.',
@@ -392,11 +219,8 @@ export async function signedOutElsewhere({ service, clientId, keys, sessions, se
       ['Microsoft: third-party cookies blocked in browsers', 'https://learn.microsoft.com/entra/identity-platform/reference-third-party-cookies-spas']
     ],
     portal: {
-      good: [
-        'Code + PKCE: `state` = this browser started it (else a link signs you in as the attacker), **verifier** = a stolen code is useless (only its S256 hash travels), `nonce` = the id token is from this sign-in. Exact redirect address; exchange server to server; check signature with **our** algorithm, `iss`, `aud`, `exp`, `nonce`. Tokens stay on the BFF.',
-        'Logout has three levels: own session on the server; the sign-in service (`end_session_endpoint` with `id_token_hint`), else \"Sign in\" lets the next person straight in; other apps by signed **back-channel** note (logout event, no `nonce`, delete by `sid`). `returnTo`: build the full URL and compare the origin.'
-      ],
-      code: { lang: 'js', tags: ['oauth', 'pkce', 'oidc', 'login'], src: "import { createHash, randomBytes } from 'node:crypto';\nconst random = () => randomBytes(32).toString('base64url');\n\nexport function begin({ authorize, clientId, home }) {\n  const attempt = { state: random(), nonce: random(), verifier: random() };\n  const to = new URL(authorize);\n  to.search = new URLSearchParams({\n    response_type: 'code', client_id: clientId, scope: 'openid',\n    redirect_uri: `${home}/callback`,                      // registered, exact match\n    state: attempt.state,                                   // it was this browser\n    nonce: attempt.nonce,                                   // comes back inside the id token\n    code_challenge: createHash('sha256').update(attempt.verifier).digest('base64url'),\n    code_challenge_method: 'S256',                          // only the hash travels\n  });\n  return { location: to.href, attempt };                    // attempt: HttpOnly cookie, 10 min\n}" }
+      good: ['Code with PKCE: `state` shows that this browser began (otherwise a link signs you in as the attacker), the **verifier** makes a stolen code worthless (only its hash travels), and `nonce` ties the id token to this sign-in. Exchange from server to server. Check signature with **our** method, `iss`, `aud`, `exp`, `nonce`. The tokens stay on the server.', 'SSO is the cookie of the service. So signing out has three levels: the own session on the server, the service (`end_session_endpoint`), and the other apps by a signed **back-channel** message with `sid`. For `returnTo`, build the full address and compare the origin.'],
+      code: { lang: 'js', tags: ['oauth', 'pkce', 'oidc', 'sso'], src: "import { createHash, randomBytes } from 'node:crypto';\nconst random = () => randomBytes(32).toString('base64url');\n\nexport function begin({ authorize, clientId, home }) {\n  const attempt = { state: random(), nonce: random(), verifier: random() };\n  const to = new URL(authorize);\n  to.search = new URLSearchParams({\n    response_type: 'code', client_id: clientId, scope: 'openid',\n    redirect_uri: `${home}/callback`,                      // registered beforehand\n    state: attempt.state,                                   // it was this browser\n    nonce: attempt.nonce,                                   // comes back in the id token\n    code_challenge: createHash('sha256').update(attempt.verifier).digest('base64url'),\n    code_challenge_method: 'S256',                          // only the hash travels\n  });\n  return { location: to.href, attempt };                    // attempt: HttpOnly cookie, 10 minutes\n}" }
     }
   });
 })();
