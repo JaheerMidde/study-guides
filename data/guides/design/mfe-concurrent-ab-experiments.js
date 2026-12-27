@@ -1,360 +1,209 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
-  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const L = (d, k = 'd-line') => `<path class="${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: visitor, edge server, kept page, and what the visitor sees.
-  const fr = (v, edge, ec, page, sees, sc, line, k = 'd-dim') => `${B(14, 24, 150, 62, 'f-yellow', ['visitor', 'd-bold d-small'], [v, M])}${A('M164 55 H196')}${B(200, 24, 170, 62, ec, ['edge', 'd-bold d-small'], [edge, S])}${A('M370 55 H402')}${B(406, 24, 140, 62, 'f-grey', ['kept page', 'd-bold d-small'], [page, S])}${A('M546 55 H568')}${B(572, 24, 134, 62, sc, ['on the screen', 'd-bold d-small'], [sees, S])}${T(360, 122, line, k + ' d-small d-mid')}`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('mfe-concurrent-ab-experiments', {
-    schema: 2,
-    id: 'mfe-concurrent-ab-experiments', track: 'design', order: 32, level: 'Hard',
+    schema: 3,
+    id: 'mfe-concurrent-ab-experiments',
+    track: 'design',
+    order: 32,
+    level: 'Hard',
     title: 'Run 30 concurrent A/B experiments across micro-frontends without flicker or cache poisoning',
     concepts: ['microfrontends', 'experiments', 'caching', 'performance'],
     verified: '2026-12-25',
-    goal: 'Honeysuckle Lane sends flowers. Five teams try things out on the website, thirty experiments at the same time. In one of them, the new button "Send flowers" was better by three per cent, and people were already celebrating. Then Cosima noticed that 52 per cent of visitors had seen one version and 48 the other. It should have been 50 and 50. Half of the visitors had been shown the wrong button. By the end of this guide you will be able to run many experiments side by side, keep your pages in the cache, show nobody a flickering button, and recognise a broken experiment before anybody celebrates.',
-    question: ['Several teams test up to 30 changes at the same time on a page that comes from a cache. Each visitor should always see the same version. Nothing should flicker, the cache should go on working, and in the end the numbers should be right. How do you build it?'],
-    ask: [
-      '30 experiments with two versions each: how many different **pages** are there?',
-      'What does "**poisoned** cache" mean, and how does one notice?',
-      'Two teams change the **same** button. What now?',
-      'Nothing at all was changed. How often does one of 30 tests still say "**winner**"?'
-    ],
-    plain: 'A shop wants to try out many small changes at the same time, each with half of the visitors. How do you decide who sees what, without slowing the page down and without fooling yourself with the numbers?',
-    expects: [
-      'That who sees what is **calculated** from the visitor, and not drawn by lot.',
-      'That you see the **2 to the power of 30** and avoid it.',
-      'That the decision is made **before** the page arrives.',
-      'That experiments that touch each other **exclude** each other.',
-      'That you check the **split** before you look at the result.'
-    ],
-    words: [
-      ['Experiment, A/B test', 'Some visitors see version A, others version B. Then one compares.'],
-      ['Variant', 'One of the versions. A is usually what has always been there.'],
-      ['Hash', 'A calculation that turns a text into a number. The same text always gives the same number.'],
-      ['Edge', 'A small program at the CDN, close to the visitor, through which each request passes.'],
-      ['Cache key', 'The name under which a kept page is found again. Usually the address.'],
-      ['Poisoned cache', 'A page for one person was kept under a name that everybody uses.'],
-      ['Flicker', 'First the old button is there, then it jumps to the new one.'],
-      ['Layer', 'A group of experiments in which each visitor can only be in one.'],
-      ['Exposure', 'The note "this visitor has really seen this variant".'],
-      ['Split check', 'Are the groups as large as planned? Usually called SRM, sample ratio mismatch.'],
-      ['p-value', 'How often chance alone would give a result at least this extreme.']
-    ],
-    prereqs: [['mfe-ssr-versions-hydration-cache', 'kept pages and their labels'], ['mfe-federated-nextjs-routing', 'the gate in front of the parts'], ['mfe-cross-communication', 'one decision for all parts']],
-    analogy: {
-      title: 'coloured wristbands',
-      paras: [
-        'At a village fair, two sorts of lemonade are to be compared. At the entrance everybody gets a wristband, red or blue, by the first letter of their name. So whoever comes back gets the same colour. At the stand, nobody has to ask or remember anything. They look at the wrist and pour.',
-        'With thirty comparisons, one does not hand out thirty wristbands, or the entrance is blocked. One calculates the colour for each stand anew, from the name **and** the name of the stand. And before one counts which lemonade was liked better, one counts the wristbands. If there were 520 red and 480 blue ones instead of 500 each, one does not ask about lemonade. One asks who has mixed up the boxes at the entrance.'
-      ]
+    goal: 'After this guide you can run many experiments at the same time on a page of several parts, without anything flickering, and without the cache handing people the wrong version.',
+    ask: ['How many experiments run at the same time?', 'Is the page kept in the CDN?', 'May one person be in several experiments?', 'What decides at the end, and after how long?'],
+    plain: 'You want to know whether a green button sells more than a blue one. So half of the people get green. That is simple. But there are 30 such experiments from six teams, and the page comes finished from the CDN. The first visitor gets green, the CDN keeps this page, and now **everybody** gets green. And with thirty experiments, one of them always "wins", even if nothing was changed at all.',
+    start: {
+      know: 'You know what a CDN cache key is, and that a page can be put together from several parts.',
+      need: 'Three ideas. The group of a person is **calculated** and not drawn by lot. The page is kept only **once**, with gaps, and the gaps are filled in just before delivery. And before anybody looks at the winner, one checks whether the experiment itself is sound.'
     },
-    figures: [
-      {
-        id: 'explode', viewBox: '0 0 720 218', title: 'How many pages have to be kept?',
-        desc: 'Four ways with their share of hits in the cache, calculated for 200 bouquets and 100,000 visits. All 30 experiments in the key: 97,152 different pages, 2.8 percent hits. The 4 of this page: 3,199 pages, 96.8 percent. Only the one that changes the layout: 400 pages, 99.6 percent. None, places are filled in: 200 pages, 99.8 percent.',
-        caption: 'Calculated without an expiry date. In real life pages expire, and then the difference between 200 and 3,199 pages hurts **much** more.',
-        svg: `${[['all 30 in the key', '97,152', 2.8, 'f-red'], ['only the 4 of this page', '3,199', 96.8, 'f-yellow'], ['only the 1 with another layout', '400', 99.6, 'f-green'], ['none: places are filled in', '200', 99.8, 'f-green']].map(([n, p, h, c], i) => `${T(14, 48 + i * 40, n, R)}${T(330, 48 + i * 40, p, 'd-bold d-small d-end')}<rect class="f-none" x="350" y="${32 + i * 40}" width="280" height="24" rx="4"/><rect class="${c}" x="350" y="${32 + i * 40}" width="${Math.max(h * 2.8, 5)}" height="24" rx="4"/>${T(642, 49 + i * 40, `${h} %`, 'd-bold d-small')}`).join('')}${T(330, 18, 'pages', S + ' d-end')}${T(490, 18, 'found in the cache', S + ' d-mid')}${T(360, 206, '2 to the power of 30 would be about 1 billion per bouquet', S + ' d-mid')}`
-      },
-      {
-        id: 'poison', viewBox: '0 0 720 200', title: 'How the boxes got mixed up',
-        desc: 'The first visitor is in group B and gets a page with the button Send flowers. The page is kept under the address alone. The next visitor is in group A, finds the kept page and sees the button of B. The note says A, the screen shows B.',
-        caption: 'In the calculation, **half** of all visitors saw the wrong variant. The page does not crash, nobody complains. Only the numbers are nonsense.',
-        svg: `${B(14, 20, 170, 56, 'f-yellow', ['first visitor', 'd-bold d-small'], ['belongs to B', S])}${A('M184 48 H236')}${B(240, 20, 230, 56, 'f-red', ['page is kept as', R], ['/bouquet/peony', M])}${T(490, 44, 'contains the button of B,', S)}${T(490, 62, 'and the name does not say so', S)}${B(14, 122, 170, 56, 'f-yellow', ['second visitor', 'd-bold d-small'], ['belongs to A', S])}${A('M184 150 L286 82')}${A('M424 82 L532 146', '-bad')}${B(536, 122, 170, 56, 'f-red', ['sees B', 'd-bold d-small'], ['is counted as A', S])}`
-      },
-      {
-        id: 'layers', viewBox: '0 0 720 216', title: 'Layers: who may meet whom?',
-        desc: 'Three layers of 10,000 places each. Layer order box: button test takes places 0 to 4,999, price test 5,000 to 9,999. Layer photo: photo test takes everything. Layer reviews: sorting test 0 to 1,999, the rest free. Each visitor has a place in each layer, independent of the others.',
-        caption: 'In one line, each visitor is in one test at most. Between the lines, everything is mixed evenly.',
-        svg: `${[['order box', [[0, 0.5, 'f-blue', 'button'], [0.5, 1, 'f-yellow', 'price shown larger']]], ['photo', [[0, 1, 'f-green', 'with a vase']]], ['reviews', [[0, 0.2, 'f-blue', 'sorting'], [0.2, 1, 'f-none', 'free']]]].map(([n, parts], i) => `${T(14, 48 + i * 56, n, 'd-bold d-small')}${parts.map(([a, b, c, t]) => B(130 + a * 570, 26 + i * 56, (b - a) * 570 - 4, 36, c, [t, R])).join('')}`).join('')}${T(130, 200, 'place 0', S)}${T(696, 200, '9,999', S + ' d-end')}${[[185, 44], [520, 100], [146, 156]].map(([x, y]) => `<circle class="f-orange" cx="${x}" cy="${y}" r="7"/>`).join('')}${T(415, 200, 'the dot is visitor 81: another place in each line', S + ' d-mid')}`
-      },
-      {
-        id: 'luck', viewBox: '0 0 720 178', title: 'Nothing was changed, and yet there is a winner',
-        desc: 'Bars of false alarms if A and B are the same. Looked at once at the end: 5 percent. Looked at every day for 20 days, stopping at the first winner: 25 percent. 30 experiments, at least one winner: 79 percent.',
-        caption: 'Simulated 20,000 times. The usual limit of 5 per cent is only valid if one looks **once**, at **one** experiment.',
-        svg: `${[['looked once, at the end', 5.0, 'f-green'], ['looked every day for 20 days', 25.1, 'f-yellow'], ['at least one of 30 experiments', 78.6, 'f-red']].map(([n, p, c], i) => `${T(240, 42 + i * 46, n, R + ' d-end')}<rect class="${c}" x="254" y="${22 + i * 46}" width="${p * 4.6}" height="30" rx="4"/>${T(262 + p * 4.6, 42 + i * 46, `${p} %`, 'd-bold d-small')}`).join('')}${T(360, 168, 'false "winners", although both versions are the same', S + ' d-mid')}`
-      },
-      {
-        id: 'when', viewBox: '0 0 720 190', title: 'Where is the decision made?',
-        desc: 'Three places. In the browser, with a script from outside: page first shows A, then jumps, or stays white until the script is there. On the server while drawing: no flicker, but each page has to be drawn anew. At the edge: the kept page is taken and the marked places are filled in. No flicker, and the cache works.',
-        caption: 'On the right, the decision takes well under a millisecond, because it is only a calculation and asks nobody.',
-        svg: `${B(14, 14, 224, 162, 'f-red', ['in the browser', 'd-bold d-small'], ['old button, then a jump', R], ['or white, until the', R], ['script has arrived', R])}${B(248, 14, 224, 162, 'f-yellow', ['when drawing', 'd-bold d-small'], ['nothing jumps', R], ['but no page can', R], ['be kept', R])}${B(482, 14, 224, 162, 'f-green', ['at the edge', 'd-bold d-small'], ['nothing jumps', R], ['one kept page for all', R], ['places are filled in', R])}`
-      }
+    words: [
+      ['Experiment', 'Different people see different versions, and one compares.'], ['Variant', 'One of these versions: A or B.'], ['Hash', 'Calculates a fixed number from a text.'], ['Edge', 'A server of the CDN near the visitor. It can run small programs.'], ['Cache key', 'By this the CDN finds a kept page.'], ['Poisoned cache', 'A wrong page has been kept and is given to everybody.'], ['Flicker', 'First A appears, then it jumps to B.'], ['Layer', 'Experiments that exclude each other share one.'], ['Exposure', 'This person has really seen the variant.'], ['p-value', 'How often chance alone would give such a difference.']
     ],
-    steppers: [{
-      id: 'visit', viewBox: '0 0 720 134', title: 'One page, filled in for each visitor',
-      desc: 'Seven frames with visitor, edge, kept page and screen. 1: page is drawn once with a marked place. 2: visitor 81 gets B. 3: B is filled in. 4: visitor 82 gets A, same page. 5: visitor 81 comes back, again B. 6: visitor scrolls to the button, exposure is noted. 7: experiment is switched off, all get the usual one.',
-      svg: `<g class="step-frame" data-caption="Step 1: the page for the peony bouquet is drawn once. At the place of the button there is only a mark. The page knows nothing about visitors or groups.">${fr('nobody yet', 'waiting', 'f-grey', '[place: button]', '', 'f-none', 'one page for everybody')}</g>
-        <g class="step-frame" data-caption="Step 2: visitor 81 comes. The number stands in a cookie that the edge has set. From 81 and the name of the experiment, it calculates: B. It does not ask a database.">${fr('81', '81 + button gives B', 'f-blue', '[place: button]', '', 'f-none', 'the same input always gives the same result')}</g>
-        <g class="step-frame" data-caption="Step 3: the edge takes the kept page and puts the button of B into the place. The visitor gets a finished page. Nothing jumps, since there never was another button.">${fr('81', 'fills in B', 'f-green', '[place: button]', 'Send flowers', 'f-green', 'finished before it arrives', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 4: visitor 82 belongs to A. It is the same kept page, but something else is filled in. The cache has one page instead of two.">${fr('82', 'fills in A', 'f-green', '[place: button]', 'Order', 'f-green', 'one hit in the cache, two different screens', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 5: three days later, 81 comes back. The same calculation, the same button. Nobody had to remember anything.">${fr('81 again', '81 + button gives B', 'f-blue', '[place: button]', 'Send flowers', 'f-green', 'nobody sees both versions', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 6: only now does 81 scroll down to the button. Only now is it noted: has seen B. Whoever never gets there does not count, since the button cannot have had any effect.">${fr('81 scrolls', 'no longer needed', 'f-grey', 'already sent', 'noted: has seen B', 'f-yellow', 'seen, not only decided')}</g>
-        <g class="step-frame" data-caption="Step 7: B has a mistake in Safari. The experiment is switched off. From the next request on, all get the usual button, without a release and without emptying the cache.">${fr('81', 'button is off', 'f-red', '[place: button]', 'Order', 'f-green', 'off within seconds', 'd-warn')}</g>`
-    }],
-    bigPicture: [
-      'A single experiment is easy: one `if`, two buttons, done. With thirty, by five teams, on a page from the cache, three things get in each other\'s way. The cache wants all visitors to get the **same**. The experiments want them to get something **different**. And the numbers are only right if nobody has mixed anything up.',
-      { figure: 'when' },
-      'The way out is to separate the two: one common page with marked places, and a tiny calculation that fills the places in, just before the page goes out. All parts of the page get the same decisions, and none of them brings its own tool for experiments along.'
+    big: [
+      { figure: 'fill' },
+      { ordered: ['Calculate the group.', 'The page once, with gaps.', 'No flicker.', 'Experiments that get in each other\'s way.', 'Check the division first.', 'Do not be fooled by chance.'] }
     ],
-    stepsIntro: ['Lysander builds the platform for experiments, Cosima looks after the order box. The code of this guide has eight tests. The hits in the cache, the mixed-up variants and the false winners were simulated, with 100,000 visits and 20,000 repetitions. A real CDN was not used, so the edge is only a function here.'],
-    steps: [
+    lesson: [
       {
-        title: 'calculate instead of drawing lots',
+        title: 'Calculate the group',
         body: [
-          'Each visitor has a random number in a cookie. From this number **and** the name of the experiment, a hash gives a place between 0 and 9,999. The same visitor always gets the same place. No table, no question to a server, and all parts of the page come to the same result.',
-          'The name of the experiment is important. If one leaves it out, the same visitors are in group B in **all** thirty experiments. In the calculation, two experiments then agreed to 100 per cent. The result of one is the result of the other, and nobody can tell which change had the effect. With the name, it was 50.2 per cent, so pure chance, as it should be.',
-          'And take a proper hash. Adding up the letters or "the last digit of the customer number" gives crooked groups.'
+          { word: ['Experiment', 'If one draws lots on each visit, somebody sees green today and blue tomorrow. Then nothing can be measured.'] },
+          { word: ['Hash', 'So calculate the group from the number of the visitor. The same input always gives the same result:'] },
+          { play: { id: 'hash', title: 'Try it: always the same group', js: "function bucket(text, n = 100) {\n  let h = 2166136261;\n  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);\n  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;\n  return (h >>> 0) % n;\n}\nconst variant = (visitor, experiment) => bucket(visitor + ':' + experiment) < 50 ? 'A' : 'B';\nconsole.log('v7:', variant('v7', 'button'), variant('v7', 'button'), variant('v7', 'button'));\n\nconst people = Array.from({ length: 10000 }, (_, i) => 'v' + i);\nconst bButton = people.filter(v => variant(v, 'button') === 'B');\nconsole.log('B in button:', bButton.length, '| of these also B in text:', bButton.filter(v => variant(v, 'text') === 'B').length);", task: 'Leave the name of the experiment out of the hash. Of the people with B in "button", how many then have B in "text"?' } },
+          { word: ['Variant', 'The name of the experiment **has** to be in it. Otherwise the same people are always in B, in all experiments. And no part needs to ask anybody: all six calculate the same.'] },
+          { think: { q: 'Where does the number of the visitor come from?', a: 'From a cookie with a random number that is set at the first visit. Signed-in people can also use their id, so that all their devices show the same.' } }
         ]
       },
       {
-        title: 'keep one page, fill in the places',
+        title: 'Once, with gaps',
         body: [
-          { figure: 'explode' },
-          'If all thirty decisions are in the cache key, there are over a billion possible pages for each bouquet. In the calculation, only 2.8 per cent of visits still found a kept page. So one goes through three questions.',
-          'Does the experiment belong to this page at all? Of thirty, four do. Does it change only a **place**, such as a button, a text, a picture? Then it is a mark in the page, and the edge fills it in. Does it change the whole layout? Then it may go into the key, but only this one, and at most two at the same time.',
-          { stepper: 'visit' },
-          'Most teams believe that their experiment is one of the third kind. Usually it is one of the second.'
+          { word: ['Cache key', 'The CDN keeps a page under a key, usually the address. If the variant is **not** in the key, the first visitor decides for all.'] },
+          { word: ['Poisoned cache', 'This is what one calls it: a page for one group is given to everybody. One does not see it, since each page looks fine by itself.'] },
+          'So put all variants into the key? Calculate this once:',
+          { play: { id: 'keys', title: 'Try it: how many pages?', js: "for (const n of [1, 2, 5, 10, 30]) console.log(n + ' experiments:', (2 ** n).toLocaleString('en-IN'), 'versions of each page');\nconst visitors = 100_000;\nconsole.log('with 30: practically nobody finds a kept page, although there are', visitors.toLocaleString('en-IN'), 'visitors');", task: 'From how many experiments on would you no longer do this?' } },
+          { word: ['Edge', 'Better: keep **one** neutral page with marked gaps. A small program at the edge fills them in just before delivery, different for each person:'] },
+          { stepper: 'fill' },
+          { play: { id: 'fill', title: 'Try it: fill in at the edge', js: "const kept = '<h1>Pen</h1><!--gap:button--><!--gap:text-->';                    // one page for all\nconst pieces = { button: { A: '<button>Buy</button>', B: '<button class=green>Buy</button>' }, text: { A: '', B: '<p>Only 3 left</p>' } };\nconst fill = (html, groups) => html.replace(/<!--gap:([\\w-]+)-->/g, (_, id) => pieces[id]?.[groups[id]] ?? pieces[id]?.A ?? '');\nconsole.log('Asha:', fill(kept, { button: 'A', text: 'B' }));\nconsole.log('Ravi:', fill(kept, { button: 'B', text: 'A' }));\nconsole.log('no groups known:', fill(kept, {}));", task: 'Why does `fill` fall back to A if it does not know the group?' } },
+          { think: { q: 'An experiment changes the whole arrangement of the page. There is no small gap.', a: 'Then this one may go into the key. One or two at the same time are all right: four versions of each page. Not more.' } }
         ]
       },
       {
-        title: 'understand what went wrong with the button',
+        title: 'No flicker',
         body: [
-          { figure: 'poison' },
-          'The order box had been drawn on the server, with the button of the group. The page was kept, but under the address alone. So whoever came first after the page had expired decided for all others, for one hour. In the calculation, 49.9 per cent of visitors saw something different from what was noted for them.',
-          'If half of each group sees the other version, both groups are the same. Each real effect disappears. And whatever remains is chance, which looks like a result.',
-          { callout: { kind: 'warn', paras: ['This is the same mistake as with personal data in a kept page. Today it is a button, tomorrow "Good evening, Cosima". The rule is the same: the server that draws pages for the store gets no cookies. Then it cannot know the group at all.'] } }
+          { word: ['Flicker', 'Many tools decide only in the browser: the page appears with blue, a script loads, and the button jumps to green. That is ugly, and it falsifies the result, because people notice B more.'] },
+          'Some therefore hide the page until the script has decided. Then all see white for a second or two. That costs more than most experiments bring.',
+          { table: { title: 'Where is it decided?', head: ['Where', 'What the visitor sees'], rows: [
+            ['at the edge, before delivery', 'the right version at once'],
+            ['on the server, page not kept', 'the same, but slower'],
+            ['in the browser', 'flicker, or white']
+          ] } },
+          'With React there is one more thing: if the HTML is from B, the script must also know that it is B. So the edge writes the groups into the page, as a small JSON. Otherwise there is a mismatch when hydrating.',
+          { think: { q: 'When is deciding in the browser all right?', a: 'If it concerns something that appears only later, for example a dialog after a click.' } }
         ]
       },
       {
-        title: 'check the split before anything else',
+        title: 'In each other\'s way',
         body: [
-          'If 100,000 people are divided into two equal groups, there may be 50,310 on one side. 50,600 may not: by chance, that happens only once in several thousand cases. So the first number on each report is not the result but the **split check**. If p is below 0.001, there is no result, but a red bar: "something is broken here".',
-          'With the button, this check would have raised the alarm after a few hours. 52 to 48 with 100,000 visitors is practically impossible.',
-          'Typical causes: a poisoned cache, robots, a variant that crashes in one browser, or a redirect that only one group has to go through. In all of these cases, exactly those people are missing who would have changed the result.'
+          'Two teams change the same button. One makes it green, the other writes "Order now". Four mixtures arise, and one of them is green text on a green ground.',
+          { word: ['Layer', 'Such experiments go into one **layer**. The people in it are divided up, so that each one is in **at most one** of them:'] },
+          { play: { id: 'layer', title: 'Try it: share a layer', js: "function bucket(text, n = 100) { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) % n; }\nconst experiments = [\n  { id: 'colour', layer: 'button', from: 0, to: 50 },              // places 0 to 49\n  { id: 'words', layer: 'button', from: 50, to: 100 },             // places 50 to 99\n  { id: 'reviews', layer: 'reviews', from: 0, to: 100 },           // disturbs nobody\n];\nfunction groups(visitor) {\n  const r = {};\n  for (const e of experiments) {\n    const place = bucket(visitor + ':layer:' + e.layer);\n    if (place >= e.from && place < e.to) r[e.id] = bucket(visitor + ':' + e.id) < 50 ? 'A' : 'B';\n  }\n  return r;\n}\nfor (const v of ['v1', 'v2', 'v3', 'v4']) console.log(v, groups(v));\nconst all = Array.from({ length: 5000 }, (_, i) => groups('v' + i));\nconsole.log('in both button experiments:', all.filter(g => g.colour && g.words).length);", task: 'What does it cost to share a layer? Think of how many people each experiment gets.' } },
+          'Everything else may overlap freely. Since the hashes are independent, B people of one experiment are spread evenly over the groups of the others.',
+          { think: { q: 'Who decides about the layers?', a: 'One common list for all teams: name, layer, place on the page, owner, end date. Whoever wants to change the same place sees it there.' } }
         ]
       },
       {
-        title: 'layers for whatever gets in each other\'s way',
+        title: 'Check the division first',
         body: [
-          { figure: 'layers' },
-          'The button in the order box and the photo at the top do not disturb each other. Everybody can be in both, and since the groups are mixed evenly, the effects cancel out. But "another button" and "no button at all, order by swiping" cannot both apply.',
-          'So such experiments go into one **layer** and share its 10,000 places. Whoever is in one is not in the other. The price is that each only gets half of the visitors, and needs twice as long. That is why a layer for "the whole page" is a bad idea.',
-          'A check in the pipeline compares the places: "button and price overlap in layer order". Nobody has to notice it in a meeting. And if an experiment is made larger, all who are already in it stay in their group. One of the tests makes sure of that.'
+          'After two weeks: B has sold 4 percent more! Do not celebrate yet. First ask: were there really as many people in A as in B?',
+          { play: { id: 'srm', title: 'Try it: is the division right?', js: "function check(a, b) {\n  const n = a + b, off = Math.abs(a - n / 2) / Math.sqrt(n / 4);         // how many steps from the expected value\n  return (a / n * 100).toFixed(1) + ' % : ' + (b / n * 100).toFixed(1) + ' %  -> ' + (off > 3.3 ? 'BROKEN, no result' : 'fine') + ' (' + off.toFixed(1) + ')';\n}\nconsole.log(check(5050, 4950));\nconsole.log(check(50400, 49600));\nconsole.log(check(52000, 48000));", task: 'The first line is off by half a percent and fine. Is it still fine with a million people?' } },
+          'If the division is not right, **people are missing** in one group, and not by chance. Perhaps B crashes on old phones, or the cache was poisoned. Then the result is worthless, no matter how nice it looks.',
+          { word: ['Exposure', 'And only count those who have really **seen** the place. An experiment far down on the page does not concern whoever never scrolled there.'] },
+          { demo: 0 },
+          { think: { q: 'The exposure is reported when the place becomes visible. By what?', a: 'By an `IntersectionObserver`, once per person and experiment. And in A exactly as in B, otherwise the division is wrong again.' } }
         ]
       },
       {
-        title: 'note only what was seen',
+        title: 'Do not be fooled by chance',
         body: [
-          'The decision is made for each page view. But whoever leaves before the button is visible was not influenced by it. If these people are counted as well, they dilute the effect. So the exposure is only noted once the place is at least half visible, and once per page.',
-          'The note contains what was **decided** and what was really **in the page**. If the two differ, one has found the poisoned cache within minutes, and not after three weeks. This costs one attribute: `data-variant`.',
-          'In React, the decisions are part of the data with which the page was drawn. The component reads them from there, on the server as in the browser. If it calculated them again in an effect, the button would jump after all.'
-        ]
-      },
-      {
-        title: 'do not be fooled by luck',
-        body: [
-          { figure: 'luck' },
-          'The usual limit accepts one false alarm in twenty. With thirty experiments that change **nothing**, the chance that at least one "wins" is 79 per cent. And if one looks every day and stops as soon as it is green, one experiment alone has 25 instead of 5.',
-          'Three habits help. Write down beforehand how long the experiment runs and **which one** number counts. Look at the split and at crashes in between, but not at the winner, or use a method that is made for looking in between (sequential testing). And whatever is really important is repeated once.',
-          { table: { title: 'What was simulated', head: ['Case', 'Result'], rows: [
-            ['Hash without the name of the experiment', 'Same group in all: 100 %'],
-            ['Hash with the name', '50.2 % agree, so chance'],
-            ['30 experiments in the key', '2.8 % hits'],
-            ['Places are filled in', '99.8 % hits'],
-            ['Variant in the HTML, not in the key', '49.9 % see the wrong one'],
-            ['Nothing changed, looked at daily', '25 % "winners"'],
-            ['Nothing changed, 30 experiments', '79 %: at least one "winner"']
-          ] } }
+          { word: ['p-value', 'Even if A and B are **exactly the same**, there is always some difference. The p-value says how often chance alone gives one as large as this. Below 5 percent one usually says: "real".'] },
+          'But 5 percent means: one in twenty tests without any effect looks like a winner. With thirty experiments:',
+          { play: { id: 'luck', title: 'Try it: false winners', js: "for (const n of [1, 5, 10, 30]) console.log(n + ' experiments without any effect: at least one \"winner\" in', Math.round((1 - 0.95 ** n) * 100) + ' % of cases');", task: 'What does it mean for a team that proudly reports three winners from forty experiments?' } },
+          'It gets worse if one looks **every day** and stops as soon as it turns green. Chance goes up and down, and at some point it is green for a moment.',
+          'So decide beforehand and write it down: **one** deciding number, the duration, and the smallest effect that interests you. And look at the result once, at the end.',
+          { demo: 1 },
+          { think: { q: 'May one look in between to see whether something has broken?', a: 'Yes, at errors and speed. This is for safety, and one stops if it gets worse. Only not at the winner.' } }
         ]
       }
     ],
-    stepsAfter: [
-      'If you are asked this in an interview, calculate aloud: "Two to the power of thirty, that is a billion versions of each page. So the decisions must not be in the key." From this you come to the marked places by yourself. Then add the split check. Hardly anybody mentions it, and it is the sentence that shows that you have really run experiments.',
-      'And say when an experiment is not worth it. If only 200 people a day come by, it takes a year to prove a small improvement. Then ask ten people directly, or simply decide. An experiment is a way of answering a question, and not a stamp that makes a change official.'
-    ],
-    staffIntro: 'A staff-level answer adds four things: ending experiments, adding up successes honestly, one platform for five teams, and what must not be tested.',
-    staffPoints: [
-      { title: 'Every experiment has an end', body: [
-        'An experiment that is over but still in the code is a fork that nobody walks along any more. With thirty at a time and a new one each week, there are two hundred such forks after three years. So each gets an owner and a date when it is created. After the date, the pipeline of this team turns red until either A or B has been deleted. Not a reminder by mail. Red.',
-        { callout: { kind: 'staff', paras: ['Limit the number instead of the wishes. If each team may only run six at a time, it ends the old one before it begins the new one. This works better than any cleaning week.'] } }
+    deeper: [
+      { title: 'How long?', body: [
+        'At least one or two whole weeks, since Monday and Saturday are different. The number of people follows from the smallest effect that interests you. For half the effect one needs four times as many.'
       ] },
-      { title: 'Ten times one per cent is not ten per cent', body: [
-        'Each team reports its successes, and at the end of the year the sum is larger than the whole growth of the shop. That is not a lie, but chance, short effects and changes that take from each other. An honest number comes from a group of perhaps two per cent of visitors who get **none** of the new things for half a year. The difference to all others is what the teams have really achieved together. It is usually sobering, and always useful.'
+      { title: 'Turning it off quickly', body: [
+        'The list of experiments is a small file that the edge reads every few seconds. Setting `on: false` is enough, and everybody gets A. No release is needed.'
       ] },
-      { title: 'One platform, five teams', body: [
-        'If each part brings its own tool, five scripts calculate five decisions for the same visitor, and none knows about the others. So: one list of experiments, one calculation at the gate, one note format. The teams decide what they test and how long. What they cannot decide is how the hash works. The list is a file in the repository, each change is a merge request, and the overlap check runs along with it.'
+      { title: 'Without cookies', body: [
+        'Whoever allows none gets A and is not counted. Do not try to recognise them by other means.'
       ] },
-      { title: 'What is not tested', body: [
-        'Whether people can cancel. Whether the price is shown honestly. Whether a warning about lilies and cats is legible. If B "wins" because people overlook something, it has not won. Such things need a decision by somebody who stands up for it. And tell people in the privacy notice that you try things out. The random number in the cookie is a mark for a person as well, so it is subject to the same rules as the others.'
+      { title: 'Tidying up', body: [
+        'After the decision, the losing version and the switch have to go out of the code. Therefore each experiment has an end date and an owner. Otherwise after a year nobody knows what still applies.'
       ] }
     ],
-    walks: [
-      { label: 'decide.js: who sees what', lang: 'js',
-        code: `// Who sees what? The same visitor always gets the same answer, without a database.
-export function bucket(text, size = 10_000) {
-  let h = 0x811c9dc5;                                  // FNV-1a, then stirred once more
-  for (const c of new TextEncoder().encode(text)) h = Math.imul(h ^ c, 0x01000193);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) % size;
-}
-
-// Experiments in one layer share its 10,000 places, so nobody is in two of them.
-export function decide(visitor, page, experiments) {
-  const result = {};
-  for (const e of experiments) {
-    if (!e.on || !e.pages.includes(page)) continue;
-    const place = bucket(\`\${visitor}:layer:\${e.layer}\`);
-    if (place < e.from || place >= e.to) continue;     // not in this experiment at all
-    const half = bucket(\`\${visitor}:\${e.id}\`, e.variants.length);
-    result[e.id] = e.variants[half];
-  }
-  return result;
-}
-
-export function overlaps(experiments) {                // in the pipeline: nobody takes a taken place
-  return experiments.flatMap((a, i) => experiments.slice(i + 1)
-    .filter(b => a.on && b.on && a.layer === b.layer && a.from < b.to && b.from < a.to)
-    .map(b => \`\${a.id} and \${b.id} overlap in layer \${a.layer}\`));
-}`,
-        notes: [
-          'Two numbers per experiment: the place in the layer (is this visitor in it at all?) and the variant. They have to be independent, so they use different texts.',
-          'The last lines of `bucket` stir the number once more. Without this, similar visitor numbers may lie close together.',
-          'With 100,000 visitors and 100 groups, all groups were between 850 and 1,150 in the test.'
-        ] },
-      { label: 'fill.js: at the edge', lang: 'js',
-        code: `// The kept page is the same for all. Only the marked places are filled in per visitor.
-export function fill(html, decisions, pieces) {
-  const data = JSON.stringify(decisions).replace(/</g, '\\\\u003c');
-  return html
-    .replace(/<!--place:([\\w-]+)-->/g, (_, id) => {
-      const options = pieces[id];
-      return options[decisions[id]] ?? options.usual;  // not in the experiment: as always
-    })
-    .replace('</head>', () => \`<script type="application/json" id="experiments">\${data}</script></head>\`);
-}`,
-        notes: [
-          '`pieces` contains finished HTML for each variant, drawn once when releasing. The edge does not need React.',
-          'The functions in `replace` are on purpose: in a plain text, `$&` in a button would be replaced by something else. One of the tests has such a button.',
-          'The browser reads the decisions from the page and hydrates with the same variant.'
-        ] },
-      { label: 'split.js: is the split right?', lang: 'js',
-        code: `// Is the split what it should be? Small p: something is broken, do not read the result.
-export function splitCheck(counts, shares) {
-  const n = counts.reduce((a, b) => a + b, 0);
-  const chi = counts.reduce((sum, c, i) => sum + (c - n * shares[i]) ** 2 / (n * shares[i]), 0);
-  const p = counts.length === 2 ? erfc(Math.sqrt(chi / 2)) : NaN;    // exact for two variants
-  return { chi, p, broken: p < 0.001 };
-}
-
-function erfc(x) {                                     // Numerical Recipes, good to about 1e-7
-  const t = 1 / (1 + x / 2);
-  return t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
-    t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 +
-    t * (-0.82215223 + t * 0.17087277)))))))));
-}`,
-        notes: [
-          'Known values from the test: 310 too many of 100,000 gives p = 0.05. 600 too many gives p well below 0.001.',
-          'For the decision "broken or not", this precision is more than enough. For more than two variants, take a statistics library.'
-        ] },
-      { label: 'seen.js: noted once it is visible', lang: 'js',
-        code: `// Only who has really seen the place counts, and only once per page.
-export function makeSeen({ send, decisions, Observer = IntersectionObserver }) {
-  const told = new Set();
-  const watch = new Observer(entries => {
-    for (const { isIntersecting, target } of entries) {
-      const id = target.dataset.experiment;
-      if (!isIntersecting || told.has(id)) continue;
-      told.add(id);
-      watch.unobserve(target);
-      send({ experiment: id, variant: target.dataset.variant, decided: decisions[id] });
-    }
-  }, { threshold: 0.5 });
-  return element => {
-    if (decisions[element.dataset.experiment]) watch.observe(element);   // others are not in it
-  };
-}`,
-        notes: [
-          '`variant` comes from the page, `decided` from the decision. If they differ, the cache is poisoned.',
-          'Whoever is not in the experiment is not observed at all.'
-        ] }
+    walk: [
+      'The decision and the edge in one file. The parts use the same `decide`:',
+      { code: { label: 'experiments.js', lang: 'js', src: "export function bucket(text, n = 10_000) {\n  let h = 2166136261;\n  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);\n  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;\n  return (h >>> 0) % n;\n}\n\nexport function decide(visitor, page, experiments) {\n  const groups = {};\n  if (!visitor) return groups;                                          // no cookie: A everywhere, not counted\n  for (const e of experiments) {\n    if (!e.on || !e.pages.includes(page)) continue;\n    const place = bucket(`${visitor}:layer:${e.layer}`);\n    if (place < e.from || place >= e.to) continue;                      // others have this place in the layer\n    groups[e.id] = e.variants[bucket(`${visitor}:${e.id}`, e.variants.length)];\n  }\n  return groups;\n}\n\nexport function fill(html, groups, pieces) {\n  return html\n    .replace(/<!--gap:([\\w-]+)-->/g, (_, id) => pieces[id]?.[groups[id]] ?? pieces[id]?.A ?? '')\n    .replace('<!--groups-->', () => `<script type=\"application/json\" id=\"groups\">${JSON.stringify(groups).replace(/</g, '\\\\u003c')}</script>`);\n}\n\nexport function createEdge({ getKept, getExperiments, pieces }) {\n  return async function handle(request) {\n    const url = new URL(request.url);\n    const visitor = /visitor=([\\w-]+)/.exec(request.headers.get('cookie') ?? '')?.[1];\n    const kept = await getKept(url.pathname);                           // asked for WITHOUT cookies: one for all\n    const groups = decide(visitor, url.pathname, await getExperiments());\n    return new Response(fill(kept, groups, pieces), {\n      headers: { 'Content-Type': 'text/html', 'Cache-Control': 'private, no-store' },   // the filled one is never kept\n    });\n  };\n}" } },
+      'And the check before anybody looks at a winner:',
+      { code: { label: 'split-check.js', lang: 'js', src: "export function splitIsFine(counts) {                    // { A: 50400, B: 49600 }, planned equally\n  const values = Object.values(counts), n = values.reduce((a, b) => a + b, 0), planned = n / values.length;\n  const chi = values.reduce((s, v) => s + (v - planned) ** 2 / planned, 0);\n  const limit = { 2: 10.83, 3: 13.82, 4: 16.27 }[values.length];           // by chance only 1 in 1,000\n  return chi < limit;\n}" } },
+      { lines: { title: 'What to notice', lang: 'js', rows: [
+        ['`${visitor}:${e.id}`', 'The name of the experiment is in the hash.'],
+        ['getKept(url.pathname)', 'The server that draws knows no groups, so it cannot poison anything.'],
+        ["'private, no-store'", 'What is filled in belongs to one person.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: '`Math.random()` on each visit.', right: 'Calculate from visitor and experiment.' },
+      { wrong: 'The same hash for all experiments.', right: 'The name of the experiment belongs in it.' },
+      { wrong: 'All variants in the cache key.', right: 'One page with gaps. Only large changes go into the key.' },
+      { wrong: 'Hiding the page until a script has decided.', right: 'Decide before the page arrives.' },
+      { wrong: 'Looking every day, and stopping when it is green.', right: 'Fix duration and number beforehand.' }
+    ],
+    say: [
+      'The group is calculated: a hash of visitor and experiment. So everybody always sees the same, no database is needed, and all parts arrive at the same result.',
+      'With thirty experiments the variants cannot go into the cache key, that would be two to the power of thirty pages. So the page is kept once with gaps, and the edge fills them in before delivery. Nothing flickers.',
+      'Experiments that could contradict each other share a layer, so that each person is in at most one. All others may overlap.',
+      'Before I look at the winner, I check the division. If it is not right, there is no result. Duration and deciding number are fixed beforehand, because with thirty experiments one almost always wins by chance.'
+    ],
+    follow: [
+      ['What if somebody uses two devices?', 'Not signed in, they count as two people. This makes the result a little less sharp, but not wrong. For experiments that concern the account, take the id of the person.'],
+      ['How do you deal with thirty results at once?', 'Fewer experiments with a clear question. And for many at once a stricter limit, for example 1 instead of 5 percent. Or repeat a surprising winner once more.'],
+      ['Is an experiment always necessary?', 'No. Mistakes are repaired, rules are followed, without a test. An experiment is worth it when reasonable people disagree and the answer changes something.'],
+      ['Does it also work for the micro-frontends themselves?', 'Yes. "Version 42 for 5 percent" is the same calculation. There one asks whether it has broken, and not whether it sells more.']
+    ],
+    quiz: [
+      ['From what is the group calculated?', 'From the visitor and the name of the experiment.'],
+      ['What is a poisoned cache?', 'A page for one group is kept and given to everybody.'],
+      ['How often is a page kept?', 'Once, with gaps that the edge fills in.'],
+      ['What is a layer for?', 'So that each person is in at most one of several conflicting experiments.'],
+      ['What do you check before the winner?', 'Whether the division is as planned.'],
+      ['Why not look every day?', 'At some point chance alone makes it green.']
+    ],
+    takeaways: [
+      'Calculate, do not draw lots.',
+      'One page, many gaps.',
+      'Decide before delivery.',
+      'First the division, then the winner.',
+      'Chance always wins sometimes.'
+    ],
+    figures: [
+      {
+        id: 'fill', viewBox: '0 0 360 180', title: 'One page for everybody',
+        desc: 'Kept page with gaps; edge fills; Asha A, Ravi B.',
+        caption: 'The CDN keeps one page only. The difference arises on the last metre.',
+        svg: `${B(4, 56, 104, 68, 'f-grey', 'kept page', 'with gaps')}${A('M110 90 H136')}${B(140, 52, 92, 76, 'f-yellow', 'edge', 'calculates')}${A('M234 76 L262 46')}${A('M234 104 L262 134')}${B(266, 14, 90, 62, 'f-blue', 'Asha', 'gets A')}${B(266, 104, 90, 62, 'f-green', 'Ravi', 'gets B')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'fill', viewBox: '0 0 360 130', title: 'Three ways to keep the page',
+        desc: 'No key: poisoned; all in key: too many; gaps: one page.',
+        svg: frames([['key: address', [['B', 'f-red']], 'everybody gets B', 'Ravi comes first and gets B. The page is kept under the address. From now on all get B: poisoned.'], ['key: address + all groups', [['AAB', 'f-grey'], ['ABA', 'f-grey'], ['BAB', 'f-grey'], ['…', 'f-grey']], 'a billion pages', 'Each combination is kept for itself. Hardly anybody finds a finished one.'], ['key: address, with gaps', [['neutral', 'f-green']], 'one page, filled in later', 'One neutral page. The edge fills in the gaps for each person.']].map(([k, b, r, t]) => [t, `${T(180, 18, k, 'd-dim d-small d-mid')}${b.map(([x, c], i) => B(180 - b.length * 40 + i * 80 + (b.length === 1 ? -10 : 2), 32, b.length === 1 ? 100 : 76, 46, c, x)).join('')}${T(180, 110, r, 'd-bold d-mid')}`]))
+      }
     ],
     demos: [
       {
-        title: 'What is in the cache key?',
-        intro: 'Choose how many experiments are in the key. 2,000 visits to 50 bouquets are really played through here.',
-        markup: `<div class="demo-controls"><label>Experiments in the key <input type="range" class="ck-n" min="0" max="12" value="12"> <output class="ck-o">12</output></label><label><input type="checkbox" class="ck-p"> forget the key, but keep the variant in the HTML</label></div>
-          <div class="demo-stage"><dl class="ck-out"><div><dt>Possible pages per bouquet</dt><dd class="ck-a"></dd></div><div><dt>Pages drawn</dt><dd class="ck-b"></dd></div><div><dt>Found in the cache</dt><dd class="ck-c"></dd></div><div><dt>Saw the wrong variant</dt><dd class="ck-d"></dd></div></dl></div><p class="demo-readout ck-read" aria-live="polite"></p>`,
-        css: '.ck-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0}.ck-out div{border:1px solid var(--line);border-radius:8px;padding:10px}.ck-out dt{font-size:13px}.ck-out dd{margin:4px 0 0;font-weight:700;font-size:18px}',
+        title: 'Is the division sound?',
+        intro: 'Planned was 50 to 50. Move the measured division and the number of people.',
+        markup: `<div class="demo-controls"><label>Share of B <input type="range" class="sr-p" min="46" max="54" step="0.1" value="49"></label><label>People <select class="sr-n"><option>1000</option><option selected>10000</option><option>100000</option></select></label></div><div class="demo-stage"><b class="sr-o"></b></div><p class="demo-readout sr-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), bucket = (t, n) => { let h = 0x811c9dc5; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) % n; };
-          function show() { const n = +$('.ck-n').value, bad = $('.ck-p').checked, kept = new Map(); $('.ck-o').value = n; let hits = 0, wrong = 0, seed = 5; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
-            for (let i = 0; i < 2000; i++) { const page = Math.floor(50 * rnd() ** 2), v = Math.floor(rnd() * 1500), group = Array.from({ length: n }, (_, e) => bucket(`${v}:e${e}`, 2)).join(''), key = bad ? `${page}` : `${page}:${group}`; if (kept.has(key)) { hits++; if (kept.get(key) !== group) wrong++; } else kept.set(key, group); }
-            G.put($('.ck-a'), bad ? '1' : (2 ** n).toLocaleString('en')); G.put($('.ck-b'), String(kept.size)); G.put($('.ck-c'), `${(hits / 20).toFixed(1)} %`); G.put($('.ck-d'), `${(wrong / 20).toFixed(1)} %`);
-            G.put($('.ck-read'), bad && n ? 'A wonderful hit rate, and worthless numbers: whoever came first decided for all.' : n === 0 ? 'One page per bouquet. The variants are filled in at the edge.' : hits > 1200 ? 'It still works. Each further experiment halves it again.' : 'The cache hardly helps any more. The server draws nearly every page itself.'); }
-          $('.ck-n').addEventListener('input', show); $('.ck-p').addEventListener('change', show); show();
+          const $ = s => root.querySelector(s);
+          function draw() { const p = +$('.sr-p').value, n = +$('.sr-n').value, z = Math.abs(p / 100 - .5) / Math.sqrt(.25 / n); G.put($('.sr-o'), 'A ' + (100 - p).toFixed(1) + ' %, B ' + p.toFixed(1) + ' %'); G.put($('.sr-r'), z > 3.3 ? 'Broken. With so many people chance does not do this. Do not look at the winner, look for the mistake.' : z > 2 ? 'Unusual, but possible.' : 'Quite normal chance.'); }
+          root.addEventListener('input', draw); draw();
         },
-        read: 'Go from 12 down to 0. Then set 1 and tick "forget the key": this is what happened with the button.'
+        read: '49 percent with 1,000 people is nothing. With 100,000 it is an alarm.'
       },
       {
-        title: 'Is the split still all right?',
-        intro: 'Planned was half and half. Set how many people were counted, and by how much the split is off.',
-        markup: `<div class="demo-controls"><label>People counted <select class="sp-n"><option>1000</option><option>10000</option><option selected>100000</option><option>1000000</option></select></label><label>Share of A in per cent <input type="range" class="sp-s" min="48" max="52" step="0.1" value="52"> <output class="sp-o">52.0</output></label></div>
-          <div class="demo-stage"><p class="sp-c"></p></div><p class="demo-readout sp-read" aria-live="polite"></p>`,
-        css: '.sp-c{margin:0;font-weight:700;font-size:18px}',
+        title: 'Thirty experiments without any effect',
+        intro: 'A and B are exactly the same everywhere. Run them.',
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="tl-p"> look every day for 20 days, stop when green</label><button type="button" class="tl-g">Run 30 experiments</button></div><div class="demo-stage"><div class="tl-b" role="img" aria-label="Results of thirty experiments"></div></div><p class="demo-readout tl-r" aria-live="polite"></p>`,
+        css: `.tl-b{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:320px}.tl-b i{height:22px;border-radius:4px;background:var(--line)}.tl-b .w{background:var(--good)}`,
         js(root, G) {
-          const $ = s => root.querySelector(s), erfc = x => { const t = 1 / (1 + x / 2), c = [0.17087277, -0.82215223, 1.48851587, -1.13520398, 0.27886807, -0.18628806, 0.09678418, 0.37409196, 1.00002368]; return t * Math.exp(-x * x - 1.26551223 + t * c.reduce((a, b) => a * t + b)); };
-          function show() { const n = +$('.sp-n').value, share = +$('.sp-s').value; $('.sp-o').value = share.toFixed(1); const a = Math.round(n * share / 100), chi = 4 * (a - n / 2) ** 2 / n, p = Math.min(1, erfc(Math.sqrt(chi / 2))); G.put($('.sp-c'), `A: ${a.toLocaleString('en')}, B: ${(n - a).toLocaleString('en')}`); G.put($('.sp-read'), `p = ${p < 0.0001 ? 'less than 0.0001' : p.toFixed(4)}. ${p < 0.001 ? 'Something is broken. Do not read the result, look for the cause.' : p < 0.05 ? 'A little unusual, but this happens. Keep an eye on it.' : 'All right. This much can be chance.'}`); }
-          $('.sp-n').addEventListener('change', show); $('.sp-s').addEventListener('input', show); show();
+          const $ = s => root.querySelector(s); const g = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.28318 * Math.random()); let runs = 0, tot = 0;
+          $('.tl-g').addEventListener('click', () => { const peek = $('.tl-p').checked; let w = 0; $('.tl-b').replaceChildren(...Array.from({ length: 30 }, () => { let s = 0, hit = false; for (let d = 1; d <= 20; d++) { s += g(); if ((peek || d === 20) && Math.abs(s) / Math.sqrt(d) > 1.96) { hit = true; break; } } const e = document.createElement('i'); if (hit) { e.className = 'w'; w++; } return e; })); runs++; tot += w; G.put($('.tl-r'), w + ' of 30 "won", although nothing was changed. On average over ' + runs + (runs > 1 ? ' runs: ' : ' run: ') + (tot / runs).toFixed(1)); });
+          $('.tl-p').addEventListener('change', () => { runs = tot = 0; }); G.put($('.tl-r'), 'Press the button.');
         },
-        read: '52 to 48 is harmless with 1,000 people and an alarm with 10,000. That is why one calculates instead of guessing.'
+        read: 'Run it several times, and then tick "look every day". The false winners become many times more.'
       }
     ],
-    mistakes: [
-      { wrong: '`Math.random()` on each visit.', right: 'Then people see one version today and the other tomorrow. Calculate it from the visitor and the experiment.' },
-      { wrong: 'The same hash for all experiments.', right: 'Then all of them have the same groups. The name of the experiment belongs in it.' },
-      { wrong: 'All decisions in the cache key.', right: 'A billion versions. Fill in the places, or only the one that changes the layout.' },
-      { wrong: 'Variant in the HTML, but not in the key.', right: 'Whoever comes first decides for all. The server that draws for the store must not know the group.' },
-      { wrong: 'Hiding the page until the script has decided.', right: 'Two seconds of white for everybody. Decide before the page arrives.' },
-      { wrong: 'Looking at the winner first.', right: 'First the split. If it is wrong, there is no result.' },
-      { wrong: 'Looking every day and stopping when it is green.', right: '25 instead of 5 per cent false alarms. Fix the duration beforehand.' }
-    ],
-    say: [
-      'The assignment is a pure calculation: a hash of the visitor and the experiment. So each visitor always sees the same, no database is needed, and all remotes come to the same result. The name of the experiment has to be in the hash, otherwise the groups of all experiments are the same.',
-      'Thirty experiments with two variants would be two to the power of thirty versions of each page. So the page is kept once, neutral, with marked places, and the edge fills in the variant just before delivery. Only experiments that change the whole layout go into the cache key, two at most. Nothing flickers, since the decision is made before the page arrives.',
-      'Experiments that could contradict each other go into one layer and share its places, so that nobody is in two of them. Everything else overlaps freely, and the independent hashes mix it evenly.',
-      'Before I look at a result, I check the split. If 50 to 50 turns into 52 to 48 with 100,000 people, something is broken, often the cache. Exposure is only noted when the place was visible. Duration and the deciding number are fixed beforehand, because with thirty experiments one of them nearly always wins by chance.'
-    ],
-    follow: [
-      ['What do you do with people who are signed in on two devices?', 'If the hash uses the random number from the cookie, they are possibly in different groups on the phone and on the computer. If that matters, one takes the customer number after signing in. But then somebody may change groups at the moment of signing in. So I decide for each experiment: before signing in, the cookie; for experiments deep inside of the account, the customer number. And in the report, I leave out people who have seen both. If there are many of them, it was the wrong number.'],
-      ['Does filling in at the edge also work with React and hydration?', 'Yes, if two things are right. The HTML that is filled in has to be exactly what the component would draw for this variant. That is why it is made from the component when releasing, and not written by hand. And the browser has to know the decision before it hydrates, so it is in the head of the page. If the places are islands of their own, this is easy. If the button sits deep inside of a large tree, put a small island there.'],
-      ['How long does an experiment have to run?', 'It depends on how small an effect you want to be able to see. Roughly: if one in twenty orders, and you want to find an improvement of five per cent, you need a good hundred thousand people per group. Work it out beforehand with a calculator for sample sizes. And always whole weeks, since people buy differently on Sundays. If it comes out at half a year, then the change is too small to be tested, or the page has too few visitors.'],
-      ['A visitor blocks cookies. What happens?', 'The edge cannot recognise them and would assign them anew on each visit. So they get the usual version and are not counted. The same applies to known robots. This has to happen **before** the assignment, for both groups in the same way. If one only takes them out in the report, and one variant happens to be friendlier to robots, the split is wrong again.'],
-      ['How quickly can an experiment be switched off?', 'As quickly as the edge gets the new list. If it reads it from a small store and remembers it for 30 seconds, then after 30 seconds. The kept pages do not have to be thrown away, because they are neutral. With the variant in the HTML it would be different: there one would have to empty the cache first. For things that could do harm, such as in the order box, I would try switching off once before the experiment begins.']
-    ],
-    quiz: [
-      ['30 experiments with two variants. How many versions of a page?', 'Two to the power of 30, about a billion.'],
-      ['Why does the name of the experiment belong in the hash?', 'Otherwise the same people are in group B everywhere.'],
-      ['The variant is in the HTML, but not in the cache key. What happens?', 'The first visitor decides what all others see. Half of them see the wrong one.'],
-      ['Two experiments change the same button. What helps?', 'One layer: they share the places, and nobody is in both.'],
-      ['100,000 people, split 52 to 48. What do you do with the result?', 'Nothing. First look for the cause.'],
-      ['When is an exposure noted?', 'When the place was really visible, and once per page.'],
-      ['30 experiments without any effect. How likely is at least one "winner"?', 'About 79 per cent.']
-    ],
-    takeaways: [
-      'Calculated from visitor and experiment, not drawn by lot.',
-      'One neutral page, places are filled in.',
-      'The variant never in the HTML without being in the key.',
-      'What gets in each other\'s way shares a layer.',
-      'First the split, then the result.',
-      'Only what was seen counts.',
-      'With thirty experiments, one always wins.',
-      'Every experiment has an end date.'
-    ],
+    prereqs: [['mfe-ssr-versions-hydration-cache', 'kept pages and their labels'], ['mfe-federated-nextjs-routing', 'the gate in front of the parts'], ['mfe-cross-communication', 'one decision for all parts']],
     related: ['mfe-ssr-versions-hydration-cache', 'mfe-independent-deploys-canaries', 'mfe-observability-team-attribution', 'mfe-cut-lcp-pdp', 'mfe-federated-nextjs-routing'],
     staff: [
       'After its date, an experiment turns the pipeline red.',
@@ -372,11 +221,8 @@ export function makeSeen({ send, decisions, Observer = IntersectionObserver }) {
       ['React: hydrateRoot', 'https://react.dev/reference/react-dom/client/hydrateRoot']
     ],
     portal: {
-      good: [
-        'Assign by hash of visitor **plus experiment name** (without the name all experiments share the same groups). 30 flags in the cache key: 2^30 pages, 2.8 % hits in a simulation; one neutral page with places filled in at the edge: 99.8 %, no flicker. Variant in the HTML but not in the key poisons the cache: 50 % saw the wrong one.',
-        'Conflicting tests share a **layer** (each visitor in one at most). Check the split first (SRM, p < 0.001 means broken). Note exposure only when visible. With no real effect: 5 % false winners, 25 % if you peek daily for 20 days, 79 % for at least one of 30.'
-      ],
-      code: { lang: 'js', tags: ['A/B testing', 'cache key', 'SRM', 'edge'], src: "function decide(visitor, page, experiments) {\n  const result = {};\n  for (const e of experiments) {\n    if (!e.on || !e.pages.includes(page)) continue;\n    const place = bucket(`${visitor}:layer:${e.layer}`);          // 0 ... 9999\n    if (place < e.from || place >= e.to) continue;                // not in it\n    result[e.id] = e.variants[bucket(`${visitor}:${e.id}`, e.variants.length)];\n  }\n  return result;\n}\n// edge: one kept page for all, only the marked places differ\nconst fill = (html, decisions, pieces) =>\n  html.replace(/<!--place:([\\w-]+)-->/g, (_, id) => pieces[id][decisions[id]] ?? pieces[id].usual);" }
+      good: ['The group is a hash of visitor **and** name of the experiment. Without the name, all experiments have the same groups. Thirty variants in the cache key would be 2^30 pages. So one neutral page with gaps is kept, and the edge fills them in: nothing flickers. A variant in the HTML but not in the key poisons the cache.', 'Conflicting experiments share a **layer**, so each person is in at most one. First check the division, then the winner. Exposure counts only if the place was visible. Fix duration and number beforehand: of 30 experiments without effect, at least one "wins" in 79 percent of cases.'],
+      code: { lang: 'js', tags: ['a/b testing', 'cache key', 'srm', 'edge'], src: "function decide(visitor, page, experiments) {\n  const groups = {};\n  for (const e of experiments) {\n    if (!e.on || !e.pages.includes(page)) continue;\n    const place = bucket(`${visitor}:layer:${e.layer}`);            // 0 to 9999\n    if (place < e.from || place >= e.to) continue;                  // not in this one\n    groups[e.id] = e.variants[bucket(`${visitor}:${e.id}`, e.variants.length)];\n  }\n  return groups;\n}\n// edge: one kept page for all, only the gaps differ\nconst fill = (html, groups, pieces) =>\n  html.replace(/<!--gap:([\\w-]+)-->/g, (_, id) => pieces[id]?.[groups[id]] ?? pieces[id]?.A ?? '');" }
     }
   });
 })();
