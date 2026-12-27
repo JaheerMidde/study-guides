@@ -9,8 +9,7 @@
 //   plain      string                      the same question in everyday words
 //   start      { know: string, need: string }   what we take for granted, and what you need
 //   words      [[term, meaning]]           2. short meanings. Each word comes back in the steps
-//   analogy    { title, paras: [string] }  3. the big picture
-//   big        [block]
+//   big        [block]                     3. the big picture. Direct explanation: no stories, no analogies
 //   lesson     [{ title, body: [block] }]  4. the steps, one small idea each
 //   after      [block]                     optional, below the last step
 //   deeper     [{ title, body: [block] }]  5. what a senior would add. Skipped on a first read
@@ -62,7 +61,7 @@ function sections3(g) {
     <div class="callout callout-tip"><h4>Before you start</h4><p>${rich(g.start.know)}</p><p>${rich(g.start.need)}</p>${prereqs.length ? `<p>It helps to read ${prereqs.map(([id]) => guideLink(id).replace(/ <span.*$/, '')).join(' and ')} first.</p>` : ''}</div>`]);
   s.push(['Words you need first', `<p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
     <dl class="words glossary">${g.words.map(([w, d]) => `<div><dt>${rich(w)}</dt><dd>${rich(d)}</dd></div>`).join('')}</dl>`]);
-  s.push(['The big picture', `${v2callout({ kind: 'analogy', title: `Everyday analogy: ${g.analogy.title}`, paras: g.analogy.paras })}${v3blocks(g, g.big)}`]);
+  s.push(['The big picture', v3blocks(g, g.big)]);
   s.push(['Step-by-step explanation', `${g.lesson.map((st, i) => `<h3>Step ${i + 1}: ${rich(st.title)}</h3>${v3blocks(g, st.body)}`).join('')}${v3blocks(g, g.after)}`]);
   s.push(['Going deeper', `<p>You can skip this part the first time. Come back when the steps above feel easy.</p>
     ${g.deeper.map(d => `<h3>${rich(d.title)}</h3>${v3blocks(g, d.body)}`).join('')}`]);
