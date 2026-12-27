@@ -26,20 +26,24 @@
 //   { word: [term, meaning] }              a word from section 2 again, exactly where it is needed
 //   { lines: { title, lang, rows: [[code, meaning]] } }   code with an explanation for each line
 //   { think: { q, a } }                    stop, guess, then open the answer
-//   { play: { id, title, task, html, solution } }   code to change, with the result below it
+//   { play: { id, title, task, html | js, run, solution, height } }   code to change, with the result below it
 //   { demo: index }                        one of g.demos, in its place in the lesson
 
 const fitsPhone = viewBox => Number(viewBox.split(' ')[2]) <= 400;
 
+// Two kinds of play: HTML and CSS show their result while you type. Code with scripts
+// (js: plain JavaScript, or html with run: true) waits for the Run button, so that the
+// reader can guess first and half-typed code never runs. Its frame may run scripts, but
+// has an origin of its own: it cannot reach this page, its storage or its cookies.
 function v3play(g, p) {
-  const id = `play-${v2id(g, p.id)}`;
-  return `<div class="play" data-play id="${id}"${p.solution ? ` data-solution="${esc(p.solution)}"` : ''}>
+  const id = `play-${v2id(g, p.id)}`, code = p.js ?? p.html, kind = p.js !== undefined ? 'js' : p.run ? 'run' : 'live';
+  return `<div class="play" data-play="${kind}" id="${id}"${p.solution ? ` data-solution="${esc(p.solution)}"` : ''}>
   <h3>${rich(p.title)}</h3><p>${rich(p.task)}</p>
   <label for="${id}-code">Your code</label>
-  <textarea id="${id}-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="${p.html.split('\n').length + 1}">${esc(p.html)}</textarea>
+  <textarea id="${id}-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="${code.split('\n').length + 1}">${esc(code)}</textarea>
   <div class="play-buttons"></div>
-  <p class="play-label" id="${id}-label">What the browser shows</p>
-  <iframe title="Result of your code" aria-describedby="${id}-label" sandbox="" srcdoc="${esc(p.html)}"></iframe></div>`;
+  <p class="play-label" id="${id}-label">${kind === 'js' ? 'Output' : 'What the browser shows'}</p>
+  <iframe title="Result of your code" aria-describedby="${id}-label" sandbox="${kind === 'live' ? '' : 'allow-scripts'}"${p.height || kind === 'js' ? ` style="height:${p.height || 130}px"` : ''} srcdoc="${kind === 'live' ? esc(code) : 'Press Run.'}"></iframe></div>`;
 }
 
 function v3block(g, b) {

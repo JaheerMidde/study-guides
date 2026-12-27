@@ -65,7 +65,7 @@ const articleOf = page => {
   const m = page.match(/<article[^>]*>([\s\S]*)<\/article>/);
   return (m ? m[1] : page).replace(/<div class="notes-section">[\s\S]*?<\/div>/, ' ');
 };
-const proseOf = article => textOf(strip(article, ['svg', 'pre', 'script', 'style', 'code']));
+const proseOf = article => textOf(strip(article, ['svg', 'pre', 'script', 'style', 'code', 'textarea', 'option', 'text']));
 
 // color-mix is the name of a CSS function (it stands in a guide title), so it is not a spelling.
 const US = /\b(?!color-mix\b)\w*(sanitiz|behavior|optimiz|initializ|organiz|color|center)\w*/gi;
