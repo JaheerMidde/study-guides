@@ -1,450 +1,209 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
-  const M = 'd-mono', S = 'd-dim d-small';
-  const PARTS = ['Tube', 'Lens', 'Mount', 'Price', 'Summary', 'Order', 'Preview', 'Angle'];
-  // One stepper frame: the store on the left, eight components on the right with renders per second.
-  const fr = (what, v, note, k = 'd-dim') => {
-    const sum = v.reduce((a, b) => a + (typeof b === 'number' ? b : 0), 0);
-    return `${B(12, 48, 140, 96, 'f-blue', ['store', 'd-bold'], [what, 'd-mono d-small'])}${A('M152 96 H196')}
-      ${PARTS.map((n, i) => { const c = v[i], hot = typeof c === 'number' && c > 0; return B(204 + (i % 4) * 128, 20 + Math.floor(i / 4) * 82, 120, 70, c === 'ref' ? 'f-purple' : hot ? (c >= 60 ? 'f-red' : 'f-yellow') : 'f-green', [n, 'd-bold d-small'], [c === 'ref' ? 'moves, no render' : c === 1 ? 'once' : hot ? c + ' a second' : 'quiet', S]); }).join('')}
-      ${T(204, 202, v.includes(1) ? sum + ' renders, and then calm' : 'together: ' + sum + ' renders a second', (sum >= 60 ? 'd-bad' : 'd-good') + ' d-bold')}${T(12, 226, note, k)}`;
-  };
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('zustand-rerender-storm', {
-    schema: 2,
-    id: 'zustand-rerender-storm', track: 'react', order: 29, level: 'Hard',
+    schema: 3,
+    id: 'zustand-rerender-storm',
+    track: 'react',
+    order: 29,
+    level: 'Hard',
     title: 'Stop a Zustand re-render storm in a live device configurator',
     concepts: ['react', 'zustand', 'performance', 'state'],
     verified: '2026-12-24',
-    goal: 'On a page you can put together your own telescope: tube, lens, mount. When you turn the preview with your finger, it jerks, although turning changes only one single number. The reason is that the whole page renders sixty times a second. By the end of this guide you will be able to explain how Zustand decides who renders, recognise the three selectors that cause such a storm, choose between a single value, `useShallow`, and a direct subscription, and drive a fluid preview without any React render at all.',
-    question: ['Stop a Zustand re-render storm in a live device configurator.'],
-    ask: [
-      'Why does `const { lens } = useConfig();` render when only the **angle** changes?',
-      'Why does `useConfig(s => ({ a: s.a, b: s.b }))` cause a storm, and even an **endless loop** in Zustand 5?',
-      'Compare **single selectors**, **`useShallow`**, and a direct **`subscribe`**.',
-      'How do you handle a drag with 60 updates a second in a configurator built on Zustand?'
-    ],
-    plain: 'Many parts of a page read from one common store. One tiny value changes very often, and suddenly everything is redrawn all the time. How do you make sure that only those parts react which really need this value?',
-    expects: [
-      'That you know that Zustand compares the **result of the selector**, and nothing else.',
-      'That you can explain why a new object is always "**different**".',
-      'That you **count** the renders before and after.',
-      'That you separate values which change **often** from values which change seldom.',
-      'That you know when a value does not need to go through **React** at all.'
-    ],
-    words: [
-      ['Store', 'A place outside the components in which common state is kept.'],
-      ['Zustand', 'A small library for such stores. The name is the German word for "state".'],
-      ['Selector', 'A function that takes from the store what a component needs.'],
-      ['Subscription', 'The agreement to be told about each change of the store.'],
-      ['Reference', 'The identity of an object. Two objects with the same content have different references.'],
-      ['`Object.is`', 'The comparison that asks: is it exactly the same value or the same object?'],
-      ['Shallow comparison', 'Comparing two objects field by field, but only on the first level.'],
-      ['`useShallow`', 'A hook that returns the old result as long as it is equal in a shallow comparison.'],
-      ['`getState()`', 'Reads the store at once, without subscribing.'],
-      ['`subscribe()`', 'Calls a function on each change, without React.'],
-      ['Transient update', 'A change that goes directly to the page, past React.'],
-      ['Ref', 'A box in React for something that may change without a render, for example an element.'],
-      ['Derived value', 'A value that can be worked out from others, such as the total price.'],
-      ['Frame', 'One picture on the screen, usually 60 a second.']
-    ],
-    prereqs: [['what-causes-rerender', 'what makes a component render'], ['react-context-rerenders', 'the same problem with context'], ['react-profiler-slow-device-list', 'how to see who rendered and why']],
-    analogy: {
-      title: 'the news agency',
-      paras: [
-        'An agency sends out news by telephone. You subscribe and may say what interests you. If you say "**everything**", the telephone rings with every report, day and night, even if you only wanted the weather. That is a store without a selector.',
-        'So you say "only the weather". The agency remembers what it told you last and calls only if it has changed. "Rain" and "rain" are the same, so the telephone stays silent. But if you order "**a letter with** weather and traffic", somebody writes a new letter each time. The agency compares the letters and not the contents. A new sheet of paper is a different letter, so it rings again. You need somebody who opens the letter and compares it line by line. This helper is called `useShallow`.'
-      ]
+    goal: 'After this guide you can say why components with Zustand render too often, choose the right way of reading for each case, and move something 60 times a second without a single render.',
+    ask: ['Which version of Zustand? Version 5 is stricter.', 'What changes how often: once per click, or 60 times a second?', 'Who really needs the fast value?', 'Does one read the store directly everywhere, or through small hooks?'],
+    plain: 'A page on which one puts together a lamp: colour, shade, price. One can turn the preview with a finger. While turning, everything jerks. The Profiler shows: with each movement 200 components render, although only an **angle** changes.',
+    start: {
+      know: 'You know `useState`, and that a component runs again when its state changes.',
+      need: 'Zustand is a small box outside React. Each component says **what** it wants to see from it. If it says "everything", it is called for everything. So most repairs are only: ask more exactly.'
     },
-    figures: [
-      {
-        id: 'storm', viewBox: '0 0 720 250', title: 'One number, and everybody jumps up',
-        desc: 'On the left the store with tube, lens, mount and angle. The angle changes 60 times a second. In the middle all components are subscribed to the whole store, so all eight render, 480 times a second. On the right each one is subscribed to its own value. Only the angle display renders.',
-        caption: 'The store is not to blame. What counts is **what** each component has ordered.',
-        svg: `${B(12, 50, 130, 130, 'f-blue', ['store', 'd-bold'], ['tube, lens', M], ['mount', M], ['angle ↻', 'd-mono d-warn'])}${T(77, 204, '60 changes a second', S + ' d-mid')}
-          ${T(300, 26, 'all order everything', 'd-title d-mid')}${T(580, 26, 'each orders one value', 'd-title d-mid')}${A('M142 100 H170', '-bad')}${[0, 1, 2, 3, 4, 5, 6, 7].map(i => B(178 + (i % 4) * 64, 60 + Math.floor(i / 4) * 56, 60, 48, 'f-red', [PARTS[i], 'd-small'])).join('')}${T(300, 204, '8 × 60 = 480 renders a second', 'd-bad d-mid')}${L('M440 12 V236')}
-          ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => B(456 + (i % 4) * 64, 60 + Math.floor(i / 4) * 56, 60, 48, i === 7 ? 'f-yellow' : 'f-green', [PARTS[i], 'd-small'])).join('')}${T(580, 204, 'only the one that shows it', 'd-good d-mid')}`
-      },
-      {
-        id: 'decide', viewBox: '0 0 720 216', title: 'How the store decides',
-        desc: 'After each change the store runs your selector again. It compares the new result with the old one by Object.is. If they are the same, nothing happens. If they are different, the component renders. Two examples: the lens is "80 mm" both times, so the same. An object with lens and tube is new each time, so different.',
-        caption: 'Every selector runs on **every** change. Only its result decides about rendering.',
-        svg: `${B(12, 70, 110, 60, 'f-blue', ['set(…)', M], ['a change', S])}${A('M122 100 H148')}${B(156, 70, 140, 60, 'f-grey', ['selector', 'd-bold'], ['runs again', S])}${A('M296 100 H322')}${B(330, 70, 150, 60, 'f-purple', ['Object.is', M], ['old and new result', S])}${A('M480 84 L526 52', '-good')}${A('M480 116 L526 148', '-bad')}
-          ${B(534, 22, 174, 56, 'f-green', ['the same: nothing', 'd-bold d-small'], ['"80 mm" and "80 mm"', S])}${B(534, 122, 174, 56, 'f-red', ['different: render', 'd-bold d-small'], ['{…} and a new {…}', S])}${T(240, 172, 'The angle was changed.', 'd-dim d-mid')}${T(240, 192, 'The selector asks only for the lens.', 'd-dim d-mid')}`
-      },
-      {
-        id: 'forms', viewBox: '0 0 720 276', title: 'Four ways to ask for two values',
-        desc: 'Four rows, for a change of the angle only. The whole store: a new state object, renders. An object from a selector: a new object, renders, and endless loop in version 5. The same with useShallow: the fields are equal, the old object is returned, quiet. Two single selectors: texts are equal, quiet.',
-        caption: 'Rows three and four are **both right**. Rows one and two look just as harmless.',
-        svg: `${T(12, 24, 'in the component', 'd-dim')}${T(418, 24, 'result', 'd-dim')}${T(560, 24, 'the angle changes', 'd-dim')}${[['const { tube, lens } = useConfig()', 'whole state', 'renders', 'f-red'], ['useConfig(s =&gt; ({ tube: s.tube, lens: s.lens }))', 'new object', 'loop in version 5', 'f-red'], ['useConfig(useShallow(s =&gt; ({ … })))', 'old object', 'quiet', 'f-green'], ['useConfig(s =&gt; s.tube), useConfig(s =&gt; s.lens)', 'two texts', 'quiet', 'f-green']].map(([a, b, c, k], i) => `${B(12, 38 + i * 58, 392, 46, 'f-grey', [a, 'd-mono d-small'])}${B(414, 38 + i * 58, 130, 46, k, [b, 'd-small'])}${T(560, 66 + i * 58, c, k === 'f-red' ? 'd-bad' : 'd-good')}`).join('')}`
-      },
-      {
-        id: 'past', viewBox: '0 0 720 240', title: 'Past React, for the preview',
-        desc: 'Two ways. Above: the finger moves, the store changes, the component renders, React compares, and the element is changed. 60 times a second. Below: the finger moves, the store changes, a subscribed function writes the angle straight into the style of the element. React does nothing.',
-        caption: 'React is good at **what** is there. For **where it is at this moment** it is not needed.',
-        svg: `${T(12, 24, 'through React', 'd-bold')}${[['finger', 'f-grey'], ['store', 'f-blue'], ['render', 'f-red'], ['compare', 'f-red'], ['element', 'f-grey']].map(([n, k], i) => `${B(12 + i * 142, 38, 112, 48, k, [n, 'd-small'])}${i < 4 ? A(`M${124 + i * 142} 62 H${146 + i * 142}`) : ''}`).join('')}${L('M12 112 H708')}
-          ${T(12, 142, 'with subscribe', 'd-bold')}${B(12, 156, 112, 48, 'f-grey', ['finger', 'd-small'])}${A('M124 180 H146')}${B(154, 156, 112, 48, 'f-blue', ['store', 'd-small'])}${A('M266 180 H572', '-good')}${T(420, 170, 'ref.current.style.rotate = …', 'd-mono d-small d-mid d-good')}${B(580, 156, 112, 48, 'f-green', ['element', 'd-small'])}${T(420, 206, '0 renders', 'd-good d-bold d-mid')}`
-      },
-      {
-        id: 'often', viewBox: '0 0 720 224', title: 'Where does a value belong?',
-        desc: 'Three columns. The order: tube, lens, mount. It changes with a click, is stored and sent. It belongs in the common store. The view: angle and zoom. It changes 60 times a second and nobody stores it. It belongs in a store of its own or in a ref. Values that can be worked out: price, delivery time. They belong in no store, they are calculated.',
-        caption: 'Values that live at a **different speed** should not live in the same place.',
-        svg: `${[['the order', 'tube, lens, mount', 'changes with a click', 'common store', 'f-blue'], ['the view', 'angle, zoom', '60 times a second', 'own small store, or a ref', 'f-purple'], ['worked out', 'price, weight', 'follows from the order', 'no store: calculate it', 'f-green']].map(([a, b, c, d, k], i) => `${B(12 + i * 238, 20, 220, 104, k, [a, 'd-bold'], [b, M], [c, S])}${A(`M${122 + i * 238} 124 V148`)}${B(12 + i * 238, 156, 220, 46, 'f-grey', [d, 'd-small'])}`).join('')}`
-      }
+    words: [
+      ['Store', 'A box for state outside React.'], ['Zustand', 'A small library for such a store.'], ['Selector', 'The function that says what one needs.'], ['Object.is', 'The comparison: is it exactly the same?'], ['useShallow', 'Compares the first level of an object.'], ['getState', 'Read once, without listening.'], ['subscribe', 'Listen without rendering.'], ['Ref', 'A box in the component that causes no render.'], ['Frame', 'One picture on the screen, 60 per second.']
     ],
-    steppers: [{
-      id: 'calm', viewBox: '0 0 720 238', title: 'From 480 renders a second to 6',
-      desc: 'Seven frames with the store and eight components while the preview is being turned. First all render 60 times a second, 480 together. Single selectors for the simple parts: 240. useShallow in the summary: 180. getState in the order button: 120. The preview subscribes directly: 60. The angle display shows only steps of 15 degrees: 6. In the last frame the lens is changed, and exactly the three parts that show it render once.',
-      svg: `<g class="step-frame" data-caption="Step 1: a finger turns the telescope. The angle changes 60 times a second. All eight parts read with useConfig() and without a selector, so all of them render each time.">${fr('angle ↻', [60, 60, 60, 60, 60, 60, 60, 60], 'Every part has ordered everything.', 'd-bad')}</g>
-        <g class="step-frame" data-caption="Step 2: tube, lens, mount and price now ask for exactly one value each. Their results stay the same while the angle changes. Four parts are quiet.">${fr('angle ↻', [0, 0, 0, 0, 60, 60, 60, 60], 'useConfig(s =&gt; s.lens)', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 3: the summary needs three values and builds an object from them, a new one each time. With useShallow it gets the old object back, as long as the three fields are equal.">${fr('angle ↻', [0, 0, 0, 0, 0, 60, 60, 60], 'useConfig(useShallow(s =&gt; ({ … })))', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 4: the order button wants to save the angle together with the order. It needs it only at the moment of the click. So it asks then, with getState, and does not subscribe to anything.">${fr('angle ↻', [0, 0, 0, 0, 0, 0, 60, 60], 'onClick: useConfig.getState().angle', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 5: the preview has to follow the finger 60 times a second. It subscribes directly and writes the angle into the style of the element. It moves, but it does not render.">${fr('angle ↻', [0, 0, 0, 0, 0, 0, 'ref', 60], 'subscribe → ref.current.style', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 6: the angle display shows steps of 15 degrees. So the selector rounds, and the result changes only about 6 times a second when somebody turns the telescope once around in four seconds.">${fr('angle ↻', [0, 0, 0, 0, 0, 0, 'ref', 6], 'round in the selector, not in the component', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 7: the counter-check. Somebody chooses a different lens. Lens, price and summary render once, and the rest stays quiet. Quiet parts are only good if the right ones still react.">${fr('lens', [0, 1, 0, 1, 1, 0, 0, 0], 'the right three react, once', 'd-good')}</g>`
-    }],
-    bigPicture: [
-      'Zustand does not know what your component shows. It knows only one thing: the **result of your selector**. If this result is different from last time, the component renders. If it is the same, nothing happens.',
-      { figure: 'decide' },
-      'All the storms with Zustand come from this one rule. Either somebody has ordered too much, or the result is a new object each time. And sometimes the order is right, but the value changes so often that React is the wrong way for it.'
+    big: [
+      { figure: 'ask' },
+      { ordered: ['How Zustand decides.', 'Never take the whole store.', 'A selector must not build anything new.', 'Read only on a click: `getState`.', '60 times a second: past React.', 'Separate fast and slow.'] }
     ],
-    stepsIntro: ['The page is `telescope.example/build`. In the store there are `tube`, `lens`, `mount` and `angle`. The angle comes from dragging the preview. The examples use Zustand 5 and React 19.'],
-    steps: [
+    lesson: [
       {
-        title: 'count the renders',
+        title: 'How Zustand decides',
         body: [
-          'Switch on "Highlight updates when components render" in React DevTools and turn the preview. If the whole page flickers, although only the preview is moving, you have the storm in front of you.',
-          { figure: 'storm' },
-          'Then record two seconds with the Profiler. As the reason for a render you will read "Hooks changed". This means: the result of a store hook was different. Write down which components are affected, and how often.',
-          'Look also at the time. Sixty renders a second leave 16 milliseconds for each picture, and in them there must also be room for layout and painting.'
+          { word: ['Store', 'An object with values and functions that lies outside your components.'] },
+          { word: ['Zustand', 'With `create` you make one and get a hook:'] },
+          { code: { label: 'store.js', lang: 'js', src: "import { create } from 'zustand';\n\nexport const useLamp = create(set => ({\n  color: 'red',\n  shade: 'round',\n  angle: 0,\n  setColor: color => set({ color }),\n  turn: angle => set({ angle }),\n}));" } },
+          { word: ['Selector', 'In the component you say what you need: `useLamp(s => s.color)`.'] },
+          { word: ['Object.is', 'With **every** change Zustand calls this function again and compares the result with the last one. The same? Then nothing happens. Different? Then the component renders.'] },
+          { play: { id: 'mini', title: 'Try it: a tiny Zustand', js: "function createStore(state) {\n  const listeners = new Set();\n  return {\n    getState: () => state,\n    setState(part) { state = { ...state, ...part }; listeners.forEach(f => f()); },\n    use(name, selector) {                         // instead of a component\n      let last = selector(state);\n      listeners.add(() => {\n        const now = selector(state);\n        if (!Object.is(last, now)) { last = now; console.log('  ', name, 'renders'); }\n      });\n    },\n  };\n}\n\nconst lamp = createStore({ color: 'red', shade: 'round', angle: 0 });\nlamp.use('price  ', s => s.color);\nlamp.use('preview', s => s.angle);\nlamp.use('page   ', s => s);\n\nconsole.log('angle changes'); lamp.setState({ angle: 10 });\nconsole.log('color changes'); lamp.setState({ color: 'blue' });", task: 'Why does "page" render each time? Look at what `setState` does with `state`.' } },
+          { think: { q: 'So how many times are the selectors run while turning?', a: 'All of them, each time. That is why they must be small and quick. What costs is not the selector but the rendering.' } }
         ]
       },
       {
-        title: 'never read the whole store',
+        title: 'Mistake 1: the whole store',
         body: [
-          '`const { lens } = useConfig()` looks as if you were ordering only the lens. But the curly brackets come **too late**. The hook has already returned the whole state, and only then do you take something out. Zustand sees a new state object with each change and lets the component render.',
-          'So write `useConfig(s => s.lens)`. This is the most important repair, and in most apps it is enough.',
-          'The React Compiler does not take this work off you. It can spare the children if their props are the same. But the component that calls the hook has been told that something is new, and so it has to render.',
-          'For actions the same is true: `useConfig(s => s.setLens)`. Functions in the store never change, so this subscription never rings.'
+          'This line is in very many projects, and it is the most frequent cause:',
+          { lines: { title: 'Looks like the same thing', lang: 'jsx', rows: [
+            ['const { color } = useLamp();', '**Everything.** The hook returns the whole store, and only afterwards do you take the colour out.'],
+            ['const color = useLamp(s => s.color);', 'Only the colour. The component does not notice the angle.']
+          ] } },
+          'In the Profiler you recognise it by this: the reason is "Hooks changed", although nothing has changed that the component shows.',
+          { think: { q: 'How do you prevent this line from coming back?', a: 'Do not export `useLamp` at all, only small hooks such as `useColor()`. Then nobody can take everything by mistake.' } }
         ]
       },
       {
-        title: 'do not create anything new in a selector',
+        title: 'Mistake 2: a new object each time',
         body: [
-          'A selector has to give the same result for the same content. These do not: `s => ({ a: s.a })`, `s => [s.a, s.b]`, `s => s.items.filter(…)`, `Object.keys(s)`, and also `s => s.items ?? []`. They create something new with each call.',
-          { figure: 'forms' },
-          'In Zustand 4 this "only" caused too many renders. In version 5 it can cause an **endless loop**: React asks for the value, gets a new one, renders, asks again. The message is "Maximum update depth exceeded".',
-          'There are three ways out. Take single values. Or wrap the selector in `useShallow`. Or fetch the raw data and calculate in the component, with `useMemo` if it is expensive.'
+          'You need three values, so you build an object in the selector. Looks tidy:',
+          { stepper: 'fresh' },
+          { play: { id: 'fresh', title: 'Try it: the same or not?', js: "const state = { color: 'red', shade: 'round', angle: 0, items: [{ price: 5 }, { price: 0 }] };\n\nconst test = (name, selector) => console.log(name.padEnd(34), Object.is(selector(state), selector(state)));\n\ntest('s => s.color', s => s.color);\ntest('s => ({ c: s.color, s: s.shade })', s => ({ c: s.color, s: s.shade }));\ntest('s => s.items', s => s.items);\ntest('s => s.items.filter(…)', s => s.items.filter(i => i.price > 0));\ntest('s => s.items.length', s => s.items.length);\n\nconst shallow = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.is(a[k], b[k]));\nconst pick = s => ({ c: s.color, s: s.shade });\nconsole.log('compared by content:', shallow(pick(state), pick(state)));", task: 'Twice the same state, and nevertheless `false`. What do these lines have in common?' } },
+          'In Zustand 5 it is even worse: React asks "Has it changed?", always gets yes, and stops with "Maximum update depth exceeded".',
+          { word: ['useShallow', 'The remedy: it compares not the object but its contents, one level deep:'] },
+          { code: { label: 'Parts.jsx', lang: 'jsx', src: "import { useShallow } from 'zustand/react/shallow';\n\nconst { color, shade } = useLamp(useShallow(s => ({ color: s.color, shade: s.shade })));\nconst paid = useLamp(useShallow(s => s.items.filter(i => i.price > 0)));" } },
+          { think: { q: 'Does `useShallow` help with `s.items.map(i => ({ ...i }))`?', a: 'No. The list contains new objects each time, and the second level is not looked at. Select `s.items` and calculate afterwards with `useMemo`.' } }
         ]
       },
       {
-        title: 'know what useShallow can and cannot do',
+        title: 'Read only when needed',
         body: [
-          '`useShallow` remembers the last result. If the new one has the same fields with the same values, it returns the **old** object. So `Object.is` says "the same".',
-          'It looks only at the first level. If a field is itself a new object, for example `{ size: { w: s.w, h: s.h } }`, everything is different again. Then make it flat: `{ w: s.w, h: s.h }`.',
-          'And it does not save the selector from running. With each change all the selectors on the page run. That is cheap for reading a field and expensive for sorting 5,000 entries. A selector should fetch and not calculate.'
+          'The "Order" button needs all values, but only **on the click**. If it listens to them, it renders with each change for nothing.',
+          { word: ['getState', 'Reads the store at this moment, without listening:'] },
+          { code: { label: 'OrderButton.jsx', lang: 'jsx', src: "function OrderButton() {\n  const order = async () => {\n    const { color, shade } = useLamp.getState();      // now, once\n    await sendOrder({ color, shade });\n  };\n  return <button onClick={order}>Order</button>;     // never renders because of the store\n}" } },
+          'But only in handlers and effects. Directly in the JSX it would be a mistake: the component would not notice changes and would show old values.',
+          { demo: 0 },
+          { think: { q: 'Functions like `setColor` also lie in the store. May one select them normally?', a: 'Yes. They are made once and never change. `useLamp(s => s.setColor)` never causes a render.' } }
         ]
       },
       {
-        title: 'read only when you need it',
+        title: '60 times a second',
         body: [
-          { stepper: 'calm' },
-          'The order button does not **show** the angle. It only wants to send it. For this it need not subscribe. `useConfig.getState()` in the click handler gives the newest value at this moment.',
-          'But do not use `getState()` while **rendering**. The component would then show a value and not notice when it changes. The simple rule: in events yes, in the JSX no.'
+          'While turning, `angle` changes with every movement. The preview has to follow. Even if **only** the preview renders, that is 60 renders a second.',
+          { word: ['subscribe', 'So go past React here. Listen to the store and write the value directly on the element:'] },
+          { word: ['Ref', 'Holds the element. Writing into it causes no render.'] },
+          { code: { label: 'Preview.jsx', lang: 'jsx', src: "function Preview() {\n  const picture = useRef(null);\n\n  useEffect(() => {\n    const show = ({ angle }) => { picture.current.style.rotate = angle + 'deg'; };\n    show(useView.getState());                 // the value at the beginning\n    return useView.subscribe(show);           // gives back the function for stopping\n  }, []);\n\n  return (\n    <img ref={picture} src=\"/lamp.avif\" alt=\"Your lamp\"\n      onPointerMove={e => e.buttons && useView.getState().turn(e.clientX)} />\n  );\n}" } },
+          'Zero renders, and nevertheless smooth. This is allowed, as long as React does not set the same style itself. **One** owner for each property.',
+          { think: { q: 'When would you not do this?', a: 'If the value changes rarely, or if several texts and elements depend on it. Then normal rendering is simpler and quick enough.' } }
         ]
       },
       {
-        title: 'drive very fast things past React',
+        title: 'Separate fast and slow',
         body: [
-          'The preview really does have to move 60 times a second. Even one single component that renders so often costs something if it is large.',
-          { figure: 'past' },
-          'So subscribe to the store **directly**, and write the value into the element that you hold in a ref. React renders the preview once and then leaves it alone. This is allowed as long as React does not manage the same property. So `rotate` must not also stand in the JSX, or the two will overwrite each other.',
-          'The subscription begins in an effect and ends in its cleanup. And think of people with a keyboard: an angle that can only be dragged is closed to them. A slider with arrow keys solves this and uses the same store.'
-        ]
-      },
-      {
-        title: 'separate what lives at different speeds',
-        body: [
-          { figure: 'often' },
-          'The deeper reason for our storm was that the order and the view were in the same store. The angle has nothing to do with the order. In a store of its own it could never have disturbed the others, no matter how carelessly somebody reads.',
-          'A good test question is: "Would I save this value when somebody places the order?" Tube, lens and mount: yes. The angle: at most as a small extra. Whether the menu is open: no. What you would not save is a candidate for a different place, often simply for `useState` in the component that shows it.',
-          { table: { title: 'Which tool when?', head: ['Task', 'Tool'], rows: [['Show one value', '`useConfig(s => s.lens)`'], ['Show several values', 'Several single selectors, or `useShallow`'], ['Show a calculated value', 'Calculate in the selector if the result is a number or text'], ['Use a value only on a click', '`useConfig.getState()`'], ['Move something 60 times a second', '`subscribe` and a ref'], ['Value used by one component only', '`useState`, no store']], note: 'A number or a text may be calculated in the selector, because equal numbers and texts are the same for `Object.is`.' } }
+          'The order (colour, shade) changes a few times. The view (angle, zoom) constantly. They have nothing to do with each other, so make **two** stores out of them: `useLamp` and `useView`.',
+          'Then nobody who listens to the order can be woken by the turning, not even by a careless line.',
+          { word: ['Frame', 'And check it with a test: turn 60 times, and count how often the price renders. Expected: never.'] },
+          { demo: 1 },
+          { think: { q: 'After the repair nothing jerks any more. What do you check in addition?', a: 'That the right parts still react. Choose another colour: price, picture and summary must change. Too few renders are a mistake as well.' } }
         ]
       }
     ],
-    stepsAfter: [
-      { h3: 'The short version, for reviews' },
-      { ordered: ['Is there a call without a selector? Repair it.', 'Does a selector create an object, a list or a function? Single values or `useShallow`.', 'Does the component show the value? If not, `getState()` in the event.', 'Does the value change with every frame? `subscribe` and a ref.', 'Can the value be calculated? Then do not store it.', 'Count the renders again, for turning **and** for choosing.'] }
-    ],
-    staffIntro: 'A staff-level answer adds four points: how to make mistakes impossible, what a store cannot do with transitions, who owns a store, and when Zustand is the wrong tool.',
-    staffPoints: [
-      { title: 'Make the right way the only one', body: [
-        'A rule in a document is forgotten. It is better not to export the store hook at all, but small hooks with names: `useLens()`, `usePrice()`, `useConfigActions()`. Then nobody can read the whole store by accident, and the selectors are in one place.',
-        { callout: { kind: 'staff', paras: ['If it is too late for this, take a lint rule that forbids calls of `use…Store()` without an argument. I would first let it only warn and look at how many places there are. Then the team can repair them bit by bit, and only after that does it become an error.'] } }
+    deeper: [
+      { title: 'And with Context?', body: [
+        'Context has no selector: everybody who reads it is called with every change. That is the main reason why people take Zustand.'
       ] },
-      { title: 'A store does not take part in transitions', body: [
-        'Zustand uses the React hook `useSyncExternalStore`. As the name says, changes from outside are processed **synchronously**. A `startTransition` around `set()` does not make the update less urgent.',
-        { callout: { kind: 'warn', paras: ['So if a change of the lens starts an expensive calculation, a transition around `setLens` does not help. Read the value from the store and pass it through `useDeferredValue`. Then the heavy part follows later, and the choice appears at once.'] } }
+      { title: 'React Compiler', body: [
+        'It skips components whose props are the same. But if the hook itself reports something new, it has to render. So it does not repair these mistakes.'
       ] },
-      { title: 'One store for one page, or one for each telescope?', body: [
-        'If somebody wants to compare two telescopes side by side, a global store is a problem: both show the same one. Then create the store with `createStore` for each configurator and pass it down through a context. The context holds the store, which never changes, so nobody renders because of it.',
-        'The same pattern is needed when rendering on the server. There a global store would be shared by **all visitors**, and one could see the order of another.'
+      { title: '`startTransition`', body: [
+        'Changes to an outside store cannot be postponed: they always count as urgent. If something slow depends on the value, use `useDeferredValue` in the component.'
       ] },
-      { title: 'Say when you would not use it', body: [
-        'State of a single form belongs in `useState` or `useReducer`. Data from a server belong in a query library, because they need reloading, errors, and a cache. And state that somebody wants to send as a link belongs in the address.',
-        'For the telescope this last one is even an advantage: with tube, lens and mount in the address, people can send their configuration to a friend. The store then only holds what is left.'
+      { title: 'Calculated values', body: [
+        'The price follows from colour and shade. So do not store it but calculate it in the selector: `s => priceOf(s.color, s.shade)`. A number is the same if it is the same.'
       ] }
     ],
-    walks: [
-      { label: 'before.jsx: three different storms on one page', lang: 'jsx',
-        code: `// before.jsx: each part renders 60 times a second while turning
-export const useConfig = create(set => ({
-  tube: 'blue', lens: '80 mm', mount: 'wood', angle: 0,
-  setLens: lens => set({ lens }),
-  setAngle: angle => set({ angle })
-}));
-
-function LensPicker() {
-  const { lens, setLens } = useConfig();
-  return <Choice name="Lens" value={lens} onChange={setLens} options={LENSES} />;
-}
-
-function Summary() {
-  const parts = useConfig(s => ({ tube: s.tube, lens: s.lens, mount: s.mount }));
-  return <p>{parts.tube} tube, {parts.lens}, {parts.mount} mount</p>;
-}
-
-function Preview() {
-  const { tube, angle, setAngle } = useConfig();
-  return (
-    <div onPointerMove={e => e.buttons && setAngle(angle + e.movementX)}>
-      <TelescopeDrawing tube={tube} style={{ rotate: angle + 'deg' }} />
-    </div>
-  );
-}`,
-        notes: [
-          '`LensPicker` takes the lens out only **after** the hook has returned everything.',
-          '`Summary` has a selector and looks tidy. But the object is new each time. In Zustand 5 this can end in "Maximum update depth exceeded".',
-          '`Preview` really needs the angle. But it renders the whole drawing with hundreds of shapes, only to change one style.',
-          'In addition, `setAngle(angle + …)` uses the angle from the last render. With quick movements steps get lost.'
-        ] },
-      { label: 'config-store.js: the store with its own small hooks', lang: 'js',
-        code: `// config-store.js: two stores, and nobody can read too much
-import { create } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
-
-const useOrder = create(set => ({
-  tube: 'blue', lens: '80 mm', mount: 'wood',
-  actions: {
-    choose: (part, value) => set({ [part]: value })
-  }
-}));
-
-const PRICES = { '80 mm': 190, '120 mm': 340, wood: 120, steel: 90 };
-
-export const usePart = part => useOrder(s => s[part]);
-export const useParts = () =>
-  useOrder(useShallow(s => ({ tube: s.tube, lens: s.lens, mount: s.mount })));
-export const usePrice = () => useOrder(s => 150 + PRICES[s.lens] + PRICES[s.mount]);
-export const useOrderActions = () => useOrder(s => s.actions);
-export const readOrder = () => {
-  const { tube, lens, mount } = useOrder.getState();
-  return { tube, lens, mount };
-};
-
-export const useView = create(set => ({
-  angle: 0,
-  turn: by => set(s => ({ angle: (s.angle + by + 360) % 360 }))
-}));`,
-        notes: [
-          '`useOrder` is not exported. Other files can only use the hooks with names.',
-          'The price is calculated in the selector. The result is a number, and equal numbers are the same. So the price renders only when it really changes.',
-          'The actions are one object that is never replaced. Reading it causes no renders.',
-          '`turn` uses the function form of `set`. It always starts from the newest angle, so that no movement gets lost.'
-        ] },
-      { label: 'Preview.jsx: it moves without rendering', lang: 'jsx',
-        code: `// Preview.jsx: the drawing renders only when the tube changes
-import { useEffect, useRef } from 'react';
-import { usePart, useView } from './config-store';
-
-export function Preview() {
-  const tube = usePart('tube');
-  const boxRef = useRef(null);
-
-  useEffect(() => {
-    const show = ({ angle }) => { boxRef.current.style.rotate = angle + 'deg'; };
-    show(useView.getState());
-    return useView.subscribe(show);
-  }, []);
-
-  const { turn } = useView.getState();
-  return (
-    <div className="stage" onPointerMove={e => e.buttons === 1 && turn(e.movementX)}>
-      <div ref={boxRef}><TelescopeDrawing tube={tube} /></div>
-      <label>
-        Turn <TurnSlider />
-      </label>
-    </div>
-  );
-}
-
-function TurnSlider() {
-  const step = useView(s => Math.round(s.angle / 15) * 15 % 360);
-  return (
-    <input type="range" min="0" max="345" step="15" value={step}
-      onChange={e => useView.setState({ angle: Number(e.target.value) })} />
-  );
-}`,
-        notes: [
-          '`subscribe` calls `show` only at the next change. So `show` is called once by hand at the start.',
-          '`subscribe` returns the function for unsubscribing, and the effect passes it on as its cleanup.',
-          '`turn` is read with `getState()` while rendering. This is the one exception to the rule: an action is never replaced, so there is no change that the component could miss.',
-          '`rotate` does not appear in the JSX. So React and our function do not get in each other\'s way.',
-          'The slider makes turning possible with the keyboard. It rounds in the selector, so it renders only for each new step of 15 degrees.'
-        ] },
-      { label: 'renders.test.jsx: the storm must not come back', lang: 'jsx',
-        code: `// renders.test.jsx: counts renders while the telescope turns
-import { Profiler } from 'react';
-import { render, act } from '@testing-library/react';
-import { useView } from './config-store';
-
-test('turning does not render the order', () => {
-  const count = { order: 0 };
-  render(
-    <Profiler id="order" onRender={id => { count[id]++; }}>
-      <PartPickers />
-      <Summary />
-      <OrderButton />
-    </Profiler>
-  );
-  count.order = 0;
-
-  act(() => {
-    for (let i = 0; i < 60; i++) useView.getState().turn(6);
-  });
-
-  expect(count.order).toBe(0);
-});`,
-        notes: [
-          'The `Profiler` of React calls the function whenever something inside it has rendered.',
-          'The counter is set to zero after the first render. We are interested only in what happens while turning.',
-          'The test needs no knowledge of selectors. If somebody writes a careless one, it fails.',
-          'The store is global, so its state goes from one test to the next. Reset it before each test with `setState`.'
-        ] }
+    walk: [
+      'The finished stores, with small hooks instead of the raw store:',
+      { code: { label: 'store.js', lang: 'js', src: "import { create } from 'zustand';\nimport { useShallow } from 'zustand/react/shallow';\n\nconst COLORS = { red: 100, blue: 120 }, SHADES = { round: 200, square: 260 };\nconst priceOf = s => COLORS[s.color] + SHADES[s.shade];\n\n// slow: a few times per visit\nconst useLamp = create(set => ({\n  color: 'red',\n  shade: 'round',\n  setColor: color => set({ color }),\n  setShade: shade => set({ shade }),\n}));\n\n// fast: 60 times a second\nexport const useView = create(set => ({ angle: 0, turn: angle => set({ angle }) }));\n\nexport const useColor = () => useLamp(s => s.color);\nexport const usePrice = () => useLamp(priceOf);\nexport const useParts = () => useLamp(useShallow(s => ({ color: s.color, shade: s.shade })));\nexport const lampActions = {\n  setColor: color => useLamp.getState().setColor(color),\n  setShade: shade => useLamp.getState().setShade(shade),\n  current: () => { const { color, shade } = useLamp.getState(); return { color, shade }; },\n};" } },
+      { lines: { title: 'The decisions', lang: 'js', rows: [
+        ['const useLamp', 'Not exported. Nobody can take everything by mistake.'],
+        ['usePrice', 'Calculated, not stored. A number compares well.'],
+        ['useShallow', 'Only where really an object is returned.'],
+        ['useView', 'A store of its own for what is fast.']
+      ] } },
+      'And the test that counts renders:',
+      { code: { label: 'store.test.jsx', lang: 'jsx', src: "test('turning does not wake the price', () => {\n  let renders = 0;\n  function Price() { renders++; return <p>₹{usePrice()}</p>; }\n  render(<Price />);\n  expect(renders).toBe(1);\n\n  act(() => { for (let i = 1; i <= 60; i++) useView.getState().turn(i); });\n  expect(renders).toBe(1);                          // not once more\n\n  act(() => lampActions.setColor('blue'));\n  expect(renders).toBe(2);                          // but now it must\n  expect(screen.getByText('₹320')).toBeVisible();\n});" } }
+    ],
+    mistakes: [
+      { wrong: '`const { color } = useLamp();`', right: '`useLamp(s => s.color)`' },
+      { wrong: 'An object, `filter` or `map` in the selector without anything else.', right: '`useShallow`, or select first and then calculate.' },
+      { wrong: '`getState()` in the JSX.', right: 'Only in handlers and effects.' },
+      { wrong: '60 renders a second for one angle.', right: '`subscribe` and a ref.' },
+      { wrong: 'Only checking that less is rendered.', right: 'Also that the right things still react.' }
+    ],
+    say: [
+      'Zustand runs each selector with every change and compares the result with `Object.is`. So it depends on what a component asks for.',
+      'The two classics: reading the whole store, and a selector that builds a new object each time. In version 5 this can even end in an endless loop. Remedy: single selectors or `useShallow`.',
+      'What I need only on a click I read with `getState`. What changes 60 times a second goes past React with `subscribe` and a ref.',
+      'And I separate fast and slow into two stores and export only small hooks.'
+    ],
+    follow: [
+      ['Several single selectors or one with `useShallow`?', 'For two or three values single ones, they are easiest to read. From about four on `useShallow`.'],
+      ['How do you introduce this in an app with 200 careless calls?', 'With a lint rule against the call without a selector, first as a warning. And I begin with the store that changes most often.'],
+      ['Is writing directly on the element not against the rules of React?', 'Not as long as React does not set the same property. Animations do exactly this. I keep it in one small component.'],
+      ['When would you not take Zustand at all?', 'If only one component needs the value, `useState`. If it comes from the server, TanStack Query. If it should be in the address, search parameters.']
+    ],
+    quiz: [
+      ['When does a component with a selector render?', 'When its result is another one according to `Object.is`.'],
+      ['Why is `const { color } = useLamp()` bad?', 'It listens to the whole store.'],
+      ['What does `useShallow` compare?', 'The first level of the object or the list.'],
+      ['Where does one use `getState`?', 'In handlers and effects.'],
+      ['How does something move without a render?', '`subscribe` and writing through a ref.'],
+      ['What belongs in two stores?', 'Values that change at very different speeds.']
+    ],
+    takeaways: [
+      'Ask exactly for what you need.',
+      'Do not build anything new in a selector.',
+      'On a click: read once.',
+      'Very fast: past React.',
+      'Count renders in a test.'
+    ],
+    figures: [
+      {
+        id: 'ask', viewBox: '0 0 360 200', title: 'The angle changes. Who is woken?',
+        desc: 'Store with color, shade, angle. Price asks for color: sleeps. Page asks for everything: renders. Preview asks for angle: renders.',
+        caption: 'Not the store decides, but what each one asks for.',
+        svg: `${B(6, 60, 110, 78, 'f-yellow', 'store', 'angle: 10')}${L('M116 80 L172 36')}${A('M116 99 H172')}${A('M116 118 L172 160')}${B(176, 10, 176, 50, 'f-green', 's => s.color', 'price: sleeps')}${B(176, 74, 176, 50, 'f-red', 'useLamp()', 'page: renders')}${B(176, 138, 176, 50, 'f-blue', 's => s.angle', 'preview: must')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'fresh', viewBox: '0 0 360 160', title: 'Two objects with the same content',
+        desc: 'First run builds object A. Angle changes, second run builds object B, same content. Object.is false: render. useShallow: content equal, no render.',
+        svg: frames([[1, 'The selector runs for the first time and builds an object.'], [2, 'The angle changes. The selector runs again and builds another object, with the same content.'], [3, 'Object.is compares the objects, not their contents. Different: the component renders.'], [4, 'useShallow looks inside. Colour and shade are the same: nothing happens.']].map(([n, t]) => [t, `${B(16, 24, 140, 54, 'f-blue', 'object A', 'red, round')}${n > 1 ? B(204, 24, 140, 54, 'f-yellow', 'object B', 'red, round') : ''}${n > 2 ? T(180, 56, n === 3 ? '≠' : '=', 'd-bold d-mid') + B(110, 104, 140, 44, n === 3 ? 'f-red' : 'f-green', n === 3 ? 'render' : 'sleep') : ''}`]))
+      }
     ],
     demos: [
       {
-        title: 'Order the news and turn',
-        intro: 'A tiny store with the same rule as Zustand: compare the result, then render. Choose how the summary asks, turn the telescope, and look at the counters.',
-        markup: `<div class="demo-controls"><label>The summary reads <select class="zs-how"><option value="all">the whole store</option><option value="object">an object from a selector</option><option value="shallow">an object with useShallow</option><option value="single">three single values</option></select></label><label>The preview <select class="zs-view"><option value="render">renders</option><option value="ref">subscribes directly</option></select></label></div>
-          <div class="demo-stage"><div class="zs-stage"><div class="zs-tube" aria-hidden="true"></div></div><table><thead><tr><th scope="col">Part</th><th scope="col">Renders</th></tr></thead><tbody class="zs-rows"></tbody></table></div>
-          <div class="demo-controls"><button type="button" class="zs-turn">Turn (60 changes)</button><button type="button" class="zs-lens">Change the lens</button><button type="button" class="zs-reset">Set counters to 0</button></div><p class="demo-readout zs-read" aria-live="polite"></p>`,
-        css: '.zs-stage{height:110px;display:grid;place-items:center}.zs-tube{width:120px;height:22px;border-radius:4px 12px 12px 4px;background:var(--accent)}',
+        title: 'How should it read?',
+        intro: 'What does the component do with the value?',
+        markup: `<div class="demo-controls"><label>Case <select class="hr-c"><option value="0">shows the colour</option><option value="1">shows four fields</option><option value="2">sends everything on a click</option><option value="3">turns a picture with the finger</option><option value="4">shows a filtered list</option></select></label></div><div class="demo-stage"><code class="hr-o"></code></div><p class="demo-readout hr-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); let state, subs, counts, parts;
-          const set = part => { state = { ...state, ...part }; subs.forEach(f => f()); };
-          const shallow = (a, b) => Object.is(a, b) || (Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.is(a[k], b[k])));
-          const use = (name, selector, render, equal = Object.is) => { let last = selector(state); const draw = () => { counts[name]++; render(last); }; subs.push(() => { const next = selector(state); if (!equal(last, next)) { last = next; draw(); } }); render(last); };
-          function table() { G.put($('.zs-rows'), Object.keys(counts).map(k => G.el('tr', {}, G.el('th', { scope: 'row' }, k), G.el('td', {}, String(counts[k]))))); }
-          function build() {
-            state = { tube: 'blue', lens: '80 mm', mount: 'wood', angle: 0 }; subs = []; counts = { 'Lens': 0, 'Summary': 0, 'Preview': 0 };
-            use('Lens', s => s.lens, () => {});
-            const how = $('.zs-how').value, obj = s => ({ tube: s.tube, lens: s.lens, mount: s.mount });
-            if (how === 'all') use('Summary', s => s, () => {});
-            if (how === 'object') use('Summary', obj, () => {});
-            if (how === 'shallow') use('Summary', obj, () => {}, shallow);
-            if (how === 'single') { let pending = false; ['tube', 'lens', 'mount'].forEach(k => { let last = state[k]; subs.push(() => { if (!Object.is(last, state[k])) { last = state[k]; if (!pending) { pending = true; counts.Summary++; } } }); }); subs.push(() => { pending = false; }); }
-            const turn = a => { $('.zs-tube').style.transform = 'rotate(' + a + 'deg)'; };
-            if ($('.zs-view').value === 'render') use('Preview', s => s.angle, turn); else { turn(state.angle); subs.push(() => turn(state.angle)); }
-            table();
-          }
-          const zero = () => Object.keys(counts).forEach(k => { counts[k] = 0; });
-          $('.zs-turn').addEventListener('click', () => {
-            zero(); let i = 0; const start = state.angle;
-            const step = () => { for (let n = 0; n < 2 && i < 60; n++) { i++; set({ angle: start + i * 3 }); } table(); if (i < 60) requestAnimationFrame(step); else G.put($('.zs-read'), 'Turned: ' + (counts.Summary ? 'the summary rendered ' + counts.Summary + ' times for nothing' : 'the summary stayed quiet') + ', and the preview ' + (counts.Preview ? 'rendered ' + counts.Preview + ' times.' : 'moved without a render.')); }; step();
-          });
-          $('.zs-lens').addEventListener('click', () => { zero(); set({ lens: state.lens === '80 mm' ? '120 mm' : '80 mm' }); table(); G.put($('.zs-read'), 'New lens, ' + state.lens + ': the summary rendered ' + counts.Summary + ' time, as it should.'); });
-          $('.zs-reset').addEventListener('click', () => { zero(); table(); });
-          ['.zs-how', '.zs-view'].forEach(s => $(s).addEventListener('change', () => { build(); G.put($('.zs-read'), 'Now turn the telescope.'); }));
-          build(); G.put($('.zs-read'), 'Press "Turn".');
+          const $ = s => root.querySelector(s); const R = [['useLamp(s => s.color)', 'One value, one selector. The normal case.'], ['useLamp(useShallow(s => ({ … })))', 'An object is new each time, so compare its contents.'], ['useLamp.getState() in onClick', 'It does not need to listen in between.'], ['useView.subscribe(…) and a ref', '60 times a second, without a single render.'], ['useLamp(useShallow(s => s.items.filter(…)))', 'The list is new, its entries are the same ones.']];
+          function draw() { const [o, r] = R[$('.hr-c').value]; G.put($('.hr-o'), o); G.put($('.hr-r'), r); }
+          $('.hr-c').addEventListener('change', draw); draw();
         },
-        read: 'The object from a selector is just as bad as the whole store. And when you change the lens, all four ways give the same result: the repair takes nothing away from you.'
+        read: 'Four ways, and for each case exactly one is the simplest.'
       },
       {
-        title: 'The same, or different?',
-        intro: 'Choose a selector. It is run twice, and in between only the angle changes. The two comparisons are carried out for real.',
-        markup: `<div class="demo-controls"><label>Selector <select class="zc-sel"></select></label></div>
-          <div class="demo-stage"><table><thead><tr><th scope="col">Comparison</th><th scope="col">Result</th></tr></thead><tbody class="zc-rows"></tbody></table></div><p class="demo-readout zc-read" aria-live="polite"></p>`,
-        css: '.zc-rows .is-same{color:#4ade80;font-weight:700}.zc-rows .is-diff{color:#f87171;font-weight:700}:root[data-theme="light"] .zc-rows .is-same{color:#15803d}:root[data-theme="light"] .zc-rows .is-diff{color:#b91c1c}',
+        title: 'Turn the lamp',
+        intro: 'Each movement changes the angle. Count the renders of a page with 200 components.',
+        markup: `<div class="demo-controls"><label>Way of reading <select class="tl-w"><option value="0">whole store everywhere</option><option value="1">single selectors</option><option value="2">subscribe and a ref</option></select></label><label>Turn <input type="range" class="tl-a" min="0" max="360" value="0"></label></div><div class="demo-stage"><b class="tl-o"></b></div><p class="demo-readout tl-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), list = [
-            ['s => s.lens', s => s.lens, 'A text. Take it as it is.'],
-            ['s => s.weight + s.extra', s => s.weight + s.extra, 'A calculated number is fine: equal numbers are the same.'],
-            ['s => [s.tube, s.lens]', s => [s.tube, s.lens], 'A new list each time. Use useShallow or two selectors.'],
-            ['s => s.parts.filter(p => p.big)', s => s.parts.filter(p => p.big), 'filter builds a new list with the same entries. useShallow helps here.'],
-            ['s => s.notes ?? []', s => s.notes ?? [], 'The empty list is new each time. Put it outside, as a constant.'],
-            ['s => ({ size: { w: s.w, h: s.h } })', s => ({ size: { w: s.w, h: s.h } }), 'Two levels: useShallow sees a new object in the field size. Make it flat.'],
-            ['s => s', s => s, 'The whole state. The angle in it is really different, so nothing helps.']
-          ];
-          const shallow = (a, b) => { if (Object.is(a, b)) return true; if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false; const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => Object.is(a[x], b[x])); };
-          $('.zc-sel').append(...list.map(([n], i) => G.el('option', { value: String(i) }, n)));
-          function draw() {
-            const [, f, text] = list[Number($('.zc-sel').value)], one = { tube: 'blue', lens: '80 mm', weight: 4, extra: 1, w: 60, h: 20, parts: [{ big: true }, { big: false }], angle: 0 }, two = { ...one, angle: 6 };
-            const a = Object.is(f(one), f(two)), b = shallow(f(one), f(two)), cell = v => G.el('td', { class: v ? 'is-same' : 'is-diff' }, v ? 'the same: quiet' : 'different: renders');
-            G.put($('.zc-rows'), G.el('tr', {}, G.el('th', { scope: 'row' }, 'without a helper (Object.is)'), cell(a)), G.el('tr', {}, G.el('th', { scope: 'row' }, 'with useShallow'), cell(b)));
-            G.put($('.zc-read'), text);
-          }
-          $('.zc-sel').addEventListener('change', draw); draw();
+          const $ = s => root.querySelector(s); let n = 0, moves = 0;
+          function show() { G.put($('.tl-o'), 'angle ' + $('.tl-a').value + '°, renders: ' + n); G.put($('.tl-r'), moves + ' movements. ' + ['Each one wakes all 200 components.', 'Only the preview renders, once per movement.', 'The style is written directly. React hears nothing of it.'][$('.tl-w').value]); }
+          $('.tl-a').addEventListener('input', () => { moves++; n += [200, 1, 0][$('.tl-w').value]; show(); });
+          $('.tl-w').addEventListener('change', () => { n = moves = 0; show(); }); show();
         },
-        read: 'Go through all seven. The one with ?? is the one that is most often overlooked in reviews, because it looks like care.'
+        read: 'From the first to the second it is a factor of 200. From the second to the third it is only worth it for something that really moves all the time.'
       }
     ],
-    mistakes: [
-      { wrong: '`const { lens } = useConfig()` subscribes only to the lens.', right: 'The hook returns the whole state, and you take the lens out afterwards. Write `useConfig(s => s.lens)`.' },
-      { wrong: 'I have a selector, so I am safe.', right: 'If it builds an object or a list, the result is new each time. In version 5 that can even end in a loop.' },
-      { wrong: '`useShallow` compares everything, down to the last level.', right: 'Only the first level. Nested new objects still count as different.' },
-      { wrong: 'I read with `getState()` in the JSX, then nothing renders any more.', right: 'Then the component does not notice changes and shows old values. Use it in events only.' },
-      { wrong: 'I wrap `setLens` in `startTransition`, so that it is not urgent.', right: 'Changes to an external store are synchronous. Use `useDeferredValue` for the value that you have read.' },
-      { wrong: 'With the React Compiler this problem no longer exists.', right: 'It can skip children with the same props. But a component whose hook reports a new result must render.' },
-      { wrong: 'The page no longer flickers when turning, so it is done.', right: 'Check too that the right parts react when the lens is chosen, and keep a test that counts renders.' }
-    ],
-    say: [
-      'First I count. With highlighted updates and the Profiler I see who renders while turning, and the reason is "Hooks changed". Zustand runs each selector on every change and compares the result with Object.is. So I look at what each component asks for.',
-      'Three things cause the storm. A call without a selector subscribes to everything, even if I destructure one field. A selector that builds an object or a list has a new result each time, and in version 5 this may cause an endless loop. And some components subscribe to a value that they only need on a click.',
-      'The repairs are single selectors, useShallow for several values, and getState in event handlers. For the preview, which has to follow the finger, I use subscribe and write the angle into the style through a ref. So it moves 60 times a second and does not render at all.',
-      'Finally I separate the order from the view, because they live at different speeds, and I export only small hooks instead of the raw store. A test turns the telescope 60 times and expects zero renders in the order part. I also check that a new lens still updates the right three parts.'
-    ],
-    follow: [
-      ['Would you rather use `useShallow` or several single selectors?', 'For two or three values I take single selectors, because everybody understands them at once. If a component needs six fields, or a list from `Object.keys`, `useShallow` is easier to read. There is hardly any difference in speed. What matters more to me is that the team has one habit, and that the selectors are in the file of the store.'],
-      ['How does this compare with React context?', 'With context, all the readers render when the value changes, because there is no selector. You have to split the context instead. Zustand lets each reader choose. In return, context follows the tree, so that different parts of a page can have different values without additional work. For seldom changing values such as the language, I would take context.'],
-      ['Is writing into the style through a ref not against the rules of React?', 'No, refs exist for things of this kind. The condition is that React does not manage the same property, or the next render overwrites it. I also avoid adding or removing elements in this way. If it becomes more complicated, with inertia and springs, I would take an animation library that works on the same principle.'],
-      ['The configurator should also show a 3D model. Does anything change?', 'The principle stays the same. A 3D scene has a loop of its own that draws each frame. In this loop I read the angle with `getState()`, and no component is involved. React only decides which parts are in the scene. I would mainly watch out for textures and geometries that have to be released when parts are changed.'],
-      ['How do you introduce these rules in a large app that already has 200 careless calls?', 'I would not repair 200 places in one pull request. First I measure which pages suffer. Usually it is one store with one quickly changing value. If I take this value out into its own store, most of the careless calls become harmless at once. Then a lint warning for new code, and the old places are repaired when somebody works there anyway.']
-    ],
-    quiz: [
-      ['A component uses `useConfig(s => s.items.length)`. An item is replaced by another. Does it render?', 'No. The number is the same, and that is all the component has asked for.'],
-      ['After an update to version 5, the page breaks with "Maximum update depth exceeded". What do you look for?', 'Selectors that return a new object, list or function each time, also in the form `?? []` or `?? (() => {})`.'],
-      ['`useConfig(useShallow(s => ({ lens: s.lens, view: { angle: s.angle } })))`. Only the tube changes. Does it render?', 'Yes. The field `view` is a new object each time, and `useShallow` compares only the first level.'],
-      ['A button reads the angle with a selector and uses it only in `onClick`. What do you change?', 'Remove the subscription and read `getState().angle` in the handler.'],
-      ['The preview uses `subscribe`, and at the start it always shows 0 degrees, although 90 are stored. Why?', '`subscribe` reports only changes. The first value has to be set once by hand.'],
-      ['The price is stored in the store, and an effect updates it when the lens changes. What is better?', 'Calculate it in a selector. Then there is no second render and no moment at which the price does not match.'],
-      ['Two configurators on one page always show the same telescope. What is the reason, and what helps?', 'Both use the same global store. Create one for each configurator with `createStore`, and pass it down through a context.']
-    ],
-    takeaways: [
-      'Zustand compares the result of the selector with `Object.is`, and nothing else.',
-      'A call without a selector subscribes to the whole store.',
-      'A selector must not build new objects, lists or functions without `useShallow`.',
-      '`useShallow` compares only the first level.',
-      'Read with `getState()` in events and never in the JSX.',
-      'Fast movements go through `subscribe` and a ref, past React.',
-      'Values that change at different speeds belong in different stores.',
-      'Export small hooks with names instead of the raw store.'
-    ],
+    prereqs: [['what-causes-rerender', 'what makes a component render'], ['react-context-rerenders', 'the same problem with Context'], ['react-profiler-slow-device-list', 'seeing who has rendered and why']],
     related: ['react-context-rerenders', 'what-causes-rerender', 'react-profiler-slow-device-list', 'zustand-cross-user-ssr-leak', 'split-state-dispatch-context'],
     staff: [
       'Do not export the raw hook, so that nobody can read the whole store by accident.',
@@ -459,11 +218,8 @@ test('turning does not render the order', () => {
       ['React Docs: useSyncExternalStore', 'https://react.dev/reference/react/useSyncExternalStore']
     ],
     portal: {
-      good: [
-        'Zustand renders when the selector result changes by `Object.is`. Use single selectors, or `useShallow` for objects and lists. In version 5 a new result each time can loop.',
-        '`getState()` on a click, `subscribe` and a ref for 60 changes a second, and fast values in a store of their own.'
-      ],
-      code: { lang: 'jsx', tags: ['react', 'zustand', 'performance'], src: "const parts = useConfig(useShallow(s => ({ tube: s.tube, lens: s.lens })));\n\nuseEffect(() => useView.subscribe(({ angle }) => {\n  ref.current.style.rotate = angle + 'deg';\n}), []);" }
+      good: ['Zustand runs every selector on every change and renders when the result differs by `Object.is`. A call without a selector listens to everything. A selector that builds an object or list is always new (in version 5 an endless loop): `useShallow`.', '`getState()` in handlers, `subscribe` and a ref for 60 changes a second, fast and slow values in separate stores, export small hooks instead of the raw store, and count renders in a test.'],
+      code: { lang: 'jsx', tags: ['react', 'zustand', 'performance'], src: "const color = useLamp(s => s.color);                                      // one value\nconst parts = useLamp(useShallow(s => ({ color: s.color, shade: s.shade })));   // several\nconst order = () => sendOrder(useLamp.getState());                       // only on the click\n\nuseEffect(() => {                                                        // 60 times a second, no render\n  const show = ({ angle }) => { picture.current.style.rotate = `${angle}deg`; };\n  show(useView.getState());\n  return useView.subscribe(show);\n}, []);" }
     }
   });
 })();
