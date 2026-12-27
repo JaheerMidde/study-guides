@@ -196,6 +196,9 @@
 <span class="k">import</span> { createToasts } <span class="k">from</span> <span class="s">'./toasts'</span>;
 <span class="k">import</span> { Toaster } <span class="k">from</span> <span class="s">'./Toaster'</span>;
 
+<span class="c">// The clock stands still, so user-event and Testing Library have to turn it themselves.</span>
+<span class="c">// setup.js, named under setupFiles, because Testing Library only looks for &quot;jest&quot;:</span>
+<span class="c">//   globalThis.jest = { advanceTimersByTime: ms =&gt; vi.advanceTimersByTime(ms) };</span>
 <span class="f">beforeEach</span>(() =&gt; vi.<span class="f">useFakeTimers</span>());
 <span class="f">afterEach</span>(() =&gt; { <span class="f">cleanup</span>(); vi.<span class="f">useRealTimers</span>(); });
 
@@ -252,7 +255,7 @@
 });
 
 <span class="f">test</span>(<span class="s">'undo with the keyboard, and the focus goes back'</span>, <span class="k">async</span> () =&gt; {
-  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>({ advanceTimers: ms =&gt; vi.<span class="f">advanceTimersByTime</span>(ms) });
   <span class="k">const</span> store = <span class="f">createToasts</span>();
   <span class="k">const</span> undo = vi.<span class="f">fn</span>();
   <span class="f">render</span>(&lt;&gt;<span class="t">&lt;button</span>&gt;Remove ammonite&lt;/button&gt;<span class="t">&lt;Toaster</span> <span class="a">store</span>={store} <span class="s">/&gt;&lt;/</span>&gt;);
@@ -272,7 +275,7 @@
 });
 
 <span class="f">test</span>(<span class="s">'closing one of two, then clicking somewhere else'</span>, <span class="k">async</span> () =&gt; {
-  <span class="k">const</span> user = userEvent.<span class="f">setup</span>();
+  <span class="k">const</span> user = userEvent.<span class="f">setup</span>({ advanceTimers: ms =&gt; vi.<span class="f">advanceTimersByTime</span>(ms) });
   <span class="k">const</span> store = <span class="f">createToasts</span>();
   <span class="f">render</span>(<span class="t">&lt;Toaster</span> <span class="a">store</span>={store} /&gt;);
   <span class="f">act</span>(() =&gt; { store.<span class="f">add</span>(<span class="s">'Saved'</span>); store.<span class="f">add</span>(<span class="s">'Label printed'</span>); });
@@ -295,7 +298,7 @@
   <span class="f">act</span>(() =&gt; { store.<span class="f">add</span>(<span class="s">'Saved'</span>); });
   <span class="f">expect</span>(place.textContent).<span class="f">toBe</span>(<span class="s">'Saved'</span>);                              <span class="c">// no &quot;Close&quot;, no &quot;×&quot;</span>
 });</code></pre>
-  <div class="walk-note"><p>Vitest and Testing Library were replaced by a small stand-in with the same functions, because they were not installed.</p><p>Parts of the code were taken out one after the other: the reason <code>focus</code>, giving it back, the subtraction, the special case for errors. Each time, a test failed.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">the usual version, and where it breaks</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="the usual version, and where it breaks"><code><span class="k">function</span> <span class="f">Toast</span>({ text, onDone }) {
+  <div class="walk-note"><p>All eight pass on the real Vitest 5 and Testing Library. Without <code>advanceTimers</code> and the line in <code>setup.js</code>, the two tests with a keyboard hang until the time limit: the clock is faked, and <code>await user.tab()</code> waits for a timer that never rings.</p><p>Parts of the code were taken out one after the other: the reason <code>focus</code>, giving it back, the subtraction, the special case for errors. Each time, a test failed.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">the usual version, and where it breaks</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="the usual version, and where it breaks"><code><span class="k">function</span> <span class="f">Toast</span>({ text, onDone }) {
   <span class="k">const</span> left = <span class="f">useRef</span>(<span class="n">5000</span>);
   <span class="k">const</span> since = <span class="f">useRef</span>(<span class="n">0</span>);
   <span class="k">const</span> timer = <span class="f">useRef</span>(<span class="n">0</span>);

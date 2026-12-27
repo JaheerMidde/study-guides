@@ -352,6 +352,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createToasts } from './toasts';
 import { Toaster } from './Toaster';
 
+// The clock stands still, so user-event and Testing Library have to turn it themselves.
+// setup.js, named under setupFiles, because Testing Library only looks for "jest":
+//   globalThis.jest = { advanceTimersByTime: ms => vi.advanceTimersByTime(ms) };
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -408,7 +411,7 @@ test('two reasons to wait: the time goes on only after both', () => {
 });
 
 test('undo with the keyboard, and the focus goes back', async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: ms => vi.advanceTimersByTime(ms) });
   const store = createToasts();
   const undo = vi.fn();
   render(<><button>Remove ammonite</button><Toaster store={store} /></>);
@@ -428,7 +431,7 @@ test('undo with the keyboard, and the focus goes back', async () => {
 });
 
 test('closing one of two, then clicking somewhere else', async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: ms => vi.advanceTimersByTime(ms) });
   const store = createToasts();
   render(<Toaster store={store} />);
   act(() => { store.add('Saved'); store.add('Label printed'); });
@@ -452,7 +455,7 @@ test('the text is in a place that was there before', () => {
   expect(place.textContent).toBe('Saved');                              // no "Close", no "×"
 });`,
         notes: [
-          'Vitest and Testing Library were replaced by a small stand-in with the same functions, because they were not installed.',
+          'All eight pass on the real Vitest 5 and Testing Library. Without `advanceTimers` and the line in `setup.js`, the two tests with a keyboard hang until the time limit: the clock is faked, and `await user.tab()` waits for a timer that never rings.',
           'Parts of the code were taken out one after the other: the reason `focus`, giving it back, the subtraction, the special case for errors. Each time, a test failed.'
         ] },
       { label: 'the usual version, and where it breaks', lang: 'jsx',

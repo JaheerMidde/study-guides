@@ -369,7 +369,7 @@ after a transaction that was broken off
         title: 'The storm after a failure',
         intro: '10,000 phones have lost their line at the same moment. The server accepts 200 per second. Each bar is one second.',
         markup: `<div class="demo-controls"><label>Waiting time <select class="st-how"><option value="same">1, 2, 4 ... 30 s, the same for all</option><option value="rand">random, up to 1, 2, 4 ... 30 s</option><option value="first">random, the first try spread too</option></select></label></div>
-          <div class="demo-stage"><svg class="st-svg" viewBox="0 0 600 160" role="img"><title>Tries per second</title><desc>One bar for each of the first 120 seconds, and a line at 200, which is what the server accepts.</desc><g class="st-g"></g></svg></div><p class="demo-readout st-read" aria-live="polite"></p>`,
+          <div class="demo-stage"><svg class="st-svg" viewBox="0 0 600 160" role="img" aria-labelledby="chat-storm-t chat-storm-d"><title id="chat-storm-t">Tries per second</title><desc id="chat-storm-d">One bar for each of the first 120 seconds, and a line at 200, which is what the server accepts.</desc><g class="st-g"></g></svg></div><p class="demo-readout st-read" aria-live="polite"></p>`,
         css: '.st-svg{width:100%;height:auto}.st-svg rect{fill:#8a5cf6}.st-svg line{stroke:#16a34a;stroke-dasharray:4 4}',
         js(root, G) {
           const $ = s => root.querySelector(s), NS = 'http://www.w3.org/2000/svg';

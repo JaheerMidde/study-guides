@@ -365,7 +365,7 @@ a jump of 50 ms, one value per second kept
         title: 'A wave against gate 3',
         intro: 'One column per second. Send a wave that lasts 50 ms, or cut the line. Compare what is kept.',
         markup: `<div class="demo-controls"><button type="button" class="pk-wave">Wave, 50 ms</button><label><input type="checkbox" class="pk-cut"> cut the line</label><label>Kept per second <select class="pk-keep"><option value="last">the last value</option><option value="avg">the average</option><option value="mm" selected>least and greatest</option></select></label><button type="button" class="pk-sec">One second later</button></div>
-          <div class="demo-stage"><svg class="pk-svg" viewBox="0 0 600 150" role="img"><title>Water level at gate 3</title><desc>One stroke for each of the last 30 seconds. The text below says what can be seen.</desc><g class="pk-g"></g></svg><p class="pk-tile"></p></div><p class="demo-readout pk-read" aria-live="polite"></p>`,
+          <div class="demo-stage"><svg class="pk-svg" viewBox="0 0 600 150" role="img" aria-labelledby="gate-wave-t gate-wave-d"><title id="gate-wave-t">Water level at gate 3</title><desc id="gate-wave-d">One stroke for each of the last 30 seconds. The text below says what can be seen.</desc><g class="pk-g"></g></svg><p class="pk-tile"></p></div><p class="demo-readout pk-read" aria-live="polite"></p>`,
         css: '.pk-svg{width:100%;height:auto;border-bottom:1px solid var(--line)}.pk-svg rect{fill:#16a34a}.pk-svg .pk-hi{fill:#dc2626}.pk-tile{font-weight:600;margin:8px 0 0}',
         js(root, G) {
           const $ = s => root.querySelector(s), NS = 'http://www.w3.org/2000/svg', secs = []; let wave = false, silent = 0, now = 0;

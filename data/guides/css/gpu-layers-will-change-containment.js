@@ -7,7 +7,7 @@
   const L = (d, k = 'd-line') => `<path class="${k}" d="${d}"/>`;
   const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
   // Stepper frame: the page with its menu, and three facts: will-change, own layer, memory.
-  const fr = (x, hint, layer, mem, note, k = 'd-dim') => `${B(12, 14, 250, 132, 'f-none', ['', R])}${T(200, 36, 'page', S)}${[0, 1, 2].map(i => L(`M150 ${60 + i * 24} H244`)).join('')}<rect class="${layer[1]}" x="${x}" y="14" width="110" height="132" rx="6"/>${T(x + 55, 84, 'menu', 'd-bold d-small d-mid')}${[['will-change', hint], ['layer of its own', layer], ['memory for it', mem]].map(([t, v], i) => `${T(300 + i * 140 + 62, 44, t, S + ' d-mid')}${B(300 + i * 140, 56, 124, 48, v[1], [v[0], 'd-bold d-small'])}`).join('')}${T(500, 140, note, k + ' d-mid')}`;
+  const fr = (x, hint, layer, mem, note, k = 'd-dim') => `${B(12, 14, 250, 132, 'f-none', ['', R])}${T(200, 36, 'page', S)}${[0, 1, 2].map(i => L(`M150 ${60 + i * 24} H244`)).join('')}<rect class="${layer[1]}" x="${x}" y="14" width="110" height="132" rx="6"/>${x > -60 ? T((Math.max(x, 12) + x + 110) / 2, 84, 'menu', 'd-bold d-small d-mid') : ''}${[['will-change', hint], ['layer of its own', layer], ['memory for it', mem]].map(([t, v], i) => `${T(300 + i * 140 + 62, 44, t, S + ' d-mid')}${B(300 + i * 140, 56, 124, 48, v[1], [v[0], 'd-bold d-small'])}`).join('')}${T(500, 140, note, k + ' d-mid')}`;
 
   registerGuide('gpu-layers-will-change-containment', {
     schema: 2,
