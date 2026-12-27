@@ -91,7 +91,9 @@ runFile(path.join(ROOT, 'highlight.js'));
 runFile(path.join(ROOT, 'learn.js'));
 runFile(path.join(ROOT, 'guide-runtime.js'));
 runFile(path.join(ROOT, 'render2.js'));
+runFile(path.join(ROOT, 'render3.js'));
 const RUNTIME = fs.readFileSync(path.join(ROOT, 'guide-runtime.js'), 'utf8').trim();
+const LESSON_RUNTIME = fs.readFileSync(path.join(ROOT, 'lesson-runtime.js'), 'utf8').trim();
 
 // Load app.js verbatim except skip the initial route() & loadIndex() calls.
 const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')
@@ -254,7 +256,7 @@ for (const stub of pages) {
   <a class="ui-btn" href="${interactiveHref}">Interactive view</a>
 </header>
 <main>${enhancedBody}</main>
-${staticScript}${g.schema === 2 ? '\n' + vm.runInContext('staticGuide2', ctx)(g, RUNTIME) : ''}
+${staticScript}${g.schema >= 2 ? '\n' + vm.runInContext('staticGuide2', ctx)(g, g.schema === 3 ? RUNTIME + '\n' + LESSON_RUNTIME : RUNTIME) : ''}
 </body>
 </html>
 `;

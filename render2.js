@@ -175,6 +175,7 @@ const DIAGRAM_SPRITE = `<svg class="dg-sprite" aria-hidden="true" focusable="fal
 // After a schema-2 guide is on screen in the app: steppers and demos come alive.
 function mountGuide2(g, scope) {
   Guide.initSteppers(scope);
+  Guide.initPlays(scope);
   (g.demos || []).forEach((d, i) => Guide.mount(demoId(g, i), d.js));
 }
 
@@ -182,5 +183,5 @@ function mountGuide2(g, scope) {
 const staticGuide2 = (g, runtime) => `<script>
 ${runtime}
 Guide.initSteppers(document);
-${(g.demos || []).map((d, i) => `Guide.mount(${JSON.stringify(demoId(g, i))}, ${demoSource(d.js)});`).join('\n')}
+${g.schema === 3 ? 'Guide.initPlays(document);\n' : ''}${(g.demos || []).map((d, i) => `Guide.mount(${JSON.stringify(demoId(g, i))}, ${demoSource(d.js)});`).join('\n')}
 </script>`;

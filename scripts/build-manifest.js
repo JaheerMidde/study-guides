@@ -104,7 +104,7 @@ const stubs = guides.map(g => ({
 
 // Schema 2 keeps the spoken answer as paragraphs and has no `explain`; flatten both for the index.
 const sayOf = g => Array.isArray(g.say) ? g.say.join(' ') : g.say;
-const explainOf = g => g.explain || g.steps.flatMap(s => (s.body || s.paras || []).filter(b => typeof b === 'string'));
+const explainOf = g => g.lesson?.flatMap(p => p.body.flatMap(b => typeof b === 'string' ? b : b.word || [])) || g.explain || g.steps.flatMap(s => (s.body || s.paras || []).filter(b => typeof b === 'string'));
 const index = Object.fromEntries(guides.map(g => {
   const code = g.portal.code || (g.walks ? { lang: g.walks[0].lang, src: g.walks[0].code } : { lang: g.blocks.main[0], src: g.code });
   const entry = {

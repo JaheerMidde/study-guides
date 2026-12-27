@@ -557,3 +557,30 @@ figure.diagram svg{max-height:560px}
 @media print{.svg-stepper .stepper-captions{display:block!important}.svg-stepper .stepper-caption,.stepper-controls,.demo-controls{display:none!important}}
 /* On a phone a diagram keeps a readable size and scrolls inside its own box. */
 @media (max-width:640px){.dg-scroll{overflow-x:auto}.dg-scroll .dg{width:620px;max-width:none}}
+
+/* ---------------------------------------------------------------- Schema 3 guides (lessons for beginners) */
+.dg.dg-fit{max-width:440px;margin-inline:auto}
+@media (max-width:640px){.dg-scroll .dg.dg-fit{width:100%}}
+.new-word{border-left:4px solid #22d3ee;padding:2px 0 2px 14px;margin:16px 0}
+.new-word p,.think p,.play>p,.lines-title{max-width:70ch;margin:4px 0}
+.new-word b:first-child{color:#22d3ee}
+[data-theme="light"] .new-word{border-color:#0369a1}[data-theme="light"] .new-word b:first-child{color:#0369a1}
+.think{background:color-mix(in srgb,#fbbf24 8%,var(--card));border:1px solid color-mix(in srgb,#fbbf24 30%,var(--line));border-radius:12px;padding:12px 16px;margin:20px 0}
+.lines-box{margin:18px 0}
+.lines-title{font-weight:600}
+.by-line{margin:8px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.by-line>div{padding:10px 14px;border-top:1px solid var(--line)}
+.by-line>div:first-child{border-top:0}
+.by-line dt code{display:block;background:none;padding:0;font-size:.95rem;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere}
+.by-line dd{margin:4px 0 0;color:var(--text);max-width:70ch}
+@media(min-width:760px){.by-line>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:baseline}.by-line dd{margin:0}}
+.play{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:22px 0}
+.play h3{margin:0 0 6px}
+.play label,.play-label{display:block;font-size:.9rem;color:var(--muted);margin:12px 0 4px}
+.play textarea{font:16px/1.55 ui-monospace,Menlo,monospace;background:#06070d;color:#e8eaf2;white-space:pre;overflow-x:auto;resize:vertical}
+[data-theme="light"] .play textarea{background:#fff;color:#111827}
+.play iframe{width:100%;height:220px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.play-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.play-buttons button{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.deep summary{font-weight:600}
+@media print{.play iframe,.play-buttons{display:none!important}}

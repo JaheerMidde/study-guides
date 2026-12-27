@@ -390,9 +390,9 @@ function guide(id) {
   const at = ordered.findIndex(x => x.id === id);
   const prev = ordered[at - 1], next = ordered[at + 1];
   const t = TRACKS.find(x => x.id === g.track);
-  const v2 = g.schema === 2;
+  const v2 = g.schema >= 2;
   const e = v2 ? { goal: g.goal } : extras(g);
-  const parts = v2 ? sections2(g) : sections(g, e);
+  const parts = g.schema === 3 ? sections3(g) : v2 ? sections2(g) : sections(g, e);
   // Schema 2 pages carry diagrams and demo code; only their prose counts towards reading time.
   const text = parts.map(p => p[1]).join(' ');
   const words = (v2 ? text.replace(/<(svg|pre|style)\b[\s\S]*?<\/\1>/g, ' ') : text).replace(/<[^>]+>/g, ' ').split(/\s+/).length;
@@ -744,7 +744,7 @@ function route(moved) {
 function showGuide(id, show) {
   show(guide(id));
   const g = GUIDE_CACHE[id];
-  if (g.schema === 2) return mountGuide2(g, app);
+  if (g.schema >= 2) return mountGuide2(g, app);
   [g.demo, ...(g.demos || [])].forEach((d, i) => mountDemo(d, i ? 'demo' + i : 'demo'));
 }
 

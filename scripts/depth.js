@@ -19,7 +19,13 @@ const TARGET = { words: 14, figures: 5, walks: 4 };
 const PROSE_WORDS = 3500; // below this a guide is flagged, not failed
 const LONG_PARAGRAPH = 120;
 
+// Schema 3 guides are lessons for beginners. They are measured by how gently they go, not by how much is in them.
+const LESSON_FLOOR = { parts: 5, thinks: 4, hands: 2, pictures: 2, quiz: 5, takeaways: 4, words: 5, sources: 1 };
+const LESSON_NAMES = { parts: 'lesson parts', thinks: '"stop and think" questions', hands: 'things to try (play or demo)', pictures: 'pictures', quiz: 'quiz questions', takeaways: 'takeaways', words: 'words in the recap', sources: 'sources' };
+const LESSON_PARAGRAPH = 55, LESSON_SENTENCE = 24;
+
 const size = list => list?.length || 0;
+const lessonBlocks = g => [...g.lesson.flatMap(p => p.body), ...(g.practice || [])];
 // Schema 1 guides are counted with their old fields, so the numbers stay comparable.
 const counts = g => g.schema === 2 ? {
   words: size(g.words), steps: size(g.steps), pairs: size(g.mistakes), quiz: size(g.quiz),
@@ -39,6 +45,11 @@ const NAMES = {
 
 // What a guide still needs. An empty list means it is full depth.
 const missingDepth = g => {
+  if (g.schema === 3) {
+    const has = k => lessonBlocks(g).filter(b => b[k] !== undefined).length;
+    const n = { parts: size(g.lesson), thinks: has('think'), hands: has('play') + has('demo'), pictures: has('figure') + has('stepper'), quiz: size(g.quiz), takeaways: size(g.takeaways), words: size(g.words), sources: size(g.sources) };
+    return Object.keys(LESSON_FLOOR).filter(k => n[k] < LESSON_FLOOR[k]).map(k => `${n[k]} of ${LESSON_FLOOR[k]} ${LESSON_NAMES[k]}`);
+  }
   const c = counts(g);
   return Object.keys(FLOOR).filter(k => c[k] < FLOOR[k]).map(k => `${c[k]} of ${FLOOR[k]} ${NAMES[k]}`);
 };
@@ -59,6 +70,21 @@ const proseOf = article => textOf(strip(article, ['svg', 'pre', 'script', 'style
 // color-mix is the name of a CSS function (it stands in a guide title), so it is not a spelling.
 const US = /\b(?!color-mix\b)\w*(sanitiz|behavior|optimiz|initializ|organiz|color|center)\w*/gi;
 
+// A lesson explains each word before it leans on it, and keeps paragraphs and sentences short.
+function lintLesson(g, errors, warnings) {
+  const said = [];
+  const clean = t => t.replace(/`[^`]*`/g, 'code').replace(/\*\*/g, '');
+  for (const part of g.lesson) for (const b of part.body) {
+    if (b.word) said.push(b.word[0].toLowerCase());
+    for (const text of typeof b === 'string' ? [b] : b.think ? [b.think.q, b.think.a] : b.lines ? b.lines.rows.map(r => r[1]) : []) {
+      const n = clean(text).split(/\s+/).length;
+      if (n > LESSON_PARAGRAPH) errors.push(`paragraph of ${n} words (limit ${LESSON_PARAGRAPH}): "${text.slice(0, 50)}…"`);
+      for (const one of clean(text).split(/(?<=[.?!])\s+/)) if (one.split(/\s+/).length > LESSON_SENTENCE) warnings.push(`sentence of ${one.split(/\s+/).length} words: "${one.slice(0, 60)}…"`);
+    }
+  }
+  for (const [w] of g.words) if (!said.includes(w.toLowerCase())) errors.push(`"${w}" is in the recap, but no { word } block explains it in the lesson`);
+}
+
 function lintPage(page, g) {
   const errors = [], warnings = [];
   const article = articleOf(page);
@@ -78,13 +104,14 @@ function lintPage(page, g) {
     words: all(article, /<dt>/g),
     takeaways: all((article.match(/class="callout callout-tip keys"><ul>([\s\S]*?)<\/ul>/) || [, ''])[1], /<li>/g)
   };
-  for (const k of ['figures', 'demos', 'walks', 'pairs', 'quiz', 'follow', 'words', 'takeaways']) {
+  if (g.schema === 3) lintLesson(g, errors, warnings);
+  else for (const k of ['figures', 'demos', 'walks', 'pairs', 'quiz', 'follow', 'words', 'takeaways']) {
     if (seen[k] < FLOOR[k]) errors.push(`page shows ${seen[k]} of ${FLOOR[k]} ${NAMES[k]}`);
   }
-  if (seen.figures < TARGET.figures && seen.figures >= FLOOR.figures) warnings.push(`${seen.figures} diagram figures (target ${TARGET.figures})`);
-  if (seen.walks < TARGET.walks && seen.walks >= FLOOR.walks) warnings.push(`${seen.walks} walk units (target ${TARGET.walks})`);
-  if (seen.words < TARGET.words && seen.words >= FLOOR.words) warnings.push(`${seen.words} glossary words (target ${TARGET.words})`);
-  if (words < PROSE_WORDS) warnings.push(`${words} prose words (flag below ${PROSE_WORDS})`);
+  if (g.schema !== 3 && seen.figures < TARGET.figures && seen.figures >= FLOOR.figures) warnings.push(`${seen.figures} diagram figures (target ${TARGET.figures})`);
+  if (g.schema !== 3 && seen.walks < TARGET.walks && seen.walks >= FLOOR.walks) warnings.push(`${seen.walks} walk units (target ${TARGET.walks})`);
+  if (g.schema !== 3 && seen.words < TARGET.words && seen.words >= FLOOR.words) warnings.push(`${seen.words} glossary words (target ${TARGET.words})`);
+  if (g.schema !== 3 && words < PROSE_WORDS) warnings.push(`${words} prose words (flag below ${PROSE_WORDS})`);
 
   // Punctuation and spelling.
   const dashes = all(textOf(strip(article, ['script'])), /\u2014/g) + all(JSON.stringify(g) + String(g.demos?.map(d => d.js) || ''), /\u2014/g);
@@ -167,7 +194,7 @@ if (require.main === module) {
     const file = path.join(htmlRoot, g.track, `${g.id}.html`);
     const data = missingDepth(g).map(m => `data has ${m}`);
     // A link to a guide that does not exist renders as a dead link.
-    if (g.schema === 2) for (const id of [...(g.prereqs || []).map(p => p[0]), ...(g.related || [])]) if (!known.has(id)) data.push(`links to an unknown guide: ${id}`);
+    if (g.schema >= 2) for (const id of [...(g.prereqs || []).map(p => p[0]), ...(g.related || [])]) if (!known.has(id)) data.push(`links to an unknown guide: ${id}`);
     const page = fs.existsSync(file) ? lintPage(fs.readFileSync(file, 'utf8'), g) : { errors: [`no prerendered page at ${path.relative(ROOT, file)}; run npm run build`], warnings: [], words: 0 };
     const errors = [...data, ...page.errors];
     const t = byTrack[g.track] ||= { pass: 0, fail: 0 };
