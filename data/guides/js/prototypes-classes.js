@@ -1,442 +1,237 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
-  const M = 'd-mono', S = 'd-dim d-small';
-  // One stepper frame: the four links of the chain of violin V-07, with the box being searched lit up.
-  const LINKS = [['violin07', 'code, weekly, size'], ['Violin.prototype', 'price'], ['Instrument.prototype', 'price, lend'], ['Object.prototype', 'toString, ...']];
-  const fr = (ask, at, found, note, k = 'd-dim') => `${T(360, 24, ask, 'd-mono d-mid')}${LINKS.map(([name, has], i) => {
-    const c = i === at ? (found ? 'f-green' : 'f-yellow') : 'f-grey';
-    return B(12 + i * 172, 58, 152, 76, c, [name, 'd-mono d-small d-text'], [has, S]) + (i < 3 ? A(`M${164 + i * 172} 96 H${182 + i * 172}`) : '');
-  }).join('')}${T(360, 164, at === 4 ? 'then null: the end of the chain' : '', 'd-warn d-mid')}${T(360, 198, note, k + ' d-mid')}`;
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('prototypes-classes', {
-    schema: 2,
-    id: 'prototypes-classes', track: 'js', order: 5, level: 'Easy',
+    schema: 3,
+    id: 'prototypes-classes',
+    track: 'js',
+    order: 5,
+    level: 'Easy',
     title: 'Prototypal inheritance and what the class keyword really creates',
     concepts: ['javascript', 'prototypes', 'classes', 'inheritance'],
     verified: '2026-12-24',
-    goal: 'A shop hires out musical instruments. Violin V-07 costs €18 a week, and three weeks cost €57, because a bow is added. The object for this violin has only its own few facts, yet it can calculate its price and print itself. Where do those abilities come from? By the end of this guide you will be able to follow the prototype chain, explain what `new` and `class` really do, and avoid the mistakes that shared objects cause.',
-    question: ['Prototypal inheritance and what the class keyword really creates.'],
-    ask: [
-      'How does JavaScript find a property that an object does **not have itself**?',
-      'What does **`new`** do, step by step, and what is the difference between `prototype` and `[[Prototype]]`?',
-      'What does **`class`** really create, and how is it different from a plain function?',
-      'When would you use **composition** instead of `extends`?'
-    ],
-    plain: 'Objects can borrow from other objects. How does that borrowing work, what does the word `class` add on top of it, and where does it surprise people?',
-    expects: [
-      'That you explain the **prototype chain** as a search from object to object, not a copy of methods.',
-      'That you know a write usually creates a property on the **object itself**.',
-      'That you can list the four things `new` does.',
-      'That you say a class is **built on functions and prototypes**, and name the real differences.',
-      'That you know how to check for your own properties, and why keys from outside can be dangerous.'
-    ],
-    words: [
-      ['Object', 'A collection of named values, called properties, such as `{ code: "V-07" }`.'],
-      ['Property', 'One named value in an object.'],
-      ['Method', 'A property whose value is a function.'],
-      ['Prototype', 'Another object that an object borrows from when a property is missing.'],
-      ['[[Prototype]]', 'The hidden link of an object to its prototype. You read it with `Object.getPrototypeOf`.'],
-      ['Prototype chain', 'The object, its prototype, the prototype of that one, and so on, until `null`.'],
-      ['Own property', 'A property that lives directly on the object, not borrowed.'],
-      ['Shadowing', 'An own property that hides a borrowed one with the same name.'],
-      ['Constructor', 'A function that sets up a new object, usually called with `new`.'],
-      ['Instance', 'One object made from a constructor or a class.'],
-      ['Class', 'A syntax for writing a constructor and its methods together.'],
-      ['Static', 'Something that belongs to the class itself and not to each instance.'],
-      ['Private field', 'A property written with `#` that only code inside the class body can reach.'],
-      ['Composition', 'Building a thing by giving it other small objects, instead of inheriting from them.']
-    ],
-    prereqs: [['js-objects-arrays', 'how objects, properties and references work'], ['this-rules', 'what `this` points to in a method'], ['closures', 'functions that remember their variables']],
-    analogy: {
-      title: 'the shop binder',
-      paras: [
-        'The shop keeps a card for each instrument. The card for violin V-07 says only what is special about it: its code, its weekly price and its size. It does not copy the rules of the shop onto every card. On the shelf there is a binder for violins, and behind it a thicker binder for all instruments, and behind that a general handbook. An assistant who needs a rule looks on the card first, then in the violin binder, then in the next one, and stops at the first place that has it.',
-        'This is the prototype chain. The card is the object, and the binders are its prototypes. If the shop changes a page in the instrument binder, every instrument follows at once, because nothing was copied. But if the assistant writes a new note, it goes on the **card**, never into the binder. So the rule of thumb is: reading travels up the chain, writing stays at home.'
-      ]
+    goal: 'After this guide you can write a class, explain how JavaScript finds a method, and say what `new` and `extends` do behind the scenes.',
+    ask: ['How does JavaScript find a property that an object does **not have itself**?', 'What does **`new`** do, step by step, and what is the difference between `prototype` and `[[Prototype]]`?', 'What does **`class`** really create, and how is it different from a plain function?', 'When would you use **composition** instead of `extends`?'],
+    plain: 'Why does an array have a method `map`, although I never wrote one?',
+    start: {
+      know: 'You know objects, and you know what `this` is in a method.',
+      need: 'First learn to use classes. Then look at what is behind them. This guide goes in exactly this order.'
     },
+    words: [
+      ['Class', 'A plan for creating objects of the same kind.'], ['Instance', 'An object that was created from a class.'], ['Constructor', 'The function that sets up a new object.'], ['Prototype', 'Another object in which JavaScript looks when a property is missing.'], ['Prototype chain', 'The way from one prototype to the next.'], ['Inheritance', 'A class takes over the methods of another one.'], ['Private field', 'A field with `#` that only the class itself can use.'], ['Composition', 'Building an object from small parts, without inheritance.']
+    ],
+    big: [
+      'You write `[1, 2].map(…)`. The array has the items 1 and 2, but where does `map` come from? JavaScript looks in the array and finds nothing. Then it looks in a **second object** that is connected to the array. There it finds `map`.',
+      { figure: 'chain' },
+      'This second object is called the **prototype**. All arrays share the same one. So `map` exists only once in memory, no matter how many arrays you have.',
+      'Classes are a comfortable way to use exactly this mechanism for your own objects.'
+    ],
+    lesson: [
+      {
+        title: 'Writing a class',
+        body: [
+          { word: ['Class', 'By convention, its name begins with a capital letter.'] },
+          { word: ['Instance', '`new User(\'Asha\')` creates one. You can create as many as you like.'] },
+          { word: ['Constructor', 'It runs at `new` and stores the values in the new object.'] },
+          { lines: { lang: 'js', rows: [
+            ['class User {', 'The plan.'],
+            ['  constructor(name) {', 'Gets the values from the brackets at `new`.'],
+            ['    this.name = name;', '`this` is the new object.'],
+            ['  }', 'The end of the constructor.'],
+            ['  hello() {', 'A method for all users.'],
+            ["    return 'I am ' + this.name;", 'Uses the values of this one user.'],
+            ['  }', 'The end of the method.'],
+            ['}', 'The end of the class.']
+          ] } },
+          { play: { id: 'class', title: 'Try it', task: 'Add a second user, and a method `rename(name)` that changes the name.', js: "class User {\n  constructor(name) {\n    this.name = name;\n  }\n  hello() {\n    return 'I am ' + this.name;\n  }\n}\n\nconst asha = new User('Asha');\nconsole.log(asha.hello());\nconsole.log(asha instanceof User);", solution: "class User {\n  constructor(name) {\n    this.name = name;\n  }\n  hello() {\n    return 'I am ' + this.name;\n  }\n  rename(name) {\n    this.name = name;\n  }\n}\n\nconst asha = new User('Asha');\nconst ravi = new User('Ravi');\nravi.rename('Meena');\n\nconsole.log(asha.hello());\nconsole.log(ravi.hello());" } },
+          { think: { q: 'What happens if you forget `new` and write `User(\'Asha\')`?', a: 'An error. A class can only be called with `new`.' } }
+        ]
+      },
+      {
+        title: 'Where are the methods?',
+        body: [
+          'You created a hundred users. Does each of them have its own function `hello`? No. It is stored only once, in the prototype:',
+          { word: ['Prototype', 'The object `User.prototype`. All instances of `User` are connected to it.'] },
+          { play: { id: 'where', title: 'Try it', task: 'Guess the four results.', js: "class User {\n  constructor(name) { this.name = name; }\n  hello() { return 'I am ' + this.name; }\n}\n\nconst asha = new User('Asha');\nconst ravi = new User('Ravi');\n\nconsole.log(Object.hasOwn(asha, 'name'));\nconsole.log(Object.hasOwn(asha, 'hello'));\nconsole.log(asha.hello === ravi.hello);\nconsole.log(Object.getPrototypeOf(asha) === User.prototype);" } },
+          '`name` belongs to the object itself. `hello` belongs to the prototype, and both users share it.',
+          { word: ['Prototype chain', 'The prototype is an object too, so it can have a prototype of its own. JavaScript goes from one to the next until it finds the name, or until there is no more. Then you get `undefined`.'] },
+          { think: { q: 'Where does `asha.toString()` come from? You never wrote it.', a: 'From `Object.prototype`. It stands at the end of the chain of nearly every object.' } }
+        ]
+      },
+      {
+        title: 'Reading goes up, writing stays',
+        body: [
+          'JavaScript searches the chain only when you **read**. When you **write**, the value is stored directly in the object:',
+          { play: { id: 'write', title: 'Try it', task: 'Guess the three outputs. Does Ravi get the new role too?', js: "class User {}\nUser.prototype.role = 'guest';\n\nconst asha = new User();\nconst ravi = new User();\n\nasha.role = 'admin';\n\nconsole.log(asha.role);\nconsole.log(ravi.role);\n\ndelete asha.role;\nconsole.log(asha.role);" } },
+          { stepper: 'search' },
+          'Asha got a property of her own. It hides the one in the prototype. When it is deleted, the one from the prototype is visible again.',
+          { think: { q: 'Why is it a bad idea to put an array into the prototype?', a: 'All instances share the same array. `asha.items.push(1)` reads the array and changes it, so Ravi sees the 1 too. Create arrays in the constructor.' } }
+        ]
+      },
+      {
+        title: 'What does new do?',
+        body: [
+          'Four things happen at `new User(\'Asha\')`. You should be able to list them in an interview:',
+          { ordered: ['A new, empty object is created.', 'Its prototype is set to `User.prototype`.', 'The constructor runs, and `this` is the new object.', 'The new object is returned.'] },
+          'Two names are easy to mix up here. `User.prototype` is a property of the **class**: the object with the methods. `[[Prototype]]` is the hidden connection of each **instance**. You read it with `Object.getPrototypeOf(asha)`.',
+          { figure: 'names' },
+          { think: { q: 'What if the constructor returns an object of its own with `return { … }`?', a: 'Then you get this object and not the new one. This is hardly ever useful, but it is asked in interviews.' } }
+        ]
+      },
+      {
+        title: 'Inheritance with extends',
+        body: [
+          { word: ['Inheritance', 'An admin is a user with something more. So `Admin` takes everything from `User` and adds its own part.'] },
+          { lines: { lang: 'js', rows: [
+            ['class Admin extends User {', '`Admin` takes over the methods of `User`.'],
+            ['  constructor(name, area) {', 'It needs one more value.'],
+            ['    super(name);', 'Calls the constructor of `User`. This must come **before** the first `this`.'],
+            ['    this.area = area;', 'Then its own value.'],
+            ['  }', 'The end.'],
+            ['  hello() {', 'The same name as in `User`. This one is found first.'],
+            ["    return super.hello() + ', admin for ' + this.area;", '`super.hello()` calls the method of `User`.'],
+            ['  }', 'The end.'],
+            ['}', 'The end of the class.']
+          ] } },
+          { play: { id: 'extends', title: 'Try it', task: 'Run it. Then remove the line with `super(name)` and read the error.', js: "class User {\n  constructor(name) { this.name = name; }\n  hello() { return 'I am ' + this.name; }\n}\n\nclass Admin extends User {\n  constructor(name, area) {\n    super(name);\n    this.area = area;\n  }\n  hello() {\n    return super.hello() + ', admin for ' + this.area;\n  }\n}\n\nconst meena = new Admin('Meena', 'sales');\nconsole.log(meena.hello());\nconsole.log(meena instanceof User);" } },
+          { think: { q: 'In which order does JavaScript look for `hello` in `meena`?', a: 'In the object itself, in `Admin.prototype`, in `User.prototype`, and then in `Object.prototype`. The first one that is found wins.' } }
+        ]
+      },
+      {
+        title: 'Private fields',
+        body: [
+          { word: ['Private field', 'It begins with `#`. Outside of the class, it is a syntax error to use it.'] },
+          { play: { id: 'private', title: 'Try it', task: 'Run it. Then add `console.log(account.#balance);` as the last line. What happens?', js: "class Account {\n  #balance = 0;\n\n  add(amount) {\n    if (amount > 0) this.#balance += amount;\n  }\n  get balance() {\n    return this.#balance;\n  }\n}\n\nconst account = new Account();\naccount.add(50);\naccount.add(-500);\nconsole.log(account.balance);" } },
+          '`get balance()` is a **getter**. You read it like a property, without brackets. There is no setter here, so nobody can change the balance from outside.',
+          'In older code you see a name with an underscore, such as `_balance`. That is only a request: please do not touch. Nothing prevents it.',
+          { think: { q: 'Why did nothing at all run after you added the line?', a: 'It is a syntax error. The browser finds it while reading the code, before the first line runs.' } }
+        ]
+      },
+      {
+        title: 'Composition',
+        body: [
+          'With `extends` you say: a B **is** an A. This often fits at the beginning and not later. What if an admin should also be able to write, and an editor too, but not a guest? With classes, the tree gets more and more complicated.',
+          { word: ['Composition', 'You say: this object **has** these abilities. You put it together from small functions.'] },
+          { lines: { lang: 'js', rows: [
+            ['const canWrite = user => ({ write: text => `${user.name}: ${text}` });', 'One ability.'],
+            ['const canDelete = user => ({ remove: id => `${user.name} deleted ${id}` });', 'Another one.'],
+            ['const makeEditor = user => ({ ...user, ...canWrite(user) });', 'An editor can write.'],
+            ['const makeAdmin = user => ({ ...user, ...canWrite(user), ...canDelete(user) });', 'An admin can do both.']
+          ] } },
+          'A good rule: inherit at most one level. For everything else, put small parts together. React works like this too: components use other components, and they do not inherit from them.',
+          { think: { q: 'Is a square a rectangle? Should `Square extends Rectangle`?', a: 'In mathematics yes, but in code it causes trouble. If you change the width of the square, the height must change too. A user of `Rectangle` does not expect that.' } }
+        ]
+      }
+    ],
+    deeper: [
+      { title: 'How is a class different from a function?', body: [
+        'A class is built from a function and its prototype. But it has stricter rules: it only works with `new`, the code in it is always in strict mode, its methods do not appear in a `for…in` loop, and you cannot use it before its line.'
+      ] },
+      { title: 'How it was written before', body: [
+        { code: { label: 'without class', lang: 'js', src: "function User(name) {\n  this.name = name;\n}\nUser.prototype.hello = function () {\n  return 'I am ' + this.name;\n};" } },
+        'This does nearly the same thing. You still find it in older code.'
+      ] },
+      { title: 'Fields are created for each instance', body: [
+        'A field such as `hello = () => { … }` belongs to each instance, so there are a hundred functions for a hundred users. A normal method exists once. With a few objects this does not matter.'
+      ] },
+      { title: 'Keys from outside', body: [
+        'If you copy keys from foreign data into an object, a key such as `__proto__` can change the prototype. This attack is called **prototype pollution**. Use a `Map`, or an object without a prototype: `Object.create(null)`.'
+      ] }
+    ],
+    walk: [
+      'A complete example: a base class for shapes and two classes that use it.',
+      { code: { label: 'shapes.js', lang: 'js', src: "class Shape {\n  constructor(name) {\n    this.name = name;\n  }\n  describe() {\n    return `${this.name}: ${this.area()}`;\n  }\n}\n\nclass Rectangle extends Shape {\n  constructor(width, height) {\n    super('rectangle');\n    this.width = width;\n    this.height = height;\n  }\n  area() {\n    return this.width * this.height;\n  }\n}\n\nclass Circle extends Shape {\n  constructor(radius) {\n    super('circle');\n    this.radius = radius;\n  }\n  area() {\n    return Math.round(Math.PI * this.radius ** 2);\n  }\n}\n\nfor (const shape of [new Rectangle(4, 5), new Circle(3)]) {\n  console.log(shape.describe());\n}", notes: [
+        '**`describe`** exists only once, in `Shape`. It uses `this.area()`.',
+        '**`area`** is different in each class. At `this.area()`, JavaScript starts to search in the object itself, so it finds the right one.',
+        '**The loop** does not have to know which shape it has. The output is `rectangle: 20` and `circle: 28`.'
+      ] } },
+      { play: { id: 'own', title: 'Write it yourself', task: 'Write a class `Stack` with a private field `#items`, the methods `push(x)` and `pop()`, and a getter `size`.', js: "class Stack {\n  \n}\n\nconst s = new Stack();\ns.push?.('a');\ns.push?.('b');\nconsole.log(s.size);\nconsole.log(s.pop?.());\nconsole.log(s.size);", solution: "class Stack {\n  #items = [];\n  push(x) { this.#items.push(x); }\n  pop() { return this.#items.pop(); }\n  get size() { return this.#items.length; }\n}\n\nconst s = new Stack();\ns.push('a');\ns.push('b');\nconsole.log(s.size);\nconsole.log(s.pop());\nconsole.log(s.size);" } }
+    ],
+    mistakes: [
+      { wrong: 'Every object has its own copy of the methods.', right: 'They exist once, in the prototype. The objects are connected to it.' },
+      { wrong: 'Using `this` before `super()`.', right: 'In a class with `extends`, `super()` must come first.' },
+      { wrong: '`User.prototype` is the prototype of `User`.', right: 'It is the prototype of the **instances** of `User`.' },
+      { wrong: 'A name with an underscore is private.', right: 'It is only an agreement. Really private is `#name`.' },
+      { wrong: 'Inheriting over many levels to share code.', right: 'Put small functions together. That is easier to change.' }
+    ],
+    say: [
+      'When an object does not have a property itself, JavaScript looks in its prototype, then in the prototype of that one, until it finds it or the chain ends. Writing always creates the property on the object itself.',
+      'new creates an object, connects it with the prototype of the class, runs the constructor with this as the new object, and returns it. The methods of a class are stored once in the prototype and shared by all instances.',
+      'With extends I inherit, and super calls the parent. I use at most one level and otherwise prefer composition, because small parts are easier to combine and to change. For private data I use fields with a hash.'
+    ],
+    follow: [
+      ['How do you find out whether a property belongs to the object itself?', 'With `Object.hasOwn(obj, key)`. The operator `in` is also true for inherited properties.'],
+      ['Can `instanceof` be wrong?', 'It only checks the chain. For an array from another frame it says false. So use `Array.isArray` for arrays.'],
+      ['When do you use a function with a closure in place of a class?', 'When I need only a few objects and want to pass the functions on without thinking about `this`.'],
+      ['Is `class` only a nicer form of prototypes?', 'The mechanism is the same. But a class also has its own rules, for example private fields, and it does not work without `new`.']
+    ],
+    quiz: [
+      ['Where are the methods of a class stored?', 'Once, in the `prototype` of the class.'],
+      ['What are the four steps of `new`?', 'Create an object, connect the prototype, run the constructor, return the object.'],
+      ['What does `super(name)` do?', 'It calls the constructor of the parent class.'],
+      ['`asha.role = \'admin\'` when `role` is in the prototype. What changes?', 'Only Asha. She gets a property of her own, and the prototype stays the same.'],
+      ['How do you write a private field?', 'With a hash: `#balance`.'],
+      ['What is composition?', 'Building an object from small abilities, without inheritance.']
+    ],
+    takeaways: [
+      'If a property is missing, JavaScript looks in the prototype.',
+      'Methods exist once and are shared by all instances.',
+      'Reading searches the chain, writing stays in the object.',
+      '`new` creates, connects, runs the constructor and returns.',
+      '`extends` inherits, and `super` calls the parent.',
+      'Prefer composition over many levels of inheritance.'
+    ],
     figures: [
       {
-        id: 'chain', viewBox: '0 0 720 210', title: 'The chain behind violin V-07',
-        desc: 'Four boxes in a row. violin07 holds code, weekly and size. Its prototype is Violin.prototype, which holds price. That prototype is Instrument.prototype, which holds price and lend. That prototype is Object.prototype, which holds toString. After it comes null.',
-        caption: 'The object holds only its own facts. The methods are **borrowed** from the prototypes, one link at a time.',
-        svg: `${[['violin07', 'code, weekly, size', 'f-green'], ['Violin.prototype', 'price', 'f-blue'], ['Instrument.prototype', 'price, lend', 'f-blue'], ['Object.prototype', 'toString, ...', 'f-grey']].map(([a, b, k], i) => B(12 + i * 172, 54, 152, 80, k, [a, 'd-mono d-small d-text'], [b, S]) + (i < 3 ? A(`M${164 + i * 172} 94 H${182 + i * 172}`) : '')).join('')}${A('M604 134 V160')}${T(604, 180, 'null', 'd-mono d-mid')}${T(88, 34, 'own facts', 'd-good d-mid')}${T(346, 34, 'borrowed methods', 'd-accent d-mid')}`
+        id: 'chain', viewBox: '0 0 360 210', title: 'The search for map',
+        desc: 'Three boxes one below the other: the array with 1 and 2, then Array.prototype with map and filter, then Object.prototype with toString. Arrows lead from one to the next.',
+        caption: 'JavaScript goes from box to box until it finds the name.',
+        svg: `${B(60, 8, 240, 48, 'f-blue', '[1, 2]', 'has 0, 1 and length')}${A('M180 58 V80')}${B(60, 84, 240, 48, 'f-green', 'Array.prototype', 'has map, filter, …')}${A('M180 134 V156')}${B(60, 160, 240, 46, 'f-grey', 'Object.prototype', 'has toString, …')}`
       },
       {
-        id: 'shadow', viewBox: '0 0 720 250', title: 'Reading goes up, writing stays',
-        desc: 'Left: reading violin07.deposit finds nothing on violin07 and goes to stringRules, which says 50. Right: writing 80 creates a property on violin07 itself. stringRules still says 50.',
-        caption: 'Assigning a value does **not** change the prototype. It creates an own property that hides the borrowed one.',
-        svg: `${T(180, 24, 'violin07.deposit', 'd-mono d-mid')}${T(540, 24, 'violin07.deposit = 80', 'd-mono d-mid')}${L('M360 12 V238')}${B(60, 46, 240, 56, 'f-blue', ['stringRules', M], ['deposit: 50', M])}${B(60, 160, 240, 56, 'f-grey', ['violin07', M], ['no deposit here', S])}${A('M180 160 V110', '-good')}${T(196, 138, 'look up', 'd-good')}${B(420, 46, 240, 56, 'f-grey', ['stringRules', M], ['deposit: 50', M])}${B(420, 160, 240, 56, 'f-green', ['violin07', M], ['deposit: 80 (own)', M])}${L('M540 102 V160', ' d-dash')}${T(556, 138, 'untouched', 'd-dim')}${T(540, 238, 'reads now give 80', 'd-good d-mid')}${T(180, 238, 'answer: 50', 'd-good d-mid')}`
-      },
-      {
-        id: 'new', viewBox: '0 0 720 190', title: 'The four things new does',
-        desc: 'Four boxes in order. One: make an empty object. Two: set its prototype to Instrument.prototype. Three: run the constructor with this pointing to the object. Four: return the object, unless the constructor returns a different object.',
-        caption: '`new` is a short way of doing **four** things. Nothing is copied from the prototype.',
-        svg: `${[['empty object', '{ }'], ['set prototype', 'Ctor.prototype'], ['run constructor', 'this = object'], ['return it', 'or own result']].map(([a, b], i) => B(12 + i * 180, 56, 150, 76, ['f-grey', 'f-blue', 'f-orange', 'f-green'][i], [a, 'd-bold d-small d-text'], [b, 'd-mono d-small']) + (i < 3 ? A(`M${162 + i * 180} 94 H${188 + i * 180}`) : '') + T(87 + i * 180, 40, 'step ' + (i + 1), 'd-dim d-mid')).join('')}${T(360, 168, 'new Instrument("C-02", 30)', 'd-mono d-mid')}`
-      },
-      {
-        id: 'extends', viewBox: '0 0 720 250', title: 'extends links two chains',
-        desc: 'Left column: the instances. violin07 links to Violin.prototype, which links to Instrument.prototype. Right column: the classes themselves. Violin links to Instrument. A dashed line shows that each class has a property called prototype pointing to the object in the left column.',
-        caption: 'Instances borrow from `.prototype` objects. The **classes** are linked too, which is how static things are inherited.',
-        svg: `${T(160, 24, 'what instances borrow', 'd-dim d-mid')}${T(560, 24, 'the classes', 'd-dim d-mid')}${B(60, 40, 200, 44, 'f-blue', ['Instrument.prototype', 'd-mono d-small d-text'])}${B(60, 118, 200, 44, 'f-blue', ['Violin.prototype', 'd-mono d-small d-text'])}${B(60, 196, 200, 44, 'f-green', ['violin07', M])}${A('M160 118 V90', '-good')}${A('M160 196 V168', '-good')}${B(480, 40, 160, 44, 'f-orange', ['Instrument', M])}${B(480, 118, 160, 44, 'f-orange', ['Violin', M])}${A('M560 118 V90', '-good')}${L('M480 62 H268', ' d-dash')}${L('M480 140 H268', ' d-dash')}${T(374, 52, '.prototype', 'd-mono d-small d-dim d-mid')}${T(374, 130, '.prototype', 'd-mono d-small d-dim d-mid')}`
-      },
-      {
-        id: 'fields', viewBox: '0 0 720 224', title: 'One shared method, or one function each',
-        desc: 'Left: the method label is one function on Loan.prototype, and two loans both borrow it. Right: the arrow function labelArrow is a field, so each of the two loans has its own function.',
-        caption: 'A method is **shared**. An arrow function in a field is made again for **every** instance.',
-        svg: `${T(176, 24, 'method on the prototype', 'd-dim d-mid')}${T(544, 24, 'arrow function in a field', 'd-dim d-mid')}${L('M360 12 V190')}${B(96, 40, 160, 46, 'f-blue', ['label', M], ['one function', S])}${B(30, 140, 130, 46, 'f-green', ['loan a', 'd-text'])}${B(196, 140, 130, 46, 'f-green', ['loan b', 'd-text'])}${A('M95 140 L140 90', '-good')}${A('M261 140 L212 90', '-good')}${B(398, 140, 130, 46, 'f-green', ['loan a', 'd-text'])}${B(564, 140, 130, 46, 'f-green', ['loan b', 'd-text'])}${B(398, 40, 130, 46, 'f-orange', ['labelArrow', 'd-mono d-small d-text'])}${B(564, 40, 130, 46, 'f-orange', ['labelArrow', 'd-mono d-small d-text'])}${A('M463 140 V92')}${A('M629 140 V92')}${T(360, 210, 'a.label === b.label is true, a.labelArrow === b.labelArrow is false', 'd-mono d-small d-text d-mid')}`
+        id: 'names', viewBox: '0 0 360 170', title: 'Two connections to the same object',
+        desc: 'The class User points with prototype to the object User.prototype. The instance asha points to the same object with its hidden connection.',
+        caption: 'The class and its instances lead to the same object with the methods.',
+        svg: `${B(8, 14, 110, 48, 'f-purple', 'class User')}${B(8, 106, 110, 48, 'f-blue', 'asha', 'an instance')}${B(218, 56, 134, 56, 'f-green', 'hello()', 'User.prototype')}${A('M122 38 L212 74')}${A('M122 130 L212 96')}${T(186, 36, '.prototype', 'd-small d-text d-mid')}${T(186, 142, '[[Prototype]]', 'd-small d-text d-mid')}`
       }
     ],
     steppers: [{
-      id: 'lookup', viewBox: '0 0 720 214', title: 'How a lookup travels up the chain',
-      desc: 'Seven frames showing the four objects of the chain of violin V-07. The lit box is the one being searched. weekly is found on the object itself. price is found on Violin.prototype, and its super call goes to Instrument.prototype. toString is found on Object.prototype. colour is not found anywhere and gives undefined.',
-      svg: `<g class="step-frame" data-caption="Step 1: you read violin07.weekly. The object has it itself, so the search stops at once and gives 18.">${fr('violin07.weekly', 0, true, 'found on the object itself: 18', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 2: now you read violin07.price. The object has no property of that name, so the search moves to its prototype.">${fr('violin07.price(3)', 0, false, 'not here, go up one link', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 3: Violin.prototype has price. It is found, and it runs with this pointing to violin07, although it lives one link away.">${fr('violin07.price(3)', 1, true, 'found: it runs with this = violin07', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 4: inside it, super.price(weeks) asks for price from Instrument.prototype. That returns 18 times 3, which is 54. Violin adds 3 for the bow and returns 57.">${fr('super.price(3)', 2, true, '54 from Instrument, plus 3 = 57', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 5: you read violin07.toString. None of the first three objects has it, so the search goes on.">${fr('violin07.toString', 2, false, 'not here either', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 6: Object.prototype has toString. Almost every ordinary object can borrow it from there.">${fr('violin07.toString', 3, true, 'found on Object.prototype', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 7: you read violin07.colour. No object in the chain has it. After Object.prototype comes null, and the result is undefined.">${fr('violin07.colour', 4, false, 'result: undefined, no error', 'd-bad')}</g>`
+      id: 'search', viewBox: '0 0 360 150', title: 'Reading and writing role',
+      desc: 'Four pictures: the role is only in the prototype, then asha gets her own, then ravi still reads the one in the prototype, then the own one is deleted.',
+      svg: frames([
+        ['At the start, role is only in the prototype. Both users find it there.', ['no role', 'no role', 'f-grey', 'f-grey']],
+        ['asha.role = "admin" writes into asha herself. The prototype stays the same.', ['admin', 'no role', 'f-green', 'f-grey']],
+        ['Reading asha.role stops in the object. Reading ravi.role goes on to the prototype.', ['admin', 'no role', 'f-yellow', 'f-grey']],
+        ['delete asha.role removes the own property. Now the one from the prototype is visible again.', ['no role', 'no role', 'f-grey', 'f-grey']]
+      ].map(([c, [a, r, x, y]]) => [c, B(10, 90, 150, 52, x, 'asha', a) + B(200, 90, 150, 52, y, 'ravi', r) + B(90, 6, 180, 48, 'f-blue', 'User.prototype', 'role: guest') + A('M90 86 L140 58') + A('M270 86 L220 58')]))
     }],
-    bigPicture: [
-      'Every ordinary object has a hidden link to another object, its **prototype**. When you read a property that the object does not have, JavaScript follows the link and looks there. It goes on until it finds the property, or until the link is `null`. This list of links is the **prototype chain**.',
-      { figure: 'chain' },
-      'This is different from languages where a class copies everything into each object. Here the object **borrows** at the moment you read. So one method can serve a thousand instances, and a change to the prototype is visible to all of them.'
-    ],
-    stepsIntro: ['The story is a shop that hires out instruments. Violin V-07 costs €18 a week, cello C-02 €30 and trumpet T-04 €12. Each step adds one idea.'],
-    steps: [
-      {
-        title: 'follow the chain to find a property',
-        body: [
-          { stepper: 'lookup' },
-          'Reading a property always starts at the object itself. If the name is there, the search is over. If not, JavaScript asks the prototype, then the prototype of the prototype, and so on. The first match wins.',
-          'If nothing matches, you get `undefined`, not an error. An error only appears if you then **use** that `undefined` as something else, for example call it as a function: `violin07.colour()` throws a `TypeError`.',
-          'You can ask where a property lives. `Object.hasOwn(violin07, \'price\')` is `false`, because `price` is borrowed. The older form `violin07.hasOwnProperty(...)` also works for most objects, but fails for an object without a prototype, so `Object.hasOwn` is the safer habit.',
-          'Listing is different from reading. `Object.keys(violin07)` gives only the own, listable names: `code`, `weekly` and `size`. A `for...in` loop also visits borrowed properties that are listable, and `\'price\' in violin07` answers `true` for a borrowed name. Choose the check that matches your question: "is it on this object?" or "can this object use it?"'
-        ]
-      },
-      {
-        title: 'remember that writing stays at home',
-        body: [
-          { figure: 'shadow' },
-          'All string instruments share the rules object `{ deposit: 50 }`. `Object.create(stringRules)` makes an empty object whose prototype is that rules object. `violin07.deposit` then reads 50, borrowed.',
-          'Now write `violin07.deposit = 80`. The rules do not change. A new own property appears on `violin07`, and from then on it **shadows** the borrowed one. Delete it, and 50 shows again.',
-          'There are two exceptions. If the prototype has a setter for that name, the setter runs. If the prototype\'s property is read-only, you cannot shadow it by assigning: in strict code you get a `TypeError`.',
-          'The surprise in the other direction is a **shared array or object**. If the rules had `accessories: []` and you ran `violin07.accessories.push(\'rosin\')`, nothing is assigned. You read the shared array and change it, so every instrument now has rosin. Give each instance its own array in the constructor or in a class field.'
-        ]
-      },
-      {
-        title: 'know what new does',
-        body: [
-          { figure: 'new' },
-          'A constructor is an ordinary function meant to be called with `new`. `new Instrument(\'C-02\', 30)` does four things. It creates an empty object. It sets the prototype of that object to `Instrument.prototype`. It runs the function with `this` pointing to the object. And it gives you the object back, unless the function itself returned a different object.',
-          'The walk code writes this out as `myNew`, and it shows that nothing magical happens. `trumpet`, made with `myNew`, works like `cello`, made with `new`.',
-          'What if you forget `new` with a plain constructor function? The function runs like any other. In sloppy code `this` is then the global object, so `code` and `weekly` are written there by mistake, and the call returns `undefined`. In strict code `this` is `undefined` and you get a `TypeError`. A class protects you from this, because it refuses the call.',
-          'Watch two names that sound alike. `Instrument.prototype` is a **property of the function**: the object that new instances will borrow from. `[[Prototype]]` is the **hidden link of an object**, which you read with `Object.getPrototypeOf(cello)`. So `Object.getPrototypeOf(cello) === Instrument.prototype` is `true`, while `cello.prototype` is `undefined`, because instances do not have such a property.',
-          { callout: { kind: 'warn', paras: ['You may see `cello.__proto__`. It is an old way to reach the same link. Use `Object.getPrototypeOf` instead, and avoid changing the prototype of an object after it exists, which engines optimise poorly.'] } }
-        ]
-      },
-      {
-        title: 'see what class really creates',
-        body: [
-          'The `class` syntax is mostly a tidier way of writing what you have just seen. `typeof Instrument` is still `\'function\'`, and the methods are still placed on `Instrument.prototype`. But it is not only a new coat of paint. The differences matter in interviews.',
-          { table: { title: 'A class compared with a plain constructor function', head: ['', 'class', 'plain function'], rows: [['Call without new', 'throws a TypeError', 'runs, and `this` may be wrong'], ['Code in the body', 'always strict', 'strict only if you say so'], ['Methods on the prototype', 'not listed by `Object.keys` or `for...in`', 'assigned methods are listed'], ['Use before the line', 'ReferenceError (temporal dead zone)', 'a function declaration can be used early']] } },
-          'A class can also have getters and setters, such as `get label()`, which look like properties when you read them but run code. They live on the prototype like methods.',
-          'In the walk, `Object.keys(Instrument.prototype)` gives `[]`, because class methods are **not enumerable**. And `Instrument(\'X\', 1)` fails with a message that tells you to use `new`.',
-          'Like `let` and `const`, a class name is in the **temporal dead zone** until its line has run. Code that uses it earlier throws a `ReferenceError`.'
-        ]
-      },
-      {
-        title: 'extend a class and call super',
-        body: [
-          { figure: 'extends' },
-          '`class Violin extends Instrument` does two links at once. `Violin.prototype` borrows from `Instrument.prototype`, so violins get the instrument methods. And `Violin` itself borrows from `Instrument`, so **static** things such as `Instrument.currency` are visible as `Violin.currency`.',
-          'In the constructor of a child class you must call `super(...)` **before** you use `this`. It is `super` that creates and sets up the object. Forget it, and you get a `ReferenceError`.',
-          'Inside a method, `super.price(weeks)` calls the parent\'s version of `price`, with `this` still pointing to the violin. That is how `Violin` can reuse the calculation and add its €3 for the bow: 54 plus 3 is 57.',
-          'A method in the child with the same name **overrides** the parent\'s method: it is found first, because it sits lower in the chain. The parent method still exists and can be reached with `super`. A child without its own constructor gets one that passes all arguments to the parent.'
-        ]
-      },
-      {
-        title: 'choose between fields, private fields and arrow functions',
-        body: [
-          '**Fields** written in the class body, such as `who = \'Iris\'`, create an own property on every instance. A field written with `#`, such as `#loans`, is **private**. Only code inside the class body can touch it. Writing `violin07.#loans` outside the class is a syntax error, and calling a method that reads it on a foreign object throws a `TypeError`.',
-          '**Static** members belong to the class: `Instrument.currency` exists once, and instances do not have it.',
-          { figure: 'fields' },
-          'A method written the usual way lives on the prototype and is shared. If you pull it off the object and call it alone, `this` is `undefined` in class code, and you get a `TypeError`. An arrow function stored in a field keeps the instance as its `this`, so you can pass it as a callback safely. The price is one new function per instance, and it is not on the prototype: a subclass cannot call it with `super`.',
-          'Choose the arrow field for a handler that you hand to other code, such as a button click. Choose the ordinary method for everything else, or use `bind` at the place where you pass it.'
-        ]
-      },
-      {
-        title: 'check types and handle keys from outside',
-        body: [
-          '`a instanceof Loan` asks one question: is `Loan.prototype` somewhere in the chain of `a`? It is also `true` for `Object`, because `Object.prototype` is at the end of the chain. It tells you about the chain, not about the data.',
-          '`Object.create(null)` makes an object with **no** prototype. It borrows nothing, so it has no `toString` and `instanceof Object` is `false`. It is a clean place for keys that come from users. A `Map` is often even better.',
-          'This brings up a security problem called **prototype pollution**. If code copies keys from outside data into objects, a key such as `__proto__` or `constructor` can lead it to write onto `Object.prototype`. Then every ordinary object in the program suddenly seems to have that property. The defence is: do not merge untrusted data deeply without a check, skip those keys, use `Object.hasOwn` when you read, or keep the data in a `Map`.',
-          'The walk copies keys from a JSON text and skips the dangerous names, so `user.admin` stays `undefined`.'
-        ]
-      }
-    ],
-    stepsAfter: [
-      { h3: 'Composition as another way' },
-      'Inheritance says "a violin **is an** instrument". It works well for one clear family. It gets hard when two features do not fit one tree: some instruments need a case, some need insurance, and some need both.',
-      'With **composition** you give an object the parts it needs, for example `{ code, pricing, addOns: [bowFee, caseFee] }`, and each part is a small object or function. Adding a new combination is just a new list, not a new subclass. Use `extends` when the relation is truly "is a" and will stay so, and composition when you are mixing features.',
-      'Imagine a cello that needs a case and insurance. With subclasses you would need something like `InsuredCasedCello`. With composition you pass `[caseFee, insuranceFee]`, and `price` adds up what each part returns. You can test each fee on its own, and remove one without touching the others.'
-    ],
-    staffIntro: 'A staff-level answer adds four points: when inheritance becomes a burden, why shared objects need care, what privacy actually guarantees, and how to defend against hostile keys.',
-    staffPoints: [
-      { title: 'Deep trees are hard to change', body: [
-        'A method call in a tree of four classes can jump between several files. A change in the base class reaches every child, including ones that the author never saw. This is often called the fragile base class problem.',
-        { callout: { kind: 'staff', paras: ['Keep trees shallow. If a subclass overrides most of the parent, or needs to switch behaviour off, the relation is not really "is a". Move the varying parts into objects that are passed in.'] } }
-      ] },
-      { title: 'Do not add methods to built-in prototypes', body: [
-        'Writing `Array.prototype.last = ...` gives every array in the program a new method. It can collide with a method that a later version of JavaScript adds, or with another library that does the same.',
-        'The one accepted case is a **polyfill**, which adds a standard method to an old engine and follows the standard behaviour. Otherwise write a normal function that takes the array.'
-      ] },
-      { title: 'Private means private to the language, not secret', body: [
-        'A `#` field cannot be reached by other code in the program. But anyone with the developer tools can inspect objects on their own machine. It protects your design from accidental use, not secrets from a user.',
-        { callout: { kind: 'version', paras: ['Private fields, private methods and static blocks are available in current browsers and in Node. Check the support of older targets before you use them, and transpile if needed.'] } }
-      ] },
-      { title: 'Guard the boundary where data comes in', body: [
-        'Pollution usually starts with a function that merges a user\'s JSON into an object, deeply. Put the check there, at the edge, and do not rely on every later reader being careful.',
-        'Validate the shape of incoming data against a list of allowed keys. A schema check is better than a list of forbidden words, because it also rejects what you did not think of.'
-      ] }
-    ],
-    walks: [
-      { label: 'chain.js: shared rules and one exception', lang: 'js',
-        code: `// chain.js: rules that instruments share, and one exception
-'use strict';
-const stringRules = { deposit: 50 };
-const violin07 = Object.create(stringRules);
-violin07.code = 'V-07';
-
-console.log(violin07.deposit);                   // 50, found on stringRules
-console.log(Object.hasOwn(violin07, 'deposit')); // false
-
-violin07.deposit = 80;                           // writes on violin07 itself
-console.log(violin07.deposit, stringRules.deposit); // 80 50
-
-delete violin07.deposit;
-console.log(violin07.deposit);                   // 50 again
-
-console.log(Object.getPrototypeOf(violin07) === stringRules); // true
-console.log(Object.getPrototypeOf(stringRules) === Object.prototype); // true
-console.log(Object.getPrototypeOf(Object.prototype)); // null`,
-        notes: [
-          '`Object.create(stringRules)` builds an object with `stringRules` as its prototype. No property is copied.',
-          '`hasOwn` answers `false` while the value is only borrowed.',
-          'The assignment creates an own property. The shared rules keep 50.',
-          'The last three lines walk the chain to its end, which is `null`.'
-        ] },
-      { label: 'new.js: the four steps written out', lang: 'js',
-        code: `// new.js: what \`new\` does, written out by hand
-function Instrument(code, weekly) {
-  this.code = code;
-  this.weekly = weekly;
-}
-Instrument.prototype.price = function (weeks) {
-  return this.weekly * weeks;
-};
-
-function myNew(Ctor, ...args) {
-  const obj = Object.create(Ctor.prototype);   // steps 1 and 2
-  const result = Ctor.apply(obj, args);        // step 3
-  const isObject = result !== null &&
-    (typeof result === 'object' || typeof result === 'function');
-  return isObject ? result : obj;              // step 4
-}
-
-const cello = new Instrument('C-02', 30);
-const trumpet = myNew(Instrument, 'T-04', 12);
-console.log(cello.price(2), trumpet.price(3));         // 60 36
-console.log(Object.getPrototypeOf(cello) === Instrument.prototype); // true
-console.log(cello.prototype);                          // undefined
-console.log(Object.hasOwn(cello, 'price'));            // false`,
-        notes: [
-          '`this` inside the constructor is the new object, which gets `code` and `weekly`.',
-          '`price` is written once, on the prototype, and both objects borrow it.',
-          '`apply` calls the function with `this` set to `obj` and passes the arguments as a list.',
-          'This simple `myNew` works for ordinary functions. It cannot call a `class`, which refuses a call without `new`.'
-        ] },
-      { label: 'hire.js: the class version', lang: 'js',
-        code: `// hire.js: the same ideas with class syntax
-class Instrument {
-  static currency = '€';
-  #loans = 0;
-  constructor(code, weekly) {
-    this.code = code;
-    this.weekly = weekly;
-  }
-  price(weeks) {
-    return this.weekly * weeks;
-  }
-  lend() {
-    this.#loans += 1;
-    return this.#loans;
-  }
-}
-
-class Violin extends Instrument {
-  constructor(code) {
-    super(code, 18);
-    this.size = '3/4';
-  }
-  price(weeks) {
-    return super.price(weeks) + 3; // 3 for the bow
-  }
-}
-
-const violin07 = new Violin('V-07');
-console.log(Instrument.currency + violin07.price(3));    // €57
-console.log(violin07.lend(), violin07.lend());           // 1 2
-console.log(typeof Instrument);                          // function
-console.log(Object.keys(violin07));                      // [ 'code', 'weekly', 'size' ]
-console.log(Object.keys(Instrument.prototype));          // []
-console.log(Violin.currency, Object.getPrototypeOf(Violin) === Instrument); // € true
-try { Instrument('X', 1); } catch (e) { console.log(e.message); }
-// Class constructor Instrument cannot be invoked without 'new'`,
-        notes: [
-          '`static currency` sits on the class, and `Violin` can see it through the link between the classes.',
-          '`#loans` does not appear in `Object.keys`, and code outside cannot read it.',
-          '`super(code, 18)` runs the parent constructor first. Only after that may `this` be used.',
-          'The last line shows one difference from a plain function. The message is the one Node prints.'
-        ] },
-      { label: 'safe.js: callbacks, checks and hostile keys', lang: 'js',
-        code: `// safe.js: callbacks, checks and keys from outside
-class Loan {
-  who = 'Iris';
-  label() { return 'loan of ' + this.who; }
-  labelArrow = () => 'loan of ' + this.who;
-}
-const a = new Loan(), b = new Loan();
-console.log(a.label === b.label, a.labelArrow === b.labelArrow); // true false
-const loose = a.label, bound = a.labelArrow;
-console.log(bound()); // loan of Iris
-try { loose(); } catch (e) { console.log(e.constructor.name); } // TypeError
-
-console.log(a instanceof Loan, a instanceof Object); // true true
-const bare = Object.create(null);
-console.log(bare instanceof Object, bare.toString);  // false undefined
-
-const settings = JSON.parse('{"__proto__": {"admin": true}}');
-function copyInto(target, source) {
-  for (const key of Object.keys(source)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
-    target[key] = source[key];
-  }
-  return target;
-}
-const user = copyInto({}, settings);
-console.log(user.admin, Object.hasOwn(settings, '__proto__')); // undefined true`,
-        notes: [
-          '`label` is one function shared through the prototype. `labelArrow` is made again for each loan.',
-          '`loose()` has no object in front of it, so `this` is `undefined` and reading `this.who` fails.',
-          '`JSON.parse` creates a real own property with the name `__proto__`, which the loop must not copy.',
-          '`copyInto` copies only one level. A deep merge needs the same check at every level.'
-        ] }
-    ],
     demos: [
       {
-        title: 'Look up a property in a real chain',
-        intro: 'These are real objects in your browser, made from two classes like the ones above, with a shared deposit of 50 added to `Instrument.prototype`. Look for a name on violin V-07, watch which object answers, then write a deposit and look again.',
-        markup: `<div class="demo-controls"><label>Property <select class="pl-name"><option>weekly</option><option>deposit</option><option>price</option><option>toString</option><option>colour</option></select></label><button type="button" class="pl-look">Look up</button><button type="button" class="pl-write">Write deposit = 80</button><button type="button" class="pl-delete">Delete own deposit</button></div>
-          <div class="demo-stage"><ol class="pl-list"></ol></div><p class="demo-readout pl-read" aria-live="polite"></p>`,
-        css: '.pl-list .is-hit{color:#86efac;font-weight:700}:root[data-theme="light"] .pl-list .is-hit{color:#166534}',
+        title: 'Where is it found?',
+        intro: 'The object is `meena = new Admin(\'Meena\', \'sales\')`. Choose a name and follow the search.',
+        markup: `<div class="demo-controls"><label>meena. <select class="pc-s"><option>name</option><option>hello</option><option>rename</option><option>toString</option><option>salary</option></select></label></div><div class="demo-stage"><ol class="pc-l"></ol></div><p class="demo-readout pc-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          class Instrument { price(weeks) { return this.weekly * weeks; } }
-          Instrument.prototype.deposit = 50;
-          class Violin extends Instrument { price(weeks) { return super.price(weeks) + 3; } }
-          const violin07 = new Violin(); violin07.code = 'V-07'; violin07.weekly = 18;
-          const names = new Map([[violin07, 'violin07'], [Violin.prototype, 'Violin.prototype'], [Instrument.prototype, 'Instrument.prototype'], [Object.prototype, 'Object.prototype']]);
-          function look(prefix) {
-            const key = $('.pl-name').value, seen = []; let at = violin07, found = null;
-            while (at !== null) { const has = Object.hasOwn(at, key); seen.push([names.get(at), has]); if (has) { found = at; break; } at = Object.getPrototypeOf(at); }
-            G.put($('.pl-list'), seen.map(([n, has]) => G.el('li', { class: has ? 'is-hit' : null }, n + (has ? ' has ' + key : ' does not have ' + key))));
-            const value = violin07[key];
-            G.put($('.pl-read'), prefix + (found ? key + ' was found on ' + names.get(found) + (typeof value === 'function' ? ' and is a function.' : ' and is ' + value + '.') : key + ' was not found anywhere, so the result is undefined.'));
+          const C = [['meena herself', ['name', 'area']], ['Admin.prototype', ['constructor', 'hello']], ['User.prototype', ['constructor', 'hello', 'rename']], ['Object.prototype', ['toString', 'hasOwnProperty']]];
+          function draw() {
+            const n = $('.pc-s').value, at = C.findIndex(c => c[1].includes(n)), L = C.slice(0, at < 0 ? 4 : at + 1);
+            $('.pc-l').replaceChildren(...L.map(([t], i) => { const li = document.createElement('li'); li.textContent = t + ': ' + (i === at ? 'found!' : 'not here'); return li; }));
+            G.put($('.pc-r'), at < 0 ? 'The chain has ended. The result is undefined, and there is no error.' : 'Found after ' + (at + 1) + (at ? ' steps.' : ' step.') + (n === 'hello' ? ' User.prototype has a hello too, but the search has already stopped.' : ''));
           }
-          $('.pl-look').addEventListener('click', () => look(''));
-          $('.pl-write').addEventListener('click', () => { violin07.deposit = 80; $('.pl-name').value = 'deposit'; look('Written on violin07. '); });
-          $('.pl-delete').addEventListener('click', () => { delete violin07.deposit; $('.pl-name').value = 'deposit'; look('Own property removed. '); });
-          look('');
+          $('.pc-s').addEventListener('change', draw); draw();
         },
-        read: 'weekly is found on violin07 itself, price one link up on Violin.prototype, and deposit two links up. Writing deposit puts 80 on violin07 and leaves 50 on Instrument.prototype. Deleting shows 50 again.'
-      },
-      {
-        title: 'A method or an arrow field',
-        intro: 'Here two loans come from one class. Call each function on the loan and then on its own, as a callback would.',
-        markup: `<div class="demo-controls"><label>Function <select class="pa-kind"><option value="method">label (method)</option><option value="arrow">labelArrow (field)</option></select></label><button type="button" class="pa-on">Call on the loan</button><button type="button" class="pa-alone">Call on its own</button><button type="button" class="pa-patch">Change the prototype method</button></div>
-          <div class="demo-stage"><p>Same function on both loans: <strong class="pa-same"></strong></p><p>Result: <strong class="pa-out">not called yet</strong></p></div><p class="demo-readout pa-read" aria-live="polite"></p>`,
-        css: '.pa-out{font-variant-numeric:tabular-nums}',
-        js(root, G) {
-          const $ = s => root.querySelector(s);
-          class Loan { constructor(who) { this.who = who; this.labelArrow = () => 'loan of ' + this.who; } label() { return 'loan of ' + this.who; } }
-          const iris = new Loan('Iris'), ben = new Loan('Ben'), original = Loan.prototype.label;
-          const key = () => $('.pa-kind').value === 'method' ? 'label' : 'labelArrow';
-          function same() { G.put($('.pa-same'), String(iris[key()] === ben[key()])); }
-          function call(alone) {
-            let out, text;
-            try {
-              const fn = iris[key()];
-              out = alone ? fn() : iris[key()]();
-              text = alone ? 'It worked alone, because the arrow function kept its this.' : 'Called on the loan, so this is Iris.';
-            } catch (e) { out = e.name; text = 'Alone, this is undefined inside the method, so reading who fails.'; }
-            G.put($('.pa-out'), out); G.put($('.pa-read'), text); same();
-          }
-          $('.pa-on').addEventListener('click', () => call(false)); $('.pa-alone').addEventListener('click', () => call(true));
-          $('.pa-patch').addEventListener('click', () => {
-            Loan.prototype.label = Loan.prototype.label === original ? function () { return 'hire for ' + this.who; } : original;
-            G.put($('.pa-out'), iris.label() + ' | ' + ben.label()); G.put($('.pa-read'), 'Both loans borrow label, so both changed at once. The arrow fields are their own and did not change.'); same();
-          });
-          $('.pa-kind').addEventListener('change', () => { G.put($('.pa-out'), 'not called yet'); G.put($('.pa-read'), 'Choose a call.'); same(); });
-          same(); G.put($('.pa-read'), 'Choose a call.');
-        },
-        read: 'The method gives one shared function, so the comparison is true, and calling it alone throws a TypeError. The arrow field is a different function on each loan and works alone. Changing the prototype method changes both loans; the button switches it back and forth.'
+        read: 'The search always begins in the object itself. That is why a method in `Admin` can replace the one in `User`.'
       }
     ],
-    mistakes: [
-      { wrong: 'A new object gets a copy of all the methods.', right: 'It gets a link to the prototype and borrows the methods when you read them.' },
-      { wrong: '`violin07.deposit = 80` changes the rules for all violins.', right: 'It creates an own property on `violin07`. The shared object stays the same.' },
-      { wrong: '`cello.prototype` is the prototype of `cello`.', right: 'Use `Object.getPrototypeOf(cello)`. `prototype` is a property of the function or class, not of instances.' },
-      { wrong: 'A class is completely the same as a function with a prototype.', right: 'It is built on them, but it is strict, needs `new`, hides its methods from enumeration and has a temporal dead zone.' },
-      { wrong: 'I can use `this` before `super()` if I am careful.', right: 'The child constructor has no object until `super()` has run. It throws a `ReferenceError`.' },
-      { wrong: 'Arrow functions in fields are always better than methods.', right: 'They make one function per instance and cannot be called with `super`. Use them for callbacks, and methods otherwise.' },
-      { wrong: 'Copying any JSON into my object is harmless.', right: 'Keys such as `__proto__` can pollute prototypes in a careless deep merge. Check the keys or use a `Map`.' }
-    ],
-    say: [
-      'JavaScript objects borrow from other objects. When I read a property that is not there, the engine follows the prototype link until it finds it or reaches null. When I write, the property usually lands on the object itself and hides the borrowed one.',
-      'new creates an empty object, links it to the constructor\'s prototype, runs the constructor with this pointing to it, and returns it unless the constructor returns another object. A class is built on the same parts, but its body is strict, it cannot be called without new, its methods are not enumerable, and it has a temporal dead zone. extends links both the prototypes and the classes, and super calls the parent.',
-      'I use inheritance for a clear is-a relation and composition when features have to be mixed. I also avoid editing built-in prototypes and check keys from outside, so that nobody can pollute Object.prototype.'
-    ],
-    follow: [
-      ['How can you tell whether a property is own or inherited?', '`Object.hasOwn(obj, key)` is true only for an own property. The `in` operator is true for own and inherited ones. I would use `hasOwn` when reading keys from data that might not be trusted. `Object.keys` lists only own enumerable string keys, which is often what I want for a loop.'],
-      ['Why do methods on the prototype save memory?', 'They exist once per class, and every instance borrows them. A function created in a field or in the constructor is a new object for each instance. For a few objects this does not matter. For many thousands it can, so I would measure before changing anything.'],
-      ['What is the difference between `super` and `this`?', '`this` is the object the method was called on. `super.price` looks for `price` starting from the parent of the class where the method is written, but still runs it with the same `this`. So the parent code sees the violin\'s fields.'],
-      ['Can `instanceof` be wrong?', 'It only checks the prototype chain, so an object made with `Object.create(Violin.prototype)` passes although no constructor ran. Across two frames or windows, each has its own `Array`, so use `Array.isArray` for arrays. For your own data, check the fields you actually need.'],
-      ['When would you prefer a factory function over a class?', 'When I want true privacy through closures, no `this` worries, and simple composition. I pay with new functions per object. A class is better when many instances share behaviour and the team reads class syntax easily.']
-    ],
-    quiz: [
-      ['`const o = Object.create({ a: 1 }); o.a = 2; delete o.a;` What is `o.a`?', '1. The write made an own property, the delete removed it, and the borrowed value is visible again.'],
-      ['What does `Object.getPrototypeOf(violin07) === Violin.prototype` give for `violin07 = new Violin(\'V-07\')`?', 'true. `new` linked the instance to `Violin.prototype`.'],
-      ['`stringRules.accessories = []` and you call `violin07.accessories.push(\'rosin\')`. Which instruments have rosin?', 'All that borrow that array, because nothing was assigned on `violin07`. The shared array itself changed.'],
-      ['A class `Instrument` is used on the line above its declaration. What happens?', 'A `ReferenceError`, because of the temporal dead zone.'],
-      ['A child constructor reads `this.size` before calling `super()`. Result?', 'A `ReferenceError`. `super()` must come first.'],
-      ['`const f = loan.label; f();` in class code. What happens and why?', 'A `TypeError`. There is no object in front of the call, so `this` is `undefined`.'],
-      ['Why does `Object.create(null)` help when keys come from users?', 'The object has no prototype, so there is nothing to borrow or to shadow. A key such as `toString` is just data.']
-    ],
-    takeaways: [
-      'Reading a property follows the prototype chain until a match or `null`.',
-      'Writing usually creates an own property on the object you write to.',
-      '`new` creates, links, runs and returns.',
-      '`Ctor.prototype` is for new instances; `Object.getPrototypeOf(obj)` is the link of one object.',
-      'A class is built on functions and prototypes, with stricter rules.',
-      'Methods are shared; arrow fields are made per instance and keep `this`.',
-      'Treat keys from outside with care, and prefer composition when features mix.'
-    ],
+    prereqs: [['js-objects-arrays', 'objects and references'], ['this-rules', '`this` in a method'], ['closures', 'another way to hide data']],
     related: ['this-rules', 'js-objects-arrays', 'closures', 'deep-equal', 'shallow-deep-copy'],
     staff: [
       'Keep inheritance trees shallow and pass varying behaviour in.',
@@ -453,11 +248,8 @@ console.log(user.admin, Object.hasOwn(settings, '__proto__')); // undefined true
       ['ECMAScript specification: class definitions', 'https://tc39.es/ecma262/#sec-class-definitions']
     ],
     portal: {
-      good: [
-        'Property reads walk the prototype chain to null; writes usually create own properties.',
-        'A class is built on constructor functions and prototypes, but is strict, needs new, has non-enumerable methods and a temporal dead zone.'
-      ],
-      code: { lang: 'js', tags: ['javascript', 'prototypes', 'classes'], src: "class Violin extends Instrument {\n  constructor(code) { super(code, 18); }\n  price(weeks) { return super.price(weeks) + 3; }\n}\nnew Violin('V-07').price(3); // 57" }
+      good: ['Property reads walk the prototype chain to null; writes usually create own properties.', 'A class is built on constructor functions and prototypes, but is strict, needs new, has non-enumerable methods and a temporal dead zone.'],
+      code: { lang: 'js', tags: ['javascript', 'prototypes', 'classes'], src: "class Admin extends User {\n  constructor(name, area) { super(name); this.area = area; }\n  hello() { return super.hello() + ', admin for ' + this.area; }\n}\nnew Admin('Meena', 'sales').hello();" }
     }
   });
 })();
