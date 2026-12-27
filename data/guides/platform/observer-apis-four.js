@@ -1,447 +1,207 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small';
-  const no = 'f-none d-dash', gr = 'f-grey', ok = 'f-green', bad = 'f-red', ye = 'f-yellow', bl = 'f-blue';
-  // One stepper frame: the four watchers, which one speaks, what it says, what the page does.
-  const WHO = ['Mutation', 'Resize', 'Intersection', 'Performance'];
-  const fr = (what, on, says, page, note) => `${T(12, 20, what, 'd-warn')}${WHO.map((w, i) => B(12 + i * 176, 34, 166, 34, i === on ? ok : gr, [w, i === on ? 'd-bold' : S])).join('')}
-    ${T(12, 100, 'says', 'd-dim')}${B(66, 82, 642, 30, on < 0 ? no : bl, [says, 'd-small'])}${T(12, 140, 'page', 'd-dim')}${B(66, 122, 642, 30, ye, [page, 'd-small'])}${T(12, 180, note)}`;
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('observer-apis-four', {
-    schema: 2,
-    id: 'observer-apis-four', track: 'platform', order: 2, level: 'Medium',
+    schema: 3,
+    id: 'observer-apis-four',
+    track: 'platform',
+    order: 2,
+    level: 'Medium',
     title: 'The Observer APIs: Intersection, Resize, Mutation and Performance observers',
     concepts: ['browser-apis', 'performance', 'dom', 'observability'],
     verified: '2026-12-25',
-    goal: '"Twelve Tunnels" grows mushrooms in an old railway cutting. Its page has twelve live cards, one for each tunnel. Each card draws a curve of the damp air. When Nils closes the menu at the side, the cards get wider, but the curves stay narrow. The curves at the very bottom are drawn ten times in a second, although nobody sees them. A map from another company puts a banner over the opening hours. And the report about the speed of the page is empty. By the end of this guide you will be able to choose the right one of the four observers of the browser, know when each of them speaks, avoid the trap that belongs to each, and say when plain CSS does it better.',
-    question: ['Compare the four Observer APIs of the browser. When do you use which one?'],
-    ask: [
-      'What does each of the **four** watch?',
-      'Why is `ResizeObserver` better than the event **`resize`** of the window?',
-      '**When** does each one call you: at once, before the picture, or later?',
-      'What is the classic **trap** of each?'
-    ],
-    plain: 'You notice nothing, and that is the point. Curves fit into their cards. What you do not see costs no battery. And the people who build the page see how quick it really was for you.',
-    expects: [
-      'That you can say in one sentence what each one watches: visible, size, content, time.',
-      'That all four **collect** and tell you later, so none of them is called for each small thing.',
-      'That you know the traps: the resize loop, the endless loop of changes, and the forgotten `buffered`.',
-      'That you first ask whether **CSS** can do it: container queries, `content-visibility`, lazy loading.',
-      'That you **stop** each observer when its element goes away.'
-    ],
-    words: [
-      ['Observer', 'An object of the browser that watches something and calls your function.'],
-      ['Callback', 'The function that you give, and that is called later.'],
-      ['Entry, record', 'One message in the list that you get.'],
-      ['`IntersectionObserver`', 'Is it visible, and how much of it?'],
-      ['`ResizeObserver`', 'How big is this element now?'],
-      ['`MutationObserver`', 'What was added, taken away or changed in the page?'],
-      ['`PerformanceObserver`', 'What has the browser measured?'],
-      ['Content box', 'The inner size of an element, without padding and border.'],
-      ['Container query', 'CSS that depends on the size of a box, and not of the window.'],
-      ['Microtask', 'Work that is done right after the running code, before anything else.'],
-      ['Frame', 'One round of the browser: scripts, layout, picture.'],
-      ['Resize loop', 'A size changes in answer to a change of size, again and again.'],
-      ['`buffered`', 'The wish to get also what was measured before you came.'],
-      ['`disconnect`', 'To end the watching.']
-    ],
-    prereqs: [
-      ['intersection', 'the first observer in detail, with its three settings'],
-      ['event-loop', 'microtasks, tasks and frames'],
-      ['react-basics', 'effects and their clean-up']
-    ],
-    analogy: {
-      title: 'four people on the night watch',
-      paras: [
-        'At night, four people watch over the mushroom tunnels. The first one stands at a **window** beside the moving belt and says when a basket comes into view and when it leaves. The second has a **tape measure** and says when a bed or a curtain has another width. The third sits at the **door** with a notebook and writes down who came in, who went out and what was moved. The fourth has a **stopwatch** and notes how long the fans needed to start.',
-        'None of them runs to the director for each small thing. They collect their notes and bring them **together**, each at a fixed time. This is good. But each has a weakness. The one with the tape measure gets confused if the director moves the curtain each time after hearing about the curtain. The one at the door writes down also what the director carries in, and tells it to the director, who carries in something else. And the one with the stopwatch says nothing about the time before the shift began, unless you **ask for the old notes**.'
-      ]
+    goal: 'After this guide you know the four observers of the browser, what each of them watches, and which mistake is typical for each.',
+    ask: ['What does each of the **four** watch?', 'Why is `ResizeObserver` better than the event **`resize`** of the window?', '**When** does each one call you: at once, before the picture, or later?', 'What is the classic **trap** of each?'],
+    plain: 'You want to load a picture only when it becomes visible. Or react when a box becomes narrower. Do you have to ask all the time? No: the browser tells you. With which tools?',
+    start: {
+      know: 'You know how to find elements with `querySelector`, and what a callback is.',
+      need: 'All four observers work in the same way: you create one, give it a function, and say what it should watch. If you have understood one, you know all of them. So we begin with the common pattern.'
     },
-    figures: [
-      {
-        id: 'four', viewBox: '0 0 720 226', title: 'Which one for which question?',
-        desc: 'Four rows. Is it visible: IntersectionObserver, or first loading lazy and content-visibility. How big is it: ResizeObserver, or first a container query in CSS. What has changed in the page: MutationObserver, or first your own state or event. How quick was it: PerformanceObserver, nothing in CSS.',
-        caption: 'Look at the **right** column first. The best observer is the one that you do not need.',
-        svg: `${T(12, 20, 'your question', S)}${T(200, 20, 'the observer', S)}${T(440, 20, 'try this first', S)}${[['is it visible?', 'IntersectionObserver', 'loading="lazy", content-visibility', bl], ['how big is it?', 'ResizeObserver', 'container queries in CSS', ok], ['what has changed?', 'MutationObserver', 'your own state, or an event', ye], ['how quick was it?', 'PerformanceObserver', 'nothing else can do it', gr]].map(([q, o, f, k], i) => `${T(12, 58 + i * 48, q, 'd-bold')}${B(200, 36 + i * 48, 216, 36, k, [o, M])}${T(440, 58 + i * 48, f, 'd-small')}`).join('')}`
-      },
-      {
-        id: 'frame', viewBox: '0 0 720 214', title: 'When does each one speak?',
-        desc: 'A time line of one frame: your script, microtasks with MutationObserver, requestAnimationFrame, layout, ResizeObserver, IntersectionObserver is worked out, the picture is painted, then tasks with the callbacks of IntersectionObserver and, some time later, PerformanceObserver.',
-        caption: 'Two speak **before** the picture, so they can still repair it. Two speak **after** it, and must not try.',
-        svg: `${[['your code', gr, 84], ['microtasks', ye, 92], ['animation frame', gr, 118], ['layout', gr, 70], ['resize', ok, 70], ['picture', gr, 78], ['tasks', bl, 128]].reduce(([o, x], [t, f, w], i) => [o + B(x, 60, w - 6, 40, f, [t, 'd-small']) + (i === 5 ? `<path class="d-line d-dash" d="M${x + w + 3} 40 V170"/>` : ''), x + w + (i === 5 ? 12 : 4)], ['', 12])[0]}${T(148, 42, 'MutationObserver', 'd-small d-mid')}${T(420, 42, 'ResizeObserver', 'd-small d-mid')}${T(636, 42, 'IntersectionObserver', 'd-small d-mid')}${T(636, 126, 'PerformanceObserver,', 'd-small d-mid')}${T(636, 144, 'when there is time', S + ' d-mid')}${A('M12 172 H700')}${T(12, 200, 'one frame, about 16 milliseconds', 'd-dim')}`
-      },
-      {
-        id: 'window', viewBox: '0 0 720 206', title: 'The window has not changed, the card has',
-        desc: 'Left: a page with an open menu at the side and a narrow card with a curve that fits. Right: the menu is closed, the card is wide, the curve is still narrow, because no resize event of the window came. Below: ResizeObserver on the card tells 620 pixels.',
-        caption: 'The event `resize` belongs to the window. A menu, a longer word or a loaded font do **not** set it off.',
-        svg: `<rect class="f-none d-line" x="12" y="24" width="320" height="110" rx="8"/>${B(22, 34, 90, 90, gr, ['menu', 'd-small'])}${B(122, 34, 200, 90, bl)}<path class="d-line" d="M132 100 C160 60 200 110 240 80 S290 60 312 90"/>${T(12, 16, 'before', S)}<rect class="f-none d-line" x="388" y="24" width="320" height="110" rx="8"/>${B(398, 34, 300, 90, bl)}<path class="d-line" d="M408 100 C436 60 476 110 516 80 S566 60 588 90"/>${T(646, 84, 'empty', S + ' d-mid')}${T(388, 16, 'the menu is closed', S)}
-          ${T(12, 164, "window.addEventListener('resize')", 'd-mono d-small')}${T(330, 164, 'silent', 'd-warn')}${T(12, 190, 'ResizeObserver on the card', 'd-mono d-small')}${T(330, 190, '"I am 300 pixels wide now."', 'd-bold')}`
-      },
-      {
-        id: 'loop', viewBox: '0 0 720 236', title: 'Why the resize loop is broken off',
-        desc: 'Three boxes inside of each other: page, card, chart. Rule: in one frame, after the callback for the card only deeper boxes are told. Case one: the card changes the chart inside, allowed. Case two: the card changes itself, has to wait for the next frame, error event. Case three: the chart changes the card around it, has to wait too.',
-        caption: '**Inwards** is fine, in the same frame. Yourself or outwards has to wait, and the browser reports it.',
-        svg: `${B(12, 12, 200, 190, 'f-grey')}${T(24, 32, 'page', S)}${B(28, 44, 168, 142, 'f-blue')}${T(40, 64, 'card', S)}${B(44, 78, 136, 92, 'f-green', ['chart', 'd-small'])}
-          ${[['the card changes the chart', 'told in the same frame', ok], ['the card changes itself', 'must wait for the next frame', bad], ['the chart changes the card', 'must wait for the next frame', bad]].map(([a, b, f], i) => `${T(232, 48 + i * 52, a, 'd-small d-bold')}${B(452, 28 + i * 52, 256, 32, f, [b, 'd-small'])}`).join('')}${T(240, 198, 'If something must wait, the window gets the event error:', 'd-small')}${T(240, 220, 'ResizeObserver loop completed with undelivered notifications.', M)}`
-      },
-      {
-        id: 'buffered', viewBox: '0 0 720 196', title: 'You always come too late',
-        desc: 'A time line: at 0.4 seconds the first picture, at 1.1 seconds the largest element, at 1.8 seconds your script starts, at 2.5 seconds a click. Without buffered you get only the click. With type and buffered true you get all of it. With entryTypes, buffered is ignored.',
-        caption: 'The three lower lines were tried in Node with marks. The third is the one that surprises.',
-        svg: `<path class="d-line" d="M12 50 H700"/>${[[90, 'first picture', gr], [250, 'largest element', gr], [410, 'your script', ye], [570, 'a click', gr]].map(([x, t, f]) => `<circle class="${f}" cx="${x}" cy="50" r="7"/>${T(x, 32, t, 'd-small d-mid')}`).join('')}${[["{ type: 'mark' }", 0], ["{ type: 'mark', buffered: true }", 1], ["{ entryTypes: ['mark'], buffered: true }", 0]].map(([c, all], i) => `${T(12, 98 + i * 34, c, M)}${B(330, 80 + i * 34, 378, 27, all ? ok : bad, [all ? 'everything, also from before' : 'only what comes from now on', 'd-small'])}`).join('')}`
-      }
+    words: [
+      ['Observer', 'An object that watches something and calls your function.'], ['Callback', 'Your function that is called.'], ['Entry', 'One report: what has happened to which element.'], ['IntersectionObserver', 'Is an element visible?'], ['ResizeObserver', 'How big is a box?'], ['MutationObserver', 'What has changed in the HTML?'], ['PerformanceObserver', 'What has the browser measured?'], ['disconnect', 'Stops watching.'], ['Frame', 'One new picture on the screen, about 60 times per second.']
     ],
-    steppers: [{
-      id: 'evening', viewBox: '0 0 720 194', title: 'One minute on the page of Twelve Tunnels',
-      desc: 'Seven frames with the four observers, the one that speaks, what it says and what the page does. The page has loaded, performance tells about the largest element, two cards are visible, a card scrolls out, the menu is closed, the chart is drawn anew, the foreign map adds a banner, the page is left and everything is ended.',
-      svg: `<g class="step-frame" data-caption="Step 1: the page is there. The script for measuring starts late, but it asks for the old notes with buffered.">${fr('after 1.8 seconds', 3, 'largest-contentful-paint: 1,120 ms, the picture of the old tunnel', 'puts the number aside, and sends it later', 'This entry is older than the script that reads it.')}</g>
-        <g class="step-frame" data-caption="Step 2: two of the twelve cards are visible. Only these two begin to draw their curves.">${fr('the first cards', 2, 'card 1 and 2: visible. The other ten: not visible.', 'starts two curves, and not twelve', 'The first message always comes, also for what is not visible.')}</g>
-        <g class="step-frame" data-caption="Step 3: Nils scrolls down. One card leaves, another one comes.">${fr('scrolling', 2, 'card 1: gone. Card 3: visible.', 'stops one curve, starts another', 'No code ran while scrolling, only twice at the edges.')}</g>
-        <g class="step-frame" data-caption="Step 4: Nils closes the menu at the side. The window is as wide as before, but the cards are not.">${fr('menu closed', 1, 'card 2: 620 × 240. Card 3: 620 × 240.', 'sets the width of the canvas, before the picture', 'The curve is right at once. Nothing flickers.')}</g>
-        <g class="step-frame" data-caption="Step 5: the size of the canvas changes inside of the card. This is deeper, so it is allowed in the same frame.">${fr('the same frame', 1, 'canvas in card 2: 620 × 200', 'draws the curve anew', 'If it changed the card itself, the browser would break off here.')}</g>
-        <g class="step-frame" data-caption="Step 6: the map of the other company adds a banner. The page cannot ask the map, but it can watch its box.">${fr('a foreign banner', 0, 'in the box of the map: one element was added', 'moves the opening hours below the map', 'Only this box is watched, and only for added elements.')}</g>
-        <g class="step-frame" data-caption="Step 7: Nils goes to another page of the app. Each start gave back a function that ends it, and now all of them are called.">${fr('leaving', -1, 'nobody speaks any more', 'calls stop() four times', 'Without this, the curves would go on in the dark.')}</g>`
-    }],
-    bigPicture: [
-      'Before there were observers, pages **asked** all the time. At each scroll event: is it visible now? Four times in a second: is it wider now? Each question made the browser stop and measure. An observer turns this round. You say once what interests you, and you are called when there is news.',
+    big: [
       { figure: 'four' },
-      'All four have the same form: make one with your function, `observe(…)`, and at the end `disconnect()`. This makes them look like brothers. But they watch different things, and they speak at **different moments**. This second difference is what people get wrong, and it explains most of the traps.',
-      { figure: 'frame' }
+      { word: ['Observer', 'Before them, people listened to `scroll` or asked with a timer 60 times per second. That is wasteful. An observer only calls you when something has really happened.'] }
     ],
-    stepsIntro: [
-      'One step for each observer, then the moments, the end, and a way to use all four in the same manner.'
-    ],
-    steps: [
+    lesson: [
       {
-        title: 'visible or not: IntersectionObserver',
+        title: 'The common pattern',
         body: [
-          'It says when an element comes into view or leaves it. Use it to start and stop work: draw a curve, play a film, load the next part of a list. The Easy guide on this observer explains its three settings, so here are only the points that matter next to the others.',
-          'It speaks **after** the picture, so it is always a little late. For loading, make the area larger with `rootMargin: "300px"`, and you are early again. For things that must be exact in each frame, such as a line that follows the scrolling, take CSS: `position: sticky` or scroll animations.',
-          'The first call comes for **every** element, also for those that are not visible. If your function begins with "now it is visible, load it", all of it is loaded. Look at `isIntersecting`. One observer can watch hundreds of elements, so do not make one for each card.'
+          { word: ['Callback', 'You hand over a function. The browser calls it with a **list** of reports.'] },
+          { word: ['Entry', 'Each report belongs to one element: `entry.target`.'] },
+          { word: ['disconnect', 'And when you no longer need it, you stop watching. Otherwise it goes on running.'] },
+          { lines: { title: 'Always the same', lang: 'js', rows: [
+            ['const observer = new SomeObserver(entries => {', 'Create it with your function.'],
+            ['  for (const entry of entries) { … }', 'It is always a list, even with one report.'],
+            ['});', ''],
+            ['observer.observe(element);', 'Start watching.'],
+            ['observer.disconnect();', 'Stop everything.']
+          ] } },
+          { think: { q: 'Why a list, and not one call per element?', a: 'If twenty pictures become visible at the same time, one call is enough. That is quicker.' } }
         ]
       },
       {
-        title: 'how big: ResizeObserver, but CSS first',
+        title: 'Visible or not?',
         body: [
-          { figure: 'window' },
-          'If only the **look** should change, such as two columns in a wide card and one in a narrow one, you need no JavaScript. Container queries do it, in all current browsers since February 2023. An observer is for things that CSS cannot do: drawing on a `<canvas>`, giving a size to a library for charts, counting how many lines fit.',
-          'It speaks after the layout and **before** the picture. So you can still correct something, and nobody sees the wrong state. The entry already contains the size, `entry.contentBoxSize[0].inlineSize`. Do not measure again with `getBoundingClientRect`.',
-          'Two small things from our lab. The size may be 299.8 and then 300.2, without any difference on the screen, so round it and compare. And for sharp lines on a canvas, `devicePixelContentBoxSize` gives the real pixels, but Safari does not have it. There, multiply by `devicePixelRatio`.'
+          { word: ['IntersectionObserver', 'It reports when an element comes into the visible area or leaves it.'] },
+          { play: { id: 'inter', title: 'Try it: scroll in the box', height: 230, run: true, html: "<style>\n  #box { height: 120px; overflow: auto; border: 1px solid #888; }\n  .space { height: 160px; padding: 8px; }\n  #target { background: gold; color: black; padding: 8px; }\n</style>\n<p>Yellow box: <b id=\"out\">?</b></p>\n<div id=\"box\" tabindex=\"0\">\n  <div class=\"space\">Scroll down …</div>\n  <div id=\"target\">Here I am</div>\n  <div class=\"space\">… and on</div>\n</div>\n<script>\n  const observer = new IntersectionObserver(([entry]) => {\n    out.textContent = entry.isIntersecting ? 'visible' : 'not visible';\n  }, { root: box });\n  observer.observe(target);\n</script>", task: 'Add `rootMargin: \'100px\'` after `root: box,`. When does it report now?' } },
+          'With `rootMargin: \'200px\'` it reports 200 pixels **earlier**. So a picture is there before one sees it.',
+          '**The trap:** the first call always comes immediately, also for elements that are not visible. So check `entry.isIntersecting`.',
+          { think: { q: 'For loading pictures late, do you need this observer at all?', a: 'No. `<img loading="lazy">` does it without JavaScript. The observer is for everything else: loading more entries, counting what was seen, starting animations.' } }
         ]
       },
       {
-        title: 'do not turn the screw that you are watching',
+        title: 'How big is a box?',
         body: [
-          { figure: 'loop' },
-          'Your function hears "the card is 300 wide", and makes the card 10 pixels wider. This is news again. Without a rule, the browser would never get to paint. So there is a rule: in one frame, after a message about a box, only boxes **deeper inside** are reported. Everything else has to wait for the next frame, and the window gets an `error` event with the famous sentence.',
-          'The sentence says "undelivered", and not "crashed". Often it is harmless, for example when a scroll bar appears and disappears. But if it comes in each frame, your code has a circle. Then do not hide it with `requestAnimationFrame`. This only spreads the circle over many frames. Ask: **which** size depends on **which**, and cut one of the two.',
-          'A good rule: watch the **outer** box, and change only things inside of it.'
+          { word: ['ResizeObserver', 'It reports when the size of an element changes, **for whatever reason**.'] },
+          'The event `resize` only reports a change of the **window**. But a card also becomes narrower when a menu opens beside it, or when a longer text comes in.',
+          { play: { id: 'size', title: 'Try it: change the size', height: 210, run: true, html: "<style>\n  #card { resize: horizontal; overflow: auto; width: 220px; max-width: 100%; border: 2px solid teal; padding: 10px; }\n</style>\n<div id=\"card\">Drag me at the lower right corner</div>\n<button id=\"b\">or make me narrower</button>\n<p id=\"out\"></p>\n<script>\n  const observer = new ResizeObserver(([entry]) => {\n    const width = Math.round(entry.contentRect.width);\n    out.textContent = width + ' px wide: ' + (width > 150 ? 'wide layout' : 'narrow layout');\n  });\n  observer.observe(card);\n  b.onclick = () => { card.style.width = card.clientWidth > 150 ? '120px' : '260px'; };\n</script>", task: 'At which width does the text change? Move the limit to 200.' } },
+          '**The trap:** if your function changes the size of the **same** box, it is called again, and so on. The browser stops this with an error. So watch the outer box, and only change what is inside.',
+          { think: { q: 'You only want to switch from one to two columns. Do you need JavaScript?', a: 'No. A container query in CSS does exactly that. The observer is for things CSS cannot do, for example drawing a chart anew.' } }
         ]
       },
       {
-        title: 'what has changed: MutationObserver, for foreign things',
+        title: 'What has changed?',
         body: [
-          'It says which elements were added or removed, which attribute was changed, which text. In your own app you rarely need it: you made the change yourself, so you know about it. It is made for things that are **not yours**: a widget of another company, a text editor, the page around a browser extension.',
-          'It speaks very early: right after the running code, as a microtask. A hundred changes in one go give **one** call with a hundred records. That is cheap. What is expensive is watching too much. `subtree: true` with `attributes: true` on `document.body` reports every small animation. Watch the smallest box, and only the kind of change that you need. For attributes there is `attributeFilter`.',
-          'The trap: your function changes something in the same box and calls itself. This is worse than with sizes, because microtasks run until there are none left. In our test, it went round 1,000 times, and in this time no timer ran. In a browser, the page would be **frozen**, without an error. The remedy: `disconnect()`, change, `observe()` again.'
+          { word: ['MutationObserver', 'It reports changes in the HTML: new elements, removed ones, changed attributes, changed text.'] },
+          { play: { id: 'mutation', title: 'Try it: watch a list', height: 200, run: true, html: "<ul id=\"list\"><li>Pen</li></ul>\n<button id=\"add\">Add 3</button>\n<p id=\"out\">No change yet</p>\n<script>\n  let calls = 0;\n  const observer = new MutationObserver(records => {\n    calls++;\n    const added = records.flatMap(r => [...r.addedNodes]).length;\n    out.textContent = 'call ' + calls + ': ' + added + ' new entries at once';\n  });\n  observer.observe(list, { childList: true });\n\n  add.onclick = () => {\n    for (const name of ['Bag', 'Book', 'Cup']) {\n      const li = document.createElement('li');\n      li.textContent = name;\n      list.append(li);\n    }\n  };\n</script>", task: 'Three changes, but only one call. What would happen if you add an `<li>` in the callback itself? (Better only think about it.)' } },
+          '**The trap:** if you change in the callback what you are watching, it calls itself again for ever, and the page freezes.',
+          'And the most important question: do you need it? In your **own** app you know when something changes, because you change the state. The observer is for **foreign** code, for example a widget that you cannot influence.',
+          { think: { q: 'Somebody types into an `<input>`. Does the `MutationObserver` report it?', a: 'No. The value is no part of the HTML tree. For this there is the event `input`.' } }
         ]
       },
       {
-        title: 'how quick: PerformanceObserver, and the old notes',
+        title: 'What has the browser measured?',
         body: [
-          { figure: 'buffered' },
-          'The browser measures a lot by itself: when the largest element appeared, how long each click took, which files were loaded. This observer gives you the notes. Since December 2025, the largest element and the times of clicks are known in Chrome, Firefox **and** Safari. Jumps of the layout and long frames are still only in Chrome and Edge.',
-          'So ask first: `PerformanceObserver.supportedEntryTypes.includes(type)`. And your script nearly always starts **after** the interesting moment. With `buffered: true` you get the old notes as well. But only together with `type`. If you write `entryTypes: ["mark"]` with a list, `buffered` is ignored, and nobody tells you. We tried it.',
-          'For real numbers from visitors, take the small library `web-vitals`. The rules, such as when the number for the largest element is final, are full of special cases. The Hard guides on performance and on observing pages go into this.'
+          { word: ['PerformanceObserver', 'The browser measures a lot by itself: when the largest content appeared (LCP), what jumped (CLS), long tasks. This observer gives you the results.'] },
+          { code: { label: 'read the LCP', lang: 'js', src: "const observer = new PerformanceObserver(list => {\n  for (const entry of list.getEntries()) {\n    console.log('LCP after', Math.round(entry.startTime), 'ms:', entry.element);\n  }\n});\nobserver.observe({ type: 'largest-contentful-paint', buffered: true });" } },
+          '`buffered: true` also gives you what was measured **before** your script was running. Without it you would miss the most important part.',
+          '**The trap:** `buffered` only works with `type`, not with `entryTypes: […]`. There it is ignored without a message.',
+          { think: { q: 'Do you have to write this yourself for Core Web Vitals?', a: 'Better take the small library `web-vitals`. It knows the many special cases.' } }
         ]
       },
       {
-        title: 'end what you have begun',
+        title: 'When do they call?',
         body: [
-          'An observer that is not ended goes on, and holds your function and everything that the function knows. In an app that changes its pages without a reload, this adds up over the hours.',
-          'So give all four the same form: a function that **starts** and gives back a function that **ends**. This fits exactly to the effects of React: `useEffect(() => onSize(ref.current, setSize), [])`.',
-          'There is one more thing at the end. What has been noted but not yet reported is **lost** with `disconnect()`. In our test, a change right before it was never seen. For a clean end, first call `takeRecords()` and work through the rest. This exists for changes, visibility and measurements, but not for sizes.'
-        ]
-      },
-      {
-        title: 'choose, and say why not the others',
-        body: [
-          { stepper: 'evening' },
-          'The page of Twelve Tunnels needs all four, and each only for its own job. The curves start and stop with visibility. The canvas follows the size of its card. The foreign map is watched at one single box. And the measurements ask for the old notes.',
-          'And what it does **not** need: an observer for "two columns or one", because this is a container query. One for the list of its own tunnels, because the state knows it. And one for the images, because `loading="lazy"` is one word.'
+          { word: ['Frame', 'For each picture the browser goes through the same steps: JavaScript, layout, painting. The observers call at different places:'] },
+          { stepper: 'when' },
+          { demo: 0 },
+          { demo: 1 },
+          { think: { q: 'With which one can you still correct something before the person sees it?', a: 'With Mutation and Resize: they come before painting. Intersection comes afterwards.' } }
         ]
       }
     ],
-    stepsAfter: [
-      { h3: 'All four, side by side' },
-      { table: { title: 'The table that is asked for in interviews', head: ['', 'Intersection', 'Resize', 'Mutation', 'Performance'], rows: [['watches', 'visible part', 'size of a box', 'elements, attributes, text', 'measurements'], ['speaks', 'after the picture', 'before the picture', 'right after your code', 'when there is time'], ['first call', 'always, at once', 'always, at once', 'only after a change', 'at once, with `buffered`'], ['the trap', 'forgetting `isIntersecting`', 'changing the same box', 'an endless loop', '`buffered` with `entryTypes`'], ['one for many elements', 'yes', 'yes', 'yes', 'one for each type'], ['all browsers since', 'March 2019', 'July 2020', 'July 2015', 'depends on the type']] } }
+    after: [
+      'In React they belong in an effect, with the clean-up as the return value:',
+      { code: { label: 'in React', lang: 'jsx', src: "useEffect(() => {\n  const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));\n  observer.observe(box.current);\n  return () => observer.disconnect();\n}, []);" } }
     ],
-    staffIntro: 'A senior answer adds four things: how many observers, sizes that travel through the whole app, foreign code, and errors that are none.',
-    staffPoints: [
-      { title: 'One observer or five hundred?', body: [
-        'A list with 500 rows, each with its own observer: each has its own callback, and the browser has to call 500 functions. One shared observer gets **one** call with all entries. For visibility and for sizes, this is a noticeable difference in long lists. In our lab file, all elements with the same setting share one. The price is a small table that says which function belongs to which element, and it must be tidied up. For five cards, do not do it.'
+    deeper: [
+      { title: 'Several thresholds', body: [
+        '`threshold: 0.5` reports when half is visible, `threshold: [0, 0.5, 1]` at three points. Useful for "at least half was visible for one second".'
       ] },
-      { title: 'Do not send sizes through the whole app', body: [
-        'It is tempting: a hook that gives the width of a box, and components that ask `if (width > 600)`. Then each change of size draws half of the page anew, at each step while somebody drags a divider. And on the server, there is no width, so the first picture is wrong and jumps. Use container queries for the look. If JavaScript really must know, give it a **class** ("narrow", "wide") and not a number, so that it changes twice and not 200 times.'
+      { title: 'Do not render for every pixel', body: [
+        'If you put the width into the state while somebody drags, React renders with every pixel. Better store the **meaning**: `narrow` or `wide`. Then it only changes at the border.'
       ] },
-      { title: 'A widget that you cannot trust', body: [
-        'Watching a foreign widget with a `MutationObserver` is a repair, and not an agreement. The next version of the widget has other elements, and your code does nothing, or the wrong thing. Before that, ask whether there is an event or a setting for it. If not, write down why, watch as little as possible, and let a test in a real browser run each night against the real widget. If the widget is important for sales, put it into a frame, where it cannot touch your page at all.'
+      { title: 'Not lost before stopping', body: [
+        '`observer.takeRecords()` gives you reports that have been collected but not yet delivered. Call it before `disconnect()` if every change matters.'
       ] },
-      { title: 'The error that fills your reports', body: [
-        '"ResizeObserver loop completed with undelivered notifications" is the most frequent entry in many error reports, and nearly always harmless for the user. Do not simply throw all of them away. Count them for each page. A few at the change of a scroll bar are normal. If one page suddenly has a thousand times more after a release, somebody has built a circle, and the battery of the visitors pays for it. For everything else, a filter with a limit is right.'
+      { title: 'Testing', body: [
+        'jsdom knows `MutationObserver`, but neither Intersection nor Resize, because it has no layout. In tests put in a pretended class whose function you call yourself, and check the rest in a real browser.'
       ] }
     ],
-    walks: [
-      { label: 'watch.js: four observers, one form', lang: 'js',
-        code: `// Four observers, one form: start something, and get back the function that ends it.
-
-const shared = new Map();                                              // one IntersectionObserver for all elements with the same settings
-export function onView(element, tell, { near = '0px' } = {}) {
-  if (!shared.has(near)) {
-    const tells = new Map();
-    shared.set(near, { tells, observer: new IntersectionObserver(entries => { for (const e of entries) tells.get(e.target)?.(e.isIntersecting); }, { rootMargin: near }) });
-  }
-  const { observer, tells } = shared.get(near);
-  tells.set(element, tell); observer.observe(element);
-  return () => { observer.unobserve(element); tells.delete(element); };
-}
-
-export function onSize(element, tell) {
-  let last = '';
-  const observer = new ResizeObserver(([entry]) => {
-    const { inlineSize, blockSize } = entry.contentBoxSize[0], width = Math.round(inlineSize), height = Math.round(blockSize), key = width + 'x' + height;
-    if (key !== last) { last = key; tell({ width, height }); }          // half a pixel is no news
-  });
-  observer.observe(element);
-  return () => observer.disconnect();
-}
-
-export function onChange(element, tell, what = { childList: true }) {
-  const observer = new MutationObserver(records => {
-    observer.disconnect();                                             // what tell() changes is not reported to ourselves
-    try { tell(records); } finally { if (!ended) observer.observe(element, what); }
-  });
-  let ended = false;
-  observer.observe(element, what);
-  return () => { ended = true; const rest = observer.takeRecords(); observer.disconnect(); if (rest.length) tell(rest); };
-}
-
-export function onTiming(type, tell, options = {}) {
-  if (!PerformanceObserver.supportedEntryTypes.includes(type)) return () => {};
-  const observer = new PerformanceObserver(list => list.getEntries().forEach(tell));
-  observer.observe({ type, buffered: true, ...options });              // buffered: also what happened before us
-  return () => { observer.takeRecords().forEach(tell); observer.disconnect(); };
-}`,
-        notes: [
-          '`onChange` stops listening while your function works. So it may change the same box.',
-          '`onTiming` does nothing in browsers that do not know the type. An unknown type is no error there, only a warning in the console, so it is better to ask before.'
-        ] },
-      { label: 'useSize.js: a hook that gives a word', lang: 'js',
-        code: `import { useEffect, useRef, useState } from 'react';
-import { onSize } from './watch.js';
-
-// const [ref, kind] = useSize(({ width }) => (width < 400 ? 'narrow' : 'wide'));
-export function useSize(turnInto = size => size) {
-  const ref = useRef(null), turn = useRef(turnInto), [value, setValue] = useState(null);   // null: not known yet, also on the server
-  useEffect(() => { turn.current = turnInto; });
-  useEffect(() => onSize(ref.current, size => setValue(turn.current(size))), []);          // start gives back the end
-  return [ref, value];
-}`,
-        notes: [
-          'If the caller turns the size into a word, React draws the component only when the word changes. In our test, 201 different widths led to fewer than 8 drawings.',
-          'For the look alone, a container query is still better.'
-        ] },
-      { label: 'frame.js: the resize loop as a small model', lang: 'js',
-        code: `// A small model of what the browser does with ResizeObservers in one frame.
-// boxes: { name: { depth, size } }     react(name, boxes) may change sizes, like a callback does.
-export function frame(boxes, seen, react) {
-  let shallowest = -1; const log = [];
-  for (;;) {
-    const changed = Object.keys(boxes).filter(n => seen[n] !== boxes[n].size);
-    const active = changed.filter(n => boxes[n].depth > shallowest);    // only deeper than the last round
-    if (!active.length) return { log, left: changed };                  // left: told in the next frame, with an error event
-    shallowest = Math.min(...active.map(n => boxes[n].depth));
-    for (const n of active) seen[n] = boxes[n].size;
-    for (const n of active) { log.push(\`\${n}: \${boxes[n].size}\`); react(n, boxes); }
-  }
-}`,
-        notes: [
-          'This follows the rule in the specification: after each round, only boxes that are deeper than the shallowest one of this round.',
-          'It is a model for understanding. The browser does the same with real layouts.'
-        ] },
-      { label: 'watch.test.js: what can be proved without a browser', lang: 'js',
-        code: `import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { PerformanceObserver as NodeObserver, performance as clock } from 'node:perf_hooks';
-import { onChange, onSize, onTiming, onView } from './watch.js';
-import { frame } from './frame.js';
-
-const tick = () => new Promise(r => setTimeout(r, 0));
-let made;
-beforeEach(() => {
-  made = [];
-  class Pretend { constructor(tell, options) { Object.assign(this, { tell, options, elements: new Set() }); made.push(this); } observe(e) { this.elements.add(e); } unobserve(e) { this.elements.delete(e); } disconnect() { this.elements.clear(); } }
-  vi.stubGlobal('IntersectionObserver', class extends Pretend {}); vi.stubGlobal('ResizeObserver', class extends Pretend {});
-});
-afterEach(() => vi.unstubAllGlobals());
-
-test('100 changes, one message, after the running code', async () => {
-  const box = document.createElement('div'), calls = [];
-  new MutationObserver(records => calls.push(records.length)).observe(box, { childList: true });
-  for (let i = 0; i < 100; i++) box.append('x');
-  expect(calls).toEqual([]);
-  await Promise.resolve(); expect(calls).toEqual([100]);
-});
-
-test('an observer that changes what it watches never ends', async () => {
-  const box = document.createElement('div'); let rounds = 0, timerRan = false;
-  const observer = new MutationObserver(() => { if (++rounds === 1000) observer.disconnect(); else box.append('!'); });
-  observer.observe(box, { childList: true }); setTimeout(() => { timerRan = true; }, 0);
-  box.append('start');
-  while (rounds < 1000) await Promise.resolve();
-  expect(timerRan).toBe(false);                                         // 1,000 rounds, and no timer, no click, no picture in between
-});
-
-test('onChange may tidy up without hearing itself, and loses nothing at the end', async () => {
-  const box = document.createElement('div'), told = [];
-  const stop = onChange(box, records => { told.push(records.length); box.append('tidy'); });
-  box.append('a', 'b'); await tick(); expect(told).toEqual([1]);
-  box.append('c'); await tick(); expect(told).toEqual([1, 1]);
-  box.append('d'); stop(); expect(told).toEqual([1, 1, 1]); await tick(); expect(told).toHaveLength(3);
-});
-
-test('disconnect alone throws the last changes away', async () => {
-  const box = document.createElement('div'), told = vi.fn(), observer = new MutationObserver(told);
-  observer.observe(box, { childList: true }); box.append('last words'); observer.disconnect();
-  await tick(); expect(told).not.toHaveBeenCalled();
-});
-
-test('PerformanceObserver: what was before it came', async () => {
-  clock.mark('early'); const got = { plain: [], buffered: [], list: [] };
-  const by = (name, options) => { const o = new NodeObserver(l => got[name].push(...l.getEntries().map(e => e.name))); o.observe(options); return o; };
-  const all = [by('plain', { type: 'mark' }), by('buffered', { type: 'mark', buffered: true }), by('list', { entryTypes: ['mark'], buffered: true })];
-  clock.mark('late'); await new Promise(r => setTimeout(r, 20)); all.forEach(o => o.disconnect());
-  expect(got).toEqual({ plain: ['late'], buffered: ['early', 'late'], list: ['late'] });        // buffered needs type, not entryTypes
-});
-
-test('onTiming passes over what the browser does not know', () => {
-  expect(PerformanceObserver.supportedEntryTypes ?? []).not.toContain('no-such-thing');
-  vi.stubGlobal('PerformanceObserver', NodeObserver); expect(() => onTiming('no-such-thing', () => {})()).not.toThrow();
-});
-
-test('onView: one observer for 200 elements, and a clean end', () => {
-  const seen = []; const cards = Array.from({ length: 200 }, () => document.createElement('i')), stops = cards.map((c, i) => onView(c, v => seen.push([i, v])));
-  expect(made).toHaveLength(1); made[0].tell([{ target: cards[7], isIntersecting: true }]); expect(seen).toEqual([[7, true]]);
-  stops.forEach(s => s()); expect(made[0].elements.size).toBe(0); made[0].tell([{ target: cards[7], isIntersecting: false }]); expect(seen).toHaveLength(1);
-});
-
-test('onSize: only whole pixels, only news', () => {
-  const told = []; onSize(document.createElement('div'), s => told.push(s.width));
-  for (const inlineSize of [300, 300.2, 299.8, 310]) made[0].tell([{ contentBoxSize: [{ inlineSize, blockSize: 100 }] }]);
-  expect(told).toEqual([300, 310]);
-});
-
-test('the resize loop, as a model', () => {
-  const grow = (n, b) => { if (n === 'card') b.card.size += 10; };
-  expect(frame({ card: { depth: 2, size: 100 } }, {}, grow)).toEqual({ log: ['card: 100'], left: ['card'] });           // it changes itself: the rest waits
-  const inner = (n, b) => { if (n === 'card') b.chart.size = b.card.size - 20; };
-  expect(frame({ card: { depth: 2, size: 100 }, chart: { depth: 3, size: 0 } }, { chart: 0 }, inner)).toEqual({ log: ['card: 100', 'chart: 80'], left: [] });   // deeper is fine
-  const outer = (n, b) => { if (n === 'chart') b.card.size += 5; };
-  expect(frame({ card: { depth: 2, size: 100 }, chart: { depth: 3, size: 50 } }, { card: 100 }, outer).left).toEqual(['card']);  // upwards is not
-});`,
-        notes: [
-          'These 9 tests, and one for the hook, passed with Vitest 5.1.2 on Node 24. The changes were watched with the real `MutationObserver` of jsdom, the measurements with the real `PerformanceObserver` of Node.',
-          'jsdom has no layout, so visibility and size were played by a pretended class. **No real browser** was used. The order inside of a frame comes from the specifications.'
-        ] }
+    walk: [
+      'A typical use: load more as soon as the end of the list comes near. The observer watches a small invisible element at the end:',
+      { code: { label: 'EndlessList.jsx', lang: 'jsx', src: "function EndlessList({ load }) {\n  const [items, setItems] = useState([]);\n  const [cursor, setCursor] = useState(0);       // null: nothing more\n  const end = useRef(null);\n\n  useEffect(() => {\n    if (cursor === null) return;\n    let active = true;\n    const observer = new IntersectionObserver(([entry]) => {\n      if (!entry.isIntersecting) return;          // the first call also comes when it is not visible\n      observer.disconnect();                      // load only once per page\n      load(cursor).then(page => {\n        if (!active) return;\n        setItems(old => [...old, ...page.items]);\n        setCursor(page.next);\n      });\n    }, { rootMargin: '300px' });                  // 300 px early\n\n    observer.observe(end.current);\n    return () => { active = false; observer.disconnect(); };\n  }, [cursor, load]);\n\n  return (\n    <>\n      <ul>{items.map(item => <li key={item.id}>{item.name}</li>)}</ul>\n      <p ref={end} role=\"status\">{cursor === null ? 'That was everything' : 'Loading…'}</p>\n    </>\n  );\n}" } },
+      { lines: { title: 'The important lines', lang: 'jsx', rows: [
+        ['if (!entry.isIntersecting) return;', 'The trap of the first call.'],
+        ['observer.disconnect();', 'Otherwise it would load twice.'],
+        ["rootMargin: '300px'", 'Begin before the person arrives.'],
+        ['return () => { … }', 'Clean up when the component disappears.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: 'Listening to `resize` of the window for the width of a card.', right: '`ResizeObserver`. The card can also change without the window.' },
+      { wrong: 'The first call means: visible.', right: 'It comes for every element. Check `isIntersecting`.' },
+      { wrong: 'Changing the box that you watch in the `ResizeObserver`.', right: 'Watch the outer box, and change only what is inside.' },
+      { wrong: 'A `MutationObserver` on the whole page of your own app.', right: 'You know your state. Use it only for foreign code.' },
+      { wrong: 'Forgetting `disconnect()`.', right: 'It belongs in the clean-up of the effect.' }
+    ],
+    say: [
+      'Intersection watches what is visible, Resize the size of a box, Mutation changes in the HTML, and Performance what the browser has measured. All of them collect and call with a list.',
+      'They come at different moments: Mutation directly after my code, Resize after the layout and before painting, Intersection and Performance afterwards.',
+      'First I ask whether CSS or HTML can do it: container queries, loading="lazy". I know the traps: the first call, loops if I change what I watch, and buffered only with type. And I always clean up.'
+    ],
+    follow: [
+      ['How do you write a hook `useSize`?', 'A ref, a `ResizeObserver` in an effect, and the size in the state. Better: a function that turns the size into a word, so that it does not render for each pixel.'],
+      ['Can an `IntersectionObserver` see that something covers the element?', 'No, only the position. A closed menu on top of it does not matter to it.'],
+      ['One observer per element or one for all?', 'One for all with the same settings. It can watch many elements, and `entry.target` says which one it is.'],
+      ['Is there also an observer for scrolling?', 'No. For the end of scrolling there is the event `scrollend`, and for animations while scrolling there is CSS.']
+    ],
+    quiz: [
+      ['Which observer for "load more at the end"?', '`IntersectionObserver`'],
+      ['Which one for the width of a card?', '`ResizeObserver`'],
+      ['What does `rootMargin: \'300px\'` do?', 'It reports 300 pixels earlier.'],
+      ['When does the first call of the `IntersectionObserver` come?', 'Immediately, visible or not.'],
+      ['What is `buffered: true` for?', 'To also get earlier measurements.'],
+      ['What belongs in the clean-up?', '`observer.disconnect()`']
+    ],
+    takeaways: [
+      'Do not ask, let yourself be told.',
+      'Visible, size, change, measurement.',
+      'CSS first.',
+      'Do not change what you watch.',
+      'Always clean up.'
+    ],
+    figures: [
+      {
+        id: 'four', viewBox: '0 0 360 180', title: 'Four observers, four questions',
+        desc: 'Intersection: visible? Resize: how big? Mutation: what is different? Performance: how quick?',
+        caption: 'Same pattern, different question.',
+        svg: `${B(8, 10, 166, 70, 'f-blue', 'Intersection', 'Is it visible?')}${B(186, 10, 166, 70, 'f-green', 'Resize', 'How big is it?')}${B(8, 96, 166, 70, 'f-yellow', 'Mutation', 'What has changed?')}${B(186, 96, 166, 70, 'f-grey', 'Performance', 'How quick was it?')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'when', viewBox: '0 0 360 160', title: 'One picture, and who calls when',
+        desc: 'JavaScript, then Mutation. Layout, then Resize. Painting, then Intersection and Performance.',
+        svg: frames([[0, 'Mutation', 'Your code has run. Directly afterwards, the MutationObserver calls.'], [1, 'Resize', 'The layout is calculated, all sizes are known. Now the ResizeObserver calls, before painting.'], [2, 'Intersection, Performance', 'The picture is on its way to the screen. The other two call afterwards.']].map(([k, w, t]) => [t, `${['JavaScript', 'Layout', 'Painting'].map((n, i) => B(6 + i * 120, 20, 106, 48, i === k ? 'f-yellow' : 'f-grey', n) + (i < 2 ? L('M' + (112 + i * 120) + ' 44 H' + (126 + i * 120)) : '')).join('')}${A('M' + (59 + k * 120) + ' 68 V104')}${B(k === 2 ? 130 : 6 + k * 120, 108, k === 2 ? 224 : 106, 40, 'f-green', w)}`]))
+      }
     ],
     demos: [
       {
-        title: 'Two of the four, live',
-        intro: 'Make the box wider or narrower, and add notes to it. The page writes down who speaks, and how often.',
-        markup: `<div class="demo-controls"><label>Width of the box <input type="range" class="ob-width" min="30" max="100" value="70"></label><button type="button" class="ob-one">Add one note</button><button type="button" class="ob-many">Add 50 notes at once</button><button type="button" class="ob-clear">Empty</button></div>
-          <div class="demo-stage"><div class="ob-box"><canvas class="ob-canvas" height="60" aria-hidden="true"></canvas><div class="ob-notes"></div></div></div><p class="demo-readout ob-read" aria-live="polite"></p>`,
-        css: '.ob-box{border:2px solid #60a5fa;border-radius:10px;padding:10px;box-sizing:border-box}.ob-canvas{display:block;width:100%;height:60px}.ob-notes{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;max-height:90px;overflow:auto}.ob-notes i{font-style:normal;font-size:.8em;border:1px solid #8791a7;border-radius:5px;padding:1px 6px}:root[data-theme="light"] .ob-box{border-color:#1d4ed8}',
+        title: 'Which one do you take?',
+        intro: 'Choose a task.',
+        markup: `<div class="demo-controls"><label>Task <select class="wo-t"><option value="0">load a picture only when it comes near</option><option value="1">start a video when half of it is visible</option><option value="2">two columns if the card is wide</option><option value="3">draw a chart anew if its box changes</option><option value="4">notice when a foreign widget has finished</option><option value="5">send the loading time of real visitors</option></select></label></div><div class="demo-stage"><b class="wo-o"></b></div><p class="demo-readout wo-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), box = $('.ob-box'), canvas = $('.ob-canvas'), notes = $('.ob-notes'); let sizes = 0, changes = 0, records = 0, width = 0, n = 0;
-          const say = who => G.put($('.ob-read'), who + ' ResizeObserver: ' + sizes + (sizes === 1 ? ' call' : ' calls') + (width ? ', now ' + width + ' pixels wide' : '') + '. MutationObserver: ' + changes + (changes === 1 ? ' call' : ' calls') + ', ' + records + (records === 1 ? ' record.' : ' records.'));
-          function curve() { const c = canvas.getContext && canvas.getContext('2d'); if (!c) return; canvas.width = width; c.strokeStyle = getComputedStyle(box).borderTopColor; c.lineWidth = 2; c.beginPath(); for (let x = 0; x <= width; x += 4) c.lineTo(x, 30 + 18 * Math.sin(x / 26) + 6 * Math.sin(x / 7)); c.stroke(); }
-          if (typeof ResizeObserver === 'function') new ResizeObserver(([e]) => { const w = Math.round(e.contentBoxSize ? e.contentBoxSize[0].inlineSize : e.contentRect.width); if (w === width) return; width = w; sizes++; curve(); say('The size has changed.'); }).observe(box);
-          new MutationObserver(list => { changes++; records += list.length; say('The content has changed.'); }).observe(notes, { childList: true });
-          const add = k => { for (let i = 0; i < k; i++) notes.append(G.el('i', {}, 'note ' + ++n)); };
-          $('.ob-width').addEventListener('input', e => { box.style.width = e.target.value + '%'; }); box.style.width = '70%';
-          $('.ob-one').addEventListener('click', () => add(1)); $('.ob-many').addEventListener('click', () => add(50)); $('.ob-clear').addEventListener('click', () => { G.put(notes); }); say('Nothing yet.');
+          const $ = s => root.querySelector(s); const D = [['No observer: loading="lazy"', 'HTML can do this by itself.'], ['IntersectionObserver, threshold 0.5', 'And stop it again when it leaves.'], ['No observer: a container query', 'CSS can do this by itself.'], ['ResizeObserver', 'CSS cannot draw a chart.'], ['MutationObserver', 'You cannot influence foreign code, so you watch it.'], ['PerformanceObserver', 'Or the library web-vitals, which uses it.']];
+          function draw() { const [o, r] = D[+$('.wo-t').value]; G.put($('.wo-o'), o); G.put($('.wo-r'), r); }
+          $('.wo-t').addEventListener('change', draw); draw();
         },
-        read: 'Fifty notes are one call with fifty records. And the curve is drawn anew only when the width has really changed.'
+        read: 'Twice the answer is: none at all. Always ask that first.'
       },
       {
-        title: 'A resize loop, round by round',
-        intro: 'What does your function change after it hears about the card? Look which boxes are told in the first frame.',
-        markup: `<div class="demo-controls"><label>The function changes <select class="ol-what"><option value="chart">the chart inside</option><option value="card">the card itself</option><option value="page">the column around it</option></select></label><button type="button" class="ol-next">Next frame</button><button type="button" class="ol-reset">Start again</button></div>
-          <div class="demo-stage"><ol class="ol-log"></ol></div><p class="demo-readout ol-read" aria-live="polite"></p>`,
-        css: '.ol-log{margin:0;padding-left:24px;display:grid;gap:6px;max-height:210px;overflow:auto}.ol-log li{border:1px solid #8791a7;border-radius:7px;padding:5px 10px}.ol-log li.ol-wait{border-color:#f87171;border-width:2px}:root[data-theme="light"] .ol-log li.ol-wait{border-color:#b91c1c}',
+        title: 'The first call',
+        intro: 'Five pictures, two of them visible. What does the callback do?',
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="fc-c"> check isIntersecting</label><button type="button" class="fc-b">Start observing</button></div><div class="demo-stage"><div class="fc-g"></div></div><p class="demo-readout fc-r" aria-live="polite"></p>`,
+        css: '.fc-g{display:flex;gap:6px;flex-wrap:wrap}.fc-g span{border:1px solid var(--line);border-radius:6px;padding:6px 8px}.fc-g .l{background:var(--good);color:#06120a}.fc-g .x{background:var(--bad);color:#1a0505}',
         js(root, G) {
-          const $ = s => root.querySelector(s); let boxes, seen, frames, log, errors;
-          function reset() { boxes = { column: { depth: 1, size: 640 }, card: { depth: 2, size: 600 }, chart: { depth: 3, size: 200 } }; seen = { column: 640, card: 580, chart: 200 }; frames = errors = 0; log = []; next(); }
-          function next() {
-            const what = $('.ol-what').value; let top = -1, told = 0; frames++;
-            for (;;) {
-              const changed = Object.keys(boxes).filter(k => seen[k] !== boxes[k].size), active = changed.filter(k => boxes[k].depth > top);
-              if (!active.length) { if (changed.length) { errors++; log.push([frames, changed.join(', ') + ': has to wait. The window gets an error event.', true]); } else if (!told) log.push([frames, 'nothing new, nobody is called', false]); break; }
-              top = Math.min(...active.map(k => boxes[k].depth)); active.forEach(k => { seen[k] = boxes[k].size; });
-              for (const k of active) { told++; log.push([frames, k + ' is told: ' + boxes[k].size + ' pixels', false]); if (k === 'card') { if (what === 'chart') boxes.chart.size = boxes.card.size - 20; if (what === 'card') boxes.card.size += 10; if (what === 'page') boxes.column.size += 10; } if (k === 'column') boxes.card.size = boxes.column.size - 40; }
-            }
-            G.put($('.ol-log'), ...log.map(([f, t, w]) => G.el('li', { class: w ? 'ol-wait' : '' }, 'frame ' + f + ', ' + t)));
-            G.put($('.ol-read'), errors ? errors + (errors === 1 ? ' error event' : ' error events') + ' in ' + frames + (frames === 1 ? ' frame.' : ' frames.') + ' Press "Next frame": does it ever come to rest?' : 'No error in ' + frames + (frames === 1 ? ' frame.' : ' frames.'));
-          }
-          $('.ol-next').addEventListener('click', next); $('.ol-reset').addEventListener('click', reset); $('.ol-what').addEventListener('change', reset); reset();
+          const $ = s => root.querySelector(s);
+          function draw(on) { const c = $('.fc-c').checked; $('.fc-g').replaceChildren(...[1, 2, 3, 4, 5].map(n => { const e = document.createElement('span'), v = n < 3, l = on && (v || !c); e.textContent = n + (v ? ' visible' : ' further down') + (l ? ', loaded' : ''); e.className = l ? (v ? 'l' : 'x') : ''; return e; })); G.put($('.fc-r'), !on ? 'Nothing is being watched yet.' : c ? 'Only the two visible pictures are loaded.' : 'All five were loaded at once! The first call comes for each element.'); }
+          $('.fc-b').addEventListener('click', () => draw(true)); $('.fc-c').addEventListener('change', () => draw(false)); draw(false);
         },
-        read: 'Only the first choice comes to rest. The other two go on in each frame, for as long as the page is open.'
+        read: 'One forgotten `if`, and the whole effort was for nothing.'
       }
     ],
-    mistakes: [
-      { wrong: 'For the width of a card, I listen to `resize` of the window.', right: 'A menu, a font or a longer text change the card without the window. Use `ResizeObserver`, or CSS.' },
-      { wrong: 'A `ResizeObserver` decides between one and two columns.', right: 'This is a container query, and needs no JavaScript.' },
-      { wrong: 'The function of a `ResizeObserver` changes the size of the same box.', right: 'Watch the outer box, and change only what is inside.' },
-      { wrong: 'A `MutationObserver` on the whole `body`, for all kinds of changes.', right: 'Watch the smallest box and only what you need. In your own app, use your state.' },
-      { wrong: '`entryTypes: [...]` together with `buffered: true`.', right: '`buffered` works only with `type`. Make one observer for each type.' },
-      { wrong: 'The first call means that the element is visible.', right: 'It comes for all elements. Look at `isIntersecting`.' },
-      { wrong: 'The component is gone, the observer is still there.', right: 'End it in the clean-up, and take the last records with you.' }
-    ],
-    say: [
-      'Intersection watches what is visible, Resize the size of a box, Mutation what changes in the page, and Performance what the browser has measured. All four collect and call me later.',
-      'They speak at different moments. Mutation comes right after my code, Resize after the layout and before the picture, Intersection and Performance after it.',
-      'Each has a trap. Resize: do not change the box that you watch. Mutation: an endless loop, if I change what I watch. Performance: `buffered` works only with `type`.',
-      'First I ask whether CSS can do it: container queries, lazy loading, `content-visibility`. And whatever I start, I end in the clean-up.'
-    ],
-    follow: [
-      ['How would you write a hook `useSize` for React?', 'It takes a ref and gives back width and height. In an effect, it starts `onSize`, and the function that ends it is the clean-up. The first value is `null`, because on the server and in the first picture there is no size, and the component must be able to live with that. I round, and set the state only for a new value. If the caller needs only "narrow or wide", I let them give a function that turns the size into a word, so that the component is not drawn for each pixel.'],
-      ['Can an `IntersectionObserver` tell that something lies on top of the element?', 'The normal one cannot. It only compares rectangles with the visible area. Chrome has an extension, `trackVisibility` with a `delay`, that also looks whether something covers the element or whether it is transparent. It is made for advertisements and payment buttons, against tricks with invisible frames. Firefox and Safari do not have the whole of it. For my own page, I would solve the covering in the layout.'],
-      ['Why does a `MutationObserver` not fire for the text in an input field?', 'Because typing changes the **property** `value` and not the attribute, and no element is added. For fields there is the event `input`. The same goes for a checkbox and for the scroll position. The observer sees the tree of elements with its attributes and texts, and nothing of the inner state.'],
-      ['How do you test code with these observers?', 'In two parts. The logic, "what do I do when it is visible", gets a pretended observer whose function the test calls by hand. This runs in milliseconds. The rest, whether the real observer really fires with my settings, I check in a real browser: scroll, look whether the picture has come. In jsdom there are only `MutationObserver` and what Node offers for measuring. The other two are missing completely, because there is no layout.'],
-      ['Are there more of them?', 'A few, for special jobs. `ReportingObserver` hands you warnings of the browser, for example about old functions, and `PressureObserver` tells how busy the processor is, in Chrome. They have the same form. If somebody asks for a "scroll observer": there are `scrollend` and scroll animations in CSS, and in most cases the visibility was what they wanted to know.']
-    ],
-    quiz: [
-      ['A menu at the side is closed, and a chart gets wider. Which observer?', '`ResizeObserver` on the box around the chart.'],
-      ['Which of the four speak before the picture is painted?', '`MutationObserver` and `ResizeObserver`.'],
-      ['50 elements are added in one loop. How often is the function of a `MutationObserver` called?', 'Once, with 50 records.'],
-      ['Your function hears about the card and changes the chart inside of it. Is there an error?', 'No. Deeper boxes are told in the same frame.'],
-      ['`observe({ entryTypes: ["mark"], buffered: true })`: do you get old marks?', 'No. `buffered` works only with `type`.'],
-      ['A card should show its picture on the left when it is wide, and on top when it is narrow. What do you use?', 'A container query in CSS, and no observer.'],
-      ['What is lost with `disconnect()`, and how do you save it?', 'The records that were not reported yet. Call `takeRecords()` before.']
-    ],
-    takeaways: [
-      'Visible, size, content, time: four questions, four observers.',
-      'All of them collect, and call you later.',
-      'Two speak before the picture, two after it.',
-      'Watch the outer box, change the inner one.',
-      'Never change what a `MutationObserver` watches without a pause.',
-      '`buffered` needs `type`.',
-      'CSS first: container queries and lazy loading.',
-      'Starting gives back a function that ends.'
-    ],
+    prereqs: [['intersection', 'the first observer in detail'], ['event-loop', 'tasks and frames'], ['react-basics', 'effects and their clean-up']],
     related: ['intersection', 'event-loop', 'infinite-scroll-feed', 'frontend-observability', 'memory-leak-8hr-retail-session'],
     staff: [
       'Share one observer in long lists, and only there.',
@@ -460,11 +220,8 @@ test('the resize loop, as a model', () => {
       ['web-vitals', 'https://github.com/GoogleChrome/web-vitals']
     ],
     portal: {
-      good: [
-        'Intersection = visible part (after paint, first call for every element, check `isIntersecting`); Resize = box size (after layout, before paint); Mutation = DOM edits (microtask, batched); Performance = measurements (`type` + `buffered: true`, `entryTypes` ignores `buffered`).',
-        'Traps: changing the observed box gives "loop completed with undelivered notifications", only deeper boxes are told in the same frame; a MutationObserver that edits its own target freezes the page. CSS first (container queries, `loading=lazy`). Always return a stop function; `takeRecords()` before `disconnect()`.'
-      ],
-      code: { lang: 'js', tags: ['browser-apis'], src: "// Every start gives back the function that ends it. Fits useEffect(() => onSize(ref.current, setSize), [])\nfunction onView(element, tell, near = '0px') {\n  const o = new IntersectionObserver(([e]) => tell(e.isIntersecting), { rootMargin: near });\n  o.observe(element); return () => o.disconnect();\n}\nfunction onSize(element, tell) {                         // watch the outer box, change only what is inside\n  let last = '';\n  const o = new ResizeObserver(([e]) => {\n    const { inlineSize, blockSize } = e.contentBoxSize[0], width = Math.round(inlineSize), height = Math.round(blockSize);\n    if (last !== (last = width + 'x' + height)) tell({ width, height });\n  });\n  o.observe(element); return () => o.disconnect();\n}\nfunction onChange(element, tell, what = { childList: true }) {\n  let ended = false;\n  const o = new MutationObserver(records => {\n    o.disconnect();                                      // do not hear what tell() changes itself\n    try { tell(records); } finally { if (!ended) o.observe(element, what); }\n  });\n  o.observe(element, what);\n  return () => { ended = true; const rest = o.takeRecords(); o.disconnect(); if (rest.length) tell(rest); };\n}\nfunction onTiming(type, tell) {                          // 'largest-contentful-paint', 'event', 'mark', …\n  if (!PerformanceObserver.supportedEntryTypes.includes(type)) return () => {};\n  const o = new PerformanceObserver(list => list.getEntries().forEach(tell));\n  o.observe({ type, buffered: true });                   // buffered works with type, not with entryTypes\n  return () => o.disconnect();\n}" }
+      good: ['Intersection = visible part (after painting; the first call comes for every element, check `isIntersecting`); Resize = box size (after layout, before painting); Mutation = changes in the HTML (directly after your code, collected); Performance = measurements (`type` + `buffered: true`).', 'Traps: changing the watched box gives a resize loop; a MutationObserver that changes its own target freezes the page; `entryTypes` ignores `buffered`. HTML and CSS first (`loading="lazy"`, container queries). Always `disconnect()` in the clean-up.'],
+      code: { lang: 'js', tags: ['browser-apis'], src: "// every start returns the function that ends it: fits into an effect\nfunction onVisible(element, tell, margin = '0px') {\n  const o = new IntersectionObserver(([entry]) => tell(entry.isIntersecting), { rootMargin: margin });\n  o.observe(element);\n  return () => o.disconnect();\n}\nfunction onSize(element, tell) {                    // watch the outer box, change only what is inside\n  const o = new ResizeObserver(([entry]) => tell(Math.round(entry.contentRect.width)));\n  o.observe(element);\n  return () => o.disconnect();\n}\nfunction onMeasured(type, tell) {                   // e.g. 'largest-contentful-paint'\n  const o = new PerformanceObserver(list => list.getEntries().forEach(tell));\n  o.observe({ type, buffered: true });              // buffered works only with type\n  return () => o.disconnect();\n}" }
     }
   });
 })();
