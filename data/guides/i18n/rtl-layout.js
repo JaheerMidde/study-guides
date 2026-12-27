@@ -1,401 +1,246 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
-  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: the same parcel card twice, left to right and right to left. o = what is right on the RTL side.
-  const card = (x, o, rtl) => { const at = (dx, w) => rtl ? x + 330 - dx - w : x + dx; return `<rect class="f-none" x="${x}" y="28" width="330" height="86" rx="5"/><rect class="${o.edge ? 'f-green' : rtl ? 'f-red' : 'f-blue'}" x="${rtl && !o.edge ? x : at(0, 7)}" y="28" width="7" height="86"/>${B(rtl && !o.pic ? x + 18 : at(18, 60), 40, 60, 60, rtl && !o.pic ? 'f-red' : 'f-grey', ['picture', S])}${B(rtl && !o.pic ? x + 90 : at(90, 130), 42, 130, 26, rtl && !o.name ? 'f-red' : 'f-grey', [rtl && !o.name ? 'name 3 ( )' : rtl ? '(3) name' : 'name (3)', S])}${B(rtl && !o.pic ? x + 250 : at(250, 68), 74, 68, 26, rtl && !o.icon ? 'f-red' : 'f-blue', [rtl && o.icon ? '&lt; more' : 'more >', S])}`; };
-  const fr = (o, line, k = 'd-dim') => `${T(179, 18, 'left to right', S + ' d-mid')}${T(541, 18, 'right to left', S + ' d-mid')}${card(14, { edge: 0, pic: 1, name: 1, icon: 1 }, false)}${card(376, o, true)}${T(360, 144, line, k + ' d-small d-mid')}`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('rtl-layout', {
-    schema: 2,
-    id: 'rtl-layout', track: 'i18n', order: 6, level: 'Hard',
+    schema: 3,
+    id: 'rtl-layout',
+    track: 'i18n',
+    order: 6,
+    level: 'Hard',
     title: 'Layout for any language: RTL, bidirectional text, logical CSS properties and text expansion',
     concepts: ['internationalisation', 'css', 'rtl', 'layout'],
     verified: '2026-12-26',
-    goal: 'The parcel service in Foxley now has an Arabic page. The texts have been translated, `dir="rtl"` is set, and Dashiell is content. Then Leila, who reads Arabic, opens it. The picture sticks to the wrong side, the arrow points backwards, and next to the sender’s name the number of parcels stands on the wrong side of the brackets. In addition, the German word does not fit into the button. By the end of this guide you will be able to build a page that works in both directions and with long words, and to find nearly all the mistakes **without** reading Arabic.',
-    question: ['How do you support languages that are written from right to left, and what has to be considered with mixed text and long words?'],
-    ask: [
-      'What does `dir="rtl"` turn round by itself, and what not?',
-      'Why do numbers and brackets jump to the wrong side?',
-      'Which icons are mirrored, and which are not?',
-      'How do you test this if nobody in the team reads Arabic?'
-    ],
-    plain: 'Some languages are read from right to left, and some words are three times as long as in English. How do you build one page that is right for all of them?',
-    expects: [
-      'That the direction stands in the **HTML** and not in the CSS.',
-      'That you say `start` and `end` instead of left and right.',
-      'That you isolate names and everything that people have typed.',
-      'That you know that not everything is mirrored.',
-      'That texts have room to grow.'
-    ],
-    words: [
-      ['LTR, RTL', 'From left to right, from right to left. Arabic, Hebrew, Persian and Urdu are written RTL.'],
-      ['dir', 'The attribute in HTML that sets the direction: ltr, rtl or auto.'],
-      ['Logical property', 'CSS in the direction of reading: inline-start instead of left.'],
-      ['inline, block', 'Along the line, and across it from line to line.'],
-      ['Bidirectional text, bidi', 'Text in which both directions occur, such as an English name in an Arabic sentence.'],
-      ['Strong character', 'A letter with a fixed direction. Digits, spaces and brackets do not have one.'],
-      ['Isolate', 'Putting a piece of text into a box, so that it does not influence what stands beside it.'],
-      ['<bdi>', 'The HTML tag that does this. Works out the direction by itself.'],
-      ['Mirroring', 'Turning an icon round, as in a mirror.'],
-      ['Text expansion', 'Translations are mostly longer than the English text.'],
-      ['Trial language', 'Artificially lengthened texts for testing. Also called a pseudo-locale.']
-    ],
-    prereqs: [['i18n-basics', 'languages, whole sentences and formats'], ['css-basics', 'margin, padding and flex'], ['translating-react-app', 'where the texts come from']],
-    analogy: {
-      title: 'the door in the mirror',
-      paras: [
-        'You are explaining to somebody on the phone how to furnish a room. "The cupboard goes on the left, next to the door." In the neighbouring flat, which is built as a mirror image, this sentence is wrong. If you had said "the cupboard goes **next to the door**, the table by the window", it would be right in both flats. That is logical CSS: do not say left, say "at the beginning".',
-        'But not everything in the flat is mirrored. The clock runs in the same direction in both, and the writing on the books is not turned round. If somebody simply held a mirror in front of the whole flat, it would be wrong as well. One has to know for each thing whether it hangs on the **room** or on **itself**.'
-      ]
+    goal: 'After this guide you can build one layout that works for English as well as for Arabic, without a second stylesheet.',
+    ask: ['What does `dir="rtl"` turn round by itself, and what not?', 'Why do numbers and brackets jump to the wrong side?', 'Which icons are mirrored, and which are not?', 'How do you test this if nobody in the team reads Arabic?'],
+    plain: 'English is read from left to right. Arabic, Hebrew and Urdu are read from right to left. For these readers a page begins at the **right**: the menu is there, the text starts there, and "next" points to the left. Does one have to build everything twice? No. The browser does most of it by itself, if you say the direction and stop writing "left" and "right" in your CSS. The rest is a short list, and this guide goes through it.',
+    start: {
+      know: 'You know margin, padding and flex in CSS, and that texts for other languages come from a file.',
+      need: 'One change in thinking: do not say **left** and **right**, but **start** and **end**. The start is where one begins to read. In English that is the left, in Arabic the right.'
     },
-    figures: [
-      {
-        id: 'logical', viewBox: '0 0 720 206', title: 'Left and right, or start and end',
-        desc: 'margin-left: on the left in both directions, wrong in RTL. margin-inline-start: on the left in LTR, on the right in RTL, always at the beginning of reading.',
-        caption: 'Flex, grid and text turn round by themselves with dir. What you have written with left and right stays where it is.',
-        svg: `${T(230, 20, 'dir="ltr"', M + ' d-mid')}${T(560, 20, 'dir="rtl"', M + ' d-mid')}${T(14, 62, 'border-left', M)}${T(14, 142, 'border-', M)}${T(14, 158, 'inline-start', M)}${[[120, 34, 0, 'f-blue'], [450, 34, 0, 'f-red'], [120, 114, 0, 'f-blue'], [450, 114, 1, 'f-green']].map(([x, y, r, c]) => `<rect class="f-none" x="${x}" y="${y}" width="220" height="54" rx="4"/><rect class="${c}" x="${r ? x + 212 : x}" y="${y}" width="8" height="54"/>`).join('')}${A('M140 61 H310')}${A('M650 61 H480')}${A('M140 141 H310')}${A('M640 141 H480')}${T(560, 102, 'at the end of the line: wrong', 'd-bad d-small d-mid')}${T(560, 190, 'at the beginning: right', 'd-good d-small d-mid')}${T(230, 102, 'the arrow shows the direction of reading', S + ' d-mid')}`
-      },
-      {
-        id: 'bidi', viewBox: '0 0 720 214', title: 'Why the number jumps',
-        desc: 'An RTL name, then " (3) parcels" in an LTR line. Without isolation, the bracket and the 3 are pulled into the right-to-left piece. With bdi, the name is a box, and everything after it stays in place.',
-        caption: 'Digits and brackets have no direction of their own. They go along with the strong letter before them. A box around the name puts an end to it.',
-        svg: `${T(14, 28, 'in memory', S)}${[['NAME', 'f-yellow', 130], ['(', 'f-none', 40], ['3', 'f-none', 40], [')', 'f-none', 40], ['parcels', 'f-grey', 120]].reduce(([x, o], [t, c, w]) => [x + w + 6, o + B(x, 10, w, 30, c, [t, R])], [140, ''])[1]}${T(14, 98, 'without <bdi>'.replace('<', '&lt;'), S)}${[['3', 'f-red', 40], ['(', 'f-red', 40], ['EMAN', 'f-yellow', 130], [')', 'f-red', 40], ['parcels', 'f-grey', 120]].reduce(([x, o], [t, c, w]) => [x + w + 6, o + B(x, 80, w, 30, c, [t, R])], [140, ''])[1]}${T(540, 99, 'number before the name', 'd-bad d-small')}${T(14, 168, 'with <bdi>'.replace('<', '&lt;'), S)}<rect class="f-none d-dash" x="134" y="144" width="142" height="42" rx="5"/>${[['EMAN', 'f-yellow', 130], ['(', 'f-green', 40], ['3', 'f-green', 40], [')', 'f-green', 40], ['parcels', 'f-grey', 120]].reduce(([x, o], [t, c, w]) => [x + w + 6, o + B(x, 150, w, 30, c, [t, R])], [140, ''])[1]}${T(540, 169, 'everything in place', 'd-good d-small')}`
-      },
-      {
-        id: 'icons', viewBox: '0 0 720 178', title: 'Mirror it or not?',
-        desc: 'Mirror: forward, back, progress, list with indents, magnifying glass. Do not mirror: play, clock, tick, logo, numbers.',
-        caption: 'The question is: does the picture show the direction of reading? The lists follow the guidelines of Firefox.',
-        svg: `${B(14, 20, 340, 128, 'f-green')}${T(34, 46, 'mirror', 'd-bold d-small')}${['forward, back, "next page"', 'progress bar, sliding in', 'icons with lines of text', 'the magnifying glass (held in the hand)'].map((t, i) => T(34, 70 + i * 20, t, R)).join('')}${B(366, 20, 340, 128, 'f-grey')}${T(386, 46, 'leave as it is', 'd-bold d-small')}${['play, pause, rewind', 'clock, tick, cross', 'logo, photographs', 'everything with writing or digits'].map((t, i) => T(386, 70 + i * 20, t, R)).join('')}`
-      },
-      {
-        id: 'longer', viewBox: '0 0 720 210', title: 'The shorter the word, the more it grows',
-        desc: 'views in English 1. Korean 0.8, Portuguese and French 2.6, German 2.8, Italian 3. Short texts up to 10 characters: 200 to 300 per cent, over 70: 130.',
-        caption: 'Lengths from the W3C article "Text size in translation". Buttons and menus have the shortest words, and so they suffer the most.',
-        svg: `${[['Korean', '조회', 0.8, 'f-green'], ['English', 'views', 1, 'f-blue'], ['French', 'consultations', 2.6, 'f-yellow'], ['German', '-mal angesehen', 2.8, 'f-orange'], ['Italian', 'visualizzazioni', 3, 'f-red']].map(([l, w, n, c], i) => `${T(14, 34 + i * 34, l, S)}<rect class="${c}" x="90" y="${16 + i * 34}" width="${n * 130}" height="26" rx="4"/>${T(100 + n * 130, 34 + i * 34, l === 'Korean' ? `x ${n}` : `${w}, x ${n}`, R)}`).join('')}${T(360, 198, 'up to 10 characters: 200 to 300 per cent. Over 70: about 130.', 'd-dim d-small d-mid')}`
-      },
-      {
-        id: 'sorts', viewBox: '0 0 720 196', title: 'Who does which part of the work?',
-        desc: 'dir turns round text, flex, grid, tables, lists. Logical CSS turns round spacing, borders, positions. By hand: transform, shadows, gradients, scrolling, arrow keys, icons.',
-        caption: 'Three layers. The first one costs you one attribute, the second one a search and replace, the third one thinking.',
-        svg: `${[['by itself, with dir', 'text, flex, grid, tables, lists', 'f-green', 14], ['with start and end', 'spacing, borders, positions, corners, float', 'f-blue', 70], ['by hand', 'transform, shadows, gradients, scrollLeft, arrow keys, icons', 'f-yellow', 126]].map(([a, b, c, y]) => B(14, y, 692, 48, c, [a, 'd-bold d-small'], [b, S])).join('')}`
-      }
+    words: [
+      ['LTR', 'Left to right, such as English and Hindi.'], ['RTL', 'Right to left, such as Arabic, Hebrew and Urdu.'], ['dir', 'The attribute that says the direction.'], ['inline', 'The direction in which a line of text runs.'], ['block', 'The direction in which paragraphs follow each other, usually downwards.'], ['Logical property', 'A CSS property with start and end instead of left and right.'], ['Bidirectional text', 'Both directions in one line, "bidi" for short.'], ['Isolate', 'To pack a piece of text so that it does not disturb its surroundings.'], ['<bdi>', 'The HTML element that does this.'], ['Mirroring', 'To turn a picture round, left becomes right.'], ['Text expansion', 'Translated texts are longer.'], ['Trial language', 'An artificial translation for testing.']
     ],
-    steppers: [{
-      id: 'card', viewBox: '0 0 720 158', title: 'The parcel card is repaired step by step',
-      desc: 'Seven frames, on the left the LTR card, on the right the RTL card. What is wrong is red. Border, picture, name, icon are put right one after another.',
-      svg: `<g class="step-frame" data-caption="Step 1: dir=&quot;rtl&quot; is set. The text runs properly. But border, picture and button are written with left and right, and so they stay where they were. Everything red is wrong.">${fr({ edge: 0, pic: 0, name: 0, icon: 0 }, 'only the attribute: half of it is right', 'd-bad')}</g>
-        <g class="step-frame" data-caption="Step 2: border-left becomes border-inline-start. A program does this for the entire stylesheet. In English nothing changes, that is the beauty of it.">${fr({ edge: 1, pic: 0, name: 0, icon: 0 }, 'border-inline-start: the bar is at the beginning of the line')}</g>
-        <g class="step-frame" data-caption="Step 3: float: left becomes inline-start, and margin: 0 1rem 0 0 becomes margin-inline: 0 1rem. Now the picture stands on the right, with the space on its left.">${fr({ edge: 1, pic: 1, name: 0, icon: 0 }, 'float, margin and position likewise')}</g>
-        <g class="step-frame" data-caption="Step 4: the name of the sender is in Latin letters, in the middle of an Arabic line. The number in brackets is torn away. A bdi around the name, and everything is in its place.">${fr({ edge: 1, pic: 1, name: 1, icon: 0 }, '&lt;bdi> around everything that people have typed', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 5: the arrow for &quot;more&quot; points forwards, so now it has to point to the left. CSS has no logical word for this. A sign helps: --on is 1 or -1.">${fr({ edge: 1, pic: 1, name: 1, icon: 1 }, 'scale: var(--on) 1, only for icons with a direction', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 6: the trial language. All the texts become three times as long. Two buttons with a fixed width burst. They get a minimum width instead, and the row may wrap.">${fr({ edge: 1, pic: 1, name: 1, icon: 1 }, 'width: 90px becomes min-inline-size: 90px', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 7: Leila looks at it. One thing nobody else had noticed: the word for &quot;delivered&quot; is right but too formal. That is what one needs people for. Everything else had been found without them.">${fr({ edge: 1, pic: 1, name: 1, icon: 1 }, 'programs find the layout, people find the language', 'd-good')}</g>`
-    }],
-    bigPicture: [
-      'Right to left is not a special case for a few customers. Several hundred million people read in this direction. And the work for it does good to all the others too: whoever says "at the beginning" instead of "left" has a stylesheet that also copes with long words, large writing and narrow screens.',
-      { figure: 'sorts' },
-      'The three layers are worth remembering. The browser does most of it if you tell it the direction. A search and replace does the next part. Only with the last one do you have to think, and that part is small enough to go through it once by hand.'
+    big: [
+      { figure: 'both' },
+      { ordered: ['Say the direction in the HTML.', 'Write start and end in the CSS.', 'Mixed text: pack names.', 'Icons, movements and keys.', 'Leave room for longer words.', 'Test without knowing the language.'] }
     ],
-    stepsIntro: ['Foxley and its people are invented. The programs are real and have eight tests: rewriting CSS with PostCSS 8, working out the direction of a text, isolating names, scrolling and arrow keys, the trial language. How a browser really puts mixed text in order you can see in the second demo. In the tests there was no browser.'],
-    steps: [
+    lesson: [
       {
-        title: 'say the direction in the HTML',
+        title: 'Say the direction in the HTML',
         body: [
-          { stepper: 'card' },
-          '`<html lang="ar" dir="rtl">`, already from the server. With that the text begins on the right, flex rows and grids turn round, tables and lists too. The scrollbar of a box moves to the left.',
-          'Not in the CSS. The W3C says so clearly: do not use CSS to set the direction of a page. The direction belongs to the content. A reading aid, a print view or a page without styles have to know about it as well.',
-          'What hangs outside your page needs its own `dir`: an iframe, an e-mail, a window that a library attaches to `body` in another place. If the direction is on `html`, this mostly takes care of itself.'
+          { word: ['LTR', 'Most languages run from left to right. It is the default.'] },
+          { word: ['RTL', 'For the others you have to tell the browser.'] },
+          { word: ['dir', 'The attribute stands on `<html>`, next to the language:'] },
+          { code: { label: 'page.html', lang: 'html', src: "<html lang=\"ar\" dir=\"rtl\">" } },
+          'With this one word, a lot turns round by itself. Text begins at the right. The columns of flex, grid and tables start there too. Even the scroll bar can change sides.',
+          { play: { id: 'dir', title: 'Try it: one word turns the page', height: 210, html: "<style>\n  .row { display: flex; gap: 8px; }\n  .row div { padding: 10px; background: #dbe9ff; color: #111; border-radius: 8px; }\n  .late { position: relative; } \n  .late b { position: absolute; left: 0; }\n</style>\n<button onclick=\"const p = document.querySelector('#page'); p.dir = p.dir === 'rtl' ? 'ltr' : 'rtl'\">Turn round</button>\n<div id=\"page\" dir=\"ltr\">\n  <h3>Your basket</h3>\n  <div class=\"row\"><div>1. Pen</div><div>2. Bag</div><div>3. Book</div></div>\n  <p class=\"late\"><b>I am fixed at the left</b></p>\n</div>", task: 'What stays where it is? Look at its line in the CSS.' } },
+          'The direction belongs in the **HTML**, not in the CSS (`direction: rtl`). It is part of the content. A screen reader, a search engine and a page without CSS need it as well. And the server should send it, otherwise the page turns round in front of the reader\'s eyes.',
+          { think: { q: 'An English quotation stands in an Arabic page. What do you do?', a: 'Give this part its own `lang="en" dir="ltr"`. The attribute works on every element, not only on `<html>`.' } }
         ]
       },
       {
-        title: 'write start and end',
+        title: 'Write start and end',
         body: [
-          { figure: 'logical' },
-          '`margin-left` becomes `margin-inline-start`, `right: 1rem` becomes `inset-inline-end: 1rem`, `text-align: left` becomes `start`. In English nothing changes. So you can do it any time, in small pieces, long before the first Arabic page.',
-          '`toLogical` does it for a whole file. With the five rules from Foxley there were eight changes. More interesting are the four lines that it **could not** change, and which it reports: a `transform`, a shadow, corners in the short form, and a fixed width.',
-          'After that, a rule for Stylelint that forbids `left` and `right`. Otherwise the old spelling is back in three weeks, out of pure habit.'
+          'What does not turn round is what you have fixed with "left" and "right". For everything of this kind there is a second name:',
+          { word: ['inline', 'The direction along a line of text. In English from left to right, in Arabic from right to left.'] },
+          { word: ['block', 'The direction from paragraph to paragraph, so usually from top to bottom.'] },
+          { word: ['Logical property', 'These properties speak of start and end in these two directions:'] },
+          { table: { title: 'Old and new', head: ['Instead of', 'write'], rows: [
+            ['`margin-left`', '`margin-inline-start`'],
+            ['`padding-right`', '`padding-inline-end`'],
+            ['`left: 0` (position)', '`inset-inline-start: 0`'],
+            ['`text-align: left`', '`text-align: start`'],
+            ['`border-left`', '`border-inline-start`'],
+            ['`width`, `height`', '`inline-size`, `block-size`']
+          ] } },
+          { play: { id: 'logical', title: 'Try it: physical and logical', height: 230, html: "<style>\n  .box { padding: 10px; margin: 8px 0; background: #eee; color: #111; }\n  .old { border-left: 6px solid crimson; text-align: left; padding-left: 20px; }\n  .new { border-inline-start: 6px solid seagreen; text-align: start; padding-inline-start: 20px; }\n</style>\n<button onclick=\"const p = document.querySelector('#page'); p.dir = p.dir === 'rtl' ? 'ltr' : 'rtl'\">Turn round</button>\n<div id=\"page\" dir=\"ltr\">\n  <div class=\"box old\">left and right</div>\n  <div class=\"box new\">start and end</div>\n</div>", task: 'Turn it round. Which box is now wrong for an Arabic reader?' } },
+          'There is no disadvantage for English pages: `margin-inline-start` is there the same as `margin-left`. So write it like this from the first day, even if no Arabic is planned.',
+          { think: { q: 'A shadow, `box-shadow: 4px 0 8px`, falls to the right. Is there a logical name for it?', a: 'No. Shadows and `transform` do not know start and end. For them you need a small aid, which comes in step 4.' } }
         ]
       },
       {
-        title: 'put a box around names',
+        title: 'Mixed text',
         body: [
-          { figure: 'bidi' },
-          'The browser puts mixed text in order by looking at the letters. Letters have a direction. Digits, spaces and brackets have **none**, they go along with their neighbours. So with "NAME (3)" the number can end up in front of the name, if the name is in the other direction than the line.',
-          'The solution is a box: `<bdi>` around everything whose content you do not know. Names, titles, search words, file names. It works out the direction itself and separates it from what stands around it. For whole paragraphs or input fields that people fill in, there is `dir="auto"`: the first letter with a direction decides. `direction` in this guide does the same for a test.',
-          'Telephone numbers, product numbers and code are always written from left to right: `dir="ltr"`.',
-          { callout: { kind: 'warn', paras: ['In places without HTML, such as the title of the window, a notification or a text message, invisible characters do the same job: U+2068 before and U+2069 after. But then remove such characters from the name **beforehand**. With them, a malicious name can turn round the text next to it, and "gpj.exe" looks like a harmless picture. `isolate` does both.'] } }
+          { word: ['Bidirectional text', 'In an Arabic sentence there are often English names, web addresses and numbers. The browser sorts such lines by itself: each letter knows its direction.'] },
+          'But some characters have **no** direction of their own: brackets, colons, hyphens, full stops. Digits have only a weak one. They follow their neighbours, and that sometimes puts them in the wrong place. If a name comes from a person, you cannot foresee it.',
+          { stepper: 'bidi' },
+          { word: ['Isolate', 'The solution is to pack the foreign piece. Then the browser sorts it by itself, and it does not influence what stands around it.'] },
+          { word: ['<bdi>', 'That is what this HTML element does. Use it for everything that people have typed: names, titles, comments.'] },
+          { play: { id: 'bdi', title: 'Try it: a name with and without bdi', height: 170, html: "<style>li { margin: 10px 0; }</style>\n<ul>\n  <li>\u0645\u064a\u0646\u0627: 3 orders</li>\n  <li><bdi>\u0645\u064a\u0646\u0627</bdi>: 3 orders</li>\n  <li>Asha: 3 orders</li>\n</ul>", task: 'Compare the first two lines. On which side of the name does the 3 stand?' } },
+          { lines: { title: 'Three more helpers', lang: 'html', rows: [
+            ['<textarea dir="auto"></textarea>', 'The first letter that is typed decides the direction.'],
+            ['<input type="tel" dir="ltr">', 'Telephone numbers always run from left to right.'],
+            ['\\u2068 name \\u2069', 'The same as `<bdi>`, as invisible characters, for places without HTML such as the page title.']
+          ] } },
+          { think: { q: 'Why does the fault not appear in the test with "Asha"?', a: 'Because Asha is written from left to right, like the text around it. It only appears if both directions meet. So your test data need at least one Arabic name.' } }
         ]
       },
       {
-        title: 'decide about each icon',
+        title: 'Icons, movements and keys',
         body: [
-          { figure: 'icons' },
-          'Does the picture show the direction of reading? Then mirror it: forward, back, a progress bar. If it shows a thing or has a meaning that is the same everywhere, leave it: a play button, a tick, a clock, a logo. The Firefox guidelines give one surprising case: the magnifying glass is mirrored, since one holds it in the hand.',
-          'Technically a sign is enough: `--on: 1`, and with `[dir="rtl"]` it is `-1`. With this you can also turn round `translateX`, shadows and gradients. Give the class to the **icon** (`icon-forward`), not to the place. Then each designer decides it once.'
+          { word: ['Mirroring', 'An arrow for "next" points to the right in English, and has to point to the left in Arabic. But not every picture may be turned round:'] },
+          { table: { title: 'Mirror it?', head: ['Yes: it shows the direction of reading', 'No'], rows: [
+            ['arrows for next and back', 'play and pause'],
+            ['a list with bullets, indent', 'a clock: it runs the same way everywhere'],
+            ['a progress bar', 'a tick, a logo, a photo'],
+            ['a speech bubble at the side', 'a picture with text in it']
+          ] } },
+          'For `transform` and shadows you need a number that knows the direction. A CSS variable is enough: 1 or -1.',
+          { lines: { title: 'A helper for the rest', lang: 'css', rows: [
+            [':root { --way: 1; }', 'Normal.'],
+            ['[dir="rtl"] { --way: -1; }', 'Turned round. It is inherited by everything inside.'],
+            ['.icon-next { transform: scaleX(var(--way)); }', 'Mirrors the icon in RTL.'],
+            ['.drawer { transform: translateX(calc(100% * var(--way))); }', 'Pushes the closed drawer out on the right side.']
+          ] } },
+          'In JavaScript there are two things. **Scrolling:** in RTL `scrollLeft` begins at 0 and goes into the **minus**. So "next" is `scrollBy({ left: -200 })`. **Arrow keys:** the left key means "next" in RTL, because the next element is seen on the left.',
+          { play: { id: 'keys', title: 'Try it: one function for both', js: "const step = (key, rtl) => {\n  const forward = rtl ? 'ArrowLeft' : 'ArrowRight';\n  const back = rtl ? 'ArrowRight' : 'ArrowLeft';\n  return key === forward ? 1 : key === back ? -1 : 0;\n};\nfor (const rtl of [false, true])\n  console.log(rtl ? 'rtl' : 'ltr', '| ArrowRight:', step('ArrowRight', rtl), '| ArrowLeft:', step('ArrowLeft', rtl));\n\n// in the page:  const rtl = getComputedStyle(element).direction === 'rtl';", task: 'Add `ArrowUp` and `ArrowDown`. Do they depend on the direction?' } },
+          { demo: 0 },
+          { think: { q: 'A bar for the volume: does it grow from the right in Arabic?', a: 'Yes, usually. It is a progress in the direction of reading. But the timeline of a video stays from left to right, just as the play button does not change.' } }
         ]
       },
       {
-        title: 'scrolling, keys, movements',
+        title: 'Leave room for longer words',
         body: [
-          'Here are the mistakes that one does not see in a picture. `scrollLeft` is 0 at the beginning on the right and then runs into the **minus**. So a "next" button with `scrollBy({ left: 200 })` does nothing at all in Arabic. `forward` turns the sign round, `travelled` takes the amount without a sign.',
-          'With the arrow keys, what counts is what one **sees**. In a row of tabs from right to left, the next one is on the left. So ArrowLeft goes forward. The Firefox guidelines name this as a typical fault: pressing left and landing on the right.',
-          'And whatever slides in comes from the other side. If a drawer sits at the end of the line, it slides in from the left in Arabic.'
+          { word: ['Text expansion', 'Translations are rarely as long as the English text. The shorter the text, the greater the difference. "Buy" may become two or three times as long, a paragraph perhaps a third longer.'] },
+          'So a button with a fixed width breaks. Better let the text decide, with a lower limit:',
+          { lines: { title: 'A button that can grow', lang: 'css', rows: [
+            ['.button { min-inline-size: 6rem; padding-inline: 1rem; }', 'At least this wide, and wider if necessary.'],
+            ['.row { display: flex; flex-wrap: wrap; gap: 0.5rem; }', 'If it does not fit, the last one goes into the next line.'],
+            ['.text { min-inline-size: 0; overflow-wrap: anywhere; }', 'Very long words may be broken.']
+          ] } },
+          { play: { id: 'long', title: 'Try it: a longer word', height: 200, html: "<style>\n  .bar { display: flex; gap: 8px; margin: 10px 0; width: 260px; border: 1px dashed #999; padding: 6px; }\n  .bar b { background: #dbe9ff; color: #111; padding: 8px; border-radius: 8px; }\n  .fixed b { width: 70px; overflow: hidden; white-space: nowrap; }\n  .free { flex-wrap: wrap; }\n  .free b { min-width: 70px; }\n</style>\n<div class=\"bar fixed\"><b>Add to basket</b><b>Remember</b><b>Back</b></div>\n<div class=\"bar free\"><b>Add to basket</b><b>Remember</b><b>Back</b></div>", task: 'Write a longer word instead of \"Back\". What happens in each of the two rows?' } },
+          'Arabic letters also need more **height**. So no fixed heights for text, and a line height of about 1.6 instead of 1.2.',
+          { think: { q: 'Is it a good idea to cut long texts off with three dots?', a: 'Only where the rest can be seen elsewhere, such as in a list with a detail page. Never for buttons. "Delete acc…" might mean "account" or "accessory".' } }
         ]
       },
       {
-        title: 'leave room for long words',
+        title: 'Test without knowing the language',
         body: [
-          { figure: 'longer' },
-          'Short texts grow the most. The W3C names 200 to 300 per cent of the length for up to ten characters. "views" becomes "visualizzazioni" in Italian. And buttons, menus and tabs consist of nothing but short words.',
-          'So: no fixed widths and heights for things with text in them. `min-inline-size` instead of `width`. Rows may wrap: `flex-wrap: wrap`. In flex rows, `min-inline-size: 0`, so that something can become narrower. And `overflow-wrap: anywhere` for one single very long word.',
-          'Be careful with cutting off by "…". In English it hits the end of a long name, in German half of the button.'
-        ]
-      },
-      {
-        title: 'test without knowing the language',
-        body: [
-          'A **trial language** makes long texts out of the English ones: "views" becomes "[víéws lorem i]". You can still read it, and see at once three things: where the text does not fit, where it has been cut off (the bracket is missing), and what has **not** been translated at all (no accents). `trial` leaves gaps such as `{name}` alone.',
-          'In addition a switch for `dir` in your component library, and pictures for comparison in both directions. Most of the mistakes are seen there by people who do not read a word of Arabic.',
-          'At the end, somebody who does read it. Not for the layout, but for everything else: the tone, the wrong word, the picture that means something different.',
-          { table: { title: 'What was wrong, and who finds it?', head: ['Mistake', 'What finds it', 'Cost'], rows: [
-            ['`left` in the CSS', 'lint rule', 'none'],
-            ['Text does not fit', 'trial language', 'one look'],
-            ['Text not translated', 'trial language', 'one look'],
-            ['Arrow points backwards', 'pictures in RTL', 'one look'],
-            ['Number next to the name', 'trial name in Hebrew in the test data', 'one entry'],
-            ['Arrow key goes the wrong way', 'test with `dir="rtl"`', 'a few lines'],
-            ['Wrong tone', 'a person who reads it', 'one hour, and worth it']
-          ] } }
+          { word: ['Trial language', 'You do not need a translation for testing. A small program turns the English texts into longer ones with accents and brackets. You can still read them.'] },
+          { play: { id: 'trial', title: 'Try it: build a trial language', js: "const marks = { a: '\u00e4', e: '\u00eb', i: '\u00ef', o: '\u00f6', u: '\u00fc' };\nfunction trial(text) {\n  const long = text.replace(/[aeiou]/g, c => marks[c]);\n  const more = '~'.repeat(Math.ceil(text.length * 0.4));\n  return '[' + long + more + ']';\n}\nconsole.log(trial('Buy'));\nconsole.log(trial('Add to basket'));\nconsole.log(trial('Your basket is empty'));", task: 'On the page there is a text without brackets. What does this tell you? And what if the last bracket is missing?' } },
+          'Together with `dir="rtl"` this finds nearly everything:',
+          { list: ['A text without brackets does not come from the translations. It is fixed in the code.', 'A missing last bracket: the text has been cut off.', 'Something on the wrong side: there is still a "left" or "right" in the CSS.'] },
+          'Put a switch for the direction into your component library, and let picture tests run in both. A lint rule can forbid `margin-left` and its relatives. For the language itself, ask a person who reads it, ideally before the first release.',
+          { demo: 1 },
+          { think: { q: 'When should one begin with this?', a: 'On the first day, because it costs almost nothing then. Later you have to look through every file.' } }
         ]
       }
     ],
-    stepsAfter: [
-      'In an interview, name the three layers: what `dir` does, what logical CSS does, what you do by hand. Then give the example with the name and the number. It shows that you have really seen such a page.',
-      'If you are asked where you would begin: with new CSS in `start` and `end`, today, even if no Arabic page is planned. It costs nothing, and it is the largest part of the later work.'
-    ],
-    staffIntro: 'A staff-level answer makes sure that nobody has to think of it: in the design system, in the lint, in the test data. And it knows where the limits of mirroring are.',
-    staffPoints: [
-      { title: 'Prevent it, do not repair it', body: [
-        'A move to right to left costs months if it comes at the end, and almost nothing if it is there from the beginning. Three rules are enough: a lint rule against `left` and `right`, both directions for each component in the library, and trial names in the test data. Among the test customers of each project there should be one with a Hebrew or Arabic name, one with a name of 60 letters, and one with a single letter. These three people find more mistakes than many a tester.',
-        { callout: { kind: 'staff', paras: ['Do not write "supports RTL" in the plan as a project of its own. Write: "New CSS uses start and end, from Monday." That is a decision that needs no budget.'] } }
+    deeper: [
+      { title: 'An English part in an Arabic page', body: [
+        'The helper `--way` is inherited. So in an English part inside an Arabic page you have to set it back: `[dir="ltr"] { --way: 1; }`. The selector `:dir(rtl)` asks for the direction that really applies, also with `dir="auto"`.'
       ] },
-      { title: 'Components from outside', body: [
-        'Your own CSS is mostly the smaller part. The date picker, the map, the chart, the editor come from others. Before choosing a library, open its example, type `document.documentElement.dir = "rtl"` into the console, and use the keyboard. That takes a minute and saves months. Charts are a question of their own: many Arabic readers are used to time running from left to right in diagrams. Do not decide that at your desk. Ask three people.'
+      { title: 'Why not mirror the stylesheet automatically?', body: [
+        'There are tools that produce a second file with left and right exchanged. That works for old projects. But then there are two files to load and to check, and mixed pages are difficult. With start and end, one file is enough.'
       ] },
-      { title: 'More than turning round', body: [
-        'Arabic needs more height: many letters go far above and below the line, so `line-height` should be larger, and spacing between letters tears connected letters apart. Capital letters do not exist, therefore `text-transform: uppercase` has no effect and highlighting has to happen in another way. Italics are not usual either. And digits: some countries use 1 2 3, others ١ ٢ ٣. `Intl.NumberFormat` knows that, provided one hands over the region too, such as `ar-EG`.'
+      { title: 'Numbers', body: [
+        'A number is read from left to right in Arabic as well. Depending on the country, other digits are used. Leave that to `Intl.NumberFormat` with the right locale, and do not replace digits by hand.'
       ] },
-      { title: 'One place decides about the direction', body: [
-        'The direction follows from the language, so there is **one** list: language, name, direction. No component may guess by itself. When somebody changes the language while the page is open, `lang` and `dir` change together, in one step. And cached pages need the language in the address. Otherwise somebody gets an Arabic text with `dir="ltr"`, and this is the ugliest of all combinations. In React, pass the direction on through a context for the few places which need it in JavaScript. All the others take it from the CSS.'
+      { title: 'An existing large app', body: [
+        'First count the places with a search for `left` and `right`. A tool can exchange most of them. Then set `dir="rtl"` and go through the most important pages. Look at foreign libraries early, because you cannot change these yourself.'
       ] }
     ],
-    walks: [
-      { label: 'card.html: direction, name, number', lang: 'html',
-        code: `<html lang="ar" dir="rtl">
-
-<li class="parcel">
-  <h3>طرد من <bdi>Foxley Seeds (2)</bdi></h3>      <!-- a name: isolate it -->
-  <p dir="auto">Please ring twice!</p>              <!-- written by a customer -->
-  <a class="phone" href="tel:+441632960011" dir="ltr">+44 1632 960011</a>
-  <button class="more">تفاصيل <svg class="icon-forward" aria-hidden="true">…</svg></button>
-</li>`,
-        notes: [
-          'Three different cases: `bdi` for a name in the sentence, `auto` for a text by somebody else, `ltr` for a number.',
-          'The SVG is for the eyes only. The meaning is in the word next to it.'
-        ] },
-      { label: 'after.css: rewritten, and four lines by hand', lang: 'css',
-        code: `.parcel { padding-inline-start: 1rem; border-inline-start: 4px solid var(--action); text-align: start; }
-.parcel .picture { float: inline-start; margin-block: 0 0; margin-inline: 0 1rem; }
-.parcel .time { position: absolute; inset-inline-end: 1rem; top: .5rem; }
-.parcel .more { margin-inline-start: auto; }
-.parcel .more { border-radius: 0; border-start-end-radius: 8px; border-end-end-radius: 8px; width: auto; min-inline-size: 90px; }
-
-/* What has no start and no end gets a sign of its own. */
-:root { --on: 1; }
-[dir="rtl"] { --on: -1; }
-.drawer { inset-inline-end: 0; transform: translateX(calc(100% * var(--on)));
-          box-shadow: calc(-4px * var(--on)) 0 12px #0003; }
-.icon-forward { scale: var(--on) 1; }           /* arrows yes, play and clock no */
-.number, .phone { direction: ltr; unicode-bidi: isolate; }`,
-        notes: [
-          'The first four rules came out of the program. The rest are the four lines that it had reported.',
-          '`--on` is the only place at which the CSS asks about the direction.'
-        ] },
-      { label: 'logical.js: left becomes start', lang: 'js',
-        code: `import postcss from 'postcss';
-
-const NAME = [
-  [/^(margin|padding|border)-left/, '$1-inline-start'],
-  [/^(margin|padding|border)-right/, '$1-inline-end'],
-  [/^left$/, 'inset-inline-start'], [/^right$/, 'inset-inline-end'],
-  [/^border-top-left-radius$/, 'border-start-start-radius'],
-  [/^border-top-right-radius$/, 'border-start-end-radius'],
-  [/^border-bottom-left-radius$/, 'border-end-start-radius'],
-  [/^border-bottom-right-radius$/, 'border-end-end-radius'],
-];
-// There is no logical spelling for these. A person has to look.
-const LOOK = [
-  ['transform', /translate(X|3d)?\\(|skew|rotate/], ['translate', /./],
-  ['box-shadow', /(^|,)\\s*(inset\\s+)?-?[1-9.]/], ['text-shadow', /^-?[1-9.]/],
-  ['background', /to (left|right)|\\b(left|right)\\b/],
-  ['background-position', /left|right|%/], ['transform-origin', /left|right/],
-];
-
-// left and right become start and end. Returns the CSS and what is left over.
-export function toLogical(css) {
-  const root = postcss.parse(css), look = [];
-  let changed = 0;
-  root.walkDecls(d => {
-    const { prop, value } = d;
-    for (const [from, to] of NAME) if (from.test(d.prop)) d.prop = d.prop.replace(from, to);
-    if (/^(text-align|float|clear)$/.test(prop)) {
-      const [start, end] = prop === 'text-align' ? ['start', 'end'] : ['inline-start', 'inline-end'];
-      d.value = value.replace(/\\bleft\\b/, start).replace(/\\bright\\b/, end);
-    }
-    const four = value.split(/\\s+/);                     // margin: top right bottom left
-    if (/^(margin|padding)$/.test(prop) && four.length === 4 && four[1] !== four[3]) {
-      d.before({ prop: \`\${prop}-block\`, value: \`\${four[0]} \${four[2]}\` });
-      d.prop = \`\${prop}-inline\`; d.value = \`\${four[3]} \${four[1]}\`;
-    }
-    if (prop === 'border-radius' && four.length === 4 && new Set(four).size > 1) {
-      look.push(\`\${prop}: \${value}\`);
-    }
-    if (LOOK.some(([p, v]) => p === prop && v.test(value))) look.push(\`\${prop}: \${value}\`);
-    if (/^(width|height)$/.test(prop) && /px$/.test(value)) look.push(\`\${prop}: \${value} (fixed)\`);
-    if (d.prop !== prop || d.value !== value) changed++;
-  });
-  return { css: root.toString(), changed, look };
-}`,
-        notes: [
-          '`look` is worth more than `changed`. It is the list of the things that need a person.',
-          'Running it twice changes nothing more. So it can also be used as a check in the build.'
-        ] },
-      { label: 'names.js, sideways.js, trial.js: the rest', lang: 'js',
-        code: `const RTL = /[\\p{Script=Arabic}\\p{Script=Hebrew}\\p{Script=Syriac}\\p{Script=Thaana}\\p{Script=Nko}\\p{Script=Adlam}]/u;
-
-// What dir="auto" does: the first letter that has a direction decides.
-export function direction(text, otherwise = 'ltr') {
-  for (const c of text) {
-    if (!/\\p{L}/u.test(c)) continue;              // digits and signs do not count
-    return RTL.test(c) ? 'rtl' : 'ltr';
-  }
-  return otherwise;
-}
-
-// For places without HTML: title of the window, notification, file, SMS.
-// The invisible brackets keep the name together. In a page, take <bdi>.
-export function isolate(name) {
-  const clean = name.replace(/[\\u202A-\\u202E\\u2066-\\u2069]/g, '');  // nobody may turn us round
-  return \`\\u2068\${clean}\\u2069\`;
-}
-
-const rtl = el => getComputedStyle(el).direction === 'rtl';
-
-// How far from the beginning? From right to left, scrollLeft runs into the minus.
-export const travelled = el => Math.abs(el.scrollLeft);
-
-// "forward" means on in the reading direction, whichever way that is.
-export function forward(el, by) {
-  el.scrollBy({ left: rtl(el) ? -by : by });
-}
-
-// The arrow keys mean what one SEES. In a row from right to left,
-// the next entry is on the left.
-export function step(key, el) {
-  if (key !== 'ArrowLeft' && key !== 'ArrowRight') return 0;
-  return (key === 'ArrowRight') !== rtl(el) ? 1 : -1;
-}
-
-// A trial language: as long as a long translation, and everybody can read it.
-// Figures: averages from W3C, "Text size in translation".
-const factor = n => (n <= 10 ? 3 : n <= 20 ? 2 : n <= 30 ? 1.8 : n <= 50 ? 1.6 : n <= 70 ? 1.7 : 1.3);
-const ACCENT = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú', A: 'Á', E: 'É', O: 'Ó' };
-
-export function trial(message) {
-  const parts = message.split(/(\\{[^}]*\\})/);            // leave {name} alone
-  const text = parts.map((p, i) => (i % 2 ? p : p.replace(/[aeiouAEO]/g, c => ACCENT[c]))).join('');
-  const length = message.replace(/\\{[^}]*\\}/g, '').length;
-  const more = Math.max(0, Math.round(length * factor(length)) - length - 2);
-  return \`[\${text}\${' lorem ipsum dolor'.repeat(20).slice(0, more)}]\`;
-}`,
-        notes: [
-          '`direction("+49 30")` finds no letter. Then the page decides, and that is right.',
-          'The trial language uses the average figures of the W3C. So a five-letter word becomes 15 characters long.'
-        ] }
+    walk: [
+      'A card with a picture, a text and a button, for both directions:',
+      { code: { label: 'card.css', lang: 'css', src: ":root        { --way: 1; }\n[dir=\"rtl\"]  { --way: -1; }\n[dir=\"ltr\"]  { --way: 1; }            /* an English part inside an Arabic page */\n\n.card {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 1rem;\n  padding-inline: 1rem;\n  border-inline-start: 4px solid var(--accent);\n  text-align: start;\n}\n.card > .text { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }\n.card > .more { margin-inline-start: auto; min-inline-size: 6rem; }\n\n.icon-next { transform: scaleX(var(--way)); }" } },
+      'And the small helpers for JavaScript:',
+      { code: { label: 'direction.js', lang: 'js', src: "export const isRtl = el => getComputedStyle(el).direction === 'rtl';\n\n// +1 = forward, -1 = back, 0 = neither\nexport function step(key, rtl) {\n  if (key === 'ArrowRight') return rtl ? -1 : 1;\n  if (key === 'ArrowLeft') return rtl ? 1 : -1;\n  return 0;\n}\n\n// Scrolls one step forward, whichever side that is.\nexport const next = (el, by = 200) => el.scrollBy({ left: isRtl(el) ? -by : by, behavior: 'smooth' });\n\n// How far one has scrolled, always as a positive number\nexport const scrolled = el => Math.abs(el.scrollLeft);\n\n// Packs a name for places without HTML: page title, notification, alt text.\nexport const isolate = name => '\\u2068' + name.replace(/[\\u2066-\\u2069\\u202a-\\u202e]/g, '') + '\\u2069';" } },
+      { lines: { title: 'What to notice', lang: 'js', rows: [
+        ['getComputedStyle(el).direction', 'Asks the element itself, not the whole page. There may be English parts.'],
+        ['Math.abs(el.scrollLeft)', 'In RTL the number is negative.'],
+        ['.replace(/[\\u2066-…]/g, \'\')', 'Such invisible characters might already be in the name, and would break the packing.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: '`direction: rtl` in the CSS.', right: '`dir="rtl"` on `<html>`, sent by the server.' },
+      { wrong: 'A second stylesheet for Arabic.', right: 'One stylesheet with start and end.' },
+      { wrong: 'Writing a name straight into the sentence.', right: '`<bdi>`, or invisible characters in plain text.' },
+      { wrong: 'Mirroring all the icons.', right: 'Only those that show the direction of reading.' },
+      { wrong: 'Always `scrollBy({ left: 200 })` for "next".', right: 'Ask about the direction. In RTL it goes into the minus.' },
+      { wrong: 'Fixed widths for buttons.', right: '`min-inline-size`, and let rows wrap.' }
+    ],
+    say: [
+      'I set `lang` and `dir` on `<html>`, from the server. Then text, flex, grid and tables turn round by themselves. In the CSS I write start and end instead of left and right, so one stylesheet is enough.',
+      'A rest has to be done by hand: transforms, shadows, scrolling, arrow keys and icons. I mirror only icons that show the direction of reading, not the play button or the clock.',
+      'Everything that people have typed goes into `<bdi>`, because digits and brackets have no strong direction of their own and otherwise jump. Text fields get `dir="auto"`, telephone numbers `ltr`.',
+      'Buttons may grow, since short words can become two or three times as long. I test with a trial language and `dir="rtl"` in the component library, and ask somebody who reads the language.'
+    ],
+    follow: [
+      ['How would you bring Arabic into an existing app?', 'Exchange left and right with a tool, set `dir="rtl"`, go through the most important pages, and look at foreign libraries in the first week. A lint rule keeps new places out.'],
+      ['What is the difference between [dir="rtl"] and :dir(rtl)?', 'The first looks at the attribute, so it finds only the element that has it. The second looks at the direction that really applies to an element, inherited or automatic.'],
+      ['How do you handle input fields?', '`dir="auto"` for free text. Always `ltr` for email, web addresses, telephone and card numbers.'],
+      ['Does this also cover vertical writing?', 'Partly. Logical properties work there too, because inline and block then turn by a quarter. A real layout still has to be checked by somebody who reads it.']
+    ],
+    quiz: [
+      ['Where does the direction belong?', 'On `<html>`, as `dir="rtl"`.'],
+      ['What is the logical name for `margin-left`?', '`margin-inline-start`.'],
+      ['Why does one need `<bdi>`?', 'So that a name in another direction does not move digits and brackets around it.'],
+      ['Is the play button mirrored?', 'No.'],
+      ['Which sign does `scrollLeft` have in RTL?', 'It is zero at the start and then negative.'],
+      ['What does a text without brackets show in the trial language?', 'It is fixed in the code and does not come from the translations.']
+    ],
+    takeaways: [
+      'Start and end, not left and right.',
+      '`dir` belongs in the HTML.',
+      'Pack every name in `<bdi>`.',
+      'Mirror only what shows the direction of reading.',
+      'Test with a trial language from the first day.'
+    ],
+    figures: [
+      {
+        id: 'both', viewBox: '0 0 360 190', title: 'The same page in both directions',
+        desc: 'In LTR the menu is on the left, in RTL on the right.',
+        caption: 'Start and end stay the same. Only the side on which they are changes.',
+        svg: `${T(88, 20, 'ltr', 'd-bold d-mid')}${T(272, 20, 'rtl', 'd-bold d-mid')}${[0, 1].map(r => { const x = r ? 188 : 4, m = r ? x + 104 : x + 6, c = r ? x + 6 : x + 72; return `<rect class="f-grey" x="${x}" y="30" width="168" height="112" rx="8"/>` + B(m, 40, 58, 92, 'f-yellow', 'menu') + B(c, 40, 90, 40, 'f-blue', 'text') + B(r ? c : c + 28, 92, 62, 38, 'f-green', 'next') + T(x + 12, 166, r ? 'end' : 'start', 'd-dim d-small') + T(x + (r ? 130 : 136), 166, r ? 'start' : 'end', 'd-dim d-small'); }).join('')}${A('M50 162 H132')}${A('M308 162 H232')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'bidi', viewBox: '0 0 360 130', title: 'Why the number jumps',
+        desc: 'A name in Arabic followed by a colon and a number.',
+        svg: frames([
+          ['You write: name, colon, number, word. This is how it should be read.', [['name', 'f-yellow'], [':', 'f-grey'], ['3', 'f-grey'], ['orders', 'f-blue']], 'as you wrote it'],
+          ['The name runs from right to left. Colon and number have no strong direction and follow it.', [['name', 'f-yellow'], [':', 'f-yellow'], ['3', 'f-yellow'], ['orders', 'f-blue']], 'they join the name'],
+          ['So this whole group is turned round. Now the 3 stands in front of the name.', [['3', 'f-red'], [':', 'f-red'], ['name', 'f-yellow'], ['orders', 'f-blue']], 'as people see it'],
+          ['With bdi the name is packed. Colon and number belong to the English text again.', [['name', 'f-green'], [':', 'f-blue'], ['3', 'f-blue'], ['orders', 'f-blue']], 'with bdi']
+        ].map(([t, list, note]) => { let x = 14; return [t, list.map(([n, c]) => { const w = n.length > 2 ? 100 : 44, s = B(x, 24, w, 44, c, n); x += w + 12; return s; }).join('') + T(180, 104, note, 'd-bold d-mid')]; }))
+      }
     ],
     demos: [
       {
-        title: 'Turn the card round',
-        intro: 'Real CSS in your browser. Switch over the direction, and then the way the CSS is written. The words stay English on purpose.',
-        markup: `<div class="demo-controls"><label>Direction <select class="tc-d"><option value="ltr">left to right</option><option value="rtl">right to left</option></select></label><label>CSS with <select class="tc-c"><option value="phys">left and right</option><option value="logi">start and end</option></select></label><label>Text length, times <input type="range" class="tc-l" min="1" max="3" step="0.5" value="1"></label></div>
-          <div class="demo-stage"><div class="tc-card phys" dir="ltr"><span class="tc-pic" aria-hidden="true">▦</span><span class="tc-t"></span><span class="tc-m"></span></div></div><p class="demo-readout tc-read" aria-live="polite"></p>`,
-        css: '.tc-card{display:flow-root;max-width:24rem;border:1px solid var(--border,#8888);border-radius:6px;padding:.6rem}.tc-pic{font-size:34px;line-height:1}.tc-m{display:block;width:fit-content;border:1px solid currentColor;border-radius:6px;padding:.2rem .5rem;margin-top:.4rem}.tc-card.phys{border-left:6px solid #2563eb;text-align:left}.phys .tc-pic{float:left;margin-right:.75rem}.phys .tc-m{width:90px;overflow:hidden;white-space:nowrap;margin-left:auto}.tc-card.logi{border-inline-start:6px solid #2563eb;text-align:start}.logi .tc-pic{float:inline-start;margin-inline-end:.75rem}.logi .tc-m{margin-inline-start:auto;min-inline-size:90px}',
+        title: 'Mirror it or not?',
+        intro: 'The page is in Arabic. Decide for each icon.',
+        markup: `<div class="demo-stage"><b class="rl-q"></b></div><div class="demo-controls"><button type="button" data-a="1">Mirror</button><button type="button" data-a="0">Leave it</button><button type="button" class="rl-n">Next</button></div><p class="demo-readout rl-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), long = (t, n) => { const more = Math.round(t.length * (n - 1)); return more ? `${t} ${'lorem ipsum dolor sit amet '.repeat(6).slice(0, more).trim()}` : t; };
-          function show() { const c = $('.tc-card'), rtl = $('.tc-d').value === 'rtl', logi = $('.tc-c').value === 'logi', n = +$('.tc-l').value; c.dir = rtl ? 'rtl' : 'ltr'; c.className = `tc-card ${logi ? 'logi' : 'phys'}`; G.put($('.tc-t'), long('Parcel from Foxley', n)); G.put($('.tc-m'), `${long('Show more', n)} ${rtl && logi ? '←' : '→'}`); const bad = []; if (rtl && !logi) bad.push('The bar and the picture are at the end of the line, and the arrow points backwards.'); if (!logi && n > 1) bad.push('The button cuts off its text.'); G.put($('.tc-read'), bad.length ? bad.join(' ') : rtl ? 'Everything begins on the right, with the same CSS.' : n > 1 ? 'Longer texts fit.' : 'In English both look the same. That is why nobody notices.'); }
-          for (const s of ['.tc-d', '.tc-c', '.tc-l']) $(s).addEventListener('input', show); show();
+          const $ = s => root.querySelector(s); const Q = [['An arrow for the next page', 1, 'It shows the direction of reading.'], ['The play button of a video', 0, 'It stands for a device, and is the same everywhere.'], ['A clock', 0, 'Clocks run the same way in every country.'], ['A progress bar', 1, 'It fills up in the direction of reading.'], ['The logo of the company', 0, 'A mirrored logo is another logo.'], ['An arrow for undo, bent to the left', 1, 'It means "back", and back is on the right here.']]; let at = 0;
+          const draw = () => { G.put($('.rl-q'), Q[at][0]); G.put($('.rl-r'), 'Icon ' + (at + 1) + ' of ' + Q.length); };
+          for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.rl-r'), (+b.dataset.a === a ? 'Right. ' : a ? 'Better mirror it. ' : 'Better leave it. ') + w); });
+          $('.rl-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Begin with "left to right" and change only the CSS: no difference. Then turn the direction round.'
+        read: 'One question decides: does it show the direction of reading?'
       },
       {
-        title: 'Where does the number go?',
-        intro: 'Your browser puts this line in order itself. Choose a name, and switch the box around it on and off.',
-        markup: `<div class="demo-controls"><label>Sender <select class="bd-n"><option>ليلى</option><option>ליאת</option><option>Augustina</option></select></label><label>Line runs <select class="bd-d"><option value="ltr">left to right</option><option value="rtl">right to left</option></select></label><label><input type="checkbox" class="bd-b"> with bdi</label></div>
-          <div class="demo-stage"><p class="bd-out"></p></div><p class="demo-readout bd-read" aria-live="polite"></p>`,
-        css: '.bd-out{margin:0;font-size:22px}',
+        title: 'Test a small card',
+        intro: 'Switch the direction and the trial language. The card has two faults.',
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="rt-d"> Right to left</label><label><input type="checkbox" class="rt-t"> Trial language</label><label><input type="checkbox" class="rt-f"> Faults repaired</label></div><div class="demo-stage"><div class="rt-c"><b class="rt-h"></b><span class="rt-b"></span></div></div><p class="demo-readout rt-r" aria-live="polite"></p>`,
+        css: '.rt-c{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px}.rt-b{background:var(--accent);color:var(--card);border-radius:8px;padding:6px 10px;white-space:nowrap;overflow:hidden}',
         js(root, G) {
-          const $ = s => root.querySelector(s), RTL = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
-          function show() { const n = $('.bd-n').value, box = $('.bd-b').checked, out = $('.bd-out'), d = $('.bd-d').value; out.dir = d; out.replaceChildren(box ? G.el('bdi', {}, n) : document.createTextNode(n), document.createTextNode(' (3): 17 kg')); const other = RTL.test(n) !== (d === 'rtl'); G.put($('.bd-read'), box ? 'The name is in a box. The number stands after it, whichever way the name runs.' : other ? 'The name runs against the line. Look at where the 3 has gone.' : 'The name runs with the line. Without a box it is right too, by chance.'); }
-          for (const s of ['.bd-n', '.bd-d', '.bd-b']) $(s).addEventListener('input', show); show();
+          const $ = s => root.querySelector(s), t = (s, on) => on ? '[' + s.replace(/[aeiou]/g, c => ({ a: 'ä', e: 'ë', i: 'ï', o: 'ö', u: 'ü' })[c]) + '~'.repeat(Math.ceil(s.length * 0.4)) + ']' : s;
+          const draw = () => { const d = $('.rt-d').checked, l = $('.rt-t').checked, f = $('.rt-f').checked, c = $('.rt-c'), b = $('.rt-b'); c.dir = d ? 'rtl' : 'ltr'; G.put($('.rt-h'), t('Your basket', l)); G.put(b, t('Checkout', l)); c.style.borderLeft = f ? '' : '6px solid var(--accent)'; c.style.borderInlineStart = f ? '6px solid var(--accent)' : ''; if (f) c.style.borderLeft = d ? '' : c.style.borderLeft; b.style.width = f ? 'auto' : '84px'; const p = []; if (d && !f) p.push('The coloured edge is still on the left. It should be at the start.'); if (l && !f) p.push('The last bracket is missing on the button. The text is cut off.'); G.put($('.rt-r'), p.join(' ') || (f && (d || l) ? 'Edge and button are right.' : 'In English and from left to right one sees no fault.')); };
+          for (const s of ['.rt-d', '.rt-t', '.rt-f']) $(s).addEventListener('change', draw); draw();
         },
-        read: 'In the memory there is always the same thing: name, bracket, 3, bracket, colon, 17 kg. Only the order in the picture changes.'
+        read: 'Nobody has to read Arabic to find these two faults.'
       }
     ],
-    mistakes: [
-      { wrong: '`direction: rtl` in the CSS.', right: '`dir="rtl"` on `<html>`, from the server.' },
-      { wrong: 'A second stylesheet for Arabic with everything the other way round.', right: 'One stylesheet with `start` and `end`.' },
-      { wrong: 'Writing a name straight into the sentence.', right: '`<bdi>`, or invisible brackets in plain text.' },
-      { wrong: 'Mirroring all the icons.', right: 'Only those which show the direction of reading.' },
-      { wrong: '`scrollBy({ left: 200 })` for "next".', right: 'Ask about the direction. In RTL it goes into the minus.' },
-      { wrong: 'Fixed widths for buttons.', right: '`min-inline-size`, and let rows wrap.' },
-      { wrong: 'Beginning to test when the translation comes.', right: 'A trial language and a switch for `dir`, from the first day.' }
-    ],
-    say: [
-      'I set the direction in the HTML, with `lang` and `dir` on `html`. So text, flex, grid and tables already turn round. In the CSS I write `inline-start` and `inline-end` instead of left and right, then one stylesheet works for both.',
-      'By hand there is a rest: transforms, shadows, scrolling, arrow keys and icons. I only mirror icons that show the direction of reading, so arrows but not the play button or the clock.',
-      'With mixed text I put names and everything that people have typed into `bdi`, since digits and brackets have no direction of their own and otherwise jump to the wrong side. Input fields get `dir="auto"`, telephone numbers `ltr`.',
-      'Texts need room: short words can become three times as long. I test with a trial language and with `dir="rtl"` in the component library. That finds almost everything without anybody reading Arabic. For the language itself I ask somebody who does.'
-    ],
-    follow: [
-      ['You are given an existing large application and are to make it work in Arabic. How do you go about it?', 'First count: how many lines with `left` and `right`, how many libraries from outside, which pages do the first customers need? Then in this order. Rewrite the CSS automatically, in several small changes, with pictures for comparison in English: nothing may move. Switch on the lint rule on the same day. Then turn on `dir="rtl"` and go through the most important pages with a list. The libraries are the unknown quantity, so I look at them in the first week and not at the end. And from the beginning I look for one person who reads Arabic, for one hour a week.'],
-      ['What do :dir(rtl) and [dir="rtl"] have in common, and what is different?', '`[dir="rtl"]` looks at an **attribute**, so it only finds the element on which it stands. In order to reach something inside, one writes `[dir="rtl"] .icon`, and this goes wrong if there is an English part in the Arabic page. `:dir(rtl)` looks at the direction that really applies to the element, also with `dir="auto"`. That is more accurate, and it is in all the large browsers since the end of 2023. In this guide I set a variable at the attribute, because it is inherited. With an English island, one has to set it back there too, `[dir="ltr"] { --on: 1 }`.'],
-      ['How do you deal with input fields?', '`dir="auto"`, so the field turns round as soon as the first letter has been typed. For e-mail, web addresses and card numbers always `ltr`, but with the text at the side where the reader begins. The placeholder is a trap: with `auto` the content counts, not the placeholder, so an Arabic placeholder can stand on the wrong side in an empty field. And if you want to know the direction on the server, there is `dirname`: then the browser sends the direction along with the text. This is an old and little known attribute.'],
-      ['Does vertical writing belong to it too?', 'With logical properties you get it almost for nothing, since `inline` and `block` turn along with `writing-mode`. For Japanese and Chinese most websites are horizontal though, so I would not plan it unless somebody asks. In Mongolian it is the ordinary direction. What is useful now: thinking in `inline` and `block` instead of "width and height". Then the vertical heading in a narrow table column is no special case any more either.'],
-      ['Why not simply generate a second stylesheet automatically?', 'This has been done for many years, with tools which write `right` for each `left`. It works. But there are two files that have to be loaded and kept apart, and one cannot have both directions on one page, such as an English quotation in an Arabic article. Logical properties do it in one file. If an old application uses such a tool and it runs, I would leave it and write only the new things logically. There is no prize for the move alone.']
-    ],
-    quiz: [
-      ['Where does the direction belong?', 'In the HTML, `dir` on `<html>`. Not in the CSS.'],
-      ['What does margin-right become?', '`margin-inline-end`.'],
-      ['Why does "(3)" end up before the name?', 'Digits and brackets have no direction of their own and go along with the letters next to them.'],
-      ['What does <bdi> do?', 'It isolates the text and works out its direction from the first letter that has one.'],
-      ['Which of these is mirrored: play, forward arrow, clock?', 'Only the forward arrow.'],
-      ['How does scrollLeft behave in RTL?', '0 at the beginning on the right, and then increasingly negative.'],
-      ['How much longer do words of up to ten characters become on average?', 'Two to three times as long, according to the W3C.']
-    ],
-    takeaways: [
-      'Direction in the HTML.',
-      'At the beginning, not on the left.',
-      'A box around every name.',
-      'Only what shows the reading direction is mirrored.',
-      'Scrolling and arrow keys need a sign.',
-      'Short words grow the most.',
-      'A trial language finds most of it.',
-      'For the language itself you need a person.'
-    ],
+    prereqs: [['i18n-basics', 'languages, whole sentences and formats'], ['css-basics', 'margin, padding and flex'], ['translating-react-app', 'where the texts come from']],
     related: ['i18n-basics', 'i18n-at-scale', 'translating-react-app', 'tabs-widget', 'modern-css-production'],
     staff: [
       'Forbid left and right by lint, from Monday on.',
@@ -413,11 +258,8 @@ export function trial(message) {
       ['MDN: The bdi element', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/bdi']
     ],
     portal: {
-      good: [
-        '`<html lang="ar" dir="rtl">` from the server, never via CSS. Text, flex, grid and tables turn round by themselves. In the CSS **start and end**: `margin-inline-start`, `inset-inline-end`, `text-align: start`. By hand: `transform`, shadows, `scrollLeft` (runs into the minus), arrow keys (what one sees counts), icons. Mirror only what shows the reading direction: arrows yes; play, clock, tick, logo no.',
-        '**Names in `<bdi>`**, since digits and brackets have no direction and otherwise jump. Input fields `dir="auto"`, telephone numbers `ltr`. Without HTML: U+2068 … U+2069, and remove such characters from the name first. Short words become 2 to 3 times as long: `min-inline-size` instead of `width`, `flex-wrap`. Test with a trial language, `dir="rtl"` in the component library and a lint rule against `left`/`right`.'
-      ],
-      code: { lang: 'css', tags: ['i18n', 'rtl', 'bidi', 'logical-properties'], src: "/* <html lang=\"ar\" dir=\"rtl\">   <bdi>{name}</bdi>   <textarea dir=\"auto\">   <a dir=\"ltr\">+44 …</a> */\n:root { --on: 1; }\n[dir=\"rtl\"] { --on: -1; }                 /* for what has no start and end */\n\n.card {\n  display: flex; flex-wrap: wrap; gap: 1rem;\n  padding-inline: 1rem;\n  border-inline-start: 4px solid var(--action);\n  text-align: start;\n}\n.card > .text { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }\n.card > .more { margin-inline-start: auto; min-inline-size: 6rem; }   /* not width */\n.icon-forward { scale: var(--on) 1; }\n.drawer { inset-inline-end: 0; translate: calc(100% * var(--on)); }\n\n/* JavaScript\n   const rtl = el => getComputedStyle(el).direction === 'rtl';\n   next:      el.scrollBy({ left: rtl(el) ? -200 : 200 })\n   position:  Math.abs(el.scrollLeft)\n   ArrowLeft in a row = forward in RTL\n   title:     '\\u2068' + name + '\\u2069'                                      */" }
+      good: ['`<html lang="ar" dir="rtl">` from the server, never via CSS. Text, flex, grid and tables turn round by themselves. In the CSS **start and end**: `margin-inline-start`, `inset-inline-end`, `text-align: start`. By hand: `transform`, shadows, `scrollLeft` (goes into the minus), arrow keys and icons. Mirror only what shows the direction of reading: arrows yes; play, clock, tick, logo no.', '**Names in `<bdi>`**, since digits and brackets have no strong direction and otherwise jump. Text fields `dir="auto"`, telephone numbers `ltr`. Without HTML: U+2068 … U+2069, and remove such characters from the name first. Short words become 2 to 3 times as long: `min-inline-size` instead of `width`, `flex-wrap`. Test with a trial language, `dir="rtl"` in the component library, and a lint rule against `left` and `right`.'],
+      code: { lang: 'css', tags: ['i18n', 'rtl', 'bidi', 'logical-properties'], src: "/* <html lang=\"ar\" dir=\"rtl\">   <bdi>{name}</bdi>   <textarea dir=\"auto\"> */\n:root { --way: 1; }\n[dir=\"rtl\"] { --way: -1; }                /* for what has no start and end */\n[dir=\"ltr\"] { --way: 1; }\n\n.card {\n  display: flex; flex-wrap: wrap; gap: 1rem;\n  padding-inline: 1rem;\n  border-inline-start: 4px solid var(--accent);\n  text-align: start;\n}\n.card > .text { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }\n.card > .more { margin-inline-start: auto; min-inline-size: 6rem; }   /* not width */\n.icon-next { transform: scaleX(var(--way)); }\n\n/* JavaScript\n   const rtl = el => getComputedStyle(el).direction === 'rtl';\n   next:      el.scrollBy({ left: rtl(el) ? -200 : 200 })\n   position:  Math.abs(el.scrollLeft)\n   ArrowLeft in a row = forward in RTL\n   title:     '\\u2068' + name + '\\u2069'                    */" }
     }
   });
 })();

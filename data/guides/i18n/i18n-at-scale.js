@@ -1,377 +1,227 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
-  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: visitor, CDN, server; what is in the store; what is delivered.
-  const fr = (who, store, server, gets, line, bad, k = 'd-dim') => `${B(14, 20, 170, 60, 'f-blue', [who[0], 'd-bold d-small'], [who[1], M])}${A('M184 50 H212')}${B(216, 20, 200, 60, 'f-yellow', ['CDN keeps', 'd-bold d-small'], [store, M])}${server ? A('M416 50 H444') : ''}${B(448, 20, 258, 60, server ? 'f-grey' : 'f-none d-dash', ['server', 'd-bold d-small'], [server || 'is not asked', S])}${B(14, 96, 692, 40, bad ? 'f-red' : 'f-green', [gets, R])}${T(360, 164, line, k + ' d-small d-mid')}`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('i18n-at-scale', {
-    schema: 2,
-    id: 'i18n-at-scale', track: 'i18n', order: 7, level: 'Hard',
+    schema: 3,
+    id: 'i18n-at-scale',
+    track: 'i18n',
+    order: 7,
+    level: 'Hard',
     title: 'Internationalisation at scale: routing, SEO, caching, rollouts and translation operations',
     concepts: ['internationalisation', 'architecture', 'seo', 'caching'],
     verified: '2026-12-26',
-    goal: 'Coldwater sells hiking boots in 30 languages. On Monday at eleven, German customers suddenly see the shop in Japanese. For 40 minutes. The translation is perfect, the server has done nothing wrong, and in the test it cannot be repeated. The same week, the new returns page does not go live, since one language out of 30 is missing. And in Google the English page turns up in Switzerland. By the end of this guide you will be able to build a site for many languages in such a way that these three things cannot happen, and that the 31st language is a line in a list.',
-    question: ['How would you design internationalisation for a site in 30 languages: addresses, search engines, caching, releases and the translations themselves?'],
-    ask: [
-      'Does the language belong in the address, in a cookie, or does one ask the browser?',
-      'How do you prevent the CDN from serving the **wrong language**?',
-      'What does a search engine need so that it shows the right version?',
-      'One of 30 translations is missing. Does everybody wait?'
-    ],
-    plain: 'With two languages one can do a lot by hand. With thirty, every small mistake happens thirty times. How do you organise it so that each person gets the right language, quickly, and new things do not wait for the slowest?',
-    expects: [
-      'That the **address** decides about the language, and nothing else.',
-      'That you separate language and market.',
-      'That everything that depends on the person is not kept in the CDN.',
-      'That there is **one** list which everybody reads.',
-      'That each language goes live by itself, with a rule for gaps.'
-    ],
-    words: [
-      ['Locale', 'A name for language and region, such as de or de-CH.'],
-      ['Market', 'Where one sells: currency, taxes, delivery. Not the same as the language.'],
-      ['CDN', 'Computers all over the world which keep finished pages and hand them out.'],
-      ['Cache key', 'What the CDN considers to be "the same request". Mostly the address.'],
-      ['Accept-Language', 'What the browser says about the wishes of the person, for example de-CH, fr;q=0.8.'],
-      ['Vary', 'A note to the cache: keep a separate version for each value of this header.'],
-      ['hreflang', 'A tag that tells search engines which address is for which language.'],
-      ['x-default', 'The version for everybody whose language is not there.'],
-      ['Fallback', 'What people see if a translation is missing.'],
-      ['TMS', 'Translation management system: where translators work.'],
-      ['Coverage', 'The share of the texts that are finished in a language.']
-    ],
-    prereqs: [['i18n-basics', 'choosing a language politely, whole sentences'], ['translating-react-app', 'how texts get into the program'], ['cdn-cache-key', 'how a CDN decides what is the same']],
-    analogy: {
-      title: 'the copy shop next to the museum',
-      paras: [
-        'A museum hands out guides to the exhibition. In front of the door there is a copy shop, so that not everybody has to go in. The first visitor of the day comes from Japan and asks for "the guide". The copy shop fetches one, Japanese, and keeps a copy. The next one also says "the guide, please", and gets the copy. In Japanese. The museum has made no mistake. The copy shop has made no mistake. The **question** was wrong: it did not contain the language.',
-        'If everybody asks for "the German guide", there are thirty piles, and everything is right. And if one asks the copy shop to look closely at each visitor and to keep a pile of its own for every combination of hat, coat and accent, it is right too. But then it has two thousand piles with one sheet each, and has to run into the museum for almost everybody.'
-      ]
+    goal: 'After this guide you can plan a website in many languages: its addresses, its cache, what search engines see, and how translations arrive without everybody waiting.',
+    ask: ['Does the language belong in the address, in a cookie, or does one ask the browser?', 'How do you prevent the cache from serving the **wrong language**?', 'What does a search engine need so that it shows the right version?', 'One of 30 translations is missing. Does everybody wait?'],
+    plain: 'Translating a page into one second language is manageable. With 30 languages, new questions appear that have little to do with words. Which address does the Hindi page have? What does the cache deliver if one visitor reads German and the next one Hindi? How does Google know that the two pages belong together? And who makes sure that the texts are ready? This guide answers these four questions in order.',
+    start: {
+      know: 'You know that texts for other languages come from a file, and that a CDN keeps finished answers near the visitors.',
+      need: 'One sentence is the key to the whole guide: **a different language is a different page**. So it gets a different address. Nearly everything else follows from this.'
     },
-    figures: [
-      {
-        id: 'who', viewBox: '0 0 720 200', title: 'Who is allowed to decide about the language?',
-        desc: 'Address /de/boots: decides everywhere, can be shared, can be kept. Cookie and browser: only on the start page, once. IP address: never the language.',
-        caption: 'One link, one language. If a friend sends you a link to a German page, you see German, whatever your browser wishes for.',
-        svg: `${B(14, 24, 220, 116, 'f-green', ['the address', 'd-bold'], ['/de/boots', M], ['always, on every page', S], ['can be shared and kept', S])}${B(250, 24, 220, 116, 'f-yellow', ['choice, browser', 'd-bold'], ['only at /', M], ['once, and then never again', S], ['the answer is not kept', S])}${B(486, 24, 220, 116, 'f-red', ['the place (IP)', 'd-bold'], ['never for the language', S], ['at most to suggest', S], ['the market', S])}${T(360, 172, 'a German on holiday in Tokyo still reads German', 'd-dim d-small d-mid')}`
-      },
-      {
-        id: 'hits', viewBox: '0 0 720 190', title: 'Two cures, one of them expensive',
-        desc: 'Simulation with 5,000 requests for 60 pages in five languages. Vary Accept-Language: 240 different headers, 30 per cent from the cache. Language in the address: 94 per cent.',
-        caption: 'Both deliver the right language. But with Vary, "de" and "de-CH, en;q=0.9" are two different things, and almost everybody goes to the server.',
-        svg: `${T(14, 56, 'Vary: Accept-Language', M)}<rect class="f-none" x="230" y="32" width="400" height="38" rx="4"/><rect class="f-red" x="230" y="32" width="120" height="38" rx="4"/>${T(362, 56, '30 per cent from the cache', R)}${T(14, 122, '/de/boots', M)}<rect class="f-none" x="230" y="98" width="400" height="38" rx="4"/><rect class="f-green" x="230" y="98" width="376" height="38" rx="4"/>${T(418, 122, '94 per cent from the cache', R + ' d-mid')}${T(360, 170, 'simulation: 5,000 requests, 60 pages, 240 different headers', 'd-dim d-small d-mid')}`
-      },
-      {
-        id: 'links', viewBox: '0 0 720 210', title: 'hreflang: everybody names everybody',
-        desc: 'Three pages en, de, ja. Arrows in both directions between all. Each also points to itself. One arrow without a way back: Google ignores the statement.',
-        caption: 'With 30 languages, each page has 31 of these lines, itself and x-default included. Nobody can keep that right by hand.',
-        svg: `${B(60, 30, 130, 44, 'f-green', ['/en/boots', M])}${B(290, 30, 130, 44, 'f-green', ['/de/boots', M])}${B(175, 140, 130, 44, 'f-green', ['/ja/boots', M])}${A('M190 44 H286', '-good')}${A('M290 62 H194', '-good')}${A('M130 74 L206 136', '-good')}${A('M192 136 L112 78', '-good')}${A('M350 74 L282 136', '-good')}${A('M268 136 L332 78', '-good')}<line class="d-line d-dash" x1="450" y1="20" x2="450" y2="196"/>${B(476, 30, 96, 44, 'f-yellow', ['/en/a', M])}${B(610, 30, 96, 44, 'f-red', ['/de/a', M])}${A('M572 52 H606', '-bad')}${T(590, 102, 'no way back:', 'd-bad d-small d-mid')}${T(590, 120, 'is ignored', 'd-bad d-small d-mid')}${T(590, 156, 'en-UK is wrong too:', S + ' d-mid')}${T(590, 174, 'the code is en-GB', S + ' d-mid')}`
-      },
-      {
-        id: 'flow', viewBox: '0 0 720 184', title: 'The way of a text',
-        desc: 'English in the code, with a note and a picture. Collected at night. Translators. Checked: gaps, plurals, length. Pull request. Live per language.',
-        caption: 'Nobody copies anything by hand. The machine checks form, people check meaning.',
-        svg: `${[['English', 'text, note, picture', 'f-blue'], ['collected', 'every night', 'f-grey'], ['translated', 'people, machine', 'f-yellow'], ['checked', 'gaps, plurals', 'f-grey'], ['live', 'per language', 'f-green']].map(([a, b, c], i) => `${B(14 + i * 142, 30, 122, 58, c, [a, 'd-bold d-small'], [b, S])}${i < 4 ? A(`M${136 + i * 142} 59 H${152 + i * 142}`) : ''}`).join('')}${A('M75 122 V92')}<path class="d-line" fill="none" d="M501 88 V122 H75"/>${T(288, 142, '{name} is missing: back, before anybody sees it', 'd-warn d-small d-mid')}${T(360, 172, 'if the English text changes, 29 translations become old at the same moment', 'd-dim d-small d-mid')}`
-      },
-      {
-        id: 'gaps', viewBox: '0 0 720 192', title: 'What if a translation is missing?',
-        desc: 'Legal text: the page does not go live in this language. Ordinary text: up to five per cent may stay English. Help: machine translation, marked. Never: an empty place or the name of the key.',
-        caption: 'The kind of text decides, and not the person who happens to be on duty.',
-        svg: `${B(14, 20, 222, 100, 'f-red', ['legal, price', 'd-bold d-small'], ['language waits', S], ['nobody may agree to', S], ['something not translated', S])}${B(249, 20, 222, 100, 'f-yellow', ['ordinary text', 'd-bold d-small'], ['up to 5 per cent', S], ['may stay English', S], ['for the time being', S])}${B(484, 20, 222, 100, 'f-green', ['help, tips', 'd-bold d-small'], ['machine translation,', S], ['marked as such,', S], ['a person reads it later', S])}${T(360, 156, 'never: an empty place, or boots.title.new', 'd-bad d-small d-mid')}`
-      }
+    words: [
+      ['Locale', 'A language, perhaps with a region, such as `hi` or `en-GB`.'], ['Market', 'What one sells where, and in which currency.'], ['CDN', 'Computers around the world that keep copies of your pages.'], ['Cache key', 'What the CDN uses to decide whether two requests are the same.'], ['Accept-Language', 'A line in the request: the languages this browser prefers.'], ['Vary', 'A line in the answer: "this answer also depends on …".'], ['hreflang', 'Tells search engines which pages are versions of each other.'], ['x-default', 'The version for everybody whose language is missing.'], ['Fallback', 'What is shown if a translation is missing.'], ['TMS', 'Translation management system: the program in which translators work.'], ['Coverage', 'How many of the texts have been translated.']
     ],
-    steppers: [{
-      id: 'monday', viewBox: '0 0 720 178', title: 'Monday, eleven o’clock: why the Germans saw Japanese',
-      desc: 'Seven frames with visitor, CDN, server and result. The old page /boots without a language, first visitor from Japan. Then the cure.',
-      svg: `<g class="step-frame" data-caption="Step 1, 10:59: for four years there has been the address /boots, without a language. The server looks at Accept-Language. It works well, since nothing is kept: each request goes to the server.">${fr(['Germany', '/boots'], '(nothing)', 'reads the header: de', 'boots in German', 'right, but slow')}</g>
-        <g class="step-frame" data-caption="Step 2, 11:00: Ferdinand switches on the cache for this page, five minutes long. A sensible change, the page becomes quicker. Nobody thinks of the language, since it cannot be seen in the address.">${fr(['nobody', '-'], '(empty)', 'Cache-Control: s-maxage=300', 'the change is tested with one browser: German', 'one language cannot show the fault', false, 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 3, 11:01: the first visitor after that comes from Japan. The CDN has nothing yet, asks the server and keeps the answer under the name /boots.">${fr(['Japan', '/boots'], '/boots: ja', 'reads the header: ja', 'boots in Japanese', 'right, for this one person')}</g>
-        <g class="step-frame" data-caption="Step 4, 11:02: a German asks for /boots. For the CDN that is the same thing. It hands out what it has. The server does not hear of it, and therefore there is nothing in its log.">${fr(['Germany', '/boots'], '/boots: ja', '', 'boots in Japanese', 'the first one decides for all, every five minutes anew', true, 'd-bad')}</g>
-        <g class="step-frame" data-caption="Step 5, 11:41: cache switched off, everything is right and slow again. Zuleika does not want to add a Vary but to put the language where it belongs.">${fr(['Germany', '/boots'], '(off)', 'reads the header: de', 'boots in German', 'back first, reasons afterwards')}</g>
-        <g class="step-frame" data-caption="Step 6, three weeks later: each language has its own address. For the CDN /de/boots and /ja/boots are two different things. Without any special rule.">${fr(['Germany', '/de/boots'], '/de/boots, /ja/boots', '', 'boots in German, straight from the cache', 'the mistake can no longer happen', false, 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 7: only the start page still asks who is coming. Its answer depends on the person, so it says: private, no-store. The CDN lets it through and does not keep it.">${fr(['Germany', '/'], '(not kept)', 'saved? browser? then /de/', 'a redirect to /de/, only for this person', 'one single place that asks', false, 'd-good')}</g>`
-    }],
-    bigPicture: [
-      'With two languages, internationalisation is a question of texts. With thirty, it is a question of **operation**. The difficult things are no longer plurals but: who gets which page from which cache? Who knows that the Polish terms are out of date? How does a new function go live if nobody can read all the versions?',
-      { figure: 'who' },
-      'One single decision takes away most of this work: the language is in the address. After that, links, caches, search engines and statistics work by themselves, since they all think in addresses anyway. Everything else in this guide builds on it.'
+    big: [
+      { figure: 'route' },
+      { ordered: ['The language in the address.', 'Language and market are two things.', 'Do not confuse the cache.', 'Tell the search engines.', 'Move the texts automatically.', 'Each language goes live by itself.'] }
     ],
-    stepsIntro: ['Coldwater and its people are invented. The programs are real and have nine tests: choosing the way, a small CDN on which the Monday fault can be repeated, checking the hreflang tags, and deciding whether a language may go live. The hit rates come from a simulation and not from a real CDN. What search engines do is taken from Google’s documentation.'],
-    steps: [
+    lesson: [
       {
-        title: 'put the language into the address',
+        title: 'The language in the address',
         body: [
-          { stepper: 'monday' },
-          '`/de/boots`. With exactly one spelling: `/DE/boots` is redirected permanently. A language that does not exist gives 404, and not secretly English.',
-          'If the language is in the address, **nobody overrules it**: not the cookie, not the browser, not the country. Google expressly advises against automatically redirecting people from one language version to another, because then visitors and search engines cannot see all the versions. If the browser wishes for something else, show a small bar: "This page is also available in German."',
-          'Only the start page `/` asks: is there a saved choice? Otherwise the browser. Otherwise English. It answers with a **temporary** redirect (307) and `private, no-store`. In Next.js the place for this is `proxy.ts`, formerly `middleware.ts`.'
+          { word: ['Locale', 'Each language gets a short, fixed name: `en`, `de`, `hi`. If the region matters, it is added: `en-GB`, `pt-BR`.'] },
+          'This name stands at the beginning of the path: `/hi/shoes`. Three things then work by themselves. One can share a link, and the other person sees the same language. A search engine finds each version. And the cache can tell them apart.',
+          'And whoever comes to the start page `/`, without a language? Only **there** do you have to guess:',
+          { ordered: ['Has the person chosen a language before? Then this one.', 'Otherwise: what does the browser prefer?', 'Otherwise: the default language.'] },
+          { word: ['Accept-Language', 'The browser sends its wishes with every request, for example `hi, en;q=0.8`. The `q` says how much a language is wanted, 1 is the highest.'] },
+          { play: { id: 'choose', title: 'Try it: which language for the start page?', js: "const live = ['en', 'de', 'hi'];\n\nfunction wished(header) {\n  return header.split(',')\n    .map(part => { const [name, q] = part.trim().split(';q='); return { name: name.split('-')[0].toLowerCase(), q: q ? Number(q) : 1 }; })\n    .sort((a, b) => b.q - a.q)\n    .map(x => x.name);\n}\nfunction choose(saved, header) {\n  return [saved, ...wished(header)].find(l => live.includes(l)) ?? 'en';\n}\nconsole.log(choose(undefined, 'hi, en;q=0.8'));\nconsole.log(choose(undefined, 'ja, de-AT;q=0.7, en;q=0.3'));\nconsole.log(choose('en', 'hi'));\nconsole.log(choose(undefined, 'ja'));", task: 'Why does the third line show `en`, although the browser prefers Hindi?' } },
+          'On all other pages, the address decides, and nobody overrules it. Whoever opens `/de/shoes` gets German, whatever the browser says. At most a small bar suggests: "This page is also available in Hindi."',
+          { think: { q: 'Asha is in Berlin on a trip. Should the site switch to German because of the country?', a: 'No. The place says nothing about the language that somebody reads. The browser and the person\'s own choice are much better clues.' } }
         ]
       },
       {
-        title: 'separate language and market',
+        title: 'Language and market are two things',
         body: [
-          'In Switzerland people speak four languages and pay in francs. In Austria one reads German and pays in euros, with different taxes from Germany. So these are two questions: **how do I write?** and **what do I sell?**',
-          'Two ways work well. Both in the address: `/de-ch/`. That is good for shops, but multiplies the pages. Or only the language in the address, and the market as a setting that applies to price and delivery. Then these parts must not be in the cached page but have to be loaded separately, or else you have the Monday fault again, only with prices.',
-          'Do not use flags for languages. A flag is a country. Which one should stand for Arabic?'
+          { word: ['Market', 'The language says **how** I write something. The market says **what** I sell: which products, which currency, which taxes, which delivery times.'] },
+          'They often go together, but not always. Somebody in Germany may want to read in English and still pay in euros. Whoever puts both into one setting makes this impossible.',
+          { table: { title: 'Two settings', head: ['Setting', 'Decides about'], rows: [
+            ['language `en`, `de`, `hi`', 'texts, spelling of numbers and dates'],
+            ['market India, Germany, …', 'products, currency, tax, delivery, legal texts']
+          ] } },
+          'That is also why there should be **no flags** for languages. A flag stands for a country. Which flag would you take for English, or for Hindi and Tamil? Write the name of the language, in its own language: "Deutsch", "हिन्दी".',
+          { think: { q: 'Where does the market stand in the address?', a: 'If pages really differ, it belongs in there too, such as `/en-in/…` and `/en-de/…`. If only the price is different, it is often enough to load it separately, so that not every page exists once per market.' } }
         ]
       },
       {
-        title: 'the CDN must not have to think',
+        title: 'Do not confuse the cache',
         body: [
-          { figure: 'hits' },
-          'The fault on Monday is the worst one in this field, since one person’s language goes to thousands. It always arises in the same way: the answer depends on something that is not in the cache key.',
-          'There are two cures. `Vary: Accept-Language` makes the CDN keep a separate version for each header. That is correct, but there are hundreds of different headers. In the simulation there were 240 for 5,000 requests, and only 30 per cent came from the cache. With the language in the address it was 94.',
-          'So a rule for the whole team: a page with a language in its address may not read `Accept-Language` or the cookie for it. And whatever depends on the person is `private`.',
-          { callout: { kind: 'warn', paras: ['Test caches with **two** languages, one straight after the other, on the same address. Ferdinand’s test with one browser had to go well. A test of four lines would have found it: ask in Japanese, ask in German, compare.'] } }
+          { word: ['CDN', 'It stores the answer to the first request. For the next request of the same kind it does not ask your server any more.'] },
+          { word: ['Cache key', 'But when are two requests "the same"? Usually if they have the same **address**. The CDN does not look at the languages of the browser.'] },
+          'Suppose now that the address is always `/shoes`, and your server chooses the language by `Accept-Language`. Watch what happens:',
+          { stepper: 'wrong' },
+          { word: ['Vary', 'One could answer `Vary: Accept-Language`. Then the CDN stores one copy for each different line. That is correct, but there are hundreds of different lines: `hi`, `hi-IN, en`, `hi, en;q=0.9` and so on. Nearly every visitor is then a new case, and the cache hardly helps.'] },
+          { play: { id: 'cache', title: 'Try it: three ways', js: "const lines = ['hi-IN,hi;q=0.9', 'hi,en;q=0.8', 'de-DE,de;q=0.9', 'de', 'en-IN,en;q=0.9', 'en-GB', 'en-US,en;q=0.5', 'hi-IN,en;q=0.7'];\nconst lang = line => line.slice(0, 2);\nfunction run(name, key) {\n  const cache = new Map(); let hits = 0, wrong = 0;\n  for (let i = 0; i < 400; i++) {\n    const line = lines[(i * 7) % lines.length];\n    const k = key(line);\n    if (cache.has(k)) hits++; else cache.set(k, lang(line));\n    if (cache.get(k) !== lang(line)) wrong++;\n  }\n  console.log(name, '| copies:', cache.size, '| from the cache:', hits, '| wrong language:', wrong);\n}\nrun('one address      ', () => '/shoes');\nrun('Vary             ', line => '/shoes ' + line);\nrun('language in path ', line => '/' + lang(line) + '/shoes');", task: 'Here there are only 8 different lines. What happens to the second row with 300 of them?' } },
+          'With the language in the address, the problem disappears: `/hi/shoes` and `/de/shoes` are two addresses, so two copies. Only the redirect from the start page `/` depends on the person. It must **not** be stored: `Cache-Control: private, no-store`.',
+          { demo: 0 },
+          { think: { q: 'Which test would have found this fault?', a: 'Two requests in a row for the same address, with different languages. If the answers differ in language although the address is the same, the page must not be stored like that.' } }
         ]
       },
       {
-        title: 'tell the search engines',
+        title: 'Tell the search engines',
         body: [
-          { figure: 'links' },
-          'Each page names all its language versions, **itself included**, with complete addresses. And each of them has to link back. Google ignores the statement if the way back is missing. For everybody else there is `x-default`.',
-          'The codes are a frequent mistake: first the language, then if needed the country. `en-UK` does not exist, it is `en-GB`. A country alone is not enough either. `checkAlternates` finds such things with `Intl.getCanonicalLocales`, and it finds missing ways back and pages that do not exist.',
-          'With 30 languages and 2,000 pages, that makes almost 1.9 million such lines. They come from the one list, never from a person. And a language that is not public yet must not appear in them.'
+          { word: ['hreflang', 'For a search engine, `/en/shoes` and `/hi/shoes` are at first two different pages. With this line in the `<head>` you say that they are versions of the same page:'] },
+          { code: { label: 'head of each version', lang: 'html', src: "<link rel=\"alternate\" hreflang=\"en\" href=\"https://example.com/en/shoes\">\n<link rel=\"alternate\" hreflang=\"hi\" href=\"https://example.com/hi/shoes\">\n<link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.com/en/shoes\">" } },
+          { word: ['x-default', 'This version is for everybody whose language does not exist.'] },
+          'The rules are simple, but strict:',
+          { list: ['Each version names **all** of them, also itself.', 'The way back must exist: if English points to Hindi, Hindi must point to English.', 'Complete addresses, with `https://`.', 'The right names. British English is `en-GB`, not `en-UK`.'] },
+          'By hand, this goes wrong with the third language. So generate the lines from **one list** of languages, the same one that your router uses. And check the finished pages after the build.',
+          { play: { id: 'hreflang', title: 'Try it: check the way back', js: "// page -> the versions that it names\nconst pages = {\n  '/en/shoes': { en: '/en/shoes', hi: '/hi/shoes', 'x-default': '/en/shoes' },\n  '/hi/shoes': { hi: '/hi/shoes', 'x-default': '/en/shoes' },\n};\nfor (const [page, versions] of Object.entries(pages)) {\n  for (const [lang, to] of Object.entries(versions)) {\n    if (lang === 'x-default') continue;                          // counts for neither direction\n    const back = Object.entries(pages[to]).some(([l, p]) => l !== 'x-default' && p === page);\n    console.log(page, '->', to, back ? 'ok' : 'NO WAY BACK');\n  }\n}", task: 'Repair the second page, so that everything is ok.' } },
+          { think: { q: 'The page also has `<link rel="canonical">`. Where does it point on the Hindi page?', a: 'To the Hindi page itself. If it pointed to English, you would tell the search engine to forget the Hindi one.' } }
         ]
       },
       {
-        title: 'move the texts automatically',
+        title: 'Move the texts automatically',
         body: [
-          { figure: 'flow' },
-          'By hand it works for about three languages. After that you need a circuit: collect new English texts every night, send them to the translators, check them, bring them back as a pull request.',
-          'Two things decide the quality. A **note** for each text: "Button, 12 characters at most, opens the size table", and a picture of the place. Without it, translators guess whether "Order" is a verb or a noun. And a **check** by the machine: are all the gaps there? All the plural forms that the language needs? Is it far too long?',
-          'The most frequent fault later on is a different one: somebody improves the English text, and 29 translations go on saying the old thing. So `state` keeps, with every translation, the English text it was made from. If that has changed, it counts as open.'
+          { word: ['TMS', 'Translators do not work in your code. They use a program of their own. With 30 languages, nobody should send files by hand. A usual circle:'] },
+          { ordered: ['A new English text is in the code, with a short **note**: where does it stand, what does it mean?', 'A job in CI sends new texts to the TMS.', 'People translate them there, perhaps with a machine suggestion.', 'A job checks the result and brings it back as a pull request.'] },
+          'What can a program check? Whether placeholders such as `{name}` are still there, whether all plural forms exist, and whether a text is much too long.',
+          'One case is often forgotten. The English text is **corrected**: "Free delivery" becomes "Free delivery from ₹500". All translations still exist, but now they are wrong. So store with each translation **which** English text it belongs to:',
+          { play: { id: 'stale', title: 'Try it: which translations are out of date?', js: "const english = { hello: 'Hello {name}', delivery: 'Free delivery from \u20b9500', buy: 'Buy' };\nconst german = {\n  hello:    { text: 'Hallo {nam}', from: 'Hello {name}' },\n  delivery: { text: 'Kostenlose Lieferung', from: 'Free delivery' },\n};\nconst holes = t => (t.match(/\\{\\w+\\}/g) ?? []).sort().join();\n\nfor (const [key, source] of Object.entries(english)) {\n  const t = german[key];\n  const state = !t ? 'missing'\n    : t.from !== source ? 'out of date'\n    : holes(t.text) !== holes(source) ? 'placeholder is wrong'\n    : 'ok';\n  console.log(key.padEnd(9), state);\n}", task: 'Repair the three texts until all of them are ok.' } },
+          { think: { q: 'A translator asks: "Is *Book* the thing or the action?" Whose fault is this?', a: 'Ours. The note was missing. A sentence with each text, or a picture of the page, costs a minute and saves wrong words in 30 languages.' } }
         ]
       },
       {
-        title: 'let each language go live by itself',
+        title: 'Each language goes live by itself',
         body: [
-          { figure: 'gaps' },
-          'If everybody waits for the last language, the slowest one decides about the business. So there is a switch per language, and a rule instead of a discussion. `mayGoLive` asks two things. Are all the **legal** texts there and up to date? And are at least 95 per cent of the others finished?',
-          'What is missing after that appears in English, for the time being. Not as an empty place, and not as `boots.title.new`. This only works if the rule depends on the **kind** of text. With terms and prices there is no English substitute, since nobody can agree to something that they cannot read.',
-          'And look at the figures for each language separately. On average everything can be fine while in Polish nobody has been able to order for two days.'
-        ]
-      },
-      {
-        title: 'one list for everything',
-        body: [
-          '`locales.js` is read by the routing, the tags, the build, the language switch and the checks. The 31st language begins with one line: `live: false`. Then it is built, checked and visible to colleagues. When it is good enough, `true`.',
-          'Without this list there are five, and one is always out of date. At Coldwater the language switch had shown Portuguese for three weeks, while the pages did not exist yet.',
-          { table: { title: 'What goes wrong with 30 languages, and what prevents it', head: ['What happens', 'Why', 'What prevents it'], rows: [
-            ['Wrong language from the CDN', 'answer depends on the header', 'language in the address'],
-            ['Everybody lands on English', 'redirect kept in the cache', 'private, no-store at /'],
-            ['Wrong version in Google', 'no way back, wrong code', 'tags from the list, checked'],
-            ['Old terms in 4 languages', 'only the English text changed', 'keep the source with it'],
-            ['Release waits', 'one language is missing', 'switch per language, rule for gaps'],
-            ['Ordering broken in Polish', 'hidden in the average', 'figures per language']
-          ] } }
+          'If everybody waits for the last language, nothing is ever finished. So give each language a **switch**, and rules for when it may be on.',
+          { word: ['Coverage', 'Such a rule is a number: 95 per cent of the texts are translated.'] },
+          { word: ['Fallback', 'What is missing is shown in English for the time being. That is acceptable for a help text. For some texts it is not:'] },
+          { table: { title: 'A rule for each kind of text', head: ['Text', 'When may the language go live?'], rows: [
+            ['legal texts, prices, order button', 'only when **everything** is there and checked by a person'],
+            ['menus and pages', 'from 95 per cent, the rest in English'],
+            ['blog and help', 'at any time. If it is missing, do not show the link']
+          ] } },
+          { demo: 1 },
+          'Mark an English text in a Hindi page with `lang="en"`, so that a screen reader pronounces it correctly.',
+          'And look at your figures **per language**: orders, errors, loading time. A broken Tamil checkout disappears completely in the average of all visitors.',
+          { think: { q: 'When is all of this too much?', a: 'With two languages and a small site. Then the language in the address, one file per language and a check in CI are enough. A TMS pays off when several people translate regularly.' } }
         ]
       }
     ],
-    stepsAfter: [
-      'In an interview begin with the address and derive the rest from it: "Because the language is in the address, the CDN, search engines and statistics work without special rules." Then tell the Monday fault. It takes one minute and shows that you have thought about operation.',
-      'After that ask back: "How many languages, and how many markets?" With three languages I would build much less of this.'
-    ],
-    staffIntro: 'A staff-level answer sees the platform behind it: one package for all teams, costs per text, quality measured per language, and an honest place for machine translation.',
-    staffPoints: [
-      { title: 'A small platform instead of thirty solutions', body: [
-        'If five teams each build their own routing, there are five Mondays. One package with four things is enough: the list, choosing the way, the tags, the formatting. In addition, two checks that every team gets without doing anything: a trial language in the component library and `checkAlternates` in the build. Do not make it larger. What a team does with its texts is its own affair, as long as they go through the same circuit.',
-        { callout: { kind: 'staff', paras: ['Forbid reading `Accept-Language` outside this package, by lint. It is one line, and it prevents the most expensive fault in this guide. Whoever really needs it comes and asks, and that conversation is always worth it.'] } }
+    deeper: [
+      { title: 'Folder, subdomain or own domain?', body: [
+        '`example.com/hi/` is the simplest: one site, one certificate, one reputation with search engines. `hi.example.com` separates the technology. `example.in` makes sense if the business in a country really stands on its own.'
       ] },
-      { title: 'Each text costs thirty times', body: [
-        'A new sentence is written in a minute and then costs thirty translations, thirty checks, and thirty more with every change. So deleting and reusing is worth more than any discount. Measure once: how many texts are not used anywhere any more? At Coldwater it was 1,100 of 6,400. And reuse whole sentences, not words: "Save" as a button and "Save" as in "save 10 per cent" are two different texts in almost every language. They need two keys, although they look the same.'
+      { title: 'Load only the texts of this page', body: [
+        'Do not send all texts in all languages. One file per language and area is enough: `hi/checkout.json`. Pages from the server need only the texts for interactive parts in the browser.'
       ] },
-      { title: 'Machine translation, but honestly', body: [
-        'For help pages, reviews and the first version, machine translation today is mostly good enough. For the name of a product, for the button that costs money, and for everything legal it is not, at least not without a person. So decide by the kind of text, and store with it **who** translated it. Then you can go through the most-read machine texts first. And watch out: the machine is weakest where you do not notice it, namely in languages that nobody in the company reads. That is precisely where you need somebody from outside, once a quarter.'
+      { title: 'Changing the language in the middle', body: [
+        'Go to the same page in the other language, and not to the start page. The basket stays, because it belongs to the person and not to the language. Typed text in a form must stay as well.'
       ] },
-      { title: 'Measure per language, and act per language', body: [
-        'Three figures for each language, next to each other: errors, loading time, how many reach the end. Loading time is often different, because Japanese and Chinese need larger fonts and because the CDN has fewer copies of rarely used pages. An alarm on the total does not notice a small language. So compare each language **with itself a week ago**. And be prepared to take one back: a language in which 60 per cent is missing for a year is a promise that is broken every day. An honest English page is better than that.'
+      { title: 'From /shoes to /en/shoes', body: [
+        'If a site has had no language in its addresses so far, redirect the old ones permanently (status 308) to the English version. Do it for all pages at once, and keep the redirects for years, because links live long.'
       ] }
     ],
-    walks: [
-      { label: 'locales.js and route.js: one list, one decision', lang: 'js',
-        code: `// The ONE list. Routing, tags, build and language switch all read it.
-export const locales = {
-  en: { live: true },  de: { live: true },  fr: { live: true },
-  ja: { live: true },  ar: { live: true, dir: 'rtl' },
-  pt: { live: false },                         // translated, not yet public
-};
-export const DEFAULT = 'en';
-export const live = Object.keys(locales).filter(l => locales[l].live);
-
-import { live, DEFAULT } from './locales.js';
-
-const wished = header => (header ?? '').split(',')
-  .map(p => { const [tag, q] = p.trim().split(';q='); return [tag.toLowerCase(), q === undefined ? 1 : +q || 0]; })
-  .filter(([tag, q]) => tag && q > 0).sort((a, b) => b[1] - a[1])
-  .map(([tag]) => tag.split('-')[0]);
-
-// What happens with an address? The address decides, and nobody else.
-export function route({ path, saved, accept }) {
-  const [, first = ''] = path.split('/');
-  if (live.includes(first)) return { page: path, locale: first, cache: 'public, s-maxage=300' };
-  if (live.includes(first.toLowerCase())) {                 // /DE/boots: one spelling only
-    return { redirect: path.replace(first, first.toLowerCase()), status: 308, cache: 'public, s-maxage=300' };
-  }
-  if (path !== '/') return { status: 404, locale: DEFAULT };
-  const choice = [saved, ...wished(accept)].find(l => live.includes(l)) ?? DEFAULT;
-  return { redirect: \`/\${choice}/\`, status: 307, cache: 'private, no-store' };   // depends on the PERSON
-}`,
-        notes: [
-          'The first `if` is the most important line: a known language in the address, and nothing else is asked.',
-          'Portuguese is in the list but gives 404. It becomes public with one word.'
-        ] },
-      { label: 'cdn.js: the Monday fault, small enough for a test', lang: 'js',
-        code: `// A very small CDN. \`keyOf\` decides what counts as "the same request".
-export function cdn(origin, keyOf) {
-  const store = new Map(), count = { hits: 0, all: 0 };
-  return {
-    count,
-    get(request) {
-      count.all++;
-      const key = keyOf(request);
-      if (store.has(key)) { count.hits++; return store.get(key); }
-      const answer = origin(request);
-      if (!/no-store|private/.test(answer.cache ?? '')) store.set(key, answer);
-      return answer;
-    },
-  };
-}`,
-        notes: [
-          'With `r => r.path` and a page that reads the header, the second visitor gets the language of the first.',
-          '`keyOf` is the whole secret of a CDN. If something is missing in it, people get what belongs to others.'
-        ] },
-      { label: 'alternates.js: making tags and checking them', lang: 'js',
-        code: `import { live, DEFAULT } from './locales.js';
-
-export const alternates = (site, path) => [
-  ...live.map(l => ({ lang: l, href: \`\${site}/\${l}\${path}\` })),
-  { lang: 'x-default', href: \`\${site}/\${DEFAULT}\${path}\` },
-];
-
-// pages: { address: [{ lang, href }] }, collected from the finished HTML.
-export function checkAlternates(pages) {
-  const found = [];
-  for (const [url, tags] of Object.entries(pages)) {
-    const say = t => found.push(\`\${url}: \${t}\`);
-    if (!tags.some(t => t.href === url)) say('does not name itself');
-    for (const { lang, href } of tags) {
-      if (!/^https:\\/\\//.test(href)) say(\`\${href} is not a complete address\`);
-      if (lang !== 'x-default') {
-        let right;
-        try { [right] = Intl.getCanonicalLocales(lang); } catch { right = null; }
-        if (right !== lang) say(\`\${lang} \${right ? \`should be \${right}\` : 'is not a language'}\`);
+    walk: [
+      'One list for everything. The router, the redirect and the `hreflang` lines all use it:',
+      { code: { label: 'locales.js', lang: 'js', src: "export const locales = {\n  en: { live: true },\n  de: { live: true },\n  hi: { live: true },\n  pt: { live: false },          // translated in part, not yet visible\n};\nexport const DEFAULT = 'en';\nexport const live = Object.keys(locales).filter(l => locales[l].live);\n\nfunction wished(header = '') {\n  return header.split(',')\n    .map(part => {\n      const [name, q] = part.trim().split(';q=');\n      return { name: name.split('-')[0].toLowerCase(), q: q === undefined ? 1 : Number(q) };\n    })\n    .filter(x => x.q > 0)\n    .sort((a, b) => b.q - a.q)\n    .map(x => x.name);\n}\n\nexport function route({ path, saved, accept }) {\n  const first = path.split('/')[1] ?? '';\n  if (live.includes(first)) return { page: path, cache: 'public, s-maxage=300' };        // the address decides\n  if (live.includes(first.toLowerCase()))                                                // /HI/shoes: one spelling\n    return { redirect: path.replace(first, first.toLowerCase()), status: 308 };\n  if (path !== '/') return { status: 404 };\n\n  const choice = [saved, ...wished(accept)].find(l => live.includes(l)) ?? DEFAULT;\n  return { redirect: `/${choice}/`, status: 307, cache: 'private, no-store' };           // depends on the person\n}\n\n// `rest` is the path without the language, for example /shoes\nexport const alternates = (site, rest) => [\n  ...live.map(l => ({ lang: l, href: `${site}/${l}${rest}` })),\n  { lang: 'x-default', href: `${site}/${DEFAULT}${rest}` },\n];" } },
+      { code: { label: 'coverage.js', lang: 'js', src: "// english:      { key: text }\n// translations: { key: { text, from } }   from = the English text that was translated\n// strict:       keys that must be complete, such as legal texts\nexport function coverage(english, translations, strict = []) {\n  const open = Object.keys(english).filter(key => translations[key]?.from !== english[key]);\n  const share = 1 - open.length / Object.keys(english).length;\n  const missing = open.filter(key => strict.includes(key));\n  return { share, open, ready: missing.length === 0 && share >= 0.95 };\n}" } },
+      { lines: { title: 'What to notice', lang: 'js', rows: [
+        ['status: 307', 'Temporary. Tomorrow the answer may be another one.'],
+        ["cache: 'private, no-store'", 'Nobody may store the choice of this person for others.'],
+        ['status: 308', 'Permanent: there is exactly one spelling.'],
+        ['?.from !== english[key]', 'Missing and out of date are treated alike: both are open.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: 'The same address for all languages.', right: 'The language in the path. Otherwise the first visitor decides for all.' },
+      { wrong: 'Sending people elsewhere because of their country.', right: 'The address counts. At most a small suggestion.' },
+      { wrong: 'Storing the redirect of the start page in the CDN.', right: '`private, no-store` and status 307.' },
+      { wrong: 'A flag for a language.', right: 'Its name, in its own language.' },
+      { wrong: 'Writing `hreflang` by hand.', right: 'Generate it from the list, and check the finished pages.' },
+      { wrong: 'Waiting for the 30th language.', right: 'A switch for each language, and rules by the kind of text.' }
+    ],
+    say: [
+      'The language is in the address, and nobody overrules it. Only the start page asks for the saved choice and for the browser. Its redirect is temporary and is never stored.',
+      'This makes the cache simple: each language is an address of its own. If the page depended on `Accept-Language`, the first visitor would decide for all. `Vary` would be correct, but it makes the cache nearly useless.',
+      'For search engines each version names all the others and itself, with complete addresses and `x-default`. I generate that from the same list as the routes. And I separate language from market.',
+      'Texts travel automatically to the translators and back as a pull request. Each translation knows its English source. And each language goes live by itself: legal texts complete, of the rest 95 per cent.'
+    ],
+    follow: [
+      ['Why not decide by the country of the visitor?', 'People travel, and many countries have several languages. Besides, search engines often visit from one country only and would then see just one version.'],
+      ['What do you do if a CDN rule needs the language anyway?', 'I reduce the line first: from `Accept-Language` I make one of my few languages, and only this short value goes into the cache key.'],
+      ['How do you handle texts from a database?', 'They need a language as well: a table with product, language and text. The fallback is decided in one place, not in each page.'],
+      ['Can one let a machine translate everything?', 'For help texts often as a first version. For legal texts, prices and the order button a person should check it. And one should be able to report a bad translation.']
+    ],
+    quiz: [
+      ['Where does the language belong?', 'In the address.'],
+      ['Which page has to guess the language?', 'Only the start page without a language.'],
+      ['Why is `Vary: Accept-Language` not a good solution?', 'There are so many different lines that hardly anything comes from the cache.'],
+      ['What must every version name with `hreflang`?', 'All versions, including itself, and `x-default`.'],
+      ['How do you notice that a translation is out of date?', 'The stored English source no longer matches.'],
+      ['Is language the same as market?', 'No. One is how I write, the other what I sell.']
+    ],
+    takeaways: [
+      'Another language is another address.',
+      'The choice of one person is never stored for all.',
+      'One list for routes and `hreflang`.',
+      'Each translation knows its source.',
+      'Every language has its own switch.'
+    ],
+    figures: [
+      {
+        id: 'route', viewBox: '0 0 360 200', title: 'Who decides about the language?',
+        desc: 'With a language in the address the page is delivered. Only the start page asks the person.',
+        caption: 'Only the way on the right depends on the person. So only this one must not be stored.',
+        svg: `${B(110, 6, 140, 38, 'f-grey', 'a request')}${A('M150 48 L96 72')}${A('M210 48 L264 72')}${B(10, 76, 160, 46, 'f-green', '/hi/shoes', 'the address decides')}${B(190, 76, 160, 46, 'f-yellow', '/', 'saved, then browser')}${A('M90 124 V146')}${A('M270 124 V146')}${B(10, 150, 160, 44, 'f-blue', 'page', 'may be stored')}${B(190, 150, 160, 44, 'f-red', 'redirect', 'never stored')}`
       }
-      if (href === url) continue;
-      if (!pages[href]) say(\`\${href} does not exist\`);
-      else if (!pages[href].some(t => t.href === url)) say(\`\${href} does not link back\`);
-    }
-  }
-  return [...new Set(found)];
-}`,
-        notes: [
-          'Check the **finished** pages after the build, not the function. Mistakes arise when putting things together.',
-          '`Intl.getCanonicalLocales("en-UK")` gives `en-GB`. So the browser and Node already know the correct codes.'
-        ] },
-      { label: 'release.js: may this language go live?', lang: 'js',
-        code: `// texts: { key: { en, kind: 'legal' | 'normal' | 'help' } }
-// done:  { key: { text, from } }   \`from\`: the English text it was made from
-export function state(texts, done) {
-  const open = [];
-  for (const [key, { en, kind }] of Object.entries(texts)) {
-    const t = done[key];
-    if (!t) open.push({ key, kind, why: 'missing' });
-    else if (t.from !== en) open.push({ key, kind, why: 'English has changed' });
-  }
-  return { share: 1 - open.length / Object.keys(texts).length, open };
-}
-
-// May the new thing go live in this language?
-export function mayGoLive({ share, open }, { enough = 0.95 } = {}) {
-  const stop = open.filter(o => o.kind === 'legal');
-  if (stop.length) return { go: false, because: stop.map(o => \`\${o.key}: \${o.why}\`) };
-  if (share < enough) return { go: false, because: [\`only \${Math.floor(share * 100)} per cent\`] };
-  return { go: true, inEnglish: open.map(o => o.key) };          // a few may stay English
-}`,
-        notes: [
-          '`from` keeps the English text with it. Without it, nobody knows which translations are out of date.',
-          'The answer contains reasons. "terms: English has changed" helps more than a red cross.'
-        ] }
+    ],
+    steppers: [
+      {
+        id: 'wrong', viewBox: '0 0 360 150', title: 'The first visitor decides for all',
+        desc: 'One address for all languages and a cache in front of it.',
+        svg: frames([
+          ['Ravi asks for /shoes. His browser prefers Hindi. The cache is empty.', 'Ravi', 'wants Hindi', 'cache', 'empty', 'f-grey', 'server', 'writes Hindi', 1],
+          ['The answer goes to Ravi, and the cache keeps it under the address /shoes.', 'Ravi', 'gets Hindi', 'cache', '/shoes: Hindi', 'f-yellow', 'server', 'finished', 0],
+          ['Tom asks for /shoes, too. His browser prefers German. The cache sees only the address.', 'Tom', 'wants German', 'cache', '/shoes: Hindi', 'f-yellow', 'server', 'is not asked', 0],
+          ['Tom gets the Hindi page. So does everybody after him, until the copy is too old.', 'Tom', 'gets Hindi', 'cache', '/shoes: Hindi', 'f-red', 'server', 'is not asked', 0]
+        ].map(([t, a, a2, b, b2, k, c, c2, on]) => [t, B(4, 46, 104, 56, 'f-blue', a, a2) + B(130, 46, 104, 56, k, b, b2) + B(256, 46, 100, 56, on ? 'f-green' : 'f-grey', c, c2)]))
+      }
     ],
     demos: [
       {
-        title: 'The Monday fault',
-        intro: 'Send visitors to the page and see what they get. Then change how the site is built.',
-        markup: `<div class="demo-controls"><label>Built with <select class="mo-k"><option value="path">/boots, cache looks at the address</option><option value="vary">/boots, with Vary: Accept-Language</option><option value="lang">/de/boots, language in the address</option></select></label></div>
-          <div class="demo-controls"><button type="button" class="mo-ja">Visitor from Japan</button><button type="button" class="mo-de">Visitor from Germany</button><button type="button" class="mo-ch">Visitor from Switzerland (de-CH)</button></div>
-          <div class="demo-stage"><p class="mo-out"></p></div><p class="demo-readout mo-read" aria-live="polite"></p>`,
-        css: '.mo-out{margin:0;font:14px ui-monospace,monospace;white-space:pre-wrap}',
+        title: 'Two visitors, one cache',
+        intro: 'Choose how the language is decided. Then send two visitors in a row.',
+        markup: `<div class="demo-controls"><label>Decided by <select class="ia-w"><option value="0">browser, same address</option><option value="1">browser, with Vary</option><option value="2">language in the address</option></select></label><button type="button" class="ia-g">Next visitor</button></div><div class="demo-stage"><ul class="ia-l"></ul></div><p class="demo-readout ia-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); let store, log, wrong, server;
-          function reset() { store = new Map(); log = []; wrong = server = 0; G.put($('.mo-out'), '(nobody has been here yet)'); G.put($('.mo-read'), 'The cache is empty.'); }
-          function visit(accept) { const lang = accept.slice(0, 2), k = $('.mo-k').value, path = k === 'lang' ? `/${lang}/boots` : '/boots', key = k === 'vary' ? `${path} | ${accept}` : path, hit = store.has(key); if (!hit) { store.set(key, lang); server++; } const got = store.get(key); if (got !== lang) wrong++; log.push(`${accept.padEnd(6)} ${path.padEnd(10)} ${hit ? 'from the cache' : 'from the server'}: ${got}${got !== lang ? '   WRONG' : ''}`); log = log.slice(-7); G.put($('.mo-out'), log.join('\n')); G.put($('.mo-read'), `${wrong ? `${wrong} got the wrong language.` : 'Everybody has got the right language.'} ${store.size} ${store.size === 1 ? 'version' : 'versions'} in the cache, ${server} times asked the server.`); }
-          for (const [s, a] of [['.mo-ja', 'ja'], ['.mo-de', 'de'], ['.mo-ch', 'de-CH']]) $(s).addEventListener('click', () => visit(a)); $('.mo-k').addEventListener('input', reset); reset();
+          const $ = s => root.querySelector(s), V = [['Ravi', 'hi-IN', 'Hindi'], ['Tom', 'de-DE', 'German'], ['Asha', 'hi, en', 'Hindi'], ['Meena', 'hi-IN', 'Hindi']]; let cache, n, out, bad, hit;
+          const reset = () => { cache = {}; n = bad = hit = 0; out = []; $('.ia-l').replaceChildren(); G.put($('.ia-r'), 'The cache is empty.'); };
+          $('.ia-g').addEventListener('click', () => { const w = +$('.ia-w').value, [who, line, want] = V[n++ % 4], key = w === 0 ? '/shoes' : w === 1 ? '/shoes + ' + line : (want === 'Hindi' ? '/hi' : '/de') + '/shoes', had = key in cache; if (!had) cache[key] = want; else hit++; const got = cache[key]; if (got !== want) bad++; out.push(who + ' wants ' + want + ', gets ' + got + (had ? ' (from the cache)' : ' (from the server)')); const li = document.createElement('li'); li.textContent = out[out.length - 1]; $('.ia-l').append(li); if (out.length > 6) { out.shift(); $('.ia-l').firstChild.remove(); } G.put($('.ia-r'), n + ' visitors, ' + hit + ' from the cache, ' + bad + ' in the wrong language, ' + Object.keys(cache).length + ' copies.'); });
+          $('.ia-w').addEventListener('change', reset); reset();
         },
-        read: 'First Japan, then Germany. Then the same with Vary: right, but Germany and Switzerland each need a version of their own.'
+        read: 'Only the third way is right and quick at the same time.'
       },
       {
-        title: 'May Polish go live?',
-        intro: '40 texts, 3 of them legal. Set what is missing, and what the rule is.',
-        markup: `<div class="demo-controls"><label>Ordinary texts missing <input type="range" class="li-n" min="0" max="37" value="1"></label><label>Legal texts out of date <input type="range" class="li-l" min="0" max="3" value="0"></label><label>At least finished, per cent <input type="range" class="li-e" min="50" max="100" step="5" value="95"></label></div>
-          <p class="demo-readout li-read" aria-live="polite"></p>`,
+        title: 'May this language go live?',
+        intro: 'Move the numbers. Legal texts have to be complete.',
+        markup: `<div class="demo-controls"><label>Translated, in per cent <input type="range" class="ib-p" min="50" max="100" value="96"></label> <output class="ib-o"></output><label><input type="checkbox" class="ib-l"> Legal texts are complete</label></div><p class="demo-readout ib-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function show() { const n = +$('.li-n').value, l = +$('.li-l').value, e = +$('.li-e').value, share = (40 - n - l) / 40 * 100; G.put($('.li-read'), l ? `No. ${l} legal ${l === 1 ? 'text is' : 'texts are'} out of date. There is no English substitute for that, whatever the percentage.` : share < e ? `Not yet: ${Math.floor(share)} per cent, and ${e} are needed. The other languages do not wait.` : n ? `Yes. ${n} ${n === 1 ? 'text appears' : 'texts appear'} in English for the time being.` : 'Yes, everything is translated.'); }
-          for (const s of ['.li-n', '.li-l', '.li-e']) $(s).addEventListener('input', show); show();
+          const draw = () => { const p = +$('.ib-p').value, l = $('.ib-l').checked; G.put($('.ib-o'), p); G.put($('.ib-r'), !l ? 'Not yet: a legal text is missing. An English one would not be enough here.' : p < 95 ? 'Not yet: too much would be in English.' : p < 100 ? 'Yes. The missing ' + (100 - p) + ' per cent are shown in English for the time being.' : 'Yes, everything is there.'); };
+          $('.ib-p').addEventListener('input', draw); $('.ib-l').addEventListener('change', draw); draw();
         },
-        read: 'One legal text out of date weighs more than ten ordinary ones that are missing. That is the entire point of the rule.'
+        read: 'Two rules instead of one feeling. And no language waits for another.'
       }
     ],
-    mistakes: [
-      { wrong: 'The same address for all languages.', right: 'The language in the path. Otherwise the first visitor decides.' },
-      { wrong: 'Sending people elsewhere because of browser or country.', right: 'The address counts. At most a small bar with a suggestion.' },
-      { wrong: 'Keeping the redirect of the start page in the CDN.', right: '`private, no-store` and 307.' },
-      { wrong: 'A flag for a language, a language for a market.', right: 'Two questions, two settings.' },
-      { wrong: 'Writing hreflang by hand, or `en-UK`.', right: 'Out of the list, and check the finished pages.' },
-      { wrong: 'Waiting for the 30th language.', right: 'A switch per language, and a rule by the kind of text.' },
-      { wrong: 'Correcting the English text and forgetting the rest.', right: 'Store the source with every translation. Changed means open.' }
-    ],
-    say: [
-      'The language is in the address, with one fixed spelling, and nobody overrules it. Only the start page asks for the saved choice and for the browser, and its redirect is temporary and is not kept in the cache.',
-      'For the CDN this makes it simple: each language is an address of its own. If the page depended on Accept-Language, the first visitor would decide for all the others. Vary would be correct, but there are hundreds of different headers, and then hardly anything comes from the cache.',
-      'For search engines, each page names all its versions including itself, with complete addresses and x-default, generated from one list and checked after the build. Language and market are two different things: how I write, and what I sell.',
-      'Texts run automatically: collected, translated, checked, back as a pull request. Each translation knows which English text it comes from. And each language goes live by itself: legal texts must be complete, of the others 95 per cent, the rest stays English for the time being.'
-    ],
-    follow: [
-      ['Path, subdomain or a domain for each country: which one?', 'Mostly the path. One domain, one certificate, one set of rules in the CDN, and the reputation with search engines stays together. A domain for each country is worth it if there really are different businesses: their own prices, their own legal texts, their own teams. In some countries people also trust the local ending more. Subdomains are in between and seldom have an advantage of their own. Google accepts all three and only advises against parameters such as `?lang=de`. The most important thing is that you do not change it every two years, since each move costs months in the search results.'],
-      ['How do you load only the texts that a page needs?', 'If pages are produced on the server, the problem hardly exists: the texts are in the HTML, and only what interactive parts need goes to the browser. For those: a separate file for each language **and** each area, with a fingerprint in the name, so that it can be kept for ever. A typical mistake is one file per language with all 6,400 texts, 300 kilobytes, for a page with 40 sentences. The other one is a hundred tiny files. In between, by route, is mostly right. And have the build report it if a language package grows above a limit.'],
-      ['Someone changes the language in the middle of the checkout. What happens?', 'The address changes to the same page in the other language, and the basket has to come along. So the basket must not depend on the language: it contains product numbers and amounts, never translated names. What people have typed must remain, too. That is why the switch is a link to **this** page and not to the start page. The choice is saved, for the next visit to `/`. If the page does not exist in the other language, say so, and offer the nearest one that does. And test this case with the back button. It is almost always forgotten.'],
-      ['How would you introduce this in a site which already has /boots without a language?', 'Slowly. First bring in the new addresses beside the old ones, with the same content, for one language. Check tags and caches. Then the others. The old addresses redirect to the language version, but not by browser: they go to the language that search engines know there, mostly English, permanently with 308. Otherwise the redirect depends on the person again and cannot be kept. The old links stay for ever. For some weeks watch the search results per language, since a dip is normal at first. And do not change design and addresses in the same month.'],
-      ['When is all this too much?', 'With two or three languages, one team and no CDN with kept pages. Then a folder with files, the path in the address and the tags from a list are enough. I would do the address and the list from the beginning, because they are hard to change later and cost almost nothing. A translation system, the switch per language, and the figures per language can wait until somebody notices that they are missing. Mostly that is between the fourth and the sixth language.']
-    ],
-    quiz: [
-      ['What decides about the language of a page?', 'The address. Browser and saved choice only on the start page.'],
-      ['Why did Germans see the Japanese page?', 'The page depended on the header, but the cache key was only the address. The first visitor decided.'],
-      ['Vary: Accept-Language is correct. Why is it nevertheless not a good solution?', 'There are hundreds of different headers, so there is hardly ever a hit.'],
-      ['Which cache header does the redirect at / need?', '`private, no-store`, since it depends on the person.'],
-      ['What are three rules for hreflang?', 'Name itself too, every link needs a way back, complete addresses. And x-default for the rest.'],
-      ['When does a translation count as open although it exists?', 'When the English text from which it was made has changed.'],
-      ['A legal text is missing in Polish, 99 per cent is finished. What happens?', 'Polish waits. The other languages go live.']
-    ],
-    takeaways: [
-      'The language is in the address.',
-      'Nobody overrules the address.',
-      'What depends on the person is not kept.',
-      'Language and market are two questions.',
-      'One list, read by everybody.',
-      'Every translation knows its source.',
-      'Each language goes live by itself.',
-      'Look at the figures per language.'
-    ],
+    prereqs: [['i18n-basics', 'choosing a language politely, whole sentences'], ['translating-react-app', 'how texts get into the program'], ['cdn-cache-key', 'how a CDN decides what is the same']],
     related: ['i18n-basics', 'rtl-layout', 'translating-react-app', 'cdn-cache-key', 'design-frontend-i18n'],
     staff: [
       'Reading Accept-Language is only allowed in one package.',
@@ -389,11 +239,8 @@ export function mayGoLive({ share, open }, { enough = 0.95 } = {}) {
       ['W3C: Language tags in HTML and XML', 'https://www.w3.org/International/articles/language-tags/']
     ],
     portal: {
-      good: [
-        '**Language in the address** (`/de/boots`, one spelling), and nobody overrules it. Only `/` asks: saved choice, browser, English, with 307 and `private, no-store`. Otherwise the worst fault: the page depends on `Accept-Language`, the CDN looks only at the address, and the **first visitor decides for all**. `Vary` is correct but costs the cache (simulation: 30 instead of 94 per cent hits). Language is not market.',
-        '**hreflang**: each version names itself and all the others, with complete addresses, way back and `x-default`, from one list, checked after the build (`en-GB`, not `en-UK`). Texts automatically: note and picture, check of gaps and plurals, the **English source stored with every translation**. Live per language: legal texts complete, of the rest 95 per cent, gaps in English. Figures per language.'
-      ],
-      code: { lang: 'js', tags: ['i18n', 'routing', 'hreflang', 'cdn', 'cache'], src: "export const locales = { en: { live: true }, de: { live: true }, pt: { live: false } };\nconst live = Object.keys(locales).filter(l => locales[l].live), DEFAULT = 'en';\n\nfunction route({ path, saved, accept }) {\n  const first = path.split('/')[1];\n  if (live.includes(first)) return { page: path, cache: 'public, s-maxage=300' };   // decides\n  if (live.includes(first.toLowerCase())) return { redirect: path.replace(first, first.toLowerCase()), status: 308 };\n  if (path !== '/') return { status: 404 };\n  const choice = [saved, ...wished(accept)].find(l => live.includes(l)) ?? DEFAULT;\n  return { redirect: `/${choice}/`, status: 307, cache: 'private, no-store' };       // the person\n}\n\nconst alternates = (site, path) => [\n  ...live.map(l => ({ lang: l, href: `${site}/${l}${path}` })),                      // itself too\n  { lang: 'x-default', href: `${site}/${DEFAULT}${path}` },\n];\n\n// The test that would have prevented the Monday:\n//   get('/boots', { accept: 'ja' }); get('/boots', { accept: 'de' })  -> must differ\n\n// { key: { text, from } }: if `from` is no longer the English text, it is open again" }
+      good: ['**Language in the address** (`/hi/shoes`, one spelling), and nobody overrules it. Only `/` asks: saved choice, browser, default, with 307 and `private, no-store`. Otherwise the worst fault: the page depends on `Accept-Language`, the CDN looks only at the address, and the **first visitor decides for all**. `Vary` is correct but makes the cache nearly useless. Language is not market.', '**hreflang**: each version names itself and all the others, with complete addresses, a way back and `x-default`, from one list, checked after the build (`en-GB`, not `en-UK`). Texts travel automatically: with a note, a check of placeholders and plurals, and the **English source stored with every translation**. Live per language: legal texts complete, of the rest 95 per cent, gaps in English. Figures per language.'],
+      code: { lang: 'js', tags: ['i18n', 'routing', 'hreflang', 'cdn', 'cache'], src: "export const locales = { en: { live: true }, de: { live: true }, hi: { live: true }, pt: { live: false } };\nconst live = Object.keys(locales).filter(l => locales[l].live), DEFAULT = 'en';\n\nfunction route({ path, saved, accept }) {\n  const first = path.split('/')[1] ?? '';\n  if (live.includes(first)) return { page: path, cache: 'public, s-maxage=300' };   // decides\n  if (live.includes(first.toLowerCase()))\n    return { redirect: path.replace(first, first.toLowerCase()), status: 308 };\n  if (path !== '/') return { status: 404 };\n  const choice = [saved, ...wished(accept)].find(l => live.includes(l)) ?? DEFAULT;\n  return { redirect: `/${choice}/`, status: 307, cache: 'private, no-store' };       // the person\n}\n\nconst alternates = (site, rest) => [\n  ...live.map(l => ({ lang: l, href: `${site}/${l}${rest}` })),                      // itself too\n  { lang: 'x-default', href: `${site}/${DEFAULT}${rest}` },\n];\n\n// { key: { text, from } }: if `from` is not the English text of today, it is open again.\n// Test: the same address with two languages must give the same page." }
     }
   });
 })();

@@ -1,369 +1,248 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
-  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const M = 'd-mono d-small', S = 'd-dim d-small', R = 'd-small';
-  // Stepper frame: five rows with boats; `rows` = [name, y offset, class], a note on the right.
-  const fr = (rows, what, call, line, k = 'd-dim') => `${rows.map((x, i) => `<rect class="f-none d-dash" x="20" y="${14 + i * 32}" width="250" height="26" rx="4"/>`).join('')}${rows.map(([n, dy, c], i) => [c ? 1 : 0, B(c && dy ? 34 : 20, 14 + i * 32 + dy, c && dy ? 222 : 250, 26, c || 'f-grey', [n, R])]).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}${B(300, 14, 406, 44, 'f-blue', [what, R])}${B(300, 70, 406, 44, 'f-none', [call, M])}${T(503, 146, line, k + ' d-small d-mid')}`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('css-animation', {
-    schema: 2,
-    id: 'css-animation', track: 'styling', order: 5, level: 'Hard',
+    schema: 3,
+    id: 'css-animation',
+    track: 'styling',
+    order: 5,
+    level: 'Hard',
     title: 'CSS animation and transitions: what is cheap, FLIP, WAAPI and View Transitions',
     concepts: ['styling', 'animation', 'performance', 'accessibility'],
     verified: '2026-12-26',
-    goal: 'Dunmere hires out 40 rowing boats. On the tablet at the counter there is a list, the boat that will be back soonest is at the top. If one comes back, the list is rearranged, all at once, and Humphrey regularly taps on the wrong boat. So the rows are to slide to their new place. The first attempt stutters. The second one runs smoothly but jumps if two boats come back shortly one after another. With the third one Clarissa feels sick. By the end of this guide you will be able to build a movement that is cheap, that can be interrupted and that respects people who do not tolerate it.',
-    question: ['A list changes its order, and the rows are to slide to their new place. How do you do that so that it stays smooth on a cheap tablet, and what belongs to it apart from the movement?'],
-    ask: [
-      'Why is `transform` cheap and `top` expensive?',
-      'How does a row slide if the browser has long since moved it?',
-      'What happens if the list changes **again** on the way?',
-      'Who does not want any movement, and what do these people see instead?'
-    ],
-    plain: 'Things on a page should not jump but slide, so that the eye can follow. How do you do that without the device getting out of breath, and without anybody feeling sick?',
-    expects: [
-      'That each movement has a **purpose**.',
-      'That you name the three jobs of the browser: layout, paint, composite.',
-      'That you can explain FLIP: first, last, invert, play.',
-      'That you think of interruptions.',
-      'That less movement is part of the solution, not an extra.'
-    ],
-    words: [
-      ['Transition', 'CSS slides from one value to the next when it changes.'],
-      ['Animation, @keyframes', 'A fixed sequence with several stations. Runs without any change having happened.'],
-      ['Layout', 'The browser calculates where everything is and how large. Expensive, since one thing moves the others.'],
-      ['Paint', 'Filling in colours, writing and shadows.'],
-      ['Composite', 'Putting finished layers on top of each other. Cheap, often done by the graphics chip.'],
-      ['Frame', 'One picture. With 60 in a second there are about 16 milliseconds for each.'],
-      ['Easing', 'The curve: begins quickly and ends gently, for example ease-out.'],
-      ['FLIP', 'First, Last, Invert, Play. Set it to the new place, push it back to the old one, let it slide.'],
-      ['WAAPI', 'Web Animations API: element.animate(…) in JavaScript.'],
-      ['View Transition', 'The browser takes a picture before and one after, and fades between them.'],
-      ['prefers-reduced-motion', 'A setting of the user: please move less.']
-    ],
-    prereqs: [['event-loop', 'when the browser gets round to painting'], ['kanban-board', 'another list whose rows move'], ['custom-properties-tokens', 'where names for times and curves belong']],
-    analogy: {
-      title: 'moving furniture with a photograph',
-      paras: [
-        'You want to show how the cupboard moves from the left wall to the right one. The expensive way: push it by a centimetre, put all the other furniture straight, measure again, and that fifteen times. The room is chaos the entire time.',
-        'The cheap way: first take a photograph of the cupboard on the left. Then **really** carry it to the right, once, and tidy up. Now hold the photograph where the cupboard was, and let it glide over to the right. The room has long been finished, only the picture is moving. That is FLIP. And if somebody says "no, over there after all" half way, you take the next photograph from where the picture is **now**, not from where the cupboard stands.'
-      ]
+    goal: 'After this guide you can animate changes on a page so that they stay smooth, can be interrupted, and disturb nobody.',
+    ask: ['Why is `transform` cheap and `top` expensive?', 'How does a row slide if the browser has already put it in its new place?', 'What happens if the list changes **again** on the way?', 'Who does not want any movement, and what do these people see instead?'],
+    plain: 'You press "Up", and a row in a list jumps to its new place. It works, but the eye does not see **what** has moved. If the row slides there in a quarter of a second, everybody understands it at once. This guide shows how to build such movements. The difficult part is not to start them. It is to make them cheap for the browser, and to cope when somebody presses again in the middle.',
+    start: {
+      know: 'You know how to style an element with CSS, and how to react to a click with JavaScript.',
+      need: 'One idea: a screen shows about 60 pictures per second. Each picture is called a frame. The browser has about 16 milliseconds to prepare the next one. A movement looks smooth only if it manages this **every** time.'
     },
-    figures: [
-      {
-        id: 'cost', viewBox: '0 0 720 214', title: 'What a change sets off',
-        desc: 'top, width, margin: layout, paint, composite. background, box-shadow: paint, composite. transform, translate, scale, opacity: only composite.',
-        caption: 'With the third row, the browser moves finished pictures around. That can go on even when your JavaScript is busy.',
-        svg: `${[['top, left, width, height, margin', 1, 1, 'f-red'], ['background, box-shadow', 0, 1, 'f-yellow'], ['transform, translate, scale, opacity', 0, 0, 'f-green']].map(([p, l, pt, c], i) => `${B(14, 34 + i * 54, 290, 42, c, [p, M])}${A(`M304 ${55 + i * 54} H336`)}${B(340, 34 + i * 54, 110, 42, l ? 'f-red' : 'f-none d-dash', [l ? 'layout' : '-', R])}${B(462, 34 + i * 54, 110, 42, pt ? 'f-yellow' : 'f-none d-dash', [pt ? 'paint' : '-', R])}${B(584, 34 + i * 54, 122, 42, 'f-green', ['composite', R])}`).join('')}${T(523, 22, 'for every frame', S + ' d-mid')}${T(159, 22, 'you change', S + ' d-mid')}`
-      },
-      {
-        id: 'flip', viewBox: '0 0 720 200', title: 'FLIP in four steps',
-        desc: 'First: boat 12 is at 528. Last: after rearranging it is at 96. Invert: transform pushes it by 432 down, it looks as before. Play: transform goes to none, it slides to 96.',
-        caption: 'The list is really rearranged only once. After that, only the transform changes.',
-        svg: `${[['First', 'read: 528', 'f-grey', 118], ['Last', 'rearrange, read: 96', 'f-blue', 46], ['Invert', 'translateY(432px)', 'f-yellow', 118], ['Play', 'to none, 250 ms', 'f-green', 46]].map(([n, t, c, y], i) => `<rect class="f-none" x="${14 + i * 178}" y="36" width="162" height="124" rx="5"/>${T(95 + i * 178, 24, n, 'd-bold d-small d-mid')}${B(24 + i * 178, y, 142, 32, c, ['boat 12', R])}${T(95 + i * 178, 182, t, S + ' d-mid')}`).join('')}<rect class="f-none d-dash" x="380" y="46" width="142" height="32" rx="4"/><rect class="f-none d-dash" x="558" y="118" width="142" height="32" rx="4"/>${A('M629 116 V82', '-good')}`
-      },
-      {
-        id: 'rounds', viewBox: '0 0 720 170', title: 'First read everything, then write everything',
-        desc: 'Mixed: read, write, read, write, 41 rounds of work with 40 rows. Separated: read all, write all, 2 rounds.',
-        caption: 'Counted in a small replica of a page with 40 rows. If you write and then read, the browser has to calculate everything afresh immediately.',
-        svg: `${T(14, 26, 'mixed', 'd-bold d-small')}${Array.from({ length: 12 }, (_, i) => `<rect class="${i % 2 ? 'f-red' : 'f-blue'}" x="${14 + i * 38}" y="36" width="34" height="34" rx="3"/>${T(31 + i * 38, 58, i % 2 ? 'write' : 'read', S + ' d-mid')}`).join('')}${T(484, 58, '… 41 rounds of work', 'd-bad d-small')}${T(14, 104, 'separated', 'd-bold d-small')}${B(14, 114, 224, 34, 'f-blue', ['read, 40 times', S])}${B(242, 114, 224, 34, 'f-red', ['write, 40 times', S])}${T(484, 136, '2 rounds of work', 'd-good d-small')}`
-      },
-      {
-        id: 'turn', viewBox: '0 0 720 210', title: 'Turned round half way',
-        desc: 'Menu opens in 200 ms, after 50 ms the pointer leaves. With ease-out, 38 per cent of the way has been covered. The way back takes 76 ms and not 200.',
-        caption: 'A CSS transition begins where the element is at the moment, and shortens the way back. @keyframes would begin again from the start.',
-        svg: `<line class="d-line" x1="60" y1="170" x2="690" y2="170"/><line class="d-line" x1="60" y1="20" x2="60" y2="170"/><path class="d-line d-dash" fill="none" d="M60 170 C 60 170, 408 30, 660 30"/><path class="d-arrow-good" style="marker-end:none" fill="none" d="M60 170 L108 150 L156 132 L210 114"/><path class="d-arrow-bad" fill="none" d="M210 114 L270 134 L340 152 L436 168"/>${T(72, 74, '50 ms: 38 % of the way', 'd-bold d-small')}${T(456, 156, 'back again after 76 ms, not after 200', 'd-good d-small')}${T(654, 48, 'open', S + ' d-end')}${T(70, 188, 'closed', S)}${T(654, 188, '200 ms', S + ' d-end')}`
-      },
-      {
-        id: 'which', viewBox: '0 0 720 206', title: 'Four tools',
-        desc: 'Transition: a value changes, menu or button. Keyframes: fixed sequence, waiting circle. element.animate: values that are only known while running, FLIP. View Transition: whole areas are exchanged.',
-        caption: 'Take the leftmost one that is enough. It is the one with the least code of your own.',
-        svg: `${[['transition', 'between two states', 'menu, button', 'can be turned round', 'f-green'], ['@keyframes', 'a fixed sequence', 'waiting circle', 'begins from the start', 'f-blue'], ['.animate()', 'values known late', 'FLIP', 'can be cancelled', 'f-yellow'], ['View Transition', 'whole areas', 'list to details', 'pictures by the browser', 'f-orange']].map(([n, a, b, c, k], i) => `${B(14 + i * 177, 18, 164, 132, k, [n, 'd-bold d-small'], [a, S], [b, S], [c, S])}`).join('')}${A('M40 172 H680')}${T(360, 194, 'more possibilities, more to look after', 'd-dim d-small d-mid')}`
-      }
+    words: [
+      ['Frame', 'One of about 60 pictures per second.'], ['Transition', 'CSS slides from the old value to the new one.'], ['Animation', 'A movement with steps of its own, described in advance.'], ['@keyframes', 'The list of these steps.'], ['Easing', 'How the speed changes on the way.'], ['Layout', 'The browser calculates where everything is and how large it is.'], ['Paint', 'It fills in the colours.'], ['Composite', 'It puts finished layers on top of each other.'], ['FLIP', 'First, Last, Invert, Play: move once, then slide.'], ['WAAPI', 'Web Animations API: animations from JavaScript with `el.animate()`.'], ['View Transition', 'The browser takes a picture before and after, and blends them.'], ['prefers-reduced-motion', 'A setting: this person wants less movement.']
     ],
-    steppers: [{
-      id: 'boat', viewBox: '0 0 720 178', title: 'Boat 12 comes back, and shortly afterwards another one',
-      desc: 'Seven frames with five rows. Read old places, stop old movement, rearrange, read new places, push back, slide, new change on the way.',
-      svg: `<g class="step-frame" data-caption="Step 1, First: before anything changes, all the places are written down. getBoundingClientRect gives the VISIBLE place, including a movement that is under way. That will be important in a moment.">${fr([['boat 3', 0], ['boat 7', 0], ['boat 9', 0], ['boat 12', 0, 'f-yellow'], ['boat 20', 0]], 'read all the places', 'getBoundingClientRect()', 'one round of work')}</g>
-        <g class="step-frame" data-caption="Step 2: the list is really rearranged, once. For the screen reader, for the keyboard and for tapping, everything is already finished now. Nobody has to wait for the movement.">${fr([['boat 12', 0, 'f-yellow'], ['boat 3', 0], ['boat 7', 0], ['boat 9', 0], ['boat 20', 0]], 'rearrange the list, once', 'change()', 'nothing of this is painted yet')}</g>
-        <g class="step-frame" data-caption="Step 3, Last: read the new places, all in one go. The browser calculates the layout once for it. If one read and wrote alternately, it would be 40 times.">${fr([['boat 12', 0, 'f-yellow'], ['boat 3', 0], ['boat 7', 0], ['boat 9', 0], ['boat 20', 0]], 'read the new places, all together', 'rows.map(place)', 'second and last round of work')}</g>
-        <g class="step-frame" data-caption="Step 4, Invert: each row is pushed back to its old place by a transform. It looks exactly as before, although the list is already new. boat 20 has not moved, so it gets nothing.">${fr([['boat 12', 96, 'f-yellow'], ['boat 3', -32], ['boat 7', -32], ['boat 9', -32], ['boat 20', 0]], 'push back to where they were', 'translate(0px, 432px)', 'the eye does not notice anything')}</g>
-        <g class="step-frame" data-caption="Step 5, Play: the transform goes to none within 250 milliseconds. Only finished pictures are moved, no layout, no painting.">${fr([['boat 12', 44, 'f-yellow'], ['boat 3', -14], ['boat 7', -14], ['boat 9', -14], ['boat 20', 0]], 'let them slide', '250 ms, ease-out', 'only putting layers together', 'd-good')}</g>
-        <g class="step-frame" data-caption="Step 6: half way, boat 9 comes back too. First again: the places as they are visible NOW. Then stop the old movements. If you leave them, the new places are measured wrongly, and everything jumps.">${fr([['boat 12', 30, 'f-yellow'], ['boat 3', -10], ['boat 7', -10], ['boat 9', -10, 'f-orange'], ['boat 20', 0]], 'on the way: read, then stop', 'a.cancel()', 'without this line: a jump', 'd-warn')}</g>
-        <g class="step-frame" data-caption="Step 7: Clarissa has set the device to less movement. The list is rearranged immediately. A new row may still fade in, because fading does not move anything.">${fr([['boat 9', 0, 'f-orange'], ['boat 12', 0, 'f-yellow'], ['boat 3', 0], ['boat 7', 0], ['boat 20', 0]], 'less movement: no sliding', 'if (less) return;', 'the same list, without the ride', 'd-good')}</g>`
-    }],
-    bigPicture: [
-      'A movement in a user interface is not decoration. It answers a question that the eye would otherwise have to ask: where has it gone? Where does it come from? If there is no such question, leave the movement out. That is the best animation, and the cheapest.',
-      { figure: 'cost' },
-      'If there is one, there is a simple rule: change only what the browser can do with finished pictures, that is `transform` and `opacity`. Everything difficult in this guide, FLIP above all, is only a trick for making something out of these two that looks like something else.'
+    big: [
+      'A change in the page goes through up to three kinds of work. The fewer of them a movement needs, the smoother it is:',
+      { figure: 'work' },
+      { ordered: ['Two ways to move: transition and keyframes.', 'What is cheap, and what is expensive.', 'FLIP: slide after a change of order.', 'Being interrupted.', 'Let the browser do it: View Transitions.', 'Less movement for those who want it.'] }
     ],
-    stepsIntro: ['Dunmere and its people are invented. The programs are real and have eleven tests. The rows for them are in a small replica of a page that counts how often it has to calculate. How smoothly it runs on a real tablet I could **not** measure, since there was no browser here. What is said about browsers comes from their documentation.'],
-    steps: [
+    lesson: [
       {
-        title: 'give it a purpose, and keep it short',
+        title: 'Two ways to move something',
         body: [
-          { stepper: 'boat' },
-          'Write down in one sentence what the movement explains. "So that Humphrey sees where boat 12 has gone." If you find no sentence, leave it out.',
-          'And keep it short: about 150 to 250 milliseconds for small things, up to about 400 for large areas. Somebody sees this list two hundred times a day. What is pretty the first time is a delay the tenth time. Coming in with `ease-out`: quick at the beginning, so that it reacts at once, and gentle at the end.',
-          'Do not let anybody **wait** for the end. The list is new immediately, and one can tap. The movement only follows.'
+          { word: ['Frame', 'If a value changes a little in each frame, the eye sees a movement. CSS can calculate the values in between by itself.'] },
+          { word: ['Transition', 'You say which property should slide and for how long. Whenever the value changes, it slides there:'] },
+          { lines: { title: 'A transition', lang: 'css', rows: [
+            ['.box {', ''],
+            ['  transition: transform 200ms ease-out;', 'If `transform` changes, take 200 ms for it.'],
+            ['}', ''],
+            ['.box.open { transform: translateX(120px); }', 'The new value. The way there is done by the browser.']
+          ] } },
+          { word: ['Animation', 'With this, a movement runs without a change of value. It can have several steps, and it can repeat, like a loading spinner.'] },
+          { word: ['@keyframes', 'Its steps have a name and stand in a block of their own.'] },
+          { word: ['Easing', 'Nothing in it has to run evenly. `ease-out` begins fast and brakes gently. That fits most reactions to a click, because something happens at once.'] },
+          { play: { id: 'two', title: 'Try it: both ways', height: 220, html: "<style>\n  .box, .dot { width: 60px; height: 40px; background: seagreen; border-radius: 8px; margin: 12px 0; }\n  .box { transition: transform 200ms ease-out; }\n  .box.open { transform: translateX(120px); }\n\n  @keyframes breathe { 50% { transform: scale(0.7); } }\n  .dot { width: 40px; border-radius: 50%; background: steelblue; animation: breathe 1.2s ease-in-out infinite; }\n</style>\n\n<button onclick=\"document.querySelector('.box').classList.toggle('open')\">Move</button>\n<div class=\"box\"></div>\n<div class=\"dot\"></div>", task: 'Press the button quickly twice. The green box turns round on the way. Then change `200ms` to `1500ms` and try once more.' } },
+          'How long? For reactions to a click, 150 to 250 milliseconds are usually good. Below that one hardly sees anything, above that one waits.',
+          { think: { q: 'A menu opens and closes at a click. Transition or keyframes?', a: 'A transition. If somebody closes it half-way, it turns round where it is at the moment. A keyframe animation would begin again from its first step, and one would see a jump.' } }
         ]
       },
       {
-        title: 'only transform and opacity',
+        title: 'What is cheap',
         body: [
-          'The first attempt at Dunmere changed `top`. For each frame, the browser had to calculate anew where 40 rows are, 60 times a second. On Edmund’s laptop that worked, on the tablet at the counter it did not.',
-          '`transform` leaves the layout alone. For its neighbours, the row stays where it is, only its picture is moved. The same applies to `translate`, `scale` and `rotate`, which today are properties of their own and can be animated separately. web.dev recommends restricting animations to `opacity` and `transform` where possible.',
-          'And `will-change`? It asks the browser to prepare a layer of its own. That costs memory. web.dev recommends **not** using it early but only when there is a real problem, and removing it afterwards. Forty rows with `will-change` can make it worse.'
+          'Now the most important question of this subject: **which** property do you move?',
+          { word: ['Layout', 'If you change `top`, `width`, `height` or `margin`, the browser has to calculate where everything is. One larger box may push all the others.'] },
+          { word: ['Paint', 'If you change a colour or a shadow, no place changes, but the area has to be painted again.'] },
+          { word: ['Composite', 'If you change `transform` or `opacity`, the element can be a finished layer. It is only moved or made more transparent. This can even go on if your JavaScript is busy.'] },
+          { table: { title: 'What has to be done again, for each frame', head: ['Property', 'Work'], rows: [
+            ['`top`, `left`, `width`, `height`, `margin`', 'layout, paint, composite'],
+            ['`background-color`, `box-shadow`', 'paint, composite'],
+            ['`transform`, `opacity`', 'only composite']
+          ] } },
+          'So the rule is: **animate only `transform` and `opacity`** where you can. `translate`, `scale` and `rotate` are part of it.',
+          { demo: 0 },
+          { think: { q: 'Would it be good to put `will-change: transform` on every element?', a: 'No. With this you ask the browser for a layer of its own, and each layer costs memory. Use it only where you have measured a problem, and only as long as something moves.' } }
         ]
       },
       {
-        title: 'FLIP: work once, then slide',
+        title: 'FLIP: slide after a change of order',
         body: [
-          { figure: 'flip' },
-          'But the row **has** moved, by 432 pixels, nine places. FLIP turns the question round. Not: how do I get it there? But: it is already there, how do I make it look as if it were still coming?',
-          'Read the old place. Rearrange. Read the new place. Push it back by the difference with a `transform`, and let this `transform` go to `none`. In between, the browser does not paint anything, so nobody sees the first jump.',
-          { figure: 'rounds' },
-          'The order of reading and writing is the second trap. Whoever writes something and then reads a place forces the browser to calculate straight away. In the replica with 40 rows, that made 41 rounds instead of 2. So: first read **everything**, then write **everything**.'
+          'A row should move from place 3 to place 1. But as soon as you change the order in the HTML, the browser puts it in its new place **at once**. There is no value between "third child" and "first child". So what could slide?',
+          { word: ['FLIP', 'The trick: let the change happen, then push the row **back** to its old place with `transform`, and let this push slide to zero. The name comes from the four steps:'] },
+          { stepper: 'flip' },
+          { word: ['WAAPI', 'For the last step you use `el.animate()`. It takes a list of values and a time, and hands back an object with which you can stop the movement.'] },
+          { lines: { title: 'FLIP for one element', lang: 'js', rows: [
+            ['const before = el.getBoundingClientRect().top;', '**First**: where is it now?'],
+            ['list.prepend(el);', 'Change the order. The page is finished now.'],
+            ['const after = el.getBoundingClientRect().top;', '**Last**: where is it afterwards?'],
+            ['const way = before - after;', '**Invert**: how far would one have to push it back?'],
+            ["el.animate({ transform: [`translateY(${way}px)`, 'none'] }, 200);", '**Play**: from the old place to zero.']
+          ] } },
+          { play: { id: 'flip', title: 'Try it: rows that slide', height: 250, html: "<style>\n  li { background: #dbe9ff; color: #111; margin: 6px 0; padding: 10px; border-radius: 8px; list-style: none; }\n  ul { padding: 0; }\n</style>\n<button id=\"go\">Last one to the top</button>\n<ul><li>Pen</li><li>Bag</li><li>Book</li></ul>\n<script>\n  const list = document.querySelector('ul');\n  document.querySelector('#go').onclick = () => {\n    const rows = [...list.children];\n    const before = rows.map(el => el.getBoundingClientRect().top);   // first: read everything\n    list.prepend(list.lastElementChild);                              // change once\n    const after = rows.map(el => el.getBoundingClientRect().top);    // last: read everything\n    rows.forEach((el, i) => {\n      const way = before[i] - after[i];\n      if (way) el.animate({ transform: ['translateY(' + way + 'px)', 'none'] }, { duration: 400, easing: 'ease-out' });\n    });\n  };\n</script>", task: 'Press quickly several times. When does a row jump? The next step explains it.' } },
+          'Notice the order: first read **all** places, then write. If you read and write alternately, the browser has to calculate the layout again for each row.',
+          { think: { q: 'With 1,000 rows, does one have to animate all of them?', a: 'No. Only those that can be seen. Whoever is outside the window before and after needs no movement.' } }
         ]
       },
       {
-        title: 'plan for interruptions',
+        title: 'Being interrupted',
         body: [
-          { figure: 'turn' },
-          'With a **transition** the browser does it for you. If a menu is closed again while it is opening, it begins from where it is. And it shortens the way back: the specification counts the share of the **way** and not of the time. After 50 of 200 milliseconds with `ease-out`, 38 per cent has been covered, so the way back takes 76 milliseconds.',
-          'With **@keyframes** it is different. They begin at the first station again, and that is a jump. So for everything that can be opened and closed, take a transition.',
-          'With **FLIP** you have to do it yourself, and that was the second fault at Dunmere. Read the visible places first. Then `cancel()` for the old movements. Then rearrange. If you forget `cancel`, the new places are read with the remainder of the old movement in them. In the test, row 12 jumps at once if this line is missing.'
+          'In the example, the row is on its way, and somebody presses again. Two things have to be right:',
+          { ordered: ['**Read the visible place.** `getBoundingClientRect()` includes a running `transform`. So it tells you where the row is on the screen, and not where it would be at the end. That is just what you need.', '**Then stop the old movement**, before you measure the new place. Otherwise the old push is still in the measurement, and the row jumps.'] },
+          { lines: { title: 'The right order', lang: 'js', rows: [
+            ['const before = rows.map(place);', 'Where one **sees** them, in the middle of a movement.'],
+            ['rows.forEach(el => el.getAnimations().forEach(a => a.cancel()));', 'Remove the old movements.'],
+            ['change();', 'Rearrange.'],
+            ['const after = rows.map(place);', 'Now without any push.']
+          ] } },
+          'The same goes for the data: **change the state first, and let the movement follow**. If you delete a row only when it has faded out, a second click may meet a row that should no longer be there.',
+          { demo: 1 },
+          { think: { q: 'Why does a CSS transition need none of this?', a: 'It always starts from the value that can be seen at the moment. That is why it is the first choice for simple changes between two states.' } }
         ]
       },
       {
-        title: 'something appears that was not there before',
+        title: 'Let the browser do it',
         body: [
-          'A menu with `display: none` had no beginning from which it could slide. For this there are two newer building blocks. `@starting-style` says where it comes from. `transition-behavior: allow-discrete` makes sure that `display` only changes at the end when closing, so that one still sees the fading out.',
-          { callout: { kind: 'version', paras: ['According to web.dev, `@starting-style` and `allow-discrete` have been in all large browsers since August 2024. `overlay`, which keeps a menu on top while it fades out, was not at that time. If it is missing, the menu disappears at once when closing. That is a perfectly good fallback.'] } }
+          { word: ['View Transition', 'Since 2025 all large browsers can do something similar by themselves. You hand over the change as a function. The browser keeps a picture of the old state, carries out the change, and blends from old to new.'] },
+          { lines: { title: 'A change with a transition', lang: 'js', rows: [
+            ['function change(update) {', '`update` changes the page.'],
+            ['  if (!document.startViewTransition) return update();', 'An older browser: change without a movement.'],
+            ['  document.startViewTransition(update);', 'Otherwise: picture, change, blend.'],
+            ['}', '']
+          ] } },
+          'By default the whole page fades. If a certain element should **travel**, it gets a name: `view-transition-name: photo`. If the name exists before and after, the browser moves it from one place to the other. It may even be another element, such as the small and the large picture of a product.',
+          { play: { id: 'view', title: 'Try it: from small to large', height: 280, html: "<style>\n  .photo { width: 70px; height: 50px; background: linear-gradient(135deg, seagreen, gold); border-radius: 8px; view-transition-name: photo; }\n  .large .photo { width: 230px; height: 150px; margin-left: 40px; }\n  ::view-transition-group(photo) { animation-duration: 300ms; }\n</style>\n<button id=\"go\">Small or large</button>\n<div id=\"page\"><p>Bag, \u20b9900</p><div class=\"photo\"></div></div>\n<script>\n  const update = () => document.querySelector('#page').classList.toggle('large');\n  document.querySelector('#go').onclick = () =>\n    document.startViewTransition ? document.startViewTransition(update) : update();\n</script>", task: 'Delete the line with the name (`view-transition-name: photo;`). What does the browser do now?' } },
+          'Important: at any moment each name may exist only **once**. In a list, each row needs its own name, for example with its id. With a name twice, the browser skips the movement. The change itself still happens.',
+          { think: { q: 'When FLIP by hand, and when a View Transition?', a: 'View Transition if a whole area changes, for example from a list to a detail page. During it the page is briefly covered by pictures. If people should keep clicking while rows are moving, FLIP is better.' } }
         ]
       },
       {
-        title: 'let the browser take the photographs',
+        title: 'Less movement for those who want it',
         body: [
-          { figure: 'which' },
-          'With `document.startViewTransition(update)` the browser does the FLIP itself. It takes a picture of the old page, calls your function, and fades to the new one. If an element in both has the same `view-transition-name`, it slides from one place to the other, also if it is a completely different element, for example a small picture in the list and a large one on the detail page.',
-          'Three things you should know. Each name may only be there **once** at a time. If it is there twice, the transition is skipped, and `ready` is rejected. The change itself still takes place, and `view()` makes sure that nobody notices anything of it. For lists there is `match-element`, then the browser gives the names by itself. And while it is running, there are pictures over the page. So keep it short.',
-          'Between two real pages of the same site it works without any JavaScript: `@view-transition { navigation: auto; }` on both.',
-          { callout: { kind: 'version', paras: ['Within a page: Chrome 111, Safari 18, Firefox 144, so in all large browsers since October 2025. Between two pages: Firefox joined in with version 162 on 8 December 2026. Without support, the page simply changes without a movement.'] } }
-        ]
-      },
-      {
-        title: 'less movement for those who want it',
-        body: [
-          'Clarissa feels sick when large areas slide. That is not a matter of taste, there is an illness of the sense of balance behind it, and it affects many people. In the settings of each system there is a switch for this, and `prefers-reduced-motion` tells you about it.',
-          'Less does not mean nothing. A short fade is mostly fine, since nothing changes its place. WCAG 2.3.3 (level AAA) asks that movement caused by operating something can be switched off, and does not count changes of colour and opacity as movement.',
-          'Do not forget that `element.animate()` knows nothing of your `@media`. There you have to ask yourself, as `calm()` does. And ask each time, not once when loading: somebody may flip the switch while your page is open.',
-          { table: { title: 'What do I take for what?', head: ['Task', 'Tool', 'Watch out for'], rows: [
-            ['Opening a menu, colouring a button', 'transition', 'opacity and translate, not height'],
-            ['Waiting circle', '@keyframes', 'with less movement: writing instead'],
-            ['Rearranging a list', 'FLIP with .animate()', 'cancel, first read then write'],
-            ['From the list to the details', 'View Transition', 'names only once, keep it short'],
-            ['Opening something of unknown height', 'grid-template-rows 0fr to 1fr', 'costs layout: only for something small']
-          ] } }
+          { word: ['prefers-reduced-motion', 'Some people feel sick when areas slide or grow on the screen. They can switch this off in their system. The browser tells you about it.'] },
+          { lines: { title: 'In CSS and in JavaScript', lang: 'css', rows: [
+            ['@media (prefers-reduced-motion: reduce) {', 'If this person wants less movement:'],
+            ['  .box { transition: none; }', 'the change comes at once.'],
+            ['}', ''],
+            ["/* JS */ matchMedia('(prefers-reduced-motion: reduce)').matches", 'And the same question for `el.animate()`. It knows nothing of the CSS rule.']
+          ] } },
+          'Less movement does not mean **no** feedback. A short fade is usually fine, because nothing changes its place. And the information must not be lost: what the slide showed, a text or a mark can say as well.',
+          { play: { id: 'calm', title: 'Try it: what is set on your device?', js: "const calm = matchMedia('(prefers-reduced-motion: reduce)');\nconsole.log('less movement wanted:', calm.matches);\n\nfunction options(calm) {\n  return calm ? { keyframes: { opacity: [0, 1] }, duration: 100 }\n              : { keyframes: { transform: ['translateY(40px)', 'none'] }, duration: 250 };\n}\nconsole.log('normal:', JSON.stringify(options(false)));\nconsole.log('calm:  ', JSON.stringify(options(true)));", task: 'Look for \"reduce motion\" in the settings of your system, switch it on, and run it again.' } },
+          { think: { q: 'What must happen if the movement fails or is skipped?', a: 'The page must be right all the same. The movement is an extra. No data and no button may wait for it.' } }
         ]
       }
     ],
-    stepsAfter: [
-      'In an interview, begin with the three jobs (layout, paint, composite), and go from there to FLIP. Draw the four letters next to each other. Then ask yourself aloud: "And if it changes again on the way?" This is the question which the interviewer was about to ask.',
-      'If you want to measure: the Performance panel of the browser, with the processor slowed down four times, and preferably a real cheap device. On your own laptop almost everything is smooth.'
-    ],
-    staffIntro: 'A staff-level answer thinks of the entire product: common times and curves, a place that switches it off for everybody, a budget, and the courage to leave something out.',
-    staffPoints: [
-      { title: 'Names for times and curves', body: [
-        'If each team chooses its own numbers, one menu opens in 120 milliseconds and the next one in 450. So few names: `--time-short: 150ms`, `--time-medium: 250ms`, `--ease-in: …`. Three times and two curves are enough for most products. The second advantage is larger: with less movement you set them in **one** place. `@media (prefers-reduced-motion: reduce) { :root { --time-medium: 80ms } }`. And a lint rule that reports plain numbers in `transition` keeps it that way.',
-        { callout: { kind: 'staff', paras: ['Do not set all times to 0. Some programs wait for `transitionend`, and that event never comes then. The menu stays open for ever. Take 1 millisecond, or better: do not wait for the end of a movement at all.'] } }
+    deeper: [
+      { title: 'Something that was not there before', body: [
+        'A new element has no old value, so a transition has nothing to start from. `@starting-style { opacity: 0 }` states this first value. For fading out with `display: none`, `transition-behavior: allow-discrete` lets the element stay visible until the end.'
       ] },
-      { title: 'The data does not wait for the picture', body: [
-        'The worst mistake with animations is not a stutter. It is a program that only goes on after the movement: first fade out, then delete, then load. If somebody taps twice, it gets out of step. So change the state **first** and let the movement follow. Then a cancelled animation is harmless, the tests do not need waiting times, and the interface reacts at once. View Transitions and FLIP are both built in this way: the page is finished before anything moves.'
+      { title: 'Opening to a height that nobody knows', body: [
+        '`height: auto` cannot simply be used as a goal. A common way: a grid with one row that slides from `grid-template-rows: 0fr` to `1fr`, with `overflow: hidden` inside. This needs layout in each frame, which is all right for one small area.'
       ] },
-      { title: 'What runs where?', body: [
-        'Movements with `transform` and `opacity` from CSS or `.animate()` can run beside your JavaScript. If your program calculates for 300 milliseconds, they go on. Movements with `requestAnimationFrame` cannot do this, they stand still. So for things that follow the pointer you need it, for everything else not. And look at INP: if somebody taps and first of all 40 rows are measured, that is part of the waiting time. With 40 it does not matter. With 4,000 you only move those that are visible, and let the others jump.'
+      { title: 'A change of size with FLIP', body: [
+        'If an element becomes larger, you use `scale` in addition to `translate`. But text and round corners are then distorted on the way. A View Transition, which blends two pictures, often looks better.'
       ] },
-      { title: 'Decide what does not move', body: [
-        'A budget helps in discussions: per action, one movement. If the row slides, the number next to it does not count up as well. Large areas, moving backgrounds and everything that runs by itself need a reason and a button for stopping. And look at your product once with less movement switched on, from beginning to end, as a normal part of the test before a release. In many products nobody has ever done that. Mostly you find something that is not only still but gone: a message that had only existed as an animation.'
+      { title: 'Two pages instead of one', body: [
+        'With `@view-transition { navigation: auto; }` in the CSS of both pages, the browser also blends when changing from one page to the next, on the same site. Without support the page changes normally.'
       ] }
     ],
-    walks: [
-      { label: 'flip.js: rearranging a list', lang: 'js',
-        code: `const place = el => el.getBoundingClientRect();
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// First, Last, Invert, Play: move the rows to where they WERE,
-// and let them slide to where they are now.
-export function flip(list, change, { time = 250, less = calm() } = {}) {
-  const first = new Map([...list.children].map(el => [el, place(el)]));  // read
-
-  for (const el of list.children) {
-    for (const a of el.getAnimations()) a.cancel();        // still on the way? stop
-  }
-  change();                                                // write, once
-
-  const rows = [...list.children];
-  const last = rows.map(place);                            // read everything
-  rows.forEach((el, i) => {                                // then write everything
-    const from = first.get(el), to = last[i];
-    if (!from || less) {
-      if (!from) el.animate({ opacity: [0, 1] }, time);    // new: only fade in
-      return;
-    }
-    const dx = from.left - to.left, dy = from.top - to.top;
-    if (!dx && !dy) return;
-    el.animate({ transform: [\`translate(\${dx}px, \${dy}px)\`, 'none'] },
-      { duration: time, easing: 'ease-out' });
-  });
-}`,
-        notes: [
-          'First `first`, then `cancel`. The other way round, the visible place on the way would be lost, and everything would jump.',
-          'Rows that have not moved get no animation. In the test only 10 of 40 slide.'
-        ] },
-      { label: 'menu.css: appearing and disappearing', lang: 'css',
-        code: `.menu {
-  opacity: 0;
-  translate: 0 -8px;
-  transition: opacity 180ms ease-out, translate 180ms ease-out,
-              display 180ms allow-discrete, overlay 180ms allow-discrete;
-
-  &:popover-open {
-    opacity: 1;
-    translate: 0 0;
-    @starting-style { opacity: 0; translate: 0 -8px; }   /* where it comes from */
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .menu { translate: none; transition-duration: 80ms; }  /* only the fade is left */
-  .menu:popover-open { @starting-style { translate: none; } }
-  ::view-transition-group(*) { animation-duration: 1ms; }
-}`,
-        notes: [
-          'Not tried in a browser. The building blocks and their spelling come from MDN and web.dev.',
-          'With less movement, `translate` is gone and the short fade stays.'
-        ] },
-      { label: 'view.js: the browser takes the photographs', lang: 'js',
-        code: `const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// The browser takes a picture before and one after, and fades between them.
-// Whatever happens to the animation, the change itself must take place.
-export async function view(update, { doc = document, less = calm() } = {}) {
-  if (less || !doc.startViewTransition) {
-    await update();
-    return 'without';
-  }
-  const t = doc.startViewTransition(update);
-  t.finished.catch(() => {});               // belongs to update, comes below too
-  let how = 'with';
-  t.ready.catch(() => { how = 'skipped'; }); // two equal names, tab hidden ...
-  await t.updateCallbackDone;               // here the new page is in place
-  await t.ready.catch(() => {});
-  return how;
-}`,
-        notes: [
-          '`updateCallbackDone` says: the change is there. `ready` says: the movement can begin. These are two different things.',
-          'If the change itself fails, the error has to reach the caller. There is a test for that.'
-        ] },
-      { label: 'back.js: how long is the way back?', lang: 'js',
-        code: `// How far along is a curve cubic-bezier(x1, y1, x2, y2) at time t (0 to 1)?
-export function curve([x1, y1, x2, y2], t) {
-  const at = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
-  let low = 0, high = 1;
-  for (let i = 0; i < 40; i++) {
-    const mid = (low + high) / 2;
-    if (at(x1, x2, mid) < t) low = mid; else high = mid;
-  }
-  return at(y1, y2, low);
-}
-
-// A CSS transition is turned round half way. How long does the way back take?
-// The share already covered, not the time that has passed, counts.
-export function wayBack({ total, passed, ease, share = 1 }) {
-  const covered = Math.min(1, Math.abs(
-    curve(ease, Math.min(1, passed / total)) * share + (1 - share)));
-  return { share: covered, time: total * covered };
-}`,
-        notes: [
-          'The browser does this by itself. It is worth writing it down once in order to understand it.',
-          'If it is turned round a second time, `share` takes the first turn into account.'
-        ] }
+    walk: [
+      'One function for lists. It can be interrupted, handles new rows, and respects the setting for less movement:',
+      { code: { label: 'flip.js', lang: 'js', src: "const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\nconst place = el => el.getBoundingClientRect();\n\n// change: a function that rearranges, adds or removes children of `list`\nexport function flip(list, change, duration = 200) {\n  const before = new Map([...list.children].map(el => [el, place(el)]));   // what one sees now\n\n  for (const el of before.keys()) for (const a of el.getAnimations()) a.cancel();\n  change();                                                                // the state is right from here on\n\n  const rows = [...list.children];\n  const after = rows.map(place);                                           // read everything ...\n  const less = calm();\n\n  rows.forEach((el, i) => {                                                // ... then write\n    const from = before.get(el);\n    if (!from) return void el.animate({ opacity: [0, 1] }, duration);      // new: fade in\n    if (less) return;                                                      // no sliding\n    const x = from.left - after[i].left, y = from.top - after[i].top;\n    if (x || y) el.animate({ transform: [`translate(${x}px, ${y}px)`, 'none'] }, { duration, easing: 'ease-out' });\n  });\n}" } },
+      { code: { label: 'using it', lang: 'js', src: "document.querySelector('#sort').addEventListener('click', () => {\n  flip(list, () => {\n    const rows = [...list.children].sort((a, b) => a.textContent.localeCompare(b.textContent));\n    list.append(...rows);            // append moves existing elements\n  });\n});" } },
+      { lines: { title: 'What to notice', lang: 'js', rows: [
+        ['new Map(… [el, place(el)])', 'Remembers each element itself, not its number. The number changes.'],
+        ['a.cancel()', 'After reading, before measuring again.'],
+        ['if (!from)', 'Not there before, so there is nothing to push back.'],
+        ['if (less) return', 'The new order is there all the same.']
+      ] } }
+    ],
+    mistakes: [
+      { wrong: 'Animating `top`, `left` or `height`.', right: '`transform` and `opacity`. For a changed layout: FLIP.' },
+      { wrong: 'Reading and writing in turns in one loop.', right: 'First read all places, then write.' },
+      { wrong: 'Forgetting old movements with FLIP.', right: 'Read the visible place, `cancel()`, then rearrange.' },
+      { wrong: '`@keyframes` for opening and closing.', right: 'A transition. It turns round where it is.' },
+      { wrong: 'Deleting only after the fade-out.', right: 'Change the state first. The movement follows.' },
+      { wrong: 'Asking about less movement only in CSS.', right: 'In JavaScript as well, before `el.animate()`.' }
+    ],
+    say: [
+      'First I ask what the movement explains. Then I animate only `transform` and `opacity`, because the browser just moves finished layers. With `top` or `height` it calculates the layout for every frame.',
+      'For a changed order I use FLIP: read the old places, change once, read the new places, push back with `transform` and let it slide to zero. First all reading, then all writing.',
+      'Movements must be interruptible. A transition can do that by itself. With FLIP I read the visible place and cancel the old animation before I measure again.',
+      'For whole areas I use View Transitions, and without support the page simply changes. I respect `prefers-reduced-motion` in CSS and in JavaScript, and the data never waits for the picture.'
+    ],
+    follow: [
+      ['When would you take a library?', 'If movements follow a finger, if springs are wanted, or if elements should fade out after React has removed them. For three transitions I would not.'],
+      ['How do you test animations?', 'I test the state, not the movement: after the click the order is right. For picture tests I switch the movement off, for example with the setting for less motion.'],
+      ['How do you find out why something is not smooth?', 'I record it in the Performance panel. There I see whether layout or paint runs in each frame, or whether a long script keeps the page busy.'],
+      ['Can a movement depend on scrolling?', 'Yes, with `animation-timeline` in CSS. It needs no scroll listener. It is still new in some browsers, so the page has to work without it.']
+    ],
+    quiz: [
+      ['Which two properties are cheap to animate?', '`transform` and `opacity`.'],
+      ['What does FLIP stand for?', 'First, Last, Invert, Play.'],
+      ['Why first read everything and then write?', 'Otherwise the browser calculates the layout again and again.'],
+      ['What does `getBoundingClientRect()` say in the middle of a movement?', 'The place that one sees at the moment.'],
+      ['What happens with two elements that have the same view transition name?', 'The movement is skipped, the change takes place.'],
+      ['Does `el.animate()` respect `prefers-reduced-motion` by itself?', 'No. You have to ask.']
+    ],
+    takeaways: [
+      'A movement should explain something.',
+      '`transform` and `opacity` are cheap.',
+      'FLIP: change once, then slide.',
+      'Read the visible place, then cancel.',
+      'The state first, the picture afterwards.'
+    ],
+    figures: [
+      {
+        id: 'work', viewBox: '0 0 360 190', title: 'Which work does a change need?',
+        desc: 'top needs layout, paint and composite. Colour needs paint and composite. transform needs only composite.',
+        caption: 'The further to the right a change begins, the cheaper it is.',
+        svg: `${T(36, 24, 'change', 'd-dim d-small d-mid')}${T(122, 24, 'layout', 'd-bold d-mid')}${T(214, 24, 'paint', 'd-bold d-mid')}${T(306, 24, 'composite', 'd-bold d-mid')}${[['top', 0], ['colour', 1], ['transform', 2]].map(([n, from], r) => T(38, 62 + r * 50, n, 'd-text d-small d-mid') + [0, 1, 2].map(i => `<rect class="${i < from ? 'f-grey' : ['f-red', 'f-yellow', 'f-green'][i]}" x="${84 + i * 92}" y="${40 + r * 50}" width="76" height="34" rx="8"/>` + T(122 + i * 92, 62 + r * 50, i < from ? 'no' : 'again', i < from ? 'd-dim d-small d-mid' : 'd-text d-small d-mid')).join('')).join('')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'flip', viewBox: '0 0 360 180', title: 'First, Last, Invert, Play',
+        desc: 'Book moves from the third place to the first.',
+        svg: frames([
+          ['First: read where Book is now. It is in the third place.', [['Pen', 20, 0], ['Bag', 70, 0], ['Book', 120, 1]], 'before the change'],
+          ['Last: change the order and read again. Now Book is in the first place.', [['Book', 20, 1], ['Pen', 70, 0], ['Bag', 120, 0]], 'after the change'],
+          ['Invert: push it back with transform. On the screen it looks as before.', [['Pen', 20, 0], ['Bag', 70, 0], ['Book', 120, 1]], 'pushed back'],
+          ['Play: let the push slide to zero. Everything glides into its new place.', [['Book', 20, 1], ['Pen', 70, 0], ['Bag', 120, 0]], 'slides to zero']
+        ].map(([t, rows, note], i) => [t, rows.map(([n, y, on]) => B(20, y, 170, 40, on ? 'f-green' : 'f-blue', n)).join('') + T(276, 60, ['First', 'Last', 'Invert', 'Play'][i], 'd-bold d-mid') + T(276, 82, note, 'd-dim d-small d-mid') + (i === 3 ? A('M210 146 V34') : '')]))
+      }
     ],
     demos: [
       {
-        title: 'A boat comes back',
-        intro: 'Tap quickly twice in succession, and compare the three ways. If your device is set to less movement, nothing slides here.',
-        markup: `<div class="demo-controls"><label>Way <select class="fl-k"><option value="flip">FLIP</option><option value="no">FLIP without cancel</option><option value="jump">without movement</option></select></label><label>Duration, ms <input type="range" class="fl-t" min="100" max="2000" step="100" value="600"></label><button type="button" class="fl-b">A boat comes back</button></div>
-          <div class="demo-stage"><ol class="fl-l"></ol></div><p class="demo-readout fl-read" aria-live="polite"></p>`,
-        css: '.fl-l{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-width:20rem}.fl-l li{border:1px solid var(--border,#8888);border-radius:6px;padding:.35rem .6rem;background:var(--surface,Canvas)}',
+        title: 'Which work is needed?',
+        intro: 'Choose a property. The list shows what the browser does again in each frame.',
+        markup: `<div class="demo-controls"><label>Property <select class="ca-p"><option>transform</option><option>opacity</option><option>background-color</option><option>box-shadow</option><option>top</option><option>height</option></select></label><button type="button" class="ca-g">Move it</button></div><div class="demo-stage ca-s"><div class="ca-b"></div></div><p class="demo-readout ca-r" aria-live="polite"></p>`,
+        css: '.ca-s{position:relative;height:90px}.ca-b{position:absolute;top:10px;left:10px;width:50px;height:30px;background:var(--accent);border-radius:8px}',
         js(root, G) {
-          const $ = s => root.querySelector(s), list = $('.fl-l'); let n = 4;
-          for (const b of [3, 7, 9, 12, 20, 31]) list.append(G.el('li', {}, `boat ${b}`));
-          const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, place = e => e.getBoundingClientRect();
-          $('.fl-b').addEventListener('click', () => { const kind = $('.fl-k').value, first = new Map([...list.children].map(e => [e, place(e)])); if (kind !== 'no') for (const e of list.children) for (const a of e.getAnimations?.() ?? []) a.cancel(); const el = list.children[n = (n + 2) % 5 + 1]; list.prepend(el); let moved = 0; const rows = [...list.children], last = rows.map(place); rows.forEach((e, i) => { const dy = first.get(e).top - last[i].top; if (!dy || kind === 'jump' || calm() || !e.animate) return; moved++; e.animate({ transform: [`translate(0px, ${dy}px)`, 'none'] }, { duration: +$('.fl-t').value, easing: 'ease-out' }); }); G.put($('.fl-read'), `${el.textContent} is now at the top. ${calm() ? 'Less movement is switched on.' : `${moved} rows slide.`}`); });
-          G.put($('.fl-read'), 'Six boats are out.');
+          const $ = s => root.querySelector(s), V = { transform: ['none', 'translateX(120px)', 0], opacity: [1, 0.2, 0], 'background-color': ['', 'var(--bad)', 1], 'box-shadow': ['none', '0 0 20px var(--text)', 1], top: ['10px', '50px', 2], height: ['30px', '70px', 2] };
+          const say = () => { const n = V[$('.ca-p').value][2]; G.put($('.ca-r'), 'In each frame: ' + ['only composite. Cheap.', 'paint and composite. All right for small areas.', 'layout, paint and composite. Expensive.'][n]); };
+          $('.ca-g').addEventListener('click', () => { const p = $('.ca-p').value, b = $('.ca-b'); b.style.transition = 'none'; b.removeAttribute('style'); b.style.transition = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : p + ' 500ms ease-out'; b.style.setProperty(p, V[p][0]); void b.offsetWidth; b.style.setProperty(p, V[p][1]); say(); });
+          $('.ca-p').addEventListener('change', say); say();
         },
-        read: 'Set the duration to 2,000 and tap three times quickly. "FLIP without cancel" jumps, FLIP does not.'
+        read: 'All six look simple. The difference is in the work behind them.'
       },
       {
-        title: 'Turned round on the way',
-        intro: 'A menu opens in 200 milliseconds. When does the pointer leave it? How long does the way back take?',
-        markup: `<div class="demo-controls"><label>Leaves after, ms <input type="range" class="tu-p" min="0" max="200" step="10" value="50"></label><label>Curve <select class="tu-e"><option value="0,0,0.58,1">ease-out</option><option value="0,0,1,1">linear</option><option value="0.25,0.1,0.25,1">ease</option><option value="0.42,0,1,1">ease-in</option></select></label></div>
-          <div class="demo-stage"><p class="tu-out"></p></div><p class="demo-readout tu-read" aria-live="polite"></p>`,
-        css: '.tu-out{margin:0;font:14px ui-monospace,monospace;white-space:pre-wrap}',
+        title: 'Pressed again on the way',
+        intro: 'Move the box slowly, and press again in the middle. Compare the two ways.',
+        markup: `<div class="demo-controls"><label>Way <select class="cb-w"><option value="0">start from the visible place</option><option value="1">start from the old goal</option></select></label><button type="button" class="cb-g">Left or right</button></div><div class="demo-stage cb-s"><div class="cb-b"></div></div><p class="demo-readout cb-r" aria-live="polite">Press twice, quickly.</p>`,
+        css: '.cb-s{height:60px;overflow:hidden}.cb-b{width:50px;height:40px;background:var(--accent);border-radius:8px}',
         js(root, G) {
-          const $ = s => root.querySelector(s);
-          function curve([x1, y1, x2, y2], t) { const at = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3; let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(x1, x2, m) < t) lo = m; else hi = m; } return at(y1, y2, lo); }
-          function show() { const p = +$('.tu-p').value, e = $('.tu-e').value.split(',').map(Number), c = curve(e, p / 200), pct = Math.round(c * 100); G.put($('.tu-out'), `way covered   ${'█'.repeat(Math.round(c * 30)).padEnd(30, '·')} ${pct} %\ntime passed   ${'█'.repeat(Math.round(p / 200 * 30)).padEnd(30, '·')} ${Math.round(p / 2)} %`); G.put($('.tu-read'), `Transition: begins at ${pct} per cent and is closed after ${Math.round(200 * c)} ms. With @keyframes: jumps to 100 per cent first and then takes 200 ms.`); }
-          for (const s of ['.tu-p', '.tu-e']) $(s).addEventListener('input', show); show();
+          const $ = s => root.querySelector(s), b = $('.cb-b'); let at = 0;
+          $('.cb-g').addEventListener('click', () => { const run = b.getAnimations(), base = b.parentNode.getBoundingClientRect().left + parseFloat(getComputedStyle(b.parentNode).paddingLeft || 0), seen = Math.round(b.getBoundingClientRect().left - base), old = at, on = run.length > 0; run.forEach(a => a.cancel()); at = at ? 0 : 160; const from = $('.cb-w').value === '0' ? seen : old; b.style.transform = `translateX(${at}px)`; b.animate({ transform: [`translateX(${from}px)`, `translateX(${at}px)`] }, { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1200, easing: 'ease-out' }); const jump = Math.abs(seen - from); G.put($('.cb-r'), !on ? 'It is on its way. Press again now.' : jump > 3 ? `It was at ${seen}, but started at ${from}: a jump of ${jump} pixels.` : `It turned round at ${seen}. No jump.`); });
         },
-        read: 'Compare ease-out and ease-in at 50 ms. The same time has passed, but a very different part of the way.'
+        read: 'Whoever starts from the visible place never jumps.'
       }
     ],
-    mistakes: [
-      { wrong: 'Animating `top`, `left` or `height`.', right: '`transform` and `opacity`. For changes of layout: FLIP.' },
-      { wrong: 'Reading and writing alternately in a loop.', right: 'First read everything, then write everything. 2 rounds instead of 41.' },
-      { wrong: 'Forgetting old movements in FLIP.', right: 'Read the visible place, then `cancel()`, then rearrange.' },
-      { wrong: '@keyframes for opening and closing.', right: 'A transition. It turns round where it is at the moment.' },
-      { wrong: '`will-change` on everything.', right: 'Only with a measured problem, and only for the time.' },
-      { wrong: 'Only deleting after the fade-out.', right: 'Change the state first, let the movement follow.' },
-      { wrong: 'Asking for `prefers-reduced-motion` only in CSS.', right: 'In JavaScript as well: `.animate()` does not know about it.' }
-    ],
-    say: [
-      'First I ask what the movement explains. Then I change only transform and opacity, since with these the browser only puts finished layers together. With top or height it has to calculate the layout anew for each frame.',
-      'For a list whose order changes I take FLIP: read the old places, rearrange once, read the new places, push back with transform and let it slide to zero. All reading first, then all writing.',
-      'It has to be possible to interrupt it. Transitions can do this by themselves and shorten the way back. With FLIP I read the visible place and cancel the old movement before I rearrange.',
-      'If whole areas change, I use View Transitions, and without support the page simply changes. With prefers-reduced-motion there is no sliding but at most a short fade, in CSS and in JavaScript. And the data never waits for the picture.'
-    ],
-    follow: [
-      ['How do you animate the height of something that opens?', 'Honestly: height is layout, and there is no way around that. For a small area, `grid-template-rows` from `0fr` to `1fr` is good, with an inner element that has `overflow: hidden`. That works in all current browsers. Newer is `interpolate-size: allow-keywords`, with which `height: auto` becomes animatable, but there I would first check the support. In a long list with many entries below, I would rather let the area open immediately and only fade in the content. The things below are pushed away anyway, and with FLIP one can let them slide.'],
-      ['FLIP with a change in size: what is different?', 'With `scale` the content is squashed too: the writing becomes flat and round corners become oval. For a short time it is hardly noticeable, with large cards it is. There are three ways out. Only move the box and fade the content. Or push the content back with the opposite scale, for each frame, as animation libraries do, and that is hard to do by yourself. Or View Transitions: they take pictures and fade between two sizes, that mostly looks right. I would begin with the first one.'],
-      ['When would you take a library?', 'If there are gestures: something is thrown, springs back, follows the finger and goes on with the same speed. The speed at the moment of letting go is hard to do with CSS. Also with many movements that depend on each other. For menus, lists and changes of page the browser is enough today. Before I take one, I look at two things: how many kilobytes does it cost, and does it move things with `.animate()` or with a calculation for each frame? The second one stands still when the program has something to do.'],
-      ['How do you test animations?', 'Not the movement but what is around it. Is the state right straight after the click, without waiting? Does everything end up in the right place when it changes twice in a row? Does nothing move with less movement switched on? In the tests with a browser I switch on exactly this setting, then they are quicker and do not wobble. For FLIP a small replica is enough for the calculation, as in this guide. Whether it is smooth, I look at on a cheap device, and in operation I see it in INP.'],
-      ['Scrolling: may one couple a movement to it?', 'Yes, with `animation-timeline: scroll()` or `view()` it now works in CSS without JavaScript, and it runs beside the program. Support is not the same everywhere, so only as an extra, inside `@supports`. What I would avoid: changing how scrolling itself behaves, slowing it down or letting large areas move against each other. These are the movements with which people feel sick most often. If something has to be there, then only for those who have not asked for less.']
-    ],
-    quiz: [
-      ['Why is transform cheap?', 'The browser only moves finished layers. No layout, mostly no painting.'],
-      ['What do the four letters in FLIP stand for?', 'First, Last, Invert, Play.'],
-      ['In which order do you do things if the list changes on the way?', 'Read the visible places, cancel old movements, rearrange, read, push back, let it slide.'],
-      ['A menu is closed after 50 of 200 ms. What does a transition do?', 'It begins at the current place, and the way back takes only as long as the share of the way covered.'],
-      ['Two elements have the same view-transition-name. What happens?', 'The movement is skipped, `ready` is rejected. The change itself takes place.'],
-      ['What stays with prefers-reduced-motion?', 'The change, and at most a short fade. No sliding.'],
-      ['Why should you not wait for transitionend?', 'It does not come if there is no movement. And the state should be right first anyway.']
-    ],
-    takeaways: [
-      'What does the movement explain? Nothing? Leave it out.',
-      'transform and opacity, everything else is dear.',
-      'FLIP: work once, then slide.',
-      'Read everything first, then write.',
-      'Cancel before you rearrange.',
-      'What opens and closes gets a transition.',
-      'Less movement, in JavaScript too.',
-      'The state first, the picture afterwards.'
-    ],
+    prereqs: [['event-loop', 'when the browser gets round to painting'], ['kanban-board', 'another list whose rows move'], ['custom-properties-tokens', 'where names for times and curves belong']],
     related: ['kanban-board', 'modern-css-production', 'custom-properties-tokens', 'event-loop', 'vitals'],
     staff: [
       'Three times and two curves with names, in one place.',
@@ -381,11 +260,8 @@ export function wayBack({ total, passed, ease, share = 1 }) {
       ['W3C: Understanding 2.3.3, Animation from interactions', 'https://w3c.github.io/wcag/understanding/animation-from-interactions.html']
     ],
     portal: {
-      good: [
-        'Animate only `transform` and `opacity`: finished layers are moved, no layout. For a changed order **FLIP**: read the old places, rearrange once, read the new ones, push back with `transform`, slide to `none`. First read everything, then write everything. Interrupted: read the **visible** place, then `cancel()`, then rearrange. Transitions turn round by themselves and shorten the way back, `@keyframes` begin again.',
-        '**View Transitions** for whole areas: names only once, the change takes place even if the movement is skipped. Within a page in all browsers since October 2025, between pages since December 2026 (Firefox 162). `prefers-reduced-motion`: no sliding, at most a short fade, also ask in **JavaScript**. 150 to 250 ms, `ease-out`. State first, picture afterwards.'
-      ],
-      code: { lang: 'js', tags: ['css', 'animation', 'flip', 'waapi', 'view-transitions', 'a11y'], src: "const place = el => el.getBoundingClientRect();\nconst calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\n\nexport function flip(list, change, time = 250) {\n  const first = new Map([...list.children].map(el => [el, place(el)]));  // visible place\n  for (const el of list.children) for (const a of el.getAnimations()) a.cancel();\n  change();                                      // rearrange, once\n  const rows = [...list.children], last = rows.map(place);   // read all, then write all\n  if (calm()) return;\n  rows.forEach((el, i) => {\n    const from = first.get(el);\n    if (!from) return el.animate({ opacity: [0, 1] }, time);\n    const dx = from.left - last[i].left, dy = from.top - last[i].top;\n    if (dx || dy) el.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'none'] },\n      { duration: time, easing: 'ease-out' });\n  });\n}\n\n// The browser does it: the change always happens, the movement is an extra\nfunction view(update) {\n  if (calm() || !document.startViewTransition) return update();\n  const t = document.startViewTransition(update);\n  t.ready.catch(() => {});                       // e.g. a name twice: skipped\n  return t.updateCallbackDone;\n}" }
+      good: ['Animate only `transform` and `opacity`: finished layers are moved, no layout. For a changed order **FLIP**: read the old places, change once, read the new ones, push back with `transform`, slide to `none`. First read everything, then write. Interrupted: read the **visible** place, then `cancel()`, then rearrange. Transitions turn round by themselves, `@keyframes` begin again.', '**View Transitions** for whole areas: each name only once, and the change takes place even if the movement is skipped. `prefers-reduced-motion`: no sliding, at most a short fade, and ask in **JavaScript** too. 150 to 250 ms, `ease-out`. The state first, the picture afterwards.'],
+      code: { lang: 'js', tags: ['css', 'animation', 'flip', 'waapi', 'view-transitions', 'a11y'], src: "const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\nconst place = el => el.getBoundingClientRect();\n\nfunction flip(list, change, duration = 200) {\n  const before = new Map([...list.children].map(el => [el, place(el)]));   // visible place\n  for (const el of before.keys()) for (const a of el.getAnimations()) a.cancel();\n  change();                                     // once, the state is right from here on\n  const rows = [...list.children], after = rows.map(place);   // read all, then write\n  const less = calm();\n  rows.forEach((el, i) => {\n    const from = before.get(el);\n    if (!from) return void el.animate({ opacity: [0, 1] }, duration);\n    if (less) return;\n    const x = from.left - after[i].left, y = from.top - after[i].top;\n    if (x || y) el.animate({ transform: [`translate(${x}px, ${y}px)`, 'none'] }, { duration, easing: 'ease-out' });\n  });\n}\n\n// whole areas: the browser does it, the change always happens\nconst view = update => calm() || !document.startViewTransition ? update() : document.startViewTransition(update);" }
     }
   });
 })();
