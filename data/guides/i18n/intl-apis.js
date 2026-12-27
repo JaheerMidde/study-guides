@@ -1,380 +1,202 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k = 'd-text'] = Array.isArray(l) ? l : [l]; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const S = 'd-dim d-small', M = 'd-mono d-small', no = 'f-none d-dash', gr = 'f-grey', ok = 'f-green', bad = 'f-red', ye = 'f-yellow', bl = 'f-blue';
-  // One stepper frame: number, language, the category, all sentences with the chosen one marked, a note.
-  const fr = (n, lang, cat, list, note) => `${T(12, 20, 'the number', S)}${B(12, 28, 120, 48, bl, [n, 'd-bold'])}${T(152, 20, 'the language', S)}${B(152, 28, 120, 48, gr, [lang, 'd-bold'])}${A('M276 52 H314')}${T(322, 20, 'the category', S)}${B(322, 28, 120, 48, ye, [cat, 'd-bold'])}${A('M446 52 H474')}${list.map(([k, t], i) => B(482, 14 + i * 38, 226, 32, k === cat ? ok : gr, [k + ': ' + t, 'd-small'])).join('')}${T(12, 184, note)}`;
-  const en = [['one', '# parcel is …'], ['other', '# parcels are …']], pl = [['one', '# paczka jest …'], ['few', '# paczki są …'], ['many', '# paczek jest …'], ['other', '# paczki jest …']];
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('intl-apis', {
-    schema: 2,
-    id: 'intl-apis', track: 'i18n', order: 3, level: 'Medium',
+    schema: 3,
+    id: 'intl-apis',
+    track: 'i18n',
+    order: 3,
+    level: 'Medium',
     title: 'The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly',
     concepts: ['internationalisation', 'browser APIs', 'formatting'],
     verified: '2026-12-26',
-    goal: 'Saskia makes kaleidoscopes and sends them all over the world. In the shop the price, the date, "2 parcels are on their way" and the list of customers must look right for people in Berlin, Kraków, Stockholm and Cairo. By the end of this guide you will be able to do all of this with what is already in the browser. You will have **one** small file for it, and you will know the four places where even experienced people go wrong: plurals, sorting, minor units and days without a time.',
-    question: ['How do you format numbers, dates, plurals and lists for users in different countries?'],
-    ask: [
-      'Which **languages** are there today, and which are planned?',
-      'Is it only about showing, or do people also **type in** numbers and dates?',
-      'In which **time zone** should times be shown: the reader\'s or the shop\'s?',
-      'Is the page also rendered on the server?',
-      'Do prices come in one currency or in several?'
-    ],
-    plain: 'They want to see that you do not write any of it yourself. Nobody can know that 12,34,567 is right in India and that 5 parcels need another word in Polish than 2 do. The browser does know. You only have to ask the right part of it.',
-    expects: [
-      '`Intl.NumberFormat` and `Intl.DateTimeFormat`, with language **and** options.',
-      '`PluralRules` with whole sentences, never `n === 1`.',
-      '`Collator` for sorting, never plain `sort()`.',
-      'The currency belongs to the **price**, not to the language.',
-      'The time zone is always named.',
-      'Formatters are made once and used again.',
-      'The same language and zone on server and client, because of hydration.'
-    ],
-    words: [
-      ['Locale', 'Language with region: `de-AT`, `en-IN`.'],
-      ['Intl', 'The part of JavaScript that knows languages.'],
-      ['Formatter', 'An object that turns a value into text.'],
-      ['CLDR', 'The big collection of language rules that all browsers use.'],
-      ['ICU', 'The library that works with this collection.'],
-      ['Plural category', 'one, two, few, many, other. Which ones exist depends on the language.'],
-      ['Collation', 'The order in which a language sorts.'],
-      ['Minor unit', 'The smallest unit of a currency, such as cents.'],
-      ['Compact', 'A short form: 1.2m.'],
-      ['Grapheme', 'What a person sees as **one** sign, even if it consists of several.'],
-      ['Range', 'From and to in one go: 3 – 17 April.'],
-      ['Relative time', '"yesterday", "in 2 hours".'],
-      ['formatToParts', 'The result in pieces, to style single ones.'],
-      ['Hydration mismatch', 'Server and browser have written different text.']
-    ],
-    prereqs: [
-      ['i18n-basics', 'language, region, direction'],
-      ['intl', 'first steps with Intl'],
-      ['dates-time-zones', 'moments and days']
-    ],
-    analogy: {
-      title: 'the interpreter at the counter',
-      paras: [
-        'In a big post office there is an interpreter at the counter. You do not hand them finished sentences. You hand them the **matter**: "Twelve euros fifty. The customer is Polish." And they say it as one says it there. If you had written "€12.50" on the slip yourself, they could only read it out.',
-        'Good interpreters also know things that you would never have asked about: that five parcels need another word than two do, and where Ä stands in the Swedish alphabet. And they should not be sent home and called back for each customer. They stay the whole day. That is why you make a formatter **once**.'
-      ]
+    goal: 'After this guide you can format money, dates, plurals and lists for each language, sort correctly, and avoid the typical traps with Intl.',
+    ask: ['Which **languages** are there today, and which are planned?', 'Is it only about showing, or do people also **type in** numbers and dates?', 'In which **time zone** should times be shown: the reader\'s or the shop\'s?', 'Is the page also rendered on the server?', 'Do prices come in one currency or in several?'],
+    plain: 'You already know `Intl.NumberFormat`. In a real project the difficult questions come afterwards: currencies without decimals, plural forms, sorting with umlauts, and a server that writes something different from the browser.',
+    start: {
+      know: 'You know the pattern `new Intl.Something(language, options).format(value)`.',
+      need: 'One rule carries this whole guide: **calculate with raw values, and format only at the very end.** A formatted text is for people. Never calculate with it.'
     },
-    figures: [
-      {
-        id: 'who', viewBox: '0 0 720 226', title: 'Which part of Intl do I ask?',
-        desc: 'Eight pairs. Numbers and money: NumberFormat. Date and time: DateTimeFormat. How many: PluralRules. Yesterday, in 2 hours: RelativeTimeFormat. Red, blue and green: ListFormat. Sorting: Collator. Cutting text: Segmenter. Names of countries and languages: DisplayNames.',
-        caption: 'Eight tools and one pattern: `new Intl.Something(locale, options)`.',
-        svg: `${[['numbers, money, units', 'NumberFormat'], ['date and time', 'DateTimeFormat'], ['which plural?', 'PluralRules'], ['"in 2 hours"', 'RelativeTimeFormat'], ['"red, blue and green"', 'ListFormat'], ['sorting, searching', 'Collator'], ['cutting text', 'Segmenter'], ['names of countries', 'DisplayNames']].map(([a, b], i) => { const x = 12 + Math.floor(i / 4) * 354, y = 12 + (i % 4) * 53; return B(x, y, 162, 42, gr, [a, 'd-small']) + A(`M${x + 166} ${y + 21} H${x + 184}`) + B(x + 190, y, 152, 42, ok, [b, M]); }).join('')}`
-      },
-      {
-        id: 'same', viewBox: '0 0 720 208', title: 'The same number, four habits',
-        desc: '1234567.891. Great Britain 1,234,567.891. Germany 1.234.567,891. India 12,34,567.891. Switzerland, French, 1\'234\'567,891. Compact: 1.2m, 1,2 Mio., 12L, 1,2 M.',
-        caption: 'Really printed, with Node 24. Look at India: there the commas are in other places, and "12L" means twelve lakh.',
-        svg: `${T(172, 20, 'in full', S)}${T(494, 20, 'compact', S)}${[['en-GB', '1,234,567.891', '1.2m'], ['de-DE', '1.234.567,891', '1,2 Mio.'], ['en-IN', '12,34,567.891', '12L'], ['fr-CH', '1\'234\'567,891', '1,2 M']].map(([l, a, b], i) => T(12, 54 + i * 44, l, 'd-mono') + B(172, 32 + i * 44, 300, 36, i === 2 ? ye : gr, [a, 'd-mono']) + B(494, 32 + i * 44, 214, 36, i === 2 ? ye : gr, [b, 'd-mono'])).join('')}`
-      },
-      {
-        id: 'minor', viewBox: '0 0 720 188', title: 'How much is 1250 of the smallest unit?',
-        desc: 'Euro: two digits after the point, 12.50. Yen: none, 1,250. Kuwaiti dinar: three, 1.250. Dividing by 100 everywhere would be wrong for two of the three.',
-        caption: 'The formatter knows the number of digits: `resolvedOptions().maximumFractionDigits`.',
-        svg: `${[['EUR', '2 digits', '€12.50', ok], ['JPY', 'no digits', 'JP¥1,250', ye], ['KWD', '3 digits', 'KWD 1.250', ye]].map(([c, d, r, f], i) => B(12, 14 + i * 50, 110, 40, gr, ['1250 ' + c, 'd-bold']) + A(`M126 ${34 + i * 50} H164`) + B(172, 14 + i * 50, 150, 40, bl, [d, 'd-small']) + A(`M326 ${34 + i * 50} H364`) + B(372, 14 + i * 50, 150, 40, f, [r, 'd-mono']) + T(540, 39 + i * 50, i ? '/ 100 would be wrong' : '/ 100 fits', 'd-small')).join('')}${T(12, 180, 'en-GB', S)}`
-      },
-      {
-        id: 'sort', viewBox: '0 0 720 190', title: 'Three times the same list',
-        desc: 'Plain sort: Adler, Zorn, box 10, box 9, Ärmel, Öhrn. German: Adler, Ärmel, box 9, box 10, Öhrn, Zorn. Swedish: Adler, box 9, box 10, Zorn, Ärmel, Öhrn.',
-        caption: 'Plain `sort()` goes by the number of the sign. In German, Ä belongs to A. In Swedish it is a letter of its own at the end.',
-        svg: `${[['sort()', ['Adler', 'Zorn', 'box 10', 'box 9', 'Ärmel', 'Öhrn'], bad], ['de-DE', ['Adler', 'Ärmel', 'box 9', 'box 10', 'Öhrn', 'Zorn'], ok], ['sv-SE', ['Adler', 'box 9', 'box 10', 'Zorn', 'Ärmel', 'Öhrn'], ok]].map(([l, w, f], j) => T(12, 44 + j * 58, l, 'd-mono') + w.map((s, i) => B(96 + i * 103, 20 + j * 58, 96, 38, f, [s, 'd-small'])).join('')).join('')}`
-      },
-      {
-        id: 'once', viewBox: '0 0 720 164', title: '10,000 prices',
-        desc: 'With one formatter 34 milliseconds. With a new formatter each time 201 milliseconds, about six times as long.',
-        caption: 'Node 24 on one computer, middle runs. The factor will be different for you, the direction will not.',
-        svg: `${T(12, 46, 'one, used again', 'd-small')}<rect class="${ok}" x="170" y="24" width="84" height="36" rx="6"/>${T(266, 47, '34 ms', 'd-bold')}${T(12, 106, 'a new one each time', 'd-small')}<rect class="${bad}" x="170" y="84" width="440" height="36" rx="6"/>${T(622, 107, '201 ms', 'd-bold')}${T(12, 152, 'toLocaleString() with options, in a loop, belongs to the second group', S)}`
-      }
+    words: [
+      ['Locale', 'Language and region, like `en-IN`.'], ['Raw value', 'The value before formatting: a number, a moment.'], ['Minor unit', 'The smallest unit of a currency: paise, cents.'], ['Plural category', 'The form a language takes for a number: `one`, `few`, `other` …'], ['PluralRules', 'Says which form belongs to a number.'], ['Collator', 'Compares texts as people of this language do.'], ['ListFormat', 'Joins things: "A, B and C".'], ['Segmenter', 'Cuts text into characters, words or sentences.'], ['formatToParts', 'Gives the result in single pieces.'], ['Hydration mismatch', 'Server and browser have written different texts.']
     ],
-    steppers: [{
-      id: 'plural', viewBox: '0 0 720 196', title: 'How many parcels are on their way?',
-      desc: 'Seven frames. English 1: one, 2: other. Polish 1: one, 2: few, 5: many, 22: few, 1.5: other. For each, the matching sentence is marked.',
-      svg: `<g class="step-frame" data-caption="Step 1: one parcel, in English. PluralRules says one, and so we take the first sentence.">${fr('1', 'English', 'one', en, 'So far, n === 1 would have done too.')}</g>
-        <g class="step-frame" data-caption="Step 2: two parcels. English has only two categories, so everything else is other.">${fr('2', 'English', 'other', en, 'Zero too: "0 parcels are on their way".')}</g>
-        <g class="step-frame" data-caption="Step 3: now in Polish. One parcel is one here too.">${fr('1', 'Polish', 'one', pl, 'But Polish has four categories.')}</g>
-        <g class="step-frame" data-caption="Step 4: two parcels are few. The noun changes, and so does the verb.">${fr('2', 'Polish', 'few', pl, 'That is why one stores whole sentences and not only words.')}</g>
-        <g class="step-frame" data-caption="Step 5: five parcels are many. Another ending again.">${fr('5', 'Polish', 'many', pl, 'And 12 belongs here too, although it ends in 2.')}</g>
-        <g class="step-frame" data-caption="Step 6: 22 is few again. Nobody guesses that.">${fr('22', 'Polish', 'few', pl, 'The rule stands in the CLDR collection. You do not have to know it.')}</g>
-        <g class="step-frame" data-caption="Step 7: one and a half is other. For weights and lengths, this really happens.">${fr('1.5', 'Polish', 'other', pl, 'So other must never be missing, in any language.')}</g>`
-    }],
-    bigPicture: [
-      'In many shops, there is a function called `formatPrice` that puts a euro sign in front and replaces a dot by a comma. It works until the first customer comes from a country that nobody had thought of. Then an `if` is added. And then another one.',
-      { figure: 'who' },
-      'All these rules have long been collected, by thousands of people over twenty years, and every browser carries them. So your work is a different one: hand over the **raw** value, choose the right tool, name language, currency and time zone, and do not cut up the result afterwards.'
+    big: [
+      { figure: 'end' },
+      { ordered: ['Money: the currency belongs to the price.', 'Dates: always name the time zone.', 'Plurals: whole sentences for each form.', 'Lists and names: let the browser join them.', 'Sorting: with a Collator.', 'Make formatters once, and the same on both sides.'] }
     ],
-    stepsIntro: [
-      'We build one file, `format.js`, with eight small functions. The rest of the shop uses only these.'
-    ],
-    steps: [
+    lesson: [
       {
-        title: 'keep values raw until the last moment',
+        title: 'Money',
         body: [
-          'In the state, in the API and in the database there is `{ minor: 1250, currency: \'EUR\' }`, `\'2026-04-03\'` or a moment in UTC. Text comes into being only in the component. With this, switching the language is only a new drawing.',
-          'And never go the way back. `Intl` does not read "1.234,5". If people type in numbers, take `<input type="number">` or `inputmode="decimal"` and a tested library.'
+          { word: ['Locale', 'The language decides about **the way of writing**: points, commas, the place of the sign.'] },
+          'The **currency**, however, does not come from the language. A price of 500 rupees stays 500 rupees, even if a German reads it. So it belongs to the price: `{ minor: 50000, currency: \'INR\' }`.',
+          { word: ['Minor unit', 'Store money as a whole number in the smallest unit. But careful: not every currency has 100 of them. The yen has none, the Kuwaiti dinar has 1000.'] },
+          { play: { id: 'money', title: 'Try it: three currencies', js: "function price({ minor, currency }, locale) {\n  const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency });\n  const digits = formatter.resolvedOptions().maximumFractionDigits;   // INR 2, JPY 0, KWD 3\n  return formatter.format(minor / 10 ** digits);\n}\n\nfor (const p of [{ minor: 12345678, currency: 'INR' }, { minor: 5000, currency: 'JPY' }, { minor: 12500, currency: 'KWD' }]) {\n  console.log(price(p, 'en-IN'), '|', price(p, 'de-DE'));\n}", task: 'Replace `10 ** digits` by `100`. Which two prices are now wrong?' } },
+          { think: { q: 'Somebody derives the currency from the language: German means euro. What happens?', a: 'A product for 500 rupees suddenly costs 500 euros. That is about a hundred times too much.' } }
         ]
       },
       {
-        title: 'numbers and money',
+        title: 'Dates with a time zone',
         body: [
-          { figure: 'same' },
-          'For money, the **currency belongs to the price**. A customer in Germany may look at a price in yen. Then it is written in the German way, but it stays yen. Whoever derives the currency from the language sells for 1,250 euros what should have cost 1,250 yen.',
-          { figure: 'minor' }
+          { word: ['Raw value', 'A moment, for example `2027-03-05T18:30:00Z`. Which day this is depends on the place.'] },
+          { play: { id: 'zones', title: 'Try it: which day is it?', js: "const moment = new Date('2027-03-05T18:30:00Z');\nconst show = (locale, timeZone) => new Intl.DateTimeFormat(locale, {\n  dateStyle: 'medium', timeStyle: 'short', timeZone,\n}).format(moment);\n\nconsole.log('Delhi ', show('en-IN', 'Asia/Kolkata'));\nconsole.log('Berlin', show('de-DE', 'Europe/Berlin'));\n\nconst birthday = new Date('2001-06-25');              // means midnight UTC\nconst day = timeZone => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', timeZone }).format(birthday);\nconsole.log('New York:', day('America/New_York'), '| UTC:', day('UTC'));", task: 'Why does the birthday suddenly fall on the 24th? Which line repairs it?' } },
+          'So **always** write `timeZone`. Without it the zone of the computer is taken, and on the server that is another one.',
+          'A mere day without a time (birthday, holiday) you show with `timeZone: \'UTC\'`. More about this in the next guide.',
+          { think: { q: 'How do you write "5 to 8 March" correctly in each language?', a: 'With `formatter.formatRange(from, to)`. It leaves out what is the same in both.' } }
         ]
       },
       {
-        title: 'dates, with a named time zone',
+        title: 'Plurals',
         body: [
-          'For a **moment** always give `timeZone`. The same parcel left on 4 April at 00:30 in Berlin, and in New York on 3 April at 18:30. Both are right. What would be wrong is to leave it to chance which one stands there.',
-          'For a **day** without a time, such as a birthday, format with `timeZone: \'UTC\'`. Otherwise `2026-04-03` becomes 2 April in New York. And let the range be written in one go: `formatRange` gives "3 – 17 April", "April 3 – 17" or "3.–17. April".'
+          { word: ['Plural category', 'English has two forms. Hindi has two, but 0 belongs to the first. Polish has four, Arabic six. `count === 1 ? … : …` is wrong in most languages.'] },
+          { word: ['PluralRules', 'The browser knows the rules. You only ask which form it is, and have a whole sentence ready for each one:'] },
+          { play: { id: 'plural', title: 'Try it: one, few, many', js: "const texts = {\n  en: { one: '# parcel is on its way', other: '# parcels are on their way' },\n  pl: { one: '# paczka w drodze', few: '# paczki w drodze', many: '# paczek w drodze', other: '# paczki w drodze' },\n};\n\nfunction parcels(count, locale) {\n  const form = new Intl.PluralRules(locale).select(count);\n  return texts[locale][form].replace('#', new Intl.NumberFormat(locale).format(count)) + '  (' + form + ')';\n}\n\nfor (const n of [1, 2, 5, 22]) console.log(parcels(n, 'en'), '|', parcels(n, 'pl'));", task: 'In Polish 2 and 22 have the same form, but 5 another one. Could you have guessed this?' } },
+          'Why whole sentences? In the English example not only the noun changes, but also "is" and "are".',
+          { think: { q: 'How do you get "1st, 2nd, 3rd"?', a: 'With `new Intl.PluralRules(\'en\', { type: \'ordinal\' })`: `one` for 1 and 21, `two` for 2, `few` for 3, `other` for the rest.' } }
         ]
       },
       {
-        title: 'plurals with whole sentences',
+        title: 'Lists, relative times, characters',
         body: [
-          '`PluralRules` does not write anything. It only says the category. The sentences come from the translators, and they are whole sentences, because often more changes than the noun.',
-          { stepper: 'plural' },
-          'For Arabic there are six categories. In a real app you do not collect this by hand but write it into the messages in ICU form. That is the next guide.'
+          { word: ['ListFormat', 'Never `names.join(\', \')`. In English there is an "and" before the last one, in other languages something else.'] },
+          { word: ['Segmenter', '`text.length` does not count what people see. Many emojis and Hindi characters consist of several parts. With Segmenter you count and cut correctly.'] },
+          { play: { id: 'mix', title: 'Try it: three helpers', js: "const names = ['Asha', 'Ravi', 'Meena'];\nfor (const locale of ['en-GB', 'de', 'hi']) {\n  console.log(new Intl.ListFormat(locale).format(names));\n}\n\nconst ago = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });\nconsole.log(ago.format(-1, 'day'), '|', ago.format(-3, 'week'), '|', ago.format(2, 'hour'));\n\nconst text = 'नमस्ते 👨‍👩‍👧';\nconst cut = [...new Intl.Segmenter('hi', { granularity: 'grapheme' }).segment(text)].map(s => s.segment);\nconsole.log(text.length, 'units,', cut.length, 'characters');\nconsole.log(cut.slice(0, 3).join(''));", task: 'Compare with `text.slice(0, 3)`. What is wrong with it?' } },
+          'RelativeTimeFormat does not calculate anything. You have to decide yourself whether it is "90 minutes" or "2 hours".',
+          { demo: 0 },
+          { think: { q: 'You show only the first 100 characters of a comment. Why not `text.slice(0, 100)`?', a: 'It can cut an emoji or a Hindi character in the middle. Then a strange sign appears at the end. Cut with Segmenter.' } }
         ]
       },
       {
-        title: 'lists, relative times, names',
+        title: 'Sort and search',
         body: [
-          '`ListFormat` knows that American English puts a comma before "and" and that German does not. `RelativeTimeFormat` with `numeric: \'auto\'` says "yesterday" instead of "1 day ago".',
-          'Be careful: it does not calculate. **You** say which unit and how many. And "yesterday" by 24 hours is not always yesterday by the calendar. For a chat 24 hours are enough. For an invoice, work it out from the days.',
-          'Names of countries, languages and currencies you get from `DisplayNames`. So you do not need a list of 200 countries in twelve languages.'
+          { word: ['Collator', '`[…].sort()` sorts by the number of the characters. Then "Z" comes before "a", and "Ä" comes after "z".'] },
+          { play: { id: 'sort', title: 'Try it: put it in order', js: "const names = ['Zebra', 'apfel', 'Ärmel', 'Box 10', 'Box 9'];\n\nconsole.log('sort()    ', [...names].sort());\nconst german = new Intl.Collator('de', { numeric: true });\nconsole.log('German    ', [...names].sort(german.compare));\nconst swedish = new Intl.Collator('sv', { numeric: true });\nconsole.log('Swedish   ', [...names].sort(swedish.compare));\n\nconst search = new Intl.Collator('de', { sensitivity: 'base' });\nconsole.log('found:', names.filter(n => search.compare(n, 'armel') === 0));", task: 'Where does "Ärmel" stand in Swedish, and why is this not a mistake?' } },
+          '`numeric: true` puts "Box 9" before "Box 10". `sensitivity: \'base\'` ignores capital letters and accents. This is what people expect when searching.',
+          { think: { q: 'Should the database sort, or the browser?', a: 'Whoever cuts into pages must also sort. If the server delivers page 1 of 50, it must sort in the language of the reader. Then the browser does not sort again.' } }
         ]
       },
       {
-        title: 'sort and search as people do',
+        title: 'Once, and the same on both sides',
         body: [
-          { figure: 'sort' },
-          '`numeric: true` brings box 9 before box 10. For searching without attention to accents and capitals there is `sensitivity: \'base\'`: then "ARMEL" finds "Ärmel" too.',
-          'And if you have to cut a text, use `Segmenter`. `slice(0, 2)` turned a family of three into a single woman, because the picture sign consists of eight pieces.'
-        ]
-      },
-      {
-        title: 'make once, and the same on both sides',
-        body: [
-          { figure: 'once' },
-          'Making a formatter is the expensive part. So a small `Map` keeps them by language and options.',
-          'If the page is also rendered on the server, both sides need the **same** language and the same zone. Otherwise the server writes 22:30 and the browser 00:30, and React reports a mismatch. Send the language along in the address and the zone in a cookie. For the first visit, take the zone of the shop and say which one it is.'
+          'Making a formatter is expensive, using it is cheap. So make it once for each language and set of options, and keep it. In a table with 1000 rows you notice the difference.',
+          { word: ['Hydration mismatch', 'If the server writes "5 Mar" and the browser "Mar 5", React complains. The reasons are always the same ones: another language, another time zone, another "now".'] },
+          { stepper: 'mismatch' },
+          'So give all three from **outside**: the language from the address, the zone explicitly, and "now" once from the server.',
+          { word: ['formatToParts', 'And if you want to show a part of the result differently: do not cut the text apart, but ask for the pieces. Each one says what it is: `integer`, `decimal`, `currency`.'] },
+          { demo: 1 },
+          { think: { q: 'Why not simply `text.split(\'.\')` to get the digits after the point?', a: 'In German it is a comma, and the point separates the thousands. In other languages there are quite different signs and digits.' } }
         ]
       }
     ],
-    stepsAfter: [
-      { h3: 'What people often write by hand' },
-      { table: { title: 'And what is better', head: ['By hand', 'Goes wrong with', 'Better'], rows: [['`n === 1 ? \'parcel\' : \'parcels\'`', 'Polish, Arabic, Russian', '`PluralRules` and whole sentences'], ['`\'€\' + n.toFixed(2)`', 'nearly everybody outside Ireland', '`style: \'currency\'`'], ['`cents / 100`', 'yen, Kuwaiti dinar', '`maximumFractionDigits`'], ['`names.sort()`', 'every letter with an accent', '`Collator`'], ['`list.join(\', \')`', 'the last "and"', '`ListFormat`'], ['`text.slice(0, 20)`', 'picture signs, many scripts', '`Segmenter`'], ['`date.toISOString().slice(0, 10)`', 'the evening in Berlin', '`DateTimeFormat` with a zone']] } },
-      { h3: 'Why the result is not the same everywhere' },
-      'The rules come from CLDR, and they are improved twice a year. So another browser version may write a narrow space where there was an ordinary one, or "3 Apr" instead of "3 Apr.". That is not a mistake. So do not compare such texts letter by letter in tests, or if you do, only with a fixed Node version. And never cut one apart with `split(\' \')`: the gap between 12,50 and € is not an ordinary space at all, but one that must not break. If you need the pieces, take `formatToParts`.',
-      { callout: { kind: 'staff', paras: ['Show the Polish example. It needs ten seconds: "One paczka, two paczki, five paczek, and 22 is paczki again. That is why I never write n === 1." After that, everybody believes you that you have done this for real.'] } }
-    ],
-    staffIntro: 'One file with eight functions sounds small. It is a border: whoever keeps it has peace for years.',
-    staffPoints: [
-      { title: 'One border, checked by a rule', body: [
-        'If 40 components each call `toLocaleString`, there are 40 places at which somebody forgets the time zone. So everything goes through `format.js`, and a lint rule forbids `Intl`, `toLocaleString` and `toFixed` everywhere else. When design later says "please prices without cents if they are round", it is one line (`trailingZeroDisplay: \'stripIfInteger\'`), and not a week.'
+    deeper: [
+      { title: 'Reading typed numbers', body: [
+        'Intl works only in one direction. For input take `<input type="number">` or a field with `inputmode="decimal"`, and show what you have understood: "You mean 1,234.50?"'
       ] },
-      { title: 'Language and region are two questions', body: [
-        'Somebody lives in Germany and reads English. Do they want 4/3 or 3 April? With `en-US` they get an American date. So let people choose the **language**, and derive habits for dates and numbers from the region, for example with `en-DE`, or offer a setting. At least never derive the currency or the delivery country from it. These are facts of the order and not taste.'
+      { title: 'Names of countries', body: [
+        '`new Intl.DisplayNames(\'hi\', { type: \'region\' }).of(\'DE\')` gives the name of the country in Hindi. This saves you translating 250 names.'
       ] },
-      { title: 'Test with the difficult ones, not with all', body: [
-        'I do not test 30 languages. I take five that find mistakes: German (long words, comma), Polish (plurals), Arabic (direction, other digits), Japanese (no spaces, other order of the date) and English from India (12,34,567). Added to this a time zone behind UTC and one far ahead of it. If the page is right for these, it mostly is for the rest.'
+      { title: 'Short numbers', body: [
+        '`{ notation: \'compact\' }` turns 1,200,000 into "1.2M" and with `en-IN` into "12L". Lakh and crore are considered automatically.'
       ] },
-      { title: 'Know the weight that you save', body: [
-        'Whoever still has Moment or a similar library in the bundle often uses it only for showing. That is the easiest part to replace, because `Intl` costs zero bytes. For calculating with dates there is now `Temporal`, since December 2026 in all large browsers. So look once: what do we use the library for at all? Often three functions are left over, and these can be written in one afternoon and tested in two.'
+      { title: 'Tests that break', body: [
+        'The results may change slightly with a new version of the browser or Node, for example another kind of space. So in tests compare the parts, or replace all spaces beforehand.'
       ] }
     ],
-    walks: [
-      { label: 'format.js: the whole border', lang: 'js',
-        code: `// One place for all formatting. A formatter is made once for each language and each set of options.
-const made = new Map();
-const get = (Kind, locale, options = {}) => {
-  const key = \`\${Kind.name}|\${locale}|\${JSON.stringify(options)}\`;
-  if (!made.has(key)) made.set(key, new Kind(locale, options));
-  return made.get(key);
-};
-
-export const number = (n, locale, options) => get(Intl.NumberFormat, locale, options).format(n);
-export function price({ minor, currency }, locale) {                    // minor: cents, or yen, or fils
-  const format = get(Intl.NumberFormat, locale, { style: 'currency', currency });
-  return format.format(minor / 10 ** format.resolvedOptions().maximumFractionDigits);
-}
-export const moment = (when, locale, timeZone) => get(Intl.DateTimeFormat, locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(when);
-export const day = (iso, locale) => get(Intl.DateTimeFormat, locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));       // '2026-03-04', a day without a time
-export const days = (from, to, locale) => get(Intl.DateTimeFormat, locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).formatRange(new Date(from), new Date(to));
-
-const steps = [['year', 31_536_000], ['month', 2_592_000], ['week', 604_800], ['day', 86_400], ['hour', 3_600], ['minute', 60], ['second', 1]];
-export function ago(when, locale, now) {                                 // now comes from outside, so it can be tested
-  const seconds = Math.round((when - now) / 1000), [unit, size] = steps.find(([, s]) => Math.abs(seconds) >= s) ?? steps.at(-1);
-  return get(Intl.RelativeTimeFormat, locale, { numeric: 'auto' }).format(Math.round(seconds / size), unit);
-}
-
-const parcels = {                                                        // whole sentences, written by translators
-  en: { one: '# parcel is on its way', other: '# parcels are on their way' },
-  pl: { one: '# paczka jest w drodze', few: '# paczki są w drodze', many: '# paczek jest w drodze', other: '# paczki jest w drodze' },
-};
-export function onTheWay(n, locale) {
-  const texts = parcels[locale.split('-')[0]] ?? parcels.en;
-  return texts[get(Intl.PluralRules, locale).select(n)].replace('#', number(n, locale));
-}
-export const list = (things, locale, type = 'conjunction') => get(Intl.ListFormat, locale, { type }).format(things);
-export const sorted = (names, locale) => names.toSorted(get(Intl.Collator, locale, { numeric: true }).compare);
-export function shorten(text, max, locale) {                             // counts what a person sees as one sign
-  const signs = [...get(Intl.Segmenter, locale, { granularity: 'grapheme' }).segment(text)].map(s => s.segment);
-  return signs.length <= max ? text : signs.slice(0, max).join('') + '…';
-}`,
-        notes: [
-          '`get` is the cache. The key contains the kind, the language and the options.',
-          '`price` first asks the formatter how many digits the currency has, and only then divides.',
-          'In `onTheWay` the number too goes through the formatter, so that 1.5 appears as 1,5 in Polish.',
-          'In a real app the sentences come from the message files and not from here.'
-        ] },
-      { label: 'show.js: every result in this guide', lang: 'js',
-        code: `import { ago, day, days, list, moment, number, onTheWay, price, shorten, sorted } from './format.js';
-const row = (what, f, locales) => { console.log(what); for (const l of locales) console.log('  ', l.padEnd(6), f(l)); };
-
-row('12.50 euros', l => price({ minor: 1250, currency: 'EUR' }, l), ['en-GB', 'de-DE', 'pl-PL', 'ar-EG']);
-row('1250 of the smallest unit, in yen and in Kuwaiti dinars', l => price({ minor: 1250, currency: 'JPY' }, l) + '   ' + price({ minor: 1250, currency: 'KWD' }, l), ['en-GB']);
-row('1234567.891', l => number(1234567.891, l) + '   ' + number(1234567, l, { notation: 'compact' }), ['en-GB', 'de-DE', 'en-IN', 'fr-CH']);
-row('the 3rd of April, and a range', l => day('2026-04-03', l) + '   ' + days('2026-04-03', '2026-04-17', l), ['en-GB', 'en-US', 'de-DE', 'ja-JP']);
-const sent = new Date('2026-04-03T22:30:00Z');
-row('one moment, two time zones', l => moment(sent, l, 'Europe/Berlin') + '   ' + moment(sent, l, 'America/New_York'), ['en-GB', 'en-US']);
-row('ago', l => ago(sent, l, +sent + 86_400_000) + '   ' + ago(+sent + 7_200_000, l, +sent), ['en-GB', 'de-DE', 'pl-PL']);
-row('parcels in Polish', () => [1, 2, 5, 12, 22, 1.5].map(n => onTheWay(n, 'pl-PL')).join(' | '), ['pl-PL']);
-row('list', l => list(['red', 'blue', 'green'], l) + '   ' + list(['red', 'blue'], l, 'disjunction'), ['en-GB', 'en-US', 'de-DE']);
-const names = ['Zorn', 'Ärmel', 'Adler', 'Öhrn', 'box 10', 'box 9'];
-console.log('sort()  ', names.toSorted().join(', ')); for (const l of ['de-DE', 'sv-SE']) console.log(l.padEnd(8), sorted(names, l).join(', '));
-console.log('shorten ', shorten('👩‍👧‍👦👍🏽 lovely', 2, 'en-GB'), '  slice:', JSON.stringify('👩‍👧‍👦👍🏽 lovely'.slice(0, 2)), ' lengths:', '👩‍👧‍👦'.length);
-
-const prices = Array.from({ length: 10_000 }, (_, i) => i * 7), time = f => { const t = performance.now(); for (const p of prices) f(p); return Math.round(performance.now() - t); };
-time(p => price({ minor: p, currency: 'EUR' }, 'de-DE'));
-console.log('10,000 prices: with one formatter', time(p => price({ minor: p, currency: 'EUR' }, 'de-DE')), 'ms, a new one each time', time(p => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(p)), 'ms');
-console.log(process.version, 'ICU', process.versions.icu, 'CLDR', process.versions.cldr);`,
-        notes: [
-          'We ran it with Node 24.24, ICU 78.3 and CLDR 48. Another version may write single signs differently.',
-          'Arabic (Egypt) printed ١٢٫٥٠ €, with digits and a decimal sign of its own.',
-          'For Polish: `1 paczka jest w drodze | 2 paczki są w drodze | 5 paczek jest w drodze | 12 paczek jest w drodze | 22 paczki są w drodze | 1,5 paczki jest w drodze`.'
-        ] },
-      { label: 'In a React component', lang: 'jsx',
-        code: `import { useLocale } from './locale.js';          // language and zone, the same on server and client
-import * as format from './format.js';
-
-export function Order({ order, now }) {
-  const { locale, timeZone } = useLocale();
-  return (
-    <article>
-      <h2>{format.price(order.total, locale)}</h2>
-      <p>{format.onTheWay(order.parcels.length, locale)}</p>
-      <p>
-        Sent <time dateTime={order.sentAt.toISOString()} title={format.moment(order.sentAt, locale, timeZone)}>
-          {format.ago(order.sentAt, locale, now)}
-        </time>
-      </p>
-      <p>Colours: {format.list(order.colours, locale)}</p>
-    </article>
-  );
-}`,
-        notes: [
-          '`now` comes from outside. If each side asks its own clock, "3 seconds ago" and "4 seconds ago" stand against each other.',
-          '`<time dateTime>` keeps the exact moment for machines, the text is for people.',
-          'The sentence "Sent …" belongs into a message too, with the time as a gap. Here it is only left like this so that the example stays short.'
-        ] },
-      { label: 'Styling only one piece', lang: 'jsx',
-        code: `const formatter = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
-
-function Price({ value }) {
-  return formatter.formatToParts(value).map((part, i) =>
-    part.type === 'fraction' ? <sup key={i}>{part.value}</sup> : <span key={i}>{part.value}</span>);
-}
-// formatToParts(12.5):
-// integer 12 | decimal , | fraction 50 | literal (non-breaking space) | currency €`,
-        notes: [
-          'The order comes from the language. In English the sign stands in front, and the component does not notice.',
-          'A screen reader may read split prices strangely. So add the whole price as hidden text.'
-        ] }
-    ],
-    demos: [
-      {
-        title: 'One order, many countries',
-        intro: 'Choose the language, the currency and the number of parcels. All of this comes from your own browser.',
-        markup: `<div class="demo-controls"><label>Language <select class="ia-l"><option value="en-GB">English, Great Britain</option><option value="en-US">English, USA</option><option value="en-IN">English, India</option><option value="de-DE">German</option><option value="pl-PL">Polish</option><option value="sv-SE">Swedish</option><option value="ja-JP">Japanese</option><option value="ar-EG">Arabic, Egypt</option></select></label><label>Currency <select class="ia-c"><option>EUR</option><option>JPY</option><option>KWD</option><option>INR</option></select></label><label>Parcels <input type="range" class="ia-n" min="0" max="25" value="5"></label></div><div class="demo-stage"><dl class="ia-out"></dl></div><p class="demo-readout ia-read" aria-live="polite"></p>`,
-        css: '.ia-out{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}.ia-out dt{opacity:.8}.ia-out dd{margin:0;font-weight:700}',
-        js(root, G) {
-          const $ = s => root.querySelector(s);
-          function draw() {
-            const l = $('.ia-l').value, c = $('.ia-c').value, n = +$('.ia-n').value, m = new Intl.NumberFormat(l, { style: 'currency', currency: c }), digits = m.resolvedOptions().maximumFractionDigits, cat = new Intl.PluralRules(l).select(n), all = new Intl.PluralRules(l).resolvedOptions().pluralCategories;
-            const rows = [['125000 of the smallest unit', m.format(125000 / 10 ** digits)], ['A big number', new Intl.NumberFormat(l).format(1234567.891)], ['3 April 2026', new Intl.DateTimeFormat(l, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date('2026-04-03'))], ['A day ago', new Intl.RelativeTimeFormat(l, { numeric: 'auto' }).format(-1, 'day')], ['A list', new Intl.ListFormat(l).format(['A', 'B', 'C'])], ['Sorted', ['Zorn', 'Ärmel', 'Adler', 'Öhrn'].sort(new Intl.Collator(l).compare).join(', ')]];
-            G.put($('.ia-out'), ...rows.flatMap(([a, b]) => [G.el('dt', {}, a), G.el('dd', { lang: l, dir: 'auto' }, b)]));
-            G.put($('.ia-read'), n + (n === 1 ? ' parcel' : ' parcels') + ': the category is "' + cat + '". This language has ' + all.length + ': ' + ['zero', 'one', 'two', 'few', 'many', 'other'].filter(x => all.includes(x)).join(', ') + '. ' + c + ' has ' + digits + ' digits after the point.');
-          }
-          $('.ia-l').addEventListener('change', draw); $('.ia-c').addEventListener('change', draw); $('.ia-n').addEventListener('input', draw); draw();
-        },
-        read: 'Set Polish and pull the parcels from 1 to 25. Then the same with Arabic.'
-      },
-      {
-        title: 'Which tool?',
-        intro: 'Seven wishes from the shop. Which part of Intl do you take?',
-        markup: `<div class="demo-stage"><p><b class="iw-q"></b></p><p class="iw-a"></p></div><div class="demo-controls iw-tools"></div><div class="demo-controls"><button type="button" class="iw-next">Next wish</button></div><p class="demo-readout iw-read" aria-live="polite"></p>`,
-        css: '.iw-a{min-height:3em}',
-        js(root, G) {
-          const $ = s => root.querySelector(s), tools = ['NumberFormat', 'DateTimeFormat', 'PluralRules', 'ListFormat', 'Collator', 'Segmenter', 'DisplayNames'];
-          const Q = [['Show 3 to 17 April in one go.', 1, 'formatRange leaves out what is the same.'], ['"5 parcels are on their way", in twelve languages.', 2, 'It names the category, the sentence comes from the translation.'], ['Put the customers in alphabetical order.', 4, 'compare is made to be handed to sort.'], ['"2.5 kg" and "12 %".', 0, 'With style unit or percent.'], ['Cut a review after 40 signs without breaking a picture sign.', 5, 'With granularity grapheme.'], ['A list of the countries to which you deliver, in the language of the reader.', 6, 'With type region: from DE it makes Germany, Deutschland or Niemcy.'], ['"red, blue and green".', 3, 'With type disjunction it is "or".']];
-          let i = 0, right = 0, done = false;
-          function show() { done = false; if (i >= Q.length) { G.put($('.iw-q'), 'Finished.'); G.put($('.iw-a'), right + ' of 7 right.'); G.put($('.iw-read'), 'One pattern for all of them: new Intl.Tool(locale, options).'); G.put($('.iw-next'), 'Once more'); return; } G.put($('.iw-next'), 'Next wish'); G.put($('.iw-q'), Q[i][0]); G.put($('.iw-a'), ''); G.put($('.iw-read'), 'Wish ' + (i + 1) + ' of 7.'); }
-          G.put($('.iw-tools'), ...tools.map((w, k) => { const b = G.el('button', { type: 'button' }, w); b.addEventListener('click', () => { if (done || i >= Q.length) return; done = true; const ok = Q[i][1] === k; if (ok) right++; G.put($('.iw-a'), Q[i][2]); G.put($('.iw-read'), (ok ? 'Yes, ' : 'No, ') + tools[Q[i][1]] + '.'); }); return b; }));
-          $('.iw-next').addEventListener('click', () => { if (i >= Q.length) { i = 0; right = 0; show(); return; } if (!done) { G.put($('.iw-read'), 'First choose a tool.'); return; } i++; show(); }); show();
-        },
-        read: 'If you know the seven names, you will find the options in the documentation.'
-      }
+    walk: [
+      'All of it in **one** file. The rest of the app never calls `Intl` directly:',
+      { code: { label: 'format.js', lang: 'js', src: "const cache = new Map();\n\nfunction get(Kind, locale, options = {}) {\n  const key = Kind.name + locale + JSON.stringify(options);\n  if (!cache.has(key)) cache.set(key, new Kind(locale, options));\n  return cache.get(key);\n}\n\nexport function createFormat({ locale, timeZone, now }) {\n  return {\n    price({ minor, currency }) {\n      const f = get(Intl.NumberFormat, locale, { style: 'currency', currency });\n      return f.format(minor / 10 ** f.resolvedOptions().maximumFractionDigits);\n    },\n    dateTime: moment =>\n      get(Intl.DateTimeFormat, locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(moment)),\n    day: iso =>\n      get(Intl.DateTimeFormat, locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso)),\n    plural: (count, texts) =>\n      (texts[get(Intl.PluralRules, locale).select(count)] ?? texts.other)\n        .replace('#', get(Intl.NumberFormat, locale).format(count)),\n    list: items => get(Intl.ListFormat, locale).format(items),\n    sort: (items, by = x => x) =>\n      [...items].sort((a, b) => get(Intl.Collator, locale, { numeric: true }).compare(by(a), by(b))),\n    ago(moment) {\n      const minutes = Math.round((new Date(moment) - new Date(now)) / 60_000);\n      const f = get(Intl.RelativeTimeFormat, locale, { numeric: 'auto' });\n      if (Math.abs(minutes) < 60) return f.format(minutes, 'minute');\n      if (Math.abs(minutes) < 24 * 60) return f.format(Math.round(minutes / 60), 'hour');\n      return f.format(Math.round(minutes / 1440), 'day');\n    },\n  };\n}" } },
+      { lines: { title: 'The decisions', lang: 'js', rows: [
+        ['createFormat({ locale, timeZone, now })', 'All three from outside. So server and browser write the same.'],
+        ['get(Kind, locale, options)', 'Each formatter is made only once.'],
+        ["day: … timeZone: 'UTC'", 'A day stays a day, wherever the reader is.'],
+        ['?? texts.other', '`other` exists in every language. So nothing is ever empty.']
+      ] } },
+      { play: { id: 'use', title: 'Use it', js: "const cache = new Map();\nfunction get(Kind, locale, options = {}) {\n  const key = Kind.name + locale + JSON.stringify(options);\n  if (!cache.has(key)) cache.set(key, new Kind(locale, options));\n  return cache.get(key);\n}\nconst createFormat = ({ locale, now }) => ({\n  list: items => get(Intl.ListFormat, locale).format(items),\n  ago(moment) {\n    const minutes = Math.round((new Date(moment) - new Date(now)) / 60000);\n    const f = get(Intl.RelativeTimeFormat, locale, { numeric: 'auto' });\n    if (Math.abs(minutes) < 60) return f.format(minutes, 'minute');\n    if (Math.abs(minutes) < 1440) return f.format(Math.round(minutes / 60), 'hour');\n    return f.format(Math.round(minutes / 1440), 'day');\n  },\n});\n\nfor (const locale of ['en-IN', 'de-DE', 'hi-IN']) {\n  const f = createFormat({ locale, now: '2027-03-05T12:00:00Z' });\n  console.log(f.list(['Pen', 'Bag', 'Book']), '|', f.ago('2027-03-05T11:20:00Z'), '|', f.ago('2027-03-04T09:00:00Z'));\n}\nconsole.log('formatters made:', cache.size);", task: 'Add your own language. How many formatters are made now?' } }
     ],
     mistakes: [
-      { wrong: '`count === 1 ? "parcel" : "parcels"`', right: '`PluralRules` and a sentence for each category.' },
-      { wrong: 'Deriving the currency from the language.', right: 'It stands beside the price: `{ minor, currency }`.' },
-      { wrong: '`cents / 100` for every currency.', right: 'Ask the formatter for the number of digits.' },
-      { wrong: 'Showing a time without `timeZone`.', right: 'Always name it, or the server decides.' },
-      { wrong: '`new Date("2026-04-03").toLocaleDateString()` for a birthday.', right: 'With `timeZone: "UTC"`, otherwise it is the day before in New York.' },
-      { wrong: 'Making a new formatter in every row of the table.', right: 'Once for each language and set of options.' },
-      { wrong: 'Cutting the finished text apart with `split`.', right: '`formatToParts`.' }
+      { wrong: '`count === 1 ? "parcel" : "parcels"`', right: '`PluralRules`, and a sentence for each form.' },
+      { wrong: 'Deriving the currency from the language.', right: 'It stands beside the price.' },
+      { wrong: '`minor / 100` for every currency.', right: 'Ask the formatter for the number of digits.' },
+      { wrong: 'Showing a time without `timeZone`.', right: 'Always name it, otherwise the server decides.' },
+      { wrong: 'A new formatter in every row of the table.', right: 'Once for each language and set of options.' },
+      { wrong: 'Cutting the finished text apart with `split`.', right: '`formatToParts`' }
     ],
     say: [
       'I keep values raw and format only when showing. All of it goes through one file.',
       'The currency belongs to the price, the time zone to the moment, and the language to the reader.',
-      'For plurals I ask PluralRules and take whole sentences, because in Polish, 22 is another form than 25.',
+      'For plurals I ask PluralRules and take whole sentences, because in Polish 22 has another form than 25.',
       'Formatters are expensive to make and cheap to use. So I keep them.'
     ],
     follow: [
-      ['How do you read a number that somebody has typed in as 1.234,5?', 'Not with Intl, that only goes in one direction. For a field, I prefer `type="number"`, because the browser then takes the local decimal sign and gives me a clean value. If that is not possible, I ask `formatToParts` once with a sample number, and so learn which sign separates the groups and which the decimals. Then I remove the first and replace the second. And I show the number that I understood straight afterwards, so that the person can object.'],
-      ['How do you do 1st, 2nd, 3rd?', 'With `new Intl.PluralRules("en", { type: "ordinal" })`. This says `one` for 1 and 21, `two` for 2 and 22, `few` for 3, and `other` for the rest, 11 to 13 included. For these I have the endings st, nd, rd and th. In other languages it is often only a full stop, or the ending depends on the gender of the noun. That is why this too belongs into the message, and not into the component.'],
-      ['Is all of that in Node as well?', 'Yes, all languages have been included in the ordinary builds since version 13. Some very small container images are built without them, though, and then everything silently comes out in English. I therefore have one test in the build that formats a German number and compares it. The version of the data can be read from `process.versions.cldr`. If server and browser differ there, single signs can differ too, which can lead to a hydration mismatch.'],
-      ['How do you deal with that mismatch?', 'First I remove the real causes: other language, other zone, another "now". That solves nearly all of it. What remains are tiny differences in the data. For a single text I then set `suppressHydrationWarning` on this one element, because it really is only the text. For relative times I let the server write the exact date and turn it into "5 minutes ago" after mounting. That is also better for people who have no JavaScript.'],
-      ['When do you still need a library?', 'For messages with gaps and plurals: there I take one that understands ICU, because the translators\' tools use the same format. For calculating with dates, if I have to support browsers that do not know `Temporal` yet. And for reading in numbers and dates. For showing I do not need one any more. A test helps in the decision: is it only there for formatting? Then out with it.']
+      ['Is all of that in Node as well?', 'Yes, since version 13 with all languages. But the version of the language data may differ from that of the browser. That is one of the reasons for small differences.'],
+      ['How do you deal with a hydration mismatch?', 'First remove the causes: language, zone, now. For relative times I let the server write the exact date and turn it into "5 minutes ago" only in the browser.'],
+      ['When do you still need a library?', 'For calculating with dates, until Temporal is everywhere, and for whole translated messages. For formatting alone, no longer.'],
+      ['How do you test for many languages?', 'Three are enough for most mistakes: one with a comma as the decimal sign, one with more than two plural forms, and one from right to left.']
     ],
     quiz: [
-      ['Why is `n === 1` not enough for plurals?', 'Because many languages have more than two forms. In Polish 2, 5 and 22 behave differently.'],
-      ['A German reader sees a price in yen. Which currency sign is shown?', 'That of the yen, in the German way of writing.'],
-      ['1250 of the smallest unit in Kuwaiti dinars: how much is that?', '1.250 dinars, because the dinar has three digits.'],
-      ['Where does Ä stand in German and in Swedish?', 'In German with A, in Swedish after Z.'],
-      ['`2026-04-03` appears as 2 April in New York. Why?', 'It was read as midnight in UTC and shown in local time. Format days with `timeZone: "UTC"`.'],
-      ['Why should one keep formatters?', 'Making one is expensive. With 10,000 prices it was 34 against 201 ms.'],
-      ['Which plural category must never be missing?', '`other`.']
+      ['What does the currency depend on?', 'On the price, not on the language.'],
+      ['What do you always give with a time?', 'The `timeZone`.'],
+      ['How many plural forms does Polish have?', 'Four categories: one, few, many, other.'],
+      ['With what do you sort names?', 'With `Intl.Collator`.'],
+      ['Why keep formatters?', 'Making them is expensive.'],
+      ['Which three things must be the same on server and browser?', 'Language, time zone, now.']
     ],
     takeaways: [
-      'Raw values, text only when showing.',
-      'One file for all formats.',
-      'Currency: from the price.',
-      'Zone: always named.',
-      'Plural: category plus whole sentence.',
-      'Collator instead of sort().',
-      'Make once, use often.',
-      'Do not cut the result apart.'
+      'Calculate raw, format at the end.',
+      'The currency belongs to the price.',
+      'Never a time without a zone.',
+      'Whole sentences for each plural form.',
+      'One file for all of it, with a cache.'
     ],
+    figures: [
+      {
+        id: 'end', viewBox: '0 0 360 200', title: 'Raw until the last moment',
+        desc: 'Raw values 12345678 INR go through calculation, then in the last step the formatter makes text for en-IN and de-DE.',
+        caption: 'Everything to the left of the formatter is for the program, everything to the right for people.',
+        svg: `${B(4, 70, 92, 54, 'f-blue', '1234.50', 'raw value')}${A('M96 97 H112')}${B(116, 70, 92, 54, 'f-yellow', 'formatter', 'at the end')}${[['1,234.50', 'en-IN'], ['1.234,50', 'de-DE'], ['1 234,50', 'fr-FR']].map(([a, b], i) => B(248, 8 + i * 64, 106, 48, 'f-green', a, b) + A(`M208 ${88 + i * 9} L244 ${32 + i * 64}`)).join('')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'mismatch', viewBox: '0 0 360 190', title: 'Why React complains',
+        desc: 'Server in UTC writes 5 Mar 18:30. Browser in Delhi writes 6 Mar 00:00. With explicit zone both write the same.',
+        svg: frames([[1, 'The server has no zone given. It takes its own: UTC.'], [2, 'The browser in Delhi takes its own, too. It writes another day.'], [3, 'React compares, finds two texts, and has to draw again.'], [4, 'If the zone is given explicitly, both write the same.']].map(([n, t]) => [t, `${T(90, 20, 'server', 'd-dim d-small d-mid')}${B(10, 30, 160, 54, n === 4 ? 'f-green' : 'f-blue', n === 4 ? '6 Mar, 00:00' : '5 Mar, 18:30', n === 4 ? 'Asia/Kolkata' : 'its own: UTC')}${n > 1 ? T(270, 20, 'browser', 'd-dim d-small d-mid') + B(190, 30, 160, 54, n === 4 ? 'f-green' : 'f-blue', '6 Mar, 00:00', 'Asia/Kolkata') : ''}${n > 2 ? B(90, 120, 180, 48, n === 4 ? 'f-green' : 'f-red', n === 4 ? 'the same' : 'different') + A('M90 84 L140 116') + A('M270 84 L220 116') : ''}`]))
+      }
+    ],
+    demos: [
+      {
+        title: 'One value, many languages',
+        intro: 'Choose what and for whom.',
+        markup: `<div class="demo-controls"><label>What <select class="iv-w"><option value="0">1234567.5 rupees</option><option value="1">a date</option><option value="2">three names</option><option value="3">3 days ago</option></select></label><label>Language <select class="iv-l"><option>en-IN</option><option>en-US</option><option>de-DE</option><option>hi-IN</option><option>ar-EG</option><option>ja-JP</option></select></label></div><div class="demo-stage"><b class="iv-o"></b></div><p class="demo-readout iv-r" aria-live="polite"></p>`,
+        css: '',
+        js(root, G) {
+          const $ = s => root.querySelector(s);
+          function draw() { const l = $('.iv-l').value, w = +$('.iv-w').value; const F = [() => new Intl.NumberFormat(l, { style: 'currency', currency: 'INR' }).format(1234567.5), () => new Intl.DateTimeFormat(l, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date('2027-03-05')), () => new Intl.ListFormat(l).format(['Asha', 'Ravi', 'Meena']), () => new Intl.RelativeTimeFormat(l).format(-3, 'day')]; const N = ['NumberFormat', 'DateTimeFormat', 'ListFormat', 'RelativeTimeFormat']; $('.iv-o').lang = l; G.put($('.iv-o'), F[w]()); G.put($('.iv-r'), 'Intl.' + N[w] + ' with ' + l + '. The value is always the same.'); }
+          for (const e of root.querySelectorAll('select')) e.addEventListener('change', draw); draw();
+        },
+        read: 'Your browser calculates this right now. Nothing is written into the page beforehand.'
+      },
+      {
+        title: 'The pieces of a price',
+        intro: 'See what formatToParts gives.',
+        markup: `<div class="demo-controls"><label>Language <select class="fp-l"><option>en-IN</option><option>de-DE</option><option>fr-FR</option></select></label></div><div class="demo-stage"><p class="fp-o"></p></div><p class="demo-readout fp-r" aria-live="polite"></p>`,
+        css: '.fp-o span { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; margin: 2px; } .fp-o small { display: block; color: var(--muted); }',
+        js(root, G) {
+          const $ = s => root.querySelector(s);
+          function draw() { const l = $('.fp-l').value, parts = new Intl.NumberFormat(l, { style: 'currency', currency: 'INR' }).formatToParts(1234.5); $('.fp-o').textContent = ''; for (const p of parts) { const s = document.createElement('span'), m = document.createElement('small'); s.textContent = p.value.trim() || '(space)'; m.textContent = p.type; s.append(m); $('.fp-o').append(s); } G.put($('.fp-r'), parts.length + ' pieces with ' + l + '. The currency stands ' + (parts[0].type === 'currency' ? 'at the front.' : 'at the back.')); }
+          $('.fp-l').addEventListener('change', draw); draw();
+        },
+        read: 'So you can show the currency in small without knowing where it stands.'
+      }
+    ],
+    prereqs: [['i18n-basics', 'language, region, direction'], ['intl', 'first steps with Intl'], ['dates-time-zones', 'moments and days']],
     related: ['intl', 'dates-time-zones', 'translating-react-app', 'i18n-at-scale', 'hydration-mismatch-production'],
     staff: [
       'A lint rule guards the border.',
@@ -391,11 +213,8 @@ function Price({ value }) {
       ['Unicode CLDR: plural rules', 'https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html']
     ],
     portal: {
-      good: [
-        'One pattern: `new Intl.X(locale, options)`, made once per locale and options. NumberFormat (currency from the price, minor units by maximumFractionDigits), DateTimeFormat (always timeZone; days with UTC; formatRange), PluralRules (category, whole sentences, always other).',
-        'Collator for sort (de: Ä with A, sv: after Z; numeric: true), ListFormat, RelativeTimeFormat (does not calculate), Segmenter for cutting, DisplayNames for countries, formatToParts for styling. Same locale, zone and now on server and client.'
-      ],
-      code: { lang: 'js', tags: ['i18n', 'browser'], src: "const made = new Map();\nconst get = (Kind, locale, options = {}) => {                      // make once, use often\n  const key = Kind.name + locale + JSON.stringify(options);\n  if (!made.has(key)) made.set(key, new Kind(locale, options));\n  return made.get(key);\n};\n\nfunction price({ minor, currency }, locale) {                     // the currency comes with the price\n  const f = get(Intl.NumberFormat, locale, { style: 'currency', currency });\n  return f.format(minor / 10 ** f.resolvedOptions().maximumFractionDigits);   // EUR 2, JPY 0, KWD 3\n}\nconst day = (iso, locale) =>                                      // a day without a time: UTC\n  get(Intl.DateTimeFormat, locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));\n\nconst texts = { one: '# paczka jest w drodze', few: '# paczki są w drodze', many: '# paczek jest w drodze', other: '# paczki jest w drodze' };\nconst parcels = n => texts[get(Intl.PluralRules, 'pl').select(n)].replace('#', n);   // 2 few, 5 many, 22 few\n\nnames.toSorted(get(Intl.Collator, 'de', { numeric: true }).compare);   // Adler, Ärmel, box 9, box 10\nget(Intl.ListFormat, 'en-GB').format(['red', 'blue', 'green']);        // red, blue and green\nget(Intl.RelativeTimeFormat, 'de', { numeric: 'auto' }).format(-1, 'day');   // gestern" }
+      good: ['One pattern: `new Intl.X(locale, options)`, made once per locale and options. NumberFormat (currency from the price, minor units by maximumFractionDigits), DateTimeFormat (always timeZone; days with UTC; formatRange), PluralRules (category, whole sentences, always other).', 'Collator for sort (de: Ä with A, sv: after Z; numeric: true), ListFormat, RelativeTimeFormat (does not calculate), Segmenter for cutting, DisplayNames for countries, formatToParts for styling. Same locale, zone and now on server and client.'],
+      code: { lang: 'js', tags: ['i18n', 'browser'], src: "const cache = new Map();\nconst get = (Kind, locale, options = {}) => {                     // make once, use often\n  const key = Kind.name + locale + JSON.stringify(options);\n  if (!cache.has(key)) cache.set(key, new Kind(locale, options));\n  return cache.get(key);\n};\n\nfunction price({ minor, currency }, locale) {                     // the currency comes with the price\n  const f = get(Intl.NumberFormat, locale, { style: 'currency', currency });\n  return f.format(minor / 10 ** f.resolvedOptions().maximumFractionDigits);   // INR 2, JPY 0, KWD 3\n}\nconst day = (iso, locale) =>                                      // a day without a time: UTC\n  get(Intl.DateTimeFormat, locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));\n\nconst texts = { one: '# paczka w drodze', few: '# paczki w drodze', many: '# paczek w drodze', other: '# paczki w drodze' };\nconst parcels = n => texts[get(Intl.PluralRules, 'pl').select(n)].replace('#', n);   // 2 few, 5 many, 22 few\n\nnames.toSorted(get(Intl.Collator, 'de', { numeric: true }).compare);   // Box 9 before Box 10, Ä with A\nget(Intl.ListFormat, 'en-GB').format(['Pen', 'Bag', 'Book']);          // Pen, Bag and Book\nget(Intl.RelativeTimeFormat, 'de', { numeric: 'auto' }).format(-1, 'day');   // gestern" }
     }
   });
 })();
