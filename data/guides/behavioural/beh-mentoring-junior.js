@@ -1,406 +1,203 @@
 (() => {
-  // Small drawing helpers for this file's diagrams. Text is already escaped.
-  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  // Small drawing helpers for this file's pictures. They are drawn 360 wide, so they fit on a phone.
+  const T = (x, y, s, c = 'd-text d-mid') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
   const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
-    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
-  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
-  const S = 'd-dim d-small', no = 'f-none d-dash', gr = 'f-grey', ok = 'f-green', bad = 'f-red', ye = 'f-yellow', bl = 'f-blue';
-  // One stepper frame: the week, what Ama does, what the colleague does, and how long changes stay open.
-  const fr = (week, ama, col, days, note) => `${T(12, 22, week, 'd-warn')}${T(12, 58, 'Ama', S)}${B(100, 36, 608, 34, bl, [ama, 'd-small'])}${T(12, 102, 'colleague', S)}${B(100, 80, 608, 34, ye, [col, 'd-small'])}${T(12, 146, 'open for', S)}${B(100, 128, days * 48, 26, days > 5 ? bad : ok, [days + ' days', 'd-small'])}${T(12, 184, note)}`;
+    lines.map((l, i) => T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, l, (i ? 'd-dim d-small' : 'd-bold') + ' d-mid')).join('');
+  const A = d => `<path class="d-arrow" d="${d}"/>`;
+  const L = d => `<path class="d-line" d="${d}"/>`;
+
+  const frames = list => list.map(([caption, svg]) => `<g class="step-frame" data-caption="${caption.replace(/"/g, '&quot;')}">${svg}</g>`).join('');
 
   registerGuide('beh-mentoring-junior', {
-    schema: 2,
-    id: 'beh-mentoring-junior', track: 'behavioural', order: 8, level: 'Medium',
+    schema: 3,
+    id: 'beh-mentoring-junior',
+    track: 'behavioural',
+    order: 8,
+    level: 'Medium',
     title: 'Tell me about mentoring a struggling or junior teammate',
     concepts: ['mentoring', 'leadership', 'communication'],
     verified: '2026-12-25',
-    goal: 'Ama, an invented developer, works on the planning software for chimney sweeps. A new colleague gets stuck: the changes are huge, and lie there for eleven days. Ama helps at once, with links and a course, and it does not help at all. By the end of this guide you will be able to tell a story like this in about two minutes: how you found out what was really in the way, what you did and what you left alone on purpose, how you could see that it worked, and how to protect the person you are talking about.',
-    question: ['Tell me about a time you helped a junior or a struggling teammate.'],
-    ask: [
-      'How did you find out what the **real** problem was?',
-      'What did you do, and what did you **not** do?',
-      'How did you **notice** that it was working?',
-      'What if it had **not** worked?'
-    ],
-    plain: 'Somebody becomes able to do something alone that they could not do before. And in the interview, you tell it in such a way that this person could be sitting next to you.',
-    expects: [
-      'That you **asked** first, and did not give advice at once.',
-      'A cause that is not simply "too weak".',
-      'That you did not take over the work.',
-      'That your help became **less**, by plan.',
-      'A result that belongs to the **other** person.',
-      'No name, and nothing that would embarrass the person.'
-    ],
-    words: [
-      ['Mentoring', 'To accompany somebody so that they grow, over weeks or months.'],
-      ['Coaching', 'To help with questions, so that somebody finds the way themselves.'],
-      ['Diagnosis', 'To find out what is in the way, before one does something.'],
-      ['Symptom', 'What one sees: late, large, many corrections.'],
-      ['Cause', 'What is behind it: does not know how one cuts a task.'],
-      ['Taper', 'To help less and less, on purpose and by agreement.'],
-      ['Slice', 'A part of a task that one can already show.'],
-      ['Feedback', 'To tell somebody what you have seen, and what it led to.'],
-      ['SBI', 'Situation, behaviour, impact: a form for feedback without judgement.'],
-      ['GROW', 'Goal, reality, options, will: four kinds of questions for a talk.'],
-      ['Ownership', 'The task belongs to the person, with its mistakes and its praise.'],
-      ['Median', 'The middle value. One very late change does not spoil it.'],
-      ['Performance plan', 'A formal step by the manager. Not the task of a mentor.'],
-      ['Anonymise', 'To tell it so that nobody can be recognised.']
-    ],
-    prereqs: [
-      ['staff-mentoring-code-review', 'how one reviews and mentors in daily work'],
-      ['star', 'the shape of a story'],
-      ['beh-proudest-project', 'numbers that one can defend']
-    ],
-    analogy: {
-      title: 'the plant on the window sill',
-      paras: [
-        'A plant is hanging its leaves. Most people reach for the watering can, because it is standing there. Next week it looks worse, and they give it even more water. Somebody else first puts a **finger** into the earth. It is wet. Then they look at the window, at the pot, at the roots. The roots have long since filled the pot. It never needed water. It needed **room**.',
-        'With people one makes the same mistake, only more politely. One gives what one likes to give: links, courses, good advice. It costs half an hour of asking to find out what is missing. And another thing about plants: nobody pulls at them so that they grow faster. One changes the conditions, and then one has to be able to **wait**.'
-      ]
+    goal: 'After this guide you can help a colleague who is struggling, find the real cause, and tell about it in an interview.',
+    ask: ['How did you find out what the **real** problem was?', 'What did you do, and what did you **not** do?', 'How did you **notice** that it was working?', 'What if it had **not** worked?'],
+    plain: 'A new colleague needs two weeks for each small task. How do you help without doing the work yourself? And how do you tell it so that it does not sound like boasting?',
+    start: {
+      know: 'You know the shape of a story, and have asked somebody for help yourself.',
+      need: 'The most common mistake is to help **immediately**: links, a course, good advice. But for a course to help, knowledge must be the problem. Often it is something else. So first comes looking.'
     },
-    figures: [
-      {
-        id: 'below', viewBox: '0 0 720 222', title: 'One symptom, five causes',
-        desc: 'On the left the symptom: large changes, late, many corrections. On the right five possible causes with what helps for each: does not know how to cut, cut together; does not understand the goal, talk to a user; is afraid of judgement, show unfinished things yourself; too much at the same time, take something away; something private, listen and ask what would help.',
-        caption: 'The course would have helped with **none** of them. And from outside, all five look the same.',
-        svg: `${B(12, 72, 170, 78, bad, ['large changes,', 'd-small'], ['late, much', 'd-small'], ['done twice', 'd-small'])}${[['does not know how one cuts tasks', 'cut together'], ['does not see what it is good for', 'go to a user together'], ['is afraid of being judged', 'show unfinished work yourself'], ['has too much at the same time', 'take something away'], ['something private', 'listen, ask what would help']].map(([a, b], i) => `${A(`M186 111 C214 111 206 ${28 + i * 42} 232 ${28 + i * 42}`)}${B(240, 11 + i * 42, 250, 34, i ? gr : ye, [a, 'd-small'])}${B(500, 11 + i * 42, 208, 34, i ? gr : ok, [b, 'd-small'])}`).join('')}`
-      },
-      {
-        id: 'cut', viewBox: '0 0 720 194', title: 'When does the first look come?',
-        desc: 'Above, one piece: 11 days of work, then the first look, and then five days of correction. Below, five pieces, with a look after each. The misunderstanding is noticed on day two.',
-        caption: 'It is the same amount of work. But the misunderstanding on day 2 costs one hour, and on day 11 it costs a **week**.',
-        svg: `${T(12, 20, 'one piece', 'd-bold')}${B(12, 30, 396, 40, gr, ['eleven days of work', 'd-small'])}<circle class="f-red" cx="426" cy="50" r="10"/>${B(444, 30, 200, 40, bad, ['five days of correcting', 'd-small'])}<path class="d-line" d="M12 88 H708"/>
-          ${T(12, 112, 'five pieces', 'd-bold')}${[0, 1, 2, 3, 4].map(i => `${B(12 + i * 92, 122, 68, 40, i ? ok : ye, [String(i + 1), 'd-bold'])}<circle class="${i ? 'f-green' : 'f-yellow'}" cx="${92 + i * 92}" cy="142" r="8"/>`).join('')}${T(12, 184, 'A dot is a look. On the first one: "Oh, I had understood that differently."', S)}`
-      },
-      {
-        id: 'less', viewBox: '0 0 720 206', title: 'The help becomes less, and this is agreed',
-        desc: 'Bars for ten weeks. Hours of Ama per week: 3, 3, 2, 2, 1.5, 1, 1, 0.5, 0.5, 0.25. Above them the phases: I cut, we cut, you cut and I look at the list.',
-        caption: 'Say at the **beginning** that it will become less. Otherwise it feels like a punishment.',
-        svg: `${[3, 3, 2, 2, 1.5, 1, 1, 0.5, 0.5, 0.25].map((h, i) => { const x = 12 + i * 70; return `<rect class="${i < 2 ? bl : i < 4 ? ye : ok}" x="${x}" y="${150 - h * 34}" width="60" height="${h * 34}" rx="6"/>${T(x + 30, 170, String(i + 1), S + ' d-mid')}`; }).join('')}${T(12, 26, 'I cut', 'd-small d-bold')}${T(160, 60, 'we cut together', 'd-small d-bold')}${T(300, 84, 'you cut, and I look at the list', 'd-small d-bold')}${T(12, 196, 'weeks, and hours of Ama in each week', S)}`
-      },
-      {
-        id: 'arc', viewBox: '0 0 720 172', title: 'Most of the time goes to finding out',
-        desc: 'A bar divided by the words of the example: headline 27, situation 47, my wrong guess 36, how I found it out 83, what I did 55, result 46, today 11. Together 305 words, about two minutes and ten seconds.',
-        caption: 'The wrong guess is in it on purpose. It makes the right one **believable**.',
-        svg: `${[['headline', 27, gr], ['situation', 47, gr], ['wrong guess', 36, bad], ['found out', 83, ok], ['did', 55, bl], ['result', 46, ok], ['', 11, gr]].reduce(([o, x], [t, n, f], i) => { const w = n * 2.24; return [o + B(x, 36, w - 3, 50, f, [String(n), 'd-bold']) + (t ? T(x + w / 2, i % 2 ? 128 : 106, t, 'd-small d-mid') : ''), x + w]; }, ['', 18])[0]}${T(12, 22, 'words for each part', S)}${T(12, 162, '305 words, about two minutes and ten seconds', 'd-dim')}`
-      },
-      {
-        id: 'whose', viewBox: '0 0 720 190', title: 'Whose result is it?',
-        desc: 'Four endings from weak to strong. They were very grateful: about you. The code got better: about the code. Two days and not eleven: a measurement. My colleague planned the calendar view for the whole team, into nine pieces: about the person.',
-        caption: 'The last one is the best, because in it you **no longer** occur.',
-        svg: `${[['"They were very grateful."', 'about you', bad], ['"The code got better."', 'about the code', ye], ['"Two days, and not eleven."', 'measured', ok], ['"They planned the calendar view for all of us."', 'about the person', ok]].map(([a, b, f], i) => `${B(12, 12 + i * 44, 460, 36, f, [a, 'd-small'])}${T(488, 35 + i * 44, b, 'd-small d-bold')}`).join('')}`
-      }
+    words: [
+      ['Mentoring', 'You support somebody with your experience.'], ['Coaching', 'You ask, so that the other person finds the way themselves.'], ['Symptom', 'What you see: "The tasks take long."'], ['Cause', 'Why it is like that.'], ['Diagnosis', 'Finding out the cause.'], ['Slice', 'A small part of a task that is finished on its own.'], ['Feedback', 'Saying what you observed, and what effect it has.'], ['Taper', 'Helping less and less.'], ['Anonymise', 'Telling it so that nobody can be recognised.']
     ],
-    steppers: [{
-      id: 'weeks', viewBox: '0 0 720 198', title: 'Ten weeks, with one detour',
-      desc: 'Seven frames with what Ama does, what the colleague does, and a bar for how long changes stay open. It begins with 11 days. After links and a course it is still 11. After the half hour of asking and cutting together it goes down to 5, 3 and 2 days, and in the end the colleague plans for the whole team.',
-      svg: `<g class="step-frame" data-caption="Step 1: Ama sees the symptom. Large changes, eleven days, much of it done twice.">${fr('month 2', 'writes long comments', 'builds everything, and then shows it', 11, 'Up to here, nobody has asked anything.')}</g>
-        <g class="step-frame" data-caption="Step 2: the wrong guess. Links, a course, good will.">${fr('the three weeks after', 'sends links and a course', 'does the course too, in the evenings', 11, 'More water for a plant that needs room.')}</g>
-        <g class="step-frame" data-caption="Step 3: half an hour, in which Ama only asks. The answer comes with the second ticket.">${fr('week 1 of the ten', '"Show me how you begin with a ticket."', '"I got the tasks already divided before."', 11, 'Now it is clear. Nobody had ever shown how one cuts.')}</g>
-        <g class="step-frame" data-caption="Step 4: Ama cuts, aloud, and the colleague watches. Ten minutes for each ticket.">${fr('weeks 1 and 2', 'cuts the ticket, and says why', 'shows something on the second day', 5, 'The first small piece is still strange: "But it is not finished!"')}</g>
-        <g class="step-frame" data-caption="Step 5: now together. Ama waits longer before saying something.">${fr('weeks 3 and 4', 'asks: "What could one show today?"', 'cuts, and Ama adds something', 3, 'Waiting is the hardest part. Count to ten before you help.')}</g>
-        <g class="step-frame" data-caption="Step 6: the colleague cuts alone. Ama only looks at the list, and later not even that.">${fr('weeks 5 to 10', 'looks at the list, five minutes', 'cuts and shows without being asked', 2, 'A piece was once too large. The colleague noticed it alone.')}</g>
-        <g class="step-frame" data-caption="Step 7: in summer. This is the sentence with which the story ends.">${fr('in summer', 'is one of those who get a piece', 'plans the calendar view, nine pieces', 2, '"I would have seen seven."')}</g>`
-    }],
-    bigPicture: [
-      'The question is not whether you are nice. It wants to know whether you can make **others** better, because from a certain point on that is worth more than your own code. And it looks at how you speak about somebody who is weaker than you at the moment.',
-      'So the story has a different middle than others. Not the great idea, but the moment in which you understood what was in the way. Whoever tells "I helped, and then it got better" has left out this moment.',
-      { figure: 'below' },
-      'How you review and mentor in daily work is in the guide on code review. Here it is about the one story, and about the detective work in it.'
+    big: [
+      { figure: 'cause' },
+      { ordered: ['Choose a person whom you really supported.', 'Separate what you see from what you think.', 'Let them show you something.', 'Help exactly where it is stuck.', 'Help less and less.', 'End with what the person can do alone.'] }
     ],
-    stepsIntro: [
-      'Six parts, and at the end the question that hurts: what if it does not work?'
-    ],
-    steps: [
+    lesson: [
       {
-        title: 'choose a person whom you really accompanied',
+        title: 'See, and think',
         body: [
-          'One person, some weeks, something that changed visibly. Not "I have mentored many", and not the one afternoon on which you repaired an error together. You need no title for it. A student helper, somebody from another department, a colleague of the same age: all of that counts.',
-          'If you are at the beginning yourself, take a case in which you were **half a step** ahead. "I had been there for four months, and somebody new came" would be a fine beginning. You showed what you had only just learnt yourself.',
-          'Then protect the person. No name, no detail by which somebody could recognise them, no secret that they told you. Say "a new colleague". The test: they read your answer in the evening. Would they be proud, or would they turn red?'
+          { word: ['Mentoring', 'It begins with an honest observation. Separate two things:'] },
+          { word: ['Symptom', 'What a camera would have recorded.'] },
+          { table: { title: 'Seen or thought?', head: ['Seen', 'Thought'], rows: [['"Four pull requests in six weeks, each with over 800 lines."', '"Is slow."'], ['"In the meeting on Monday nothing was said."', '"Is not interested."']] } },
+          'On the left is something one can talk about. On the right is a judgement, and it is often wrong.',
+          { demo: 0 },
+          { think: { q: 'Why is "is not good enough" of no use, even if it were true?', a: 'It names nothing that one could practise or change. Look for something concrete.' } }
         ]
       },
       {
-        title: 'separate what you saw from what you thought',
+        title: 'Let them show you',
         body: [
-          '"The changes lay there for eleven days, and had 700 lines" is something that one can see. "Was overwhelmed" is a guess. In the story, first only say what one could see. This is fair, and it makes the listener curious.',
-          'Numbers help here too, but be careful. Look at the **whole** team first, and at yourself. If everybody’s changes lie there for nine days, the person does not have the problem, the team has it. The small program below calculates the middle value, so that one very late change does not spoil the picture.',
-          'And never use such numbers behind somebody’s back. Show them, if they help, and say what you have them for.'
+          { word: ['Cause', 'The same symptom can have quite different causes:'] },
+          { table: { title: '"Everything takes long." Why?', head: ['Cause', 'What helps'], rows: [['does not know how to divide a task', 'divide together'], ['does not dare to ask', 'a rule for when one asks'], ['the task is unclear', 'describe the task better'], ['does not know the tool', 'half a day of practice'], ['something private', 'time, and perhaps the manager']] } },
+          { word: ['Diagnosis', 'How do you find it out? Not with "What is the problem?". Most people do not know it themselves. Say: "**Show me how you begin.**" And then watch without interrupting.'] },
+          { think: { q: 'Why is watching better than asking?', a: 'You see what the other person takes for granted and would never mention, for example that they always begin with the most difficult part.' } }
         ]
       },
       {
-        title: 'admit the first wrong guess',
+        title: 'Say what it is about',
         body: [
-          'Nearly everybody begins with advice. Ama too: links, a course. Three weeks later nothing had changed, "only that my colleague now also had homework". Two sentences, and the listener trusts you.',
-          'You did not have a wrong guess? Then think again. Perhaps you helped for too long, or noticed too late. If it really went well from the beginning, say how you **knew** where to start.',
-          { figure: 'arc' }
+          { word: ['Feedback', 'Say it alone, early, and in three parts: what you saw, what effect it has, and a question.'] },
+          { lines: { title: 'Example (invented)', lang: 'text', rows: [
+            ['Seen', '"Your last pull request had 900 lines."'],
+            ['Effect', '"I needed three days for it, and you had to wait."'],
+            ['Question', '"How do you go about a new task? Would you show me?"']
+          ] } },
+          'And say why you are asking: "This is no judgement. I would like it to become easier for both of us." Without this sentence many people hear: I am not good enough.',
+          { think: { q: 'What is wrong with "You must make smaller pull requests"?', a: 'It is an instruction without a way. If the person knew how, they would do it already.' } }
         ]
       },
       {
-        title: 'show how you found it out',
+        title: 'Help at the right place',
         body: [
-          'The best question is a request: "**Show me** how you begin with a ticket." People can seldom say what they are missing, because they do not know it. But one sees it when one watches.',
-          'Then keep asking, and keep quiet. When would you show it to somebody? What was the last thing that went easily? What was different there? The last two are worth a lot, because they find what already **works**. In the example, it was the holiday list, for which somebody had written down three steps.',
-          'If you like a scaffold: GROW has four kinds of questions, for the goal, the reality, the options, and the next step. And if you have to say something unpleasant, there is SBI: the situation, the behaviour, the effect. "On Tuesday there were 900 lines in the change, and I needed two days for it. So the others had to wait." No "you always".'
+          { word: ['Slice', 'In our example nobody had ever shown how to divide a task. So that is exactly what is practised, ten minutes per ticket:'] },
+          { stepper: 'handover' },
+          { word: ['Taper', 'Agree on this **at the beginning**: "The first two we do together, then you." Otherwise your help becomes a habit.'] },
+          'And say in the interview what you did **not** do. For example: "I did not rewrite any code, although it would have been quicker." That is often the most difficult part.',
+          { word: ['Coaching', 'With the third ticket you only ask: "What would you begin with?"'] },
+          { think: { q: 'The deadline is tomorrow. Do you still let the person do it alone?', a: 'No. If it is burning, you help quickly, and catch up on the explanation afterwards. Learning needs tasks without fire.' } }
         ]
       },
       {
-        title: 'say what you did, and what you left alone',
+        title: 'How do you notice that it works?',
         body: [
-          { figure: 'cut' },
-          'It should fit the cause. No knowledge was missing, but one habit: cutting. So they cut, ten minutes for each ticket, with one question: "What is the smallest thing that one can show today?"',
-          'Then the sentence about what you did **not** do. "I did not rewrite any code." It shows that you had thought about it, and that it was hard for you. Because it would have been quicker.',
-          { figure: 'less' },
-          'The help became less, and this was agreed from the beginning. First I, then we, then you. If it stays the same after two months, you have not helped somebody, you have done their work.'
+          'Look at the same thing as at the beginning. If it was about waiting, then at the waiting time:',
+          { play: { id: 'median', title: 'Try it: before and after', js: "const median = numbers => {\n  const sorted = [...numbers].sort((a, b) => a - b);\n  const middle = Math.floor(sorted.length / 2);\n  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;\n};\n\nconst before = [9, 12, 11, 30];          // days until a change was finished\nconst after = [2, 3, 1, 2, 4, 2];\n\nconst average = list => list.reduce((a, b) => a + b) / list.length;\nconsole.log('average:', average(before), 'to', average(after).toFixed(1));\nconsole.log('median: ', median(before), 'to', median(after));", task: 'The 30 days were a special case. Which number is influenced by it less?' } },
+          'Better than any number is something that the person does **alone**: "In the summer they divided a task for the whole team."',
+          { think: { q: '"They were very grateful." Is this a good end?', a: 'It is nice, but shows only that you were friendly. What can the person do now that was not possible before?' } }
         ]
       },
       {
-        title: 'end with what the other person can do now',
+        title: 'If it had not worked',
         body: [
-          { figure: 'whose' },
-          'One number for the change, and then one thing that the person did **without** you. "In the summer, my colleague planned the calendar view for the whole team, and cut it into nine pieces. I would have seen seven." With the last half sentence, you say that they have become better than you in this. Hardly anything stronger can be said about a mentor.',
-          'Stay honest with the credit. It was mostly their work. "I showed how one cuts, my colleague practised for ten weeks." And other things helped too, perhaps a calmer month or a new project.',
-          { stepper: 'weeks' }
-        ]
-      },
-      {
-        title: 'be ready for "and if it had not worked?"',
-        body: [
-          'This question comes nearly always, and there is no shame in it. Say how you would have noticed it, and when: "I had agreed with myself on six weeks. If nothing had moved, I would have said so openly, to my colleague first."',
-          'Then what comes next. Look for another cause, since the first guess may have been wrong. Ask somebody else to accompany the person. Find out whether the **task** fits. And at some point the manager has to know, with the knowledge of the person, and not behind their back. A mentor does not judge, and does not carry it alone for months either.',
-          'If you have a true story in which it did **not** go well, it can be a very good answer, as long as you speak with respect about the person who left.'
+          'This question almost always comes. Have an answer:',
+          { ordered: ['After four weeks look at it together: is it getting better?', 'If not: look for another cause, or let somebody else try.', 'If it still does not work: talk openly to the person, **then** to the manager.'] },
+          'Not secretly to the manager, and not keep quiet for half a year.',
+          { word: ['Anonymise', 'And tell it so that nobody can recognise the person: "a new colleague", no name, nothing about health or family. Imagine they are sitting beside you.'] },
+          { demo: 1 },
+          { think: { q: 'Your first help was wrong. Do you tell that?', a: 'Yes, gladly. "First I sent links to a course. That did not help, because I had not asked." It makes the story believable.' } }
         ]
       }
     ],
-    stepsAfter: [
-      { h3: 'What you say, and what one hears' },
-      { table: { title: 'The same thing, more fairly', head: ['Instead of', 'Rather'], rows: [['"A weak junior."', '"A colleague in the second month, whose changes became very large."'], ['"The code was a mess."', '"In the review, much had to be done again."'], ['"I fixed it."', '"I showed it on the first ticket. From the third on, it was my colleague."'], ['"I told them to communicate better."', '"We agreed: something to look at on the second day."'], ['"They were very grateful."', '"In summer, they planned for the whole team."'], ['"Twenty-two, from the agency in…"', '"A new colleague."']] } },
-      { callout: { kind: 'staff', paras: ['Interviewers sometimes ask: "And what did you learn from this person?" If you have no answer, it was a one-way street. Ama has one: "That a course is my way of being helpful without having to listen."'] } }
-    ],
-    staffIntro: 'With more experience, it is less about the one person, and more about whether people around you grow, even when you are not there.',
-    staffPoints: [
-      { title: 'Ask why it did not come up earlier', body: [
-        'For two months, nobody had noticed that somebody did not know how to cut a task. This is not the mistake of the new person. What does the first week look like in your team? Is there somebody who sits down with new people and looks at how they begin? A good story at this level ends with a change for **everybody**: "Since then, everybody who is new cuts their first three tickets together with somebody." The next five people never had the problem.'
+    deeper: [
+      { title: 'You are a beginner yourself', body: [
+        'Then you have still explained something to somebody: at university, in a club, to the next trainee. The same questions apply.'
       ] },
-      { title: 'Mentor the mentors', body: [
-        'If you always do it yourself, only one or two people a year grow. Ask somebody with two years of experience to accompany the next new person, and talk with this mentor every two weeks. "What did you ask? What did you want to say, and did not?" You have a double effect, and you find out who might like to lead people one day. The story about it is rare, and strong.'
+      { title: 'The person does not want help', body: [
+        'Say once what you see, and offer it. If the answer is no, ask what else would help. Do not press. Change what is in your power, for example ask everybody for smaller changes.'
       ] },
-      { title: 'Know the border to the manager', body: [
-        'A mentor is on the side of the person. A manager has to judge as well. If you mix the two, you do not hear the truth any more. So agree at the beginning on what stays between you, and what does not: "What you tell me about your doubts stays with me. If I have the impression that you will not manage it, I will tell you first, and then we go to Uta together." And do not let yourself be used to collect material about somebody.'
+      { title: 'How much time?', body: [
+        'A fixed half hour per week and the reviews. Tell your manager, so that it counts as work and does not happen secretly in the evening.'
       ] },
-      { title: 'Give the good tasks away', body: [
-        'The calendar view was an interesting task, and Ama could have taken it. After ten weeks of help, this was the real gift: to say in the meeting "that would be something for my colleague", and then to be quiet. Look around for who never gets such tasks, although they could. Often these are people who do not call out loudly. To recommend somebody when they are not in the room has more effect than ten lessons.'
+      { title: 'Somebody more experienced', body: [
+        'You can mentor them, too, for example in accessibility. Then it is even more important to ask first what they already know.'
       ] }
     ],
-    walks: [
-      { label: 'spoken.txt: the whole answer (invented)', lang: 'text',
-        code: `[HEADLINE]
-"I would like to tell you about a new colleague whose changes lay
-there for eleven days, and about my first attempt to help, which
-was wrong."
-
-[THE SITUATION]
-"We make the planning software for chimney sweeps. The colleague had
-been with us for two months. The changes were large, 700 lines and
-more, and much had to be done again in the review. I was not the
-manager, but I did most of the reviews."
-
-[MY WRONG GUESS]
-"I thought that knowledge was missing. So I sent links and a course.
-Three weeks later nothing had changed, only that my colleague now
-also had homework. I had answered a question that nobody had asked."
-
-[HOW I FOUND IT OUT]
-"Then I did what I should have done on the first day. I said: 'Show
-me how you begin with a ticket.' We sat there for half an hour, and
-I only asked. I saw it on the second ticket: my colleague read it as
-one single piece, and wanted to have all of it ready before anybody
-saw it. In the job before that, tasks had come cut into small steps
-by somebody else. Nobody had ever shown how one cuts them."
-
-[WHAT I DID]
-"So we cut. For each ticket, ten minutes together: what is the
-smallest thing that one can show today? In the first two weeks I
-did the cutting, in the next two we did it together, and then my
-colleague did it, and I only looked at the list. I did not rewrite
-any code."
-
-[RESULT]
-"After ten weeks the changes were open for two days, with about 100
-lines. But something else was more important to me: in the summer,
-my colleague planned the calendar view for the whole team, and cut
-it into nine pieces. I would have seen seven."
-
-[WHAT I DO TODAY]
-"I let people show me something first, before I give advice."`,
-        notes: [
-          '305 words, about two minutes and ten seconds at 140 words a minute.',
-          'The colleague has no name and no pronoun that gives something away. It does not sound strange when spoken.',
-          'Two people learn something in it: the colleague how one cuts, and Ama how one asks.'
-        ] },
-      { label: 'weak.txt: well meant, and told badly (invented)', lang: 'text',
-        code: `"There was a junior called Danny who was really struggling. The code
-was a mess. I fixed most of it in the reviews and sent a lot of
-articles. I also said to be more careful. Danny was very grateful
-and got better over time. I think I am a good mentor because I am
-patient."`,
-        notes: [
-          'A name, a verdict, and "I fixed most of it".',
-          'What was in the way? The person telling it does not know.'
-        ] },
-      { label: 'first-talk.txt: the half hour (invented)', lang: 'text',
-        code: `WHAT I ASKED IN THE HALF HOUR            WHAT I HEARD
-
-"Which ticket are you on? Show me        Read it twice, then began with
-how you began."                          the database.
-
-"When would you show it to somebody?"    "When it is finished."
-
-"How do you notice that you are          "When the review comes."
-on the right way?"
-
-"What was the last thing that            "The holiday list. You had
-went easily?"                            written down the three steps."
-
-"What did you do before, when            "I got the tasks already
-a task was large?"                       divided."
-
-WHAT I DID NOT SAY
-"You should make smaller changes."  (True, but useless without how.)`,
-        notes: [
-          'The fourth question is the most useful one: what already went easily?',
-          'The last line is hard to keep. The right advice at the wrong time is only noise.'
-        ] },
-      { label: 'cut.txt: one ticket, five pieces (invented)', lang: 'text',
-        code: `TICKET   Sweeps can swap their visits with each other.
-
-IN ONE PIECE    11 days, then the first look
-
-IN PIECES       1  a button "swap" that only shows who has time
-                   -> can be shown today. Is this what they want?
-                2  ask the other person, by message
-                3  the other person says yes, both plans change
-                4  the other person says no
-                5  the customer is told about the new time
-
-THE QUESTION FOR EACH PIECE
-Can somebody try it out, and would we learn something from it?`,
-        notes: [
-          'The first piece does nearly nothing, and yet it answers the most important question: is this what they want?',
-          'Not cut like this: first the database, then the server, then the screen. There is nothing to look at until the end.'
-        ] },
-      { label: 'open-days.js: how long do changes lie there?', lang: 'js',
-        code: `// How long do changes stay open, and how large are they? Look at the team, and at yourself first.
-const DAY = 86_400_000;
-const middle = list => { const s = [...list].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-
-export function openDays(changes, now = Date.now()) {                  // [{ opened, merged?, lines }]
-  if (!changes.length) return null;
-  const days = changes.map(c => ((c.merged ? Date.parse(c.merged) : now) - Date.parse(c.opened)) / DAY);
-  return { changes: changes.length, days: +middle(days).toFixed(1), lines: middle(changes.map(c => c.lines)), stillOpen: changes.filter(c => !c.merged).length };
-}`,
-        notes: [
-          'Meant for the whole team, and for yourself first. It is not a school report for one person.',
-          'What is still open counts until today. Otherwise the slowest ones would be missing.'
-        ] },
-      { label: 'open-days.test.js: with the numbers of the story', lang: 'js',
-        code: `// @vitest-environment node
-import { expect, test } from 'vitest';
-import { openDays } from './open-days.js';
-
-const day = n => new Date(Date.UTC(2026, 2, 1) + n * 86_400_000).toISOString();
-const change = (opened, merged, lines) => ({ opened: day(opened), merged: merged === null ? undefined : day(merged), lines });
-
-test('before and after, with the middle value and not the average', () => {
-  const before = [change(0, 9, 640), change(4, 15, 910), change(10, 24, 720)], after = [change(60, 61, 90), change(61, 63, 120), change(63, 65, 60), change(65, 90, 110)];
-  expect(openDays(before)).toEqual({ changes: 3, days: 11, lines: 720, stillOpen: 0 });
-  expect(openDays(after)).toEqual({ changes: 4, days: 2, lines: 100, stillOpen: 0 });      // one lay there for 25 days, and does not spoil it
-});
-test('what is still open counts until today', () => {
-  expect(openDays([change(0, null, 50)], Date.parse(day(6)))).toEqual({ changes: 1, days: 6, lines: 50, stillOpen: 1 });
-  expect(openDays([])).toBe(null);
-});`,
-        notes: [
-          'Both tests passed with Vitest 5.1.2 on Node 24. The changes in it are invented.',
-          'With the average, "after" would be 7.5 days, because of one single change. The middle value says 2.'
-        ] }
+    walk: [
+      'The whole answer. It is invented. About two minutes:',
+      { code: { label: 'an answer', lang: 'text', src: "SITUATION  \"A new colleague in my team needed about eleven days for each\n           change. Every pull request had more than 800 lines, and I did\n           most of the reviews.\n\nWRONG      First I sent links and suggested a course. Nothing changed.\nSTART      I had given advice without having asked.\n\nFOUND OUT  Then I said: show me how you begin with a ticket. I only\n           watched. The knowledge was there. But everything was planned\n           as one piece, and shown only when it was perfect.\n           Nobody had ever shown how to divide a task.\n\nWHAT I     I first said what it was about: no judgement, but that we both\nDID        wait less. Then for each ticket ten minutes: the first two I\n           divided and thought aloud. The next two we did together.\n           After that I only asked: what would you begin with?\n           I did not rewrite any code in the reviews, although it would\n           sometimes have been quicker.\n\nRESULT     After two months a change took two days. Part of that also\n           came from the fact that I answered faster, because they were\n           small. In the summer the colleague divided a task\n           for three people.\n\nIF NOT     We had agreed to look at it after four weeks. Without an\n           effect I would have asked somebody else to look at it,\n           and then talked openly to our manager.\n\nTODAY      Since then I first let people show me something, before I give\n           advice.\"" } },
+      { lines: { title: 'What makes it strong?', lang: 'text', rows: [
+        ['advice without having asked', 'You admit your own mistake.'],
+        ['The knowledge was there.', 'The colleague looks good.'],
+        ['I did not rewrite any code', 'You held yourself back.'],
+        ['divided a task for three people', 'The help worked beyond itself.']
+      ] } },
+      { code: { label: 'your card', lang: 'text', src: "Seen        what a camera would have recorded\nFirst       what I tried first, and why it did not help\nFound out   \"show me …\" and what I saw\nDid         I, we, you; what I deliberately left alone\nEffect      same measure as at the beginning; what they do alone\nIf not      when we would have looked, and then\nToday       what I do differently" } }
+    ],
+    mistakes: [
+      { wrong: 'Beginning with advice.', right: 'Begin with "Show me".' },
+      { wrong: 'Naming the person, or describing them so that everybody knows.', right: '"A new colleague." They could be reading it.' },
+      { wrong: '"I corrected the code in the reviews."', right: 'Say what you deliberately did not do.' },
+      { wrong: 'The cause is "not good enough".', right: 'Something concrete that can be practised or changed.' },
+      { wrong: 'It ends with gratitude.', right: 'It ends with what the person does without you.' }
+    ],
+    say: [
+      'A new colleague needed eleven days for each change. First I sent links to a course. That did not help, because I had not asked.',
+      'Then I said "Show me how you begin", and saw that nobody had ever shown how to divide a task. We divided together, ten minutes per ticket: first I, then both of us, then my colleague alone. I did not rewrite any code.',
+      'After two months a change took two days, and in the summer my colleague divided a task for three people. Since then I first let people show me something.'
+    ],
+    follow: [
+      ['How did the person react?', 'Honestly: "Cautiously at first. After the course my colleague thought I was dissatisfied. I should have said at the beginning what it was about."'],
+      ['Was it not simply your job to do the reviews faster?', '"Partly yes. Small changes helped me as well. That is why I say that not all of the effect comes from the dividing."'],
+      ['What did you learn from the person?', 'Have something real ready, for example a question that nobody had asked any more.'],
+      ['How do you tell good help from too much help?', 'If the person asks less and less, it is right. If they wait for you, it is too much.']
+    ],
+    quiz: [
+      ['What is a symptom?', 'What one can see, not why it is so.'],
+      ['Which sentence helps with finding out?', '"Show me how you begin."'],
+      ['Which three parts does good feedback have?', 'Seen, effect, question.'],
+      ['How do you help less and less?', 'I, we, you: agreed at the beginning.'],
+      ['What do you say about the person in the interview?', 'Nothing by which one could recognise them.'],
+      ['How does the story end?', 'With what the person does alone.']
+    ],
+    takeaways: [
+      'First look, then help.',
+      'The same symptom has many causes.',
+      'I, we, you.',
+      'Say what you did not do.',
+      'The result is somebody who no longer needs you for it.'
+    ],
+    figures: [
+      {
+        id: 'cause', viewBox: '0 0 360 190', title: 'One symptom, four causes',
+        desc: 'Everything takes long. Causes: cannot divide, does not ask, unclear task, new tool.',
+        caption: 'Whoever only sees the left side helps in the wrong place three times out of four.',
+        svg: `${B(6, 66, 124, 56, 'f-red', 'takes long', 'what you see')}${['cannot divide', 'does not ask', 'unclear task', 'new tool'].map((n, i) => B(214, 6 + i * 46, 138, 38, 'f-blue', n) + A('M130 ' + (76 + i * 12) + ' L210 ' + (26 + i * 46))).join('')}`
+      }
+    ],
+    steppers: [
+      {
+        id: 'handover', viewBox: '0 0 360 140', title: 'I, we, you',
+        desc: 'First two tickets: you do it and think aloud. Next two: together. Then the colleague alone, you only ask.',
+        svg: frames([[100, 'Tickets 1 and 2: you divide, and say aloud what you are thinking.'], [50, 'Tickets 3 and 4: both of you, side by side.'], [15, 'From ticket 5 on: your colleague divides. You only ask a question now and then.'], [0, 'And at some point it works without you. That was the aim.']].map(([p, t]) => { const w = Math.round(p * 2.6); return [t, `${p ? B(30, 40, Math.max(w, 40), 50, 'f-yellow', 'you') : ''}${B(30 + (p ? Math.max(w, 40) + 4 : 0), 40, 300 - (p ? Math.max(w, 40) + 4 : 0), 50, p === 100 ? 'f-grey' : 'f-green', p === 100 ? '' : 'your colleague')}${T(180, 116, 'who does the work?', 'd-dim d-small d-mid')}`]; }))
+      }
     ],
     demos: [
       {
-        title: 'Water, or room?',
-        intro: 'Four people, all with the same symptom: large changes, late. You may ask two questions. Then decide what helps.',
-        markup: `<div class="demo-stage"><p class="mj-who"></p><div class="mj-asks"></div><ul class="mj-log"></ul><div class="mj-helps"></div></div><div class="demo-controls"><button type="button" class="mj-next">Next person</button></div><p class="demo-readout mj-read" aria-live="polite"></p>`,
-        css: '.mj-who{margin:0 0 8px;font-weight:700}.mj-asks,.mj-helps{display:flex;flex-wrap:wrap;gap:6px}.mj-log{margin:8px 0;padding-left:20px;min-height:44px}',
+        title: 'Seen or thought?',
+        intro: 'Would a camera have recorded it?',
+        markup: `<div class="demo-stage"><b class="so-q"></b></div><div class="demo-controls"><button type="button" data-a="1">Seen</button><button type="button" data-a="0">Thought</button><button type="button" class="so-n">Next</button></div><p class="demo-readout so-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), ASK = ['Show me how you begin.', 'When do you show it to somebody?', 'What are you working on besides this?', 'What is this ticket good for?'], HELP = ['Cut tickets together', 'Show unfinished work yourself', 'Take something away', 'Visit a user together'];
-          const P = [[['"I read it, and then I build all of it. Is there another way?"', '"When it is finished. I did not know that one can show half of it."', '"Only this."', '"The sweeps want to swap visits."'], 0], [['Begins well, in small steps. But the steps are never shown.', '"Not before it is good. In my last team, people laughed about it."', '"Only this."', '"So that nobody has to telephone any more."'], 1], [['Begins, is called, comes back, looks for the place again.', '"I would like to, but I do not get to it."', '"The old invoices, the support on Mondays, and the two interns."', '"I think for the swap. I had no time to read it."'], 2], [['Builds quickly, and builds a lot that nobody has ordered.', '"Oh, on the second day. And then it is always wrong."', '"Only this."', '"No idea, honestly. It just says calendar."'], 3]];
-          let i = 0, asked = [];
-          function show() { asked = []; G.put($('.mj-who'), 'Person ' + (i + 1) + ' of ' + P.length); G.put($('.mj-asks'), ...ASK.map((q, k) => { const b = G.el('button', { type: 'button' }, q); b.addEventListener('click', () => ask(k, b)); return b; })); G.put($('.mj-log')); G.put($('.mj-helps')); G.put($('.mj-read'), 'You have two questions.'); }
-          function ask(k, b) { if (asked.length >= 2 || asked.includes(k)) return; asked.push(k); b.disabled = true; $('.mj-log').append(G.el('li', {}, P[i][0][k])); if (asked.length < 2) return void G.put($('.mj-read'), 'One more question.'); root.querySelectorAll('.mj-asks button').forEach(x => { x.disabled = true; }); G.put($('.mj-read'), 'What helps?'); G.put($('.mj-helps'), ...HELP.map((h, n) => { const o = G.el('button', { type: 'button' }, h); o.addEventListener('click', () => G.put($('.mj-read'), n === P[i][1] ? 'Yes. This fits the cause.' : 'This is well meant, but it does not fit what you have heard. Or did the right question not come up? Then ask on in real life, nobody limits you to two.')); return o; })); }
-          $('.mj-next').addEventListener('click', () => { i = (i + 1) % P.length; show(); }); show();
+          const $ = s => root.querySelector(s); const Q = [['"Is unmotivated."', 0, 'What did you see? Perhaps: did not say anything in two meetings.'], ['"Asked the same question three times this week."', 1, 'You can talk about this. Perhaps your answer was unclear.'], ['"Does not understand React."', 0, 'Too large. Which place in the code exactly?'], ['"The last three pull requests had no tests."', 1, 'Countable, and one can ask why.'], ['"Is too shy to ask."', 0, 'Possible, but only a guess. Ask.']]; let at = 0;
+          function draw() { G.put($('.so-q'), Q[at][0]); G.put($('.so-r'), 'Sentence ' + (at + 1) + ' of ' + Q.length); }
+          for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.so-r'), (+b.dataset.a === a ? 'Right. ' : 'It is ' + (a ? 'seen' : 'thought') + '. ') + w); });
+          $('.so-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'From outside, all four look the same. And there is no button for "send a link to a course".'
+        read: 'Talk about what you saw. What you think, you ask.'
       },
       {
-        title: 'How many pieces?',
-        intro: 'A ticket of ten days, and somewhere in it there is a misunderstanding. Choose the number of pieces.',
-        markup: `<div class="demo-controls"><label>Pieces <input type="range" class="cp-n" min="1" max="10" value="1"></label><label>The misunderstanding is on day <input type="range" class="cp-day" min="1" max="10" value="2"></label></div>
-          <div class="demo-stage"><div class="cp-bar"></div></div><p class="demo-readout cp-read" aria-live="polite"></p>`,
-        css: '.cp-bar{display:flex;gap:4px;height:36px}.cp-bar i{display:block;border:2px solid #34d399;border-radius:6px;box-sizing:border-box}.cp-bar i.cp-wrong{border-color:#fbbf24}.cp-bar i.cp-lost{border-color:#f87171}:root[data-theme="light"] .cp-bar i{border-color:#047857}:root[data-theme="light"] .cp-bar i.cp-wrong{border-color:#b45309}:root[data-theme="light"] .cp-bar i.cp-lost{border-color:#b91c1c}',
+        title: 'What do you try?',
+        intro: 'You watch your colleague. Choose what you see.',
+        markup: `<div class="demo-controls"><label>You see <select class="wy-s"><option value="0">begins with the most difficult part, all in one</option><option value="1">searches for two hours, does not ask</option><option value="2">reads the ticket five times, and guesses</option><option value="3">does not know the debugger, tries at random</option></select></label></div><div class="demo-stage"><b class="wy-o"></b></div><p class="demo-readout wy-r" aria-live="polite"></p>`,
+        css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), one = x => Math.round(x * 10) / 10;
-          function draw() {
-            const n = +$('.cp-n').value, day = +$('.cp-day').value, size = 10 / n, k = Math.min(n, Math.ceil((day - 0.5) / size)), seen = k * size, lost = Math.max(0, seen - (day - 1)), looks = n * 0.1;
-            G.put($('.cp-bar'), ...Array.from({ length: n }, (_, i) => { const b = G.el('i', { class: i + 1 === k ? (lost > 2 ? 'cp-lost' : 'cp-wrong') : '' }); b.style.flex = '1'; return b; }));
-            G.put($('.cp-read'), n + (n === 1 ? ' piece' : ' pieces') + ' of ' + one(size) + (one(size) === 1 ? ' day' : ' days') + '. Somebody notices it on day ' + one(seen) + ', and ' + one(lost) + (one(lost) === 1 ? ' day has' : ' days have') + ' to be done again. The looks cost ' + one(looks) + (one(looks) === 1 ? ' day' : ' days') + ' in all.');
-          }
-          $('.cp-n').addEventListener('input', draw); $('.cp-day').addEventListener('input', draw); draw();
+          const $ = s => root.querySelector(s); const D = [['Divide the next ticket together', 'Ten minutes. The first piece should be finished today.'], ['A rule: "After 30 minutes you ask me"', 'And be friendly about it, also the tenth time.'], ['Improve the ticket, not the person', 'Whoever wrote it adds what "finished" means.'], ['Half an hour with the debugger, on a real fault', 'Your colleague has the mouse.']];
+          function draw() { const [o, r] = D[+$('.wy-s').value]; G.put($('.wy-o'), o); G.put($('.wy-r'), r); }
+          $('.wy-s').addEventListener('change', draw); draw();
         },
-        read: 'A simple model: each look takes about 48 minutes of a working day of eight hours. From about five pieces on, it hardly gets any better.'
+        read: 'A course would not have been the right answer to any of the four.'
       }
     ],
-    mistakes: [
-      { wrong: 'Begin with advice.', right: 'Begin with "show me", and then ask.' },
-      { wrong: 'Name the person, or describe them so that everybody knows who it is.', right: '"A new colleague." They could read it.' },
-      { wrong: '"I fixed the code in the reviews."', right: 'Say what you did not do, although it would have been quicker.' },
-      { wrong: 'The cause is "not good enough".', right: 'Something specific that can be learnt or changed.' },
-      { wrong: 'Help for months in the same way.', right: 'I, we, you: agreed at the beginning.' },
-      { wrong: 'It ends with gratitude.', right: 'It ends with something that the person did without you.' },
-      { wrong: 'No idea what you would have done if it had failed.', right: 'A date for looking at it, another cause, then openly to the manager.' }
-    ],
-    say: [
-      'I first gave the wrong help, links and a course, because I had not asked.',
-      'Then I said "show me how you begin", and saw that nobody had ever shown how one cuts a task.',
-      'We cut together, ten minutes for each ticket, first I, then both of us, then my colleague alone. I did not rewrite any code.',
-      'Changes were open for two days, and not eleven. In summer, my colleague planned for the whole team. Since then, I let people show me something first.'
-    ],
-    follow: [
-      ['How did the person react to your help?', 'Say it honestly, both sides. For example: "At first with caution. After the course, my colleague thought that I was not satisfied. I should have said at the beginning what it was about: not a judgement, but that I would like to spend less time on corrections, and my colleague too." Then what loosened it, perhaps that you showed something unfinished of your own. If you do not know how it was for the person, you did not ask. You could still do it now, before the interview.'],
-      ['What if the person did not want any help?', 'Then I would not force it on them. I would say what I see, once, without judgement: "Your changes lie there for a long time, and I believe that we can make this easier. Would you like to?" If the answer is no, I ask what else would help, or who. And I change what lies in my own power: I ask for smaller changes in all reviews, also with others. If it hits the whole team, it is a matter for the manager, and I tell the person so beforehand.'],
-      ['How much time did it cost you, and what did your boss say to it?', 'About three hours a week in the beginning, later one, in the end minutes. Over ten weeks that was about fifteen hours. I had discussed it beforehand, because it had to come from somewhere: I gave up one smaller task. And I calculated: before, I had needed three to four hours a week for the huge reviews. After a month and a half it was already less work than without. This is not the reason for doing it, but it helps to get the time for it.'],
-      ['Was it perhaps simply time that helped, and not you?', 'This may well be, and I would say so. New people get better by themselves too. What speaks for the cutting: in the three weeks with the course nothing had moved, and in the two weeks afterwards it went from eleven to five days. But it is one single case. The most reliable sign for me is another one: my colleague shows it to others today, with nearly the same words.'],
-      ['Tell me about somebody who mentored you.', 'A nice question, and it shows what you value. Choose one person, one situation and one sentence that you still have in your ear. "I was allowed to hold my first presentation, and in the last row, where only I could see it, somebody was nodding." Then what you do differently because of it. If you never had a mentor, say from whom you learnt without their knowing, and what you wished for. This often explains why you help others today.']
-    ],
-    quiz: [
-      ['What is the difference between a symptom and a cause?', 'The symptom is what one sees. The cause is what one has to find out by asking.'],
-      ['Which request finds out more than "what is your problem?"', '"Show me how you begin."'],
-      ['Why ask about the last thing that went easily?', 'Because it shows what already works, and under which conditions.'],
-      ['Which piece comes first when you cut a ticket?', 'The smallest one that somebody can try out, and from which one learns something.'],
-      ['What belongs to each kind of help, right at the beginning?', 'An agreement about how it becomes less.'],
-      ['Which ending is stronger: grateful, or planned something alone?', 'Planned something alone. It belongs to the person.'],
-      ['It does not work after six weeks. Who hears it first?', 'The person themselves. Then you go to the manager together.']
-    ],
-    takeaways: [
-      'First a finger into the earth.',
-      '"Show me" beats "tell me".',
-      'Say what one could see, not a verdict.',
-      'The wrong guess belongs into the story.',
-      'What did you leave alone?',
-      'I, we, you.',
-      'The result belongs to them.',
-      'They could read it tonight.'
-    ],
+    prereqs: [['staff-mentoring-code-review', 'how one reviews and mentors in daily work'], ['star', 'the shape of a story'], ['beh-proudest-project', 'numbers that one can defend']],
     related: ['staff-mentoring-code-review', 'star', 'staff-influence-without-authority', 'beh-conflict-peer-senior', 'beh-proudest-project'],
     staff: [
       'Turn the one case into a better first week for all.',
@@ -416,12 +213,6 @@ test('what is still open counts until today', () => {
       ['University of Warwick: Mentor’s toolkit (PDF)', 'https://warwick.ac.uk/services/lmd/lead-man-dev/mentoring/be-a-mentor/mentors_toolkit_v2june_2022.pdf'],
       ['Utah State University: Questions on coaching', 'https://www.usu.edu/hr/hiring-toolkit/question-library/core-competency/coaching-and-talent-development']
     ],
-    portal: {
-      good: [
-        'Say what one could see (11 days, 700 lines), not a verdict. Admit the first wrong guess (advice before asking). Find the cause with "show me how you begin" and "what went easily last?". The same symptom can mean: cannot cut tasks, does not see the goal, fear, too much, private.',
-        'Help that fits the cause, less each week (I, we, you), and one sentence about what you did not do. End with something the person did without you. No name, nothing recognisable. Ready for "and if not?": a date, another cause, the person first, then the manager together.'
-      ],
-      code: { lang: 'text', tags: ['behavioural', 'mentoring', 'communication'], src: "THE STORY (about 2 minutes)\nHEADLINE     a colleague whose ... , and my first attempt, which was wrong\nWHAT ONE SAW two facts, no verdict; what my role was\nWRONG GUESS  what I did before I had asked\nFOUND OUT    \"Show me how you begin.\" -> what was really missing\nWHAT I DID   fits the cause; I -> we -> you; what I did NOT do\nRESULT       one number + something the person did WITHOUT me\nTODAY        what I do first now\n\nTHE FIRST HALF HOUR (only ask)\nShow me how you began.   When would you show it to somebody?\nHow do you notice that you are on the right way?   What was the last thing that went easily?\nWhat are you working on besides this?              What would help you most, from me?\n\nCUT A TICKET: the smallest thing that somebody can try out today, and from which we learn something\nSAY SOMETHING HARD: situation, behaviour, effect. \"On Tuesday ... So ...\" Never \"you always\"." }
-    }
+    portal: { good: ['Say what one could see (11 days, 700 lines), not a verdict. Admit the first wrong guess (advice before asking). Find the cause with "show me how you begin" and "what went easily last?". The same symptom can mean: cannot cut tasks, does not see the goal, fear, too much, private.', 'Help that fits the cause, less each week (I, we, you), and one sentence about what you did not do. End with something the person did without you. No name, nothing recognisable. Ready for "and if not?": a date, another cause, the person first, then the manager together.'], code: { lang: 'text', tags: ['behavioural', 'mentoring', 'communication'], src: 'THE STORY (about 2 minutes)\nHEADLINE     a colleague whose ... , and my first attempt, which was wrong\nWHAT ONE SAW two facts, no verdict; what my role was\nWRONG GUESS  what I did before I had asked\nFOUND OUT    "Show me how you begin." -> what was really missing\nWHAT I DID   fits the cause; I -> we -> you; what I did NOT do\nRESULT       one number + something the person did WITHOUT me\nTODAY        what I do first now\n\nTHE FIRST HALF HOUR (only ask)\nShow me how you began.   When would you show it to somebody?\nHow do you notice that you are on the right way?   What was the last thing that went easily?\nWhat are you working on besides this?              What would help you most, from me?\n\nCUT A TICKET: the smallest thing that somebody can try out today, and from which we learn something\nSAY SOMETHING HARD: situation, behaviour, effect. "On Tuesday ... So ..." Never "you always".' } },
   });
 })();
