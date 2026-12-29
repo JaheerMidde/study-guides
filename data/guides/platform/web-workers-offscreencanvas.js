@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Web Workers: moving work off the main thread (and OffscreenCanvas)',
     concepts: ['performance', 'browser-apis', 'concurrency', 'canvas'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can move heavy work out of the page so that it no longer freezes, and you know when this helps and when it does not.',
     ask: ['Why does the page **freeze** at all, and how does a worker help?', 'What can a worker **not** do?', 'What is the difference between **copying** and **transferring**?', 'What are a shared worker and a **service worker** for?', 'When is a worker the **wrong** answer?'],
     plain: 'Your page calculates something large, and for two seconds nothing reacts: no click, no scrolling. How can the page keep running meanwhile?',
@@ -25,7 +25,11 @@
       need: 'JavaScript in a page does everything one after the other, on one thread. A worker is a second JavaScript program beside it. We look at how the two talk to each other, and what one has to pay attention to.'
     },
     words: [
-      ['Thread', 'A line of work. On one thread, one thing happens after the other.'], ['Main thread', 'The line on which your page runs: JavaScript, clicks, drawing.'], ['Web worker', 'A JavaScript file that runs on its own thread.'], ['postMessage', 'Sends a message to the other side.'], ['Structured clone', 'The way in which the browser copies a message.'], ['Transfer', 'Memory is handed over instead of copied.'], ['terminate', 'Ends a worker at once.'], ['OffscreenCanvas', 'A canvas on which a worker can draw.'], ['Service worker', 'Another kind: it stands between page and network.']
+      ['Thread', 'A line of work. On one thread, one thing happens after the other.'], ['Main thread', 'The line on which your page runs: JavaScript, clicks, drawing.'], ['Web worker', 'A JavaScript file that runs on its own thread.'], ['postMessage', 'Sends a message to the other side.'], ['Structured clone', 'The way in which the browser copies a message.'], ['Transfer', 'Memory is handed over instead of copied.'], ['terminate', 'Ends a worker at once.'], ['OffscreenCanvas', 'A canvas on which a worker can draw.'], ['Service worker', 'Another kind: it stands between page and network.'],
+      ['SharedArrayBuffer', 'Memory that several threads see at the same time.'],
+      ['Atomics', 'Operations on shared memory that nobody can interrupt.'],
+      ['Cross-origin isolated', 'A state of the page that is a condition for shared memory. Two headers switch it on.'],
+      ['MessageChannel', 'A line with two ends that one can give to two workers.']
     ],
     big: [
       { figure: 'two' },
@@ -74,12 +78,45 @@
         ]
       },
       {
+        title: 'Shared memory',
+        body: [
+          'Copying takes time. Handing over is quick, but then the sender has nothing any more. There is a third way: **both see the same memory**.',
+          { word: ['SharedArrayBuffer', 'You send it once. After that page and worker read and write in the same place, without any message.'] },
+          'That sounds wonderful, and it is dangerous. Two threads count at the same time:',
+          { play: { id: 'race', title: 'Try it: two add one', task: 'Let both do `Atomics.add` at each step. What comes out then?', js: "// Adding 1 consists of three steps. Here we play the unlucky order by hand.\nconst memory = new Int32Array(new ArrayBuffer(4));         // in reality a SharedArrayBuffer\nconst a = memory[0];        // worker A reads 0\nconst b = memory[0];        // worker B reads 0, before A has written\nmemory[0] = a + 1;          // A writes 1\nmemory[0] = b + 1;          // B writes 1 as well\nconsole.log('two have counted, the result is', memory[0]);\n\nconst safe = new Int32Array(new ArrayBuffer(4));\nAtomics.add(safe, 0, 1);    // read, add, write: nobody can come in between\nAtomics.add(safe, 0, 1);\nconsole.log('with Atomics:', Atomics.load(safe, 0));" } },
+          { word: ['Atomics', 'Functions for shared memory. `add`, `load` and `store` happen in one piece. And with `Atomics.wait` a worker can sleep until another wakes it with `Atomics.notify`.'] },
+          'In the page itself `Atomics.wait` is forbidden, because it would freeze.',
+          'Then why does not everybody use it? In 2018 an attack called Spectre became known. With a very exact clock, a page could guess secrets from the memory of other pages. And a shared memory **is** such a clock. Since then it only exists if the page seals itself off:',
+          { word: ['Cross-origin isolated', 'The page stands in a process of its own, and nothing foreign may be loaded without permission. `crossOriginIsolated` then is `true`.'] },
+          { code: { label: 'two headers', lang: 'http', src: "Cross-Origin-Opener-Policy: same-origin\nCross-Origin-Embedder-Policy: require-corp", notes: ['The first one is called COOP: other windows cannot reach this one. The second one is called COEP: each foreign file must explicitly allow being embedded.'] } },
+          'The price is high. Pictures, videos and widgets from other domains no longer appear if their servers do not take part. Signing in with a pop-up of another provider can break. So use it only for the one page that needs it, for example the video editor.',
+          { think: { q: 'When do you need shared memory at all?', a: 'Rarely. For WebAssembly with several threads, or for sound that must never stutter. For everything else handing over is enough.' } }
+        ]
+      },
+      {
         title: 'Number the questions',
         body: [
           'If you send two tasks, two answers come back. Which one belongs to which? Give each a number, and wrap it in a promise:',
           { play: { id: 'asker', title: 'Try it: a promise for each question', wait: 200, js: "// a pretend worker: answers after a while, the second one faster\nconst worker = {\n  postMessage({ id, n }) {\n    setTimeout(() => this.onmessage({ data: { id, result: n * n } }), n === 3 ? 60 : 20);\n  },\n};\n\nconst open = new Map();\nlet last = 0;\nworker.onmessage = ({ data: { id, result } }) => {\n  open.get(id)?.(result);\n  open.delete(id);\n};\n\nfunction ask(n) {\n  return new Promise(resolve => {\n    const id = ++last;\n    open.set(id, resolve);\n    worker.postMessage({ id, n });\n  });\n}\n\nask(3).then(r => console.log('3 * 3 =', r));\nask(4).then(r => console.log('4 * 4 =', r));", task: 'The answers come in the wrong order. Why is the assignment still right?' } },
           'Start **one** worker and keep it. Starting takes some tens of milliseconds, too much for each key press.',
           { think: { q: 'What happens if there is an error in the worker?', a: 'Without precautions the promise waits for ever. So catch errors in the worker and send them back as an answer.' } }
+        ]
+      },
+      {
+        title: 'Workers that talk to each other',
+        body: [
+          'One worker loads data, a second one draws. All messages go through the page: loader to page, page to drawer. If the page is busy, everything waits. Is there a direct line?',
+          { word: ['MessageChannel', 'A line with two ends, `port1` and `port2`. Whatever is sent into one comes out of the other. You give one end to each worker.'] },
+          { lines: { title: 'a direct line', lang: 'js', rows: [
+            ['const { port1, port2 } = new MessageChannel();', 'A line with two ends.'],
+            ['loader.postMessage({ out: port1 }, [port1]);', 'One end goes to the loader. In the list, because it is **handed over**.'],
+            ['painter.postMessage({ in: port2 }, [port2]);', 'The other end to the painter.'],
+            ['port.onmessage = event => draw(event.data);', 'In the painter: messages now come directly from the loader. `port` is the end that it was given.']
+          ] } },
+          { play: { id: 'channel', title: 'Try it: a line for one answer', task: 'Send two questions one after the other. Why do the answers not get mixed up?', js: "function worker(message, [port]) {                       // stands for the other side\n  setTimeout(() => { port.postMessage(message * 2); port.close(); }, 10);\n}\nfunction ask(question) {\n  return new Promise(resolve => {\n    const { port1, port2 } = new MessageChannel();       // a new line for each question\n    port1.onmessage = e => { resolve(e.data); port1.close(); };\n    worker(question, [port2]);                           // \"answer me on this line\"\n  });\n}\nPromise.all([ask(21), ask(5)]).then(answers => console.log(answers));" } },
+          'This second use is elegant: each question brings along its own line for the answer. So no numbers are needed. The library Comlink works like this inside.',
+          'The same tool is also used between a page and an `<iframe>`. After the first message with the check of the origin, both speak over the port, and nobody else can listen in.',
+          { think: { q: 'Numbers or an own channel for each question?', a: 'Numbers are cheaper with very many small questions. A channel is simpler to read. For most apps the difference cannot be noticed.' } }
         ]
       },
       {
@@ -128,7 +165,8 @@
       { wrong: 'The table is slow, so build its rows in the worker.', right: 'It has no `document`. Draw only the visible rows.' },
       { wrong: 'A new worker for each task.', right: 'Start one and keep it.' },
       { wrong: 'Using the memory after handing it over.', right: 'Its length is then 0. Send it back, or copy.' },
-      { wrong: 'A service worker for calculations.', right: 'It is for requests, and the browser may end it. Take a web worker.' }
+      { wrong: 'A service worker for calculations.', right: 'It is for requests, and the browser may end it. Take a web worker.' },
+      { wrong: 'Switching on COOP and COEP for the whole website.', right: 'Foreign pictures, widgets and sign-in windows can break. Only for the page that needs shared memory.' }
     ],
     say: [
       'JavaScript, clicks and drawing share one thread. If something calculates for a long time there, everything waits. A worker runs on its own thread, so the page stays free. It does not become faster.',
@@ -139,7 +177,9 @@
       ['How do you use it in React?', 'Create the worker once in an effect or outside the component, end it in the clean-up, and ignore answers that no longer fit the present input.'],
       ['How do you find errors in a worker?', 'The DevTools show it as its own thread, with breakpoints. And `worker.onerror` reports errors while loading.'],
       ['Can a worker start further workers?', 'In most browsers yes. But mostly it is clearer if the page manages all of them.'],
-      ['What happens in the background, if the tab is not visible?', 'Timers of the page are slowed down, a worker mostly goes on. On phones the system can stop everything.']
+      ['What happens in the background, if the tab is not visible?', 'Timers of the page are slowed down, a worker mostly goes on. On phones the system can stop everything.'],
+      ['What does a `SharedArrayBuffer` need?', 'Two headers, COOP `same-origin` and COEP `require-corp`, so that the page is isolated. And `Atomics`, so that two threads do not overwrite each other.'],
+      ['How do two workers talk directly?', 'With a `MessageChannel`. I give one port to each of them, and they no longer need the page.']
     ],
     quiz: [
       ['Why does a page freeze?', 'Because a long calculation occupies the main thread.'],
@@ -147,7 +187,8 @@
       ['What does a worker not have?', '`document` and `window`.'],
       ['What happens to memory that was handed over?', 'It is empty on the old side.'],
       ['How do you assign answers to questions?', 'With a number.'],
-      ['What do you do before you build a worker?', 'Measure.']
+      ['What do you do before you build a worker?', 'Measure.'],
+      ['Two threads do `n = n + 1` at the same time. What can come out if n was 0?', '1. Both read 0 and both write 1. `Atomics.add` prevents this.']
     ],
     takeaways: [
       'One thread for everything in the page.',
@@ -215,7 +256,8 @@
       ['MDN: SharedArrayBuffer', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer'],
       ['WHATWG HTML: Web workers', 'https://html.spec.whatwg.org/multipage/workers.html'],
       ['web.dev: Long tasks, and how to split them', 'https://web.dev/articles/optimize-long-tasks'],
-      ['Comlink', 'https://github.com/GoogleChromeLabs/comlink']
+      ['Comlink', 'https://github.com/GoogleChromeLabs/comlink'],
+      ['MDN: SharedArrayBuffer', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer']
     ],
     portal: {
       good: ['A worker keeps the page free, it does not make the work faster. No `document`, `window` or `localStorage`. Start one and keep it; number the questions; send errors back as answers; `terminate()` or a stop message that is heard in breaks.', '`postMessage` copies (many small objects are slow); `postMessage(x, [x.buffer])` hands the memory over and leaves length 0. `OffscreenCanvas` = drawing in the worker. Measure first: not for slow layout, not for 5 ms.'],

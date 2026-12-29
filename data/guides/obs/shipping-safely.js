@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Shipping safely: feature flags, staged rollouts, frontend SLOs, deploy skew and fast rollback',
     concepts: ['deployment', 'feature flags', 'reliability', 'slo'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can bring a risky change to all users in small steps, notice a problem early, and undo it within seconds.',
     ask: ['What is the difference between **deploying** and **releasing**?', 'How many people must have seen the new thing before you know anything?', 'What happens to people who have the page open while you deploy?', 'Why can going back make things worse?'],
     plain: 'You have built a new checkout. The tests are green. Do you now show it to all 8,000 customers of today at the same moment? If it has a fault that no test has found, 8,000 people have it. It is better to show it to a few first, compare, and then go on step by step. And if something is wrong, one switch brings back the old one. This guide shows how to build that switch, how to read the numbers, and what is special about it in the browser.',
@@ -25,7 +25,11 @@
       need: 'Two words that are often mixed up. **Deploy** means: the code is on the server. **Release** means: people see it. As soon as you separate the two, most of this guide becomes simple.'
     },
     words: [
-      ['Deploy', 'To put new code on the server.'], ['Release', 'To let people see and use it.'], ['Feature flag', 'A switch in the code, on or off, without a new deployment.'], ['Staged rollout', 'First a few people, then more, then all.'], ['Canary', 'The small group that gets something first.'], ['SLI', 'A number that shows how well it works, such as successful orders.'], ['SLO', 'The goal for this number, such as 99.5 per cent.'], ['Error budget', 'How many failures the goal still allows.'], ['Deploy skew', 'Old page in the browser, new version on the server.'], ['Rollback', 'To go back to the version before.'], ['Contract', 'What page and server have agreed on: names and shapes of the data.']
+      ['Deploy', 'To put new code on the server.'], ['Release', 'To let people see and use it.'], ['Feature flag', 'A switch in the code, on or off, without a new deployment.'], ['Staged rollout', 'First a few people, then more, then all.'], ['Canary', 'The small group that gets something first.'], ['SLI', 'A number that shows how well it works, such as successful orders.'], ['SLO', 'The goal for this number, such as 99.5 per cent.'], ['Error budget', 'How many failures the goal still allows.'], ['Deploy skew', 'Old page in the browser, new version on the server.'], ['Rollback', 'To go back to the version before.'], ['Contract', 'What page and server have agreed on: names and shapes of the data.'],
+      ['Blue/green', 'Two complete environments. One switches from one to the other.'],
+      ['Dark launch', 'The new code already runs with real visitors, but nobody sees the result.'],
+      ['Trunk-based development', 'Everybody works in small steps on one common branch.'],
+      ['DORA', 'Four numbers that say how well a team delivers.']
     ],
     big: [
       { figure: 'steps' },
@@ -46,6 +50,24 @@
           'What do you gain? You can deploy several times a day without fear. And if something goes wrong, you do not have to build anything: you turn the switch, and after a few seconds the old checkout is back.',
           'One rule belongs to it: **if the flag service does not answer, the old way applies.** The new one is the risk, so silence must never switch it on.',
           { think: { q: 'Does a colour of a button need a flag?', a: 'No. Ask: "If this is wrong tonight, do I want to switch it off without building?" For the checkout yes, for a colour no. Each flag means two versions to test.' } }
+        ]
+      },
+      {
+        title: 'Three more ways to go live',
+        body: [
+          '"Canary" is not the only word that you will hear. Know the relatives, and what they are good for:',
+          { word: ['Blue/green', 'There are two equal environments. "Blue" is live. You put the new version on "green" and test it there. Then you switch **all** visitors over at once. If something is wrong, you switch back.'] },
+          { word: ['Dark launch', 'The new code runs **along**, with real visitors and real load, but its result is thrown away. So you learn whether it holds out, before anybody depends on it.'] },
+          { table: { title: 'Four ways compared', head: ['Way', 'Who sees the new thing?', 'Way back', 'Finds'], rows: [
+            ['all at once', 'everybody', 'build again', 'nothing beforehand'],
+            ['blue/green', 'everybody, from one second to the next', 'switch over, seconds', 'mistakes in tests on "green"'],
+            ['canary', 'first 1 percent, then more', 'raise nobody any further', 'mistakes that only real people make'],
+            ['dark launch', '**nobody**', 'switch off', 'too slow, other results than before']
+          ] } },
+          { play: { id: 'dark', title: 'Try it: the new one runs along', task: 'Let the new one sometimes be slow. Whom does this bother?', js: "const oldPrice = o => o.count * o.price;\nconst newPrice = o => o.count >= 10 ? Math.round(o.count * o.price * 0.9) : o.count * o.price;   // is supposed to do the same!\nlet differ = 0;\nfunction price(order) {\n  const answer = oldPrice(order);                                  // this is what the visitor gets\n  try {\n    const other = newPrice(order);                                 // the new one only runs along\n    if (other !== answer) { differ++; console.log('different for', JSON.stringify(order), answer, 'and', other); }\n  } catch (error) { console.log('new one failed:', error.message); }   // may never disturb the visitor\n  return answer;\n}\nfor (const o of [{ count: 2, price: 40 }, { count: 10, price: 40 }, { count: 1, price: 900 }]) price(o);\nconsole.log('different in', differ, 'of 3 cases');" } },
+          'In the frontend a dark launch often looks like this. The page already asks the new API in the background, only for 5 percent, and throws the answer away. So the server team sees the real load weeks before the start.',
+          'With pure files on a CDN you get blue/green for free: each version has its own folder, and switching over means changing one address. On Vercel or Netlify this is one click.',
+          { think: { q: 'Blue/green and a new field in the database. What is the trap?', a: 'Both environments use the **same** database. If the new version changes the format, the old one cannot read it when switching back. So change formats in steps here too.' } }
         ]
       },
       {
@@ -102,9 +124,24 @@
             ["  if (sessionStorage.getItem('reloaded')) throw error;", 'We have already tried that. Now show a message.'],
             ["  sessionStorage.setItem('reloaded', '1');", 'Remember it,'],
             ['  saveForm(); location.reload();', 'keep the text, and fetch the new version.'],
-            ['}', '']
+            ['}', 'The end of `catch (error)`.']
           ] } },
           { think: { q: 'How long do tabs live?', a: 'Longer than one thinks. On phones they often stay open for weeks. Send the version of the page with every request. Then you see how many old ones are still there.' } }
+        ]
+      },
+      {
+        title: 'With a service worker even older',
+        body: [
+          'A normal tab is old until it is reloaded. With a service worker a page can stay old even **after** reloading. It answers from its cache, and the new version waits until all tabs are closed.',
+          { table: { title: 'Who has which version?', head: ['Visitor', 'Version after the release'], rows: [
+            ['opens the page for the first time', 'new'],
+            ['has it open', 'old, until reloading'],
+            ['with a service worker, reloads', '**old**: the cache answers. In the background the new one is fetched.'],
+            ['with a service worker, closes all tabs and comes back', 'new']
+          ] } },
+          'From this follow three rules:',
+          { ordered: ['`sw.js` itself must never be cached for long: `Cache-Control: no-cache`. Browsers check it at least once a day by themselves.', 'Show a line "New version available" with a button. The button tells the waiting worker to take over, and then reloads the page.', 'Have an **emergency exit** ready: a `sw.js` that deletes all caches and unregisters itself. If a broken worker is out there, this is the only thing that helps. A rollback of the page alone never reaches these people.'] },
+          { think: { q: 'You go back to the last version. Visitors with a service worker still see the broken one. Why?', a: 'Their worker answers from the cache with the broken version. It must first notice a new `sw.js`. So a rollback also needs a new `sw.js`, with another content.' } }
         ]
       },
       {
@@ -122,6 +159,25 @@
           'And at the end, **tidy up**. When everybody has the new version and it has been quiet for two weeks, remove the flag and the old code. Give each flag an end date from the start, and let CI complain when it has passed.',
           { demo: 1 },
           { think: { q: 'When did you last try out the way back?', a: 'If the answer is "never", you do not have one, only a hope. Practise it on a quiet day, with a stopwatch.' } }
+        ]
+      },
+      {
+        title: 'How well does the team deliver?',
+        body: [
+          'Two questions are left: how do we work so that small steps are possible at all? And how do we notice whether we are getting better?',
+          { word: ['Trunk-based development', 'All work on **one** common branch, `main`. Your own branch lives for one or two days at most. Unfinished things also go in, but behind a flag that is off.'] },
+          'The opposite are branches that live for three weeks. Then two worlds drift apart, and merging becomes a day of work with new mistakes. Small changes are read more carefully, and when something breaks, there are only twenty lines to look at.',
+          { word: ['DORA', 'A research group has compared thousands of teams. Four numbers say how well a team delivers:'] },
+          { table: { title: 'Four numbers', head: ['Number', 'Question', 'Good'], rows: [
+            ['how often', 'how often does something go live?', 'several times a day'],
+            ['how fast', 'from the commit until it is live?', 'under a day'],
+            ['how many fail', 'what share causes a problem?', 'about 5 percent'],
+            ['back again', 'how long until a failed release is repaired?', 'under an hour']
+          ] } },
+          { play: { id: 'dora', title: 'Try it: calculate your own', task: 'Leave out the failed one. Which numbers change?', js: "const releases = [                                             // hours since the beginning of the week\n  { commit: 1, live: 4, failed: false }, { commit: 5, live: 9, failed: true, repaired: 9.5 },\n  { commit: 26, live: 29, failed: false }, { commit: 50, live: 52, failed: false }, { commit: 74, live: 98, failed: false },\n];\nconst middle = list => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2)];\nconst failed = releases.filter(r => r.failed);\nconsole.log('how often:     ', (releases.length / 5).toFixed(1), 'per working day');\nconsole.log('how fast:      ', middle(releases.map(r => r.live - r.commit)), 'hours (the middle one)');\nconsole.log('how many fail: ', failed.length / releases.length * 100 + ' %');\nconsole.log('back again:    ', middle(failed.map(r => r.repaired - r.live)), 'hours');" } },
+          'The surprising result of the research: quick teams are **also** the reliable ones. It is no choice between fast and safe. Both come from the same habit: small steps, tested automatically, with a quick way back.',
+          'But do not use the numbers as a school report. If somebody is judged by "how often", they divide one change into five. They are good for one thing: comparing your own team with itself half a year ago.',
+          { think: { q: 'Your team releases once a month, with 200 changes. What do you change first?', a: 'Make the tests in the pipeline reliable, then release weekly, then more often. With flags, unfinished things can go along. Jumping at once to "ten times a day" without tests goes wrong.' } }
         ]
       }
     ],
@@ -159,7 +215,9 @@
       { wrong: 'Looking only at errors.', right: 'At the success of the action. A covered button throws no error.' },
       { wrong: 'Comparing with yesterday.', right: 'Both groups in the same hours.' },
       { wrong: 'Deleting the old files when deploying.', right: 'Keep them for weeks. Tabs live long.' },
-      { wrong: 'Writing the new format from the first day.', right: 'First read both, and write the new one later.' }
+      { wrong: 'Writing the new format from the first day.', right: 'First read both, and write the new one later.' },
+      { wrong: 'A rollback of the page without thinking of the service worker.', right: 'Visitors with a worker keep the broken version. Publish a new `sw.js` as well.' },
+      { wrong: 'Judging people by the number of releases.', right: 'Then changes are only divided up. Use the numbers to compare the team with itself.' }
     ],
     say: [
       'I separate deploying and releasing. The code goes out behind a flag that is off. Then the team sees it, then 5 per cent, 25, and all. Everybody has a fixed place, and if the flag service is silent, the old way applies.',
@@ -171,7 +229,10 @@
       ['How do you change an API that old tabs still use?', 'Add the new field and accept both. The page sends its version with each request, so I see when the old ones have disappeared. Only then do I remove the old field.'],
       ['Do tests become unnecessary with this?', 'No. Tests find what one has thought of, before anybody sees it. The steps find what nobody has thought of, with little damage.'],
       ['What if two flags influence each other?', 'Avoid releasing both in the same area at the same time. If it cannot be avoided, test the four combinations that can occur.'],
-      ['How does this work for a micro-frontend?', 'In the same way, but each part has its own flag and its own way back. The shell must cope if a part goes back by one version.']
+      ['How does this work for a micro-frontend?', 'In the same way, but each part has its own flag and its own way back. The shell must cope if a part goes back by one version.'],
+      ['Blue/green or canary?', 'Blue/green switches everybody at once and goes back in seconds. Canary begins with a few and also finds mistakes that only real visitors make. With large risks both together.'],
+      ['What is trunk-based development?', 'Everybody merges small changes into `main` at least every day or two. Unfinished work is behind a flag that is off.'],
+      ['Which numbers do you look at for a team?', 'The four DORA numbers: how often, how fast from commit to live, what share fails, and how quickly it is repaired.']
     ],
     quiz: [
       ['What is the difference between deploying and releasing?', 'Deployed code is on the server. Released code is seen by people.'],
@@ -179,7 +240,8 @@
       ['When have you seen enough?', 'After enough cases, not after a certain time.'],
       ['The goal is 99.5 per cent with 8,000 attempts. How large is the budget?', '40 failures.'],
       ['What is deploy skew?', 'An old page in the browser talks to a new server.'],
-      ['How do you introduce a new data format?', 'First read both and write the old one, later write the new one.']
+      ['How do you introduce a new data format?', 'First read both and write the old one, later write the new one.'],
+      ['Who sees the result of a dark launch?', 'Nobody. The new code runs along, but its result is thrown away and only compared.']
     ],
     takeaways: [
       'Deployed is not released.',

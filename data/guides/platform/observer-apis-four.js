@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'The Observer APIs: Intersection, Resize, Mutation and Performance observers',
     concepts: ['browser-apis', 'performance', 'dom', 'observability'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you know the four observers of the browser, what each of them watches, and which mistake is typical for each.',
     ask: ['What does each of the **four** watch?', 'Why is `ResizeObserver` better than the event **`resize`** of the window?', '**When** does each one call you: at once, before the picture, or later?', 'What is the classic **trap** of each?'],
     plain: 'You want to load a picture only when it becomes visible. Or react when a box becomes narrower. Do you have to ask all the time? No: the browser tells you. With which tools?',
@@ -25,7 +25,9 @@
       need: 'All four observers work in the same way: you create one, give it a function, and say what it should watch. If you have understood one, you know all of them. So we begin with the common pattern.'
     },
     words: [
-      ['Observer', 'An object that watches something and calls your function.'], ['Callback', 'Your function that is called.'], ['Entry', 'One report: what has happened to which element.'], ['IntersectionObserver', 'Is an element visible?'], ['ResizeObserver', 'How big is a box?'], ['MutationObserver', 'What has changed in the HTML?'], ['PerformanceObserver', 'What has the browser measured?'], ['disconnect', 'Stops watching.'], ['Frame', 'One new picture on the screen, about 60 times per second.']
+      ['Observer', 'An object that watches something and calls your function.'], ['Callback', 'Your function that is called.'], ['Entry', 'One report: what has happened to which element.'], ['IntersectionObserver', 'Is an element visible?'], ['ResizeObserver', 'How big is a box?'], ['MutationObserver', 'What has changed in the HTML?'], ['PerformanceObserver', 'What has the browser measured?'], ['disconnect', 'Stops watching.'], ['Frame', 'One new picture on the screen, about 60 times per second.'],
+      ['ReportingObserver', 'Reports what the browser itself wants to complain about.'],
+      ['devicePixelContentBox', 'The size of a box in real pixels of the screen.']
     ],
     big: [
       { figure: 'four' },
@@ -69,6 +71,29 @@
         ]
       },
       {
+        title: 'Sharp lines on a canvas',
+        body: [
+          'You draw a chart on a `<canvas>`, and the lines look blurred. Why? A page counts in CSS pixels. A modern screen has two or three **real** pixels for each of them. If the canvas has only one point per CSS pixel, the browser enlarges it, and it becomes blurred.',
+          'The usual repair is: width times `devicePixelRatio`. But with a zoom of 110 % this gives numbers with decimals, and rounding is sometimes one pixel wrong. Then everything is blurred after all.',
+          { word: ['devicePixelContentBox', 'The browser tells you the exact number of real pixels itself. There is nothing left to round.'] },
+          { lines: { title: 'exact to the pixel', lang: 'js', rows: [
+            ['const observer = new ResizeObserver(([entry]) => {', 'One canvas.'],
+            ['  const real = entry.devicePixelContentBoxSize?.[0];', 'The size in real pixels. Not every browser knows it, therefore `?.`.'],
+            ['  const width = real ? real.inlineSize : Math.round(entry.contentRect.width * devicePixelRatio);', 'Exact, or calculated as before.'],
+            ['  const height = real ? real.blockSize : Math.round(entry.contentRect.height * devicePixelRatio);', 'The same for the height.'],
+            ['  canvas.width = width; canvas.height = height;', 'So many points does the picture have. Setting this **empties** the canvas.'],
+            ['  draw(canvas, width, height);', 'So draw again.'],
+            ['});', 'The end.'],
+            ["try { observer.observe(canvas, { box: 'device-pixel-content-box' }); }", 'Ask for exactly this size.'],
+            ['catch { observer.observe(canvas); }', 'Browsers that do not know the word throw an error. Then the normal way.']
+          ] } },
+          { play: { id: 'ratio', title: 'Try it: when is rounding wrong?', task: 'Try a width of 100.4 and a zoom of 1.25.', js: "for (const [css, ratio] of [[300, 1], [300, 2], [333.33, 1.1], [100.5, 1.5]]) {\n  const exact = css * ratio;\n  console.log('css', css, '× ratio', ratio, '=', exact.toFixed(2), '-> rounded', Math.round(exact), Number.isInteger(Number(exact.toFixed(2))) ? '' : '(a guess: the browser may take the other one)');\n}" } },
+          'The browser places boxes on whole pixels. It depends on where the box begins whether 366.66 becomes 366 or 367. Only the browser itself knows this.',
+          'Do you need it for every canvas? No. For charts with thin lines and for text it is worth it. For photos nobody sees the difference.',
+          { think: { q: 'Why does the canvas have to be drawn again at each change?', a: 'Setting `width` or `height` empties it, even if the number is the same. So first compare whether something has changed.' } }
+        ]
+      },
+      {
         title: 'What has changed?',
         body: [
           { word: ['MutationObserver', 'It reports changes in the HTML: new elements, removed ones, changed attributes, changed text.'] },
@@ -86,6 +111,24 @@
           '`buffered: true` also gives you what was measured **before** your script was running. Without it you would miss the most important part.',
           '**The trap:** `buffered` only works with `type`, not with `entryTypes: […]`. There it is ignored without a message.',
           { think: { q: 'Do you have to write this yourself for Core Web Vitals?', a: 'Better take the small library `web-vitals`. It knows the many special cases.' } }
+        ]
+      },
+      {
+        title: 'What does the browser complain about?',
+        body: [
+          'Sometimes the browser prints yellow lines in the console: "This function will be removed", "I have blocked this script". On **your** computer you see them. What about the visitors?',
+          { word: ['ReportingObserver', 'Gives you these messages in your code. You can send them to your monitoring.'] },
+          { lines: { title: 'two kinds', lang: 'js', rows: [
+            ['const observer = new ReportingObserver(reports => {', 'A list of messages.'],
+            ['  for (const { type, body } of reports) {', 'What kind, and what about?'],
+            ['    send({ type, text: body.message, file: body.sourceFile, line: body.lineNumber });', 'Which file, which line?'],
+            ['  }', 'The end of the loop.'],
+            ["}, { types: ['deprecation', 'intervention'], buffered: true });", '`deprecation`: will be removed one day. `intervention`: the browser has stopped something. `buffered`: also older ones.'],
+            ['observer.observe();', 'No element here. It is about the whole page.']
+          ] } },
+          '"Deprecation" is the more useful one: you learn months beforehand that a foreign script uses something that is going to disappear.',
+          "Not every browser has it. Check with `'ReportingObserver' in window`. And for blocked content (CSP) there is another way that works everywhere: the header `Reporting-Endpoints`. Then the browser sends the messages itself to an address of yours, also if your script was never loaded.",
+          { think: { q: 'Why is the header better than the observer for CSP?', a: 'If a rule blocks your own script, there is nobody who could observe. The browser sends the message by itself.' } }
         ]
       },
       {
@@ -132,7 +175,8 @@
       { wrong: 'The first call means: visible.', right: 'It comes for every element. Check `isIntersecting`.' },
       { wrong: 'Changing the box that you watch in the `ResizeObserver`.', right: 'Watch the outer box, and change only what is inside.' },
       { wrong: 'A `MutationObserver` on the whole page of your own app.', right: 'You know your state. Use it only for foreign code.' },
-      { wrong: 'Forgetting `disconnect()`.', right: 'It belongs in the clean-up of the effect.' }
+      { wrong: 'Forgetting `disconnect()`.', right: 'It belongs in the clean-up of the effect.' },
+      { wrong: 'A canvas with the size in CSS pixels.', right: 'On modern screens it is blurred. Take the real pixels, with `devicePixelContentBoxSize` or `devicePixelRatio`.' }
     ],
     say: [
       'Intersection watches what is visible, Resize the size of a box, Mutation changes in the HTML, and Performance what the browser has measured. All of them collect and call with a list.',
@@ -143,7 +187,8 @@
       ['How do you write a hook `useSize`?', 'A ref, a `ResizeObserver` in an effect, and the size in the state. Better: a function that turns the size into a word, so that it does not render for each pixel.'],
       ['Can an `IntersectionObserver` see that something covers the element?', 'No, only the position. A closed menu on top of it does not matter to it.'],
       ['One observer per element or one for all?', 'One for all with the same settings. It can watch many elements, and `entry.target` says which one it is.'],
-      ['Is there also an observer for scrolling?', 'No. For the end of scrolling there is the event `scrollend`, and for animations while scrolling there is CSS.']
+      ['Is there also an observer for scrolling?', 'No. For the end of scrolling there is the event `scrollend`, and for animations while scrolling there is CSS.'],
+      ['Why is my chart blurred, and what do you do?', 'The canvas has one point per CSS pixel, the screen has more. I set `width` and `height` to the real pixels that the `ResizeObserver` reports, and draw again.']
     ],
     quiz: [
       ['Which observer for "load more at the end"?', '`IntersectionObserver`'],
@@ -151,7 +196,8 @@
       ['What does `rootMargin: \'300px\'` do?', 'It reports 300 pixels earlier.'],
       ['When does the first call of the `IntersectionObserver` come?', 'Immediately, visible or not.'],
       ['What is `buffered: true` for?', 'To also get earlier measurements.'],
-      ['What belongs in the clean-up?', '`observer.disconnect()`']
+      ['What belongs in the clean-up?', '`observer.disconnect()`'],
+      ['What does `ReportingObserver` report?', 'Messages of the browser itself: things that will be removed, and things it has stopped.']
     ],
     takeaways: [
       'Do not ask, let yourself be told.',

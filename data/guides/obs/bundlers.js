@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'How bundlers work: module graphs, tree shaking, code splitting and reading a bundle report',
     concepts: ['bundlers', 'performance', 'tooling', 'modules'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain what a bundler does step by step, why some code stays in although nobody uses it, and how to make a large bundle smaller.',
     ask: ['Which tool: Vite, webpack, or something in a framework?', 'Is it about the **first** page or about all of it?', 'Are we building an app or a package for others?', 'What do we compare with? Is there a report from last week?', 'Do we count compressed or not?'],
     plain: '"Our start file has grown by 300 KB. Find out why." To answer this, you must know how a bundler decides what goes in. It is less mysterious than it looks: we will build a tiny one.',
@@ -26,7 +26,10 @@
     },
     words: [
       ['Bundler', 'Makes few files for the browser out of many of yours.'], ['Entry', 'The file with which it begins.'], ['Module graph', 'The map of who imports whom.'], ['Tree shaking', 'Leaving out what nobody uses.'], ['Side effect', 'A file does something as soon as it is loaded.'], ['CommonJS', 'The old module form with `require`.'], ['Dynamic import', '`import()` loads something only when needed.'], ['Chunk', 'One finished file.'], ['Minify', 'Shorten names and remove spaces.'], ['Content hash', 'A piece of the file name that depends on the content.'], ['Barrel file', 'A file that only passes on others.'], ['Bundle report', 'A picture of what takes up how much space.'],
-      ['Dependency graph', 'All files as points, with an arrow for each import. The bundler begins at the entry file and follows the arrows.']
+      ['Dependency graph', 'All files as points, with an arrow for each import. The bundler begins at the entry file and follows the arrows.'],
+      ['Scope hoisting', 'Put many modules into one common function, so that nothing has to be fetched while running.'],
+      ['External', 'A package that the bundler does not put in, because somebody else delivers it.'],
+      ['Module Federation', 'Apps that are built separately load parts from each other while running.']
     ],
     big: [
       { word: ['Bundler', 'You write many small files, and use packages from others. A bundler makes a few finished files out of them that the browser can load quickly.'] },
@@ -62,6 +65,18 @@
         ]
       },
       {
+        title: 'Many files, one room: scope hoisting',
+        body: [
+          'The bundler has collected 300 modules. How do they get into one file? In every module there may be a variable `name`. If one simply writes them one after the other, they collide.',
+          'The old way: each module gets a function of its own, and a small program at the top fetches one from the other. This works, but it costs: 300 functions, 300 look-ups when starting.',
+          { word: ['Scope hoisting', 'The new way: all modules come into **one** common room. Names that occur twice are renamed. The `import` lines simply disappear. In webpack this is called "module concatenation".'] },
+          { play: { id: 'hoist', title: 'Try it: both ways compared', task: 'Which of the two versions can still leave out `sub` afterwards?', js: "const before = `\nconst modules = {\n  math:  exports => { exports.add = (a, b) => a + b; exports.sub = (a, b) => a - b; },\n  price: (exports, need) => { exports.total = n => need('math').add(n, 50); },\n  main:  (exports, need) => { console.log(need('price').total(200)); },\n};\nconst done = {};\nconst need = id => done[id] ?? (done[id] = {}, modules[id](done[id], need), done[id]);\nneed('main');`;\nconst after = `\nconst add = (a, b) => a + b;\nconst total = n => add(n, 50);\nconsole.log(total(200));`;\nconsole.log('own functions:', before.length, 'characters');\neval(before);\nconsole.log('one room:     ', after.length, 'characters');\neval(after);" } },
+          'The second version is shorter, and the browser can do more with it: `total` calls `add` directly, without a detour through an object. And one sees at once that nobody needs `sub`.',
+          'When does it not work? With `require` and with modules that are fetched by `import()`. CommonJS modules get their own function again. So one old package can spoil a whole branch.',
+          { think: { q: 'Why do variables in a finished bundle sometimes have names such as `name$1`?', a: 'Two modules had a `name`. In the common room each needs a name of its own, so the bundler has renamed one.' } }
+        ]
+      },
+      {
         title: 'Cut: several files',
         body: [
           { word: ['Dynamic import', 'A normal `import` says: "I need this at once." `import()` says: "Fetch this only when I get here."'] },
@@ -70,6 +85,33 @@
           { stepper: 'cut' },
           'Where do you cut? First between **pages**, then at large things that few people need: an editor, a chart, a map. Not at every button: each file costs a round trip.',
           { think: { q: 'You have written `import(\'./Editor.jsx\')`, and nevertheless no file of its own comes into being. What do you look for?', a: 'For a normal `import` of the same file somewhere else. Then it is needed at the start anyway, and nothing can be cut. The bundler usually warns about it.' } }
+        ]
+      },
+      {
+        title: 'What the bundler leaves outside',
+        body: [
+          'Not everything has to go in. Sometimes somebody else already delivers a package:',
+          { word: ['External', "You tell the bundler: \"Do not touch `react`. It will be there when this runs.\" The line `import React from 'react'` then remains in the finished file."] },
+          { table: { title: 'When is something external?', head: ['Case', 'Who delivers it?'], rows: [
+            ['you build a **package** for others', 'the app that uses it. Otherwise there would be two Reacts on the page, and hooks break.'],
+            ['code for the server (Node)', '`node_modules` on the server'],
+            ['the browser finds it through an import map', 'a file at a fixed address']
+          ] } },
+          { lines: { title: 'in Vite', lang: 'js', rows: [
+            ['build: {', 'Settings for building.'],
+            ["  lib: { entry: 'src/index.js', formats: ['es'] },", 'We build a package and not a page.'],
+            ["  rolldownOptions: { external: [/^react($|\\/)/, 'react-dom'] },", 'Leave these out. The pattern also catches `react/jsx-runtime`. In older versions of Vite this is called `rollupOptions`.'],
+            ['}', 'The end.']
+          ] } },
+          'And there is a step further. What if two **finished, separately published** apps want to use parts of each other?',
+          { word: ['Module Federation', "At build time app A says: \"I offer the component `Cart`\", and app B says: \"I will fetch `Cart` from A\". Only while **running** does B load the code from A's address. And both agree to use one common React."] },
+          { table: { title: 'Three ways to share code', head: ['Way', 'When is it put together?', 'New version goes live by'], rows: [
+            ['npm package', 'when building', 'building and publishing **each** app'],
+            ['external with import map', 'when loading', 'changing one address'],
+            ['Module Federation', 'when it is needed', 'publishing A. B gets it by itself.']
+          ] } },
+          'The last line is the attraction and the danger at once: A can break B without B having done anything. That is why this is a topic of its own, micro-frontends, with contracts and versions. For a single app you do not need it.',
+          { think: { q: 'You find two versions of React in the report of an app. What could be the reason?', a: 'A package has bundled React itself and did not list it as external. Or two packages demand versions that do not fit together. `npm ls react` shows it.' } }
         ]
       },
       {
@@ -141,7 +183,8 @@
       { wrong: '`"sideEffects": false` although a file loads CSS.', right: 'List such files, otherwise the styles are missing.' },
       { wrong: '`import()` and a normal import of the same file.', right: 'One of the two.' },
       { wrong: 'Cutting out every button.', right: 'Pages, and large things that are rarely needed.' },
-      { wrong: 'Measuring in the development mode.', right: 'Always the finished build, compressed.' }
+      { wrong: 'Measuring in the development mode.', right: 'Always the finished build, compressed.' },
+      { wrong: 'Bundling React into your own package.', right: 'Mark it as external and as `peerDependency`. Otherwise there are two on the page.' }
     ],
     say: [
       'A bundler starts at one file, follows all imports and builds the dependency graph. After that it tree-shakes unused exports, splits chunks at `import()`, and writes files with a content hash in the name.',
@@ -153,7 +196,10 @@
       ['Do we still need bundlers when browsers know `import` themselves?', 'For large apps yes. A thousand small files with imports in imports mean many round trips one after the other. Besides, nobody would leave out unused code.'],
       ['How do you avoid a delay with lazy pages?', 'Load them a little earlier: when the mouse is over the link, or when the start page is finished and nothing else is going on.'],
       ['What does a source map have to do with this?', 'It is made while writing and translates the shortened code back. Needed for debugging and for readable error reports.'],
-      ['How large may the start file be?', 'There is no fixed limit. I take what is good on an ordinary phone, and make a number out of it that the pipeline checks. For many apps this is 100 to 200 KB compressed.']
+      ['How large may the start file be?', 'There is no fixed limit. I take what is good on an ordinary phone, and make a number out of it that the pipeline checks. For many apps this is 100 to 200 KB compressed.'],
+      ['What is scope hoisting?', 'The bundler puts all ES modules into one common scope and renames equal names. So there are no small functions around each module, and unused things can be removed.'],
+      ['When do you mark a package as external?', 'When somebody else delivers it: the app that uses my package, or `node_modules` on the server.'],
+      ['What is Module Federation?', 'Apps that are built separately load parts of each other while running, and share packages such as React. For several teams that release independently.']
     ],
     quiz: [
       ['Which four steps does a bundler have?', 'Collect, mark, cut, write.'],
@@ -161,7 +207,8 @@
       ['What is a side effect here?', 'A file does something as soon as it is loaded.'],
       ['Where does the bundler cut?', 'At `import()`.'],
       ['What is the hash in the name for?', 'The file may be kept for ever, because a change gives a new name.'],
-      ['What do you look for after finding something large?', 'The chain of imports that leads to it.']
+      ['What do you look for after finding something large?', 'The chain of imports that leads to it.'],
+      ['Does scope hoisting work with CommonJS modules?', 'No. They get a function of their own around them.']
     ],
     takeaways: [
       'Collect, mark, cut, write.',

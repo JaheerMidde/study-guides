@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Streams API and streaming fetch: processing data as it arrives',
     concepts: ['platform', 'async', 'performance', 'networking'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can show large answers from the server while they are still arriving, without losing half a line or filling the memory.',
     ask: ['How large is the answer?', 'Do people need the first part at once?', 'Can the server send line by line?', 'What should happen if the connection breaks off?'],
     plain: 'A list with 400,000 orders. With `await res.json()` one sees nothing for eight seconds: the browser waits for the last byte, then takes everything apart at once, and meanwhile the page is frozen. Yet the first order was already there after 50 milliseconds! Why does nobody show it? Because one would have to work with **half** an answer. That is possible, and there is an exact way of doing it.',
@@ -77,6 +77,22 @@
           { play: { id: 'stations', title: 'Try it: three stations', wait: 300, js: "const lines = () => { let rest = ''; return new TransformStream({\n  transform(piece, out) { const p = (rest + piece).split('\\n'); rest = p.pop(); p.forEach(l => out.enqueue(l)); },\n  flush(out) { if (rest) out.enqueue(rest); },\n}); };\nconst parse = () => new TransformStream({ transform(line, out) { out.enqueue(JSON.parse(line)); } });\nconst source = new ReadableStream({ start(out) { for (const p of ['{\"n\":1}\\n{\"n', '\":2}\\n{\"n\":3}']) out.enqueue(p); out.close(); } });\n(async () => {\n  const reader = source.pipeThrough(lines()).pipeThrough(parse()).getReader();\n  for (let r = await reader.read(); !r.done; r = await reader.read()) console.log(r.value);\n})();", task: 'Delete the line with `flush`. What is missing, and who would notice it?' } },
           'In front of it belongs the station from bytes to text. The browser already has this: `new TextDecoderStream()`.',
           { think: { q: 'What is the advantage of small stations over one large loop?', a: 'Each can be tested by itself and used again. And the holding back in the next step comes for free.' } }
+        ]
+      },
+      {
+        title: 'What does the pipe look like inside?',
+        body: [
+          'Each stream has a small storage in front, the **queue**. The source puts pieces in, the reader takes them out. Both do not have to be equally fast. How full may it become?',
+          { table: { title: 'Three settings of a stream', head: ['Name', 'Meaning'], rows: [
+            ['`start(controller)`', 'runs once at the beginning'],
+            ['`pull(controller)`', 'runs whenever there is **room** in the queue: "Please the next piece."'],
+            ['`cancel(reason)`', 'runs when the reader no longer wants to: clean up']
+          ] } },
+          'How much room there is, a number says, the `highWaterMark`. With 1 only one piece may wait. With 0 nothing is fetched until somebody asks.',
+          { play: { id: 'queue', title: 'Try it: who runs when?', task: 'Set `highWaterMark` to 3. How often is `pull` called before the first reading?', js: "const log = [];\nlet n = 0;\nconst stream = new ReadableStream({\n  start() { log.push('start'); },\n  pull(c) { n++; log.push('pull ' + n); if (n > 4) c.close(); else c.enqueue(n); },\n  cancel(why) { log.push('cancel: ' + why); },\n}, { highWaterMark: 1 });\n\n(async () => {\n  await new Promise(r => setTimeout(r, 10));\n  log.push('--- now reading begins');\n  const reader = stream.getReader();\n  log.push('read ' + (await reader.read()).value);\n  log.push('read ' + (await reader.read()).value);\n  await reader.cancel('enough');\n  console.log(log.join('\\n'));\n})();" } },
+          'Read the order: before anybody reads, one piece already lies ready. With each reading there is room again, and `pull` fetches the next one. This is backpressure, visible in ten lines.',
+          'With `fetch` you do not write `pull` yourself. There the browser does it: if the queue is full, it reads no more from the network. The server notices that nothing is taken any more, and waits too.',
+          { think: { q: 'A colleague writes everything into the stream in `start`, in a loop with a million entries. What is lost?', a: 'The backpressure. `start` does not ask whether there is room. All million lie in the memory. With `pull` only as many come as are fetched.' } }
         ]
       },
       {
@@ -144,7 +160,8 @@
       ['What if the server can only deliver one large JSON list?', 'There are parsers that read a list piece by piece. But first ask whether the server can send NDJSON. That is usually a small change.'],
       ['How is this connected with server-sent events?', 'The same principle with another format. For events with long pauses, `EventSource` is more comfortable, since it reconnects by itself.'],
       ['How do you test the stations?', 'Cut the same text at **every** possible place, byte by byte, and compare the result. This finds all half letters and lines.'],
-      ['What about Next.js?', 'There a route can return a `ReadableStream` in the `Response`. React itself also sends its HTML in this way, with Suspense.']
+      ['What about Next.js?', 'There a route can return a `ReadableStream` in the `Response`. React itself also sends its HTML in this way, with Suspense.'],
+      ['How does backpressure work technically?', 'Each stream has a queue with a limit, `highWaterMark`. `pull` is only called when there is room. If the reader is slow, nothing more is fetched.']
     ],
     quiz: [
       ['What does `res.json()` do while waiting?', 'It collects the whole answer.'],
@@ -152,7 +169,8 @@
       ['What does a station do with half a line?', 'Keep it until the rest comes.'],
       ['What is `flush` for?', 'To hand out what is left at the end.'],
       ['What is backpressure?', 'The slow end holds back the fast one.'],
-      ['How do you know that everything has arrived?', 'By a last line with the number.']
+      ['How do you know that everything has arrived?', 'By a last line with the number.'],
+      ['When does a stream call `pull`?', 'Whenever there is room in its queue.']
     ],
     takeaways: [
       'The first row counts.',

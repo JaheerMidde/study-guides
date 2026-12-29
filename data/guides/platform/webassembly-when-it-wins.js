@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'WebAssembly: what it is, when it wins, and how to ship it',
     concepts: ['platform', 'performance', 'bundling', 'security'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can say what WebAssembly is, when it is really quicker than JavaScript, and what you have to watch when using it.',
     ask: ['What exactly is too slow, and was it measured?', 'Is there finished code in C, C++ or Rust?', 'How much data goes in and out?', 'Does it run beside the page or in the middle of it?'],
     plain: 'Filtering a large photo takes 70 ms in your page, and it jerks. Somebody says: "Do it in WebAssembly, that is much quicker!" Two weeks later it works. The calculation now takes 46 ms, but copying the photo in and out costs another 23. Together: 69 ms. Two weeks for one millisecond. Another team puts a whole database, written in C, into the browser in one afternoon, and it runs perfectly. When is it worth it?',
@@ -41,6 +41,25 @@
           { play: { id: 'add', title: 'Try it: a real module of 41 bytes', wait: 300, js: "// this is what a compiler makes of: int add(int a, int b) { return a + b; }\nconst bytes = new Uint8Array([0,97,115,109, 1,0,0,0, 1,7,1,96,2,127,127,1,127, 3,2,1,0, 7,7,1,3,97,100,100,0,0, 10,9,1,7,0,32,0,32,1,106,11]);\nWebAssembly.instantiate(bytes).then(({ instance }) => {\n  const { add } = instance.exports;\n  console.log('size:', bytes.length, 'bytes');\n  console.log('add(2, 3) =', add(2, 3));\n  console.log('add(2000000000, 2000000000) =', add(2000000000, 2000000000));\n  console.log('add(\"4\", 2.9) =', add('4', 2.9));\n});", task: 'Why does the large sum become negative? In what does an `int` in C differ from a number in JavaScript?' } },
           'It runs in the same closed box as JavaScript: no files, no network, no DOM. If it needs something, it has to ask JavaScript.',
           { think: { q: 'Is a `.wasm` file therefore safe?', a: 'Not more than a script. It can only do what you allow it, but it is foreign code all the same, and one can read it even less.' } }
+        ]
+      },
+      {
+        title: 'Look into the file',
+        body: [
+          '41 bytes are few enough to read them all. Then the word "module" loses its mystery. A `.wasm` file always begins in the same way, and then come sections:',
+          { table: { title: 'The 41 bytes', head: ['Bytes', 'Meaning'], rows: [
+            ['`00 61 73 6d`', 'the letters "\\0asm". So everybody recognises the format.'],
+            ['`01 00 00 00`', 'version 1'],
+            ['section 1', 'the **types**: a function that takes two whole numbers and returns one'],
+            ['section 3', 'there is one function, and it has type 0'],
+            ['section 7', 'the **exports**: outside it is called `add`'],
+            ['section 10', 'the **code**: get number 0, get number 1, add, end']
+          ] } },
+          'The code works with a pile. "Get" puts a value on top. "Add" takes the two uppermost ones away and puts the sum there:',
+          { play: { id: 'stackmachine', title: 'Try it: calculate like the machine', task: 'Calculate `(2 + 3) * 4`. In which order do the commands have to stand?', js: "function run(code, args) {\n  const pile = [];\n  for (const [command, n] of code) {\n    if (command === 'get') pile.push(args[n]);\n    if (command === 'const') pile.push(n);\n    if (command === 'add') pile.push((pile.pop() + pile.pop()) | 0);          // | 0: whole number with 32 bits\n    if (command === 'mul') pile.push(Math.imul(pile.pop(), pile.pop()));\n    console.log(command.padEnd(6), n ?? '', '-> pile', pile);\n  }\n  return pile.pop();\n}\nconsole.log('result:', run([['get', 0], ['get', 1], ['add']], [40, 2]));" } },
+          'Of course the browser does not really run it like this. It translates the commands into machine code, while the file is still loading. And because the types are fixed beforehand, it does not have to guess as with JavaScript. So it is quick **from the first call on**.',
+          'With JavaScript the engine first watches a function for a while, and then translates it. If suddenly a text comes and not a number, it has to throw the fast version away. With Wasm this cannot happen. This is the real advantage: not "faster", but **reliably** the same speed.',
+          { think: { q: 'Does one ever write such commands by hand?', a: 'Practically never. There is a readable form (WAT) for looking and searching for mistakes. One writes in Rust, C or another language, and a compiler makes the file.' } }
         ]
       },
       {
@@ -149,7 +168,8 @@
       ['Why is JavaScript so quick, although it is not translated beforehand?', 'The browser watches which functions are called often and translates those into machine code while running. After a short time, simple loops over numbers are nearly as quick as C.'],
       ['How large may such a file be?', 'It depends on whether people wait for it. 1 MB when opening an editor is all right. 1 MB on the start page is not.'],
       ['Can one see the source text?', 'Not directly, but one can turn it back into something readable. So no secrets belong in it, just as with JavaScript.'],
-      ['Which well-known apps use it?', 'Figma, Photoshop on the web, Google Earth, many video tools. All of them brought along large finished programs in C++.']
+      ['Which well-known apps use it?', 'Figma, Photoshop on the web, Google Earth, many video tools. All of them brought along large finished programs in C++.'],
+      ['Why is Wasm quick from the start?', 'The types are fixed, and the browser translates while loading. JavaScript is first watched and translated later, and sometimes it has to be translated back.']
     ],
     quiz: [
       ['What can cross the border directly?', 'Only numbers.'],
@@ -157,7 +177,8 @@
       ['What happens to old views when the memory grows?', 'They have length 0.'],
       ['Does Wasm run beside the page by itself?', 'No, only in a worker.'],
       ['What is the best reason for it?', 'Finished code in another language.'],
-      ['Which word belongs in the CSP?', '`wasm-unsafe-eval`']
+      ['Which word belongs in the CSP?', '`wasm-unsafe-eval`'],
+      ['With which four bytes does each `.wasm` file begin?', '`00 61 73 6d`, the letters "asm" after a zero.']
     ],
     takeaways: [
       'A second machine with its own memory.',

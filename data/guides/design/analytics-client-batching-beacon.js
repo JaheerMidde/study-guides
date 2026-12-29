@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design a lightweight analytics client: batching, delivery on page exit, consent',
     concepts: ['architecture', 'performance', 'privacy', 'reliability'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a small script that notes what people do on a page, without slowing it down, losing the end, or writing down too much.',
     ask: ['The page calls **`track(\'step\', { number: 3 })`**. What happens then, and when does something go over the network?', 'Somebody closes the tab right after the **last step**. How does this note still arrive?', 'What do you do **before** the person has agreed, and after a no?', 'The answer of the server is lost, or the network is gone. What happens to the notes?'],
     plain: 'You want to know at which step people leave a form. The most interesting moment is when they close the page. How do you measure exactly this?',
@@ -51,6 +51,22 @@
           { code: { label: 'collect', lang: 'js', src: "let notes = [], timer = null;\n\nfunction track(name, props = {}) {\n  const note = clean(name, props);\n  if (!note) return;\n  notes.push({ id: crypto.randomUUID(), ...note, at: performance.now() });\n  if (notes.length >= 20) flush();\n  else timer ??= setTimeout(flush, 10_000);\n}" } },
           '`timer ??=` means: only start a timer if none is running yet. So the 10 seconds count from the **first** note.',
           { think: { q: 'Is a debounce suitable here, so that it is sent only after a pause?', a: 'No. With somebody who clicks constantly there would never be a pause.' } }
+        ]
+      },
+      {
+        title: 'From the notes to an answer',
+        body: [
+          'You wanted to know: at which step do people give up? What becomes of the single notes? On the server they lie as a long list. The evaluation is called a **funnel**: many come in at the top, few come out at the bottom.',
+          { play: { id: 'funnel', title: 'Try it: where do they leave?', task: 'Let c also do "address". Which step is the worst then?', js: "const notes = [\n  { visit: 'a', name: 'cart' }, { visit: 'a', name: 'address' }, { visit: 'a', name: 'pay' }, { visit: 'a', name: 'done' },\n  { visit: 'b', name: 'cart' }, { visit: 'b', name: 'address' }, { visit: 'b', name: 'pay' },\n  { visit: 'c', name: 'cart' }, { visit: 'd', name: 'cart' }, { visit: 'd', name: 'address' }, { visit: 'd', name: 'address' },\n];\nconst steps = ['cart', 'address', 'pay', 'done'];\nlet last = null;\nfor (const step of steps) {\n  const visits = new Set(notes.filter(n => n.name === step).map(n => n.visit)).size;   // count visits, not notes\n  console.log(step.padEnd(8), '#'.repeat(visits * 4).padEnd(18), visits, last ? `(${Math.round(visits / last * 100)} % go on)` : '');\n  last = visits;\n}" } },
+          'Two details that are decisive here. One counts **visits** and not notes: `d` was on the address page twice. And each note needs the same number for the visit, otherwise they cannot be put together.',
+          'Where does this number come from? A random id that exists only for this visit, in `sessionStorage`. It says nothing about the person. An id that stays for months would recognise people again. For that you need their consent.',
+          { table: { title: 'What do you learn from it?', head: ['Picture', 'Possible reason', 'Look at it'], rows: [
+            ['many leave at "address"', 'too many fields, an error message that nobody understands', 'which error message comes most often there?'],
+            ['many leave at "pay", only on phones', 'a button lies under the keyboard', 'try it out on a phone'],
+            ['nobody comes to "done"', 'the note for it is missing!', 'first check your own measurement']
+          ] } },
+          'The last line is more frequent than one thinks. If a number looks unbelievable, first suspect the measurement and then the people.',
+          { think: { q: 'The step "address" loses 40 percent. Do you rebuild it at once?', a: 'First ask why. The number only says **where**. Look at the error messages, watch five people doing it, and then change one thing.' } }
         ]
       },
       {
@@ -136,7 +152,8 @@
       ['Would you use a finished product?', 'Mostly yes. But the same questions apply to it: size, consent, what is written down, and what happens at the end.'],
       ['How do you test the end of a visit?', 'The logic with a pretend beacon. And one test in a real browser that closes the page and looks at what the server received.'],
       ['Can people see what is noted about them?', 'They should. A page "What we count" can be created directly from the allow list, so it is never out of date.'],
-      ['Does this belong in a web worker?', 'Hardly. Putting a note in a list costs nothing. A worker makes the end of the visit more complicated.']
+      ['Does this belong in a web worker?', 'Hardly. Putting a note in a list costs nothing. A worker makes the end of the visit more complicated.'],
+      ['How do you find out at which step people give up?', 'A funnel: for each step I count the visits that reached it, not the notes. The random id of the visit lives only as long as the tab.']
     ],
     quiz: [
       ['When is the list sent?', 'After 20 notes, after 10 seconds, or when the page is hidden.'],
@@ -144,7 +161,8 @@
       ['Which event do you use for the end?', '`visibilitychange`'],
       ['Why does each note have an id?', 'So that the server does not count doubles.'],
       ['What happens after a no?', 'The list is emptied and nothing is collected.'],
-      ['Why the age instead of the time?', 'The visitor\'s clock may be wrong.']
+      ['Why the age instead of the time?', 'The visitor\'s clock may be wrong.'],
+      ['Why count visits and not notes?', 'One visit can cause the same note several times, for example by going back and forth.']
     ],
     takeaways: [
       'First the question, then the data.',

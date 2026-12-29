@@ -2791,9 +2791,7 @@
    "LoAF and event entries": "long-animation|longtask|event",
    "Loop error": "loop",
    "React integration": "React|useEffect",
-   "Compared with events": "resize event|scroll event|event"
-  },
-  "gaps": {
+   "Compared with events": "resize event|scroll event|event",
    "ReportingObserver": "ReportingObserver",
    "devicePixelContentBox": "devicePixel"
   }
@@ -2804,9 +2802,7 @@
    "Error handling": "onerror|error",
    "Bundler syntax (new URL)": "new URL",
    "Worker pools": "several workers|how many|hardwareConcurrency",
-   "Shared worker": "shared worker|SharedWorker"
-  },
-  "gaps": {
+   "Shared worker": "shared worker|SharedWorker",
    "SharedArrayBuffer and COOP/COEP": "COOP|COEP|Cross-Origin",
    "Atomics": "Atomics",
    "MessageChannel": "MessageChannel"
@@ -3509,9 +3505,7 @@
    "Persistent cache": "cache",
    "Duplicate packages": "twice|duplicate|two versions",
    "Output formats": "format|umd|esm",
-   "Targets and polyfills": "target|polyfill|older"
-  },
-  "gaps": {
+   "Targets and polyfills": "target|polyfill|older",
    "Scope hoisting": "scope hoist|one scope|concaten",
    "Externals": "external",
    "Module Federation": "federation"
@@ -3525,9 +3519,7 @@
    "Internal package exports": "exports|public entry|index",
    "Circular package deps": "circle|circular|cycle",
    "Git size and sparse checkout": "sparse|clone|git",
-   "Phantom dependencies": "strict|phantom|not declared"
-  },
-  "gaps": {
+   "Phantom dependencies": "strict|phantom|not declared",
    "Docker prune": "docker|prune",
    "TypeScript project references": "references|tsconfig"
   }
@@ -3537,9 +3529,7 @@
    "Database order (expand/contract)": "expand|contract|field",
    "Skew protection": "skew|old tab",
    "Error budget policy": "budget",
-   "Automated judge": "program decide|automatic"
-  },
-  "gaps": {
+   "Automated judge": "program decide|automatic",
    "Blue/green": "blue|two environments",
    "Dark launch": "dark|hidden",
    "Trunk-based development": "trunk|small changes|main",
