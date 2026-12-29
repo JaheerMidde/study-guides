@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design a search results page whose filters live in the URL',
     concepts: ['routing', 'state', 'performance', 'accessibility'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a search page whose filters are in the address, so that reloading, sharing and the Back button work.',
     ask: ['A page has a text field, filters, sorting and pages. What belongs in the **address**?', 'Somebody **edits the address** by hand. What happens?', 'Which changes get a step in the **history**?', 'Two filters are pressed quickly, and the first answer is slower. What is shown?'],
     plain: 'You filter for "blue, under 500", and send the link to a friend. The friend sees all products. Why? And how do you do it better?',
@@ -25,7 +25,8 @@
       need: 'The usual way is to keep filters in the state. Here we turn it around: the **address is the state**. The page reads from it, and a filter only changes the address.'
     },
     words: [
-      ['Query string', 'The part after the `?`: `?q=pen&max=500`.'], ['URLSearchParams', 'A tool of the browser for reading and writing it.'], ['Source of truth', 'The one place where a value is really stored.'], ['pushState', 'New address with a new step in the history.'], ['replaceState', 'New address, without a new step.'], ['popstate', 'The event for Back and Forward.'], ['Draft', 'The text that is being typed, before it counts.'], ['Debounce', 'Wait for a pause while typing.'], ['Live region', 'Text that is read out when it changes.']
+      ['Query string', 'The part after the `?`: `?q=pen&max=500`.'], ['URLSearchParams', 'A tool of the browser for reading and writing it.'], ['Source of truth', 'The one place where a value is really stored.'], ['pushState', 'New address with a new step in the history.'], ['replaceState', 'New address, without a new step.'], ['popstate', 'The event for Back and Forward.'], ['Draft', 'The text that is being typed, before it counts.'], ['Debounce', 'Wait for a pause while typing.'], ['Live region', 'Text that is read out when it changes.'],
+      ['Canonical', 'The one official address of a page that can be reached under many.']
     ],
     big: [
       { figure: 'circle' },
@@ -73,6 +74,28 @@
         ]
       },
       {
+        title: 'Many addresses, one page: canonical',
+        body: [
+          '`/shoes?colour=red&size=42`, `/shoes?size=42&colour=red` and `/shoes?colour=red&size=42&from=mail`. For you this is the same page. For a search engine these are three. With ten filters there are millions of combinations.',
+          'Why is this bad? A search engine visits only a limited number of pages per day. If it spends them on filter combinations, it finds your new products weeks later. And the "good reputation" of a page is spread over many addresses.',
+          { word: ['Canonical', 'A line in the head that says: "The official address of this page is …". The search engine then puts all variants together under this one.'] },
+          { lines: { title: 'in the head of the page', lang: 'html', rows: [
+            ['<link rel="canonical" href="https://shop.example/shoes?colour=red">', 'Always complete, with `https://`. It stands on **all** variants and shows the same one.'],
+            ['<meta name="robots" content="noindex, follow">', 'For combinations that nobody searches for: do not list them, but follow the links on them.']
+          ] } },
+          'Take **one** of the two per page. "This is the official one" and "do not list me" at the same time contradict each other.',
+          { play: { id: 'canonical', title: 'Try it: which address is the official one?', task: 'Let the page number stay in. Why does page 2 need an address of its own?', js: "const ALLOWED = ['colour', 'page'];                          // only these make a page of their own\nfunction canonical(address) {\n  const url = new URL(address);\n  const out = new URLSearchParams();\n  for (const name of ALLOWED) {                              // fixed order, everything else falls away\n    const value = url.searchParams.get(name);\n    if (value && !(name === 'page' && value === '1')) out.set(name, value.toLowerCase());\n  }\n  const text = out.toString();\n  return url.origin + url.pathname + (text ? '?' + text : '');\n}\nfor (const a of ['?size=42&colour=Red', '?colour=red&from=mail', '?colour=red&page=1', '?sort=price&page=3'])\n  console.log(a.padEnd(24), '->', canonical('https://shop.example/shoes' + a));" } },
+          { table: { title: 'What do you do with which filter?', head: ['Address', 'Does somebody search for it?', 'Decision'], rows: [
+            ['`/shoes?colour=red`', '"red shoes": yes', 'list it, with a heading and text of its own'],
+            ['`?colour=red&size=42&max=60`', 'no', 'canonical to `?colour=red`, or `noindex`'],
+            ['`?sort=price`', 'no', 'canonical without `sort`'],
+            ['`?from=mail`', 'no', 'canonical without it']
+          ] } },
+          'Sorting shows the same products in another order. So it is the same page. Page 3, on the other hand, shows **other** products and needs its own canonical, not the one of page 1.',
+          { think: { q: 'Is `canonical` an order that search engines must obey?', a: 'No, a strong hint. If the pages are very different, they ignore it.' } }
+        ]
+      },
+      {
         title: 'The text field needs a draft',
         body: [
           { word: ['Draft', 'If the field showed the text from the address directly, it would be slow, and `trim` would swallow every space while typing. So it has its own state.'] },
@@ -89,6 +112,30 @@
           { word: ['Live region', 'A line with `role="status"`: "31 products". So everybody hears that something has happened.'] },
           { demo: 1 },
           { think: { q: 'Nothing was found. What do you show?', a: '"No products for blue, under 20", and a button that removes the filters. Never only an empty page.' } }
+        ]
+      },
+      {
+        title: 'Save a search',
+        body: [
+          '"Red shoes, size 42, under 60" should be kept: "Tell me when something new comes." Because everything is in the address, this is nearly for free. A saved search is **a name and an address**.',
+          { lines: { title: 'what is stored', lang: 'json', rows: [
+            ['{ "name": "Red shoes, 42",', 'Chosen by the person, with a suggestion made from the filters.'],
+            ['  "query": "colour=red&size=42&max=60",', 'Exactly what `write(filters)` gives. Without page and sorting.'],
+            ['  "seenUpTo": 8812,', 'The highest product number that was already seen.'],
+            ['  "notify": "daily" }', 'Never, daily, or at once.']
+          ] } },
+          'Opening it means: go to this address. No second way of filtering has to be built.',
+          'Two things people forget:',
+          { ordered: ['**Old searches after a change.** In a year the filter `colour` is perhaps called `color`. `parse` must still understand the old names, for searches as well as for links in old mails.', '**How many are new?** The server counts hits with a number above `seenUpTo`. When the search is opened, the number moves up.'] },
+          'And **sharing**: a button "Copy link" helps on phones, where the address is hidden. `navigator.share({ url })` opens the menu of the phone. Without this function, copy it with `navigator.clipboard.writeText`.',
+          { lines: { title: 'share', lang: 'js', rows: [
+            ['async function share() {', 'Only allowed directly after a click.'],
+            ["  const url = location.origin + location.pathname + '?' + write(filters);", 'The clean address, without `from=mail`.'],
+            ['  if (navigator.share) await navigator.share({ title: document.title, url }).catch(() => {});', 'The menu of the phone. If somebody closes it, this counts as an error. Ignore it.'],
+            ["  else { await navigator.clipboard.writeText(url); say('Link copied'); }", 'Otherwise copy it, and say so.'],
+            ['}', 'The end.']
+          ] } },
+          { think: { q: 'Should a shared link contain the sorting?', a: 'Yes. The friend should see the same. But for a **saved** search leave it out, because the sorting does not change which products belong to it.' } }
         ]
       }
     ],
@@ -120,7 +167,8 @@
       { wrong: '`Number(params.get(\'max\'))`', right: 'Without `max` this is 0. First check whether there are digits.' },
       { wrong: 'A wrong value shows an error page.', right: 'Take the default, and show something useful.' },
       { wrong: 'A history step for each letter.', right: 'One step per search, after a pause.' },
-      { wrong: 'The page number stays with a new filter.', right: 'Go back to page 1.' }
+      { wrong: 'The page number stays with a new filter.', right: 'Go back to page 1.' },
+      { wrong: '`canonical` on page 3 that points to page 1.', right: 'Page 3 shows other products. It points to itself.' }
     ],
     say: [
       'Whatever a friend should see when I send the link belongs in the address: text, filters, sorting, page. The address is the only truth, I do not keep a second copy in the state.',
@@ -131,7 +179,9 @@
       ['How do you do it in Next.js?', '`searchParams` in the page on the server for loading, `useSearchParams` and `router.push` in the client components for changing.'],
       ['How do you build a price slider?', 'Move it with a draft, and write into the address only when it is released.'],
       ['How do you test `parse` and `write`?', 'They are pure functions: `parse(write(filters))` must give the same filters again. And a list of nonsense addresses must never crash.'],
-      ['How do you keep the place in the list after Back from a product?', 'The browser does it by itself if the list is there at once. So keep the answers in a cache, for example with TanStack Query.']
+      ['How do you keep the place in the list after Back from a product?', 'The browser does it by itself if the list is there at once. So keep the answers in a cache, for example with TanStack Query.'],
+      ['What do you do against thousands of filter addresses in the search engine?', 'A fixed order in the address, `canonical` to the variant that people search for, and `noindex` for the rest. Never both on one page.'],
+      ['How do you save a search?', 'As a name and the query string. Opening it is only a link. `parse` must understand old names later as well.']
     ],
     quiz: [
       ['How do you decide whether something belongs in the address?', 'Should a friend see the same with the link?'],
@@ -139,7 +189,8 @@
       ['Why does `write` leave out default values?', 'So that the same choice always has the same, short address.'],
       ['Push or replace for a filter?', 'Push. Then Back undoes it.'],
       ['What is the draft in the text field for?', 'So that typing remains quick, and not every letter counts.'],
-      ['How do you recognise an old answer?', 'Its address is not the present one.']
+      ['How do you recognise an old answer?', 'Its address is not the present one.'],
+      ['Does another sorting need its own canonical address?', 'No. It shows the same products, so it points to the address without sorting.']
     ],
     takeaways: [
       'The address is the state.',

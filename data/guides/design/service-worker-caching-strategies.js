@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Add offline support with a service worker: which caching strategy for which request',
     concepts: ['offline', 'caching', 'browser', 'performance'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can make a website usable without a network, and choose the right caching strategy for each kind of request.',
     ask: ['The app should work **without a network**. Which parts, and which must not pretend to?', 'For each request you can take the **copy** first or the **network** first. How do you decide?', 'You release a **new version**, and somebody has the old one open. What happens?', 'Something wrong is in the cache of 10,000 phones. How do you get it **out** again?'],
     plain: 'You are on a train, in a tunnel, and open a website. Usually an error page of the browser appears. How can your website still work?',
@@ -26,7 +26,10 @@
     },
     words: [
       ['Service worker', 'A script that runs beside the page and can answer its requests.'], ['Cache API', 'A store for answers that you fill yourself.'], ['Precache', 'Files that are stored at the very start.'], ['Cache first', 'Copy first, and the network only if there is none.'], ['Network first', 'Network first, and the copy only if that fails.'], ['Stale while revalidate', 'Show the copy at once, and fetch a new one in the background.'], ['Content hash', 'A part of the file name that changes with the content.'], ['skipWaiting', 'The new worker takes over at once.'],
-      ['Stale-while-revalidate', 'The name of the strategy "the old one at once, the new one in the background".']
+      ['Stale-while-revalidate', 'The name of the strategy "the old one at once, the new one in the background".'],
+      ['Navigation', 'The request for a whole page, not for a file on it.'],
+      ['Navigation preload', 'The browser asks for the page already while the worker is still starting.'],
+      ['Opaque response', 'An answer from another domain that nobody may look into.']
     ],
     big: [
       { figure: 'between' },
@@ -65,6 +68,30 @@
         ]
       },
       {
+        title: 'Files from other domains',
+        body: [
+          'Your page uses a font from another domain. You store it in the cache, and later nothing appears, or the storage is suddenly full. Why?',
+          'If a page fetches something from another domain without permission (CORS), the browser hands out a closed envelope:',
+          { word: ['Opaque response', 'You may pass the answer on, for example to an `<img>`. But you may not look in. `status` is **0**, `ok` is `false`, and the body cannot be read.'] },
+          'From this follow three traps:',
+          { table: { title: 'Three traps with closed envelopes', head: ['Trap', 'What happens', 'Repair'], rows: [
+            ['you cannot see an error', 'a 404 page is stored as a "picture", for ever', 'do not store it with "cache first"'],
+            ['size', 'the browser counts much more than the real size, in Chrome several **megabytes** for each', 'store few of them, or none'],
+            ['`if (answer.ok)`', 'is always `false`, so nothing is ever stored', 'ask with CORS']
+          ] } },
+          'Why the wrong size? If a page could see exactly how many bytes were stored, it could guess what is in the answer. For example, whether somebody is logged in at another website. So the browser adds a random amount.',
+          'The clean solution is to ask **with permission**. If the other server sends `Access-Control-Allow-Origin`, you get a normal answer:',
+          { lines: { title: 'with permission', lang: 'js', rows: [
+            ["const answer = await fetch('https://fonts.example/a.woff2', { mode: 'cors' });", 'Ask with CORS. If the server does not allow it, this is an error, and one notices it.'],
+            ['console.log(answer.type, answer.status);', '`cors 200` and not `opaque 0`.']
+          ] } },
+          'In the HTML write `crossorigin` on the tag: `<img src="…" crossorigin>`. Then the request that arrives at your worker is one with CORS.',
+          'And the simplest way of all: put the file on your own domain. Then you have no envelope, no second connection, and no foreign server that can fail.',
+          { play: { id: 'opaque', title: 'Try it: may I store it?', task: 'Which answer changes if you allow opaque ones for "stale while revalidate"?', js: "function mayStore(answer, strategy) {\n  if (answer.type === 'opaque') return strategy === 'stale while revalidate' ? 'only in small numbers' : 'no: could be an error page, for ever';\n  if (answer.status === 206) return 'no: only a part of a file (video)';\n  return answer.status === 200 ? 'yes' : 'no: status ' + answer.status;\n}\nconsole.log(mayStore({ type: 'basic', status: 200 }, 'cache first'));\nconsole.log(mayStore({ type: 'basic', status: 503 }, 'cache first'));\nconsole.log(mayStore({ type: 'opaque', status: 0 }, 'cache first'));\nconsole.log(mayStore({ type: 'cors', status: 200 }, 'cache first'));" } },
+          { think: { q: 'Why is an opaque answer less bad with "stale while revalidate"?', a: 'If an error was stored once, the next visit fetches it anew in the background. With "cache first" it would stay for ever.' } }
+        ]
+      },
+      {
         title: 'Network first, but not for ever',
         body: [
           { word: ['Network first', 'Pages should be fresh. So ask the network, and take the copy only if that fails.'] },
@@ -72,6 +99,33 @@
           { stepper: 'limit' },
           { code: { label: 'in sw.js', lang: 'js', src: "async function networkFirst(request) {\n  const cache = await caches.open('pages');\n  try {\n    const answer = await fetch(request, { signal: AbortSignal.timeout(3000) });\n    if (answer.ok) await cache.put(request, answer.clone());\n    return answer;\n  } catch {\n    return await cache.match(request) ?? await caches.match('/offline.html');\n  }\n}" } },
           { think: { q: 'Why `answer.clone()`?', a: 'An answer can be read only once. One copy goes into the cache, and the other one to the page.' } }
+        ]
+      },
+      {
+        title: 'The worker slows down the first request',
+        body: [
+          'A surprising side effect: with a service worker the first page can become **slower**. Why? The browser stops the worker when it has nothing to do. If you then open a page, this happens:',
+          { ordered: ['The browser starts the worker. On a phone this can take 50 to 300 milliseconds.', 'Only then does the worker see the request.', 'It says "network first", so now the request goes out.'] },
+          'The time in step 1 is lost, although nobody needed it. The remedy: let both begin at the same time.',
+          { word: ['Navigation preload', 'The browser sends the request for the page **while** the worker is starting. The worker later finds the answer ready.'] },
+          { word: ['Navigation', 'It works only for pages: typed addresses, links, reload. Not for pictures or `fetch`.'] },
+          { lines: { title: 'two places in sw.js', lang: 'js', rows: [
+            ["self.addEventListener('activate', event => {", 'When the worker takes over.'],
+            ['  event.waitUntil(self.registration.navigationPreload?.enable());', 'Switch it on. `?.`: older browsers do not have it.'],
+            ['});', 'The end.'],
+            ["self.addEventListener('fetch', event => {", 'For each request.'],
+            ["  if (event.request.mode !== 'navigate') return;", 'Only pages.'],
+            ['  event.respondWith((async () => {', 'We give the answer.'],
+            ['    try {', 'First the network.'],
+            ['      return (await event.preloadResponse) || (await fetch(event.request));', 'The prepared answer. If there is none, ask as usual.'],
+            ["    } catch { return caches.match('/offline.html'); }", 'No network.'],
+            ['  })());', 'The end.'],
+            ['});', 'The end.']
+          ] } },
+          { play: { id: 'preload', title: 'Try it: how much does it save?', task: 'Take a fast computer: the worker starts in 20 ms. Is it still worth it?', js: "const start = 200, network = 300;                          // ms: starting the worker, answer of the server\nconsole.log('without a service worker:', network, 'ms');\nconsole.log('with one, without preload:', start + network, 'ms   (one after the other)');\nconsole.log('with preload:             ', Math.max(start, network), 'ms   (at the same time)');" } },
+          { callout: { kind: 'warn', title: 'If you switch it on, you must use it', paras: ['If the worker calls `fetch(event.request)` without looking at `preloadResponse`, the page is requested **twice**.'] } },
+          'With each of these requests the browser sends the header `Service-Worker-Navigation-Preload: true`. A server can use it to send only the middle part of the page. Most do not need this.',
+          { think: { q: 'You use "cache first" for the pages. Does preload help?', a: 'No, it harms: the answer comes from the cache, and the prepared one is thrown away. Then leave it switched off.' } }
         ]
       },
       {
@@ -128,7 +182,9 @@
       { wrong: 'Storing every answer.', right: 'Only `answer.ok`. Otherwise an error page stays for months.' },
       { wrong: 'Network first solves offline.', right: 'Only with a limit. A weak network does not fail, it hangs.' },
       { wrong: '`skipWaiting()` directly in `install`.', right: 'Open pages can break. Ask first, then reload.' },
-      { wrong: 'Going back to the old `sw.js` repairs everything.', right: 'The wrong copies are still there. The new worker must delete them.' }
+      { wrong: 'Going back to the old `sw.js` repairs everything.', right: 'The wrong copies are still there. The new worker must delete them.' },
+      { wrong: 'Switching on navigation preload and then calling `fetch(event.request)`.', right: 'Use `event.preloadResponse` first. Otherwise each page is requested twice.' },
+      { wrong: 'Storing opaque answers with "cache first".', right: 'You cannot see whether it is an error. Ask with CORS, or put the file on your own domain.' }
     ],
     say: [
       'A service worker stands between page and network. For each kind of request I ask two things: can the content change under this address, and what does an old answer cost?',
@@ -139,7 +195,9 @@
       ['Which cache wins, that of the worker or the HTTP cache?', 'The worker is asked first. If it calls `fetch`, this request goes through the HTTP cache as usual.'],
       ['How do you test it?', 'The rules as pure functions. The rest in a real browser, for example with Playwright: load, switch off the network, load again.'],
       ['Can you send forms offline?', 'Store them in IndexedDB and send them later, with an idempotency key. And show clearly: "Not sent yet".'],
-      ['Does every website need this?', 'No. Good HTTP headers are often enough. A worker is worth it if people really use the site on the move.']
+      ['Does every website need this?', 'No. Good HTTP headers are often enough. A worker is worth it if people really use the site on the move.'],
+      ['Can a service worker make a page slower?', 'Yes, its start delays the first request. With navigation preload the browser asks for the page at the same time.'],
+      ['What is an opaque response?', 'An answer from another domain without CORS. Status 0, unreadable, and counted much larger in the storage. I avoid it with CORS or by hosting the file myself.']
     ],
     quiz: [
       ['Which strategy fits `app.8f3c.js`?', 'Cache first.'],
@@ -147,7 +205,8 @@
       ['What does "stale while revalidate" show at once?', 'The old copy.'],
       ['What do you check before storing?', '`answer.ok`'],
       ['When does a new worker take over?', 'When all old tabs are closed, or after `skipWaiting()`.'],
-      ['Where do you delete old caches?', 'In the `activate` event.']
+      ['Where do you delete old caches?', 'In the `activate` event.'],
+      ['Which `status` does an opaque response have?', '0, whether it worked or not.']
     ],
     takeaways: [
       'Two questions for each request.',
@@ -217,7 +276,8 @@
       ['MDN: ServiceWorkerContainer.register(), updateViaCache', 'https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register'],
       ['Chrome for Developers: Workbox', 'https://developer.chrome.com/docs/workbox'],
       ['Chrome for Developers: Removing buggy service workers', 'https://developer.chrome.com/docs/workbox/remove-buggy-service-workers'],
-      ['MDN: Storage quotas and eviction criteria', 'https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria']
+      ['MDN: Storage quotas and eviction criteria', 'https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria'],
+      ['web.dev: Navigation preload', 'https://web.dev/blog/navigation-preload']
     ],
     portal: {
       good: ['Two questions: can it change under this address, what does an old answer cost? Hash files = cache first; pages = network first with a 3 s limit, then copy, then offline page; lists = stale while revalidate; account, payment, writes = network only.', 'A new worker waits beside the old one: offer the update, `skipWaiting` after a yes, reload; delete old caches in `activate`; store only `ok` answers; keep a self-removing worker ready.'],

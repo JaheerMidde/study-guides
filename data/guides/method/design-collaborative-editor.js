@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design a real-time collaborative editor: OT vs CRDT, presence and undo',
     concepts: ['system-design', 'realtime', 'algorithms', 'offline'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain how several people type in the same text at the same time, why this is difficult, and which two families of solutions there are.',
     ask: ['Text, or rather a form or a drawing?', 'How many people at the same time?', 'Must it work without network?', 'Does one see the cursors of the others?'],
     plain: 'Two people write in the same document. Both see each other\'s letters appear. It looks simple: "send each change to the others". You try it, and after a minute the two have **different** texts, although every change has arrived. Nobody gets an error. What happened?',
@@ -89,6 +89,24 @@
         ]
       },
       {
+        title: 'From one change to all screens',
+        body: [
+          'Now you know the parts. Put them together once and follow a single letter. Asha types an "x", Ravi has the document open too:',
+          { ordered: ["**At once** the \"x\" is in Asha's text. She does not wait for anybody.", 'The change gets a name, `a:41`, and its place: "behind `r:2`".', 'It goes into the memory of the device (IndexedDB). If the browser crashes now, it is not lost.', 'It goes over the WebSocket to the server.', 'The server checks the rights, adds it to the list of changes, and sends it to all others.', "Ravi's device puts it behind `r:2`, wherever that is by now. His cursor does not move."] },
+          { table: { title: 'Who does what?', head: ['Part', 'Task', 'Does **not** do'], rows: [
+            ['editor on the page', 'shows text, notices keys', 'knows nothing of the network'],
+            ['CRDT', 'names, places, putting together', 'knows nothing of people'],
+            ['server', 'rights, storing, distributing', 'does not merge texts'],
+            ['IndexedDB', 'survives a crash and a tunnel', 'is not the only place']
+          ] } },
+          'Such a table shows in the interview that you do not mix up the tasks. "Which part would you change for a drawing program?" Only the first two.',
+          'And after a break? Both sides say **what they already have**: "from Asha up to 41, from Ravi up to 17". Then each sends what the other lacks. No comparison of whole texts is necessary:',
+          { play: { id: 'missing', title: 'Try it: only what is missing', task: 'Let the server know nothing at all, `{}`. What is sent then?', js: "const device = [['asha', 40], ['asha', 41], ['asha', 42], ['ravi', 17]];           // changes that lie on the device\nconst server = [['asha', 40], ['ravi', 17], ['ravi', 18], ['ravi', 19]];\n\nconst known = list => list.reduce((have, [who, n]) => ({ ...have, [who]: Math.max(have[who] ?? 0, n) }), {});\nconst lacking = (list, have) => list.filter(([who, n]) => n > (have[who] ?? 0));\n\nconsole.log('the device has:', known(device));\nconsole.log('the server has:', known(server));\nconsole.log('device sends:  ', lacking(device, known(server)).map(x => x.join(':')));\nconsole.log('server sends:  ', lacking(server, known(device)).map(x => x.join(':')));" } },
+          'This small list of numbers is called a **state vector**. In Yjs, exactly this is sent first after each connection.',
+          { think: { q: 'Why may one conclude "up to 42" from the highest number?', a: 'Because each person numbers their own changes without a gap and sends them in order. If 41 were missing, 42 would have to wait until it arrives.' } }
+        ]
+      },
+      {
         title: 'Undo, storing, rights',
         body: [
           '**Undo:** whoever presses Ctrl + Z means **their own** last change, not the sentence that somebody else has just written. And taking back is a new change that is sent to all.',
@@ -143,7 +161,8 @@
       ['How does Figma do it?', 'It is not a text but a tree of shapes. Per shape and property the last value at the server counts. If two change different properties, both apply. This is much simpler than a text CRDT.'],
       ['How do you load an old version?', 'Snapshots with a date. To restore one is a new change and not going back, so that nothing of the others is lost.'],
       ['How would you test it?', 'Three copies, random changes, random order, some twice. At the end all three must be equal. A thousand rounds take seconds and find almost everything.'],
-      ['Can several servers work on one document?', 'Simplest is one server per document, chosen by the id of the document. With a CRDT several are possible, since the order does not matter.']
+      ['Can several servers work on one document?', 'Simplest is one server per document, chosen by the id of the document. With a CRDT several are possible, since the order does not matter.'],
+      ['What happens after a lost connection?', 'Both sides tell which changes they have, per person up to which number. Then each sends only what is missing. This is called a state vector.']
     ],
     quiz: [
       ['Why do the texts drift apart?', 'A position means something else after a foreign change.'],
@@ -151,7 +170,8 @@
       ['What does a CRDT give each letter?', 'A name that never changes.'],
       ['Why do deleted letters stay?', 'Somebody may have inserted something behind them.'],
       ['What about cursors?', 'A channel of their own, not stored, hanging on letters.'],
-      ['What does undo take back?', 'One\'s own last change.']
+      ['What does undo take back?', 'One\'s own last change.'],
+      ['Does Asha have to wait for the server before her letter appears?', 'No. It appears at once and is sent afterwards.']
     ],
     takeaways: [
       'Numbers slip, names do not.',

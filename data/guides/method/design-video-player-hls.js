@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design a video player and streaming UI: HLS and DASH, buffering and controls',
     concepts: ['system-design', 'media', 'performance', 'accessibility'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain how a film comes to the browser in small pieces, how the player chooses the quality, and how you build controls that everybody can use.',
     ask: ['Finished films, or live?', 'How long are they, and on which devices?', 'Must they be protected against copying?', 'Subtitles, several languages?'],
     plain: '`<video src="film.mp4">` is one line, and it works. For a clip of 20 seconds that is quite enough. But a film of an hour on a phone in a train? If the file is large, it stops all the time. If it is small, it looks bad on the television. One file cannot fit both. How do the large video sites do this?',
@@ -55,6 +55,26 @@
         ]
       },
       {
+        title: 'Follow one film from the click to the picture',
+        body: [
+          'Now put the words together. Somebody presses Play. What travels over the network, in which order?',
+          { table: { title: 'The first two seconds', head: ['Time', 'Request', 'Size', 'What for?'], rows: [
+            ['0 ms', '`main.m3u8`', '1 kB', 'which qualities are there?'],
+            ['80 ms', '`360p.m3u8`', '4 kB', 'the list of pieces for this quality'],
+            ['160 ms', '`360p-1.m4s`', '400 kB', 'seconds 0 to 4'],
+            ['500 ms', '', '', '**the first picture is visible**'],
+            ['510 ms', '`360p-2.m4s`', '400 kB', 'seconds 4 to 8'],
+            ['800 ms', '`720p.m3u8`', '4 kB', 'the network is quick: go up'],
+            ['880 ms', '`720p-3.m4s`', '1.4 MB', 'seconds 8 to 12, sharper now']
+          ] } },
+          'Notice: the pieces 1 and 2 stay in the lower quality. One changes only at the border between two pieces, never in the middle. This is why each piece begins with a keyframe.',
+          'These are all ordinary GET requests for ordinary files. So a CDN can store them, and a server with special software is not necessary. That is the reason why HLS has won.',
+          { play: { id: 'sizes', title: 'Try it: how large is a film?', task: 'How many pieces does a film of two hours have, with four qualities?', js: "const kbit = { '360p': 800, '720p': 2800, '1080p': 5000 };         // per second\nconst seconds = 4, film = 90 * 60;\nfor (const [name, rate] of Object.entries(kbit)) {\n  const piece = rate * seconds / 8;                                // 8 bits are one byte\n  const all = piece * (film / seconds) / 1_000_000;\n  console.log(name.padEnd(5), 'one piece', String(piece).padStart(4), 'kB | whole film', all.toFixed(1), 'GB');\n}\nconsole.log('pieces per quality:', film / seconds);" } },
+          'Look at the sizes in the interview, too: 1080p for 90 minutes is over 3 gigabytes. With 10,000 people watching at the same time this is 50 gigabits per second. So nobody plays videos from their own server.',
+          { think: { q: 'Why is it better to hold the first pieces small than to begin with the best quality?', a: 'A small picture after half a second is pleasanter than a sharp one after three. Most people do not even notice the first four seconds.' } }
+        ]
+      },
+      {
         title: 'What the library does',
         body: [
           'Safari can play HLS by itself. Elsewhere one needs JavaScript that fetches the pieces and hands them over.',
@@ -63,10 +83,10 @@
           { lines: { title: 'Connect it', lang: 'js', rows: [
             ['if (Hls.isSupported()) {', 'Ask this first.'],
             ['  const hls = new Hls({ capLevelToPlayerSize: true });', 'No 1080p for a small window.'],
-            ['  hls.loadSource(url); hls.attachMedia(video);', ''],
+            ['  hls.loadSource(url); hls.attachMedia(video);', 'Load the list of qualities, and connect the library with the `<video>` element.'],
             ['} else if (video.canPlayType(\'application/vnd.apple.mpegurl\')) {', 'For example on an iPhone.'],
             ['  video.src = url;', 'The browser does it alone.'],
-            ['}', '']
+            ['}', 'If neither of the two works, one shows a message with a link to the file.']
           ] } },
           { word: ['DRM', 'Bought films are also encrypted, so that nobody can simply save the pieces. The library asks for the key. For your own films you mostly do not need this.'] },
           { think: { q: 'The library is 150 KB or more. When do you load it?', a: 'Only when a film is really to be played, with `import()`. Until then a picture and a button are enough.' } }
@@ -101,7 +121,7 @@
           'The slider is an `<input type="range">`. A screen reader would read "1,265 of 3,600". Therefore give it a text:',
           { lines: { title: 'The slider', lang: 'jsx', rows: [
             ['<input type="range" aria-label="Position"', 'Arrow keys, Home and End are there by themselves.'],
-            ['  min={0} max={3600} step={5} value={shown}', ''],
+            ['  min={0} max={3600} step={5} value={shown}', 'From the beginning to the end in seconds, in steps of 5. `shown` is the preview while dragging, otherwise the real time.'],
             ['  aria-valuetext="21 minutes 5 seconds"', 'Said in words.'],
             ['  onChange={e => setPreview(+e.target.value)}', 'While dragging: only the preview.'],
             ['  onPointerUp={jump} onKeyUp={jump} />', 'Only at the end does the film jump.']
@@ -157,7 +177,8 @@
       ['HLS or DASH?', 'HLS, because iPhones need it and everything else can play it with a library. With the format CMAF, both lists can share the same pieces.'],
       ['How do the pieces come about?', 'With ffmpeg or a service, after uploading, in a queue. It takes minutes, so the page shows "is being prepared". Important is `-force_key_frames` for the same cuts.'],
       ['How do you test a player?', 'The choice of quality without a film, with recorded networks. The controls with Testing Library. And a few real films in real browsers with a slowed network, above all on an iPhone.'],
-      ['How do you count views honestly?', 'Not when loading, but after for example three seconds of playing. Send it with `sendBeacon`, since many leave the page straight afterwards.']
+      ['How do you count views honestly?', 'Not when loading, but after for example three seconds of playing. Send it with `sendBeacon`, since many leave the page straight afterwards.'],
+      ['What happens over the network when somebody presses Play?', 'First the list of qualities, then the list of pieces for a small quality, then the first piece. After about one or two pieces the player knows the speed and goes up at the next border.']
     ],
     quiz: [
       ['Why is a film cut into pieces?', 'So the quality can change in the middle, and each piece can lie in the CDN.'],
@@ -165,7 +186,8 @@
       ['By what is the quality chosen?', 'By the speed and the buffer.'],
       ['Why begin with a small quality?', 'So the first picture is there quickly.'],
       ['When does the film jump while dragging the slider?', 'Once, when letting go.'],
-      ['What if playing by itself is refused?', 'Show the play button, no error.']
+      ['What if playing by itself is refused?', 'Show the play button, no error.'],
+      ['How large is a piece of 4 seconds with 2,800 kbit per second?', '2,800 times 4, divided by 8, so 1,400 kB.']
     ],
     takeaways: [
       'Pieces, and several qualities.',

@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'How do you run a frontend design interview?',
     concepts: ['architecture', 'communication', 'system-design'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you have a fixed plan for every frontend design question, so that you never sit there and do not know what to say next.',
     ask: ['How do you use the **first minutes** of a frontend design interview?', 'What must your answer **cover**, and in which order?', 'How do you choose what to look at **deeply**?', 'What do you do with a **hint**, a **silence**, or a question you can only answer with **"it depends"**?'],
     plain: 'Somebody says "Design a news feed" and gives you 45 minutes. What do you do?',
@@ -41,6 +41,26 @@
           { table: { title: 'Good questions', head: ['Question', 'What the answer changes'], rows: [['How many products are there?', '20: load all. A million: search on the server.'], ['Phone or computer?', 'Small first load, large buttons'], ['Must search engines find it?', 'Then the server makes the HTML'], ['How new must the prices be?', 'How long you may cache'], ['What does the user do most often?', 'What is loaded first']] } },
           'A question is good if the answer **changes something in your design**. "Which colour is the button?" changes nothing.',
           { think: { q: 'The interviewer says: "Decide that yourself." What do you do?', a: 'Name an assumption aloud and write it down: "Then I assume about 10,000 products, mostly on phones." Now you both have the same task.' } }
+        ]
+      },
+      {
+        title: 'From a sentence to numbers',
+        body: [
+          '"Many users" is not a number. With a rough calculation you know whether something is a problem at all. You need no exact values, only the right **size**: thousand, million or billion.',
+          'Learn a few numbers by heart, then you can calculate everything in your head:',
+          { table: { title: 'Numbers to remember', head: ['Thing', 'Rough size'], rows: [
+            ['a day', '86,400 seconds, so about 100,000'],
+            ['busy hour', 'about 3 times the average'],
+            ['JSON of one entry in a list', '0.5 to 1 kB'],
+            ['small preview picture', '20 to 50 kB'],
+            ['large picture', '100 to 200 kB'],
+            ['good first load of JavaScript', 'under 170 kB'],
+            ['slow phone network', 'about 1.5 Mbit per second, so 200 kB per second']
+          ] } },
+          { play: { id: 'estimate', title: 'Try it: calculate a product list', task: 'A visitor scrolls through 200 products. How long would they wait if you loaded all pictures at once?', js: "const visitors = 2_000_000, pagesEach = 5;               // per day\nconst perSecond = visitors * pagesEach / 100_000;        // a day has about 100,000 seconds\nconsole.log('requests per second on average:', perSecond, '| in the busy hour:', perSecond * 3);\n\nconst items = 24, json = 0.7, picture = 40;              // kB\nconst all = items * (json + picture), visible = 6 * picture + items * json;\nconst slow = 200;                                        // kB per second\nconsole.log('all 24 pictures: ', Math.round(all), 'kB,', (all / slow).toFixed(1), 's on a slow phone');\nconsole.log('only 6 visible:  ', Math.round(visible), 'kB,', (visible / slow).toFixed(1), 's');" } },
+          'Now a sentence such as "I load pictures only when they come into view" is no longer a habit but a **result**: 1.3 seconds instead of 4.9.',
+          'Say each calculation aloud and round boldly. "2 million times 5, divided by 100,000, that is 100 per second." Nobody checks whether it was 115.',
+          { think: { q: 'Is 300 requests per second a lot?', a: 'For a server that has to calculate each time, already noticeable. For a CDN that hands out a stored answer, nothing. So the next question is: may one store the answer?' } }
         ]
       },
       {
@@ -88,6 +108,25 @@
             ['If …, I would …', '"If the search ran in the browser, I would not wait at all."']
           ] } },
           { think: { q: 'The interviewer asks: "Why not simply Redux?" How do you answer?', a: 'With the pattern: "For server data I take a query library, because it brings caching and retrying. Redux could do it, the price would be more code. If the app already uses Redux, I would take RTK Query."' } }
+        ]
+      },
+      {
+        title: 'How are you judged?',
+        body: [
+          'The interviewer has a sheet in front of them. It hardly ever says "found the right solution". There is no single right one. It usually asks about these things:',
+          { table: { title: 'What is on the sheet', head: ['Point', 'One sees it in', 'A frequent mistake'], rows: [
+            ['understands the task', 'useful questions, a clear limit', 'begins at once with React'],
+            ['structure', 'one always knows where you are', 'jumps from topic to topic'],
+            ['knowledge', 'names the browser feature and how it works', 'only names of libraries'],
+            ['weighing up', 'says what is lost', '"that is simply best practice"'],
+            ['depth', 'goes down to an error case', 'stays on the surface everywhere'],
+            ['working together', 'takes hints, asks back', 'defends the first idea']
+          ] } },
+          'From this follows how you use the time. An average answer to **everything** is worth less than a complete overview and **one** part that goes really deep.',
+          'How deep is deep? Use the four questions of the guides: what does it do, how does it work inside, what does it cost, what goes wrong? Take "search while typing":',
+          { ordered: ['**What:** ask after a pause of 250 milliseconds.', '**Inside:** each key clears the old timer and sets a new one.', '**Costs:** the answer comes a quarter of a second later.', '**Goes wrong:** an old answer overtakes a new one. So each answer carries its question, and I throw away what does not fit.'] },
+          'With four such sentences, everybody notices that you have really built this.',
+          { think: { q: 'You notice after 20 minutes that your first idea was bad. What do you do?', a: 'Say it: "With the long list my idea does not hold, because … I change it to …" This is a good sign and not a mistake. Real design works exactly like this.' } }
         ]
       },
       {
@@ -141,7 +180,8 @@
       ['What do you do if the interviewer asks a detail right at the beginning?', 'I answer briefly and say that I will come back to it. Then I return to my plan.'],
       ['Do you need to write code?', 'Usually not. A type, a request or a small function can make something clearer. Ask if they would like to see code.'],
       ['How do you choose the deep dive?', 'I ask: where would this most likely break in real life? Or what is special in this task? For a chat it is the connection, for a feed the long list.'],
-      ['What if I have never built such a thing?', 'Say it, and go back to what you know: components, state, requests, errors. The plan works all the same.']
+      ['What if I have never built such a thing?', 'Say it, and go back to what you know: components, state, requests, errors. The plan works all the same.'],
+      ['How do you estimate the load?', 'Users times actions, divided by 100,000 seconds per day, times three for the busy hour. I only want to know the size, not the exact number.']
     ],
     quiz: [
       ['What do you do in the first five minutes?', 'Ask questions, and write down what belongs to the task.'],
@@ -149,7 +189,8 @@
       ['Which states does a list have, apart from "loaded"?', 'Loading, empty, error, offline or out of date.'],
       ['How does a good sentence about a decision go?', 'I take …, because …, the price is …'],
       ['What do you do with a hint?', 'Take it and change the design.'],
-      ['How do you finish "It depends"?', 'With: "on what", and a decision for each case.']
+      ['How do you finish "It depends"?', 'With: "on what", and a decision for each case.'],
+      ['10 million actions per day: how many per second, roughly?', 'About 100 on average, about 300 in the busy hour.']
     ],
     takeaways: [
       'Ask, draw, data, loading, deep dive, quality, summary.',

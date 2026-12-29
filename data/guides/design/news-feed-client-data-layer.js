@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design the client data layer for a news feed with likes and comments',
     concepts: ['architecture', 'caching', 'state', 'react'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain where the data of a feed is stored in the browser, how a like appears at once, and how old answers are kept out.',
     ask: ['The same post is on the home page, in the search and on its own page. Where is it **stored**?', 'What does the page show **before the server has answered**?', 'Somebody presses the heart **five times quickly**. What happens?', 'One like in a list of 50 posts: how many cards are **drawn again**?'],
     plain: 'You like a post on the home page. Then you open its own page, and there the heart is still empty. How do you prevent such a thing?',
@@ -71,6 +71,25 @@
           { ordered: ['It is the `key` in React, from the beginning, and never changes.', 'If the answer is lost and we send again, the server recognises it: no second comment.', 'If the comment also arrives by another way (live update), we recognise it.'] },
           'And if sending fails? **Never** delete the text. Somebody has written it. Show it with "Not sent. Try again".',
           { think: { q: 'What goes wrong with the index as key until the real id is there?', a: 'When the id arrives, the key changes. React throws the element away and creates a new one: focus and animations are lost.' } }
+        ]
+      },
+      {
+        title: 'Two tabs, one truth',
+        body: [
+          'Somebody has the feed open in two tabs. In the first they like a post. In the second, the heart is still empty. If they click there, they perhaps take their own like away again, without wanting to.',
+          'Each tab has its own memory. So the tabs must talk to each other. You know the tool from the notification bell: a `BroadcastChannel`.',
+          'What is sent? Not the whole store, but the **event**: "for post 7 the wish is now: liked". The other tab carries out the same function as for its own click, only without sending it to the server.',
+          { play: { id: 'tabs', title: 'Try it: the same event in both tabs', task: 'Let tab B send the event on as well. What happens then?', js: "function createTab(name, channel) {\n  const posts = new Map([[7, { liked: false, likes: 12 }]]);\n  const apply = ({ post, to }) => {\n    const p = posts.get(post);\n    if (p.liked === to) return;                                  // already so: change nothing\n    posts.set(post, { liked: to, likes: p.likes + (to ? 1 : -1) });\n  };\n  channel.push(event => { if (event.from !== name) apply(event); });   // from another tab: only apply\n  return {\n    like(post, to) {\n      apply({ post, to });\n      channel.forEach(listener => listener({ from: name, post, to }));  // tell the others\n    },\n    show: () => name + ': ' + JSON.stringify(posts.get(7)),\n  };\n}\nconst channel = [];                                              // stands for a BroadcastChannel\nconst a = createTab('A', channel), b = createTab('B', channel);\na.like(7, true);\nconsole.log(a.show()); console.log(b.show());\na.like(7, true);                                                 // once more the same: nothing changes\nconsole.log(b.show());" } },
+          'Again you see why "`to: true`" is better than "plus one". The same event twice does no harm.',
+          'What if a tab was asleep, or the message was lost? Then it shows something old. So ask the server again when the tab becomes visible, the event is `visibilitychange`. The channel is only for speed, and the server for correctness.',
+          { table: { title: 'What do you send between tabs?', head: ['Thing', 'Send it?'], rows: [
+            ['my likes, my comments', 'yes, as an event'],
+            ['"I have logged out"', '**yes, always.** All tabs must throw their data away.'],
+            ['a loaded page of the feed', 'rarely. Each tab scrolls for itself.'],
+            ['position, open menus', 'no']
+          ] } },
+          'TanStack Query has an extra package for this, `broadcastQueryClient`. It sends changes of the cache to all tabs of the same website.',
+          { think: { q: 'Both tabs send the like to the server. Is this a problem?', a: 'They should not: only the tab with the click sends. But if it happens, "liked: true" is the same twice, so nothing breaks.' } }
         ]
       },
       {
@@ -134,7 +153,8 @@
       ['How do you test the quick clicks?', 'With a pretend server that answers slowly and in the wrong order. At the end, page and server must agree.'],
       ['How does an optimistic update look in TanStack Query?', 'In `onMutate` change the cache and remember the old state, in `onError` put it back, in `onSettled` load again.'],
       ['Where does the state of an open menu belong?', 'Not in this layer. This is state of the interface and stays in the component.'],
-      ['What does React 19 offer?', '`useOptimistic` keeps a change separate from the real data, exactly as here, but only within one component.']
+      ['What does React 19 offer?', '`useOptimistic` keeps a change separate from the real data, exactly as here, but only within one component.'],
+      ['How do you keep two tabs in step?', 'Events over a `BroadcastChannel`, for example "post 7: liked". The other tab applies them without sending. When a tab becomes visible, it asks the server again.']
     ],
     quiz: [
       ['What does "normalised" mean?', 'Each thing is stored exactly once, by its id.'],
@@ -142,7 +162,8 @@
       ['Why is a copy of the whole state dangerous for the rollback?', 'It deletes what has changed in the meantime.'],
       ['How many requests may run per post?', 'One.'],
       ['What is the client id of a comment for?', 'Key in React, and recognising it when sending again.'],
-      ['How do you prevent all cards from being drawn?', 'Each card listens only to its own post.']
+      ['How do you prevent all cards from being drawn?', 'Each card listens only to its own post.'],
+      ['Which event must every tab hear without fail?', 'Logging out. Otherwise private data stays visible in another tab.']
     ],
     takeaways: [
       'Each thing once, lists of ids.',

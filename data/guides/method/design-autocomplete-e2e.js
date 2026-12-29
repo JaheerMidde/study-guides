@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design an autocomplete service end to end: client, API, ranking and caching',
     concepts: ['system-design', 'performance', 'caching', 'accessibility'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design the suggestions under a search field from the key press to the server and back, and explain each part with a number.',
     ask: ['How many people type at the same time?', 'How quick should a suggestion be there?', 'Are the suggestions the same for everybody?', 'How up to date must they be?'],
     plain: 'Somebody types "pe" into the search of a shop, and "pen", "pencil case" and "pepper" appear below. It feels like magic, because it is there after a blink. Behind it, thousands of questions per second may arrive, and each of them has a few milliseconds. "Ask the database with each letter" does not work. What does?',
@@ -61,6 +61,26 @@
           { code: { label: 'The answer', lang: 'json', src: "{ \"q\": \"pe\",\n  \"items\": [ { \"text\": \"pen\", \"kind\": \"search\" }, { \"text\": \"pencil case\", \"kind\": \"product\" } ],\n  \"all\": false }" } },
           'It contains `q`, so that the browser can check whether it still fits what is in the field. And nothing private, because it is shared.',
           { think: { q: 'The person\'s own last searches should be on top. How, without anything private in the shared answer?', a: 'They are stored on the device, and the browser puts them in front.' } }
+        ]
+      },
+      {
+        title: 'Where does the time go?',
+        body: [
+          'You promised: "95 of 100 answers within 100 milliseconds". Now divide these 100 among all stations. This is called a **time budget**, and it shows at once where one has to work:',
+          { table: { title: 'One question on its way', head: ['Station', 'From the CDN', 'Down to the server'], rows: [
+            ['to the nearest city', '15 ms', '15 ms'],
+            ['looking in the store there', '2 ms', '2 ms'],
+            ['from there to the server and back', '', '80 ms'],
+            ['looking up in the table', '', '1 ms'],
+            ['back to the browser', '15 ms', '15 ms'],
+            ['**together**', '**32 ms**', '**113 ms**']
+          ] } },
+          'The most surprising line is the fourth. The search itself, about which everybody talks, takes **one** millisecond. Nearly everything else is distance.',
+          'So the real question is: how many questions does the CDN answer? Calculate with the share of hits:',
+          { play: { id: 'budget', title: 'Try it: how many hits are needed?', task: 'With servers in three parts of the world the way is 20 ms instead of 80. What changes?', js: "const hit = 32, miss = 113;                                     // ms, from the table\nfor (const share of [0.5, 0.8, 0.95, 0.99]) {\n  const average = hit * share + miss * (1 - share);\n  const p95 = share >= 0.95 ? hit : miss;                       // of 100 questions, the 95th slowest\n  console.log((share * 100) + ' % from the CDN | average', average.toFixed(0), 'ms | p95', p95, 'ms');\n}" } },
+          'At 80 percent the average looks good, 48 milliseconds. But p95 is still 113. The goal is only reached from 95 percent on. This is why one agrees on percentiles and not on an average.',
+          'How does one get so many hits? By few different addresses. Small letters, no spaces at the end, the same order of the parameters, and nothing personal in it. Each needless difference makes a new address and a miss.',
+          { think: { q: 'Would HTTP/3 or a faster database help?', a: 'The database hardly, it only takes one millisecond. HTTP/3 helps with poor networks and at the beginning of a connection. But the greatest gain is: answer close to the people.' } }
         ]
       },
       {
@@ -145,7 +165,8 @@
       ['How large does the table become?', '100,000 names with about 15 letters give perhaps a million beginnings. With eight entries each, that is some hundred megabytes, so it fits into memory. For more, limit the beginnings to ten letters.'],
       ['How do you handle several languages?', 'A table per language, and the language in the address, so that the cache separates them. Not from the `Accept-Language` header, since that has many variants.'],
       ['What if one server is not enough?', 'The table is only read, so simply copy it to several. This is the simplest kind of growth. Splitting it by first letter would only be needed if it no longer fits into memory.'],
-      ['How do you test it?', 'The table with fixed examples, the client with a pretended network in which answers overtake each other, and the whole with a load test using real recorded inputs.']
+      ['How do you test it?', 'The table with fixed examples, the client with a pretended network in which answers overtake each other, and the whole with a load test using real recorded inputs.'],
+      ['Where does the time go in an autocomplete?', 'Nearly all of it into the distance. The look-up takes about a millisecond. So the share of answers from the CDN decides.']
     ],
     quiz: [
       ['What does p95 mean?', '95 of 100 answers are quicker.'],
@@ -153,7 +174,8 @@
       ['Why fold the input?', 'So that the same question has one address in the cache.'],
       ['What does the server do per question?', 'One look into a prepared table.'],
       ['What is the feedback loop?', 'What is on top is clicked more and stays on top.'],
-      ['What if a word must go at once?', 'Block it on the server and purge it at the edge.']
+      ['What if a word must go at once?', 'Block it on the server and purge it at the edge.'],
+      ['80 percent hits in the CDN. Is p95 the time of a hit or of a miss?', 'Of a miss. The 95th of 100 questions belongs to the slow 20.']
     ],
     takeaways: [
       'Numbers first.',

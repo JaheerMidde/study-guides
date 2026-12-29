@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design a chat application: ordering, delivery state and offline',
     concepts: ['system-design', 'realtime', 'offline', 'data-structures'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a chat in which no message is lost, none is there twice, and all see the same order, even with a bad network.',
     ask: ['How many people, and how large are the groups?', 'Must it work without network?', 'Are "delivered" and "read" needed?', 'Must the messages be encrypted from end to end?'],
     plain: 'Two people write to each other. "I take a WebSocket and send the text through it." That works on the desk. Then somebody goes into a tunnel. A message was sent, but no answer came. Did it arrive? Another one was missed, and nobody knows. And the order is different on each phone. A chat is not a question of the connection, but of **what is true**.',
@@ -39,6 +39,23 @@
           { list: ['One million people a day, 40 messages each: about 460 per second on average.', 'Groups up to 500 people.', '**Never lose, never twice, the same order for all.** Being 200 ms later is not bad.'] },
           'The last line is the most important. It says what you may sacrifice, if something has to be: the speed, not the correctness.',
           { think: { q: 'How large would the design be for a chat within one company of 200 people?', a: 'One server and one database. The rules for sending and receiving stay the same, because a tunnel is also there with 200 people.' } }
+        ]
+      },
+      {
+        title: 'The data: three tables are enough',
+        body: [
+          'Before ordering and sending, draw what is stored. Beginners forget this, and then discuss messages without knowing what one consists of.',
+          { table: { title: 'Three tables', head: ['Table', 'Fields', 'For what'], rows: [
+            ['`rooms`', '`id`, `last`', '`last` is the highest number given out in this room'],
+            ['`messages`', '`room`, `seq`, `id`, `author`, `text`, `created`', '`room` and `seq` together are unique. `id` comes from the device.'],
+            ['`members`', '`room`, `person`, `read_up_to`', 'who is in it, and up to where have they read?']
+          ] } },
+          'Now each question can be answered by one of them:',
+          { play: { id: 'tables', title: 'Try it: ask the tables', task: 'Which question needs more than one table?', js: "const rooms = [{ id: 'r1', last: 5 }];\nconst messages = [1, 2, 3, 4, 5].map(seq => ({ room: 'r1', seq, id: 'm' + seq, author: seq % 2 ? 'asha' : 'ravi', text: 'text ' + seq }));\nconst members = [{ room: 'r1', person: 'asha', read_up_to: 3 }, { room: 'r1', person: 'ravi', read_up_to: 5 }];\n\nconst after = (room, seq) => messages.filter(m => m.room === room && m.seq > seq);       // what have I missed?\nconst unread = person => members.filter(m => m.person === person)\n  .map(m => ({ room: m.room, count: rooms.find(r => r.id === m.room).last - m.read_up_to }));\nconst readBy = (room, seq) => members.filter(m => m.room === room && m.read_up_to >= seq).map(m => m.person);\n\nconsole.log('missed after 3:', after('r1', 3).map(m => m.seq));\nconsole.log('unread for asha:', unread('asha'));\nconsole.log('who has read number 4?', readBy('r1', 4));" } },
+          'Look at `unread`: no message is counted. It is only a subtraction, `last - read_up_to`. With 300 rooms on the start page this makes the difference between quick and unusable.',
+          "There is one flaw: one's own messages count as unread too. The repair: whoever sends a message has read up to there. So sending also raises one's own `read_up_to`.",
+          'And how is it divided if one database is no longer enough? By `room`. All messages of a room lie on the same machine, and so the numbering stays simple. A search over **all** rooms then becomes difficult. For this one uses a separate search service.',
+          { think: { q: 'Somebody edits a message. Does it get a new number?', a: 'The message keeps its place, so its `seq`. But the devices must hear of the change. So the change itself is an event with a number of its own, "message 4 now reads …".' } }
         ]
       },
       {
@@ -138,7 +155,8 @@
       ['How do you spread the connections over several servers?', 'A load balancer distributes them. Each server knows only its own connections. A message goes to a distribution service, and every server with people from this room passes it on.'],
       ['How do you store a billion messages?', 'Divided by room, since one always asks for one room and a range of numbers. Old parts go to cheaper storage.'],
       ['How do you show "is typing"?', 'As a passing signal without number and without storing. If it gets lost, nothing bad happens. It disappears after five seconds.'],
-      ['How do you test it?', 'With a pretended network that loses, doubles and delays messages by chance, a thousand times over. At the end, all phones must have exactly the list of the server.']
+      ['How do you test it?', 'With a pretended network that loses, doubles and delays messages by chance, a thousand times over. At the end, all phones must have exactly the list of the server.'],
+      ['What is stored for a chat?', 'Rooms with their last number, messages with room, number and an id from the device, and members with "read up to". Unread is a subtraction and not a count.']
     ],
     quiz: [
       ['What is the truth in this design?', 'The numbered list per room on the server.'],
@@ -146,7 +164,8 @@
       ['What does the phone remember when receiving?', 'Up to where it is complete.'],
       ['How is "read" stored?', 'One number per person, which only grows.'],
       ['What is a heartbeat for?', 'To notice that a line that looks open is dead.'],
-      ['What is jitter for?', 'So that not all come back at the same moment.']
+      ['What is jitter for?', 'So that not all come back at the same moment.'],
+      ['How do you get the number of unread messages without counting?', 'Last number of the room minus "read up to" of the person.']
     ],
     takeaways: [
       'The list is the truth, not the line.',

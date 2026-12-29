@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design client-side feature flags with safe defaults and no flicker',
     concepts: ['architecture', 'performance', 'experiments', 'reliability'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can show a new version to only a part of the visitors, without flicker, and with a safe answer when something fails.',
     ask: ['Some visitors should see a new version of a page. **Where** and **when** is this decided?', 'How does the same person get the **same** answer tomorrow, without a list of all persons?', 'The flag service does **not answer**. What do visitors see, and how long do they wait?', 'Pages come from a **CDN**. How does it know who gets which version?'],
     plain: 'You want to show a new checkout to 10 percent of the visitors first. If something goes wrong, you switch it off without a release. How does it work?',
@@ -74,6 +74,18 @@
           { play: { id: 'safe', title: 'Try it: always an answer', js: "const place = id => Number(id.at(-1)) * 10;          // very simple, only for this example\n\nfunction decide(rule, id, safe) {\n  if (!rule || typeof rule.on !== 'boolean') return safe;      // nothing known\n  if (!rule.on) return false;                                    // switched off for all\n  if (rule.always?.includes(id)) return true;\n  return place(id) < rule.percent;\n}\n\nconst rule = { on: true, percent: 30, always: ['asha-9'] };\nconsole.log('ravi-1:', decide(rule, 'ravi-1', false));\nconsole.log('ravi-7:', decide(rule, 'ravi-7', false));\nconsole.log('asha-9:', decide(rule, 'asha-9', false));\nconsole.log('switched off:', decide({ ...rule, on: false }, 'asha-9', false));\nconsole.log('service is down:', decide(undefined, 'ravi-1', false));", task: 'For an emergency switch "search is allowed", which safe value would be right?' } },
           'And nobody waits for the service: the server fetches the rules every 30 seconds **in the background** and keeps the last good ones. Deciding is then only a calculation without a network.',
           { think: { q: 'Is the safe value always `false`?', a: 'No. For "search is allowed" it is `true`. Ask: what should happen if we know nothing?' } }
+        ]
+      },
+      {
+        title: 'A rule with conditions, step by step',
+        body: [
+          '"10 percent" is the simplest rule. In reality there are more: "The team sees it always. In India for 50 percent. Otherwise nobody, and never on version 3 of the app." How does one decide in such a case?',
+          'A rule is a list of lines. One goes through it **from top to bottom**, and the first line that fits decides:',
+          { play: { id: 'rules', title: 'Try it: the first line that fits', task: 'Put the last line at the top. Who sees the new version now?', js: "const hash = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) % 100; };\n\nconst flag = { name: 'newCheckout', safe: false, lines: [\n  { if: { app: v => v === 3 },              give: false },                 // known to be broken there\n  { if: { mail: v => v?.endsWith('@shop.example') }, give: true },         // the team\n  { if: { country: v => v === 'IN' },       percent: 50, give: true },     // half of India\n] };\n\nfunction decide(flag, person) {\n  for (const line of flag.lines) {\n    const fits = Object.entries(line.if).every(([field, test]) => test(person[field]));\n    if (!fits) continue;                                                   // next line\n    if (line.percent !== undefined && hash(flag.name + person.id) >= line.percent) continue;\n    return { value: line.give, why: Object.keys(line.if).join() };\n  }\n  return { value: flag.safe, why: 'nothing fitted' };\n}\nconsole.log(decide(flag, { id: 'u1', app: 3, mail: 'asha@shop.example' }));\nconsole.log(decide(flag, { id: 'u2', app: 4, mail: 'asha@shop.example' }));\nfor (const id of ['u3', 'u4', 'u5', 'u6']) console.log(id, decide(flag, { id, app: 4, country: 'IN' }));" } },
+          'The order is important. "Never on version 3" stands at the top, so that not even the team gets it.',
+          'And each answer says **why**. When support asks "Why does this customer see the old page?", you can give an answer. Without the reason one searches for hours.',
+          { callout: { kind: 'warn', title: 'Do not send the rules to the browser', paras: ['They contain addresses and plans. The browser only gets the finished values: `{ newCheckout: true }`.'] } },
+          { think: { q: 'Somebody moves from India to Germany. What happens to the version they see?', a: 'The third line no longer fits, so they get the old one. If this must not happen in the middle of an experiment, remember the first decision for each person.' } }
         ]
       },
       {
@@ -141,7 +153,8 @@
       ['How does a colleague see the new version before all others?', 'With a list "always" in the rule. For a preview, also with an address or a cookie that is only accepted from employees.'],
       ['Two experiments are running on the same page. Is this a problem?', 'With independent hashes the groups mix evenly. Only if both change the same place should one exclude the other.'],
       ['How quickly does the emergency switch work?', 'As quickly as the rules are fetched, so about 30 seconds. And the stored pages at the CDN must not live longer either.'],
-      ['Why not simply one cookie per flag?', 'It works for a few. With many, every request becomes larger, and changing the percentage is difficult.']
+      ['Why not simply one cookie per flag?', 'It works for a few. With many, every request becomes larger, and changing the percentage is difficult.'],
+      ['How do you evaluate a flag with several conditions?', 'A list of lines from top to bottom, the first that fits decides. Then a percentage with a hash. I store the reason, so that one can explain a decision later.']
     ],
     quiz: [
       ['Where is the decision made?', 'On the server or at the edge, before the first picture.'],
@@ -149,7 +162,8 @@
       ['What happens from 10 to 20 percent?', 'The first 10 percent stay, others are added.'],
       ['When does the safe value count?', 'When there is no rule or no service.'],
       ['What belongs in the key of the CDN?', 'The values that change this page.'],
-      ['When is a flag finished?', 'When the `if` and the old version are deleted.']
+      ['When is a flag finished?', 'When the `if` and the old version are deleted.'],
+      ['Where are the rules evaluated?', 'On the server or at the edge. The browser only gets the finished values.']
     ],
     takeaways: [
       'Decide before the first picture.',

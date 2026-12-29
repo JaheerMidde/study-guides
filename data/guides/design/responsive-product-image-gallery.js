@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design a responsive, fast product image gallery (srcset, sizes, formats, CLS)',
     concepts: ['performance', 'html', 'css', 'accessibility'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can deliver a picture in the right size to every device, load the first one quickly, and build a gallery that does not jump or flash.',
     ask: ['A page shows one **large photo**, six small ones and a zoom. Which files do you need?', 'What do **`srcset`** and **`sizes`** say?', 'How do you make the first photo **fast**, and how do you keep the page from **jumping**?', 'What do you see between the click on a small photo and the large one?'],
     plain: 'A phone with 390 pixels loads a photo with 4000 pixels. It looks good, but it takes four seconds. How does each device get exactly what it needs?',
@@ -90,6 +90,30 @@
         ]
       },
       {
+        title: 'On the phone: swipe with scroll snap',
+        body: [
+          'On a phone nobody presses small photos. One swipes. For this you need no library and no calculation with fingers. The browser can scroll, and CSS can say where it should stop:',
+          { lines: { title: 'a row that snaps', lang: 'css', rows: [
+            ['.photos { display: flex; overflow-x: auto;', 'All large photos side by side. The row can be scrolled sideways.'],
+            ['  scroll-snap-type: x mandatory;', 'Sideways, and it must **always** stop at a photo.'],
+            ['  overscroll-behavior-x: contain; }', 'At the end of the row the browser does not go "one page back".'],
+            ['.photos > * { flex: 0 0 100%;', 'Each photo is exactly as wide as the row.'],
+            ['  scroll-snap-align: center;', 'The middle of the photo stops in the middle of the row.'],
+            ['  scroll-snap-stop: always; }', 'A strong swipe goes only **one** photo further, not three.']
+          ] } },
+          '`mandatory` always stops at a photo. The other value, `proximity`, only stops if one is near. It fits long texts, in which one also wants to stop in between.',
+          { play: { id: 'swipe', title: 'Try it: swipe, and the dots follow', task: 'Take away `scroll-snap-stop: always` and swipe strongly on a phone.', html: "<style>\n  .photos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 260px; }\n  .photos > div { flex: 0 0 100%; height: 110px; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; font-size: 28px; color: white; }\n  .dots button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #777; background: none; }\n  .dots [aria-current] { background: #0a58ca; }\n</style>\n<div class=\"photos\" id=\"row\" tabindex=\"0\" role=\"region\" aria-label=\"Photos of the pen\">\n  <div style=\"background:#0a58ca\">1</div><div style=\"background:#5c2d91\">2</div><div style=\"background:#146c43\">3</div>\n</div>\n<div class=\"dots\" id=\"dots\"></div>\n<script>\n  const slides = [...row.children];\n  slides.forEach((s, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Photo ' + (i + 1));\n    b.onclick = () => s.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); dots.append(b); });\n  const mark = () => { const at = Math.round(row.scrollLeft / row.clientWidth);\n    [...dots.children].forEach((b, i) => b.toggleAttribute('aria-current', i === at)); };\n  row.addEventListener('scroll', mark); mark();\n</script>" } },
+          'How do the dots know which photo is visible? The script asks while scrolling: scrolled distance divided by the width. With an `IntersectionObserver` and `threshold: 0.6` it goes without calculating.',
+          'Now loading matters again. In a row, photo 2 lies directly **beside** the visible one. For the browser it is "near", so `loading="lazy"` fetches it early. That is good for the second one. For photo 3 to 6 only load when photo 2 is reached.',
+          { table: { title: 'Computer and phone', head: ['', 'Computer', 'Phone'], rows: [
+            ['choosing', 'small photos beside it', 'swipe, dots below'],
+            ['enlarging', 'click opens a dialog', 'two fingers'],
+            ['how is it built?', 'the same HTML. CSS shows the small photos or the row.', 'the same']
+          ] } },
+          { think: { q: 'With the mouse one cannot swipe. How does one go on there?', a: 'With the small photos or arrows. They call `scrollIntoView` on the right photo, so it is the same row for everybody. And with `tabindex="0"` on the row the arrow keys work too.' } }
+        ]
+      },
+      {
         title: 'Buttons, names and zoom',
         body: [
           { ordered: ['The small photos are **buttons** with the picture inside. The current one has `aria-current="true"`.', 'Each has a useful `alt`: "Pen from the side", not "photo 3".', 'The zoom opens a `<dialog>`. Only then is the file with 2400 pixels loaded.', 'Do not lock pinching with two fingers. Never `user-scalable=no`.'] },
@@ -126,7 +150,8 @@
       { wrong: '`loading="lazy"` on the first photo.', right: 'It is the LCP. Load it with high priority.' },
       { wrong: 'Loading all large photos in advance.', right: 'On pointing, focus or click.' },
       { wrong: 'Simply changing `src`.', right: 'Keep the old photo until the new one has been decoded.' },
-      { wrong: 'No width and height.', right: 'Reserve the space, otherwise the text jumps.' }
+      { wrong: 'No width and height.', right: 'Reserve the space, otherwise the text jumps.' },
+      { wrong: 'Building swiping with pointer events.', right: '`scroll-snap` can do it without JavaScript, with the right momentum on each device.' }
     ],
     say: [
       'I offer each photo in several widths with srcset, and say with sizes how wide the place is. The browser chooses, because it knows the density of the screen. With picture I offer AVIF and WebP, JPEG for old ones.',
@@ -137,7 +162,8 @@
       ['How many widths do you make?', 'Four to six, for example 400, 800, 1200, 1600. More hardly saves anything and fills the storage.'],
       ['Would you use `next/image`?', 'In a Next.js project yes. It creates the sizes and formats. You still have to give a good `sizes`.'],
       ['How do you measure success?', 'LCP and CLS of real visitors, and the transferred bytes for pictures per page.'],
-      ['What about a video in the gallery?', 'A still picture first, with a play button. Load the video only after the click.']
+      ['What about a video in the gallery?', 'A still picture first, with a play button. Load the video only after the click.'],
+      ['How do you build swiping on the phone?', 'A scrolling row with `scroll-snap-type: x mandatory`. The dots follow the scroll position, and arrows call `scrollIntoView`.']
     ],
     quiz: [
       ['What does `800w` in `srcset` mean?', 'The file is 800 pixels wide.'],
@@ -145,7 +171,8 @@
       ['Place 400 pixels, density 2. How wide should the file be?', '800 pixels.'],
       ['Which picture gets `fetchpriority="high"`?', 'Only the large one at the top.'],
       ['How do you prevent jumping?', 'With width and height, or `aspect-ratio`.'],
-      ['When is the new photo shown?', 'When it has been loaded and decoded.']
+      ['When is the new photo shown?', 'When it has been loaded and decoded.'],
+      ['What does `scroll-snap-stop: always` do?', 'A strong swipe stops at the next photo and does not jump over several.']
     ],
     takeaways: [
       'You offer, the browser chooses.',

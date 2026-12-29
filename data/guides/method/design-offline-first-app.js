@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design an offline-first app with sync and conflict resolution',
     concepts: ['system-design', 'offline', 'storage', 'sync'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design an app that works without network exactly as with it, and that brings together the changes of several people without losing any.',
     ask: ['Who works without network, and for how long?', 'Do several people change the same things?', 'What must never get lost?', 'Are there large files such as photos?'],
     plain: 'Somebody counts goods in a cellar, without network. They enter 40 rows, and upstairs everything should reach the server. "We have a service worker, so it works offline." It does **open**. But where do the 40 rows go? What if a colleague has changed the same row meanwhile? And if the server says "please sign in again", are they gone?',
@@ -53,6 +53,23 @@
           { word: ['IndexedDB', 'The data lies in the database of the browser. The screen is always calculated from it, never directly from an answer of the server.'] },
           'So there is no "offline mode" to be built. There is only one way, and it works everywhere.',
           { think: { q: 'Why is this also quicker with a good network?', a: 'The screen does not wait for the server. Reading from the device takes a few milliseconds.' } }
+        ]
+      },
+      {
+        title: 'What does the person need to see?',
+        body: [
+          'Offline-first is not only technology. Without a network, **uncertainty** is the largest problem: "Is it saved? Do the others see it? Can I close the laptop?"',
+          { table: { title: 'What does the page show?', head: ['Situation', 'Good', 'Bad'], rows: [
+            ['no network', 'small line: "Offline. You can go on working."', 'a red box over the whole page'],
+            ['a changed row', 'a small clock sign next to it, "not sent yet"', 'nothing'],
+            ['three changes are waiting', '"3 changes are waiting" at a fixed place', 'only a turning wheel'],
+            ['network is back', 'the signs disappear quietly', 'a message for each change'],
+            ['a change was refused', 'at the row: what, why, and a button', 'a message that disappears after 5 seconds']
+          ] } },
+          'Never lock the page. Whoever is offline can still read, search and write. Only a few things really need the network. Say this at the button itself: "Paying needs a connection".',
+          'How do you find out whether there is a network? `navigator.onLine` is not reliable. `false` is right, but `true` only means "connected to **something**", perhaps to a hotel whose login page blocks everything.',
+          { play: { id: 'online', title: 'Try it: believe your own requests', task: 'In which line does `navigator.onLine` alone mislead?', js: "let state = 'online', failed = 0;\nfunction report(result, browserSays) {\n  if (browserSays === false) { state = 'offline'; failed = 3; }      // if the browser says \"no\", it is right\n  else if (result === 'ok') { state = 'online'; failed = 0; }        // something has really worked\n  else if (++failed >= 2) state = 'offline';                         // twice in a row nothing: do not believe it\n  console.log('request:', String(result).padEnd(5), '| onLine:', String(browserSays).padEnd(5), '->', state);\n}\nreport('ok', true);\nreport('fail', true);          // once can happen\nreport('fail', true);          // the hotel network: connected, but nothing gets through\nreport(null, false);\nreport('ok', true);" } },
+          { think: { q: 'Do you need a button "Synchronise now"?', a: 'Technically no, it happens by itself. But many people feel safer with it. It also helps when a pause between two attempts is long at the moment.' } }
         ]
       },
       {
@@ -147,7 +164,8 @@
       ['How do you show the state to the person?', 'Quietly: "Compared 5 minutes ago" and "3 changes only on this device". A red bar for missing network is not necessary, since everything works.'],
       ['When does it compare?', 'After each change, when the network returns, when the page becomes visible, and every few minutes. Background Sync only exists in some browsers, so it is an extra.'],
       ['How do you test it?', 'Three pretended devices, chance, and a network that loses answers. After a thousand rounds all must be equal **and** the sums must fit what the people did. Only "all are equal" would also be true if all were wrong.'],
-      ['How does somebody new get the first data?', 'As one packet with a position: "This is the state at number 9,120". After that only the news. Load only what this person needs.']
+      ['How does somebody new get the first data?', 'As one packet with a position: "This is the state at number 9,120". After that only the news. Load only what this person needs.'],
+      ['How do you notice that there is no network?', '`navigator.onLine === false` is reliable, `true` is not. So I go by my own requests: two failures in a row mean offline, one success means online.']
     ],
     quiz: [
       ['What are the two things on the device?', 'The last word of the server and the outbox.'],
@@ -155,7 +173,8 @@
       ['Why "1 less" and not "now 2"?', 'So changes of several people can be added.'],
       ['What is a tombstone for?', 'So that other devices learn of the deletion.'],
       ['When is something a conflict?', 'If the field no longer has the value that the device had seen.'],
-      ['What happens at 401?', 'The outbox stays, and the person signs in again.']
+      ['What happens at 401?', 'The outbox stays, and the person signs in again.'],
+      ['`navigator.onLine` is `true`. Is there internet?', 'Not certain. There is only some connection, perhaps without a way out.']
     ],
     takeaways: [
       'Always read and write on the device.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design a notification bell: unread count, live updates and multiple tabs',
     concepts: ['realtime', 'architecture', 'state', 'accessibility'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a bell with a number that is always right: live, in all tabs, and after a break.',
     ask: ['A bell in the header shows a **number**, a press opens a **list**. What does the page load, and when?', 'What does the number **mean**? When does it go down?', 'Somebody has **ten tabs** open. How many connections are there?', 'The laptop was asleep for an hour. What happens when it **wakes up**?'],
     plain: 'You have all seen it: a red 3 at the bell, and when you open the list, nothing is new. How do you build a bell that you can trust?',
@@ -25,7 +25,9 @@
       need: 'The bell is small, but it contains three real problems: what does the number mean, how do new messages arrive, and how do several tabs stay the same? We solve them one after the other.'
     },
     words: [
-      ['Badge', 'The small number at the bell.'], ['Seen', 'The person has opened the list.'], ['Read', 'The person has opened this one message.'], ['Sequence number', 'Every message of a person gets the next number: 1, 2, 3 …'], ['SSE', 'An open connection over which the server sends messages.'], ['EventSource', 'The tool of the browser for SSE.'], ['BroadcastChannel', 'A channel between tabs of the same website.'], ['Web Lock', 'A lock that only one tab can hold at a time.'], ['Live region', 'Text that is read out when it changes.']
+      ['Badge', 'The small number at the bell.'], ['Seen', 'The person has opened the list.'], ['Read', 'The person has opened this one message.'], ['Sequence number', 'Every message of a person gets the next number: 1, 2, 3 …'], ['SSE', 'An open connection over which the server sends messages.'], ['EventSource', 'The tool of the browser for SSE.'], ['BroadcastChannel', 'A channel between tabs of the same website.'], ['Web Lock', 'A lock that only one tab can hold at a time.'], ['Live region', 'Text that is read out when it changes.'],
+      ['SharedWorker', 'One script in the background that all tabs of a website use together.'],
+      ['Port', 'The line between one tab and the SharedWorker.']
     ],
     big: [
       { figure: 'way' },
@@ -84,6 +86,46 @@
         ]
       },
       {
+        title: 'The other way: a SharedWorker',
+        body: [
+          'With the lock, one **tab** holds the connection. If it is closed, another one takes over. There is a more direct way: a program that belongs to no tab at all.',
+          { word: ['SharedWorker', 'A script that runs once per website in the background, however many tabs are open. It starts with the first tab and ends with the last one.'] },
+          { word: ['Port', 'Each tab gets its own line to it. Messages go in both directions.'] },
+          { lines: { title: 'bell-worker.js', lang: 'js', rows: [
+            ['const ports = new Set();', 'All tabs that are connected.'],
+            ['let source = null;', 'The one connection to the server.'],
+            ['onconnect = event => {', 'Runs each time a tab appears.'],
+            ['  const port = event.ports[0];', 'The line to this tab.'],
+            ['  ports.add(port);', 'Remember it.'],
+            ['  source ??= listen();', 'Only the first tab opens the connection.'],
+            ["  port.postMessage({ type: 'state', count, last });", 'The new tab gets the present number at once, without a request.'],
+            ["  port.onmessage = e => { if (e.data === 'bye') ports.delete(port); };", 'The tab says goodbye.'],
+            ['};', 'The end.'],
+            ['function listen() {', 'Opens the connection.'],
+            ["  const s = new EventSource('/api/bell/stream');", 'The same as before.'],
+            ['  s.onmessage = e => { store(e.data); for (const p of ports) p.postMessage(e.data); };', 'Keep it, and tell all tabs.'],
+            ['  return s;', 'Remember it, so that there is only one.'],
+            ['}', 'The end.']
+          ] } },
+          { lines: { title: 'in the page', lang: 'js', rows: [
+            ["const worker = new SharedWorker('/bell-worker.js');", 'Starts it, or connects to the running one.'],
+            ['worker.port.onmessage = e => receive(e.data);', 'A message from the worker.'],
+            ["addEventListener('pagehide', () => worker.port.postMessage('bye'));", 'There is **no** event in the worker for a closed tab. So the tab must say it itself.']
+          ] } },
+          { table: { title: 'Which way?', head: ['', 'Web Lock and BroadcastChannel', 'SharedWorker'], rows: [
+            ['who holds the connection?', 'one of the tabs', 'a script of its own'],
+            ['if this tab is closed', 'short break, another takes over', 'nothing happens'],
+            ['new tab', 'asks the server once', 'gets the number from the worker'],
+            ['work', 'a few lines in the page', 'an own file, an own build'],
+            ['support', 'all browsers for years', 'complete only since May 2026. Older phones do not have it.'],
+            ['looking for mistakes', 'in the normal tools', 'in a separate window of the tools']
+          ] } },
+          "So for most projects the lock is the better answer. Name the SharedWorker as an alternative, and give the reason. If you take it, check `'SharedWorker' in window` and fall back to the first way.",
+          'Do not confuse it with the **service worker**. This one also exists only once, but it is made for requests and pushes. The browser stops it after some seconds without work. It cannot hold a connection open.',
+          { think: { q: 'A tab crashes and never sends "bye". What happens?', a: 'Its port stays in the list, and messages go nowhere. This does little harm. Whoever wants it clean sends a sign of life from each tab, and removes ports that are silent.' } }
+        ]
+      },
+      {
         title: 'Wake up, and be quiet',
         body: [
           'During a break, messages are missed. So after every new connection, the page asks: "**What comes after number 7?**" The last number is all it has to remember.',
@@ -124,7 +166,8 @@
       { wrong: 'Opening the list sends "mark everything as seen".', right: 'Send the last number that was on the screen.' },
       { wrong: 'For each message `count + 1`.', right: 'Store by number and calculate. Messages can come twice.' },
       { wrong: 'Every tab opens its own connection.', right: 'One tab holds the lock and shares.' },
-      { wrong: 'The number is an `aria-live` region.', right: 'One calm sentence when it has become quiet.' }
+      { wrong: 'The number is an `aria-live` region.', right: 'One calm sentence when it has become quiet.' },
+      { wrong: 'Holding a live connection in the service worker.', right: 'The browser stops it when it has nothing to do. Take one tab with a lock, or a SharedWorker.' }
     ],
     say: [
       'First I clarify the number: new since the last look. Seen is one position per person, read is a mark for each message. The server gives the messages growing numbers.',
@@ -135,7 +178,8 @@
       ['SSE or WebSocket?', 'SSE, because only the server sends. A WebSocket is worth it if the page has one anyway, for example for a chat.'],
       ['Could `localStorage` replace the channel?', 'Its `storage` event also reaches other tabs. But it is meant for storing, not for sending. The channel is clearer.'],
       ['How do you test several tabs?', 'The store receives events, so two stores in one test are enough. Then one test in a real browser with two pages.'],
-      ['The list has 5,000 old entries. What do you do?', 'Load 20 at a time, and keep only a few pages in memory.']
+      ['The list has 5,000 old entries. What do you do?', 'Load 20 at a time, and keep only a few pages in memory.'],
+      ['Do you know another way to share a connection between tabs?', 'A SharedWorker: one script for all tabs, which each connect through a port. New tabs get the present state at once. But it is only complete in all browsers since May 2026.']
     ],
     quiz: [
       ['What is the difference between seen and read?', 'Seen: the list was open. Read: this message was opened.'],
@@ -143,7 +187,8 @@
       ['Why calculate instead of `count + 1`?', 'Messages can arrive twice.'],
       ['How many connections with ten tabs?', 'One.'],
       ['What does the page ask after a break?', 'Everything after the last number.'],
-      ['Which name does the button have?', 'For example "Notifications, 3 new".']
+      ['Which name does the button have?', 'For example "Notifications, 3 new".'],
+      ['How does a SharedWorker notice that a tab was closed?', 'Not by itself. The tab has to say goodbye, for example at `pagehide`.']
     ],
     takeaways: [
       'New since the last look.',
@@ -216,7 +261,8 @@
       ['MDN: BroadcastChannel', 'https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel'],
       ['HTML Standard: Last-Event-ID', 'https://html.spec.whatwg.org/multipage/server-sent-events.html#the-last-event-id-header'],
       ['W3C: ARIA22, role=status for status messages', 'https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22'],
-      ['W3C APG: Disclosure pattern', 'https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/']
+      ['W3C APG: Disclosure pattern', 'https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/'],
+      ['MDN: SharedWorker', 'https://developer.mozilla.org/en-US/docs/Web/API/SharedWorker']
     ],
     portal: {
       good: ['Badge = new since the last look: `seenUpTo` is one position per person (only moves forwards); the server gives { count, upTo, seenUpTo }, the page adds what came after `upTo`. Store by sequence number and calculate, so doubles and late messages do no harm.', 'All tabs ask for one Web Lock; the holder opens the SSE connection and shares through a `BroadcastChannel`; after a break: "everything after n". List only when pressed, one calm `role="status"` sentence.'],

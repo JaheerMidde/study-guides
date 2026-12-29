@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design autosave for a long form: drafts, conflicts and lost connections',
     concepts: ['architecture', 'reliability', 'storage', 'ux'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a form that saves by itself, loses nothing without a network, and does not overwrite the work of others.',
     ask: ['A form has **forty fields**. When do you save, and what do you send?', 'A save is slow, and the person **types on**. How do you prevent the old text from winning?', 'The same form is open on **two devices**. What happens?', 'The **battery** is empty in the middle of a sentence. What is left?'],
     plain: 'Nobody presses "Save" any more. Texts, tables and notes save themselves. What must you think of so that nothing gets lost?',
@@ -25,7 +25,10 @@
       need: 'We go from simple to difficult: first save on the device, then on the server, then with two people at the same time. Each step solves exactly one problem.'
     },
     words: [
-      ['Autosave', 'Saving without a button.'], ['Draft', 'The version that is not finished yet.'], ['Debounce', 'Wait for a pause while typing.'], ['Version', 'A number that grows with every save.'], ['Conflict', 'Two people have changed the same thing.'], ['409', 'Status code "conflict": the server refuses.'], ['Base', 'The version with which both have begun.'], ['Three-way merge', 'Compare base, mine and theirs, field by field.'], ['visibilitychange', 'The event when the page is hidden.']
+      ['Autosave', 'Saving without a button.'], ['Draft', 'The version that is not finished yet.'], ['Debounce', 'Wait for a pause while typing.'], ['Version', 'A number that grows with every save.'], ['Conflict', 'Two people have changed the same thing.'], ['409', 'Status code "conflict": the server refuses.'], ['Base', 'The version with which both have begun.'], ['Three-way merge', 'Compare base, mine and theirs, field by field.'], ['visibilitychange', 'The event when the page is hidden.'],
+      ['ETag', 'A label for the present version of something. The server sends it along.'],
+      ['If-Match', '"Only do it if the label is still this one."'],
+      ['412', 'Status code: the condition was not fulfilled.']
     ],
     big: [
       { figure: 'two' },
@@ -74,6 +77,25 @@
         ]
       },
       {
+        title: 'The same with HTTP: `ETag` and `If-Match`',
+        body: [
+          'You have put the version into the data. HTTP already has something ready for this. You know the `ETag` from caching: a label for the present state. There it saves loading. Here it protects against overwriting.',
+          { word: ['ETag', 'The server sends it with every answer: `ETag: "v3"`. It changes as soon as the content changes.'] },
+          { word: ['If-Match', 'When saving, the page sends the label back: "Only save if you still have this version."'] },
+          { word: ['412', '"Precondition Failed". The label no longer fits, so somebody else has saved in between.'] },
+          { code: { label: 'the conversation', lang: 'http', src: "GET /api/forms/7\n200 OK\nETag: \"v3\"\n\nPATCH /api/forms/7\nIf-Match: \"v3\"\n{ \"title\": \"New\" }\n200 OK\nETag: \"v4\"\n\nPATCH /api/forms/7        <- the second device, still with the old label\nIf-Match: \"v3\"\n412 Precondition Failed" } },
+          { play: { id: 'match', title: 'Try it: a server with labels', task: 'Leave out the label in the third call. What should a careful server answer?', js: "const form = { title: 'Old', version: 3 };\nfunction patch(changes, headers = {}) {\n  const now = `\"v${form.version}\"`;\n  if (!headers['If-Match']) return { status: 428, note: 'please send If-Match' };        // no label at all\n  if (headers['If-Match'] !== now) return { status: 412, etag: now, current: { ...form } };\n  Object.assign(form, changes); form.version++;\n  return { status: 200, etag: `\"v${form.version}\"` };\n}\nconsole.log('laptop:', patch({ title: 'From the laptop' }, { 'If-Match': '\"v3\"' }));\nconsole.log('phone: ', patch({ title: 'From the phone' }, { 'If-Match': '\"v3\"' }));\nconsole.log('the form:', form);" } },
+          { table: { title: '409 or 412?', head: ['', 'Own version in the data', '`ETag` with `If-Match`'], rows: [
+            ['where is the version?', 'in the body: `{ "version": 3, … }`', 'in the header'],
+            ['answer if it is old', '409 Conflict', '412 Precondition Failed'],
+            ['advantage', 'easy to see, easy to store in the draft', 'a standard. Many tools and servers know it.']
+          ] } },
+          'Both do the same. In the interview, name both and choose one. If the API of the company already uses `ETag`, take that.',
+          'A trap: some servers send **weak** labels, `W/"v3"`. They mean "roughly the same" and are not allowed for `If-Match`. For saving you need a strong one.',
+          { think: { q: 'What is the difference between `If-None-Match` and `If-Match`?', a: '`If-None-Match` is for reading: "Send it only if it has **changed**." `If-Match` is for writing: "Save only if it has **not** changed."' } }
+        ]
+      },
+      {
         title: 'Merge field by field',
         body: [
           { word: ['Conflict', 'Many 409 answers are no real problem: Asha has changed the title, Ravi the text. Both can stay.'] },
@@ -91,6 +113,23 @@
           { code: { label: 'the last chance', lang: 'js', src: "document.addEventListener('visibilitychange', () => {\n  if (document.visibilityState === 'hidden') saveNow();\n});\n\n// so that the request survives the end of the page:\nfetch(url, { method: 'PATCH', body, headers, keepalive: true });" } },
           'If even that does not arrive, there is still the copy on the device from step 1. That is why there are two places.',
           { think: { q: 'What about the question "Do you really want to leave the page?" (`beforeunload`)?', a: 'Only if something is really open and cannot be saved. It annoys, and on phones it often does not appear at all.' } }
+        ]
+      },
+      {
+        title: 'What the person sees of all this',
+        body: [
+          'All this work is invisible. The person only wants to know one thing: "Is my text safe?" A single line at a fixed place answers this. It must never lie:',
+          { table: { title: 'The line', head: ['Situation', 'Text'], rows: [
+            ['typed, not sent yet', '"Changes stored on this device"'],
+            ['request is running', '"Saving …"'],
+            ['everything confirmed', '"Saved at 14:05"'],
+            ['no network', '"No connection. Your text is safe on this device."'],
+            ['conflict', '"Also changed by Ravi. Please compare." with a button'],
+            ['signed out', '"Please sign in again. Nothing is lost." with a button']
+          ] } },
+          { play: { id: 'line', title: 'Try it: one function for the line', task: 'In which order must the questions be asked? Exchange the first two.', js: "function statusLine({ conflict, signedOut, online, saving, open, savedAt }) {\n  if (conflict) return 'Also changed by somebody else. Please compare.';      // the most urgent things first\n  if (signedOut) return 'Please sign in again. Nothing is lost.';\n  if (!online) return open ? 'No connection. Your text is safe on this device.' : 'No connection. Everything is saved.';\n  if (saving) return 'Saving …';\n  if (open) return 'Changes stored on this device';\n  return savedAt ? 'Saved at ' + savedAt : 'Nothing changed yet';\n}\nconst base = { online: true };\nconsole.log(statusLine({ ...base, open: true }));\nconsole.log(statusLine({ ...base, open: true, saving: true }));\nconsole.log(statusLine({ ...base, open: false, savedAt: '14:05' }));\nconsole.log(statusLine({ online: false, open: true }));" } },
+          'Two details. "Saving …" should not flash at each letter: only show it if it takes longer than about half a second. And for screen readers use `role="status"`, but announce only the important changes: saved for the first time, no connection, conflict. Otherwise it speaks every two seconds.',
+          { think: { q: 'Is "All changes saved" allowed as soon as the text is on the device?', a: 'No. The person reads: "I can go on at another computer." So say where it is.' } }
         ]
       }
     ],
@@ -124,7 +163,8 @@
       { wrong: '`dirty = false` after the answer.', right: 'Compare the draft with what was confirmed.' },
       { wrong: 'Showing "Saved" as soon as the request was sent.', right: 'Only when the server has confirmed it.' },
       { wrong: 'With each 409 a window: "Somebody has changed this form".', right: 'First merge by field. Ask only about real conflicts.' },
-      { wrong: 'Saving in `beforeunload`.', right: 'On `visibilitychange`, and every letter on the device.' }
+      { wrong: 'Saving in `beforeunload`.', right: 'On `visibilitychange`, and every letter on the device.' },
+      { wrong: '`If-Match` with a weak label (`W/"…"`).', right: 'For writing the label must be strong. Otherwise the server refuses, or overwrites after all.' }
     ],
     say: [
       'I save at two places: every letter on the device, and the changed fields on the server after a pause of one and a half seconds, or after ten seconds at the latest.',
@@ -135,7 +175,8 @@
       ['How long should the pause be?', 'One to two seconds. Shorter gives many requests, longer feels unsafe.'],
       ['How do you test it?', 'With fake timers and a pretend server: typing during the save, a 409 with and without a conflict, no network, a lost answer.'],
       ['Would you lock the form for others?', 'Rather not. Forgotten locks annoy everybody. A line "Ravi is also editing" helps more.'],
-      ['Where do you store the draft if several people use the computer?', 'Under the id of the user and the form, and delete it when logging out.']
+      ['Where do you store the draft if several people use the computer?', 'Under the id of the user and the form, and delete it when logging out.'],
+      ['How do you do this with plain HTTP?', 'The server sends an `ETag`. When saving I send it back in `If-Match`. If somebody else was quicker, the answer is 412, and I merge.']
     ],
     quiz: [
       ['When do we save on the device?', 'At every letter.'],
@@ -143,7 +184,8 @@
       ['How many saves run at the same time?', 'One.'],
       ['What does the version prevent?', 'Overwriting somebody else\'s work without noticing.'],
       ['Which three versions does merging need?', 'Base, mine and theirs.'],
-      ['Which event is the last safe moment on a phone?', '`visibilitychange`']
+      ['Which event is the last safe moment on a phone?', '`visibilitychange`'],
+      ['Which status code comes if the label in `If-Match` is old?', '412, Precondition Failed.']
     ],
     takeaways: [
       'Two places: device and server.',

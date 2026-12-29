@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design an infinite news feed',
     concepts: ['architecture', 'performance', 'caching', 'accessibility'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can plan an endless news feed: what you ask first, what the server returns, and how the page stays fast and calm.',
     ask: ['Design a **news feed** that one can scroll for a long time. Where do you begin?', 'What does **one request** look like, and what is in the answer?', 'How does the page stay **smooth** after 500 posts?', 'What happens when **new posts** arrive, or when somebody goes **back**?'],
     plain: 'A list of posts that never ends, as in every social network. How would you plan it before you write code?',
@@ -85,6 +85,33 @@
         ]
       },
       {
+        title: 'For keyboard and screen reader',
+        body: [
+          'An endless list is difficult for people who do not see it. How many posts are there? Where am I? How do I get past it, to the footer? For this there is a role of its own:',
+          { lines: { title: 'a feed that explains itself', lang: 'html', rows: [
+            ['<h2 id="news">News</h2>', 'A heading. One can jump to it.'],
+            ['<div role="feed" aria-labelledby="news" aria-busy="false">', '"This is a list that grows." While loading, `aria-busy="true"`: please wait, it is being changed.'],
+            ['  <article aria-posinset="1" aria-setsize="-1" aria-labelledby="p82-t" tabindex="0">', 'Post 1 of … **-1 means: nobody knows the total.** `tabindex="0"`, so that one can jump from post to post.'],
+            ['    <h3 id="p82-t">Asha: a new book</h3>', 'The name of the post. This is what is read first.'],
+            ['    <p>…</p>', 'The content.'],
+            ['  </article>', 'The end of the post.'],
+            ['</div>', 'The end of the feed.']
+          ] } },
+          'With the role `feed` you promise certain keys. If you do not build them, leave the role out and take a normal list:',
+          { table: { title: 'Keys in a feed', head: ['Key', 'Goes to'], rows: [
+            ['Page Down', 'next post'],
+            ['Page Up', 'previous post'],
+            ['Ctrl + End', 'the first thing **after** the feed, for example the footer'],
+            ['Ctrl + Home', 'the first thing before it']
+          ] } },
+          { play: { id: 'keys', title: 'Try it: from post to post', task: 'Post 3 is the last loaded one. What should happen with Page Down there?', js: "function feedKey(key, at, loaded) {                     // at: index of the post with the focus\n  if (key === 'PageDown') {\n    const next = Math.min(at + 1, loaded - 1);\n    return { focus: next, loadMore: next >= loaded - 2 };      // near the end: fetch the next page in time\n  }\n  if (key === 'PageUp') return { focus: Math.max(at - 1, 0), loadMore: false };\n  return null;                                          // not our key: leave it to the browser\n}\nconsole.log(feedKey('PageDown', 0, 4));\nconsole.log(feedKey('PageDown', 2, 4));\nconsole.log(feedKey('PageUp', 0, 4));\nconsole.log(feedKey('Tab', 0, 4));" } },
+          'And three things that help everybody:',
+          { ordered: ['A link before the feed: "Skip the news". Then with the keyboard one reaches the rest of the page.', 'After three automatic pages, a button "Load more". So there is an end, and the footer can be reached.', 'When posts are added, do **not** read them all out. A short "20 more posts loaded" in a line with `role="status"` is enough.'] },
+          'With virtualisation posts disappear from the page. The one with the focus must stay, otherwise the person is suddenly at the beginning of the page.',
+          { think: { q: 'Why `aria-setsize="-1"` and not simply 20, the number of loaded posts?', a: '"3 of 20" would be a lie, because more are coming. -1 is the official value for "unknown".' } }
+        ]
+      },
+      {
         title: 'New posts, likes and going back',
         body: [
           '**New posts** must not appear at the top by themselves. The page would jump away under the finger. Show a button: "3 new posts".',
@@ -125,7 +152,8 @@
       { wrong: '`page=2` for a feed.', right: 'A cursor. Otherwise posts appear twice or are missing.' },
       { wrong: 'New posts jump to the top by themselves.', right: 'A button: "3 new posts".' },
       { wrong: 'Remembering the pixels for going back.', right: 'Remember the post that was at the top.' },
-      { wrong: 'All pictures `lazy`.', right: 'The first one with high priority.' }
+      { wrong: 'All pictures `lazy`.', right: 'The first one with high priority.' },
+      { wrong: '`role="feed"` without the keys Page Up and Page Down.', right: 'Build the keys, or take a normal list with headings.' }
     ],
     say: [
       'First I ask: by time or by score, what is in a post, how many per visit, and which devices. Then I write down one request and one answer, with a cursor and with the size of the pictures.',
@@ -136,7 +164,8 @@
       ['How do you prevent posts from appearing twice?', 'With a cursor on the server, and in the client by comparing the ids.'],
       ['How do you make likes safe against fast tapping?', 'Send the wish ("liked: true"), not "one more". And only one request per post at a time.'],
       ['What happens without a network?', 'Show the posts from the cache with a hint, and load again as soon as the network is back.'],
-      ['How would you add advertising?', 'The server puts it into the list as a kind of post of its own, with a fixed height, so that nothing jumps.']
+      ['How would you add advertising?', 'The server puts it into the list as a kind of post of its own, with a fixed height, so that nothing jumps.'],
+      ['How do you make an endless feed accessible?', '`role="feed"` with articles, Page Up and Page Down from post to post, `aria-busy` while loading, a way past it, and after some pages a button.']
     ],
     quiz: [
       ['What do you do first in a design question?', 'Ask, and say your assumptions.'],
@@ -144,7 +173,8 @@
       ['Why does the answer contain width and height of the picture?', 'So that the space can be reserved, and nothing jumps.'],
       ['When does the next page load?', 'Before the end is visible, for example 1000 pixels earlier.'],
       ['What happens with new posts?', 'They wait behind a button.'],
-      ['What do you remember for going back?', 'The loaded posts, and which one was at the top.']
+      ['What do you remember for going back?', 'The loaded posts, and which one was at the top.'],
+      ['What does `aria-setsize="-1"` say?', 'The total number is not known.']
     ],
     takeaways: [
       'Questions, contract, then code.',

@@ -2262,9 +2262,7 @@
    "Read tracking": "seen|read",
    "Media rules": "image|picture|video",
    "Error states": "error|fail",
-   "Numbers and estimates": "per day|KB|MB"
-  },
-  "gaps": {
+   "Numbers and estimates": "per day|KB|MB",
    "Accessibility role=feed": "feed\"|screen reader|keyboard"
   }
  },
@@ -2275,9 +2273,7 @@
    "Pagination lists": "page|cursor|list",
    "Offline queue": "queue|outbox|network",
    "Library choice": "library|TanStack",
-   "Types and schema": "type|schema"
-  },
-  "gaps": {
+   "Types and schema": "type|schema",
    "Tabs in sync": "tab"
   }
  },
@@ -2289,9 +2285,7 @@
    "picture element art direction": "<picture|cut",
    "Video in the gallery": "video",
    "Preload next image": "next|preload",
-   "Keyboard and names": "keyboard|alt"
-  },
-  "gaps": {
+   "Keyboard and names": "keyboard|alt",
    "Scroll snap": "scroll-snap"
   }
  },
@@ -2302,9 +2296,7 @@
    "Sort and page": "sort|page",
    "Mobile filter panel": "panel|phone",
    "Validation of values": "valid|check|allowed",
-   "nuqs or router helpers": "router|library"
-  },
-  "gaps": {
+   "nuqs or router helpers": "router|library",
    "Canonical link": "canonical",
    "Saved searches": "save|share"
   }
@@ -2329,9 +2321,7 @@
    "Validation while saving a draft": "incomplete|valid",
    "History": "history|versions",
    "Encryption/privacy of drafts": "shared|sign|delete",
-   "beforeunload": "beforeunload"
-  },
-  "gaps": {
+   "beforeunload": "beforeunload",
    "If-Match and ETag": "If-Match|ETag"
   }
  },
@@ -2343,9 +2333,7 @@
    "Paging the list": "page|older|more",
    "Badge cap 99+": "99",
    "Accessibility": "aria|live",
-   "Polling fallback": "ask|poll"
-  },
-  "gaps": {
+   "Polling fallback": "ask|poll",
    "SharedWorker": "SharedWorker"
   }
  },
@@ -2356,9 +2344,7 @@
    "Scope and registration": "scope|register",
    "Lifecycle events": "install|activate",
    "Offline page": "offline",
-   "Cleaning old caches": "delete|clean"
-  },
-  "gaps": {
+   "Cleaning old caches": "delete|clean",
    "Opaque responses": "opaque|status 0",
    "Navigation preload": "navigation preload"
   }

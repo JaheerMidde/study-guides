@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design a real-time dashboard with many live widgets',
     concepts: ['system-design', 'realtime', 'performance', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a page with many live charts that stays quick, runs for weeks, and says honestly when it knows nothing.',
     ask: ['Who looks at it, and what do they decide with it?', 'How many values per second?', 'How far back does one want to see?', 'Does it run on a wall for weeks?'],
     plain: 'A page with twenty tiles: temperatures, orders, load of the servers. 500 values arrive every second. If each one calls `setState`, the page stands still. If all values are kept, the memory is full after a day. And if the line breaks, the old numbers simply remain there, and everybody believes that all is well. How do you build this?',
@@ -50,6 +50,25 @@
           { play: { id: 'count', title: 'Try it: count who listens', js: "const wanted = new Map();\nconst tell = (what, topic) => console.log('to the server:', what, topic);\nfunction subscribe(topic) {\n  const n = (wanted.get(topic) ?? 0) + 1;\n  wanted.set(topic, n);\n  if (n === 1) tell('begin', topic);\n  return () => {\n    const left = wanted.get(topic) - 1;\n    left ? wanted.set(topic, left) : (wanted.delete(topic), tell('end', topic));\n  };\n}\nconst a = subscribe('cpu'), b = subscribe('cpu'), c = subscribe('orders');\na(); c(); b();", task: 'Two tiles show `cpu`. How many times does the server hear of it?' } },
           'SSE is enough if people only look, and it connects again by itself. If the page also sends a lot, take a WebSocket.',
           { think: { q: 'What use is one line if somebody has three tabs open?', a: 'Three lines, one per tab. If this becomes a problem, a `SharedWorker` holds one for all tabs.' } }
+        ]
+      },
+      {
+        title: 'Polling, SSE or WebSocket?',
+        body: [
+          '"Live" does not automatically mean WebSocket. In the interview, compare the three ways and give a reason for your choice:',
+          { table: { title: 'Three ways to new values', head: ['', 'Ask again and again (polling)', 'SSE', 'WebSocket'], rows: [
+            ['who begins?', 'the page, every few seconds', 'the server, whenever something is new', 'both sides'],
+            ['kind of connection', 'many short ones', 'one long answer over HTTP', 'its own protocol'],
+            ['connects again by itself', 'does not matter', '**yes**', 'no, you build it'],
+            ['goes through proxies and login as usual', 'yes', 'yes', 'sometimes trouble'],
+            ['the page can send as well', 'yes, normal requests', 'no, for this use normal requests', 'yes'],
+            ['good for', 'every 30 seconds or rarer', '**dashboards**, notices, prices', 'chat, games, writing together']
+          ] } },
+          'When is asking enough? Calculate: 5,000 people look at it, and a value changes every 10 seconds.',
+          { play: { id: 'polling', title: 'Try it: how many requests for nothing?', task: 'From which number of changes on is polling no longer wasteful?', js: "const people = 5000, tiles = 20, everySeconds = 2, changesPerMinute = 6;\nconst requests = people * 60 / everySeconds;                      // one request for all tiles together\nconst useful = people * changesPerMinute;                         // after each change one is worth it\nconsole.log('polling: ', requests.toLocaleString('en'), 'requests per minute, of which', Math.round((1 - useful / requests) * 100) + ' % bring nothing new');\nconsole.log('one connection: ', useful.toLocaleString('en'), 'messages per minute, all of them new');\nconsole.log('polling per tile:', (requests * tiles).toLocaleString('en'), 'requests per minute');" } },
+          'The last line is what happens if each tile asks for itself. This is the most frequent mistake in real dashboards.',
+          'But 5,000 open connections cost something too: each needs a little memory on the server, and at a restart **all** of them come back at the same moment. So let them wait a random time before they connect again.',
+          { think: { q: 'A dashboard shows sales of yesterday and of this month. Which way?', a: 'None of the three. Load once, perhaps again every five minutes. "Real time" is only worth it where somebody reacts within seconds.' } }
         ]
       },
       {
@@ -136,7 +155,8 @@
       ['Would you use TanStack Query for this?', 'For the past and for long periods, yes. For the stream of values no, since each change there would draw at once, and it has no ring.'],
       ['How do you test it?', 'The data layer with an invented clock and an invented line: peaks, late values, a hole, going stale. For the page, a run of an hour with ten times the load, while watching the memory.'],
       ['What if the server sends faster than you can take in?', 'It should thin out already: at most ten values per second and topic, with smallest and largest. The browser does not need more for a chart.'],
-      ['How do you make it accessible?', 'A number and a sentence for each chart, a table on request, and no live region that reads out something twice a second. Only going stale and crossing a limit are announced.']
+      ['How do you make it accessible?', 'A number and a sentence for each chart, a table on request, and no live region that reads out something twice a second. Only going stale and crossing a limit are announced.'],
+      ['Polling, SSE or WebSocket for a dashboard?', 'SSE. Data only flows to the page, it runs over normal HTTP and connects again by itself. With changes every 30 seconds or rarer, asking is simpler.']
     ],
     quiz: [
       ['Which two speeds are there?', 'Receiving, hundreds per second, and drawing, about two per second.'],
@@ -144,7 +164,8 @@
       ['Why keep smallest and largest?', 'So that short peaks do not disappear.'],
       ['What comes first with a new tile?', 'Listening, then fetching the past.'],
       ['Where is "stale" checked?', 'In the flush, by the clock.'],
-      ['What does `useSyncExternalStore` demand of the snapshot?', 'The same object as long as nothing has changed.']
+      ['What does `useSyncExternalStore` demand of the snapshot?', 'The same object as long as nothing has changed.'],
+      ['Which of the three connects again by itself?', 'SSE. The browser does it. With a WebSocket you build it yourself.']
     ],
     takeaways: [
       'Receive much, draw little.',
