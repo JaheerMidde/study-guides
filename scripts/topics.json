@@ -61,9 +61,7 @@
    "fieldset and legend": "fieldset",
    "File inputs and enctype": "enctype|type=\"file\"",
    "select, textarea, checkbox": "<textarea|<select",
-   "The :invalid and :user-invalid styles": ":user-invalid|:invalid"
-  },
-  "gaps": {
+   "The :invalid and :user-invalid styles": ":user-invalid|:invalid",
    "Stopping a double submit": "double|twice"
   }
  },
@@ -733,9 +731,7 @@
  "custom-event-emitter": {
   "topics": {
    "Deleting empty names": "delete|empty",
-   "TypeScript types": "type"
-  },
-  "gaps": {
+   "TypeScript types": "type",
    "listenerCount and removeAll": "listenerCount|removeAll",
    "Compared with pub/sub": "pub|broker"
   }
@@ -754,9 +750,7 @@
    "Portal and stacking contexts": "portal|stacking",
    "Several modals": "several|stack",
    "aria-labelledby": "aria-labelledby",
-   "Dynamic content in the trap": "added later|new elements|each time|querySelectorAll"
-  },
-  "gaps": {
+   "Dynamic content in the trap": "added later|new elements|each time|querySelectorAll",
    "Animation when closing": "animat|transition"
   }
  },
@@ -766,9 +760,7 @@
    "toString.call type check": "toString\\.call|\\[object",
    "Symbols and hidden keys": "ownKeys|symbol",
    "Sparse arrays": "hole|sparse",
-   "Performance compared": "fast|slow|ms"
-  },
-  "gaps": {
+   "Performance compared": "fast|slow|ms",
    "Error objects": "\\bError\\b"
   }
  },
@@ -779,9 +771,7 @@
    "MQTT-style ** or #": "\\*\\*|#",
    "once": "once",
    "BroadcastChannel": "BroadcastChannel|tabs",
-   "TypeScript for topics": "type"
-  },
-  "gaps": {
+   "TypeScript for topics": "type",
    "RxJS / BehaviorSubject compared": "RxJS|observable"
   }
  },
@@ -792,9 +782,7 @@
    "Style and attribute updates": "attribute|property",
    "Duplicate keys": "same key",
    "Hooks in a mini version": "hook|state",
-   "Escaping text (XSS)": "textContent|createTextNode"
-  },
-  "gaps": {
+   "Escaping text (XSS)": "textContent|createTextNode",
    "Fiber: work in pieces": "fiber|pieces|interrupt"
   }
  },

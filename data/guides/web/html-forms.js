@@ -195,7 +195,17 @@
           'Anybody can open the developer tools and remove `required`. It is also possible to send a request without your page at all. So the server has to check every value again.',
           'If a value is wrong, the server answers with a status code such as 422 and says which field it was. The page then shows the message next to that field.',
           { table: { title: 'Two checks with two purposes', head: ['Check', 'Purpose'], rows: [['In the browser', 'Quick help for the user'], ['On the server', 'Safety. This one decides.']] } },
-          { think: { q: 'The browser has already checked the age. Why should the server check it again?', a: 'Because the server cannot know whether the request really came from your form.' } }
+          { think: { q: 'The browser has already checked the age. Why should the server check it again?', a: 'Because the server cannot know whether the request really came from your form.' } },
+          '**Two clicks, two orders.** Sending takes a moment, and nothing on the page moves. So the user clicks a second time, and the form is sent **twice**. If the form orders something, there are now two orders.',
+          'In the page you prevent this by locking the button while the form is on its way:',
+          { lines: { title: 'Lock the button after the first click', lang: 'js', rows: [
+            ["form.addEventListener('submit', () => {", '`submit` only fires if the built-in checks were passed. So the button is not locked while a field is still wrong.'],
+            ['  button.disabled = true;', 'A second click does nothing now.'],
+            ["  button.textContent = 'Sending…';", 'Show the user that something is happening.'],
+            ['});', 'The end.']
+          ] } },
+          '**Do not lock it in the `click` event.** This event comes before the checks. If a field is wrong, the form is not sent, but the button stays locked, and the user cannot go on.',
+          'The lock is only for comfort. After a reload, or with the network breaking off in between, the same form can still arrive twice. So the **server** must notice it, for example by a number that is in the form and that it accepts only once.'
         ]
       }
     ],
@@ -271,7 +281,8 @@
       ['Which check protects the data: the one in the browser or the one on the server?', 'The one on the server.'],
       ['What does `pattern="[0-9]{4}"` allow?', 'Exactly four digits, and nothing before or after them.'],
       ['A field with a postcode has `type="number"`. What can go wrong?', 'A postcode is not an amount. A zero at the start can get lost, and the mouse wheel can change the value.'],
-      ['Which of these is not sent: a hidden field, a readonly field, a disabled field?', 'The disabled field.']
+      ['Which of these is not sent: a hidden field, a readonly field, a disabled field?', 'The disabled field.'],
+      ['Why do you lock the button in `submit` and not in `click`?', '`click` comes before the checks. If a field is wrong, the button would stay locked although nothing was sent.']
     ],
     takeaways: [
       'Every field needs a `<label>` with `for`, or a label around it.',

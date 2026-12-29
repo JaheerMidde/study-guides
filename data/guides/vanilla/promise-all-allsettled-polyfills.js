@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Promise.all and Promise.allSettled polyfills',
     concepts: ['async', 'promises', 'polyfills'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write `Promise.all` and `Promise.allSettled` by hand, and explain what makes a real polyfill out of them.',
     ask: ['Write **`Promise.all`** and **`Promise.allSettled`** yourself.', 'Why do you need a **counter**, and why is `results.push` wrong?', 'What happens with an **empty list**, with normal values, or if a promise calls back **twice**?', 'How do you **install** a polyfill without disturbing the page?'],
     plain: 'Several requests run at the same time. How do you find out when all of them are finished, and how is that built?',
@@ -38,13 +38,13 @@
           { word: ['Combinator', 'It takes a list and returns **one** new promise.'] },
           { word: ['Polyfill', 'We first write a normal function `promiseAll(list)`. Only at the end do we think about installing it.'] },
           { lines: { title: 'The skeleton', lang: 'js', rows: [
-            ['function promiseAll(list) {', ''],
+            ['function promiseAll(list) {', 'Takes the list of promises.'],
             ['  return new Promise((resolve, reject) => {', 'One new promise. We decide when it ends.'],
-            ['    // listen to every single one', ''],
+            ['    // listen to every single one', 'With `then`, for each entry.'],
             ['    // the last one calls resolve', 'All good.'],
             ['    // the first error calls reject', 'One failed.'],
-            ['  });', ''],
-            ['}', '']
+            ['  });', 'The end of the function that we hand to `new Promise`. It runs **at once**.'],
+            ['}', 'The end.']
           ] } },
           { think: { q: 'Can you not simply `await` one after the other in a loop?', a: 'For the values, almost: they are all already running. But if the third one fails at once while you are still waiting for the first, you notice it too late.' } }
         ]
@@ -52,11 +52,22 @@
       {
         title: 'Place and counter',
         body: [
-          'The answers arrive in **any** order. The result must have the order of the **list**. So each one gets its fixed place:',
+          'A promise that has not ended yet is called **pending**. The answers arrive in **any** order. The result must have the order of the **list**. So each one gets its fixed place:',
           { stepper: 'count' },
           { word: ['Counter', 'We count the open ones. Whoever brings the count to 0 was the last.'] },
           { play: { id: 'all', title: 'Your own promiseAll', wait: 400, js: "function promiseAll(list) {\n  return new Promise((resolve, reject) => {\n    const values = [];\n    let open = list.length;\n    if (open === 0) return resolve(values);\n\n    list.forEach((item, i) => {\n      Promise.resolve(item).then(value => {\n        values[i] = value;\n        open -= 1;\n        if (open === 0) resolve(values);\n      }, reject);\n    });\n  });\n}\n\nconst later = (value, ms) => new Promise(done => setTimeout(done, ms, value));\n\npromiseAll([later('A', 60), later('B', 20), 'C']).then(v => console.log(v.join(' ')));\npromiseAll([]).then(v => console.log('empty list:', v.length));\npromiseAll([later('A', 60), Promise.reject(new Error('no'))]).catch(e => console.log('failed:', e.message));", task: 'Replace `values[i] = value` with `values.push(value)`. What does the first line give then?' } },
-          { think: { q: 'Why not `if (values.length === list.length)` instead of a counter?', a: 'If the **last** place is filled first, the length is already full, although the places before it are still empty.' } }
+          { think: { q: 'Why not `if (values.length === list.length)` instead of a counter?', a: 'If the **last** place is filled first, the length is already full, although the places before it are still empty.' } },
+          { lines: { title: 'The heart of it, line by line', lang: 'js', rows: [
+            ['let open = list.length;', 'So many are still open.'],
+            ['list.forEach((item, i) => {', '`i` is the place. Each round has its **own** `i`, and the function below remembers it.'],
+            ['  Promise.resolve(item)', 'A real promise stays as it is. Anything else becomes a finished promise.'],
+            ['  .then(value => {', 'Runs later, when this one is finished.'],
+            ['    values[i] = value;', 'Into its own place, no matter when it comes.'],
+            ['    open -= 1;', 'One less.'],
+            ['    if (open === 0) resolve(values);', 'Was I the last one? Then hand over everything.'],
+            ['  }, reject);', 'The second argument of `then` is for errors. The first error ends the whole thing.']
+          ] } },
+          '**Can two of them count down at the same moment**, so that one is lost? No. JavaScript runs one piece of code at a time. While one of these functions is running, no other can come in between. In languages with several threads you would need a lock here.'
         ]
       },
       {
@@ -82,16 +93,31 @@
         ]
       },
       {
+        title: 'The same frame for race and any',
+        body: [
+          'If you have the frame, the other two combinators are only a few lines. This is a popular follow-up question: "And now `race`, please."',
+          { play: { id: 'others', title: 'Try it: all four are related', wait: 300, task: 'Which of the two waits for ever with an empty list, and which one fails at once?', js: "function promiseRace(list) {\n  return new Promise((resolve, reject) => {\n    for (const item of list) Promise.resolve(item).then(resolve, reject);\n  });\n}\n\nfunction promiseAny(list) {\n  return new Promise((resolve, reject) => {\n    const errors = [];\n    let open = list.length;\n    const giveUp = () => reject(new AggregateError(errors, 'All failed'));\n    if (open === 0) return giveUp();\n    list.forEach((item, i) => {\n      Promise.resolve(item).then(resolve, error => {\n        errors[i] = error;\n        open -= 1;\n        if (open === 0) giveUp();\n      });\n    });\n  });\n}\n\nconst good = (v, ms) => new Promise(done => setTimeout(done, ms, v));\nconst bad = (v, ms) => new Promise((_, no) => setTimeout(no, ms, new Error(v)));\n\npromiseRace([good('slow', 60), bad('quick error', 20)]).catch(e => console.log('race:', e.message));\npromiseAny([good('slow', 60), bad('quick error', 20)]).then(v => console.log('any: ', v));\npromiseAny([bad('A', 10), bad('B', 20)]).catch(e => console.log('any: ', e.message, e.errors.length));" } },
+          { table: { title: 'Who ends the new promise?', head: ['', 'A value', 'An error', 'Empty list'], rows: [
+            ['`all`', 'the last one', 'the first one', 'finished at once'],
+            ['`allSettled`', 'the last one', 'the last one', 'finished at once'],
+            ['`race`', 'the first one', 'the first one', 'waits for ever'],
+            ['`any`', 'the first one', 'the last one', 'fails at once']
+          ] } },
+          '`AggregateError` is an error that holds several others. They are in its property `errors`, in the order of the list.',
+          { think: { q: 'Look at `any` and `all` side by side. What do you notice?', a: 'They are mirror images. `all` collects values and stops at the first error. `any` collects errors and stops at the first value.' } }
+        ]
+      },
+      {
         title: 'Not only arrays',
         body: [
           { word: ['Iterable', 'The real one also accepts a `Set` or a generator. They have no `length` and no `forEach` with a place.'] },
           'So we walk with `for…of` and count along. But then we do not know the number in advance. The trick: the counter begins at **1**, for the loop itself.',
           { lines: { title: 'A counter for the loop', lang: 'js', rows: [
             ['let open = 1;', 'The loop counts as one open task.'],
-            ['for (const item of iterable) {', ''],
+            ['for (const item of iterable) {', 'Works for everything that one can walk through.'],
             ['  const place = i++; open += 1;', 'One more is open.'],
-            ['  Promise.resolve(item).then(…)', ''],
-            ['}', ''],
+            ['  Promise.resolve(item).then(…)', 'Listen, as before. When it is finished, it calls `done`.'],
+            ['}', 'The end of the loop.'],
             ['done();', 'The loop is finished: count down by one. With an empty list, this gives 0 at once.']
           ] } },
           { word: ['Thenable', 'Another library may have a promise of its own that calls back **twice**. Then the counter would go down twice. A mark `let called = false` for each place prevents this.'] },
@@ -141,7 +167,7 @@
       { wrong: 'Overwriting the built-in version.', right: 'Install only if it is missing.' }
     ],
     say: [
-      'I return a new promise. Each result is stored by index, and a counter holds the number of pending promises. The last one resolves, the first rejection rejects.',
+      'I return a new promise. Each result is stored by its index, and a counter holds the number of pending promises. The last one resolves, the first rejection rejects.',
       'I pay attention to three cases: normal values with Promise.resolve, the empty list, and that a result comes back in the order of the list, not of arrival.',
       'For allSettled both callbacks write an object with the status. As a real polyfill I would accept any iterable, use `this`, protect against double calls, and install it only if it is missing.'
     ],
@@ -157,7 +183,9 @@
       ['What does `Promise.all([])` give?', 'An already fulfilled promise with an empty list.'],
       ['What does an entry of `allSettled` look like for an error?', "`{ status: 'rejected', reason }`"],
       ['Does a rejection stop the other promises?', 'No, they go on.'],
-      ['When do you install a polyfill?', 'Only if the function is missing.']
+      ['When do you install a polyfill?', 'Only if the function is missing.'],
+      ['Why is no lock needed for the counter?', 'JavaScript runs one piece of code at a time. Two of these functions never run at the same moment.'],
+      ['What does `Promise.race([])` do?', 'It waits for ever. Nobody ever ends it.']
     ],
     takeaways: [
       'Fixed place plus counter.',

@@ -16,12 +16,12 @@
     level: 'Medium',
     title: 'Throttle (leading / trailing, cancel)',
     concepts: ['async', 'performance', 'closures'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a throttle from nothing in the interview, in four small steps, and test it.',
     ask: ['Write `throttle(fn, wait)`, so that `fn` runs **at most once in each period** of `wait` milliseconds.', 'Add the options **`leading`** and **`trailing`**. Which value is lost without the trailing edge?', 'Add **`cancel()`**. May the next call run at once after it?', 'How would you **test** it?'],
     plain: 'The browser reports scrolling many times per second. How do you react only a few times, without missing the end?',
     start: {
-      know: 'You know debounce: it waits until it is quiet. And you know that a function remembers variables (closure). The guide on debounce and throttle showed both in one. Here you write only throttle, exactly as in a coding round.',
+      know: 'You know debounce: it waits until it is quiet. And you know that a function remembers variables (closure).',
       need: 'Throttle is different: it keeps running **while** something is happening, but at a fixed rhythm.'
     },
     words: [
@@ -35,6 +35,8 @@
       {
         title: 'The shortest version',
         body: [
+          'First a number, so that you see why this is needed. Most screens draw 60 pictures per second. So one picture may take 1000 / 60, which is about **16 milliseconds**. In this time your code has to run, and the browser has to calculate and paint the page.',
+          'The browser reports scrolling up to once per picture. If your function needs 30 milliseconds each time, it does not fit in. Pictures are left out, and scrolling jerks. With `wait = 100` your function runs only 10 times per second, and most pictures stay free.',
           { word: ['Throttle', 'The question at each call: "Was the last run long enough ago?"'] },
           { word: ['Time stamp', 'So we remember the time of the last run.'] },
           { play: { id: 'short', title: 'Try it: four lines', wait: 500, js: "function throttle(fn, wait) {\n  let lastRun = -Infinity;\n  return function (...args) {\n    if (performance.now() - lastRun < wait) return;\n    lastRun = performance.now();\n    fn.apply(this, args);\n  };\n}\n\nconst move = throttle(x => console.log('draw at', x), 100);\nlet x = 0;\nconst timer = setInterval(() => {\n  move(++x);\n  if (x === 9) { clearInterval(timer); console.log('the last value was', x); }\n}, 30);", task: 'Compare the last drawn value with the last value. What is wrong?' } },
@@ -42,7 +44,18 @@
             ['-Infinity', '"Infinitely long ago": so the very first call always runs.'],
             ['performance.now()', 'A clock that only runs forward. `Date.now()` can jump if the clock is set.']
           ] } },
-          { think: { q: 'Why is `lastRun = 0` a mistake here?', a: '`performance.now()` counts from the opening of the page. A call within the first 100 ms would be refused.' } }
+          { think: { q: 'Why is `lastRun = 0` a mistake here?', a: '`performance.now()` counts from the opening of the page. A call within the first 100 ms would be refused.' } },
+          { lines: { title: 'Line by line', lang: 'js', rows: [
+            ['function throttle(fn, wait) {', 'Takes your function and the length of the period.'],
+            ['  let lastRun = -Infinity;', 'Lives in the closure. So each throttled function has a memory of its own.'],
+            ['  return function (...args) {', '**This** function is called on each event. `...args` collects everything it is given.'],
+            ['    if (performance.now() - lastRun < wait) return;', 'Too early: leave, without doing anything.'],
+            ['    lastRun = performance.now();', 'Remember the time of this run.'],
+            ['    fn.apply(this, args);', 'Call your function, with the same `this` and the same values.'],
+            ['  };', 'The end of the inner function.'],
+            ['}', 'The end.']
+          ] } },
+          '**A mistake when using it:** `window.addEventListener(\'scroll\', () => throttle(draw, 100))`. This makes a **new** throttled function at each event, and never calls it. Create it **once**, outside, and register the finished function.'
         ]
       },
       {
@@ -77,6 +90,20 @@
           ] } },
           { demo: 0 },
           { think: { q: 'What happens with `leading: false` and `trailing: false`?', a: 'The function would never run. Better throw an error, so that somebody notices.' } }
+        ]
+      },
+      {
+        title: 'How long should wait be?',
+        body: [
+          'In the interview this is a good question to ask yourself aloud. The number depends on **who** has to notice something:',
+          { table: { title: 'Useful starting values', head: ['Situation', '`wait`', 'Why'], rows: [
+            ['Something moves with the finger', '`requestAnimationFrame`', 'Must be new in each picture'],
+            ['A display, such as "40 % read"', '100 ms', 'Up to here it feels immediate'],
+            ['Saving while typing', '1000 to 5000 ms', 'Nobody looks at it. A lost second does no harm.'],
+            ['Sending a position to a server', 'what the server allows', 'Ten requests per second and visitor add up']
+          ] } },
+          'Calculate the last row once: 1000 visitors with `wait = 100` are 10,000 requests per second. With `wait = 2000` they are 500. So this small number decides about the size of your server.',
+          { think: { q: 'The function needs 80 ms and `wait` is 100. What is wrong?', a: 'The page is busy for 80 of 100 ms. Throttle limits only **how often**, not how long. Here you have to make the function itself faster, or move it to a worker.' } }
         ]
       },
       {
@@ -124,7 +151,8 @@
       { wrong: 'Throwing away calls that come too early.', right: 'Then the last value is missing. Let it wait until the end of the window.' },
       { wrong: 'Waiting for a full `wait` again.', right: 'Only for the rest: `lastRun + wait - now`.' },
       { wrong: 'Keeping the first waiting value.', right: 'Overwrite it. The newest one counts.' },
-      { wrong: 'The server is protected by my throttle.', right: 'It counts only in one tab. The server needs its own limit.' }
+      { wrong: 'The server is protected by my throttle.', right: 'It counts only in one tab. The server needs its own limit.' },
+      { wrong: 'Calling `throttle(…)` inside the listener.', right: 'Create it once outside. Otherwise each event gets a new memory, and nothing is limited.' }
     ],
     say: [
       'First I ask: should the first call run at once, and must the last value arrive? For scrolling and sliders both are true.',
@@ -135,7 +163,8 @@
       ['Can you build throttle out of debounce?', 'Yes, with a `maxWait` that is equal to `wait`. If only throttle is asked for, this version is easier to explain.'],
       ['How would you add `flush`?', 'If something is waiting, clear the timer and call `run` at once. This breaks the limit once, so use it only when leaving the page.'],
       ['Should it return the result of `fn`?', 'Better not. For waiting calls it would be an old result.'],
-      ['What is `passive: true` for scroll listeners?', 'You promise not to call `preventDefault`. For touch and wheel events, the browser can then scroll without waiting for you.']
+      ['What is `passive: true` for scroll listeners?', 'You promise not to call `preventDefault`. For touch and wheel events, the browser can then scroll without waiting for you.'],
+      ['How do you choose `wait`?', 'By who has to notice it. About 100 ms for a display, whole seconds for saving, and for requests I calculate visitors times calls per second.']
     ],
     quiz: [
       ['What does throttle ask at each call?', 'Was the last run long enough ago?'],
@@ -143,7 +172,8 @@
       ['Last run 500, `wait` 200, now 550. How long does the call wait?', '150 ms.'],
       ['How many timers are there at most at the same time?', 'One.'],
       ['Why `-Infinity` at the beginning?', 'So that the first call always runs.'],
-      ['Why tidy up before `fn`?', 'So that an error or a nested call does not damage the state.']
+      ['Why tidy up before `fn`?', 'So that an error or a nested call does not damage the state.'],
+      ['How much time is there for one picture at 60 pictures per second?', 'About 16 milliseconds, for everything together.']
     ],
     takeaways: [
       'Debounce waits for quiet, throttle keeps a rhythm.',

@@ -16,20 +16,22 @@
     level: 'Hard',
     title: 'Pub/Sub Broker (wildcards, priority, sticky, AbortSignal)',
     concepts: ['architecture', 'patterns', 'async', 'events'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a small message broker with wildcards, and you know the rules for order, latecomers and leaving.',
     ask: ['Which wildcards: one part (`*`) or any number (`**`)?', 'What applies if a listener sends a message itself?', 'Shall latecomers receive the last message?', 'What happens if a listener throws an error?'],
     plain: 'Write `subscribe(pattern, handler)` and `publish(topic, data)`. Somebody publishes `order.17.paid`, and everybody hears it who listens to `order.*.paid`. The sender does not know who is listening.',
     start: {
-      know: 'You know an event emitter: `on(name, f)` and `emit(name)`. The custom event emitter was the base. New here are patterns in the names, priorities and stored messages.',
+      know: 'You know an event emitter: `on(name, f)` and `emit(name)`.',
       need: 'A broker can do more: patterns instead of fixed names, and it stands **between** parts that do not know each other. The code is short. What is asked in the interview are the special cases.'
     },
     words: [
-      ['Broker', 'The place in the middle that distributes messages.'], ['Publish', 'Send a message.'], ['Subscribe', 'Listen from now on.'], ['Topic', 'The name of a message, for example `order.17.paid`.'], ['Wildcard', '`*` for one part, `**` for any number.'], ['Queue', 'Waiting messages, the oldest first.'], ['Priority', 'Who is called first.'], ['Sticky message', 'The last one is kept for latecomers.'], ['AbortSignal', 'A signal that ends several things at once.'], ['Leak', 'Listeners that nobody removes.']
+      ['Broker', 'The place in the middle that distributes messages.'], ['Publish', 'Send a message.'], ['Subscribe', 'Listen from now on.'], ['Topic', 'The name of a message, for example `order.17.paid`.'], ['Wildcard', '`*` for one part, `**` for any number.'], ['Queue', 'Waiting messages, the oldest first.'], ['Priority', 'Who is called first.'], ['Sticky message', 'The last one is kept for latecomers.'], ['AbortSignal', 'A signal that ends several things at once.'], ['Leak', 'Listeners that nobody removes.'],
+      ['Observable', 'A source of values over time to which one can subscribe.'],
+      ['Subject with a value', 'A source that always has a current value and gives it to every newcomer.']
     ],
     big: [
       { figure: 'middle' },
-      { ordered: ['A minimal version.', 'Wildcards.', 'What if a listener itself sends?', 'Priorities.', 'Latecomers.', 'Leaving, without leaving anything behind.'] }
+      { ordered: ['A minimal version.', 'Wildcards.', 'What if a listener itself sends?', 'Priorities.', 'Latecomers.', 'How it differs from RxJS.', 'Leaving, without leaving anything behind.'] }
     ],
     lesson: [
       {
@@ -39,7 +41,14 @@
           { word: ['Subscribe', 'Puts an entry in the list, and gives back a function for **leaving**.'] },
           { word: ['Publish', 'Goes through the list and calls everybody whom it concerns:'] },
           { play: { id: 'mini', title: 'Try it: twelve lines', js: "function createBroker() {\n  let list = [];\n  return {\n    subscribe(topic, handler) {\n      const entry = { topic, handler };\n      list = [...list, entry];\n      return () => { list = list.filter(e => e !== entry); };\n    },\n    publish(topic, data) {\n      for (const e of list) if (e.topic === topic) e.handler(data, topic);\n    },\n  };\n}\n\nconst broker = createBroker();\nconst leave = broker.subscribe('order.paid', data => console.log('mail for order', data.id));\nbroker.publish('order.paid', { id: 17 });\nleave();\nbroker.publish('order.paid', { id: 18 });\nconsole.log('nobody heard 18');", task: 'Why is a new list made each time, instead of using `push` and `splice`?' } },
-          { think: { q: 'So why a new list?', a: 'If somebody leaves while we are just walking through the list, nobody is skipped: the loop goes on with the old one.' } }
+          { think: { q: 'So why a new list?', a: 'If somebody leaves while we are just walking through the list, nobody is skipped: the loop goes on with the old one.' } },
+          { lines: { title: 'Line by line', lang: 'js', rows: [
+            ['let list = [];', 'All listeners. The variable is hidden in the closure, so nobody can change it from outside.'],
+            ['const entry = { topic, handler };', 'One small object per subscription. It is unique, even if the same function subscribes twice.'],
+            ['list = [...list, entry];', 'A new list with one entry more.'],
+            ['return () => { list = list.filter(e => e !== entry); };', 'The function for leaving. It takes out exactly **this** entry.'],
+            ['for (const e of list) if (e.topic === topic) e.handler(data, topic);', 'Call everybody whose topic fits. The topic is passed on, because with wildcards the listener does not know it.']
+          ] } }
         ]
       },
       {
@@ -92,6 +101,25 @@
         ]
       },
       {
+        title: 'Compared with RxJS',
+        body: [
+          'In the interview somebody may say: "This exists already, it is called RxJS." RxJS is a library for values that arrive over time. Angular uses it everywhere. It helps to know how your broker relates to it.',
+          { word: ['Observable', 'You `subscribe` to **one source** and get its values one after the other. There are no topics. The source is a variable that you hold in your hand.'] },
+          { word: ['Subject with a value', 'In RxJS it is called `BehaviorSubject`. It is our sticky message as an object of its own. It needs a first value, remembers the newest one, and gives it to each newcomer at once.'] },
+          { play: { id: 'subject', title: 'Try it: build one in a few lines', task: 'What does the second listener hear first? Then swap `map` and `changed`.', js: "function behaviorSubject(value) {\n  const listeners = new Set();\n  return {\n    get value() { return value; },\n    next(v) { value = v; listeners.forEach(f => f(v)); },\n    subscribe(f) { listeners.add(f); f(value); return () => listeners.delete(f); },\n  };\n}\n\n// operators: take a source, give back a new source\nconst map = (source, change) => ({ subscribe: f => source.subscribe(v => f(change(v))) });\nconst changed = source => ({\n  subscribe(f) {\n    let last = {};                                  // equal to nothing\n    return source.subscribe(v => { if (v !== last) f(last = v); });\n  },\n});\n\nconst cart = behaviorSubject({ items: 1, note: '' });\nconst count = changed(map(cart, c => c.items));\n\ncount.subscribe(n => console.log('header:', n));\ncart.next({ items: 1, note: 'gift' });              // the number is the same: silence\ncart.next({ items: 2, note: 'gift' });\ncount.subscribe(n => console.log('latecomer:', n));" } },
+          { table: { title: 'Broker and RxJS', head: ['Question', 'Your broker', 'RxJS'], rows: [
+            ['How do the two find each other?', 'by a text, the topic', 'by the object itself, which one imports'],
+            ['Newcomers', 'nothing, or the sticky message', '`Subject`: nothing. `BehaviorSubject`: the newest. `ReplaySubject(3)`: the last three.'],
+            ['Change values on the way', 'by hand in the handler', 'operators: `map`, `filter`, `debounceTime`, `switchMap`'],
+            ['Can it end or fail?', 'no', 'yes: `complete` and `error`'],
+            ['Size', 'your own 40 lines', 'a library that the team has to learn']
+          ] } },
+          '**When which?** The strength of RxJS is **connecting** several sources over time: "wait 300 ms after typing, then search, and forget the old search". The strength of the broker is that the two sides share nothing but a text.',
+          'A frequent mistake is a `BehaviorSubject` for events. "Somebody has clicked" has no current value. Each newcomer would then react to an old click.',
+          { think: { q: 'A colleague writes a `BehaviorSubject` for each value of the app. What does this remind you of?', a: 'Of a store: current value, subscribe, change. Zustand and Redux do the same, with tools for looking at it. Then rather take one of them.' } }
+        ]
+      },
+      {
         title: 'Leaving',
         body: [
           { word: ['Leak', 'A component is removed but stays in the list. The broker holds it in memory and goes on calling it.'] },
@@ -133,7 +161,8 @@
       { wrong: 'Letting an error of one listener stop the others.', right: 'Catch and report for each one separately.' },
       { wrong: 'Keeping every message.', right: 'Only states, and with a limit.' },
       { wrong: '`splice(indexOf(…), 1)` for leaving.', right: '`filter`, so that twice does no harm.' },
-      { wrong: 'Using priorities for a real dependency.', right: 'A message of its own when the first part is finished.' }
+      { wrong: 'Using priorities for a real dependency.', right: 'A message of its own when the first part is finished.' },
+      { wrong: 'A `BehaviorSubject` or a sticky message for a click.', right: 'Only for states. A newcomer would react to an old click.' }
     ],
     say: [
       'Before the code I settle the rules: one star is exactly one part, two stars are any number. Subscribers receive messages in the order of publishing.',
@@ -145,7 +174,8 @@
       ['Why not use `EventTarget`?', 'It can do a lot, also `signal`. But it has no wildcards, no kept messages and no queue.'],
       ['Is this a replacement for a store such as Redux?', 'No. A broker passes on that something **happened**. A store holds what **is**. If you keep many states in the broker, you want a store.'],
       ['How do you find out who listens to what?', 'I would build in a function that returns the list of patterns, and a switch that logs each message. Otherwise such a program is hard to follow.'],
-      ['When would you not use one?', 'If two parts lie directly beside each other. Then a function as a prop is clearer. A broker is for parts that must not know each other.']
+      ['When would you not use one?', 'If two parts lie directly beside each other. Then a function as a prop is clearer. A broker is for parts that must not know each other.'],
+      ['How does your broker differ from RxJS?', 'With RxJS I subscribe to one source as an object and can transform its values with operators. With the broker both sides only know a topic. A sticky message does the same as a `BehaviorSubject`.']
     ],
     quiz: [
       ['Does `order.*` fit `order.17.paid`?', 'No. One star is exactly one part.'],
@@ -153,7 +183,9 @@
       ['What is the queue for?', 'So that everybody hears the messages in the same order.'],
       ['Which messages does one keep?', 'States, not events.'],
       ['What does one do with an already aborted signal?', 'Do not subscribe.'],
-      ['Why does `subscribe` give back a function?', 'So that one can leave without having to remember the handler.']
+      ['Why does `subscribe` give back a function?', 'So that one can leave without having to remember the handler.'],
+      ['What does a `BehaviorSubject` give a newcomer?', 'The current value, at once.'],
+      ['What are operators in RxJS?', 'Functions that make a new source out of a source, for example `map` and `debounceTime`.']
     ],
     takeaways: [
       'The broker stands between, nobody knows anybody.',
@@ -218,7 +250,8 @@
       ['MDN: EventTarget.addEventListener(), the signal option', 'https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener'],
       ['MDN: Array.prototype.splice()', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/splice'],
       ['Node.js: Events, getEventListeners()', 'https://nodejs.org/api/events.html#eventsgeteventlistenersemitterortarget-eventname'],
-      ['MDN: BroadcastChannel', 'https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel']
+      ['MDN: BroadcastChannel', 'https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel'],
+      ['RxJS: Subject and its variants', 'https://rxjs.dev/guide/subject']
     ],
     portal: {
       good: ['Deliver from a **queue**, one message at a time: otherwise a handler that publishes makes later subscribers hear new before old. Match topics part by part, `*` exactly one, `**` any number.', 'Sticky messages are for states, go to the front, and need a limit. Leaving must be harmless twice, must remove the `abort` listener, and an already aborted signal must not subscribe.'],
