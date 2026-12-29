@@ -4514,5 +4514,35 @@
    "cherry-pick": "cherry-pick",
    "bisect": "bisect"
   }
+ },
+ "canvas-svg-basics": {
+  "topics": {
+   "SVG shapes in the DOM": [
+    "SVG",
+    "<rect"
+   ],
+   "viewBox scaling": "viewBox",
+   "Canvas 2D context and paths": [
+    "getContext",
+    "beginPath",
+    "arc"
+   ],
+   "Redraw with clearRect and requestAnimationFrame": [
+    "clearRect",
+    "requestAnimationFrame"
+   ],
+   "devicePixelRatio for sharp canvas": [
+    "devicePixelRatio",
+    "ctx\\.scale"
+   ],
+   "Hit testing on canvas": "Hit testing",
+   "Accessible charts: title and text equivalent": [
+    "<title",
+    "table"
+   ],
+   "Choosing SVG, canvas or WebGL": "WebGL",
+   "OffscreenCanvas": "OffscreenCanvas",
+   "Pointer events for drawing": "setPointerCapture"
+  }
  }
 }

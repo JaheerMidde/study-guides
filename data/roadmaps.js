@@ -770,11 +770,12 @@ const TRACK_ROADMAPS = {
   platform: {
     code: 'pa',
     headline: 'Platform APIs, explained from zero',
-    intro: '5 guides to modern browser capabilities: IntersectionObserver, the other Observer APIs, Web Workers & OffscreenCanvas, Streams API and WebAssembly.',
+    intro: '6 guides to modern browser capabilities: IntersectionObserver, the other Observer APIs, Web Workers & OffscreenCanvas, Streams API and WebAssembly.',
     cols: { Easy: 'Easy: viewport sensing', Medium: 'Medium: observers & workers', Hard: 'Hard: streams & wasm' },
     sections: { Easy: 'Easy: IntersectionObserver', Medium: 'Medium: all four observers and workers', Hard: 'Hard: Streams API and WebAssembly' },
     caption: 'Each arrow means "read this one first". Start with IntersectionObserver before expanding to all four observers, and understand Web Workers before evaluating Streams and WebAssembly.',
     labels: {
+      'canvas-svg-basics': "Canvas & SVG",
       'intersection': 'IntersectionObserver',
       'observer-apis-four': 'All 4 Observer APIs',
       'web-workers-offscreencanvas': 'Web Workers & canvas',
@@ -782,6 +783,8 @@ const TRACK_ROADMAPS = {
       'webassembly-when-it-wins': 'WebAssembly basics'
     },
     edges: [
+      ['canvas-svg-basics', 'web-workers-offscreencanvas'],
+
       ['intersection', 'observer-apis-four'],
       ['observer-apis-four', 'web-workers-offscreencanvas'],
       ['web-workers-offscreencanvas', 'streams-api-streaming-fetch'],

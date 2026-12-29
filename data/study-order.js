@@ -120,7 +120,7 @@ const STUDY_ORDER = [
     'structured-output-tool-calls-gen-ui', 'ai-latency-cost-a11y-eval'
   ], 'if the role builds AI features'],
   ['Platform and tooling', [
-    'observer-apis-four', 'web-workers-offscreencanvas', 'streams-api-streaming-fetch', 'webassembly-when-it-wins',
+    'observer-apis-four', 'canvas-svg-basics', 'web-workers-offscreencanvas', 'streams-api-streaming-fetch', 'webassembly-when-it-wins',
     'bundlers', 'shipping-safely', 'monorepos', 'analytics-client-batching-beacon'
   ], 'for senior rounds'],
   ['Behavioural', [

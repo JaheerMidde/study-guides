@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Canvas and SVG: two ways to draw in the browser, and how to choose · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/canvas-svg-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/platform">Platform APIs</a></li><li aria-current="page">canvas-svg-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 289 of 373</span><span class="tag chip id-chip">canvas-svg-basics</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/browser-apis">browser-apis</a><a class="tag chip concept-chip" href="../../index.html#/tag/graphics">graphics</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>Canvas and SVG: two ways to draw in the browser, and how to choose</h1>
+  <p class="lede">After this guide you can draw simple shapes with SVG and with canvas, explain the difference between them, keep canvas sharp on high-resolution screens, and choose the right one for charts, icons or games.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between <b>SVG</b> and <b>canvas</b>?</li><li>Why does a canvas look blurry on a phone, and how do you fix it?</li><li>How do you make a chart drawn with either one accessible?</li><li>When do you choose which?</li></ol></div>
+    <p>In everyday words: <em>“I need to draw a chart, a signature pad or a small game. Should I use SVG or canvas, and what is the difference?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know HTML, CSS and DOM events.</p><p>Remember one sentence: <b>SVG keeps a list of shapes, canvas keeps only pixels.</b> Nearly every difference between them follows from that.</p><p>It helps to read <a href="../web/dom-events.html">The DOM and events</a> and <a href="../web/html-basics.html">HTML basics: structure, text, links, images, lists and tables</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>SVG</dt><dd>Scalable Vector Graphics: shapes written as elements, such as <code>&lt;circle&gt;</code> and <code>&lt;path&gt;</code>, that live in the DOM.</dd></div><div><dt>Canvas</dt><dd>A <code>&lt;canvas&gt;</code> element is a box of pixels. You draw on it with JavaScript, and the browser forgets the shapes once they are painted.</dd></div><div><dt>viewBox</dt><dd>The coordinate system of an SVG. It lets the drawing scale to any size and stay sharp.</dd></div><div><dt>Drawing context</dt><dd>The object from <code>canvas.getContext('2d')</code> that has all the drawing methods.</dd></div><div><dt>Device pixel ratio</dt><dd><code>window.devicePixelRatio</code>: how many real screen pixels make one CSS pixel. It is 2 or 3 on many phones.</dd></div><div><dt>Hit testing</dt><dd>Finding which shape the user clicked. SVG does it for you, canvas does not.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-canvas-svg-basics-compare"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Shapes or pixels"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="canvas-svg-basics-compare-t canvas-svg-basics-compare-d" preserveAspectRatio="xMidYMid meet">
+  <title id="canvas-svg-basics-compare-t">Shapes or pixels</title><desc id="canvas-svg-basics-compare-d">Left: an SVG with three shape elements in a tree. Right: a canvas that holds only a grid of pixels after drawing.</desc><rect class="f-blue" x="10" y="20" width="160" height="110" rx="8"/><text class="d-bold d-mid" x="90" y="80">SVG</text><text class="d-dim d-small d-mid" x="90" y="82">&lt;circle&gt; &lt;rect&gt;</text><text class="d-dim d-small d-mid" x="90" y="102">&lt;path&gt;: in the DOM</text><rect class="f-green" x="190" y="20" width="160" height="110" rx="8"/><text class="d-bold d-mid" x="270" y="80">canvas</text><text class="d-dim d-small d-mid" x="270" y="82">pixels only</text><text class="d-dim d-small d-mid" x="270" y="102">shapes are forgotten</text><text class="d-dim d-small d-mid" x="180" y="152">one sentence explains most differences</text></svg></div>
+  <figcaption>After drawing, SVG still knows its shapes. Canvas does not.</figcaption></figure><h4>SVG or canvas?</h4><div class="scroll" tabindex="0" role="region" aria-label="SVG or canvas?"><table>
+  <thead><tr><th scope="col"></th><th scope="col">SVG</th><th scope="col">Canvas</th></tr></thead>
+  <tbody><tr><th scope="row">What it keeps</th><td>a tree of shapes</td><td>pixels only</td></tr><tr><th scope="row">Click on one shape</th><td>normal DOM events</td><td>you work it out yourself</td></tr><tr><th scope="row">Style with CSS</th><td>yes</td><td>no</td></tr><tr><th scope="row">Thousands of moving things</th><td>slow</td><td>fast</td></tr><tr><th scope="row">Screen readers</th><td>can read titles and text</td><td>see nothing by default</td></tr><tr><th scope="row">Scaling</th><td>sharp at any size</td><td>redraw at the new size</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: SVG: shapes in the DOM</h3><div class="new-word"><p><b>SVG:</b> You write shapes as markup. Each one is an element, so you can style it with CSS, listen for clicks on it, and change its attributes later.</p></div><div class="new-word"><p><b>viewBox:</b> <code>viewBox=&quot;0 0 100 100&quot;</code> says &quot;my drawing is 100 by 100 units&quot;. Give the SVG any width in CSS, and the drawing scales to fit.</p></div><div class="play" data-play="live" id="play-canvas-svg-basics-svg">
+  <h3>Try it: an SVG bar chart</h3><p>Change the third bar's height to 80. Then add <code>:hover { opacity: .6 }</code> to the CSS.</p>
+  <label for="play-canvas-svg-basics-svg-code">Your code</label>
+  <textarea id="play-canvas-svg-basics-svg-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11">&lt;style&gt;
+  svg { width: 100%; max-width: 320px; }
+  rect { fill: steelblue; }
+&lt;/style&gt;
+&lt;svg viewBox=&quot;0 0 120 100&quot; role=&quot;img&quot; aria-labelledby=&quot;t&quot;&gt;
+  &lt;title id=&quot;t&quot;&gt;Sales per month: 40, 70 and 55&lt;/title&gt;
+  &lt;rect x=&quot;10&quot; y=&quot;60&quot; width=&quot;25&quot; height=&quot;40&quot;/&gt;
+  &lt;rect x=&quot;45&quot; y=&quot;30&quot; width=&quot;25&quot; height=&quot;70&quot;/&gt;
+  &lt;rect x=&quot;80&quot; y=&quot;45&quot; width=&quot;25&quot; height=&quot;55&quot;/&gt;
+&lt;/svg&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-canvas-svg-basics-svg-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-canvas-svg-basics-svg-label" sandbox="" style="height:200px" srcdoc="&lt;style&gt;
+  svg { width: 100%; max-width: 320px; }
+  rect { fill: steelblue; }
+&lt;/style&gt;
+&lt;svg viewBox=&quot;0 0 120 100&quot; role=&quot;img&quot; aria-labelledby=&quot;t&quot;&gt;
+  &lt;title id=&quot;t&quot;&gt;Sales per month: 40, 70 and 55&lt;/title&gt;
+  &lt;rect x=&quot;10&quot; y=&quot;60&quot; width=&quot;25&quot; height=&quot;40&quot;/&gt;
+  &lt;rect x=&quot;45&quot; y=&quot;30&quot; width=&quot;25&quot; height=&quot;70&quot;/&gt;
+  &lt;rect x=&quot;80&quot; y=&quot;45&quot; width=&quot;25&quot; height=&quot;55&quot;/&gt;
+&lt;/svg&gt;"></iframe></div><p>The y axis points <b>down</b>: y=0 is the top. That is why a taller bar has a smaller <code>y</code>.</p><div class="think"><p><b>Stop and think.</b> Why does the SVG stay sharp when you zoom the page to 300 percent?</p><details class="qa"><summary>Show the answer</summary><p>The browser draws the shapes again at the new size from their numbers. Nothing is stored as pixels.</p></details></div><h3>Step 2: Canvas: paint and forget</h3><div class="new-word"><p><b>Canvas:</b> You get a drawing surface and paint on it step by step. After <code>fillRect</code>, the canvas holds coloured pixels, not a rectangle object.</p></div><div class="new-word"><p><b>Drawing context:</b> Set a style, then draw: <code>ctx.fillStyle = 'tomato'; ctx.fillRect(x, y, w, h);</code>. Paths use <code>beginPath</code>, <code>moveTo</code>, <code>lineTo</code>, <code>arc</code> and then <code>fill</code> or <code>stroke</code>.</p></div><div class="play" data-play="run" id="play-canvas-svg-basics-canvas">
+  <h3>Try it: draw and animate on a canvas</h3><p>Make the ball twice as fast. Then remove <code>clearRect</code> and watch what happens.</p>
+  <label for="play-canvas-svg-basics-canvas-code">Your code</label>
+  <textarea id="play-canvas-svg-basics-canvas-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">&lt;canvas id=&quot;c&quot; width=&quot;300&quot; height=&quot;150&quot; style=&quot;border:1px solid #999&quot;&gt;&lt;/canvas&gt;
+&lt;script&gt;
+  const ctx = document.getElementById('c').getContext('2d');
+  let x = 20, dx = 2;
+  function frame() {
+    ctx.clearRect(0, 0, 300, 150);          // wipe the last picture
+    ctx.fillStyle = 'tomato';
+    ctx.beginPath();
+    ctx.arc(x, 75, 15, 0, Math.PI * 2);
+    ctx.fill();
+    x += dx;
+    if (x &gt; 285 || x &lt; 15) dx = -dx;
+    requestAnimationFrame(frame);
+  }
+  frame();
+&lt;/script&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-canvas-svg-basics-canvas-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-canvas-svg-basics-canvas-label" sandbox="allow-scripts allow-forms" style="height:220px" srcdoc="Press Run."></iframe></div><p>To move something, you clear the canvas and draw everything again, about 60 times a second, with <code>requestAnimationFrame</code>.</p><div class="think"><p><b>Stop and think.</b> Without <code>clearRect</code>, the ball leaves a trail. Why?</p><details class="qa"><summary>Show the answer</summary><p>The canvas keeps every pixel you painted. Nothing knows that the old ball was a separate thing, so it stays until you paint over it.</p></details></div><h3>Step 3: Sharp canvas on high-resolution screens</h3><div class="new-word"><p><b>Device pixel ratio:</b> On a phone with a ratio of 3, a 300 by 150 canvas is stretched over 900 by 450 real pixels, so it looks blurry.</p></div><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">make the canvas sharp</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="make the canvas sharp"><code><span class="k">function</span> <span class="f">setup</span>(canvas, cssWidth, cssHeight) {
+  <span class="k">const</span> ratio = window.devicePixelRatio || <span class="n">1</span>;
+  canvas.width = cssWidth * ratio;          <span class="c">// real pixels</span>
+  canvas.height = cssHeight * ratio;
+  canvas.style.width = cssWidth + <span class="s">'px'</span>;     <span class="c">// size on the page</span>
+  canvas.style.height = cssHeight + <span class="s">'px'</span>;
+  <span class="k">const</span> ctx = canvas.<span class="f">getContext</span>(<span class="s">'2d'</span>);
+  ctx.<span class="f">scale</span>(ratio, ratio);                  <span class="c">// keep drawing in CSS pixels</span>
+  <span class="k">return</span> ctx;
+}</code></pre>
+  <div class="walk-note"><p>The <code>width</code> and <code>height</code> <b>attributes</b> set the number of pixels. CSS only sets the size on screen.</p><p>After <code>scale</code>, your drawing code can keep using CSS pixel numbers.</p></div></div><figure class="diagram" id="fig-canvas-svg-basics-ratio"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Device pixel ratio"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="canvas-svg-basics-ratio-t canvas-svg-basics-ratio-d" preserveAspectRatio="xMidYMid meet">
+  <title id="canvas-svg-basics-ratio-t">Device pixel ratio</title><desc id="canvas-svg-basics-ratio-d">A 300 by 150 canvas on a screen with ratio 3 covers 900 by 450 real pixels. Setting the attributes to 900 by 450 fills them.</desc><rect class="f-red" x="10" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="85" y="58">300 x 150</text><text class="d-dim d-small d-mid" x="85" y="76">stretched: blurry</text><rect class="f-green" x="200" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="275" y="58">900 x 450</text><text class="d-dim d-small d-mid" x="275" y="76">scaled: sharp</text></svg></div>
+  <figcaption>More real pixels, same size on the page.</figcaption></figure><div class="think"><p><b>Stop and think.</b> Why not simply set the canvas size in CSS to make it bigger?</p><details class="qa"><summary>Show the answer</summary><p>CSS stretches the same pixels, which makes them blurry. The attributes must grow to add real pixels.</p></details></div><h3>Step 4: Clicks and accessibility</h3><div class="new-word"><p><b>Hit testing:</b> In SVG, each shape gets its own <code>click</code> event. In canvas you get one click for the whole box and must check the position against your own list of shapes.</p></div><div class="play" data-play="js" id="play-canvas-svg-basics-hit">
+  <h3>Try it: hit testing by hand</h3><p>Add a third circle and click at its centre.</p>
+  <label for="play-canvas-svg-basics-hit-code">Your code</label>
+  <textarea id="play-canvas-svg-basics-hit-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18">const shapes = [
+  { name: 'red dot', x: 50, y: 50, r: 20 },
+  { name: 'blue dot', x: 120, y: 60, r: 30 }
+];
+
+function hit(px, py) {
+  // Check from the top shape down, so the one drawn last wins.
+  for (let i = shapes.length - 1; i &gt;= 0; i--) {
+    const s = shapes[i];
+    if ((px - s.x) ** 2 + (py - s.y) ** 2 &lt;= s.r ** 2) return s.name;
+  }
+  return 'nothing';
+}
+
+console.log(hit(55, 45));
+console.log(hit(120, 85));
+console.log(hit(200, 10));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-canvas-svg-basics-hit-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-canvas-svg-basics-hit-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Screen readers cannot see canvas pixels. Give a chart a text equivalent: a heading, a short summary, and the numbers in a table next to it or inside the canvas element as fallback content.</p><div class="think"><p><b>Stop and think.</b> An SVG icon inside a button already has a text label. What should the icon get?</p><details class="qa"><summary>Show the answer</summary><p><code>aria-hidden=&quot;true&quot;</code>, so it is not read twice. The button's text is the name.</p></details></div><h3>Step 5: Choosing</h3><ul><li><b>Icons and logos:</b> SVG. Sharp, small, styled with <code>currentColor</code>.</li><li><b>Charts with tens or hundreds of points:</b> SVG. Tooltips and clicks come free.</li><li><b>Thousands of points, heat maps, games, signature pads:</b> canvas. One surface is cheap to repaint.</li><li><b>3D or millions of points:</b> WebGL or WebGPU, often through a library.</li></ul><div class="think"><p><b>Stop and think.</b> A live chart shows 50,000 points and updates every second. SVG or canvas?</p><details class="qa"><summary>Show the answer</summary><p>Canvas. Fifty thousand SVG elements make the DOM heavy, and each update must change them all.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>OffscreenCanvas</h3><p>A canvas can hand its drawing to a Web Worker with <code>transferControlToOffscreen()</code>, so heavy drawing does not block the main thread.</p><h3>SVG paths</h3><p>The <code>d</code> attribute of <code>&lt;path&gt;</code> is a small language: <code>M</code> moves, <code>L</code> draws a line, <code>C</code> draws a curve, <code>Z</code> closes the shape. Icon libraries are mostly paths.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A signature pad: canvas fits, because it collects many small lines and never needs to click on one of them.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">signature.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="signature.js"><code><span class="k">const</span> canvas = document.<span class="f">querySelector</span>(<span class="s">'canvas'</span>);
+<span class="k">const</span> ctx = <span class="f">setup</span>(canvas, <span class="n">320</span>, <span class="n">160</span>);
+<span class="k">let</span> drawing = <span class="n">false</span>;
+
+canvas.<span class="f">addEventListener</span>(<span class="s">'pointerdown'</span>, e =&gt; {
+  drawing = <span class="n">true</span>;
+  canvas.<span class="f">setPointerCapture</span>(e.pointerId);
+  ctx.<span class="f">beginPath</span>();
+  ctx.<span class="f">moveTo</span>(e.offsetX, e.offsetY);
+});
+canvas.<span class="f">addEventListener</span>(<span class="s">'pointermove'</span>, e =&gt; {
+  <span class="k">if</span> (!drawing) <span class="k">return</span>;
+  ctx.<span class="f">lineTo</span>(e.offsetX, e.offsetY);
+  ctx.<span class="f">stroke</span>();
+});
+canvas.<span class="f">addEventListener</span>(<span class="s">'pointerup'</span>, () =&gt; { drawing = <span class="n">false</span>; });
+
+<span class="k">const</span> image = () =&gt; canvas.<span class="f">toDataURL</span>(<span class="s">'image/png'</span>);</code></pre>
+  <div class="walk-note"><p><b>Pointer events</b> work for mouse, pen and touch with one set of code.</p><p><b><code>setPointerCapture</code></b> keeps the line going when the finger leaves the box for a moment.</p><p>Add <code>touch-action: none</code> in CSS, so the page does not scroll while signing.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Sizing a canvas only with CSS.</p><p><span class="right">Right</span> Set the width and height attributes, multiplied by devicePixelRatio, and scale the context.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Expecting a click event per shape on canvas.</p><p><span class="right">Right</span> Do hit testing yourself, or use SVG.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A chart in canvas with no text for screen readers.</p><p><span class="right">Right</span> Add a summary and the data as a table or fallback content.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Thousands of animated SVG elements.</p><p><span class="right">Right</span> Use canvas when the number of moving things is large.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Forgetting that y grows downwards.</p><p><span class="right">Right</span> In both SVG and canvas, y=0 is the top edge.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“SVG is a tree of shapes in the DOM: it scales sharply, can be styled with CSS, gets events per shape and can carry titles for screen readers. Canvas is a pixel surface that I paint with JavaScript and that forgets the shapes, so I redraw for every change and do hit testing myself.”</p><p>“For a sharp canvas I set its width and height attributes to the CSS size times devicePixelRatio and scale the context.”</p><p>“I choose SVG for icons and charts with up to a few hundred points, and canvas for thousands of points, games and signature pads, with WebGL beyond that. In both cases I give charts a text equivalent.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you export a canvas as an image?</summary><p><code>canvas.toDataURL('image/png')</code> or <code>canvas.toBlob(callback)</code>.</p></details><details class="qa"><summary>Can CSS change the colour of an SVG icon?</summary><p>Yes, if the icon uses <code>fill=&quot;currentColor&quot;</code> and is inline, it takes the text colour.</p></details><details class="qa"><summary>Why is inline SVG better than an <code>&lt;img src=&quot;icon.svg&quot;&gt;</code> for icons?</summary><p>Inline SVG can be styled with CSS and reacts to <code>currentColor</code>. An image cannot be styled from outside.</p></details><details class="qa"><summary>How do you animate on canvas smoothly?</summary><p>Draw in a <code>requestAnimationFrame</code> callback and move things by the time passed, not by a fixed step.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which one keeps a tree of shapes?</summary><h4>Answer</h4><p>SVG.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you get the drawing methods of a canvas?</summary><h4>Answer</h4><p><code>canvas.getContext('2d')</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why is a canvas blurry on a phone?</summary><h4>Answer</h4><p>Its pixel size is too small for the device pixel ratio.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does canvas give click events per shape?</summary><h4>Answer</h4><p>No. You do hit testing yourself.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which one fits a game with 5,000 moving sprites?</summary><h4>Answer</h4><p>Canvas.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does <code>viewBox</code> do?</summary><h4>Answer</h4><p>It sets the drawing's own coordinates, so it scales to any size.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>SVG keeps shapes, canvas keeps pixels.</li><li>SVG: CSS, events per shape, sharp at any size.</li><li>Canvas: fast for many things, redraw every frame, hit test yourself.</li><li>Scale canvas by devicePixelRatio to keep it sharp.</li><li>Give every chart a text equivalent.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial" target="_blank" rel="noopener noreferrer">MDN: Canvas tutorial</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/SVG/Tutorials" target="_blank" rel="noopener noreferrer">MDN: SVG tutorials</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio" target="_blank" rel="noopener noreferrer">MDN: Window.devicePixelRatio</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events" target="_blank" rel="noopener noreferrer">MDN: Pointer events</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../platform/web-workers-offscreencanvas.html">Web Workers: moving work off the main thread (and OffscreenCanvas)</a> <span class="tag Medium">Medium</span></li><li><a href="../method/design-realtime-dashboard.html">Design a real-time dashboard with many live widgets</a> <span class="tag Hard">Hard</span></li><li><a href="../css/reflow-repaint-composite.html">Reflow vs repaint vs composite, and fixing layout thrashing</a> <span class="tag Medium">Medium</span></li><li><a href="../css/aria-roles-names.html">ARIA: roles, accessible names and states, and when not to use them</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/browser-platform-apis">Browser platform APIs</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/canvas-svg-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../platform/observer-apis-four.html"><small>Previous</small>The Observer APIs: Intersection, Resize, Mutation and Performance observers</a><a class="next" href="../platform/web-workers-offscreencanvas.html"><small>Next</small>Web Workers: moving work off the main thread (and OffscreenCanvas)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>canvas-svg-basics</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>
