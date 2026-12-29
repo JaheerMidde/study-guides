@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Forms with React Hook Form and Zod: fewer re-renders, one set of rules · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/react-hook-form-zod">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">react-hook-form-zod</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 94 of 368</span><span class="tag chip id-chip">react-hook-form-zod</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/validation">validation</a><a class="tag chip concept-chip" href="../../index.html#/tag/typescript">typescript</a></p>
+  <h1>Forms with React Hook Form and Zod: fewer re-renders, one set of rules</h1>
+  <p class="lede">After this guide you can build a form with React Hook Form, describe its rules once in a Zod schema, show accessible error messages, and reuse the same schema on the server.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does React Hook Form re-render less than a form built with <code>useState</code>?</li><li>What does <code>register</code> give an input?</li><li>What is a <b>schema</b>, and how does Zod connect to the form?</li><li>Why must the server check the data again?</li></ol></div>
+    <p>In everyday words: <em>“My signup form has ten <code>useState</code> calls, a check function and error flags, and it lags when I type. How do teams build bigger forms?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know controlled and uncontrolled inputs, and basic TypeScript types.</p><p>Two ideas carry the whole guide. React Hook Form lets the <b>browser</b> hold the input values, so React does not render on every key. Zod writes the <b>rules once</b> as data, and both the form and the server use them.</p><p>It helps to read <a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> and <a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>register</dt><dd>A function from React Hook Form. <code>register('email')</code> returns the props an input needs: <code>name</code>, <code>onChange</code>, <code>onBlur</code> and <code>ref</code>.</dd></div><div><dt>Uncontrolled input</dt><dd>An input whose current value lives in the DOM, not in React state.</dd></div><div><dt>Schema</dt><dd>A description of what valid data looks like: which fields, which types, which limits.</dd></div><div><dt>Resolver</dt><dd>The bridge that lets React Hook Form check values with a schema library such as Zod.</dd></div><div><dt>Validation mode</dt><dd>When the form checks the fields: on submit, on blur, or on every change.</dd></div><div><dt>Controller</dt><dd>A React Hook Form component for inputs that cannot take a ref, such as many date pickers from UI libraries.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-react-hook-form-zod-flow"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: From typing to saving"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="react-hook-form-zod-flow-t react-hook-form-zod-flow-d" preserveAspectRatio="xMidYMid meet">
+  <title id="react-hook-form-zod-flow-t">From typing to saving</title><desc id="react-hook-form-zod-flow-d">The input keeps its value in the DOM. On submit, React Hook Form reads the values and asks the Zod schema. Valid values go to your function, errors go back to the fields.</desc><rect class="f-grey" x="10" y="20" width="100" height="50" rx="8"/><text class="d-bold d-mid" x="60" y="41">inputs</text><text class="d-dim d-small d-mid" x="60" y="59">value in DOM</text><path class="d-arrow" d="M114 45 H136"/><rect class="f-blue" x="140" y="20" width="100" height="50" rx="8"/><text class="d-bold d-mid" x="190" y="41">useForm</text><text class="d-dim d-small d-mid" x="190" y="59">reads values</text><path class="d-arrow" d="M244 45 H266"/><rect class="f-yellow" x="270" y="20" width="80" height="50" rx="8"/><text class="d-bold d-mid" x="310" y="41">Zod</text><text class="d-dim d-small d-mid" x="310" y="59">schema</text><path class="d-arrow" d="M310 74 V100"/><rect class="f-green" x="220" y="104" width="130" height="46" rx="8"/><text class="d-bold d-mid" x="285" y="132">onValid(values)</text><rect class="f-red" x="10" y="104" width="180" height="46" rx="8"/><text class="d-bold d-mid" x="100" y="132">errors per field</text><path class="d-arrow" d="M266 60 L190 104"/></svg></div>
+  <figcaption>One schema decides, both in the browser and on the server.</figcaption></figure><p>Typing does not render the form. Only the parts that show an error or a changed state render again.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Why useState forms get slow</h3><p>With a controlled input, every key press calls <code>setState</code>, and the whole form component renders again. With twenty fields and a few heavy children, typing starts to lag.</p><div class="new-word"><p><b>Uncontrolled input:</b> The browser already keeps the value of every input. React Hook Form reads it only when needed, for example on submit or when a check runs.</p></div><div class="play" data-play="js" id="play-react-hook-form-zod-renders">
+  <h3>Try it: count the renders</h3><p>Type the word &quot;hello&quot; in both models by adding letters to <code>keys</code>. How many renders does each make?</p>
+  <label for="play-react-hook-form-zod-renders-code">Your code</label>
+  <textarea id="play-react-hook-form-zod-renders-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">const keys = ['h', 'i'];
+
+// Controlled: state changes on every key, so the form renders every time.
+let controlled = 1;
+for (const k of keys) controlled++;
+
+// Uncontrolled: the DOM keeps the text. React renders only on submit with errors.
+let uncontrolled = 1;
+const hasErrorOnSubmit = false;
+if (hasErrorOnSubmit) uncontrolled++;
+
+console.log('controlled renders:', controlled);
+console.log('uncontrolled renders:', uncontrolled);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-react-hook-form-zod-renders-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-react-hook-form-zod-renders-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Does this mean controlled inputs are wrong?</p><details class="qa"><summary>Show the answer</summary><p>No. They are fine for small forms, and needed when each key must change something on screen, such as a live preview.</p></details></div><h3>Step 2: useForm and register</h3><div class="new-word"><p><b>register:</b> Spread it onto an input: <code>&lt;input {...register('email')} /&gt;</code>. The ref lets the library read the value, and <code>onChange</code> and <code>onBlur</code> tell it when to check.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">signup.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="signup.jsx"><code><span class="k">import</span> { useForm } <span class="k">from</span> <span class="s">'react-hook-form'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Signup</span>() {
+  <span class="k">const</span> { register, handleSubmit, formState: { errors, isSubmitting } } = <span class="f">useForm</span>({
+    defaultValues: { email: <span class="s">''</span>, age: <span class="s">''</span> },
+  });
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">onValid</span>(values) {
+    <span class="k">await</span> <span class="f">saveUser</span>(values);
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;form</span> <span class="a">onSubmit</span>={<span class="f">handleSubmit</span>(onValid)} noValidate&gt;
+      <span class="t">&lt;label</span> <span class="a">htmlFor</span>=<span class="s">&quot;email&quot;</span>&gt;Email&lt;/label&gt;
+      <span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">&quot;email&quot;</span> <span class="a">type</span>=<span class="s">&quot;email&quot;</span> {...<span class="f">register</span>(<span class="s">'email'</span>, { required: <span class="s">'Enter your email'</span> })} /&gt;
+      {errors.email &amp;&amp; <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{errors.email.message}<span class="t">&lt;/p</span>&gt;}
+      <span class="t">&lt;button</span> <span class="a">disabled</span>={isSubmitting}&gt;Sign up&lt;/button&gt;
+    <span class="t">&lt;/form</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><b><code>handleSubmit(onValid)</code></b> runs the checks first. <code>onValid</code> is called only when every field passes.</p><p><b><code>isSubmitting</code></b> is true while <code>onValid</code> runs, so the button cannot be pressed twice.</p><p><code>noValidate</code> turns off the browser bubbles, because the form shows its own messages.</p></div></div><div class="new-word"><p><b>Validation mode:</b> The default mode is <code>onSubmit</code>: nothing is checked until the first submit. After that, a field is checked again on each change. <code>mode: 'onTouched'</code> checks a field when the user leaves it, which many people find friendlier.</p></div><div class="think"><p><b>Stop and think.</b> A user fills in a wrong email and moves on. With the default mode, when do they see the message?</p><details class="qa"><summary>Show the answer</summary><p>Only after pressing submit. After that first submit, the message updates as they type.</p></details></div><h3>Step 3: Rules in one place with Zod</h3><div class="new-word"><p><b>Schema:</b> With Zod you write the rules as an object. <code>schema.safeParse(data)</code> gives either the clean data or a list of problems, each with a field and a message.</p></div><div class="play" data-play="js" id="play-react-hook-form-zod-schema">
+  <h3>Try it: a tiny schema checker</h3><p>Change the age to &quot;17&quot;. Then remove the email. Which messages appear?</p>
+  <label for="play-react-hook-form-zod-schema-code">Your code</label>
+  <textarea id="play-react-hook-form-zod-schema-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">// A small model of what a schema library does.
+const rules = {
+  email: v =&gt; /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) || 'Enter a valid email',
+  age: v =&gt; (Number.isInteger(Number(v)) &amp;&amp; Number(v) &gt;= 18) || 'You must be 18 or older',
+};
+
+function safeParse(data) {
+  const problems = Object.entries(rules)
+    .map(([field, check]) =&gt; [field, check(data[field] ?? '')])
+    .filter(([, ok]) =&gt; ok !== true);
+  return problems.length ? { success: false, problems } : { success: true, data: { ...data, age: Number(data.age) } };
+}
+
+console.log(safeParse({ email: 'asha@example.com', age: '21' }));
+console.log(safeParse({ email: 'asha@', age: '21' }));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-react-hook-form-zod-schema-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-react-hook-form-zod-schema-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>The real Zod code is shorter and gives you a TypeScript type for free:</p><div class="codewalk"><div class="codebar"><span>TypeScript</span><span class="what">signup-schema.ts</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="signup-schema.ts"><code><span class="k">import</span> { z } <span class="k">from</span> <span class="s">'zod'</span>;
+
+<span class="k">export</span> <span class="k">const</span> signupSchema = z.<span class="f">object</span>({
+  email: z.<span class="f">email</span>({ error: <span class="s">'Enter a valid email'</span> }),
+  age: z.coerce.<span class="f">number</span>().<span class="f">int</span>().<span class="f">min</span>(<span class="n">18</span>, { error: <span class="s">'You must be 18 or older'</span> }),
+});
+
+<span class="k">export</span> <span class="k">type</span> Signup = z.<span class="k">infer</span>&lt;<span class="k">typeof</span> signupSchema&gt;;   <span class="c">// { email: string; age: number }</span></code></pre>
+  <div class="walk-note"><p><b><code>z.coerce.number()</code></b> turns the text from the input into a number before it checks the limits.</p><p><b><code>z.infer</code></b> builds the type from the rules, so the type and the checks can never disagree.</p></div></div><div class="think"><p><b>Stop and think.</b> Why is a schema better than an <code>if</code> for each field inside <code>onSubmit</code>?</p><details class="qa"><summary>Show the answer</summary><p>The rules are data, so the same schema checks the form, types the values and checks the request on the server. Hand-written <code>if</code>s drift apart.</p></details></div><h3>Step 4: Connect them with a resolver</h3><div class="new-word"><p><b>Resolver:</b> <code>zodResolver(schema)</code> from <code>@hookform/resolvers</code> lets React Hook Form ask Zod. Errors from Zod appear in <code>formState.errors</code>, under the field names.</p></div><div class="codewalk"><div class="codebar"><span>TSX</span><span class="what">signup-form.tsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="signup-form.tsx"><code><span class="k">import</span> { useForm } <span class="k">from</span> <span class="s">'react-hook-form'</span>;
+<span class="k">import</span> { zodResolver } <span class="k">from</span> <span class="s">'@hookform/resolvers/zod'</span>;
+<span class="k">import</span> { signupSchema, <span class="k">type</span> Signup } <span class="k">from</span> <span class="s">'./signup-schema'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">SignupForm</span>() {
+  <span class="k">const</span> { register, handleSubmit, formState: { errors } } = <span class="f">useForm</span>({
+    resolver: <span class="f">zodResolver</span>(signupSchema),
+    mode: <span class="s">'onTouched'</span>,
+  });
+
+  <span class="k">const</span> onValid = (values: Signup) =&gt; <span class="f">saveUser</span>(values);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;form</span> <span class="a">onSubmit</span>={<span class="f">handleSubmit</span>(onValid)} noValidate&gt;
+      <span class="t">&lt;label</span> <span class="a">htmlFor</span>=<span class="s">&quot;age&quot;</span>&gt;Age&lt;/label&gt;
+      <span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">&quot;age&quot;</span> <span class="a">inputMode</span>=<span class="s">&quot;numeric&quot;</span> <span class="a">aria-invalid</span>={!!errors.age} <span class="a">aria-describedby</span>=<span class="s">&quot;age-error&quot;</span> {...<span class="f">register</span>(<span class="s">'age'</span>)} /&gt;
+      <span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;age-error&quot;</span>&gt;{errors.age?.message}<span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;button</span>&gt;Sign up&lt;/button&gt;
+    <span class="t">&lt;/form</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p>With a resolver, rules such as <code>required</code> do not go into <code>register</code>. The schema holds all of them.</p><p><b><code>aria-invalid</code></b> and <b><code>aria-describedby</code></b> tell screen readers that the field is wrong and which text explains it.</p></div></div><figure class="diagram" id="fig-react-hook-form-zod-shared"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One schema, two places"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="react-hook-form-zod-shared-t react-hook-form-zod-shared-d" preserveAspectRatio="xMidYMid meet">
+  <title id="react-hook-form-zod-shared-t">One schema, two places</title><desc id="react-hook-form-zod-shared-d">The schema file is used by the form in the browser and by the request handler on the server.</desc><rect class="f-yellow" x="120" y="10" width="120" height="44" rx="8"/><text class="d-bold d-mid" x="180" y="37">signupSchema</text><path class="d-arrow" d="M150 58 L80 82"/><path class="d-arrow" d="M210 58 L280 82"/><rect class="f-blue" x="10" y="84" width="140" height="40" rx="8"/><text class="d-bold d-mid" x="80" y="109">form: resolver</text><rect class="f-green" x="210" y="84" width="140" height="40" rx="8"/><text class="d-bold d-mid" x="280" y="109">server: safeParse</text></svg></div>
+  <figcaption>The browser check is for comfort. The server check is for safety.</figcaption></figure><div class="think"><p><b>Stop and think.</b> The form passes in the browser. Can the server trust the data?</p><details class="qa"><summary>Show the answer</summary><p>No. Anyone can send a request without the form. Run the same schema on the server, and answer with field errors if it fails.</p></details></div><h3>Step 5: Inputs that are not plain inputs</h3><div class="new-word"><p><b>Controller:</b> Some components from UI libraries only offer <code>value</code> and <code>onChange</code>, with no ref to the real input. Wrap them in <code>&lt;Controller&gt;</code>, which connects them to the form for you.</p></div><div class="codewalk"><div class="codebar"><span>TSX</span><span class="what">date-field.tsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="date-field.tsx"><code><span class="t">&lt;Controller</span>
+  <span class="a">name</span>=<span class="s">&quot;birthday&quot;</span>
+  <span class="a">control</span>={control}
+  <span class="a">render</span>={({ field, fieldState }) =&gt; (
+    <span class="t">&lt;DatePicker</span>
+      <span class="a">value</span>={field.value}
+      <span class="a">onChange</span>={field.onChange}
+      <span class="a">onBlur</span>={field.onBlur}
+      <span class="a">error</span>={fieldState.error?.message}
+    /&gt;
+  )}
+/&gt;</code></pre>
+  <div class="walk-note"><p><b><code>field</code></b> carries the value and the handlers, <b><code>fieldState</code></b> carries this field's error.</p><p>Use <code>Controller</code> only where needed. Plain inputs stay faster with <code>register</code>.</p></div></div><div class="think"><p><b>Stop and think.</b> You need a field that shows the total price live as the user types the amount. What do you use?</p><details class="qa"><summary>Show the answer</summary><p><code>useWatch</code> or <code>watch</code> for that one value. It renders only the part that reads it, not the whole form.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Lists of fields</h3><p><code>useFieldArray</code> handles fields that the user can add and remove, such as several phone numbers. Each row gets a stable <code>id</code> to use as the React key.</p><h3>Server errors</h3><p>When the server says &quot;this email is taken&quot;, call <code>setError('email', { message })</code>. The message appears where the field's own errors appear.</p><h3>React 19 Actions</h3><p>React 19 forms with Actions and <code>useActionState</code> work well for small forms that post to the server. React Hook Form still helps with many fields, rules per field and complex inputs.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The same schema on the server, in a Route Handler:</p><div class="codewalk"><div class="codebar"><span>TypeScript</span><span class="what">app/api/signup/route.ts</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="app/api/signup/route.ts"><code><span class="k">import</span> { z } <span class="k">from</span> <span class="s">'zod'</span>;
+<span class="k">import</span> { signupSchema } <span class="k">from</span> <span class="s">'@/lib/signup-schema'</span>;
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">POST</span>(req: Request) {
+  <span class="k">const</span> result = signupSchema.<span class="f">safeParse</span>(<span class="k">await</span> req.<span class="f">json</span>());
+  <span class="k">if</span> (!result.success) {
+    <span class="k">return</span> Response.<span class="f">json</span>({ errors: z.<span class="f">flattenError</span>(result.error).fieldErrors }, { status: <span class="n">422</span> });
+  }
+  <span class="k">await</span> <span class="f">createUser</span>(result.data);
+  <span class="k">return</span> Response.<span class="f">json</span>({ ok: <span class="n">true</span> }, { status: <span class="n">201</span> });
+}</code></pre>
+  <div class="walk-note"><p><b><code>safeParse</code></b> never throws. It gives either <code>data</code> or <code>error</code>.</p><p><b>422</b> says that the request was readable but the values were not allowed.</p><p>The schema file is shared, so the browser and the server always agree on the rules.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Keeping every field in <code>useState</code> for a large form.</p><p><span class="right">Right</span> Let React Hook Form keep values in the DOM with <code>register</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Mixing <code>required</code> in <code>register</code> with a resolver.</p><p><span class="right">Right</span> With a resolver, all rules live in the schema.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Trusting the browser check and skipping it on the server.</p><p><span class="right">Right</span> Run the same schema on the server for every request.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Showing errors without connecting them to the field.</p><p><span class="right">Right</span> Use <code>aria-invalid</code> and <code>aria-describedby</code>, and a visible message.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Using <code>Controller</code> for every input.</p><p><span class="right">Right</span> Use it only for components without a ref. <code>register</code> is faster.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“React Hook Form keeps input values in the DOM, as uncontrolled inputs. register gives each input a name, a ref and change and blur handlers, so typing does not render the whole form, and handleSubmit runs the checks before my submit function.”</p><p>“I describe the rules once with a Zod schema and connect it with zodResolver. z.infer gives me the TypeScript type from the same rules, and errors arrive in formState.errors per field.”</p><p>“I connect messages with aria-invalid and aria-describedby, use Controller only for components without a ref, and run the same schema again on the server, because the browser check can be skipped.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>When would you not use React Hook Form?</summary><p>For a form with one or two fields, or a simple Server Action form, plain React or React 19 Actions are enough.</p></details><details class="qa"><summary>How do you reset the form after saving?</summary><p>Call <code>reset()</code>, or <code>reset(newValues)</code> to load fresh defaults.</p></details><details class="qa"><summary>How do you check one field against another, such as two passwords?</summary><p>With a schema rule on the whole object, for example Zod's <code>refine</code>, which points the error at one of the fields.</p></details><details class="qa"><summary>What does <code>mode: 'onTouched'</code> change?</summary><p>A field is checked the first time the user leaves it, and on each change after that.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>register('email')</code> return?</summary><h4>Answer</h4><p>The props for the input: name, onChange, onBlur and ref.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why does typing not render the form?</summary><h4>Answer</h4><p>The values live in the DOM, not in React state.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is the default validation mode?</summary><h4>Answer</h4><p><code>onSubmit</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What connects Zod to React Hook Form?</summary><h4>Answer</h4><p>A resolver: <code>zodResolver(schema)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does <code>z.infer</code> give you?</summary><h4>Answer</h4><p>A TypeScript type built from the schema.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Must the server check again?</summary><h4>Answer</h4><p>Yes, with the same schema.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>register keeps values in the DOM, so typing does not render the form.</li><li>handleSubmit checks first, then calls your function with clean values.</li><li>Write rules once in a Zod schema, and get the type from it.</li><li>Connect errors to fields with aria-invalid and aria-describedby.</li><li>Run the same schema on the server.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://react-hook-form.com/docs/useform" target="_blank" rel="noopener noreferrer">React Hook Form: useForm</a></li><li><a href="https://react-hook-form.com/docs/usecontroller/controller" target="_blank" rel="noopener noreferrer">React Hook Form: Controller</a></li><li><a href="https://zod.dev/" target="_blank" rel="noopener noreferrer">Zod documentation</a></li><li><a href="https://github.com/react-hook-form/resolvers" target="_blank" rel="noopener noreferrer">GitHub: react-hook-form/resolvers</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../ts/ts-branded-zod.html">Branded types, type-safe APIs and runtime validation with Zod</a> <span class="tag Hard">Hard</span></li><li><a href="../modern-react/react19-forms-actions.html">React 19 forms: Actions, useActionState, useFormStatus and useOptimistic</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/multi-step-form-wizard.html">Multi-step Form Wizard</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/contact-form.html">Build a contact form: checks, sending and messages</a> <span class="tag Easy">Easy</span></li><li><a href="../next/server-actions-route-handlers.html">Server Actions and Route Handlers: mutations, forms, validation and when to use which</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/react-hook-form-zod">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/refactor-form-usereducer.html"><small>Previous</small>Refactor a form with 9 useState calls into a useReducer</a><a class="next" href="../react/split-state-dispatch-context.html"><small>Next</small>Split state and dispatch contexts so action-only components stop re-rendering</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>react-hook-form-zod</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

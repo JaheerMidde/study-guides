@@ -4350,5 +4350,36 @@
    "QueryClient created once": "QueryClientProvider",
    "isPending versus isFetching": "isFetching"
   }
+ },
+ "react-hook-form-zod": {
+  "topics": {
+   "Why controlled forms re-render on every key": "every key",
+   "register props: name, onChange, onBlur, ref": [
+    "register",
+    "onBlur",
+    "ref"
+   ],
+   "handleSubmit runs checks first": "handleSubmit",
+   "Validation modes onSubmit and onTouched": [
+    "onSubmit",
+    "onTouched"
+   ],
+   "Zod schema and safeParse": [
+    "safeParse",
+    "z\\.object"
+   ],
+   "z.infer for the type": "z\\.infer",
+   "zodResolver": "zodResolver",
+   "Accessible errors with aria-invalid": [
+    "aria-invalid",
+    "aria-describedby"
+   ],
+   "Controller for ref-less inputs": "Controller",
+   "Same schema on the server": "server",
+   "useFieldArray and setError": [
+    "useFieldArray",
+    "setError"
+   ]
+  }
  }
 }

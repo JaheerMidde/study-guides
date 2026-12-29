@@ -200,11 +200,12 @@ const TRACK_ROADMAPS = {
   react: {
     code: 'rp',
     headline: 'React & Performance, explained from zero',
-    intro: '42 guides from props vs state and why components re-render to profiling 5,000-row catalogs, Core Web Vitals, hydration bugs, Zustand leaks and Lighthouse CI. Assumes basic JavaScript and JSX.',
+    intro: '43 guides from props vs state and why components re-render to profiling 5,000-row catalogs, Core Web Vitals, hydration bugs, Zustand leaks and Lighthouse CI. Assumes basic JavaScript and JSX.',
     cols: { Easy: 'Easy: mental model', Medium: 'Medium: hooks and debug', Hard: 'Hard: prod scale & CWV' },
     sections: { Easy: 'Easy: how React thinks and renders', Medium: 'Medium: real hooks, bugs and profiling', Hard: 'Hard: production performance, Next.js and state' },
     caption: 'Each arrow means "read this one first". Understanding re-renders, Context and Core Web Vitals unlocks the Profiler guide, stale-closure fixes, INP/LCP/CLS investigations and production Zustand/TanStack architecture.',
     labels: {
+      'react-hook-form-zod': "React Hook Form + Zod",
       'tanstack-query-basics': "TanStack Query basics",
       'props-vs-state': 'Props vs state',
       'virtual-dom-reconciliation-keys': 'VDOM & list keys',
@@ -249,6 +250,8 @@ const TRACK_ROADMAPS = {
       'fiber-concurrent-rendering': 'Fiber, concurrency'
     },
     edges: [
+      ['controlled-vs-uncontrolled', 'react-hook-form-zod'],
+
       ['fix-fetch-race', 'tanstack-query-basics'],
       ['tanstack-query-basics', 'tanstack-query-mfe'],
 

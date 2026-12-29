@@ -37,7 +37,7 @@ const STUDY_ORDER = [
     'props-vs-state', 'virtual-dom-reconciliation-keys', 'usestate-vs-useref', 'what-causes-rerender',
     'controlled-vs-uncontrolled', 'useeffect-deps-cleanup', 'strictmode-double-effects', 'memo-usememo-usecallback',
     'react-context-rerenders', 'critical-rendering-path', 'core-web-vitals-lcp-inp-cls', 'rules-of-hooks',
-    'stale-closure-countdown', 'fix-fetch-race', 'custom-hooks-debounce-fetch', 'tanstack-query-basics', 'refactor-form-usereducer',
+    'stale-closure-countdown', 'fix-fetch-race', 'custom-hooks-debounce-fetch', 'tanstack-query-basics', 'refactor-form-usereducer', 'react-hook-form-zod',
     'split-state-dispatch-context', 'tabs-widget', 'tabs-compound-components', 'use-imperative-handle-refs',
     'hoc-render-props', 'uselayouteffect-tooltip-flicker', 'error-boundaries-suspense', 'class-lifecycle-hooks',
     'react-lazy-code-splitting', 'virtualisation', 'react-profiler-slow-device-list', 'lightweight-virtual-dom',
