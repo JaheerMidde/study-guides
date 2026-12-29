@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes',
     concepts: ['react', 'nextjs', 'data-fetching', 'caching', 'migration'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can move an old Next.js page to the App Router so that it becomes quicker, shows no old prices, and does not bring the API down.',
     ask: ['Which data does the page need, and how old may each of them be?', 'Which version of Next.js?', 'How many servers run at the same time?', 'Who tells us when a price changes?'],
     plain: 'A product page is built with `getServerSideProps`. It fetches the text, the reviews and the price, one after the other, and takes 1.5 seconds. It should be moved to the App Router. If you simply copy the code, it is just as slow as before. What must you really change?',
@@ -63,6 +63,29 @@
           { code: { label: 'app/products/[id]/page.jsx, first version', lang: 'jsx', src: "export default async function Page({ params }) {\n  const { id } = await params;\n  const product = await getProduct(id);        // 400 ms\n  if (!product) notFound();\n  const reviews = await getReviews(id);        // 600 ms\n  const price = await getPrice(id);            // 500 ms\n  return <Product product={product} reviews={reviews} price={price} />;\n}" } },
           'It works. And it takes exactly 1.5 seconds, as before.',
           { think: { q: 'A colleague says the App Router is quicker by itself. What do you answer?', a: 'It gives you the **tools** for it: streaming, caching per function, less JavaScript. If you do not use them, nothing changes.' } }
+        ]
+      },
+      {
+        title: 'The other functions of the Pages Router',
+        body: [
+          '`getServerSideProps` is only one of four. In a real move you meet all of them, and an interviewer likes to ask for the whole list:',
+          { table: { title: 'From old to new', head: ['Pages Router', 'What did it do?', 'App Router'], rows: [
+            ['`getStaticProps`', 'fetches while **building**', "an `async` component. Say with `'use cache'` that the result is kept."],
+            ['`getStaticProps` with `revalidate: 60`', 'builds, and renews after 60 seconds (ISR)', '`cacheLife({ revalidate: 60 })`, or `next: { revalidate: 60 }` at `fetch`'],
+            ['`getStaticPaths`', 'names the ids for the build', '`generateStaticParams`'],
+            ['`fallback: false` in it', 'unknown ids give a 404', '`dynamicParams = false` (older model), or `notFound()` in the page'],
+            ['`pages/api/hello.js`', 'an address for data', '`app/api/hello/route.js`']
+          ] } },
+          'The last one looks different inside. It used to be one function for all methods, with `req` and `res` from Node.js. Now there is one function per method, with the `Request` and `Response` of the web:',
+          { lines: { title: 'pages/api/orders.js becomes app/api/orders/route.js', lang: 'js', rows: [
+            ["if (req.method === 'POST') { … }", '`export async function POST(request) { … }`. Unknown methods answer 405 by themselves.'],
+            ['req.body', '`await request.json()`'],
+            ['req.query.page', "`new URL(request.url).searchParams.get('page')`"],
+            ['req.cookies.session', "`(await cookies()).get('session')?.value`"],
+            ['res.status(201).json(order)', '`return Response.json(order, { status: 201 })`']
+          ] } },
+          'And now the good news: you do not have to move most of these addresses at all. Many existed only because the page itself needed data. A server component reads them directly. Forms use a Server Action. What remains are addresses that **others** call: the phone app, a payment service.',
+          { think: { q: 'A page used `getStaticProps` without `revalidate`. You change it to a plain `await fetch(…)` in the page. What is different now?', a: "In the older model the page is still made while building. With Cache Components it is fetched at each visit, and without `Suspense` the build stops. Say `'use cache'`, then it is as before." } }
         ]
       },
       {
@@ -154,7 +177,8 @@
       { wrong: '"Each component fetches for itself, so everything runs in parallel."', right: 'A child begins only when the parent has finished waiting.' },
       { wrong: '"Next.js keeps every `fetch`."', right: 'That was version 14. Since 15 only what you say.' },
       { wrong: '"The price is not cached, so it is right."', right: 'It gets old in the open tab. Compare when buying.' },
-      { wrong: '"With `use cache` there is no stampede."', right: 'Only within one process.' }
+      { wrong: '"With `use cache` there is no stampede."', right: 'Only within one process.' },
+      { wrong: 'Moving every file from `pages/api` one to one.', right: 'First ask who calls it. If only your own page does, read the data in the server component.' }
     ],
     say: [
       'I begin with a list: which data, and how old may each be?',
@@ -166,7 +190,8 @@
       ['What is the difference between `updateTag` and `revalidateTag`?', '`updateTag`: throw away, the next one waits for the new version. For somebody who has just changed something. `revalidateTag` with `max`: the old one is still shown while the new one is fetched.'],
       ['Why not keep the price for ten seconds?', 'With many visitors that can be sensible, if the shop agrees. The comparison when buying is necessary either way.'],
       ['How do you find waterfalls?', 'With the trace of the server or simple `console.time` around each request. If one begins exactly when another ends, I ask why.'],
-      ['How do you send only a part to the new page?', 'In the proxy with a cookie: 5 percent get the new route, and stay there.']
+      ['How do you send only a part to the new page?', 'In the proxy with a cookie: 5 percent get the new route, and stay there.'],
+      ['What do `getStaticProps` and `getStaticPaths` become?', "An async component whose data function has `'use cache'` and a `cacheLife`, and `generateStaticParams` for the list of ids."]
     ],
     quiz: [
       ['What comes before the code?', 'The list: how old may each thing be?'],
@@ -174,7 +199,8 @@
       ['What does `Suspense` do here?', 'It lets the slow part come later.'],
       ['What is kept in Next.js 16 by default?', 'Nothing.'],
       ['What is `seenPrice` for?', 'Only for comparing.'],
-      ['What is a cache stampede?', 'Many ask for the same missing entry at once.']
+      ['What is a cache stampede?', 'Many ask for the same missing entry at once.'],
+      ['Which file takes the place of `pages/api/orders.js`?', '`app/api/orders/route.js`, with one function per method.']
     ],
     takeaways: [
       'First the age of the data, then the code.',

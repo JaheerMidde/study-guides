@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Hunt down a memory leak that crashes an 8-hour retail-store session',
     concepts: ['react', 'memory', 'devtools', 'debugging'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can find a memory leak with three heap snapshots, name the usual causes in React, and keep an app alive that runs all day.',
     ask: ['Does the crash depend on the **time**, or on the **number** of sales?', 'On which device, and with which browser?', 'Since which version?', 'Is a sale lost when it crashes?'],
     plain: 'An app runs on a tablet at the till, from morning to evening. After about eight hours: "Out of Memory", white screen. In a test of two minutes everything is fine. How do you find a mistake that needs eight hours?',
@@ -42,6 +42,29 @@
           'First ask the shop: does it crash after eight hours, or after 300 sales? On a quiet day later? Then it depends on the sales, and you know which action to repeat.',
           { play: { id: 'saw', title: 'Try it: read the lowest points', js: "const healthy = [40, 95, 42, 110, 41, 88, 43];\nconst leaking = [40, 95, 55, 120, 71, 130, 86];\n\nfor (const [name, curve] of Object.entries({ healthy, leaking })) {\n  const lows = curve.filter((_, i) => i % 2 === 0);\n  const perRound = (lows.at(-1) - lows[0]) / (lows.length - 1);\n  console.log(name, 'lows:', lows, '| per round +' + perRound.toFixed(1) + ' MB',\n    perRound > 2 ? '| full after ' + Math.round((1000 - 40) / perRound) + ' rounds' : '');\n}", task: 'Why would it be wrong to compare the highest points?' } },
           { think: { q: 'The shop cannot wait for a week. What do you do today?', a: 'Reload the page by itself between two sales, for example after every 100. That is a bandage and not a repair, but the shop can go on selling.' } }
+        ]
+      },
+      {
+        title: 'Three numbers that you can watch from outside',
+        body: [
+          'Before you open the heap, look at the simple counters. They tell you **which kind** of leak it is. In Chrome: Ctrl + Shift + P, then "Show Performance monitor".',
+          { table: { title: 'What rises?', head: ['Number', 'Rises for ever?', 'Then look at'], rows: [
+            ['DOM nodes', 'elements are made and never freed', 'detached elements'],
+            ['JS event listeners', 'somebody attaches without taking off', 'effects without a cleanup'],
+            ['JS heap size', 'data', 'stores, caches, lists']
+          ] } },
+          "You can count the elements in the page yourself with `document.querySelectorAll('*').length`. If this number stays the same but \"DOM nodes\" rises, the elements are no longer in the page, and somebody still holds them. So you already know a lot without a single snapshot.",
+          'And how do you measure in the **shop**, where nobody has the tools open? There are two functions:',
+          { lines: { title: 'Measure in real life', lang: 'js', rows: [
+            ['performance.memory?.usedJSHeapSize', 'Only in Chrome, old, and inexact. But it needs nothing.'],
+            ['if (crossOriginIsolated && performance.measureUserAgentSpecificMemory) {', 'The newer one. Only on pages that separate themselves with the headers COOP and COEP.'],
+            ['  const { bytes, breakdown } = await performance.measureUserAgentSpecificMemory();', 'Waits for a quiet moment and measures **everything**: the page, its frames and workers, also the elements.'],
+            ['  report({ mb: Math.round(bytes / 1e6), sales });', 'Together with the number of sales.'],
+            ['}', 'The end.']
+          ] } },
+          'Send the value every ten minutes, together with the number of sales. Then you see over all shops whether it depends on the hours or on the sales.',
+          { play: { id: 'slope', title: 'Try it: leak per sale', task: 'Which shop has another problem?', js: "const shops = {\n  Pune:  [[0, 80], [100, 121], [200, 159], [300, 201]],       // [sales, MB]\n  Delhi: [[0, 82], [50, 101], [100, 122], [150, 140]],\n  Goa:   [[0, 81], [5, 140], [10, 205], [15, 262]],\n};\nfor (const [name, points] of Object.entries(shops)) {\n  const [first, last] = [points[0], points.at(-1)];\n  console.log(name.padEnd(6), ((last[1] - first[1]) / (last[0] - first[0])).toFixed(2), 'MB per sale');\n}" } },
+          { think: { q: 'The heap is flat, but "DOM nodes" rises by 40 per sale. What are you looking for?', a: 'Something small that holds elements: a list of old references, a closure, or a library whose `destroy()` was not called. In the snapshot filter for "Detached".' } }
         ]
       },
       {
@@ -81,6 +104,23 @@
           { word: ['Detached element', 'Also search for "Detached" in the filter. These are elements that are no longer on the page but are still held by somebody.'] },
           { play: { id: 'reach', title: 'Try it: who is still reachable?', js: "// a small model of the memory: who points to whom\nconst points = {\n  window: ['app', 'handleScan'],\n  app: ['screen'],\n  handleScan: ['receipt'],         // the forgotten listener\n  receipt: ['products', 'picture'],\n  screen: [], products: [], picture: [], oldCart: ['picture'],\n};\n\nfunction reachable(root) {\n  const found = new Set([root]);\n  for (const name of found) for (const next of points[name]) found.add(next);\n  return found;\n}\n\nconst before = reachable('window');\nconsole.log('stays:', [...before]);\npoints.window = ['app'];            // listener removed\nconst after = reachable('window');\nconsole.log('becomes free:', [...before].filter(n => !after.has(n)));", task: '`oldCart` points to `picture`. Why is it nevertheless cleared away?' } },
           { think: { q: 'So does it matter to whom something points?', a: 'No, only who points **to it**, and whether this way begins at the root.' } }
+        ]
+      },
+      {
+        title: 'Why does a small closure hold so much?',
+        body: [
+          'The chain often shows `context in handleScan()`. What is this context? Functions that are created in the same component call **share** one memory for their variables.',
+          { lines: { title: 'One small function, one large variable', lang: 'js', rows: [
+            ['function Receipt({ sale }) {', 'One call of the component.'],
+            ['  const photos = loadPhotos(sale);', '30 MB.'],
+            ['  const print = () => draw(photos);', 'Uses `photos`. So it goes into the shared memory.'],
+            ['  const onScan = code => add(code);', 'Does **not** use `photos`.'],
+            ["  window.addEventListener('scan', onScan);", 'But this one is never removed …'],
+            ['}', '… and holds the shared memory, with `photos` in it.']
+          ] } },
+          '`onScan` looks harmless. Nobody would suspect it in a review. But the engine keeps one context for both functions, and as long as one of them lives, everything in it lives.',
+          'From this follow two habits. Remove listeners always, also for "small" functions. And do not keep large data in variables of a component but in a place that you can empty: a ref that you set to `null`, or a store with a limit.',
+          { think: { q: 'In the snapshot, an `Array` with 30 MB hangs on a function that does not use it. Is the snapshot wrong?', a: 'No. The function shares its context with a sister function that uses the array.' } }
         ]
       },
       {
@@ -141,7 +181,8 @@
       { wrong: 'Comparing only two snapshots.', right: 'Three. The first round also loads what may stay.' },
       { wrong: 'Sorting by shallow size.', right: 'By retained size.' },
       { wrong: '"React removes all listeners."', right: 'Only those from JSX.' },
-      { wrong: 'Reload every night, and finished.', right: 'A bandage. Look for the cause.' }
+      { wrong: 'Reload every night, and finished.', right: 'A bandage. Look for the cause.' },
+      { wrong: 'Only watching the heap.', right: 'Watch the DOM nodes and the listeners too. They show which kind of leak it is.' }
     ],
     say: [
       'First I ask whether the crash depends on the time or on the number of sales, and give the shop a safe reload as a bandage.',
@@ -153,7 +194,8 @@
       ['How do you find a leak that only occurs in live operation?', 'The devices report memory, number of elements and number of sales every ten minutes. Then I see on which action it depends, and repeat that one.'],
       ['How much growth is acceptable?', 'With a tab that is open all day: so little that it is enough for three days. A few kilobytes per action come from the browser itself.'],
       ['Would `WeakRef` solve it?', 'Rarely. It hides the question of who should hold on. The clean way is to let go at the right moment.'],
-      ['How do you explain this to the shop?', '"The app forgets to throw something away with every sale. We have found the place. Until the update it restarts by itself at a quiet moment."']
+      ['How do you explain this to the shop?', '"The app forgets to throw something away with every sale. We have found the place. Until the update it restarts by itself at a quiet moment."'],
+      ['How do you measure memory at real users?', '`performance.memory` in Chrome as a rough value. On isolated pages `measureUserAgentSpecificMemory`, which also counts frames and elements. I send it with the number of actions.']
     ],
     quiz: [
       ['How do you recognise a leak in the curve?', 'The lowest points rise.'],
@@ -161,7 +203,8 @@
       ['What is retained size?', 'What becomes free if the object disappears.'],
       ['What do you look for among the retainers?', 'The first name from your own code.'],
       ['Which four causes are usual?', 'Listener, timer or subscription, library, store without a limit.'],
-      ['What does a soak test do?', 'It repeats an action hundreds of times and compares the memory.']
+      ['What does a soak test do?', 'It repeats an action hundreds of times and compares the memory.'],
+      ['The elements in the page stay the same, but "DOM nodes" rises. What is this?', 'Detached elements: out of the page, but still held.']
     ],
     takeaways: [
       'Growing, not high.',
@@ -225,7 +268,8 @@
       ['Chrome DevTools: Fix memory problems', 'https://developer.chrome.com/docs/devtools/memory-problems'],
       ['MDN: Memory management', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Memory_management'],
       ['MDN: measureUserAgentSpecificMemory()', 'https://developer.mozilla.org/en-US/docs/Web/API/Performance/measureUserAgentSpecificMemory'],
-      ['TanStack Query: Important defaults', 'https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults']
+      ['TanStack Query: Important defaults', 'https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults'],
+      ['MDN: measureUserAgentSpecificMemory()', 'https://developer.mozilla.org/en-US/docs/Web/API/Performance/measureUserAgentSpecificMemory']
     ],
     portal: {
       good: ['Leak means the lowest points of the heap rise with each action. Repeat one action 20 times, three snapshots with clearing up before each, look at what came into being in round one and survived round two, sort by retained size, read the retainers up to the first name from your own code.', 'Usual causes: effects without cleanup, libraries without `destroy`, stores without a limit, open subscriptions. Then a nightly soak test, and the open sale saved after each step.'],

@@ -1014,9 +1014,7 @@
    "AVIF/WebP": "AVIF|WebP",
    "content-visibility": "content-visibility",
    "Tools: Layers, Memory, Performance monitor": "layers|memory",
-   "Pagination or load more": "page|portion"
-  },
-  "gaps": {
+   "Pagination or load more": "page|portion",
    "Object pooling / cache limits": "limit|cache"
   }
  },
@@ -1026,9 +1024,7 @@
    "Index / trie / server search": "server|index",
    "Input delay sources": "wait",
    "Layout size of the list": "draw|layout",
-   "LoAF API": "long animation|LoAF|script"
-  },
-  "gaps": {
+   "LoAF API": "long animation|LoAF|script",
    "content-visibility": "content-visibility"
   }
  },
@@ -1046,9 +1042,7 @@
    "Server caching": "cache",
    "Preconnect to image host": "preconnect",
    "image formats": "AVIF|WebP",
-   "Priority of other images": "lazy"
-  },
-  "gaps": {
+   "Priority of other images": "lazy",
    "Fonts": "font",
    "Speculation / prefetch": "prefetch|navigation",
    "CDN region": "CDN|near"
@@ -1060,9 +1054,7 @@
    "Partytown": "partytown|worker",
    "Consent mode": "consent",
    "Long animation frames attribution": "long animation|LoAF",
-   "Contract / ownership list": "owner|list"
-  },
-  "gaps": {
+   "Contract / ownership list": "owner|list",
    "SRI and CSP": "CSP|integrity",
    "Resource hints": "preconnect"
   }
@@ -1072,9 +1064,7 @@
    "Timers and sockets": "interval|socket",
    "Heap limits and crash signs": "limit|crash",
    "Restart plan": "reload|restart",
-   "Redux/Query cache growth": "cache"
-  },
-  "gaps": {
+   "Redux/Query cache growth": "cache",
    "measureUserAgentSpecificMemory": "measureUserAgent|performance\\.memory",
    "DOM node count": "node"
   }
@@ -1085,9 +1075,7 @@
    "Actions outside of the store": "action",
    "useDeferredValue": "useDeferredValue|deferred",
    "Batching with rAF": "requestAnimationFrame|frame",
-   "Atom stores (Jotai)": "jotai|atom"
-  },
-  "gaps": {
+   "Atom stores (Jotai)": "jotai|atom",
    "persist and devtools middleware": "persist|devtools"
   }
  },
@@ -1096,9 +1084,7 @@
    "cache()": "cache",
    "HTTP caching of personal pages": "no-store|cache",
    "Detecting it in tests": "test",
-   "Redux and Query clients": "query|redux"
-  },
-  "gaps": {
+   "Redux and Query clients": "query|redux",
    "AsyncLocalStorage": "AsyncLocalStorage",
    "persist and logout": "logout|sign"
   }
@@ -1141,9 +1127,7 @@
    "loading.tsx": "loading",
    "Cache-Control no-store": "no-store",
    "WebSocket reconnect": "socket",
-   "Testing in DevTools": "devtools|test"
-  },
-  "gaps": {
+   "Testing in DevTools": "devtools|test",
    "Speculation Rules": "speculation"
   }
  },
@@ -1151,9 +1135,7 @@
   "topics": {
    "notFound and redirect": "notFound|redirect",
    "Middleware/proxy": "proxy|middleware",
-   "Client data fetching": "client|query"
-  },
-  "gaps": {
+   "Client data fetching": "client|query",
    "getStaticProps, ISR and paths": "getStaticProps",
    "Route handlers for API": "route handler|/api"
   }
@@ -1162,9 +1144,7 @@
   "topics": {
    "useOptimistic details": "useOptimistic",
    "Unique constraint / database": "database|unique",
-   "Offline": "offline|network"
-  },
-  "gaps": {
+   "Offline": "offline|network",
    "Security: price on server": "price",
    "Rate limits": "rate|limit"
   }
@@ -1232,9 +1212,7 @@
    "Signals explained": "signal",
    "XState": "xstate|state machine",
    "SSR risk": "server",
-   "Forms": "form"
-  },
-  "gaps": {
+   "Forms": "form",
    "useSyncExternalStore": "useSyncExternalStore",
    "Recoil/Jotai atoms": "jotai|atom",
    "Persistence": "persist|storage"
@@ -1245,9 +1223,7 @@
    "\"use no memo\"": "use no memo",
    "ESLint rules for compiler": "eslint|linter",
    "Ref rules during render": "ref",
-   "Batching Suspense reveals": "suspense"
-  },
-  "gaps": {
+   "Batching Suspense reveals": "suspense",
    "cacheSignal and performance tracks": "cacheSignal|performance track",
    "Partial pre-rendering (resume)": "resume|prerender"
   }

@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Stop a Zustand re-render storm in a live device configurator',
     concepts: ['react', 'zustand', 'performance', 'state'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say why components with Zustand render too often, choose the right way of reading for each case, and move something 60 times a second without a single render.',
     ask: ['Which version of Zustand? Version 5 is stricter.', 'What changes how often: once per click, or 60 times a second?', 'Who really needs the fast value?', 'Does one read the store directly everywhere, or through small hooks?'],
     plain: 'A page on which one puts together a lamp: colour, shade, price. One can turn the preview with a finger. While turning, everything jerks. The Profiler shows: with each movement 200 components render, although only an **angle** changes.',
@@ -26,7 +26,9 @@
     },
     words: [
       ['Store', 'A box for state outside React.'], ['Zustand', 'A small library for such a store.'], ['Selector', 'The function that says what one needs.'], ['Object.is', 'The comparison: is it exactly the same?'], ['useShallow', 'Compares the first level of an object.'], ['getState', 'Read once, without listening.'], ['subscribe', 'Listen without rendering.'], ['Ref', 'A box in the component that causes no render.'], ['Frame', 'One picture on the screen, 60 per second.'],
-      ['Atomic selector', 'A selector that returns exactly one value, such as `s => s.count`. The component then renders only when this value changes.']
+      ['Atomic selector', 'A selector that returns exactly one value, such as `s => s.count`. The component then renders only when this value changes.'],
+      ['Middleware', 'A function that wraps the store and adds an ability, for example saving.'],
+      ['Atom', 'A tiny store with a single value. Components listen to single atoms.']
     ],
     big: [
       { figure: 'ask' },
@@ -43,6 +45,31 @@
           { word: ['Object.is', 'With **every** change Zustand calls this function again and compares the result with the last one. The same? Then nothing happens. Different? Then the component renders.'] },
           { play: { id: 'mini', title: 'Try it: a tiny Zustand', js: "function createStore(state) {\n  const listeners = new Set();\n  return {\n    getState: () => state,\n    setState(part) { state = { ...state, ...part }; listeners.forEach(f => f()); },\n    use(name, selector) {                         // instead of a component\n      let last = selector(state);\n      listeners.add(() => {\n        const now = selector(state);\n        if (!Object.is(last, now)) { last = now; console.log('  ', name, 'renders'); }\n      });\n    },\n  };\n}\n\nconst lamp = createStore({ color: 'red', shade: 'round', angle: 0 });\nlamp.use('price  ', s => s.color);\nlamp.use('preview', s => s.angle);\nlamp.use('page   ', s => s);\n\nconsole.log('angle changes'); lamp.setState({ angle: 10 });\nconsole.log('color changes'); lamp.setState({ color: 'blue' });", task: 'Why does "page" render each time? Look at what `setState` does with `state`.' } },
           { think: { q: 'So how many times are the selectors run while turning?', a: 'All of them, each time. That is why they must be small and quick. What costs is not the selector but the rendering.' } }
+        ]
+      },
+      {
+        title: 'Two useful additions: persist and devtools',
+        body: [
+          'You can wrap the store in a function that adds something. Two of them you find in almost every project:',
+          { word: ['Middleware', 'It stands around your store like a sleeve. Every `set` goes through it. `persist` saves the state, for example in `localStorage`. `devtools` shows each change in the browser extension of Redux.'] },
+          { lines: { title: 'Both together', lang: 'js', rows: [
+            ['export const useLamp = create(', 'As always.'],
+            ['  devtools(', 'The outer sleeve: records every change.'],
+            ['    persist(', 'The inner sleeve: saves and loads.'],
+            ['      set => ({', 'Your store, unchanged.'],
+            ["        color: 'red', angle: 0,", 'Two values.'],
+            ["        setColor: color => set({ color }, undefined, 'setColor'),", 'The third argument is the name in the extension.'],
+            ['      }),', 'The end of the store.'],
+            ["      { name: 'lamp', partialize: s => ({ color: s.color }) }", 'The key in the storage, and **which part** is saved.'],
+            ['    )', 'The end of persist.'],
+            ['  )', 'The end of devtools.'],
+            [');', 'The end.']
+          ] } },
+          '`partialize` has to do with our storm. Without it, `persist` writes the **whole** state at every change. When turning the lamp, that is 60 times per second `JSON.stringify` and `localStorage.setItem`, and both stop the page. So save only what must survive a reload: the colour, not the angle.',
+          { play: { id: 'persist', title: 'Try it: how often is it saved?', task: 'Take `angle` out of `partialize`. How many writes remain?', js: "let writes = 0;\nconst storage = { setItem: () => { writes++; } };\n\nfunction persist(state, partialize) {\n  let last = '';\n  return change => {\n    Object.assign(state, change);\n    const text = JSON.stringify(partialize(state));\n    if (text !== last) { storage.setItem('lamp', text); last = text; }\n  };\n}\nconst set = persist({ color: 'red', angle: 0 }, s => ({ color: s.color, angle: s.angle }));\nfor (let i = 1; i <= 60; i++) set({ angle: i });\nset({ color: 'blue' });\nconsole.log(writes, 'writes');" } },
+          'The real `persist` does not even compare: it writes at **every** `set`, also if the saved part is the same. So put fast values into a store of their own, without `persist`.',
+          'With server rendering there is one more trap: the server knows only the initial state, and the browser loads the saved one. This gives a hydration mismatch. Use `skipHydration: true`, and call `useLamp.persist.rehydrate()` in an effect.',
+          { think: { q: 'You rename `color` to `shade`. What happens to people with an old saved state?', a: 'They get an object with the wrong names. Raise `version: 2` and write a `migrate` function that turns the old shape into the new one.' } }
         ]
       },
       {
@@ -100,6 +127,27 @@
           { demo: 1 },
           { think: { q: 'After the repair nothing jerks any more. What do you check in addition?', a: 'That the right parts still react. Choose another colour: price, picture and summary must change. Too few renders are a mistake as well.' } }
         ]
+      },
+      {
+        title: 'The other way round: atoms',
+        body: [
+          'Zustand has **one** object, and each component cuts out its part. There is also the opposite idea: many tiny pieces, and each component takes the ones it needs.',
+          { word: ['Atom', 'The best-known library is **Jotai**. (Recoil had the same idea but is no longer developed.) An atom holds one value. It can also be calculated from others.'] },
+          { lines: { title: 'The lamp with atoms', lang: 'jsx', rows: [
+            ["const colorAtom = atom('red');", 'A piece with a start value.'],
+            ['const angleAtom = atom(0);', 'Another one. The two know nothing about each other.'],
+            ['const priceAtom = atom(get => priceOf(get(colorAtom)));', 'Calculated. It remembers that it depends on `colorAtom` and on nothing else.'],
+            ['const price = useAtomValue(priceAtom);', 'Only read.'],
+            ['const setAngle = useSetAtom(angleAtom);', 'Only write. This component does **not** render when the angle changes.']
+          ] } },
+          'With atoms, our storm could hardly arise: there is no "whole store" that somebody takes by mistake. In exchange there is no single place at which you see everything.',
+          { play: { id: 'atoms', title: 'Try it: a tiny atom library', task: 'Change `angle`. Is `price` calculated again?', js: "const subscribers = new Map(), values = new Map();\nconst atom = init => ({ init });\nconst isDerived = a => typeof a.init === 'function';\nlet runs = 0;\n\nconst get = a => isDerived(a) ? a.init(get) : values.has(a) ? values.get(a) : a.init;\nconst sources = a => { const found = new Set(); if (!isDerived(a)) return found.add(a); a.init(x => { sources(x).forEach(s => found.add(s)); return get(x); }); return found; };\nconst listen = (a, fn) => sources(a).forEach(s => subscribers.set(s, [...(subscribers.get(s) ?? []), fn]));\nconst set = (a, v) => { values.set(a, v); (subscribers.get(a) ?? []).forEach(fn => fn()); };\n\nconst color = atom('red'), angle = atom(0);\nconst price = atom(g => (g(color) === 'red' ? 100 : 120));\nlisten(price, () => console.log('price renders:', get(price), '(run ' + ++runs + ')'));\n\nfor (let i = 1; i <= 60; i++) set(angle, i);\nset(color, 'blue');" } },
+          { table: { title: 'Which one fits?', head: ['You have', 'Take'], rows: [
+            ['values that belong together, actions that change several of them', 'Zustand'],
+            ['many independent values, long chains of calculation, for example a table or an editor', 'Jotai']
+          ] } },
+          { think: { q: 'Where may you call `atom(…)`?', a: 'Outside of components, or in a `useMemo`. Inside a component a new atom would be created at each render, and with it a new, empty value.' } }
+        ]
       }
     ],
     after: [
@@ -137,7 +185,8 @@
       { wrong: 'An object, `filter` or `map` in the selector without anything else.', right: '`useShallow`, or select first and then calculate.' },
       { wrong: '`getState()` in the JSX.', right: 'Only in handlers and effects.' },
       { wrong: '60 renders a second for one angle.', right: '`subscribe` and a ref.' },
-      { wrong: 'Only checking that less is rendered.', right: 'Also that the right things still react.' }
+      { wrong: 'Only checking that less is rendered.', right: 'Also that the right things still react.' },
+      { wrong: '`persist` for a store with values that change 60 times per second.', right: 'Give fast values a store of their own without `persist`, and save only the needed part with `partialize`.' }
     ],
     say: [
       'Zustand runs each selector with every change and compares the result with `Object.is`. So it depends on what a component asks for.',
@@ -149,7 +198,9 @@
       ['Several single selectors or one with `useShallow`?', 'For two or three values single ones, they are easiest to read. From about four on `useShallow`.'],
       ['How do you introduce this in an app with 200 careless calls?', 'With a lint rule against the call without a selector, first as a warning. And I begin with the store that changes most often.'],
       ['Is writing directly on the element not against the rules of React?', 'Not as long as React does not set the same property. Animations do exactly this. I keep it in one small component.'],
-      ['When would you not take Zustand at all?', 'If only one component needs the value, `useState`. If it comes from the server, TanStack Query. If it should be in the address, search parameters.']
+      ['When would you not take Zustand at all?', 'If only one component needs the value, `useState`. If it comes from the server, TanStack Query. If it should be in the address, search parameters.'],
+      ['What does the middleware `persist` do?', 'It saves the state in a storage such as `localStorage` and loads it at the start. With `partialize` I choose the part, with `version` and `migrate` I deal with old shapes.'],
+      ['What is the difference between Zustand and Jotai?', 'Zustand has one store from which I select. Jotai consists of many atoms, and a component listens only to those that it uses. Calculated atoms know what they depend on.']
     ],
     quiz: [
       ['When does a component with a selector render?', 'When its result is another one according to `Object.is`.'],
@@ -157,7 +208,8 @@
       ['What does `useShallow` compare?', 'The first level of the object or the list.'],
       ['Where does one use `getState`?', 'In handlers and effects.'],
       ['How does something move without a render?', '`subscribe` and writing through a ref.'],
-      ['What belongs in two stores?', 'Values that change at very different speeds.']
+      ['What belongs in two stores?', 'Values that change at very different speeds.'],
+      ['What does `partialize` decide?', 'Which part of the state is saved.']
     ],
     takeaways: [
       'Ask exactly for what you need.',
@@ -220,7 +272,9 @@
       ['Zustand Docs: useShallow', 'https://zustand.docs.pmnd.rs/reference/hooks/use-shallow'],
       ['Zustand Docs: How to migrate to v5', 'https://zustand.docs.pmnd.rs/reference/migrations/migrating-to-v5'],
       ['Zustand Docs: subscribeWithSelector', 'https://zustand.docs.pmnd.rs/reference/middlewares/subscribe-with-selector'],
-      ['React Docs: useSyncExternalStore', 'https://react.dev/reference/react/useSyncExternalStore']
+      ['React Docs: useSyncExternalStore', 'https://react.dev/reference/react/useSyncExternalStore'],
+      ['Zustand Docs: persist', 'https://zustand.docs.pmnd.rs/reference/middlewares/persist'],
+      ['Jotai Docs', 'https://jotai.org/docs/core/atom']
     ],
     portal: {
       good: ['Zustand runs every selector on every change and renders when the result differs by `Object.is`. A call without a selector listens to everything. A selector that builds an object or list is always new (in version 5 an endless loop): `useShallow`.', '`getState()` in handlers, `subscribe` and a ref for 60 changes a second, fast and slow values in separate stores, export small hooks instead of the raw store, and count renders in a test.'],

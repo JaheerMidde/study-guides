@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Break down and fix a 3.8 s LCP on a Next.js App Router product page',
     concepts: ['react', 'nextjs', 'lcp', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can take a slow product page apart into four pieces, and repair each piece in Next.js in the right order.',
     ask: ['Which element is measured? Really the product photo?', 'Do the 3.8 seconds come from real visits, at the 75th percentile?', 'Which data does the page need, and from how many places?', 'Is the photo in the first HTML, or does a component add it?'],
     plain: 'The product page needs 3.8 seconds until the photo is visible. The first suggestion in the team: "Compress the picture more." Good idea? Perhaps the picture is only a small part of the 3.8 seconds.',
@@ -26,7 +26,8 @@
     },
     words: [
       ['LCP', 'When the largest visible thing is there. Good is up to 2.5 s.'], ['TTFB', 'Until the first byte from the server.'], ['Load delay', 'From the first byte until the photo begins to load.'], ['Load duration', 'The loading itself.'], ['Render delay', 'Loaded, but not visible yet.'], ['Waterfall', 'Requests that wait for each other.'], ['Streaming', 'Send the finished parts first, the rest later.'], ['Suspense', 'A border: this may come later.'], ['fetchPriority', 'Tells the browser how important a picture is.'], ['sizes', 'How wide the picture will be shown.'],
-      ['Resource load delay', 'From the first byte until the browser starts to load the picture. It is long if the picture is found late.'], ['Resource load duration', 'The transfer of the picture itself.'], ['Element render delay', 'The picture has arrived, but it is not visible yet.']
+      ['Resource load delay', 'From the first byte until the browser starts to load the picture. It is long if the picture is found late.'], ['Resource load duration', 'The transfer of the picture itself.'], ['Element render delay', 'The picture has arrived, but it is not visible yet.'],
+      ['Speculation Rules', 'A list in the page that tells the browser which pages it may load or draw before the click.']
     ],
     big: [
       { figure: 'pieces' },
@@ -71,6 +72,17 @@
         ]
       },
       {
+        title: 'How far away is the server?',
+        body: [
+          'Before the server can think at all, the request has to reach it. This way is also in piece 1, and no change in the code makes it shorter.',
+          { play: { id: 'trips', title: 'Try it: how long is the way?', task: 'Set `connections` to 0 (the connection is already open). What does that save in Sydney?', js: "const connections = 2;                          // trips for TCP and TLS, before the question itself\nconst thinking = 400;\n\nconst places = { 'Mumbai, server in Mumbai': 10, 'Delhi, server in Mumbai': 35, 'Sydney, server in Mumbai': 220 };\nfor (const [name, trip] of Object.entries(places)) {\n  const way = (connections + 1) * trip;\n  console.log(name.padEnd(26), 'way', String(way).padStart(4), '+ thinking', thinking, '=', way + thinking, 'ms');\n}" } },
+          'Three remedies, from the strongest to the weakest:',
+          { ordered: ['**Let the page come from the CDN.** The stored frame lies near the visitor. Both the way and the thinking disappear.', '**The connection ends near the visitor.** A CDN in front of your server saves the trips for the encryption, even if the page itself is not stored.', '**A second region.** Your server also runs in Sydney. This only helps if the **database** has a copy there too.'] },
+          'How do you see whether the way is the problem? Divide real visits by country. If TTFB is good in India and bad in Australia, it is the way. If it is bad everywhere, it is the thinking.',
+          { think: { q: 'TTFB is 90 ms at noon and 1,400 ms at night. Is this the way?', a: 'No, the way is always the same. At night hardly anybody comes, so the server has gone to sleep or the store has expired. Look at cold starts and at the time limit of your cache.' } }
+        ]
+      },
+      {
         title: 'Piece 2: let it be found',
         body: [
           'The browser reads the incoming HTML in advance and looks for pictures. What it does **not** find there, it learns only much later. Three frequent reasons:',
@@ -90,6 +102,40 @@
           'Here is a trap that many overlook: if you improve only piece 2, the time often **moves** into piece 4. The photo is there sooner, but waits longer until it may be shown.',
           { demo: 0 },
           { think: { q: 'You have saved 1,200 ms at "finding", but LCP has become only 100 ms better. What do you do?', a: 'Look at the four pieces again. "Showing" has grown by 1,100. There something is waiting for another thing, for example for hydration.' } }
+        ]
+      },
+      {
+        title: 'If the largest thing is a text: fonts',
+        body: [
+          'On pages without a photo, the LCP is a heading. Then nothing has to be loaded, and still it can be late: the browser waits for the **font**.',
+          'A browser hides text for up to three seconds if its font is missing. For our four pieces this is "showing": the text is there but invisible.',
+          { lines: { title: 'The setting that decides', lang: 'css', rows: [
+            ['@font-face {', 'Describes the font.'],
+            ["  font-family: 'Shop';", 'Its name.'],
+            ["  src: url('/shop.woff2') format('woff2');", 'The file.'],
+            ['  font-display: swap;', '**Show the text at once** in a similar font, and exchange it later.'],
+            ['}', 'The end.']
+          ] } },
+          { table: { title: 'What does font-display do?', head: ['Value', 'Text until the font arrives', 'For what?'], rows: [
+            ['`block`', 'invisible, up to 3 seconds', 'only for icons'],
+            ['`swap`', 'visible in the replacement font', 'headings, texts'],
+            ['`optional`', 'visible. If the font is late, it is not exchanged at all on this visit', 'when nothing may jump']
+          ] } },
+          'With `swap` the LCP is good, but the exchange can move the lines (CLS). `next/font` solves both: it puts the file on your own server, and it stretches the replacement font so that it takes up exactly the same space.',
+          "Load only what is visible: one or two weights and only the letters that you need (`subsets: ['latin']`). Six weights are six files, and they take the line away from the photo.",
+          { think: { q: 'The LCP element is a heading, and the font comes from another domain. What do you change first?', a: 'Put the font on your own server, for example with `next/font`. This saves a whole connection. Then `swap`, so that the text does not wait at all.' } }
+        ]
+      },
+      {
+        title: 'Before the click: speculation',
+        body: [
+          'Most product pages are not opened directly but from a list. While the visitor is still looking at the list, the browser has time. Why not begin then?',
+          'For links **within** your app, `<Link>` of Next.js does this. For pages that load completely, for example from the search page of an older system, there is a function of the browser:',
+          { word: ['Speculation Rules', 'A piece of JSON in the page. With `prefetch` the browser only fetches the HTML. With `prerender` it draws the **whole page** in the background, and at the click it appears immediately.'] },
+          { code: { label: 'in the page with the list', lang: 'html', src: "<script type=\"speculationrules\">\n{\n  \"prerender\": [{\n    \"where\": { \"href_matches\": \"/products/*\" },\n    \"eagerness\": \"moderate\"\n  }]\n}\n</script>", notes: ['**`moderate`** means: begin when the mouse stays on the link for about 200 ms, or when the finger touches it.'] } },
+          'Then even an LCP of 0 is possible, because everything is finished before the click. But only Chrome and Edge know this so far. Others ignore the piece, so it does no harm.',
+          'And beware: a page drawn in advance also **runs**. Your statistics would count a visit that never happened. Let it wait for `document.prerendering` to become false, with the event `prerenderingchange`.',
+          { think: { q: 'Why not `"eagerness": "immediate"` for all links in the list?', a: 'Then the browser would load 40 complete pages, although one person opens one of them. This costs data on the phone and load on your server.' } }
         ]
       },
       {
@@ -142,7 +188,8 @@
       { wrong: 'Trusting that `next/image` does everything by itself.', right: 'It loads lazily by default. The main photo needs `eager`.' },
       { wrong: 'High priority for all pictures at the top.', right: 'For one.' },
       { wrong: 'Being pleased about a good TTFB because of `loading.tsx`.', right: 'LCP waits for the photo.' },
-      { wrong: 'Looking only at one piece.', right: 'Always at the sum: time can move.' }
+      { wrong: 'Looking only at one piece.', right: 'Always at the sum: time can move.' },
+      { wrong: 'Six weights of a font, all loaded at the start.', right: 'One or two weights, only the needed letters, from your own server.' }
     ],
     say: [
       'First I check which element is measured. Then I split the 3.8 seconds: TTFB, resource load delay, resource load duration, element render delay. In our case the load duration is only 500 ms.',
@@ -154,7 +201,9 @@
       ['How do you find out what makes "showing" so long?', 'In the performance panel I look at what is running between the end of loading and LCP. Mostly it is hydration or a large script.'],
       ['Would you preload the photo of the next product?', 'When the mouse is over the link, yes. Not for all links on the page, because that costs data volume.'],
       ['Is LCP also measured in Safari?', 'In newer versions, yes. Google\'s report, however, contains only Chrome.'],
-      ['What if the API itself needs two seconds?', 'Then keep the answer (cache with a tag), and renew it in the background. A visitor should never wait for a slow API.']
+      ['What if the API itself needs two seconds?', 'Then keep the answer (cache with a tag), and renew it in the background. A visitor should never wait for a slow API.'],
+      ['The LCP is a heading. What can still be slow?', 'The font. Without `font-display: swap` the text stays invisible until the font is there. I also put the file on my own server.'],
+      ['How can you see whether the distance to the server is the problem?', 'I divide TTFB of real visits by country. If it is good near the server and bad far away, a CDN helps. If it is bad everywhere, the server is slow.']
     ],
     quiz: [
       ['Which four pieces are there?', 'Server, finding, loading, showing.'],
@@ -162,7 +211,8 @@
       ['Why does the browser find the photo late?', 'It is not in the first HTML, or is `lazy`.'],
       ['What does `next/image` do by default?', 'Load lazily.'],
       ['What does `sizes` prevent?', 'That a much too large file is loaded.'],
-      ['Why look at the sum after each step?', 'Saved time can move into another piece.']
+      ['Why look at the sum after each step?', 'Saved time can move into another piece.'],
+      ['What does `font-display: swap` do?', 'It shows the text at once in a replacement font and exchanges it later.']
     ],
     takeaways: [
       'Which element is it?',
@@ -225,7 +275,8 @@
       ['web.dev: Largest Contentful Paint and its four sub-parts', 'https://web.dev/articles/optimize-lcp'],
       ['Next.js Docs: Image component', 'https://nextjs.org/docs/app/api-reference/components/image'],
       ['Next.js Docs: Fetching data and streaming', 'https://nextjs.org/docs/app/getting-started/fetching-data'],
-      ['web-vitals: attribution of LCP', 'https://github.com/GoogleChrome/web-vitals#lcpattribution']
+      ['web-vitals: attribution of LCP', 'https://github.com/GoogleChrome/web-vitals#lcpattribution'],
+      ['MDN: Speculation Rules API', 'https://developer.mozilla.org/en-US/docs/Web/API/Speculation_Rules_API']
     ],
     portal: {
       good: ['Split LCP into server, finding, loading and showing. Loading is often the smallest piece, and saved time can move into the next one, so look at the sum.', '`Promise.all` and `Suspense` on the server, the main photo in the first HTML with `loading="eager"` and `fetchPriority="high"` (only one), nothing that hides it until hydration, then `sizes` and AVIF. A quick `loading.tsx` improves TTFB, not LCP.'],

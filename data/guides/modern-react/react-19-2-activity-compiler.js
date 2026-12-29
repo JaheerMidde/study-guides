@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Activity, useEffectEvent and the React Compiler: what changed in React 19.2',
     concepts: ['react', 'react 19.2', 'activity', 'useEffectEvent', 'react compiler', 'performance'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain what `<Activity>`, `useEffectEvent` and the React Compiler are for, and where each of them surprises people.',
     ask: ['Should something hidden keep its state, or begin anew?', 'Does the effect restart for a reason, or only because it reads a value?', 'Is the code of the app free of breaches of the React rules?', 'Which version of React do we have?'],
     plain: 'Three small annoyances: you change the tab, and the half-written text is gone. An effect connects anew although only the volume has changed. And the code is full of `useMemo` and `useCallback`. React has a new answer for each of them. What do they do, and what do they not do?',
@@ -25,7 +25,9 @@
       need: '`Activity` hides without forgetting. `useEffectEvent` lets an effect read a value without restarting. The compiler remembers intermediate results for you. These are three separate things that have nothing to do with each other.'
     },
     words: [
-      ['Mount', 'The component comes onto the page.'], ['Unmount', 'It is removed, and its state is lost.'], ['Activity', 'Hides a part and keeps its state.'], ['Effect', 'Code that connects with something outside of React.'], ['Dependencies', 'The list at which the effect restarts.'], ['Effect Event', 'A function that always sees the newest values.'], ['Stale value', 'An old value that a function still remembers.'], ['React Compiler', 'A build step that adds remembering by itself.'], ['Memoise', 'Remember a result instead of calculating it again.'], ['Pure', 'The same input gives the same result, and nothing else changes.']
+      ['Mount', 'The component comes onto the page.'], ['Unmount', 'It is removed, and its state is lost.'], ['Activity', 'Hides a part and keeps its state.'], ['Effect', 'Code that connects with something outside of React.'], ['Dependencies', 'The list at which the effect restarts.'], ['Effect Event', 'A function that always sees the newest values.'], ['Stale value', 'An old value that a function still remembers.'], ['React Compiler', 'A build step that adds remembering by itself.'], ['Memoise', 'Remember a result instead of calculating it again.'], ['Pure', 'The same input gives the same result, and nothing else changes.'],
+      ['cacheSignal', 'A signal in server components. It says that nobody needs the result of a `cache` any more.'],
+      ['Performance Tracks', 'Own lines of React in the Performance panel of Chrome.']
     ],
     big: [
       { figure: 'three' },
@@ -89,6 +91,43 @@
         ]
       },
       {
+        title: 'Three smaller things of 19.2',
+        body: [
+          '**See what React is doing.** In the Performance panel of Chrome, React now draws lines of its own:',
+          { word: ['Performance Tracks', 'The track "Scheduler" shows **which kind** of work is running: "Blocking" for clicks and typing, "Transition" for what may wait. The track "Components" shows which components were drawn and which effects ran, and for how long.'] },
+          'So you see at a glance whether a letter in the search field waits for a transition, or whether an effect sets state and causes a second round. Before, you had to guess this from function names. It works with the development or the profiling build.',
+          '**Stop work that nobody needs.** On the server, `cache(fn)` remembers a result during one drawing. But if the visitor closes the page, the database goes on calculating.',
+          { word: ['cacheSignal', 'Gives you an `AbortSignal`. It fires when the drawing is finished or was broken off. Hand it to `fetch`, and the request is cancelled.'] },
+          { lines: { title: 'In a data function', lang: 'js', rows: [
+            ["import { cache, cacheSignal } from 'react';", 'Both only for server components.'],
+            ['const getPrices = cache(async id => {', 'Remember it during this one drawing.'],
+            ['  const answer = await fetch(API + id, { signal: cacheSignal() });', 'Break off if nobody is waiting any more.'],
+            ['  return answer.json();', 'Only comes this far if somebody still needs it.'],
+            ['});', 'The end.']
+          ] } },
+          { play: { id: 'signal', title: 'Try it: break off useless work', task: 'Let the visitor stay. What is printed then?', js: "const query = (name, ms, signal) => new Promise((done, fail) => {\n  const timer = setTimeout(() => { console.log(name, 'calculated to the end'); done(name); }, ms);\n  signal?.addEventListener('abort', () => { clearTimeout(timer); console.log(name, 'broken off'); fail(signal.reason); });\n});\n\nconst drawing = new AbortController();\nquery('without signal', 60).catch(() => {});\nquery('with signal   ', 60, drawing.signal).catch(() => {});\nsetTimeout(() => { console.log('visitor has gone'); drawing.abort(); }, 20);" } },
+          '**Draw the frame today and the rest later.** This is the third one, and it needs a step of its own.',
+          { think: { q: 'Does `cacheSignal()` also work in a client component?', a: 'It exists there but gives `null`. It belongs to the server, where a drawing has a clear end.' } }
+        ]
+      },
+      {
+        title: 'Draw a page in two parts: prerender and resume',
+        body: [
+          'A product page is the same for everybody, except for the cart at the top right. It would be nice to draw everything else **in advance** and to put it on the CDN. React 19.2 can stop in the middle and go on later.',
+          { ordered: ['While building: `prerender(<App />)`. Whatever is waiting in a `Suspense` when you stop, remains open.', 'You get two things: the finished **frame** as HTML (`prelude`), and a note about the open places (`postponed`).', 'The frame goes to the CDN, the note into a store.', 'At the visit: the frame is sent at once. Then `resume(<App />, postponed)` draws only the open places.'] },
+          { lines: { title: 'Both halves', lang: 'js', rows: [
+            ['const stop = new AbortController();', 'With this we end the first part.'],
+            ['setTimeout(() => stop.abort(), 50);', 'Whatever is not ready after 50 ms stays open. (Next.js decides this more cleverly.)'],
+            ['const { prelude, postponed } = await prerender(<App />, { signal: stop.signal });', 'From `react-dom/static`.'],
+            ['await save(prelude, postponed);', 'The frame for the CDN, the note as JSON.'],
+            ['const rest = await resume(<App />, await loadPostponed());', 'Later, at the visit. From `react-dom/server`.']
+          ] } },
+          { play: { id: 'resume', title: 'Try it: a frame and its holes', task: 'Which part takes 300 ms, and who has to wait for it?', js: "const page = ['<header>', { hole: 'cart' }, '</header>', '<h1>Bag</h1>'];\n\nconst prelude = page.map(p => typeof p === 'string' ? p : '<i>…</i>').join('');            // while building\nconst postponed = page.filter(p => typeof p !== 'string').map(p => p.hole);\n\nconsole.log('from the CDN, at once:', prelude);\nconst resume = async holes => { await new Promise(done => setTimeout(done, 30)); return holes.map(h => h + ' = 3 things'); };\nresume(postponed).then(rest => console.log('later, from the server:', rest.join()));" } },
+          'You will hardly ever call these functions yourself. They are the ground on which Next.js builds: this is how partial prerendering with Cache Components works. But now you can explain what happens there.',
+          { think: { q: 'Why must the frame not contain anything about the visitor?', a: 'It is drawn once and sent to everybody. That is why Next.js stops the build if somebody reads a cookie outside of a `Suspense`.' } }
+        ]
+      },
+      {
         title: 'The compiler: what it does',
         body: [
           { word: ['Memoise', 'Remember a result and take it again if the input is the same. So far you wrote this by hand: `useMemo`, `useCallback`, `memo`.'] },
@@ -143,7 +182,8 @@
       { wrong: '"Hidden means not in the page."', right: 'The elements are there. Hidden fields are sent along.' },
       { wrong: 'Silencing the linter with `useEffectEvent`.', right: 'Only for values that are not supposed to restart it.' },
       { wrong: '"React 19.2 contains the compiler."', right: 'It is a build step of its own.' },
-      { wrong: '"No error from the compiler, so everything is right."', right: 'It silently skips, and does not see changed objects.' }
+      { wrong: '"No error from the compiler, so everything is right."', right: 'It silently skips, and does not see changed objects.' },
+      { wrong: 'Expecting the Performance Tracks in the normal finished build.', right: 'They need the development or the profiling build of React.' }
     ],
     say: [
       '`Activity` hides a part, keeps its state and stops its effects. I use it for tabs with half-written inputs, and to prepare the next step.',
@@ -155,7 +195,9 @@
       ['How do you find out whether a component was compiled?', 'In the React DevTools it has a small "Memo" with a star. In addition the build can list the skipped ones.'],
       ['What would you check with a table library before switching on the compiler?', 'Whether it hands out objects that change inside while staying the same. Then the table no longer updates. For the time being I exclude these components.'],
       ['Can `Activity` harm the speed?', 'Hidden parts are still updated when their props change, only with low priority. With large parts one can notice this.'],
-      ['Is a ref with the newest function now wrong?', 'It works, if it is set in a layout effect. `useEffectEvent` is the finished and checked form of it.']
+      ['Is a ref with the newest function now wrong?', 'It works, if it is set in a layout effect. `useEffectEvent` is the finished and checked form of it.'],
+      ['What do `prerender` and `resume` do?', '`prerender` draws the page in advance and stops at open `Suspense` parts. `resume` fills in these parts later, at the visit. This is the basis of partial prerendering.'],
+      ['What is `cacheSignal` for?', 'On the server it tells a running request that the drawing is over, so that it can be cancelled.']
     ],
     quiz: [
       ['What does Activity do with effects?', 'It cleans them up when hiding and starts them when showing.'],
@@ -163,7 +205,8 @@
       ['From where may one call an Effect Event?', 'Only from effects.'],
       ['Which question decides about dependencies?', 'Should the effect start anew if this changes?'],
       ['When does the compiler work?', 'While building.'],
-      ['What does the compiler do with a component that breaks a rule?', 'It silently leaves it as it is.']
+      ['What does the compiler do with a component that breaks a rule?', 'It silently leaves it as it is.'],
+      ['What is `postponed`?', 'The note about the places that were still open when the prerendering stopped.']
     ],
     takeaways: [
       'Activity: state stays, effects stop.',
@@ -232,7 +275,9 @@
       ['React Compiler: Introduction', 'https://react.dev/learn/react-compiler/introduction'],
       ['React Compiler: Incremental adoption', 'https://react.dev/learn/react-compiler/incremental-adoption'],
       ['React: Rules of React', 'https://react.dev/reference/rules'],
-      ['React changelog', 'https://github.com/facebook/react/blob/main/CHANGELOG.md']
+      ['React changelog', 'https://github.com/facebook/react/blob/main/CHANGELOG.md'],
+      ['React Docs: cacheSignal', 'https://react.dev/reference/react/cacheSignal'],
+      ['React Docs: resume', 'https://react.dev/reference/react-dom/server/resume']
     ],
     portal: {
       good: ['`<Activity mode="hidden">` keeps state and DOM but cleans up the effects. Hidden form fields are still sent. `useEffectEvent` gives an effect the newest values without being a dependency. The test: should the effect start anew if this changes?', 'The compiler is a build step that memoises inside components. It relies on pure components, silently skips rule breakers, and cannot see objects that change inside. Switch it on folder by folder with the linter.'],

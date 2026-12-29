@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Make back/forward instant: router cache, prefetching and bfcache eligibility',
     concepts: ['react', 'nextjs', 'navigation', 'caching', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say which of two caches makes "Back" instant, what breaks them, and how you keep both working.',
     ask: ['Back **within** our app, or back from **another** website?', 'Next.js with the App Router, or an app without it?', 'What must be right after going back: scroll position, filters, typed text?', 'Which data must never be old, for example a balance?'],
     plain: 'Somebody opens an article from a list, reads it, and presses Back. They expect the list at once, exactly where they were. Instead they see a loading wheel, and then the list from the top. How do you make "Back" instant?',
@@ -25,7 +25,8 @@
       need: 'There are **two** kinds of "Back" and for each its own memory. Within the app the router remembers, otherwise the **browser**. First find out which one it is about, because the repairs have nothing to do with each other.'
     },
     words: [
-      ['Soft navigation', 'A change of page inside the app. The document stays.'], ['Full navigation', 'The browser loads a whole new document.'], ['Router cache', 'Next.js remembers visited pages in the browser.'], ['bfcache', 'The browser freezes the whole page and thaws it on Back.'], ['Prefetching', 'Load a page before somebody clicks.'], ['pagehide', 'Event: the page is left or frozen.'], ['pageshow', 'Event: the page is shown, also after thawing.'], ['persisted', 'In `pageshow`: true if it was thawed.'], ['unload', 'An old event. Prevents freezing.'], ['no-store', 'Header: do not keep this page.']
+      ['Soft navigation', 'A change of page inside the app. The document stays.'], ['Full navigation', 'The browser loads a whole new document.'], ['Router cache', 'Next.js remembers visited pages in the browser.'], ['bfcache', 'The browser freezes the whole page and thaws it on Back.'], ['Prefetching', 'Load a page before somebody clicks.'], ['pagehide', 'Event: the page is left or frozen.'], ['pageshow', 'Event: the page is shown, also after thawing.'], ['persisted', 'In `pageshow`: true if it was thawed.'], ['unload', 'An old event. Prevents freezing.'], ['no-store', 'Header: do not keep this page.'],
+      ['Speculation Rules', 'A list in the page. It tells the browser which pages it may fetch or draw before the click.']
     ],
     big: [
       { figure: 'two' },
@@ -38,7 +39,7 @@
           { word: ['Soft navigation', 'A click on `<Link>`: Next.js fetches only the new content and exchanges it. The document, your state and your scripts stay.'] },
           { word: ['Full navigation', 'A link to another website, or an ordinary `<a href>`: the browser throws away the document and loads another one.'] },
           { lines: { title: 'How to tell them apart', lang: 'text', rows: [
-            ['Network tab, press Back', ''],
+            ['Network tab, press Back', 'Look at which kind of request appears.'],
             ['a line of the type "document"', 'Full navigation. Responsible: the bfcache of the browser.'],
             ['no "document"', 'Soft. Responsible: the router cache of Next.js.']
           ] } },
@@ -87,6 +88,30 @@
         ]
       },
       {
+        title: 'For full navigations: let the browser draw in advance',
+        body: [
+          '`<Link>` helps only within your app. But what about a jump to a page that loads completely, for example from the blog to the shop, which is another project? For this the browser has a function of its own:',
+          { word: ['Speculation Rules', 'A piece of JSON in the page. With `prefetch` the browser fetches only the HTML of the next page. With `prerender` it draws the whole page in an invisible tab. At the click it only swaps them.'] },
+          { code: { label: 'in the blog', lang: 'html', src: "<script type=\"speculationrules\">\n{\n  \"prerender\": [{\n    \"where\": { \"and\": [\n      { \"href_matches\": \"/shop/*\" },\n      { \"not\": { \"href_matches\": \"/shop/logout\" } }\n    ] },\n    \"eagerness\": \"moderate\"\n  }]\n}\n</script>" } },
+          { table: { title: 'When does it begin?', head: ['`eagerness`', 'Begins', 'For what'], rows: [
+            ['`conservative`', 'when the mouse button goes down', 'many links, dear pages'],
+            ['`moderate`', 'when the mouse rests on the link for a moment', 'the normal choice'],
+            ['`immediate`', 'at once', 'only for the **one** next page that is nearly certain']
+          ] } },
+          'Look at the exception for `/shop/logout`. A page drawn in advance is really **opened** on the server. If a `GET` address does something, such as signing out or adding to the cart, it would happen without a click. Another reason for the rule that a `GET` never changes anything.',
+          'And the page also runs its scripts before anybody sees it. Statistics and videos should wait:',
+          { lines: { title: 'Only when somebody really looks', lang: 'js', rows: [
+            ['if (document.prerendering) {', 'Are we being drawn in advance at the moment?'],
+            ["  document.addEventListener('prerenderingchange', start, { once: true });", 'Then begin only when the person has clicked.'],
+            ['} else {', 'An ordinary visit.'],
+            ['  start();', 'Begin at once.'],
+            ['}', 'The end.']
+          ] } },
+          'Chrome and Edge can do this. Other browsers ignore the piece. In the DevTools under "Application", then "Speculative loads", you see which pages were prepared and why something was refused.',
+          { think: { q: 'Both `prerender` and the bfcache keep finished pages. What is the difference?', a: 'The bfcache keeps a page that you have **already visited**, for Back. `prerender` prepares one that you have **not** visited, for the first click.' } }
+        ]
+      },
+      {
         title: 'The browser freezes the page',
         body: [
           { word: ['bfcache', 'If one leaves the page completely, the browser can **freeze** it: with everything, also JavaScript and typed text. On Back it thaws it. That takes a few milliseconds.'] },
@@ -98,6 +123,16 @@
           { code: { label: 'connection.js', lang: 'js', src: "let socket;\nconst connect = () => { socket = new WebSocket('wss://example.com/live'); };\n\naddEventListener('pagehide', () => socket?.close());\naddEventListener('pageshow', event => { if (event.persisted) connect(); });\nconnect();" } },
           'You find the reasons in the developer tools: Application, "Back/forward cache", press "Test".',
           { think: { q: 'Why did `unload` become such a problem?', a: 'It says: "The page ends for ever now." Freezing means: "Perhaps it comes back." The two exclude each other. On phones `unload` never came reliably anyway.' } }
+        ]
+      },
+      {
+        title: 'How large is the gain?',
+        body: [
+          'People press Back more often than one thinks: on phones about every fifth change of page is a Back or Forward. Let us calculate what the freezing is worth for them:',
+          { play: { id: 'gain', title: 'Try it: the average change of page', task: 'Raise `restored` to 0.9. How much does the average fall?', js: "const visits = 1000, backShare = 0.2;\nconst time = { load: 2400, thawed: 50 };                  // ms until the page is visible\n\nfor (const restored of [0, 0.5, 0.9]) {\n  const back = visits * backShare;\n  const total = (visits - back) * time.load + back * (restored * time.thawed + (1 - restored) * time.load);\n  console.log('thawed', restored * 100 + ' %', '-> average', Math.round(total / visits), 'ms');\n}" } },
+          'No picture has become smaller and no script quicker, and still the average falls clearly. For the people who press Back it is not a little better but immediate.',
+          'For the measured values this counts as well: a thawed page is a visit of its own, with a very good LCP and a CLS of 0. So each reason that you remove also improves your numbers.',
+          { think: { q: 'Your share of thawed pages falls from 70 to 10 percent, without a release of yours. Where do you look?', a: 'At the reasons in `notRestoredReasons`. Very often a foreign script has a new `unload` listener. Forbid it for all with the header `Permissions-Policy: unload=()`.' } }
         ]
       },
       {
@@ -146,7 +181,8 @@
       { wrong: 'Filters only in `useState`.', right: 'In the address.' },
       { wrong: 'Testing prefetching with `npm run dev`.', right: 'Only the finished version does it.' },
       { wrong: 'A listener for `unload`.', right: '`pagehide`.' },
-      { wrong: 'Trusting that an effect loads fresh data after thawing.', right: '`pageshow` with `persisted`.' }
+      { wrong: 'Trusting that an effect loads fresh data after thawing.', right: '`pageshow` with `persisted`.' },
+      { wrong: '`prerender` for addresses that change something, such as `/logout`.', right: 'Exclude them, and better: never let a `GET` change anything.' }
     ],
     say: [
       'First I ask which Back is meant. Within the app the router cache is responsible, from another website the bfcache of the browser. I see the difference by whether a document is loaded.',
@@ -158,7 +194,8 @@
       ['How do you find out which script uses `unload`?', 'In the developer tools the test names the reason. With `getEventListeners(window).unload` in the console I see the place.'],
       ['How do you measure the success?', 'Share of Back visits with `persisted: true`, and the time until the list is visible. Separately for within and from outside.'],
       ['What if the list has loaded a hundred entries by endless scrolling?', 'Then the page number belongs in the address, or the entries in a store outside the component, so that the full height is there at once.'],
-      ['Does `no-store` always prevent freezing?', 'For a long time yes. Chrome now makes exceptions, others do not. So I do not rely on it.']
+      ['Does `no-store` always prevent freezing?', 'For a long time yes. Chrome now makes exceptions, others do not. So I do not rely on it.'],
+      ['What are Speculation Rules?', 'JSON in the page that lets the browser fetch or completely draw likely next pages before the click. It works for full navigations, at the moment in Chrome and Edge.']
     ],
     quiz: [
       ['Which memory helps within the app?', 'The router cache.'],
@@ -166,7 +203,8 @@
       ['What is wrong with `<Link href="/list">Back</Link>`?', 'It is a new visit, not a step back.'],
       ['Where do filters belong?', 'In the address.'],
       ['Which event replaces `unload`?', '`pagehide`.'],
-      ['How do you notice that a page was thawed?', '`pageshow` with `persisted: true`.']
+      ['How do you notice that a page was thawed?', '`pageshow` with `persisted: true`.'],
+      ['How does a page notice that it is being drawn in advance?', '`document.prerendering` is `true`, and at the click `prerenderingchange` fires.']
     ],
     takeaways: [
       'Two kinds of Back, two memories.',
@@ -232,7 +270,8 @@
       ['Next.js Docs: Prefetching', 'https://nextjs.org/docs/app/guides/prefetching'],
       ['Next.js Docs: staleTimes', 'https://nextjs.org/docs/app/api-reference/config/next-config-js/staleTimes'],
       ['Next.js Docs: Preserving UI state', 'https://nextjs.org/docs/app/guides/preserving-ui-state'],
-      ['MDN: Monitoring bfcache blocking reasons', 'https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Monitoring_bfcache_blocking_reasons']
+      ['MDN: Monitoring bfcache blocking reasons', 'https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Monitoring_bfcache_blocking_reasons'],
+      ['MDN: Speculation Rules API', 'https://developer.mozilla.org/en-US/docs/Web/API/Speculation_Rules_API']
     ],
     portal: {
       good: ['Two memories: the router cache serves Back inside the app, the bfcache of the browser serves returning from another document. A link called "Back", plain `<a>` and `router.refresh()` in effects break the first. Filters belong in the address, changed with `router.replace`.', 'Prefetching by `<Link>` only in production; dynamic pages need `loading.js`. For the bfcache: no `unload`, `no-store` only for private pages, close connections in `pagehide`. After thawing only `pageshow` with `persisted` runs: refresh sign-in and cart.'],

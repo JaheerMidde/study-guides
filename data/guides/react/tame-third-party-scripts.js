@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Third-party scripts own 60% of main-thread time: tame them without losing the business',
     concepts: ['performance', 'browser', 'architecture', 'governance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can measure what foreign scripts really cost, choose one of five ways for each, and prevent them from piling up again.',
     ask: ['How do we know the 60 percent: from a test or from real visits?', 'Who has put the scripts in, and what are they used for?', 'Is there a tag manager?', 'What does the law say about consent?'],
     plain: 'Your own code is quick. Nevertheless the page is slow: 60 percent of the computing time belongs to foreign scripts, for chat, statistics, advertising and recordings. You cannot simply delete them, because others in the company need them. What do you do?',
@@ -25,7 +25,9 @@
       need: 'A foreign script works in the **same line** as your code. While it is running, no click is answered. So for each script ask: does it have to run here, now, and for everybody?'
     },
     words: [
-      ['Third-party script', 'Code from another company on your page.'], ['Main thread', 'The one line in which all JavaScript runs.'], ['Tag manager', 'A script that loads other scripts.'], ['Pixel', 'A small message such as "has bought", for advertising.'], ['Session recording', 'Records what visitors do.'], ['Facade', 'A light picture of a thing that loads the real one only on a click.'], ['Sampling', 'Only for a part of the visits.'], ['Server-side tagging', 'Your server passes the message on.'], ['Web worker', 'A second line for JavaScript.'], ['Consent', 'The visitor has agreed.']
+      ['Third-party script', 'Code from another company on your page.'], ['Main thread', 'The one line in which all JavaScript runs.'], ['Tag manager', 'A script that loads other scripts.'], ['Pixel', 'A small message such as "has bought", for advertising.'], ['Session recording', 'Records what visitors do.'], ['Facade', 'A light picture of a thing that loads the real one only on a click.'], ['Sampling', 'Only for a part of the visits.'], ['Server-side tagging', 'Your server passes the message on.'], ['Web worker', 'A second line for JavaScript.'], ['Consent', 'The visitor has agreed.'],
+      ['SRI', 'Short for Subresource Integrity. A fingerprint in the tag. If the file has changed, the browser does not run it.'],
+      ['Resource hint', 'A line in the head that prepares a connection or a file.']
     ],
     big: [
       { figure: 'line' },
@@ -80,6 +82,22 @@
         ]
       },
       {
+        title: 'Connect in advance',
+        body: [
+          'A foreign script comes from another domain. Before the first byte arrives, the browser has to find the address and make an encrypted connection. On a phone that is easily 300 ms, for **each** domain.',
+          { word: ['Resource hint', 'You tell the browser beforehand: "We will soon need this address." It then makes the connection while it has nothing else to do.'] },
+          { lines: { title: 'The three hints', lang: 'html', rows: [
+            ['<link rel="dns-prefetch" href="https://chat.example">', 'Only look up the address. Costs almost nothing.'],
+            ['<link rel="preconnect" href="https://pay.example">', 'Address **and** connection. For the one or two that are needed for certain.'],
+            ['<link rel="preload" href="https://pay.example/sdk.js" as="script">', 'Even fetch the file. Only if it is needed at once.']
+          ] } },
+          'The mistake is easy to guess: somebody writes `preconnect` for all twelve domains. Each connection costs computing time and takes the line away from your own photo. Browsers also close it again after about ten seconds if nobody uses it.',
+          'Together with the facade it becomes elegant. The connection begins when the mouse comes near the chat button, and the script itself only at the click:',
+          { code: { label: 'prepare the chat', lang: 'jsx', src: "const prepare = () => {\n  if (document.querySelector('link[data-chat]')) return;\n  const link = document.createElement('link');\n  link.rel = 'preconnect';\n  link.href = 'https://chat.example';\n  link.dataset.chat = '';\n  document.head.append(link);\n};\n\n<button onPointerEnter={prepare} onFocus={prepare} onClick={() => setWanted(true)}>Chat with us</button>" } },
+          { think: { q: 'You have a `preconnect` for a font server, but the font is still fetched over a new connection. Why?', a: 'Fonts are fetched without cookies, in the CORS mode. This is another connection. Write `crossorigin` into the hint as well.' } }
+        ]
+      },
+      {
         title: 'To the server, or only a part',
         body: [
           { word: ['Pixel', 'Advertising networks want to know: "This order came from your advertisement." For this, five companies each load a script.'] },
@@ -114,6 +132,20 @@
           { play: { id: 'check', title: 'Try it: the nightly test', js: "const list = [\n  { host: 'stats.example', owner: 'Asha', until: '2027-12-31', ms: 90 },\n  { host: 'chat.example', owner: 'Ravi', until: '2027-02-28', ms: 0 },\n];\nconst found = [{ host: 'stats.example', ms: 85 }, { host: 'chat.example', ms: 0 }, { host: 'new-ads.example', ms: 340 }];\nconst today = '2027-03-05', limit = 300;\n\nfor (const f of found) {\n  const entry = list.find(e => e.host === f.host);\n  if (!entry) console.log('ALARM  unknown:', f.host, f.ms + ' ms');\n  else if (entry.until < today) console.log('ASK   ', entry.owner + ':', f.host, 'expired on', entry.until);\n}\nconst sum = found.reduce((s, f) => s + f.ms, 0);\nconsole.log('together', sum, 'of', limit, 'ms', sum > limit ? 'TOO MUCH' : 'fine');", task: 'Which department would you give the limit to, so that it decides itself what is more important?' } },
           { think: { q: 'Why do developers not simply forbid the tag manager?', a: 'Then every small change would need a release, and people look for secret ways. Better: it stays, but the nightly test sees everything that goes in.' } }
         ]
+      },
+      {
+        title: 'What may a foreign script do?',
+        body: [
+          'Speed is one side. The other one is **trust**: a foreign script runs with all the rights of your page. It can read what somebody types, also a card number. And its owner can change it any day, without asking you.',
+          'Two locks help. The first one checks the **contents**:',
+          { word: ['SRI', 'You write a fingerprint of the file into the tag. The browser calculates it again. If a single letter has changed, the script does not run.'] },
+          { code: { label: 'with a fingerprint', lang: 'html', src: "<script src=\"https://cdn.example/slider@4.2.0/slider.js\"\n        integrity=\"sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K…\"\n        crossorigin=\"anonymous\" defer></script>", notes: ['This only works for files with a **fixed version**. A tag manager changes all the time, so its fingerprint would never fit.'] } },
+          'The second one decides about the **addresses**: the Content Security Policy (CSP). It names the origins from which scripts may come, and also the ones to which data may be sent:',
+          { code: { label: 'as a header', lang: 'http', src: "Content-Security-Policy: script-src 'self' https://pay.example; connect-src 'self' https://pay.example", notes: ['**`connect-src`** is often forgotten. It prevents a changed script from sending what it has read to an unknown server.'] } },
+          { play: { id: 'sri', title: 'Try it: the fingerprint', task: 'Change one letter in the second text. Would a visitor notice the difference?', js: "const print = text => { let h = 5381; for (const c of text) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(16); };   // a toy, not sha384\n\nconst tested = \"function slide(){move()}\";\nconst integrity = print(tested);\n\nfor (const arrived of [\"function slide(){move()}\", \"function slide(){move();send(card.value)}\"]) {\n  console.log(print(arrived) === integrity ? 'runs   ' : 'BLOCKED', arrived);\n}" } },
+          'For pages on which people pay, this is no longer a matter of taste. The rules of the card companies (PCI DSS) demand a list of all scripts on the payment page and a check whether they have changed.',
+          { think: { q: 'The chat company says: "Please remove our script from your CSP, it blocks new functions." What do you do?', a: 'Ask which addresses they need, look at them, and add exactly those. The CSP has done its work: it has shown that the script wants to load something new.' } }
+        ]
       }
     ],
     deeper: [
@@ -147,7 +179,8 @@
       { wrong: 'Blaming the tag manager.', right: 'Measure what it loads, one by one.' },
       { wrong: 'Deleting everything without asking.', right: 'First ask what it is for, and offer a cheaper way.' },
       { wrong: '"On the server we need no consent."', right: 'The same data, the same rules.' },
-      { wrong: 'Cleaned up, finished.', right: 'List, limit, nightly test.' }
+      { wrong: 'Cleaned up, finished.', right: 'List, limit, nightly test.' },
+      { wrong: '`preconnect` for every foreign domain.', right: 'Only for one or two that are certainly needed soon. For others `dns-prefetch` or nothing.' }
     ],
     say: [
       'First I measure each script by leaving it out, with consent given. Then I have a list with costs, and look for an owner for each one.',
@@ -159,7 +192,9 @@
       ['How do you begin if you have only one day?', 'Measure, and look for the dead ones. Deleting costs nothing and hurts nobody.'],
       ['What do you say to "Without this tool we are blind"?', 'I ask which decision was last made with it. If there is one, we look for a cheaper way to the same number.'],
       ['Who decides about new scripts?', 'One person each from marketing, development and data protection, with the common limit as a rule. Quickly, otherwise they are bypassed.'],
-      ['Does it help to host the scripts ourselves?', 'It saves a connection, but not the running. And you no longer receive updates. Only for simple, small ones.']
+      ['Does it help to host the scripts ourselves?', 'It saves a connection, but not the running. And you no longer receive updates. Only for simple, small ones.'],
+      ['How do you protect yourself against a changed foreign script?', 'Files with a fixed version get a fingerprint with `integrity`. For all others a CSP limits from where scripts may come and to where they may send. On payment pages as few as possible.'],
+      ['What does `preconnect` do?', 'It makes the connection to another domain in advance: address, TCP and TLS. This saves some hundred milliseconds when the file is needed.']
     ],
     quiz: [
       ['What does `async` change, and what not?', 'Loading does not block any more, running does.'],
@@ -167,7 +202,8 @@
       ['What is a facade?', 'A light picture that loads the real thing on a click.'],
       ['For what is five percent enough?', 'For session recordings.'],
       ['Does server-side tagging replace consent?', 'No.'],
-      ['What belongs in the list?', 'Name, owner, purpose, end date.']
+      ['What belongs in the list?', 'Name, owner, purpose, end date.'],
+      ['For which scripts does SRI not work?', 'For those that change without a new address, such as a tag manager.']
     ],
     takeaways: [
       'Measure by leaving out.',
@@ -230,7 +266,8 @@
       ['Chrome for Developers: Lazy load third-party resources with facades', 'https://developer.chrome.com/docs/lighthouse/performance/third-party-facades'],
       ['Next.js Docs: Script component', 'https://nextjs.org/docs/app/api-reference/components/script'],
       ['Partytown: Trade-offs', 'https://partytown.qwik.dev/trade-offs/'],
-      ['Google Tag Manager: Server-side tagging', 'https://developers.google.com/tag-platform/tag-manager/server-side']
+      ['Google Tag Manager: Server-side tagging', 'https://developers.google.com/tag-platform/tag-manager/server-side'],
+      ['MDN: Subresource Integrity', 'https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity']
     ],
     portal: {
       good: ['Measure each vendor by blocking it, with consent given. `async` only takes the loading out of the way, running still blocks clicks (INP). Questions: used at all, must run in the browser, needed by everybody, needed at the start?', 'Then delete, server-side tagging (consent is still checked), facade or sampling, `lazyOnload`. Keep it so: a list with owner and end date, a common limit, a nightly test against the real page.'],

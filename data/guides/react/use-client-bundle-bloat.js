@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'A misplaced "use client" tripled the JS bundle and doubled the HTML size',
     concepts: ['react', 'nextjs', 'server-components', 'bundle-size', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say what `"use client"` really marks, find the line that made the bundle large, and put it in the right place.',
     ask: ['Has the JavaScript grown, the HTML, or both?', 'Which page, and since which release?', 'What on this page really reacts to clicks?', 'Which data are handed over to client components?'],
     plain: 'A page shows an article with comments. After a small change the JavaScript is three times as large, and the HTML twice. Only one line was added: `"use client"`. How can one line do so much?',
@@ -43,6 +43,24 @@
         ]
       },
       {
+        title: 'One file, two copies',
+        body: [
+          'A helper file such as `format.js` has no line at the top. A server component imports it, and a client component as well. Where does it land? In **both** bundles. There are two copies that know nothing about each other.',
+          'For a pure function this is no problem. But look at a file with a memory:',
+          { play: { id: 'twice', title: 'Try it: the same file, loaded twice', task: 'How would you hand the counter from the server to the browser?', js: "const fileText = () => { let count = 0; return { add: () => ++count }; };     // the contents of counter.js\n\nconst onServer = fileText();       // loaded once for the server\nconst inBrowser = fileText();      // and once for the browser\n\nonServer.add(); onServer.add();\nconsole.log('server:', onServer.add(), ' browser:', inBrowser.add());" } },
+          'So a variable at the top of a file is never a bridge between server and browser. The only bridge are props.',
+          'From this follows a question that costs people time: "I only import a **type** or a constant from the large file. Does it come along?" A type disappears while building, if you write `import type`. A constant pulls in the whole file, as far as the tool cannot prove that the rest is not needed.',
+          { table: { title: 'What comes through the door?', head: ['You import', 'Goes into the browser?'], rows: [
+            ['`import type { Article }`', 'nothing'],
+            ["`import { MAX } from './config'` with only constants", 'a few bytes'],
+            ["`import { MAX } from './article'` in which Markdown is imported", 'perhaps all of it'],
+            ["an index file `import { Button } from '@/ui'`", 'perhaps **all** parts of `ui`']
+          ] } },
+          'The last one is called a **barrel file**: `index.js` that only passes on others. It is comfortable, but one wrong import in it opens the door for everything. Import from the direct file, or list the package under `optimizePackageImports` in the configuration of Next.js.',
+          { think: { q: "After a harmless change the bundle is 90 KB larger. The new line is `import { formatDate } from '@/lib'`. What do you suspect?", a: '`lib/index.js` passes on all helpers, and one of them imports a large package. Import directly from `@/lib/format-date`.' } }
+        ]
+      },
+      {
         title: 'Two sizes, two causes',
         body: [
           'Measure them separately, because they have different reasons:',
@@ -63,6 +81,16 @@
           'So 257 KB for one button that opens and closes.',
           { demo: 0 },
           { think: { q: 'The page looked finished right from the start. Why did nobody notice anything?', a: 'Client components are also drawn on the server, so the HTML is there. The costs come afterwards: loading, running, and clicks that do nothing yet.' } }
+        ]
+      },
+      {
+        title: 'Which costs more: loading or running?',
+        body: [
+          '"77 KB, that is only one photo." You often hear this sentence. But a photo and a script of the same size are not equal.',
+          'A photo is unpacked beside the page. A script must be read, translated and run, all in the **one** line in which clicks also wait. And packed files are deceptive: 77 KB over the network are about 260 KB of real code.',
+          { play: { id: 'cost', title: 'Try it: the same size, another price', task: 'Take 40 KB of code away. How much sooner can somebody click?', js: "const phone = { mbit: 8, runPerKb: 1.6 };                    // a cheap phone: ms per KB of unpacked code\nconst files = [\n  { name: 'photo  80 KB', kb: 80, unpacked: 0 },\n  { name: 'script 80 KB', kb: 80, unpacked: 270 },\n];\nfor (const f of files) {\n  const load = f.kb * 8 / phone.mbit;\n  const run = f.unpacked * phone.runPerKb;\n  console.log(f.name, 'load', Math.round(load), 'ms, blocks the page for', Math.round(run), 'ms');\n}" } },
+          'That is why "the page looks finished, but nothing reacts" is the typical picture of too much client code. The HTML from the server is there quickly. The buttons only work when all scripts of the page have run.',
+          { think: { q: 'So why is the HTML from the server useful at all, if one cannot click yet?', a: 'People read first. Links work without JavaScript, also a form with a Server Action. But a menu that only opens by `onClick` is dead until then.' } }
         ]
       },
       {
@@ -130,7 +158,8 @@
       { wrong: '"Client components run only in the browser."', right: 'On the server as well. That is why the costs remain hidden.' },
       { wrong: 'Handing over whole objects.', right: 'Single values that are shown.' },
       { wrong: '"A client component cannot contain a server one."', right: 'It can receive one, as `children`.' },
-      { wrong: 'The line in every file, to be on the safe side.', right: 'Only at the entrance, as far down as possible.' }
+      { wrong: 'The line in every file, to be on the safe side.', right: 'Only at the entrance, as far down as possible.' },
+      { wrong: 'Importing from an index file such as `@/ui` in a client component.', right: 'Import the single file directly. Otherwise everything that the index passes on may come along.' }
     ],
     say: [
       '`"use client"` marks a boundary, an entry point into the client bundle. Everything that is imported from there goes to the browser.',
@@ -142,7 +171,9 @@
       ['Does splitting the bundle help instead?', 'It delays the loading, but the code is still sent. First move the door, then split what is left.'],
       ['Should one therefore do everything on the server?', 'No. Something that reacts to every key press belongs in the browser. Otherwise each press would be a request.'],
       ['How large may the limit be?', 'I take today\'s value after the clean-up plus ten percent. It is more important that it exists than how large it is.'],
-      ['How do you prevent it in a team?', 'In the review everybody looks at new `"use client"` lines: is this the smallest possible place? And the pipeline checks both sizes.']
+      ['How do you prevent it in a team?', 'In the review everybody looks at new `"use client"` lines: is this the smallest possible place? And the pipeline checks both sizes.'],
+      ['A file is imported by a server and by a client component. How often does it exist?', 'Twice, once in each bundle. So a variable in it is not shared.'],
+      ['Why is JavaScript more expensive than a picture of the same size?', 'It must be unpacked, translated and run on the main thread, and in this time clicks have to wait.']
     ],
     quiz: [
       ['What does `"use client"` mark?', 'A door: this file and everything it imports.'],
@@ -150,7 +181,8 @@
       ['Can visitors read props that are not shown?', 'Yes, in the source code of the page.'],
       ['Where should the line stand?', 'At the smallest part that reacts.'],
       ['How does server content get into a client component?', 'As `children` or another prop.'],
-      ['What does `server-only` do?', 'The build stops if the file is imported in the browser.']
+      ['What does `server-only` do?', 'The build stops if the file is imported in the browser.'],
+      ['What does `import type` add to the bundle?', 'Nothing. It disappears while building.']
     ],
     takeaways: [
       'A door, not a label.',

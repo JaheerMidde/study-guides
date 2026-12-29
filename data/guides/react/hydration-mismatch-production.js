@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Triage a hydration mismatch that only happens in production for some users',
     concepts: ['react', 'ssr', 'hydration', 'nextjs', 'debugging'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say why server and browser draw something different, reproduce the mistake on your own computer, and choose the right repair.',
     ask: ['How many people see it, and what do they have in common: country, time, language?', 'Is the message only in the console, or does the page flicker?', 'Does the page come from a cache?', 'Since which release?'],
     plain: 'In the error report it says: "Hydration failed because the server rendered text didn\'t match the client." On your computer this never happens, and with most visitors neither. Only some people in India, in the late evening. What is going on?',
@@ -41,6 +41,22 @@
           { word: ['Mismatch', 'If something is different, React throws away the HTML of this part and builds it anew.'] },
           { word: ['Suspense', 'How large the part is, is decided by the nearest `Suspense` border. Without one it is the whole page. The visitor sees a flicker and waits longer.'] },
           { think: { q: 'React repairs it by itself. So can one leave it?', a: 'No. The whole advantage of the server is lost, and the page flickers. And often there is a real mistake behind it, such as a wrong date.' } }
+        ]
+      },
+      {
+        title: 'What does React check, and what not?',
+        body: [
+          'React does not compare two pages letter by letter. While drawing for the first time, it goes through the existing elements like a list and asks at each one: is this what I expect?',
+          { table: { title: 'What happens at a difference?', head: ['Difference', 'What does React do?'], rows: [
+            ['another text', 'reports an error and builds this part anew'],
+            ['another element (`<div>` in place of `<p>`)', 'the same'],
+            ['an attribute such as `className` or `style`', '**only a warning while developing. It is not repaired.**'],
+            ['one more element from an extension in `<head>` or `<body>`', 'is skipped since React 19']
+          ] } },
+          'The third row is treacherous. If the server writes `class="light"` and the browser expects `class="dark"`, the old class **stays**. In the finished version there is no message. The page simply looks wrong until this value changes the next time.',
+          { play: { id: 'walk', title: 'Try it: compare like React', task: 'Exchange the two entries in `server`. How many parts are reported now?', js: "const server = [{ tag: 'h1', cls: 'title light', text: 'Orders' }, { tag: 'time', cls: '', text: '27 Dec' }];\nconst client = [{ tag: 'h1', cls: 'title dark', text: 'Orders' }, { tag: 'time', cls: '', text: '28 Dec' }];\n\nclient.forEach((want, i) => {\n  const have = server[i];\n  if (have.tag !== want.tag || have.text !== want.text) {\n    console.log(want.tag, '-> build anew:', have.text, '/', want.text);\n  } else if (have.cls !== want.cls) {\n    console.log(want.tag, '-> class stays \"' + have.cls + '\", nobody says anything');\n  }\n});" } },
+          'Why does React not simply check everything? It would cost time on every page, for a mistake that should not exist. Attributes are the largest part of the HTML, so it leaves them out.',
+          { think: { q: 'A visitor sees the light design although "dark" is stored. There is no error in the reports. What do you suspect?', a: 'A class that was different at the hydration. React has kept the one from the server. Set the class before drawing, with a small script in the head, or read it from a cookie on the server.' } }
         ]
       },
       {
@@ -77,6 +93,33 @@
           { code: { label: 'date.spec.js (Playwright)', lang: 'js', src: "test.use({ timezoneId: 'Asia/Kolkata', locale: 'en-IN' });\n\ntest('no hydration error for late orders', async ({ page }) => {\n  const errors = [];\n  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });\n  page.on('pageerror', e => errors.push(e.message));\n  await page.goto('/orders/late');                  // an order from 20:00 UTC\n  await page.getByRole('heading').waitFor();\n  expect(errors.filter(t => /hydrat|418|425/i.test(t))).toEqual([]);\n});" } },
           'In the finished version React shows only a number, for example "Minified React error #418". With the development version you get the full text and the place.',
           { think: { q: 'Why is `npm run dev` with another time zone in the browser enough for searching?', a: 'It is, and you even get the better message. Only for checking the cache and the finished build do you need the real build.' } }
+        ]
+      },
+      {
+        title: 'Find the place from a report',
+        body: [
+          'In the finished version the message has only a number: `Minified React error #418`. The text behind it is on the page `react.dev/errors/418`. The important numbers:',
+          { table: { title: 'The numbers', head: ['Number', 'Meaning'], rows: [
+            ['418', 'the HTML from the server did not fit'],
+            ['423', 'an error during the hydration, the whole page was drawn anew in the browser'],
+            ['425', 'older React: the text did not fit']
+          ] } },
+          'But **which** component? For this you need two things in your report. First the stack of components, which React hands over:',
+          { lines: { title: 'Report it', lang: 'js', rows: [
+            ['hydrateRoot(document, <App />, {', 'In Next.js the framework makes this call. Your monitoring tool hooks in there.'],
+            ['  onRecoverableError(error, info) {', 'React has helped itself. This is exactly our case.'],
+            ['    report({', 'Your own function.'],
+            ['      message: error.message,', 'The number.'],
+            ['      where: info.componentStack,', 'The way through the components: `at OrderDate at OrderList`.'],
+            ['      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,', 'The time zone of the visitor.'],
+            ['      language: navigator.language,', 'And the language.'],
+            ['      hour: new Date().getUTCHours()', 'And the hour, for grouping.'],
+            ['    });', 'Send it.'],
+            ['  }', 'The end.'],
+            ['});', 'The end.']
+          ] } },
+          'In the finished code the names are shortened to `a` and `b`. So upload the **source maps** to your monitoring tool. It then translates them back. Do not make them public on the server, or everybody can read your code.',
+          { think: { q: 'The stack names a component from a library, for example a date field. What do you do?', a: 'Look for a setting for the start value or the time zone. If there is none, draw this component only after hydration, with a placeholder of the same size.' } }
         ]
       },
       {
@@ -142,7 +185,8 @@
       { wrong: '`typeof window` in the drawing.', right: '`useSyncExternalStore`, or an effect afterwards.' },
       { wrong: '`suppressHydrationWarning` on the whole page.', right: 'Only on one element, and only if a wrong value does no harm.' },
       { wrong: 'Switching off SSR for the page.', right: 'Repair the one input.' },
-      { wrong: '"Quiet for two hours, so repaired."', right: 'Wait for a whole day.' }
+      { wrong: '"Quiet for two hours, so repaired."', right: 'Wait for a whole day.' },
+      { wrong: 'Expecting an error report for a wrong `className` after hydration.', right: 'React keeps the class from the server without a message in the finished version. Compare both yourself in a test.' }
     ],
     say: [
       'Hydration means: React renders in the browser once more and attaches itself to the HTML from the server. The first client render must match.',
@@ -154,7 +198,8 @@
       ['Does the zone in a cookie disturb caching?', 'Yes, the page then depends on the visitor. For a page that is the same for all, I therefore prefer the way after hydration.'],
       ['When do you switch off SSR for a component?', 'If it cannot run on the server at all, such as a map. With `dynamic(…, { ssr: false })` and a placeholder of the same size.'],
       ['How do you limit the damage at once?', 'With a `Suspense` around the affected component. Then only this small part is built anew and not the whole page.'],
-      ['Which error number belongs to it?', 'In the finished version for example 418. React links to a page with the full text.']
+      ['Which error number belongs to it?', 'In the finished version for example 418. React links to a page with the full text.'],
+      ['Does React repair a different attribute at the hydration?', 'No. It only warns while developing. The attribute from the server stays until the value changes. Texts and elements are built anew.']
     ],
     quiz: [
       ['What does React compare?', 'The HTML from the server with the first drawing in the browser.'],
@@ -162,7 +207,8 @@
       ['What suggests "only in the evening"?', 'The time zone.'],
       ['Why does `typeof window` not help?', 'It gives different results on both sides.'],
       ['When is `suppressHydrationWarning` all right?', 'If the value of the server may remain.'],
-      ['How do you test it?', 'Server in UTC, browser in another time zone.']
+      ['How do you test it?', 'Server in UTC, browser in another time zone.'],
+      ['What does React error 418 mean?', 'The HTML from the server did not fit the first drawing in the browser.']
     ],
     takeaways: [
       'One component, two surroundings.',

@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Optimistic add-to-cart with Server Actions: races, rollback and double submits',
     concepts: ['react', 'nextjs', 'server-actions', 'useOptimistic', 'forms'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can build an "add to cart" button that reacts at once, tells the truth when the server refuses, and never adds twice.',
     ask: ['Which number counts in the end? The one from the server.', 'How often does the server refuse, for example because nothing is left?', 'Must it work without JavaScript?', 'What should happen with a double click: once or twice?'],
     plain: 'You click "Add to cart". The server needs 600 milliseconds. The number in the header should change **at once**. But what if the server says: "sold out"? And what if somebody clicks twice because nothing seems to happen?',
@@ -53,7 +53,7 @@
             ['const [shown, guess] = useOptimistic(', '`shown` is drawn.'],
             ['  count,', 'The **real** number, from the server.'],
             ['  (now, extra) => now + extra,', 'How the guess is calculated.'],
-            [');', ''],
+            [');', 'The end of the call.'],
             ['guess(1)', 'In the action. Immediately `shown` is one higher.']
           ] } },
           { stepper: 'life' },
@@ -99,6 +99,25 @@
         ]
       },
       {
+        title: 'Never believe the browser',
+        body: [
+          'The button sends the product. In some code one finds this next to it:',
+          { code: { label: 'dangerous', lang: 'jsx', src: "<input type=\"hidden\" name=\"product\" value=\"7\" />\n<input type=\"hidden\" name=\"price\" value=\"500\" />" } },
+          'A hidden field is not secret. Anybody can open the DevTools, write 1 in place of 500, and press the button. If the server believes the field, the bag costs one rupee.',
+          'So the browser may only say **what** it wants: which product, how many. Everything that counts is fetched by the server itself:',
+          { lines: { title: 'What does the server take from where?', lang: 'js', rows: [
+            ['const user = await currentUser();', 'The person: from the **session**, never from a field.'],
+            ["const id = Number(form.get('product'));", 'The product: from the form. But check whether it is a number.'],
+            ["const amount = Math.min(10, Math.max(1, Number(form.get('amount')) || 1));", 'The amount: between 1 and 10. Somebody could send -3.'],
+            ['const { price } = await db.product.find(id);', 'The price: from the **database**.']
+          ] } },
+          { play: { id: 'minus', title: 'Try it: a negative amount', task: 'Repair `total` so that no cart can be cheaper than 0.', js: "const price = { bag: 500, pen: 20 };\nconst total = lines => lines.reduce((sum, l) => sum + price[l.product] * l.amount, 0);\n\nconsole.log('honest:   ', total([{ product: 'bag', amount: 1 }]));\nconsole.log('attacker: ', total([{ product: 'bag', amount: 1 }, { product: 'pen', amount: -24 }]));" } },
+          'And the guess of `useOptimistic`? It may calculate with the price that is on the page. It is only a picture. Afterwards the real number from the server appears.',
+          'What if the price has changed since the page was drawn? Send along the price that the person has **seen**, but only for comparing. If it differs, say so, and let them decide.',
+          { think: { q: 'Is a price in a hidden field all right if you sign it?', a: 'It would be safe against changes, but it can be old: somebody keeps the page open until the price rises. Take it from the database, that is simpler.' } }
+        ]
+      },
+      {
         title: 'The same wish twice',
         body: [
           { word: ['Double submit', 'Double click, bad network, a reload: the same request arrives twice. Locking the button is polite but no protection: the second click may come before the next drawing.'] },
@@ -108,6 +127,18 @@
           'In the database: a `UNIQUE` rule on the column `key`. Then even two servers at the same time cannot save it twice.',
           { demo: 1 },
           { think: { q: 'Somebody makes the key in the click handler with `crypto.randomUUID()`. What is wrong?', a: 'A double click then has two keys. For the server they are two wishes.' } }
+        ]
+      },
+      {
+        title: 'When somebody clicks a thousand times',
+        body: [
+          'A Server Action is a public address. A program can call it a hundred times per second. With a rare bag, this is a real case: bots put the whole stock into carts, and real people see "Sold out".',
+          'So limit how often **one** person may do it:',
+          { play: { id: 'bucket', title: 'Try it: a bucket with tokens', task: 'Let three seconds pass between the clicks. Is anybody refused then?', js: "const buckets = new Map();\nconst SIZE = 5, PER_SECOND = 1;                       // five at once, then one per second\n\nfunction allowed(user, now) {\n  const b = buckets.get(user) ?? { tokens: SIZE, at: now };\n  b.tokens = Math.min(SIZE, b.tokens + (now - b.at) * PER_SECOND);     // it fills up slowly\n  b.at = now;\n  buckets.set(user, b);\n  if (b.tokens < 1) return false;\n  b.tokens--;\n  return true;\n}\nconst result = [];\nfor (let i = 0; i < 12; i++) result.push(allowed('asha', i * 0.25) ? 'ok' : 'NO');\nconsole.log(result.join(' '));" } },
+          'This is called a **token bucket**. It allows a short burst, for example three quick clicks, but no endless fire. In real life it lies in Redis, because several servers must count together.',
+          "At a refusal answer in a friendly way: `return { error: 'That was very quick. Please try again in a moment.' }`. The guess disappears by itself, and the real number is still there.",
+          'And put a limit on the thing itself, too: at most two of this bag per person, and a line in the cart keeps the stock only for ten minutes.',
+          { think: { q: 'Why per person and not only per IP address?', a: 'In a company or a dormitory hundreds of people share one address. For people who are not signed in, take the address together with the session cookie.' } }
         ]
       }
     ],
@@ -145,7 +176,8 @@
       { wrong: 'Forgetting `updateTag` after success.', right: 'Otherwise the number jumps back.' },
       { wrong: '"The button is locked, so nothing can come twice."', right: 'Only a key on the server is certain.' },
       { wrong: 'Read the stock, then write.', right: 'Condition and change in one step.' },
-      { wrong: 'Guessing for a payment.', right: 'Wait for the answer there.' }
+      { wrong: 'Guessing for a payment.', right: 'Wait for the answer there.' },
+      { wrong: 'Taking the price or the person from a hidden field.', right: 'The person comes from the session, the price from the database. The form only says what and how many.' }
     ],
     say: [
       'I first build the slow and correct version with a form and `useActionState`. Then I add an optimistic update with `useOptimistic`.',
@@ -157,7 +189,9 @@
       ['What if the network breaks off in the middle?', 'You do not know whether it was saved. That is exactly what the key is for: send the same thing once more, without danger.'],
       ['Is `useOptimistic` only for server actions?', 'No, it works with every asynchronous action, also with an ordinary request in `startTransition`.'],
       ['How does the number in the header get to know it?', 'The guess must lie where both can see it: in a shared provider around header and button. Or the header simply waits for the refreshed page.'],
-      ['How do you observe it in live operation?', 'I measure how often the server refuses after a guess. If it is more than one or two percent, guessing is the wrong idea there.']
+      ['How do you observe it in live operation?', 'I measure how often the server refuses after a guess. If it is more than one or two percent, guessing is the wrong idea there.'],
+      ['What does the server believe of the form?', 'Only the wish: product and amount, and it checks both. Person, price and stock it fetches itself.'],
+      ['How do you protect the action against bots?', 'With a limit per person, for example a token bucket in Redis, a maximum per product, and a time limit for reserved stock.']
     ],
     quiz: [
       ['How long does a guess live?', 'As long as the action runs.'],
@@ -165,7 +199,8 @@
       ['Why does the number jump back after success?', 'The page was not refreshed.'],
       ['Who decides about the last one?', 'The database, in one step.'],
       ['When does a new key come into being?', 'After success, for the next wish.'],
-      ['Where does one never guess?', 'With payments and final deletions.']
+      ['Where does one never guess?', 'With payments and final deletions.'],
+      ['Why check that the amount is positive?', 'A negative one could make the whole cart cheaper.']
     ],
     takeaways: [
       'First correct, then quick.',

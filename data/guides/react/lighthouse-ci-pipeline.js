@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Build a Lighthouse CI pipeline engineers trust instead of ignoring',
     concepts: ['performance', 'lighthouse', 'ci', 'core-web-vitals', 'testing'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can build an automatic speed check that is red only if something really has become slower.',
     ask: ['Is there already a check, and does anybody believe it?', 'Which three to five pages matter most?', 'Do you already have numbers from real visitors?', 'Who takes care of it when it is red?'],
     plain: 'The pipeline measures the speed of the page on every change. But it is red at random: yesterday 91 points, today 84, with the same code. So everybody presses "Retry" until it is green. How do you make a check that people trust?',
@@ -81,6 +81,16 @@
         ]
       },
       {
+        title: 'How is the score calculated?',
+        body: [
+          'You should be able to explain why the score is bad for a check. It is a **weighted average** of five parts. Each value is first turned into points from 0 to 100, and then multiplied by its weight:',
+          { play: { id: 'score', title: 'Try it: the score with its weights', task: 'Raise `cls` to 0.25 and lower `tbt` to 0. What happens to the score?', js: "const weights = { fcp: 10, speedIndex: 10, lcp: 25, tbt: 30, cls: 25 };        // Lighthouse 10 and later\n\n// simplified: full points up to \"good\", none from \"bad\" on, a straight line in between\nconst limits = { fcp: [1800, 3000], speedIndex: [3400, 5800], lcp: [2500, 4000], tbt: [200, 600], cls: [0.1, 0.25] };\nconst points = (name, v) => { const [good, bad] = limits[name]; return Math.round(100 * Math.min(1, Math.max(0, (bad - v) / (bad - good)))); };\n\nfunction score(page) {\n  let sum = 0;\n  for (const name in weights) { const p = points(name, page[name]); sum += p * weights[name] / 100; }\n  return Math.round(sum);\n}\nconsole.log('before:', score({ fcp: 1500, speedIndex: 3000, lcp: 2400, tbt: 500, cls: 0.02 }));\nconsole.log('after: ', score({ fcp: 1500, speedIndex: 3000, lcp: 3400, tbt: 250, cls: 0.02 }));" } },
+          'The LCP has become a whole second worse, and the score has hardly moved, because the TBT got better at the same time. A check on the score would stay green.',
+          'And INP is missing completely. TBT stands in for it, because nobody clicks in the lab. So a score of 100 does not mean that the page reacts quickly to real people.',
+          { think: { q: 'Your boss wants "all pages over 90". What do you suggest?', a: 'Keep the score as a number for reports. For the check, use limits for LCP, CLS and the size of the scripts, and for people the 75th percentile of real visits.' } }
+        ]
+      },
+      {
         title: 'Compare with main',
         body: [
           'A fixed limit has a gap. If the page is at 1900 and the limit is 2500, then one change may make it 500 ms slower without anybody noticing.',
@@ -104,6 +114,21 @@
           'Whatever the field finds and the lab could have found becomes a new rule. In this way the check gets better by and by.',
           { demo: 1 },
           { think: { q: 'The lab says 1.8 s, real visitors have 3.4 s. Who is right?', a: 'Both. The real ones have slower devices and networks. The lab says whether **your change** made it worse, the field says how good it **is**.' } }
+        ]
+      },
+      {
+        title: 'What should the message say?',
+        body: [
+          'Whether people trust a check is decided in the second in which it turns red. Compare two messages:',
+          { table: { title: 'The same mistake, two messages', head: ['Bad', 'Good'], rows: [
+            ['`Performance check failed (exit code 1)`', '"LCP of `/products` is 640 ms slower than main"'],
+            ['no cause', '"New: `chart.js`, 92 KB, loaded at the start"'],
+            ['no way on', '"Load it later, or ask Priya for an exception"']
+          ] } },
+          'A good message contains four things: **what** became worse, **by how much**, **compared with what**, and **what one can do**. Write it as a comment in the pull request, and always renew the same comment. Ten comments nobody reads.',
+          { code: { label: 'a comment that helps', lang: 'text', src: "Speed: 1 of 4 pages is slower than main\n\npage         number   main     here     allowed\n/products    LCP      1,910    2,550    +200     slower\n/products    scripts  148 KB   240 KB   +10 KB   heavier: chart.js (+92 KB)\n\nReport with pictures: open\nThis is a warning until 15 January." } },
+          'Add the link to the complete report. There one sees the time line and can compare both runs. Without it, each developer must first reproduce the problem.',
+          { think: { q: 'The check is green. Should it write a comment too?', a: 'No, a green tick is enough. Comments are for things to do. Whoever gets one every time soon stops reading.' } }
         ]
       }
     ],
@@ -137,7 +162,8 @@
       { wrong: '"`numberOfRuns: 5`, so the median counts."', right: 'By default the best one counts. Set `aggregationMethod`.' },
       { wrong: 'Checking the score.', right: 'LCP, CLS and sizes one by one.' },
       { wrong: 'Comparing with numbers from last week.', right: 'Measure main again in the same job.' },
-      { wrong: '"TBT is green, so clicks react quickly."', right: 'Only INP from real visitors shows that.' }
+      { wrong: '"TBT is green, so clicks react quickly."', right: 'Only INP from real visitors shows that.' },
+      { wrong: 'A check on the score of Lighthouse.', right: 'Check single numbers. One can get worse while another gets better, and the score stays.' }
     ],
     say: [
       'I begin with trust: how many red runs became green without a change? If it is most of them, I set the check to warn first.',
@@ -149,7 +175,8 @@
       ['Somebody has an urgent repair, and the check is red. What now?', 'There is a label for an exception, with a reason and a date. The merge goes through, and a ticket is made automatically. Without this orderly way people switch the check off.'],
       ['How long may the job take?', 'Under ten minutes, in parallel with the tests. If it takes longer: fewer pages, and only if visible files changed.'],
       ['How do you know that the check still works?', 'I build in a huge picture on purpose from time to time. If it stays green, it is broken.'],
-      ['Which pages do you choose?', 'Those with the most visitors and those where money is earned: home, list, product, cart. One of each kind, not all.']
+      ['Which pages do you choose?', 'Those with the most visitors and those where money is earned: home, list, product, cart. One of each kind, not all.'],
+      ['What does the Lighthouse score consist of?', 'Of FCP, Speed Index, LCP, TBT and CLS with fixed weights, TBT and then LCP and CLS the most. INP is not in it, because nobody clicks in the lab.']
     ],
     quiz: [
       ['Why does the same code give different values?', 'Noise from the page, the data and the machine.'],
@@ -157,7 +184,8 @@
       ['Why not check the score?', 'It is a mixture and does not say what got worse.'],
       ['Which rule has no noise?', 'The size of files.'],
       ['Why measure main in the same job?', 'Otherwise one compares two machines.'],
-      ['What is missing in the lab?', 'INP, because nobody clicks.']
+      ['What is missing in the lab?', 'INP, because nobody clicks.'],
+      ['Which number in the lab stands in for INP?', 'TBT, the total blocking time.']
     ],
     takeaways: [
       'A check lives from trust.',

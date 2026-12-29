@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Bring INP on a 5,000-product filter from 620 ms to under 200 ms',
     concepts: ['react', 'performance', 'inp', 'concurrency'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can find out why a filter field feels slow, and repair it in a sensible order: less work first, then React.',
     ask: ['Where does the 620 ms come from: real visits or a test?', 'How many products are shown, and how many searched?', 'Is a debounce already in it?', 'What else runs on the page, for example advertising or statistics?'],
     plain: 'A search field above 5,000 products. With every letter the page hangs for more than half a second. The letters appear in jerks. Somebody has already built in a debounce, and it hardly helps. What do you do?',
@@ -26,7 +26,8 @@
     },
     words: [
       ['INP', 'From the key press until something is drawn.'], ['Waiting', 'The main thread is still busy with something else.'], ['Working', 'Your handler and React run.'], ['Drawing', 'The browser calculates and paints.'], ['Debounce', 'Wait until nobody types any more.'], ['Search text', 'Prepared text of a product for comparing.'], ['Transition', 'An update that may be interrupted.'], ['useDeferredValue', 'A copy of a value that may lag behind.'], ['memo', 'Skips a component if its props are the same.'], ['Long task', 'Work of more than 50 ms in one piece.'],
-      ['Input delay', 'The waiting time before the handler starts. Here 40 ms.'], ['Presentation delay', 'The time from the end of the handler until the new picture is visible. Here 200 ms.']
+      ['Input delay', 'The waiting time before the handler starts. Here 40 ms.'], ['Presentation delay', 'The time from the end of the handler until the new picture is visible. Here 200 ms.'],
+      ['content-visibility', 'A CSS setting. The browser skips arranging and painting for parts that nobody can see.']
     ],
     big: [
       { figure: 'parts' },
@@ -68,6 +69,28 @@
           { play: { id: 'less', title: 'Try it: where is the time?', height: 170, run: true, html: "<label>Cards <select id=\"n\"><option>40</option><option>5000</option></select></label>\n<button id=\"go\">Draw</button>\n<p id=\"out\">Press Draw.</p>\n<div id=\"list\" style=\"height: 60px; overflow: auto\"></div>\n\n<script>\ngo.onclick = () => {\n  const t0 = performance.now();\n  list.replaceChildren(...Array.from({ length: Number(n.value) }, (_, i) => {\n    const card = document.createElement('div');\n    card.append(Object.assign(document.createElement('b'), { textContent: 'Product ' + i }), ' ₹' + i);\n    return card;\n  }));\n  const t1 = performance.now();\n  list.scrollHeight;                       // forces the browser to arrange everything\n  const t2 = performance.now();\n  out.textContent = 'build ' + (t1 - t0).toFixed(1) + ' ms, arrange ' + (t2 - t1).toFixed(1) + ' ms';\n};\n</script>", task: 'Compare 40 with 5000. Which of the two parts of INP becomes smaller?' } },
           'This is the greatest step: it makes **working and drawing** smaller at the same time. After it our example is at about 150 instead of 620.',
           { think: { q: 'Why is this better than `memo` on every card?', a: '`memo` also has to compare 5,000 times, and the browser still has 5,000 elements. What is not there costs nothing.' } }
+        ]
+      },
+      {
+        title: 'If all cards must be there: content-visibility',
+        body: [
+          'Sometimes you may not leave cards out. Search with Ctrl + F should find everything, or the page must be printable. Then you can at least make the third part, **drawing**, small:',
+          { word: ['content-visibility', 'With `auto`, the browser looks: is this card near the window? If not, it neither arranges nor paints its contents. The elements still exist.'] },
+          { lines: { title: 'Two lines of CSS', lang: 'css', rows: [
+            ['.card {', 'Each card of the list.'],
+            ['  content-visibility: auto;', 'Skip the contents as long as nobody sees it.'],
+            ['  contain-intrinsic-size: auto 340px;', '"Assume 340 pixels of height." After the first display the browser remembers the real one.'],
+            ['}', 'The end.']
+          ] } },
+          'Without the second line, every skipped card would count as 0 pixels high. The scrollbar would then be wrong and would jump while scrolling.',
+          { play: { id: 'cv', title: 'Try it: which part becomes smaller?', task: 'Compare "40 cards" with "content-visibility". Which part remains?', js: "const all = 5000, seen = 12;\nconst react = 0.076, layout = 0.04;              // ms per card, on a slow phone\n\nconst variants = {\n  'all 5,000':           { working: all * react, drawing: all * layout },\n  'content-visibility':  { working: all * react, drawing: seen * layout + all * 0.001 },\n  '40 cards':            { working: 40 * react, drawing: 40 * layout },\n};\nfor (const [name, v] of Object.entries(variants)) {\n  console.log(name.padEnd(20), 'working', Math.round(v.working), ' drawing', Math.round(v.drawing), 'ms');\n}" } },
+          'You see the limit at once: React still calculates 5,000 cards. So it is not a replacement for "show less". It is good for long pages with much **content** that rarely changes: a long article, a list of comments, a printed report.',
+          { table: { title: 'Which way for a long list?', head: ['Way', 'Elements', 'Ctrl + F', 'Effort'], rows: [
+            ['Show 40', 'few', 'only the visible ones', 'none'],
+            ['Virtual list', 'few', 'only the visible ones', 'large'],
+            ['`content-visibility`', 'all', '**finds everything**', 'two lines']
+          ] } },
+          { think: { q: 'After switching it on, a tooltip is cut off at the edge of its card. Why?', a: 'A card with `content-visibility` keeps its contents inside, like `overflow: clip`. Put the tooltip outside of the card, for example with the Popover API.' } }
         ]
       },
       {
@@ -146,7 +169,8 @@
       { wrong: '`useDeferredValue` without `memo`.', right: 'Only together do they bring something.' },
       { wrong: '`setQuery` in a transition.', right: 'The field is urgent, the list may wait.' },
       { wrong: '`useMemo` with the query for the filter, and nothing else.', right: 'Prepare what does **not** depend on the query.' },
-      { wrong: 'Looking only at your own handler.', right: 'Waiting and drawing count as well.' }
+      { wrong: 'Looking only at your own handler.', right: 'Waiting and drawing count as well.' },
+      { wrong: '`content-visibility: auto` without `contain-intrinsic-size`.', right: 'Give an estimated height, otherwise the scrollbar jumps.' }
     ],
     say: [
       'First I split the 620 ms: 40 input delay, 380 processing time, 200 presentation delay. A debounce only moves the block, it does not make it shorter.',
@@ -158,7 +182,8 @@
       ['Would you filter on the server right away?', 'With 5,000 products no: in the browser it is quicker and works without a request. With a hundred thousand yes.'],
       ['Does a worker help?', 'It takes the filtering off the main thread. But drawing the cards remains. So it is only worth it when the calculation itself is really large.'],
       ['How do you prevent it from becoming slow again?', 'A test with 5,000 products and a slowed-down processor in the pipeline, and an alarm on the number from real visits.'],
-      ['Does a virtual list help as well?', 'Yes, it is the elegant form of "show less". For a search I would nevertheless begin with 40 hits, because nobody scrolls through 3,000.']
+      ['Does a virtual list help as well?', 'Yes, it is the elegant form of "show less". For a search I would nevertheless begin with 40 hits, because nobody scrolls through 3,000.'],
+      ['What does `content-visibility` do for INP?', 'It makes the drawing cheap, because invisible cards are neither arranged nor painted. The work of React stays the same. So I first show fewer cards.']
     ],
     quiz: [
       ['Which three parts does INP have?', 'Waiting, working, drawing.'],
@@ -166,7 +191,8 @@
       ['Which measure brings the most here?', 'Showing fewer cards.'],
       ['On what does the prepared text depend?', 'Only on the products.'],
       ['What belongs to `useDeferredValue`?', '`memo` around the list.'],
-      ['What must not go into a transition?', 'The text of the field.']
+      ['What must not go into a transition?', 'The text of the field.'],
+      ['Does Ctrl + F find text in a card with `content-visibility: auto`?', 'Yes. The elements exist.']
     ],
     takeaways: [
       'Take the number apart first.',
@@ -229,7 +255,8 @@
       ['web.dev: How to improve INP', 'https://web.dev/articles/optimize-inp'],
       ['React Docs: useDeferredValue', 'https://react.dev/reference/react/useDeferredValue'],
       ['React Docs: useTransition', 'https://react.dev/reference/react/useTransition'],
-      ['MDN: Long animation frame timing', 'https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Long_animation_frame_timing']
+      ['MDN: Long animation frame timing', 'https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Long_animation_frame_timing'],
+      ['MDN: content-visibility', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content-visibility']
     ],
     portal: {
       good: ['Split INP into waiting, working and drawing. A debounce only moves the block. First show fewer cards (helps working and drawing) and prepare one clean search text per product.', 'Then `useDeferredValue` plus `memo`, so that the letter does not wait for the list. React pauses only between components. Check the 75th percentile of real visits, with the three parts.'],

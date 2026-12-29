@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'A Zustand store showed one customer another customer\'s cart',
     concepts: ['react', 'zustand', 'nextjs', 'security'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why a variable at the top of a file mixes up users on the server, and build one store per request instead.',
     ask: ['Is it still happening **right now**? Then stop it first.', 'Is the page rendered on the server, for example with Next.js?', 'Is there a CDN in front that keeps pages?', 'Which data were visible to strangers?'],
     plain: 'Asha opens the shop and sees a cart with things she never chose. They belong to Ravi. On your own computer everything is always right. How can the data of one person get into the page of another?',
@@ -25,7 +25,8 @@
       need: 'In the browser each visitor has a computer of their own. On the server **all visitors share one program**. A variable that lies at the top of a file exists only once there, for everybody.'
     },
     words: [
-      ['SSR', 'The server draws the page and sends finished HTML.'], ['Process', 'A running program on the server. It answers many people.'], ['Request', 'One visitor asks for one page.'], ['Module scope', 'Everything at the top of a file, outside functions.'], ['Singleton', 'Exists exactly once.'], ['Factory', 'A function that makes a new one each time.'], ['Provider', 'Hands something down to all components below it.'], ['Hydration', 'React takes over the finished HTML in the browser.'], ['Personal data', 'Everything that belongs to one person.']
+      ['SSR', 'The server draws the page and sends finished HTML.'], ['Process', 'A running program on the server. It answers many people.'], ['Request', 'One visitor asks for one page.'], ['Module scope', 'Everything at the top of a file, outside functions.'], ['Singleton', 'Exists exactly once.'], ['Factory', 'A function that makes a new one each time.'], ['Provider', 'Hands something down to all components below it.'], ['Hydration', 'React takes over the finished HTML in the browser.'], ['Personal data', 'Everything that belongs to one person.'],
+      ['AsyncLocalStorage', 'A store of Node.js with a separate value for each request.']
     ],
     big: [
       { figure: 'shared' },
@@ -60,10 +61,10 @@
           { lines: { title: 'store.js', lang: 'js', rows: [
             ["'use client';", 'Does not protect. Runs on the server as well.'],
             ['let store;', 'One for everybody.'],
-            ['export function getStore(items) {', ''],
+            ['export function getStore(items) {', 'Called while drawing, with the cart of the visitor.'],
             ['  store ??= create(() => ({ items }));', 'The first visitor decides for all the others.'],
             ['  return store;', ''],
-            ['}', '']
+            ['}', 'The end.']
           ] } },
           { stepper: 'two' },
           'It is insidious that it does not always happen: only if the process has already served somebody. After each start of the server the first visitor sees the right cart.',
@@ -93,6 +94,44 @@
             ['useStore(store, selector)', 'Components listen as usual to what they need.']
           ] } },
           { think: { q: 'May the menu store ("is the menu open?") remain global?', a: 'Yes. It has no visitor data, and nobody writes to it on the server.' } }
+        ]
+      },
+      {
+        title: 'And in the browser: signing out',
+        body: [
+          'In the browser there is only one visitor. Really? A family shares a tablet, and in a shop several colleagues use one computer. Asha signs out, Ravi signs in, and in the store there is still **her** cart.',
+          'A change of page within the app does not empty the memory. So do it yourself when somebody signs out:',
+          { lines: { title: 'Everything that belongs to a person', lang: 'js', rows: [
+            ['async function signOut() {', 'Runs at the click on "Sign out".'],
+            ["  await fetch('/api/logout', { method: 'POST' });", 'End the session on the server first.'],
+            ['  useCart.persist.clearStorage();', 'Delete the saved copy in `localStorage`. `setState` alone would write an empty one, but the key would stay.'],
+            ['  queryClient.clear();', 'Throw away all answers of the server that were kept.'],
+            ["  window.location.assign('/');", '**Load the page anew.** So every variable that somebody has forgotten disappears as well.'],
+            ['}', 'The end.']
+          ] } },
+          'The last line looks clumsy, but it is the safest. You do not have to remember every single store.',
+          "If something is saved with `persist`, put the person into the name: `name: 'cart-' + user.id`. Then even a forgotten rest never appears at somebody else.",
+          'Think of the other tabs too. If somebody signs out in one, the others still show the old data. A `BroadcastChannel` or the event `storage` tells them about it.',
+          { think: { q: "Ravi signs in, and for a moment he sees Asha's name. The server is right. Where does it come from?", a: 'From the browser: from a store with `persist`, from the query cache, or from the back/forward cache. Go through all three when signing out.' } }
+        ]
+      },
+      {
+        title: 'If you cannot pass it down: AsyncLocalStorage',
+        body: [
+          'Sometimes deep code needs something about the request: the log function wants to write the number of the request into each line. You do not want to hand it through twenty functions. And a global variable is exactly our mistake.',
+          { word: ['AsyncLocalStorage', 'It comes from Node.js. You start the work of a request in a "bubble" with a value. Everything that is called in it, also after an `await`, sees this value. Other requests have their own bubble.'] },
+          { lines: { title: 'How to use it', lang: 'js', rows: [
+            ["import { AsyncLocalStorage } from 'node:async_hooks';", 'Built into Node.js.'],
+            ['const request = new AsyncLocalStorage();', 'This one may be global. It holds no value itself, only the bubbles.'],
+            ["request.run({ id: 'r-17', user: 'asha' }, async () => {", 'Open a bubble, and do all the work in it.'],
+            ['  await loadPage();', 'Also after this `await` we are still in the same bubble.'],
+            ['});', 'The bubble is over.'],
+            ['const log = text => console.log(request.getStore()?.id, text);', 'Anywhere deep below: read the value of **this** request.']
+          ] } },
+          'This is no secret trick. Next.js works like this inside: `cookies()` and `headers()` need no argument and still give the cookies of the right visitor. They read them from such a bubble.',
+          { play: { id: 'bubble', title: 'Try it: two requests at once', task: 'Compare the two outputs. Why is the first one wrong?', js: "const pause = ms => new Promise(done => setTimeout(done, ms));\n\n// wrong: one global variable\nlet current;\nasync function careless(user, ms) { current = user; await pause(ms); return user + ' sees ' + current; }\n\n// right in principle: the value travels with the work. AsyncLocalStorage does the passing on for you\nasync function careful(user, ms) { const mine = user; await pause(ms); return user + ' sees ' + mine; }\n\n(async () => {\n  console.log((await Promise.all([careless('Asha', 30), careless('Ravi', 10)])).join(' | '));\n  console.log((await Promise.all([careful('Asha', 30), careful('Ravi', 10)])).join(' | '));\n})();" } },
+          'For the cart you do not need it. The provider is simpler and also works in the browser. Use the bubble for things that only the server needs: the number of the request, the language in the log, the time of the start.',
+          { think: { q: 'May you call `cookies()` inside a `setTimeout` that runs after the answer?', a: 'Better not. The request is over then, and Next.js reports an error. Read the value before, and hand it over as a normal variable.' } }
         ]
       },
       {
@@ -133,7 +172,8 @@
       { wrong: 'Emptying the store in an effect.', right: 'Effects do not run on the server.' },
       { wrong: 'Making the store with `useMemo`.', right: 'With `useState(() => …)`. It is certainly kept.' },
       { wrong: '"I cannot repeat it, so the customer is wrong."', right: 'You are alone. Test with two people.' },
-      { wrong: 'Repaired, finished.', right: 'Empty caches, clear up who was affected, add the test.' }
+      { wrong: 'Repaired, finished.', right: 'Empty caches, clear up who was affected, add the test.' },
+      { wrong: 'Only deleting the cookie when signing out.', right: 'Empty the stores, the saved copies and the query cache too, and load the page anew.' }
     ],
     say: [
       'First I treat it as a data protection case: go back, empty the caches, keep the logs, inform those responsible.',
@@ -145,7 +185,9 @@
       ['Does everything render with each change if the store is in the context?', 'No. In the context lies the store itself, and it never changes. The components listen through their selector.'],
       ['How do you find out who was affected?', 'From the logs: which process answered which requests after its start, until the version was taken back. Better say too many than too few.'],
       ['How do you prevent it in the team?', 'A lint rule that forbids `create(…)` from Zustand at the top of a file, except in a list of harmless stores. And the test with two people in the pipeline.'],
-      ['Would it help not to draw the cart on the server at all?', 'Yes, then the data never lie there. The price is a cart that appears a moment later. For a small number in the header that can be acceptable.']
+      ['Would it help not to draw the cart on the server at all?', 'Yes, then the data never lie there. The price is a cart that appears a moment later. For a small number in the header that can be acceptable.'],
+      ['What is `AsyncLocalStorage` for?', 'It gives each request on the server its own value that all functions called in it can read, also after an `await`. Next.js uses it for `cookies()`.'],
+      ['What must happen in the browser at a sign-out?', 'End the session on the server, clear the persisted stores and the query cache, tell the other tabs, and reload the page.']
     ],
     quiz: [
       ['How often does a module run on the server?', 'Once per process, not once per request.'],
@@ -153,7 +195,8 @@
       ['Why does an effect not help?', 'It does not run on the server.'],
       ['What does the factory do?', 'It makes a new store each time.'],
       ['Why `useState` and not `useMemo`?', 'React may throw away the value of `useMemo`.'],
-      ['What does the test need?', 'Two people, one after the other and at the same time, and the HTML.']
+      ['What does the test need?', 'Two people, one after the other and at the same time, and the HTML.'],
+      ['May the `AsyncLocalStorage` object itself be global?', 'Yes. It keeps the values of the requests apart.']
     ],
     takeaways: [
       'The server is shared by all.',

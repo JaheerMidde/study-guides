@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Fix a CLS regression on a Next.js catalog route from 0.04 to 0.31',
     concepts: ['react', 'nextjs', 'cls', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can find out why a page suddenly jumps, repair the real cause and not the victim, and notice it earlier the next time.',
     ask: ['Since when, and on which page?', 'On phones, on computers, or on both?', 'Was there a release, or did somebody change content?', 'Are there tests with variants, banners or advertising?'],
     plain: 'Yesterday the catalogue was quiet: CLS 0.04. Today it is 0.31, and visitors tap on the wrong product because everything jumps down. Nobody has released anything. How do you find the reason?',
@@ -60,6 +60,17 @@
         ]
       },
       {
+        title: 'Which jumps count together?',
+        body: [
+          'A visit has many jumps. CLS is not the sum of all of them. Otherwise a page that somebody keeps open for an hour would always be bad. The browser forms **groups**:',
+          { list: ['Two jumps belong together if less than one second lies between them.', 'A group lasts five seconds at most.', 'The number of the page is the **worst group**.', 'Jumps within half a second after a click or a key do not count. The person has caused them.'] },
+          { play: { id: 'groups', title: 'Try it: calculate CLS like the browser', task: 'Move the third jump to 2,300 ms. Which group is the worst now?', js: "const jumps = [\n  { at: 1400, value: 0.27 }, { at: 1900, value: 0.04 },        // banner, then a font\n  { at: 9000, value: 0.12 },                                    // an advert further down\n  { at: 12000, value: 0.30, afterClick: true },                 // \"Show more\"\n];\n\nlet worst = 0, group = null;\nfor (const j of jumps) {\n  if (j.afterClick) continue;\n  if (group && j.at - group.last < 1000 && j.at - group.first < 5000) { group.sum += j.value; group.last = j.at; }\n  else group = { first: j.at, last: j.at, sum: j.value };\n  console.log('at', j.at, 'group is now', group.sum.toFixed(2));\n  worst = Math.max(worst, group.sum);\n}\nconsole.log('CLS', worst.toFixed(2));" } },
+          'For your work this means: look for the worst group and leave the rest alone at first. If the advert at 9 seconds is repaired, the number of this page does not change at all.',
+          'And beware of the click rule. Half a second is short. If "Show more" loads for 800 ms and only then pushes the page, it **does** count. So show the space immediately after the click, with grey cards of the right height.',
+          { think: { q: 'After a tap on "Filter" a panel opens with an animation of 700 ms that pushes the list down. Does it count?', a: 'The part after the first 500 ms does. Lay the panel over the page, or push with `transform`, which never counts.' } }
+        ]
+      },
+      {
         title: 'Why does the banner come so late?',
         body: [
           { word: ['Hydration', 'Next.js sends finished HTML. After that the JavaScript is loaded, and React takes over the page.'] },
@@ -78,6 +89,27 @@
           { ordered: ['Keep space free: `min-height` for the place.', 'Lay it **over** the page, for example at the bottom edge (`position: fixed`).', 'Show it only after a tap. What happens within half a second after it does not count.'] },
           { demo: 0 },
           { think: { q: 'What is wrong with `<Suspense fallback={null}><Banner /></Suspense>`?', a: 'It is the same mistake in a new dress: first nothing, then a banner that pushes everything. The placeholder must be as high as the content.' } }
+        ]
+      },
+      {
+        title: 'Show the banner to the right people without a jump',
+        body: [
+          'The banner should have a "Close" button, and whoever has closed it should not see it again. Many remember that in `localStorage`. But the server does not know `localStorage`. So the HTML contains the banner, and the browser takes it away after hydration. The page jumps **up**.',
+          'Two clean ways:',
+          { table: { title: 'Remember "closed"', head: ['Way', 'How?', 'Price'], rows: [
+            ['a cookie', 'the server reads it and leaves the banner out', 'the page depends on the visitor, so this part cannot be stored for all'],
+            ['a tiny script in the head', 'sets a class before anything is painted, CSS hides the banner', 'three lines of script that block briefly']
+          ] } },
+          { lines: { title: 'The second way', lang: 'html', rows: [
+            ['<script>', 'In the `<head>`, so before the first picture.'],
+            ["  try { if (localStorage.getItem('banner') === 'closed')", 'Has this browser closed it?'],
+            ["    document.documentElement.classList.add('no-banner'); } catch {}", 'Note it at the `<html>` element. If the storage is blocked: nothing happens.'],
+            ['</script>', 'The end.'],
+            ['<style>.no-banner .banner { display: none }</style>', 'The banner takes no space from the beginning.']
+          ] } },
+          'The HTML stays the same for everybody, so it can lie on the CDN. And there is no jump, because the decision falls before the first painting.',
+          'When somebody presses "Close", the list moves up. This does not count, because it happens directly after a click.',
+          { think: { q: 'Why does the class stand at `<html>` and not at the banner?', a: 'At this moment the banner does not exist yet. The parser is still in the head. `<html>` is the only element that is certainly there.' } }
         ]
       },
       {
@@ -132,7 +164,8 @@
       { wrong: 'Looking only at releases.', right: 'Content, tests and advertising change without code.' },
       { wrong: '`Suspense` with an empty placeholder above other content.', right: 'A placeholder with the same height.' },
       { wrong: '"We use `next/image`, so nothing can happen."', right: 'With `fill` the parent needs a shape.' },
-      { wrong: 'Switched off, number good, closed.', right: 'Repair, test, alarm.' }
+      { wrong: 'Switched off, number good, closed.', right: 'Repair, test, alarm.' },
+      { wrong: 'Reading "banner closed" from `localStorage` in an effect.', right: 'Decide before the first painting: with a cookie on the server or with a tiny script in the head.' }
     ],
     say: [
       'I begin with the data: since when, which page, which devices. Suddenly and without a release makes me think of the CMS, of variant tests or advertising.',
@@ -144,7 +177,8 @@
       ['Does it count when an area opens after a click?', 'No, if it happens within half a second after the click. If the content only comes from the server after two seconds, it does.'],
       ['How do you explain the priority to a product manager?', 'I show a video of somebody who wants to tap "Buy" and hits the banner instead. And how many visits are affected.'],
       ['Why not simply reserve space always, also without a banner?', 'Possible, but then there is an ugly gap most of the time. That is why I prefer to know it on the server.'],
-      ['How do you deal with advertising whose height is not known?', 'I reserve the most frequent height, cut off larger ones, and do not place it above the content.']
+      ['How do you deal with advertising whose height is not known?', 'I reserve the most frequent height, cut off larger ones, and do not place it above the content.'],
+      ['How is CLS calculated from single jumps?', 'Jumps with less than a second between them form a group of at most five seconds. The worst group is the value. Jumps within 500 ms after an input do not count.']
     ],
     quiz: [
       ['Which element does the report name?', 'The one that was moved, not the cause.'],
@@ -152,7 +186,8 @@
       ['What can change a page without a release?', 'CMS, variant tests, advertising, foreign scripts.'],
       ['Which repair is best for a late banner?', 'Put it into the first HTML.'],
       ['Which animation does not count?', 'One with `transform`.'],
-      ['What does a skeleton need?', 'The same height as the real content.']
+      ['What does a skeleton need?', 'The same height as the real content.'],
+      ['Is CLS the sum of all jumps of a visit?', 'No, only of the worst group.']
     ],
     takeaways: [
       'Since when, where, on what?',

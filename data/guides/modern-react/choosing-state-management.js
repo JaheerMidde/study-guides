@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines',
     concepts: ['react', 'state management', 'redux', 'zustand', 'context', 'state machines'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can say for each piece of state where it belongs, and name a library only for what is left.',
     ask: ['Which data does the app remember at all?', 'Which of them come from a server?', 'What should still be there after a reload or in a shared link?', 'What does the team already know and use?'],
     plain: 'The team is starting a new app and argues: Redux, Zustand or simply Context? Each side has good reasons. But the question is the wrong one. What is the right one?',
@@ -26,7 +26,9 @@
     },
     words: [
       ['Local state', 'Only one component needs it.'], ['Lifting up', 'Move state to the common parent.'], ['Server state', 'A copy of data whose original is on the server.'], ['URL state', 'Stands in the address.'], ['Client state', 'Belongs to the browser and is shared by several.'], ['Derived value', 'Can be calculated, so it is not stored.'], ['Context', 'Hands a value down to all below it.'], ['Store', 'An object outside of React that holds state.'], ['Selector', 'Picks a small part out of the store.'], ['State machine', 'A list of states and of the steps that are allowed.'], ['Signal', 'A value that itself knows who reads it.'],
-      ['Derived state', 'A value that can be calculated from other state, such as a sum. It is not stored.'], ['Stale', 'A copy that may be out of date. A query cache marks data as stale and fetches them again.']
+      ['Derived state', 'A value that can be calculated from other state, such as a sum. It is not stored.'], ['Stale', 'A copy that may be out of date. A query cache marks data as stale and fetches them again.'],
+      ['Atom', 'A tiny store with one value, for example in Jotai.'],
+      ['useSyncExternalStore', 'The hook with which React listens to a source outside of React.']
     ],
     big: [
       { figure: 'sort' },
@@ -82,6 +84,23 @@
         ]
       },
       {
+        title: 'What should survive a reload?',
+        body: [
+          'Another question decides about the place, and it is often forgotten: what may be **gone** after F5?',
+          { table: { title: 'How long should it live?', head: ['It should survive', 'Place'], rows: [
+            ['nothing, a new start is right', '`useState`, store'],
+            ['a reload, and sharing the link', 'the address'],
+            ['a reload, but only in this tab', '`sessionStorage`'],
+            ['days, only on this device', '`localStorage` (with `persist` in Zustand)'],
+            ['days, on all devices', 'the server']
+          ] } },
+          'As soon as you save something, you have a new problem: next month your app has another shape, but the old data are still in the browsers.',
+          { play: { id: 'migrate', title: 'Try it: load an old state', task: 'Load a text that is broken, `{"version":1,`. What should happen?', js: "const VERSION = 3;\nconst steps = {\n  1: s => ({ ...s, items: s.cart }),                                      // 1 -> 2: renamed\n  2: s => ({ ...s, items: s.items.map(name => ({ name, amount: 1 })) }),  // 2 -> 3: objects instead of texts\n};\nfunction load(text) {\n  let { version, state } = JSON.parse(text);\n  while (version < VERSION) { state = steps[version](state); version++; }\n  return state.items;\n}\nconsole.log(JSON.stringify(load('{\"version\":1,\"state\":{\"cart\":[\"Pen\"]}}')));\nconsole.log(JSON.stringify(load('{\"version\":3,\"state\":{\"items\":[{\"name\":\"Bag\",\"amount\":2}]}}')));" } },
+          'Three rules for everything that you save: a **version number**, `try` and `catch` around the reading with a sensible start value, and **nothing private**. And delete it when somebody signs out.',
+          { think: { q: 'Should the cart of a person who is signed in lie in `localStorage`?', a: 'Better on the server. Then it is on the phone too, and nobody else at this computer sees it. `localStorage` is right for the cart before the sign-in, which you join afterwards.' } }
+        ]
+      },
+      {
         title: 'Context or store?',
         body: [
           'For the rest one question decides: **how often does it change?**',
@@ -92,6 +111,37 @@
           'And which store? Both do the same thing technically. **Zustand**: small, few rules, quickly learned. **Redux Toolkit**: more structure, and a log of every action. This helps with many people and complicated processes.',
           { word: ['Signal', 'In Preact, Solid or Angular a value itself knows who reads it, so selectors are not needed. In React there are none built in.'] },
           { think: { q: 'Is Context a kind of state management?', a: 'No, it only **transports**. The state lies in a `useState` further up. That is why it has no selectors.' } }
+        ]
+      },
+      {
+        title: 'What is inside every store: useSyncExternalStore',
+        body: [
+          'Zustand, Redux, Jotai: all of them live **outside** React. How does a component learn that something has changed? For this React has one hook, and all these libraries use it.',
+          { word: ['useSyncExternalStore', 'You give it two functions: how to listen, and how to read. React compares what was read before with what is read now. If it is different, the component renders.'] },
+          { play: { id: 'store', title: 'Try it: a store in 15 lines', task: "Call `set({ theme: 'dark' })`. Does the cart render?", js: "function createStore(state) {\n  const listeners = new Set();\n  return {\n    get: () => state,\n    set: change => { state = { ...state, ...change }; listeners.forEach(fn => fn()); },\n    subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); },\n  };\n}\n// what useSyncExternalStore does, in small\nfunction component(name, store, selector) {\n  let last = selector(store.get());\n  console.log(name, 'renders with', last);\n  store.subscribe(() => {\n    const now = selector(store.get());\n    if (Object.is(now, last)) return;                 // nothing new for me\n    last = now;\n    console.log(name, 'renders with', now);\n  });\n}\n\nconst store = createStore({ items: 0, theme: 'light' });\ncomponent('Cart ', store, s => s.items);\ncomponent('Theme', store, s => s.theme);\nstore.set({ items: 1 });" } },
+          'In React the line would be `useSyncExternalStore(store.subscribe, () => store.get().items)`. A third function gives the value for the server.',
+          'You also need this hook without a library, for everything in the browser that changes by itself: `navigator.onLine`, the width of the window, a value in `localStorage`.',
+          'Why not a `useEffect` with `setState`? While React draws a large page in portions, the store could change in between. Then one half of the page would show the old value and the other half the new one. This is called **tearing**, and the hook prevents it.',
+          { think: { q: '`useSyncExternalStore(subscribe, () => ({ ...store.get() }))` ends in an endless loop. Why?', a: 'The second function gives a **new** object each time. React always sees a change. It must return the same thing as long as nothing has changed.' } }
+        ]
+      },
+      {
+        title: 'Many small pieces: atoms',
+        body: [
+          'Between "one store for everything" and "`useState` everywhere" there is a third way:',
+          { word: ['Atom', 'One value that lies outside of components. Any component can use it like a `useState`. The best-known library is Jotai. Recoil began with this idea, but it is no longer developed.'] },
+          { lines: { title: 'Jotai in four lines', lang: 'jsx', rows: [
+            ['const cartAtom = atom([]);', 'A piece with a start value.'],
+            ['const countAtom = atom(get => get(cartAtom).length);', 'A calculated piece. It knows what it depends on.'],
+            ['const [cart, setCart] = useAtom(cartAtom);', 'Like `useState`, but shared.'],
+            ['const count = useAtomValue(countAtom);', 'Renders only when the **number** changes.']
+          ] } },
+          { table: { title: 'Three kinds of stores', head: ['', 'Zustand, Redux', 'Jotai', 'Signals'], rows: [
+            ['You think in', 'one object', 'many small pieces', 'values that know their readers'],
+            ['Who chooses what is drawn?', 'your selector', 'the atoms that you use', 'nobody, it happens by itself'],
+            ['Good for', 'carts, sessions, clear actions', 'editors, tables, many dependencies', 'not built into React']
+          ] } },
+          { think: { q: 'When does it become confusing with atoms?', a: 'When actions have to change many of them together, for example "empty the whole order". Then one object with one action is easier to follow.' } }
         ]
       },
       {
@@ -141,7 +191,9 @@
       { wrong: 'Server data in a normal store.', right: 'It is a copy that gets old. Use a server cache.' },
       { wrong: 'Storing the total as well.', right: 'Calculate it.' },
       { wrong: 'Reading the whole store.', right: 'A selector with the smallest answer.' },
-      { wrong: '`isLoading`, `isError` and `isDone` side by side.', right: 'One field with a name.' }
+      { wrong: '`isLoading`, `isError` and `isDone` side by side.', right: 'One field with a name.' },
+      { wrong: 'Listening to a store with `useEffect` and `setState`.', right: 'Use `useSyncExternalStore`. It prevents one page from showing two different values.' },
+      { wrong: 'Saving state without a version number.', right: 'The shape will change. Save a version and write steps from the old one to the new one.' }
     ],
     say: [
       'I do not begin with a library but with a list of what the app remembers, and I sort: derived state, server state, URL state, form state, local state. Only the rest is shared client state.',
@@ -153,7 +205,10 @@
       ['Is Context slow?', 'No. But each change concerns all readers. With ten that does not matter, with two hundred cards it does. Splitting into several contexts helps up to a point.'],
       ['When Redux Toolkit rather than Zustand?', 'If many teams work on the same state, if one needs the log of actions for finding mistakes, or if it is already there.'],
       ['How do you notice that something lies in the wrong place?', 'Synchronising is the sign: an effect that copies one state into another. Then one of the two is superfluous.'],
-      ['What do you do if two people in the team insist on different libraries?', 'We sort together first. Then mostly so little is left that both agree. The rest I decide by what the team already knows.']
+      ['What do you do if two people in the team insist on different libraries?', 'We sort together first. Then mostly so little is left that both agree. The rest I decide by what the team already knows.'],
+      ['What does `useSyncExternalStore` do?', 'It connects a component with a source outside of React. I give it a function for listening and one for reading. All store libraries use it, and it prevents tearing.'],
+      ['What are atoms?', 'Small shared values, for example in Jotai. Components listen to single atoms, and calculated atoms know what they depend on.'],
+      ['How do you decide whether state is saved?', 'I ask what should survive: a reload, the tab, days, or another device. What I save gets a version, a safe way of reading, and is deleted at the sign-out.']
     ],
     quiz: [
       ['What is the first step?', 'Sort the state.'],
@@ -161,7 +216,8 @@
       ['Where does a filter belong?', 'In the address.'],
       ['When is Context enough?', 'If the value seldom changes.'],
       ['What does a selector do?', 'The component is drawn only if its own answer changes.'],
-      ['When does a state machine help?', 'With steps and forbidden ways.']
+      ['When does a state machine help?', 'With steps and forbidden ways.'],
+      ['What is tearing?', 'Two parts of the page show different values of the same store at the same moment.']
     ],
     takeaways: [
       'Sort first, then choose.',
@@ -227,7 +283,8 @@
       ['TanStack Query: Does this replace client state managers?', 'https://tanstack.com/query/latest/docs/framework/react/guides/does-this-replace-client-state'],
       ['Redux: When should I use Redux?', 'https://redux.js.org/faq/general#when-should-i-use-redux'],
       ['Zustand documentation', 'https://zustand.docs.pmnd.rs/'],
-      ['Stately: XState documentation', 'https://stately.ai/docs/xstate']
+      ['Stately: XState documentation', 'https://stately.ai/docs/xstate'],
+      ['React Docs: useSyncExternalStore', 'https://react.dev/reference/react/useSyncExternalStore']
     ],
     portal: {
       good: ['Sort first: calculable, copy from the server, address, form, local. Only the rest is shared client state. Server data go to a cache that knows they grow old, and that is usually the largest group.', 'For the rest the frequency of change decides: Context if seldom (every reader renders), a store with selectors if often. Zustand or Redux Toolkit is a question of team and structure. One named state with a table of allowed steps for processes.'],

@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Render a 5,000-product catalog without drowning the DOM, the GPU or the heap',
     concepts: ['react', 'performance', 'memory', 'graphics'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say why a long product list makes a phone crash, calculate how much memory the pictures need, and keep all four kinds of memory small.',
     ask: ['Do people really need 5,000 products in **one** view?', 'Which devices? A cheap phone decides.', 'How large are the pictures as they are delivered?', 'Do all cards have the same height?'],
     plain: '5,000 products on one page, each with a picture. On the laptop it works. On an iPhone the tab simply reloads after some scrolling. The data are only 2 MB. Where does the memory go?',
@@ -25,7 +25,8 @@
       need: 'A page uses memory in **four** places: elements, pictures, layers and data. Whoever knows only one of them repairs the wrong thing. For pictures there is a simple formula that surprises almost everybody.'
     },
     words: [
-      ['DOM', 'The elements of the page.'], ['Decoding', 'Unpacking a picture into its single dots.'], ['Bitmap', 'The unpacked picture in memory.'], ['GPU', 'The graphics chip that puts the page together.'], ['Layer', 'A part of the page that lies on the GPU as a picture of its own.'], ['Heap', 'The memory for the data of JavaScript.'], ['Virtual list', 'Only what is visible exists as an element.'], ['Overscan', 'A few rows in reserve above and below.'], ['srcset', 'Several sizes of the same picture to choose from.'], ['content-visibility', 'CSS: skip drawing what is not visible.']
+      ['DOM', 'The elements of the page.'], ['Decoding', 'Unpacking a picture into its single dots.'], ['Bitmap', 'The unpacked picture in memory.'], ['GPU', 'The graphics chip that puts the page together.'], ['Layer', 'A part of the page that lies on the GPU as a picture of its own.'], ['Heap', 'The memory for the data of JavaScript.'], ['Virtual list', 'Only what is visible exists as an element.'], ['Overscan', 'A few rows in reserve above and below.'], ['srcset', 'Several sizes of the same picture to choose from.'], ['content-visibility', 'CSS: skip drawing what is not visible.'],
+      ['LRU cache', 'A store with a limit. What was not used for the longest time is thrown out first.']
     ],
     big: [
       { figure: 'four' },
@@ -80,6 +81,22 @@
         ]
       },
       {
+        title: 'Reuse elements instead of making new ones',
+        body: [
+          'With quick scrolling, a virtual list makes and throws away perhaps 200 cards per second. Each thrown away card is rubbish that the browser has to clear up. Clearing up stops the page for some milliseconds, and the scrolling jerks.',
+          'One trick from games helps: do not throw anything away. Keep the cards that have left at the top, and use them again at the bottom with other contents. This is called an **object pool**.',
+          'In React you do this with one small change, the `key`:',
+          { lines: { title: 'Two kinds of key', lang: 'jsx', rows: [
+            ['key={product.id}', 'Normal: each product has its own card. Leaving means: throw away. Coming means: make anew.'],
+            ['key={index % visible}', 'Pool: there are only as many cards as places. React **changes** text and picture of an existing card.']
+          ] } },
+          { play: { id: 'pool', title: 'Try it: how many cards are created?', task: 'Set `visible` to 50. When does the pool save more?', js: "const visible = 20, scrolled = 2000;\nlet created = 0;\nconst count = keyOf => {\n  created = 0;\n  let alive = new Set();\n  for (let first = 0; first <= scrolled; first++) {\n    const now = new Set(Array.from({ length: visible }, (_, i) => keyOf(first + i)));\n    for (const key of now) if (!alive.has(key)) created++;\n    alive = now;\n  }\n  return created;\n};\nconsole.log('key = product.id:       ', count(i => i), 'cards created');\nconsole.log('key = index % visible:  ', count(i => i % visible), 'cards created');" } },
+          'The price: a card keeps its **state**. If somebody has opened "Details" in a card, the next product in this card appears open as well. And the old photo is visible until the new one has loaded.',
+          'So use a pool only for cards without a state of their own, and only if the measurement shows a problem.',
+          { think: { q: 'When is `key={index}` normally a mistake, and why is it all right here?', a: 'Normally the state of a row would land at the wrong entry. Here the cards have no state, and we want exactly this: the same card with other contents.' } }
+        ]
+      },
+      {
         title: 'Layers: do nothing',
         body: [
           { word: ['GPU', 'It puts the finished page together out of pictures.'] },
@@ -96,6 +113,18 @@
           'So a query of its own for the list, with only the fields that a card shows. And in portions: load the next 100 when the end comes nearer.',
           { stepper: 'budget' },
           { think: { q: 'Does it help to put the products in a `useMemo`?', a: 'Not against memory: they are still there. It only saves calculating.' } }
+        ]
+      },
+      {
+        title: 'Set a limit: what may stay in memory?',
+        body: [
+          'Somebody scrolls for ten minutes through all 5,000 products. With "load the next 100", everything that was ever loaded stays in the list. After ten minutes you have the same problem as at the beginning, only later.',
+          'So a store needs an **upper limit**, and a rule for who has to go:',
+          { word: ['LRU cache', 'Short for "least recently used". When it is full, the entry goes that nobody has touched for the longest time.'] },
+          { play: { id: 'lru', title: 'Try it: a store with a limit', task: 'Read `p1` before `p4` is stored. Who has to go then?', js: "class Lru {\n  constructor(limit) { this.limit = limit; this.map = new Map(); }\n  get(key) {\n    if (!this.map.has(key)) return undefined;\n    const value = this.map.get(key);\n    this.map.delete(key);                         // take it out and put it back at the end:\n    this.map.set(key, value);                     // now it is the newest\n    return value;\n  }\n  set(key, value) {\n    this.map.delete(key);\n    this.map.set(key, value);\n    if (this.map.size > this.limit) this.map.delete(this.map.keys().next().value);   // the oldest\n  }\n}\n\nconst pages = new Lru(3);\nfor (const p of ['p1', 'p2', 'p3', 'p4']) pages.set(p, '100 products');\nconsole.log([...pages.map.keys()].join(' '));" } },
+          'It works because a `Map` remembers the order in which entries were put in. The first key is always the oldest one.',
+          'If the person scrolls back to a page that was thrown out, it is loaded again. The browser usually still has the answer in its own cache, so this costs hardly anything. TanStack Query can do this for you: `maxPages: 5` at `useInfiniteQuery`.',
+          { think: { q: 'Why not simply a limit of 5,000, then nothing is ever loaded twice?', a: 'Then it is no limit. Take the number from the measurement: how much may this part use on a cheap phone? With 8 KB per product, 1,000 products are already 8 MB.' } }
         ]
       },
       {
@@ -145,7 +174,8 @@
       { wrong: 'Making it smaller only with CSS.', right: 'Deliver a smaller file.' },
       { wrong: '`will-change` on every card.', right: 'Only on something that is moving at the moment.' },
       { wrong: '`loading="lazy"` for all pictures.', right: 'Not for the first row.' },
-      { wrong: '"The heap is small, so everything is fine."', right: 'Pictures and layers are not in it.' }
+      { wrong: '"The heap is small, so everything is fine."', right: 'Pictures and layers are not in it.' },
+      { wrong: 'Keeping every page that was ever loaded in the list.', right: 'Set a limit, for example with an LRU store or `maxPages`.' }
     ],
     say: [
       'First I would ask whether pages with a filter are not better. If endless scrolling is really wanted, I separate four kinds of memory: elements, pictures, layers, data.',
@@ -157,7 +187,8 @@
       ['Would you write the virtual grid yourself?', 'To explain it, yes. In a project I take TanStack Virtual, because of different heights, focus and restoring the position.'],
       ['When is `content-visibility` enough?', 'For some hundred cards. Everything stays findable and usable, only drawing is skipped. The elements and their memory remain.'],
       ['How do you deal with Ctrl+F?', 'A search field of our own above the list, because the browser finds only what exists.'],
-      ['What do you do first if you have only one day?', 'The pictures. It is the smallest change with the greatest effect.']
+      ['What do you do first if you have only one day?', 'The pictures. It is the smallest change with the greatest effect.'],
+      ['How do you keep the memory of an endless list small?', 'The elements by a virtual list, the data by a limit: a few pages stay, the least recently used go. Going back loads them again.']
     ],
     quiz: [
       ['How much memory does a picture with 1000 × 1000 dots need?', '4 MB.'],
@@ -165,7 +196,8 @@
       ['What does `sizes` say?', 'How wide the picture is shown.'],
       ['Which cards exist in a virtual list?', 'The visible ones and a few in reserve.'],
       ['Why no `will-change` on 5,000 cards?', 'Each one would get a layer of its own, and that costs memory.'],
-      ['What is missing in the heap snapshot?', 'Pictures and layers.']
+      ['What is missing in the heap snapshot?', 'Pictures and layers.'],
+      ['What does LRU throw out?', 'The entry that was not used for the longest time.']
     ],
     takeaways: [
       'Ask first whether it is needed.',
