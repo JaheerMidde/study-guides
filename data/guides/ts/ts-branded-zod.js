@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Branded types, type-safe APIs and runtime validation with Zod',
     concepts: ['typescript', 'branded types', 'zod', 'runtime validation', 'api types'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can check data from outside with one description, get the type from it for free, and stop two ids from being mixed up.',
     ask: ['Which data come from outside: server, form, address, storage?', 'What should happen if they are wrong?', 'Which texts look the same but mean different things?', 'How important is the size of the JavaScript?'],
     plain: 'TypeScript shows no error. Nevertheless the page says: "Total: 205" instead of 25. The server had sent the price as text, `"20"`, and `"20" + 5` is `"205"`. Why did TypeScript not notice anything?',
@@ -25,7 +25,8 @@
       need: 'TypeScript checks your **code**, not your **data**. Before the program runs, all types are removed. So for data from outside you need a second check, one that really runs. Zod does this, and gives you the type in addition.'
     },
     words: [
-      ['Runtime', 'The time while the program is running.'], ['Assertion', '`as X`: a claim, not a check.'], ['unknown', 'The honest type for "I do not know yet".'], ['Schema', 'A description of how data must look.'], ['parse', 'Check, and throw if something is wrong.'], ['safeParse', 'Check, and return the result.'], ['z.infer', 'Gets the type out of the schema.'], ['Coerce', 'Turn into another type while checking.'], ['Branded type', 'A type with a label that only the check gives.'], ['Border', 'The place where data come in from outside.']
+      ['Runtime', 'The time while the program is running.'], ['Assertion', '`as X`: a claim, not a check.'], ['unknown', 'The honest type for "I do not know yet".'], ['Schema', 'A description of how data must look.'], ['parse', 'Check, and throw if something is wrong.'], ['safeParse', 'Check, and return the result.'], ['z.infer', 'Gets the type out of the schema.'], ['Coerce', 'Turn into another type while checking.'], ['Branded type', 'A type with a label that only the check gives.'], ['Border', 'The place where data come in from outside.'],
+      ['Discriminated union (Zod)', 'Several shapes in one list. One field says which one it is.']
     ],
     big: [
       { figure: 'border' },
@@ -54,6 +55,27 @@
         ]
       },
       {
+        title: 'Shapes in shapes, and either-or',
+        body: [
+          'Real data are nested. A schema can contain others, as an object can contain others:',
+          { code: { label: 'order.ts', lang: 'ts', src: "const Address = z.object({ street: z.string(), city: z.string() });\n\nconst Order = z.object({\n  id: z.string(),\n  to: Address,                                   // a schema in a schema\n  lines: z.array(z.object({\n    product: z.string(),\n    amount: z.number().int().positive(),\n  })).min(1),                                    // at least one line\n  note: z.string().nullable(),                   // text or null\n});" } },
+          "If something is wrong deep inside, the message contains the **way** to it: `path: ['lines', 2, 'amount']`. So you can show it at the third line of the form.",
+          'Now either-or. A payment is a card **or** a bank transfer, and each has other fields:',
+          { word: ['Discriminated union (Zod)', 'You name the field that decides. Zod looks there first and then checks only the fitting shape.'] },
+          { lines: { title: 'Payment', lang: 'ts', rows: [
+            ["const Payment = z.discriminatedUnion('kind', [", '`kind` decides.'],
+            ["  z.object({ kind: z.literal('card'), last4: z.string().length(4) }),", 'Case 1.'],
+            ["  z.object({ kind: z.literal('transfer'), iban: z.string() }),", 'Case 2.'],
+            [']);', 'The end.'],
+            ['type Payment = z.infer<typeof Payment>;', 'A discriminated union, as you know it. A `switch` over `kind` works.']
+          ] } },
+          'There is also the plain `z.union([A, B])`. It tries one after the other. If none fits, you get the messages of **all**: "last4 is missing" and "iban is missing", although only one of them is meant. With the decisive field you get one clear message.',
+          { play: { id: 'union', title: 'Try it: why the deciding field helps', task: "Send `{ kind: 'cash' }`. Which message is more useful?", js: "const card = x => typeof x.last4 === 'string' && x.last4.length === 4 ? [] : ['last4: 4 digits'];\nconst transfer = x => typeof x.iban === 'string' ? [] : ['iban: is missing'];\n\nconst union = x => { const all = [card(x), transfer(x)]; return all.some(p => p.length === 0) ? 'ok' : all.flat().join(' | '); };\nconst byKind = x => { const check = { card, transfer }[x.kind]; return check ? (check(x).join(' | ') || 'ok') : 'kind: must be card or transfer'; };\n\nconst wrong = { kind: 'card', last4: '12' };\nconsole.log('union:        ', union(wrong));\nconsole.log('discriminated:', byKind(wrong));" } },
+          'Two more helpers save repeating: `Product.pick({ id: true })` takes only some fields, and `Product.partial()` makes all optional, for example for "change something".',
+          { think: { q: 'The server sends a new kind `wallet`, which your page does not know. What happens?', a: 'The check fails, and the whole order is refused. If you want to be prepared, add a last case for unknown kinds, and show "Another way of paying".' } }
+        ]
+      },
+      {
         title: 'Throw or return?',
         body: [
           { word: ['parse', 'Gives the checked data or **throws**. Right where a mistake is a surprise: the answer of a server.'] },
@@ -78,7 +100,7 @@
         body: [
           'A second problem: a product number and an order number are both `string`. TypeScript lets you mix them up:',
           { lines: { title: 'No error', lang: 'ts', rows: [
-            ['function cancelOrder(id: string) { … }', ''],
+            ['function cancelOrder(id: string) { … }', 'Accepts any text.'],
             ['cancelOrder(product.id);', 'Wrong! But string is string.']
           ] } },
           { word: ['Branded type', 'Stick a label on it that exists only for TypeScript. Only the check may give it:'] },
@@ -131,7 +153,8 @@
       { wrong: 'An interface beside the schema.', right: '`z.infer`, one truth.' },
       { wrong: '`z.coerce.number()` for a form field.', right: 'An empty field becomes 0. First demand something.' },
       { wrong: '`parse` in a form.', right: '`safeParse` and messages at the fields.' },
-      { wrong: '`as OrderId` wherever it is needed.', right: 'Only the check gives the label.' }
+      { wrong: '`as OrderId` wherever it is needed.', right: 'Only the check gives the label.' },
+      { wrong: '`z.union` for shapes with a deciding field.', right: "`z.discriminatedUnion('kind', …)`. It is quicker and gives one clear message." }
     ],
     say: [
       'Types are removed before the program runs. An `as` after `json()` is therefore only a claim. I take data from outside as `unknown` and check them where they come in.',
@@ -143,7 +166,8 @@
       ['Why not a type guard written by hand?', 'For two fields, gladly. For twenty it gets long, and TypeScript does not check whether the guard fits the type.'],
       ['How do you treat amounts of money?', 'As an integer in the smallest unit, with a brand such as `Paise`. Then nobody adds rupees and paise.'],
       ['What do you do if the server changes a field?', 'The check reports at the border at once, with the name of the field. With optional new fields nothing happens at all.'],
-      ['Do you use the same schema in the browser and on the server?', 'Yes, for forms. In the browser for quick messages, on the server because one may not trust the browser.']
+      ['Do you use the same schema in the browser and on the server?', 'Yes, for forms. In the browser for quick messages, on the server because one may not trust the browser.'],
+      ['What is the difference between `z.union` and `z.discriminatedUnion`?', '`union` tries all shapes and collects all messages. `discriminatedUnion` looks at one field first and checks only the right shape.']
     ],
     quiz: [
       ['Does TypeScript check data while running?', 'No, there are no types any more by then.'],
@@ -151,7 +175,8 @@
       ['How do you get the type from a schema?', '`z.infer<typeof Schema>`.'],
       ['`parse` or `safeParse` for a form?', '`safeParse`.'],
       ['What does `Number("")` give?', '0.'],
-      ['What does a brand prevent?', 'Mixing up two things of the same shape.']
+      ['What does a brand prevent?', 'Mixing up two things of the same shape.'],
+      ["What does `path: ['lines', 2, 'amount']` in a Zod message mean?", 'The field `amount` in the third entry of `lines`.']
     ],
     takeaways: [
       'Types check code, schemas check data.',

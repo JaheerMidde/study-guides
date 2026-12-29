@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Typing React: props, generic components, polymorphic components and hooks',
     concepts: ['typescript', 'react', 'props', 'generics', 'polymorphic components', 'hooks'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can type props, a list for any kind of item, and hooks, so that TypeScript finds mistakes before you see the page.',
     ask: ['Is this a component for one app, or for a library that many use?', 'Which native element lies underneath?', 'Are there props that must not come together?', 'Where do the data come from, and who has checked them?'],
     plain: 'You write a component for a button. Somebody uses it with `onclick` instead of `onClick`, another one forgets the text, a third one wants to pass `disabled`. How do you tell TypeScript what is allowed, without listing a hundred properties by hand?',
@@ -25,7 +25,8 @@
       need: 'A component is a **function** with one argument: the props. So you only have to type this argument. TypeScript works out almost everything else by itself. The art lies in writing as **little** as possible.'
     },
     words: [
-      ['Props', 'The argument of a component.'], ['Infer', 'TypeScript works out the type by itself.'], ['ReactNode', 'Everything React can display.'], ['ComponentProps', 'All props of a native element or a component.'], ['Union', 'One of several types: `A | B`.'], ['Generic', 'A type with a gap that is filled when it is used.'], ['Omit', 'A type without certain fields.'], ['never', 'A type that no value has.'], ['Polymorphic', 'The element can be chosen with a prop.'], ['Assertion', '`as X`: a claim that nobody checks.']
+      ['Props', 'The argument of a component.'], ['Infer', 'TypeScript works out the type by itself.'], ['ReactNode', 'Everything React can display.'], ['ComponentProps', 'All props of a native element or a component.'], ['Union', 'One of several types: `A | B`.'], ['Generic', 'A type with a gap that is filled when it is used.'], ['Omit', 'A type without certain fields.'], ['never', 'A type that no value has.'], ['Polymorphic', 'The element can be chosen with a prop.'], ['Assertion', '`as X`: a claim that nobody checks.'],
+      ['CSSProperties', 'The type for the prop `style`.']
     ],
     big: [
       { figure: 'where' },
@@ -58,11 +59,29 @@
         ]
       },
       {
+        title: 'Styles, and variables in them',
+        body: [
+          'The prop `style` has a type of its own. It knows all CSS properties and helps against typing mistakes:',
+          { word: ['CSSProperties', '`React.CSSProperties` is an object with all CSS names in camelCase: `backgroundColor`, `marginTop`. Most values are texts, and a plain number means pixels.'] },
+          { lines: { title: 'Three cases', lang: 'tsx', rows: [
+            ["const box: React.CSSProperties = { padding: 16, display: 'grid' };", "`16` becomes `16px`. `display: 'gird'` would be an error."],
+            ["const loose = { display: 'grid', textAlign: 'center' };", 'Without a type: `textAlign` is only a `string` here …'],
+            ['<div style={loose} />', '… and this gives an error: "string is not assignable to TextAlign".'],
+            ["const exact = { textAlign: 'center' } satisfies React.CSSProperties;", '`satisfies` checks and keeps the exact text. Now it fits.']
+          ] } },
+          'The third line confuses many people. The value is right, but TypeScript has already widened it to `string`. You know this effect from the guide about types from values.',
+          "And **CSS variables**? `style={{ '--level': 3 }}` is an error, because the type only knows the built-in names. You extend it for your component:",
+          { code: { label: 'Bar.tsx', lang: 'tsx', src: "type BarStyle = React.CSSProperties & { '--level': number };\n\nexport function Bar({ level }: { level: number }) {\n  const style: BarStyle = { '--level': level };\n  return <div className=\"bar\" style={style} />;\n}", notes: ['In the CSS you then write `width: calc(var(--level) * 10%)`. Unlike `padding: 16`, a number in a variable stays a **plain number**, without `px`.'] } },
+          "If your own component takes `style`, you need no work at all: `React.ComponentProps<'div'>` already contains it. Only join both: `style={{ ...own, ...style }}`, and the caller has the last word.",
+          { think: { q: 'When `style`, and when a class?', a: 'A class for everything fixed: it can have `:hover` and media queries. `style` only for values that are calculated while running, such as a position or a percentage.' } }
+        ]
+      },
+      {
         title: 'Impossible combinations',
         body: [
           'A message can be closable or not. If it is, a function is needed. With two optional props one can do it wrongly:',
           { lines: { title: 'Allowed, but nonsense', lang: 'tsx', rows: [
-            ['type Props = { closable?: boolean; onClose?: () => void }', ''],
+            ['type Props = { closable?: boolean; onClose?: () => void }', 'Two fields that know nothing about each other.'],
             ['<Message closable />', 'A cross that does nothing. No error.']
           ] } },
           { word: ['Union', 'Write down the **cases** instead: either this or that.'] },
@@ -83,7 +102,7 @@
             ['<List items={products} getKey={p => p.id}>', '`T` becomes `Product`. Nobody writes that down.'],
             ['  {p => p.name}', '`p` is a product. The editor suggests its fields.'],
             ['  {p => p.nmae}', 'Error, at once.'],
-            ['</List>', '']
+            ['</List>', 'The end.']
           ] } },
           'So `T` **connects**: what goes in at `items` comes out again at `children`.',
           { think: { q: 'After `memo(List)`, `p` is suddenly `unknown`. Why?', a: '`memo` returns a component without the gap. Help with `const FastList = memo(List) as typeof List`.' } }
@@ -148,7 +167,8 @@
       { wrong: '`items: any[]`, "so that it works for everything".', right: 'A generic: `items: T[]`.' },
       { wrong: '`useState(null)` and later a user.', right: '`useState<User | null>(null)`.' },
       { wrong: 'Two optional props and a comment "never both".', right: 'A union.' },
-      { wrong: '`as Product` after `response.json()`.', right: 'A claim. Check at the border.' }
+      { wrong: '`as Product` after `response.json()`.', right: 'A claim. Check at the border.' },
+      { wrong: 'A style object outside of the JSX without a type, and then an error at `textAlign`.', right: '`satisfies React.CSSProperties` behind the object, or the type at the variable.' }
     ],
     say: [
       'I type only the props, and let TypeScript infer the rest. Children are `ReactNode`.',
@@ -160,7 +180,8 @@
       ['How do you bring TypeScript into an old React project?', 'File by file, from the bottom: helpers, small components, pages. Switch on `strict` for new files at once, and count the remaining errors.'],
       ['When do you use `satisfies`?', 'If an object should fit a type but keep its exact values, for example a table of routes.'],
       ['Do you test types?', 'In a library yes: with `// @ts-expect-error` above a line that must be wrong. If it suddenly is not, the check fails.'],
-      ['What about `any`?', '`unknown` instead, if I really do not know. Then I have to check before I use it.']
+      ['What about `any`?', '`unknown` instead, if I really do not know. Then I have to check before I use it.'],
+      ['How do you type a CSS variable in `style`?', "I combine `React.CSSProperties` with an object type that contains the variable, for example `{ '--level': number }`."]
     ],
     quiz: [
       ['Which type do children have?', '`React.ReactNode`.'],
@@ -168,7 +189,8 @@
       ['What is `never` good for here?', 'To forbid a prop in one case.'],
       ['What does `T` do in a list?', 'It connects the items with key and display.'],
       ['When does `useState` need a type?', 'With `null` and with empty lists.'],
-      ['Does `as` check anything?', 'No.']
+      ['Does `as` check anything?', 'No.'],
+      ['What does `style={{ padding: 16 }}` give in the page?', '`padding: 16px`.']
     ],
     takeaways: [
       'Type the props, infer the rest.',

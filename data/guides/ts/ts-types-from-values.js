@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Types from values: typeof, keyof, as const and satisfies',
     concepts: ['typescript', 'typeof', 'keyof', 'as const', 'satisfies', 'type inference'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a list or a table once, and let TypeScript derive the types from it.',
     ask: ['What does **`as const`** change?', 'How do you turn a list into a **union type**?', 'What is the difference between an **annotation**, **`satisfies`** and **`as`**?', 'Why does `Object.keys` return only **`string[]`**?'],
     plain: 'You have a list of colours in your code, and a type with the same colours. When somebody adds one, they forget the other. Can the type not simply come from the list?',
@@ -25,7 +25,10 @@
       need: 'Types disappear when the program is built, values remain. If you need the list while the program is running, for example for a menu, then write the **list**, and derive the type.'
     },
     words: [
-      ['Value', 'Something that exists while the program is running.'], ['Type', 'A description for the compiler. It disappears in the build.'], ['Literal type', 'A type with exactly one value: `\'red\'`.'], ['Widening', '`\'red\'` becomes `string`, because you may want to change it later.'], ['as const', '"This never changes. Keep it exact."'], ['typeof', 'In a type: give me the type of this variable.'], ['keyof', 'The names of the fields as a union.'], ['Indexed access', '`T[\'price\']`: the type of one field.'], ['Annotation', 'The type after the colon: `const x: Product`.'], ['satisfies', 'Check against a type, but keep the exact one.']
+      ['Value', 'Something that exists while the program is running.'], ['Type', 'A description for the compiler. It disappears in the build.'], ['Literal type', 'A type with exactly one value: `\'red\'`.'], ['Widening', '`\'red\'` becomes `string`, because you may want to change it later.'], ['as const', '"This never changes. Keep it exact."'], ['typeof', 'In a type: give me the type of this variable.'], ['keyof', 'The names of the fields as a union.'], ['Indexed access', '`T[\'price\']`: the type of one field.'], ['Annotation', 'The type after the colon: `const x: Product`.'], ['satisfies', 'Check against a type, but keep the exact one.'],
+      ['ReturnType', 'Gives the type that a function returns.'],
+      ['Mapped type', 'A new object type, made by going through all names of another one.'],
+      ['Template literal type', 'Text with places to fill in, as a type.']
     ],
     big: [
       { figure: 'twoWorlds' },
@@ -71,6 +74,24 @@
         ]
       },
       {
+        title: 'From a function, too',
+        body: [
+          'Not only lists contain a type. A function knows what it gives back, and you do not have to write it a second time:',
+          { word: ['ReturnType', 'You hand it the type of a function and get the type of its result. `Parameters` does the same for the arguments.'] },
+          { lines: { title: 'Out of a function', lang: 'ts', rows: [
+            ['function createCart() {', 'An ordinary function without written types.'],
+            ['  return { items: [] as string[], total: 0, open: false };', 'Its result has three fields.'],
+            ['}', 'The end.'],
+            ['type Cart = ReturnType<typeof createCart>;', '`{ items: string[]; total: number; open: boolean }`.'],
+            ['type Input = Parameters<typeof fetch>[0];', 'The type of the **first** argument of `fetch`.'],
+            ['type User = Awaited<ReturnType<typeof loadUser>>;', 'For an async function: `ReturnType` gives `Promise<…>`, and `Awaited` takes the promise away.']
+          ] } },
+          'Why `typeof createCart` and not simply `createCart`? `createCart` is a **value**, and between the angle brackets TypeScript expects a **type**. `typeof` is the bridge between the two worlds, exactly as with the list.',
+          'You will use this mainly with libraries that do not export a type of their own. If the library changes, your type changes with it.',
+          { think: { q: 'When is it better to write the type by hand and give it to the function?', a: 'When the shape is a promise to others, for example the answer of an API. Otherwise a small change inside the function silently changes the type for everybody.' } }
+        ]
+      },
+      {
         title: 'Annotation, satisfies or as?',
         body: [
           'Now the table should also be **checked**: every entry needs a label and a price.',
@@ -95,6 +116,25 @@
           ] } },
           'If somebody writes `prise: 20`, the error appears directly at this place, not somewhere far away.',
           { think: { q: 'Does the order matter?', a: 'Yes. First `as const`, then `satisfies`. The other way round is an error.' } }
+        ]
+      },
+      {
+        title: 'More types out of one table',
+        body: [
+          'From the table `products` you can derive still more. Two tools build **new** types out of the names:',
+          { word: ['Mapped type', 'You go through all names, as with a loop, and say for each one what should stand there. It reads like `for (const Name in …)`.'] },
+          { word: ['Template literal type', 'Backticks in a type. If a union stands in it, every combination arises.'] },
+          { lines: { title: 'Two tools, one table', lang: 'ts', rows: [
+            ['type Stock = { [Name in keyof typeof products]: number };', '`{ pen: number; bag: number }`. Each product must have an entry.'],
+            ['type Visible = { [Name in keyof typeof products]?: boolean };', 'The same names, but optional.'],
+            ['type EventName = `${ProductName}:sold`;', "`'pen:sold' | 'bag:sold'`."],
+            ["type ImagePath = `/img/${ProductName}.${'avif' | 'png'}`;", 'All four combinations.'],
+            ["const path: ImagePath = '/img/bag.avif';", "Fine. `'/img/bagg.avif'` would be an error."]
+          ] } },
+          'Now add a third product to the table. `Stock` immediately demands a number for it, `EventName` knows a new event, and the editor shows every place where something is missing. You have changed **one** line.',
+          { play: { id: 'combos', title: 'Try it: what TypeScript does with the texts', task: 'Add a third format. How many paths are there now?', js: "const products = { pen: {}, bag: {} };\nconst formats = ['avif', 'png'];\n\nconst paths = Object.keys(products).flatMap(p => formats.map(f => `/img/${p}.${f}`));\nconsole.log(paths.length, 'allowed paths');\nconsole.log(paths.join('\\n'));" } },
+          'Careful with large unions: 50 names times 20 sizes times 10 colours are 10,000 texts. The editor becomes slow, and at 100,000 TypeScript gives up. The guide about conditional and mapped types goes further.',
+          { think: { q: 'What is the difference between `Record<ProductName, number>` and the type `Stock`?', a: 'None. `Record` is a finished mapped type for this simple case. You write your own if the type depends on the name, or if you want `?` or `readonly`.' } }
         ]
       },
       {
@@ -139,7 +179,8 @@
       { wrong: '`as const` freezes the object.', right: 'Only for the compiler. While running, `Object.freeze` does it.' },
       { wrong: '`satisfies` is the same as an annotation.', right: 'Both check, but only `satisfies` keeps the exact type.' },
       { wrong: '`as Row` checks the object.', right: 'It hardly checks. A missing field is not noticed.' },
-      { wrong: 'Writing the list and the union by hand.', right: 'Derive the union from the list, then they can never differ.' }
+      { wrong: 'Writing the list and the union by hand.', right: 'Derive the union from the list, then they can never differ.' },
+      { wrong: 'Writing the type of a function result by hand a second time.', right: '`ReturnType<typeof f>`, and with async functions `Awaited` around it.' }
     ],
     say: [
       'Types disappear in the build, values remain. If I need a list while running, I write the list once with as const, and derive the type with typeof and [number]. For a table, keyof typeof gives me the names.',
@@ -150,7 +191,9 @@
       ['What is `readonly` in an array type?', 'The compiler forbids `push`, `sort` and assigning. `toSorted` and `map` are allowed, because they create a new array.'],
       ['Can `as const` be used for a function call?', 'No, only for values that stand there directly: texts, numbers, arrays and objects.'],
       ['Why does `products.pen.price = 30` give an error?', '`as const` makes all fields `readonly`, on every level.'],
-      ['How do you share these types with the server?', 'Put the table into a common file that both import. It is normal JavaScript.']
+      ['How do you share these types with the server?', 'Put the table into a common file that both import. It is normal JavaScript.'],
+      ['How do you get the type of what an async function gives back?', '`Awaited<ReturnType<typeof loadUser>>`. `ReturnType` alone gives the promise.'],
+      ['What is a mapped type?', 'A new object type for all names of a union, for example `{ [K in Name]: number }`. If a name is added, the new entry is demanded at once.']
     ],
     quiz: [
       ['What type does `[\'a\', \'b\']` have without `as const`?', '`string[]`'],
@@ -158,7 +201,8 @@
       ['How do you get `\'a\' | \'b\'` out of the list `l`?', '`(typeof l)[number]`'],
       ['What does `keyof typeof table` give you?', 'The names of the table as a union.'],
       ['Which one checks **and** keeps the exact type?', '`satisfies`'],
-      ['Does `as const` protect while running?', 'No.']
+      ['Does `as const` protect while running?', 'No.'],
+      ["How many texts are in `` `${'a' | 'b'}-${'x' | 'y'}` ``?", 'Four.']
     ],
     takeaways: [
       'Write the list once, derive the type.',

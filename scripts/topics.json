@@ -1342,9 +1342,7 @@
    "Array.isArray and filter(Boolean)": "filter",
    "satisfies never": "satisfies",
    "Optional discriminants": "optional",
-   "Control flow after await or callbacks": "callback|later"
-  },
-  "gaps": {
+   "Control flow after await or callbacks": "callback|later",
    "Assertion functions": "asserts",
    "Tagged errors (Result type)": "result|ok: true"
   }
@@ -1354,9 +1352,7 @@
    "Enum compared": "enum",
    "const type parameters": "const T",
    "Readonly arrays": "readonly",
-   "as const for tuples": "tuple|\\[number\\]"
-  },
-  "gaps": {
+   "as const for tuples": "tuple|\\[number\\]",
    "Template literal types": "template",
    "ReturnType of functions": "ReturnType",
    "Mapped from values": "\\bin keyof|mapped|\\[K in"
@@ -1371,9 +1367,7 @@
    "Children types": "ReactNode",
    "as const tuple": "as const",
    "forwardRef generics": "forwardRef",
-   "Refs as props": "ref"
-  },
-  "gaps": {
+   "Refs as props": "ref",
    "Styles (CSSProperties)": "CSSProperties"
   }
  },
@@ -1384,9 +1378,7 @@
    "Environment check": "environment|env",
    "Form use (react-hook-form)": "form",
    "OpenAPI codegen": "openapi|generat",
-   "Zod versions and size": "size|mini|version|valibot"
-  },
-  "gaps": {
+   "Zod versions and size": "size|mini|version|valibot",
    "Nested and union schemas": "union"
   }
  },

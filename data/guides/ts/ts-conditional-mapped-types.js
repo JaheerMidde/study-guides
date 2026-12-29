@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Conditional, mapped and template-literal types, with infer',
     concepts: ['typescript', 'conditional types', 'mapped types', 'template literal types', 'infer', 'utility types'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can read types such as `T extends U ? X : Y`, write small ones yourself, and say when a simple type is the better choice.',
     ask: ['Is there already a finished type for this, such as `Partial` or `ReturnType`?', 'Who will read this type: a library or one page?', 'Which two things must never differ?'],
     plain: 'In a library you find a line such as `T extends (...args: any[]) => infer R ? R : never`. It looks like a secret code. In truth it is a small function: it takes a type and gives back a type. How do you read it, and what do you need it for?',
@@ -40,8 +40,8 @@
           { lines: { title: 'In both languages', lang: 'ts', rows: [
             ["const f = x => typeof x === 'string' ? 'text' : 'other';", 'A function for values.'],
             ["type F<T> = T extends string ? 'text' : 'other';", 'The same for types.'],
-            ["type A = F<'pen'>;    // 'text'", ''],
-            ["type B = F<42>;       // 'other'", '']
+            ["type A = F<'pen'>;    // 'text'", "`'pen'` is a text, so the first branch."],
+            ["type B = F<42>;       // 'other'", 'A number does not fit, so the second one.']
           ] } },
           { word: ['Distribution', 'One peculiarity: if you put in a **union**, each member is asked separately, and the answers are collected. Like `map` over a list.'] },
           { word: ['never', 'And `never` disappears from a union, like an element that `filter` removes:'] },
@@ -70,6 +70,24 @@
           { code: { label: 'new names', lang: 'ts', src: "type Setters<T> = { [K in keyof T & string as `set${Capitalize<K>}`]: (value: T[K]) => void };\n// { setId: (value: string) => void; setName: …; setPrice: … }\n\ntype OnlyText<T> = { [K in keyof T as T[K] extends string ? K : never]: T[K] };\n// { id: string; name: string }" } },
           { play: { id: 'mapped', title: 'Try it: the same with an object', js: "const product = { id: 'p1', name: 'Pen', price: 20 };\nconst capitalize = s => s[0].toUpperCase() + s.slice(1);\nconst mapped = (o, rename, f) => Object.fromEntries(Object.entries(o)\n  .map(([k, v]) => [rename(k, v), f(v)]).filter(([k]) => k !== undefined));      // undefined plays never\n\nconsole.log('Errors:  ', mapped(product, k => k, () => 'string | undefined'));\nconsole.log('Setters: ', mapped(product, k => 'set' + capitalize(k), v => '(value: ' + typeof v + ') => void'));\nconsole.log('OnlyText:', mapped(product, (k, v) => typeof v === 'string' ? k : undefined, v => typeof v));", task: 'Build `Getters`: `getId`, `getName` and so on.' } },
           { think: { q: 'Why `Errors<Product>` and not simply `Record<string, string>`?', a: 'With `Errors`, `errors.nmae` is an error. And if a field is added to the product, it is allowed here at once.' } }
+        ]
+      },
+      {
+        title: 'Build the well-known helpers yourself',
+        body: [
+          'Interviewers like to ask: "Write `Pick` or `Omit` by hand." With the two tools so far you can do it. Try each one before you read on:',
+          { lines: { title: 'Four helpers', lang: 'ts', rows: [
+            ['type MyPick<T, K extends keyof T> = { [P in K]: T[P] };', 'Loop only over the wanted names. `extends keyof T` forbids names that do not exist.'],
+            ['type MyExclude<U, X> = U extends X ? never : U;', 'Asks each member of a union. Whoever fits becomes `never` and disappears.'],
+            ['type MyOmit<T, K extends PropertyKey> = MyPick<T, MyExclude<keyof T, K>>;', 'All names **except** K, and then `Pick`. Two small helpers together.'],
+            ['type MyReadonly<T> = { readonly [P in keyof T]: T[P] };', 'The same object, but every field with `readonly`.']
+          ] } },
+          "Go through `MyOmit<Product, 'price'>` step by step, as the compiler does:",
+          { ordered: ["`keyof Product` is `'id' | 'name' | 'price'`.", "`MyExclude<…, 'price'>` asks each one: `'id'` stays, `'name'` stays, `'price'` becomes `never`.", "What is left is `'id' | 'name'`.", "`MyPick<Product, 'id' | 'name'>` builds `{ id: string; name: string }`."] },
+          'Always unfold a difficult type in this way, from the inside to the outside. In the editor you can write each step as a type of its own and move the mouse over it.',
+          { play: { id: 'omit', title: 'Try it: the same with values', task: 'Write `pickBy(obj, test)`, which keeps only fields whose **value** passes a test.', js: "const pick = (obj, keys) => Object.fromEntries(keys.map(k => [k, obj[k]]));\nconst exclude = (keys, gone) => keys.filter(k => !gone.includes(k));\nconst omit = (obj, gone) => pick(obj, exclude(Object.keys(obj), gone));\n\nconst product = { id: 'p1', name: 'Pen', price: 20 };\nconsole.log(JSON.stringify(omit(product, ['price'])));" } },
+          "The built-in `Omit` has a weakness that you should know: `Omit<Product, 'prise'>` gives **no** error, although the name is wrong. Its second argument accepts any name. If you want it strict, write `K extends keyof T`.",
+          { think: { q: 'What does `Omit` do with a union such as `Card | Transfer`?', a: 'It loses the cases: only the common fields remain. You need a version that asks each case separately: `T extends unknown ? Omit<T, K> : never`.' } }
         ]
       },
       {
@@ -146,7 +164,8 @@
       { wrong: '`T extends never ? true : false`.', right: 'Always gives `never`. Write `[T] extends [never]`.' },
       { wrong: '"It compiles, so the type is right."', right: 'Perhaps it is `any`. Write a type test.' },
       { wrong: 'Building `Partial` and `Pick` yourself.', right: 'Only for learning. Everybody knows the finished ones.' },
-      { wrong: 'A clever type in the code of one page.', right: 'Three fields by hand are easier to read.' }
+      { wrong: 'A clever type in the code of one page.', right: 'Three fields by hand are easier to read.' },
+      { wrong: '`Omit` on a discriminated union.', right: 'It throws all cases together. Use a distributive version with `T extends unknown ? Omit<T, K> : never`.' }
     ],
     say: [
       'I think of them as small functions for types. Conditional types are an if, mapped types a loop, template literal types work with text, and `infer` names a part of a pattern.',
@@ -158,7 +177,8 @@
       ['Write `ReturnType`.', '`type ReturnType<F> = F extends (...args: never[]) => infer R ? R : never`.'],
       ['What is the difference between `extends` here and in `<T extends object>`?', 'There it is a **demand**: only such types may be put in. In a conditional type it is a **question**.'],
       ['Can one check a date with template literals?', 'Roughly: `${number}-${number}-${number}`. But `2027-99-99` also fits. For real checks one needs code while running.'],
-      ['How do you find out what a type gives?', 'Hover over it in the editor, or `type X = MyType<…>` as an experiment, also in the TypeScript Playground.']
+      ['How do you find out what a type gives?', 'Hover over it in the editor, or `type X = MyType<…>` as an experiment, also in the TypeScript Playground.'],
+      ['Write `Omit` yourself.', '`Pick<T, Exclude<keyof T, K>>`: first take the name out of the union, then build the object from the rest.']
     ],
     quiz: [
       ['How do you read `T extends U ? X : Y`?', 'If T fits into U, then X, otherwise Y.'],
@@ -166,7 +186,8 @@
       ['What does `infer R` do?', 'It gives a part of the pattern the name R.'],
       ['What does `-?` mean?', 'The question mark is taken away: the field is required.'],
       ['How do you drop a field in a loop?', 'By turning its name into `never` with `as`.'],
-      ['How do you test that something is forbidden?', 'With `// @ts-expect-error`.']
+      ['How do you test that something is forbidden?', 'With `// @ts-expect-error`.'],
+      ["Does `Omit<Product, 'prise'>` report the wrong name?", 'No. The built-in version accepts any name.']
     ],
     takeaways: [
       'Types can be calculated: if, loop, text.',

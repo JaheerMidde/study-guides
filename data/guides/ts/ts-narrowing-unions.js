@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Narrowing, discriminated unions and exhaustive checks',
     concepts: ['typescript', 'narrowing', 'unions', 'discriminated unions', 'type guards', 'exhaustive checks'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can work safely with a value that may have several types, and let TypeScript remind you of forgotten cases.',
     ask: ['What does **narrowing** mean?', 'Why is a **discriminated union** better than many optional fields?', 'How do you make TypeScript report **every forgotten case**?', 'When does narrowing go **wrong**?'],
     plain: 'A value can be a text **or** a number. How does TypeScript know which one it is in this line?',
@@ -25,7 +25,9 @@
       need: 'With a union you may at first do only what works for **all** possibilities. You check something, and TypeScript thinks along. That is what this guide is about.'
     },
     words: [
-      ['Union', 'Several possible types: `string | number`.'], ['Narrowing', 'After a check, fewer types are possible.'], ['Truthiness check', '`if (x)`: a check that also excludes 0 and the empty text.'], ['Discriminant', 'One field with a fixed text that tells which case it is.'], ['Discriminated union', 'A union of objects that have such a field.'], ['Impossible state', 'A combination that must never happen.'], ['never', 'The type with no value: nothing is left.'], ['Exhaustive', 'All cases are dealt with.'], ['Type guard', 'A function of your own that narrows: `x is Pen`.']
+      ['Union', 'Several possible types: `string | number`.'], ['Narrowing', 'After a check, fewer types are possible.'], ['Truthiness check', '`if (x)`: a check that also excludes 0 and the empty text.'], ['Discriminant', 'One field with a fixed text that tells which case it is.'], ['Discriminated union', 'A union of objects that have such a field.'], ['Impossible state', 'A combination that must never happen.'], ['never', 'The type with no value: nothing is left.'], ['Exhaustive', 'All cases are dealt with.'], ['Type guard', 'A function of your own that narrows: `x is Pen`.'],
+      ['Assertion function', 'A function that throws if something is wrong. After the call, TypeScript knows that it is right.'],
+      ['Result type', 'A union of success and failure, instead of throwing an error.']
     ],
     big: [
       { stepper: 'flow' },
@@ -83,6 +85,18 @@
         ]
       },
       {
+        title: 'Errors as a value: the Result type',
+        body: [
+          'A function that can fail usually throws. But look at its type: `function loadUser(id: number): Promise<User>`. Nothing in it says that it can fail. Whoever calls it forgets the `try … catch`, and TypeScript stays silent.',
+          { word: ['Result type', 'Give the failure **back**, as one of two cases. It is a discriminated union, with `ok` as the name of the case.'] },
+          { code: { label: 'result.ts', lang: 'ts', src: "type Result<T, E> =\n  | { ok: true; value: T }\n  | { ok: false; error: E };\n\ntype LoadError =\n  | { kind: 'offline' }\n  | { kind: 'not-found'; id: number }\n  | { kind: 'server'; status: number };\n\nasync function loadUser(id: number): Promise<Result<User, LoadError>> { … }\n\nconst result = await loadUser(7);\nresult.value;                       // error: perhaps there is none\nif (result.ok) result.value.name;   // fine", notes: ['Now nobody can overlook it. You only get at the value if you have looked at `ok` before.'] } },
+          'And because the error is a union as well, a `switch` with the `never` check makes sure that each kind gets its message. In a `catch` this is impossible: there, `error` is always `unknown`, because in JavaScript anything can be thrown.',
+          { play: { id: 'result', title: 'Try it: load, and explain the failure', task: 'Add the kind `timeout`. Where must you change something?', js: "async function loadUser(id) {\n  if (id === 0) return { ok: false, error: { kind: 'offline' } };\n  if (id > 100) return { ok: false, error: { kind: 'not-found', id } };\n  return { ok: true, value: { id, name: 'Asha' } };\n}\nfunction explain(error) {\n  switch (error.kind) {\n    case 'offline': return 'You are not connected.';\n    case 'not-found': return 'Person ' + error.id + ' does not exist.';\n    default: throw new Error('forgotten: ' + error.kind);\n  }\n}\nfor (const id of [7, 0, 404]) {\n  loadUser(id).then(r => console.log(r.ok ? 'Hello ' + r.value.name : explain(r.error)));\n}" } },
+          'Do not use it everywhere. The rule is the same as for assertions: **expected** failures come back as a value, **unexpected** ones are thrown. A wrong password is expected. A missing variable is not.',
+          { think: { q: 'Must you write `Result` for every small function?', a: 'No. `find` simply gives `undefined`, and TypeScript already forces you to check that. The type is worth it if there are several reasons, and the caller must tell them apart.' } }
+        ]
+      },
+      {
         title: 'Your own type guard',
         body: [
           { word: ['Type guard', 'A check in a function of your own. The return type `x is Product` tells TypeScript what a `true` means.'] },
@@ -91,6 +105,28 @@
           'For simple filters you no longer need one. TypeScript finds it out by itself:',
           { code: { label: 'filter', lang: 'ts', src: "const list: (string | undefined)[] = ['Pen', undefined, 'Bag'];\nconst names = list.filter(x => x !== undefined);   // string[]" } },
           { think: { q: 'Why does data from a server need `unknown`?', a: 'TypeScript only sees your code, not the server. What really arrives, only a check while the program is running can say.' } }
+        ]
+      },
+      {
+        title: 'Check and throw: asserts',
+        body: [
+          'Often you do not want an `if`. You want to say: "This must be right here. If not, stop." In JavaScript you write a function that throws. TypeScript has a return type of its own for it:',
+          { word: ['Assertion function', '`asserts x is Product` means: if this function comes to its end without an error, `x` is a `Product`. From the **next line** on, the type is smaller.'] },
+          { lines: { title: 'Two forms', lang: 'ts', rows: [
+            ['function assert(ok: unknown, message: string): asserts ok {', 'The general form: "ok must be true".'],
+            ['  if (!ok) throw new Error(message);', 'If not: stop with a clear message.'],
+            ['}', 'The end.'],
+            ['function assertProduct(x: unknown): asserts x is Product {', 'The special form for one type.'],
+            ["  if (!isProduct(x)) throw new Error('This is no product');", 'Uses the guard from above.'],
+            ['}', 'The end.'],
+            ["const button = document.querySelector('button');", 'Type: `HTMLButtonElement | null`.'],
+            ["assert(button, 'There is no button on the page');", 'After this line it cannot be `null` any more.'],
+            ['button.disabled = true;', 'No error, and no `!` necessary.']
+          ] } },
+          'Compare this with `button!`. The exclamation mark also takes `null` away, but it only **claims**. If the button is missing, you get "Cannot set properties of null" somewhere. With `assert` you get your own sentence at the right place.',
+          { play: { id: 'assert', title: 'Try it: which message helps more?', task: 'Change the second call so that it succeeds.', js: "function assert(ok, message) { if (!ok) throw new Error(message); }\nconst find = name => ({ save: { label: 'Save' } })[name] ?? null;\n\ntry { console.log(find('delete').label); }\ncatch (e) { console.log('without:', e.message); }\n\ntry { const b = find('delete'); assert(b, 'Button \"delete\" is missing in the menu'); console.log(b.label); }\ncatch (e) { console.log('with:   ', e.message); }" } },
+          'A small trap: the function must have a **written type** where it is used. `const assert = (ok: unknown): asserts ok => …` gives an error at the call. Use `function`, then it works.',
+          { think: { q: 'Guard or assertion: which one for data that a user has typed into a form?', a: 'A guard. A wrong input is normal, and you want to show a message. An assertion is for "this can never happen, and if it does, stop".' } }
         ]
       },
       {
@@ -136,7 +172,8 @@
       { wrong: 'Many optional fields are flexible.', right: 'They allow combinations that must not exist. Write down the cases.' },
       { wrong: 'A `default` with an empty text makes the `switch` safe.', right: 'It hides new cases. Use `satisfies never`.' },
       { wrong: 'My type guard compiles, so it is right.', right: 'TypeScript believes it. Test it.' },
-      { wrong: 'The server sends what my type says.', right: 'Begin with `unknown` and check.' }
+      { wrong: 'The server sends what my type says.', right: 'Begin with `unknown` and check.' },
+      { wrong: '`element!.focus()` to silence the compiler.', right: 'Use an `assert` with a message, or handle the case. The `!` only claims.' }
     ],
     say: [
       'Narrowing means that TypeScript follows my checks: after typeof, an equality check, in or a return, fewer types are left. I avoid if (x) for numbers and text, because of 0 and the empty text.',
@@ -147,7 +184,9 @@
       ['`satisfies never` or a function `assertNever(x: never)`?', 'Both do the same. The function also gives you the `throw`, `satisfies` needs no import.'],
       ['When do you use `in`?', 'With foreign types that have no common field. For your own types, a discriminant is clearer.'],
       ['Why does TypeScript not forget the narrowing at each function call?', 'Then you would have to check again after every line. It chose convenience, and so you need the `const` copy.'],
-      ['May the discriminant be a number or a boolean?', 'Yes, any literal type. Texts are the easiest to read.']
+      ['May the discriminant be a number or a boolean?', 'Yes, any literal type. Texts are the easiest to read.'],
+      ['What does `asserts x is T` do?', 'The function throws if the check fails. After the call, TypeScript treats `x` as `T` without an `if`.'],
+      ['Why return errors and not throw them?', 'The type of a function does not show what it throws. In a result union the failure is visible, and the caller must check `ok` first. I do this for expected failures.']
     ],
     quiz: [
       ['What is narrowing?', 'After a check, fewer types are possible.'],
@@ -155,7 +194,8 @@
       ['What is wrong with `if (stock)`?', '0 is treated as if it were missing.'],
       ['What is a discriminant?', 'A field with a fixed text that tells which case it is.'],
       ['What does `satisfies never` do?', 'It reports an error if a case has not been dealt with.'],
-      ['What does `x is Product` mean?', 'If the function returns `true`, `x` is a `Product`.']
+      ['What does `x is Product` mean?', 'If the function returns `true`, `x` is a `Product`.'],
+      ['Which type does `error` have in a `catch`?', '`unknown`, with strict settings. Anything can be thrown.']
     ],
     takeaways: [
       'Check, and TypeScript thinks along.',
