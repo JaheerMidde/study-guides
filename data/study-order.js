@@ -16,7 +16,7 @@ const STUDY_ORDER = [
     'js-dom-events', 'esm-vs-cjs', 'vite-dev-vs-prod', 'event-loop', 'promise-combinators',
     'async-await-waterfalls', 'debounce', 'array-flat-polyfill', 'debounce-throttle-full', 'map-filter-reduce-spec',
     'curry-compose-pipe', 'deep-equal', 'typed-event-emitter', 'unknown', 'ts-generics-utility', 'find-memory-leak',
-    'vitest-async-mocking'
+    'vitest-async-mocking', 'iterators-generators'
   ]],
   ['JavaScript: internals', [
     'execution-context-tdz', 'closures-loops-sibling-leak', 'optional-chaining-edge-cases',

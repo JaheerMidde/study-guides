@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Iterators and generators: how for...of works, and functions that can pause · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/iterators-generators">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">iterators-generators</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 43 of 362</span><span class="tag chip id-chip">iterators-generators</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/iteration">iteration</a><a class="tag chip concept-chip" href="../../index.html#/tag/generators">generators</a></p>
+  <h1>Iterators and generators: how for...of works, and functions that can pause</h1>
+  <p class="lede">After this guide you can explain what for...of asks of an object, make your own object iterable, and write a generator that produces values one at a time.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does <code>for...of</code> need from an object?</li><li>What is the difference between an <b>iterable</b> and an <b>iterator</b>?</li><li>What does <code>function*</code> do, and what happens at <code>yield</code>?</li><li>Why can a generator describe an endless list without freezing the page?</li></ol></div>
+    <p>In everyday words: <em>“Arrays, strings, Maps and Sets all work in <code>for...of</code>. A plain object does not. What is the rule behind this, and can my own objects follow it?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know functions, objects, arrays and <code>for</code> loops.</p><p>Everything in this guide is one small agreement: an object that can hand out its values <b>one at a time, when asked</b>. A generator is just the easiest way to write such an object.</p><p>It helps to read <a href="../web/js-objects-arrays.html">JavaScript basics: objects, arrays, destructuring, JSON and modules</a> and <a href="../js/closures.html">What a closure is, with three practical uses</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Iterator</dt><dd>An object with a <code>next()</code> method. Each call gives one value, and says whether the list is finished.</dd></div><div><dt>Iterable</dt><dd>An object that can give you an iterator. It has a method under the name <code>Symbol.iterator</code>.</dd></div><div><dt>Protocol</dt><dd>An agreement about method names and return values. Any object that keeps it works with the language features that expect it.</dd></div><div><dt>Generator function</dt><dd>A function written with <code>function*</code>. Calling it does not run its body. It gives back a generator object.</dd></div><div><dt>yield</dt><dd>The word inside a generator that hands out one value and pauses the function right there.</dd></div><div><dt>Lazy</dt><dd>Work is done only when someone asks for the next value, not all in advance.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-iterators-generators-protocol"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: What for...of does"><svg class="dg dg-fit" viewBox="0 0 360 200" role="img" aria-labelledby="iterators-generators-protocol-t iterators-generators-protocol-d" preserveAspectRatio="xMidYMid meet">
+  <title id="iterators-generators-protocol-t">What for...of does</title><desc id="iterators-generators-protocol-d">for...of asks the iterable for an iterator through Symbol.iterator, then calls next again and again. Each call returns value and done, until done is true.</desc><rect class="f-blue" x="10" y="20" width="120" height="50" rx="8"/><text class="d-bold d-mid" x="70" y="50">for...of</text><path class="d-arrow" d="M134 45 H222"/><text class="d-dim d-small d-mid" x="178" y="36">Symbol.iterator</text><rect class="f-green" x="226" y="20" width="124" height="50" rx="8"/><text class="d-bold d-mid" x="288" y="41">iterable</text><text class="d-dim d-small d-mid" x="288" y="59">array, Map, Set</text><path class="d-arrow" d="M288 74 V104"/><rect class="f-yellow" x="226" y="108" width="124" height="50" rx="8"/><text class="d-bold d-mid" x="288" y="129">iterator</text><text class="d-dim d-small d-mid" x="288" y="147">has next()</text><path class="d-arrow" d="M222 133 H134"/><text class="d-dim d-small d-mid" x="178" y="124">{ value, done }</text><rect class="f-blue" x="10" y="108" width="120" height="50" rx="8"/><text class="d-bold d-mid" x="70" y="129">loop body</text><text class="d-dim d-small d-mid" x="70" y="147">runs per value</text><text class="d-dim d-small d-mid" x="180" y="188">repeat until done is true</text></svg></div>
+  <figcaption>The loop knows only two names: Symbol.iterator and next.</figcaption></figure><p><code>for...of</code>, spread <code>[...x]</code> and destructuring all do the same thing behind the scenes. They ask the object for an iterator, then call <code>next()</code> again and again until it says <b>done</b>.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: The iterator: one value per call</h3><div class="new-word"><p><b>Iterator:</b> Any object with a <code>next()</code> method. Each call returns <code>{ value, done }</code>. While <code>done</code> is <code>false</code>, <code>value</code> is the next item. When <code>done</code> is <code>true</code>, the list is over.</p></div><div class="play" data-play="js" id="play-iterators-generators-manual">
+  <h3>Try it: ask an array for its values by hand</h3><p>Call <code>it.next()</code> one more time at the end. What do you get?</p>
+  <label for="play-iterators-generators-manual-code">Your code</label>
+  <textarea id="play-iterators-generators-manual-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">const list = ['a', 'b'];
+const it = list[Symbol.iterator]();   // ask the array for an iterator
+
+console.log(it.next());
+console.log(it.next());
+console.log(it.next());</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-iterators-generators-manual-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-iterators-generators-manual-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>This is exactly what <code>for...of</code> does for you. It calls <code>next()</code> until <code>done</code> is <code>true</code>, and gives you each <code>value</code>.</p><div class="think"><p><b>Stop and think.</b> An iterator has given <code>done: true</code>. Can you start again from the beginning with the same iterator?</p><details class="qa"><summary>Show the answer</summary><p>No. An iterator only moves forward. To start again, ask the array for a new iterator with <code>list[Symbol.iterator]()</code>.</p></details></div><h3>Step 2: The iterable: an object that can start a walk</h3><div class="new-word"><p><b>Iterable:</b> An object with a method under the key <code>Symbol.iterator</code>. That method returns a fresh iterator each time it is called.</p></div><div class="new-word"><p><b>Protocol:</b> Arrays, strings, Maps, Sets and the <code>arguments</code> object keep this agreement. A plain <code>{}</code> does not, so <code>for...of</code> over it throws &quot;is not iterable&quot;.</p></div><h4>What works with for...of</h4><div class="scroll" tabindex="0" role="region" aria-label="What works with for...of"><table>
+  <thead><tr><th scope="col">Value</th><th scope="col">Iterable?</th><th scope="col">What you get</th></tr></thead>
+  <tbody><tr><th scope="row"><code>[1, 2]</code></th><td>yes</td><td>the items</td></tr><tr><th scope="row"><code>'hi'</code></th><td>yes</td><td>each character</td></tr><tr><th scope="row"><code>new Map()</code></th><td>yes</td><td><code>[key, value]</code> pairs</td></tr><tr><th scope="row"><code>new Set()</code></th><td>yes</td><td>the values</td></tr><tr><th scope="row"><code>{ a: 1 }</code></th><td><b>no</b></td><td>an error. Use <code>Object.entries(obj)</code></td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> Why does <code>for...in</code> work on a plain object, but <code>for...of</code> does not?</p><details class="qa"><summary>Show the answer</summary><p><code>for...in</code> walks over property names, which every object has. <code>for...of</code> asks for an iterator, and a plain object has no <code>Symbol.iterator</code> method.</p></details></div><h3>Step 3: Make your own object iterable</h3><p>Say you have a range from 1 to 5. You want <code>for (const n of range)</code> to work. Give the object a <code>Symbol.iterator</code> method that returns an iterator:</p><div class="play" data-play="js" id="play-iterators-generators-range">
+  <h3>Try it: a range that works in for...of</h3><p>Change <code>to</code> to 8. Then try <code>[...range]</code> and <code>Math.max(...range)</code>.</p>
+  <label for="play-iterators-generators-range-code">Your code</label>
+  <textarea id="play-iterators-generators-range-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18">const range = {
+  from: 1,
+  to: 5,
+  [Symbol.iterator]() {
+    let current = this.from;
+    const last = this.to;
+    return {
+      next() {
+        if (current &lt;= last) return { value: current++, done: false };
+        return { value: undefined, done: true };
+      }
+    };
+  }
+};
+
+for (const n of range) console.log(n);
+console.log('spread:', [...range]);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-iterators-generators-range-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-iterators-generators-range-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>It works, but it is a lot of code for a simple idea. You have to keep <code>current</code> yourself and build <code>{ value, done }</code> by hand. Generators remove all of that.</p><div class="think"><p><b>Stop and think.</b> Why does <code>Symbol.iterator</code> return a <b>new</b> object each time, instead of the range being its own iterator?</p><details class="qa"><summary>Show the answer</summary><p>So that two loops over the same range do not disturb each other. Each loop gets its own <code>current</code>.</p></details></div><h3>Step 4: Generators: functions that can pause</h3><div class="new-word"><p><b>Generator function:</b> Written with a star: <code>function* count() { … }</code>. Calling <code>count()</code> runs <b>no</b> code yet. It returns a generator object, which is an iterator and an iterable at the same time.</p></div><div class="new-word"><p><b>yield:</b> Each <code>next()</code> call runs the body until the next <code>yield</code>. The value after <code>yield</code> is handed out, and the function pauses there, with all its variables kept.</p></div><div class="svg-stepper" data-stepper id="stepper-iterators-generators-pause">
+  <div class="stepper-head"><b>A generator pauses at each yield</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: A generator pauses at each yield"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="iterators-generators-pause-t iterators-generators-pause-d" preserveAspectRatio="xMidYMid meet">
+  <title id="iterators-generators-pause-t">A generator pauses at each yield</title><desc id="iterators-generators-pause-d">The generator object is created. The first next runs to the first yield and hands out 1. The second next resumes and hands out 2. The third finishes the function and reports done.</desc><g class="step-frame" data-caption="const g = steps(). The function exists, but no line of it has run."><rect class="f-grey" x="20" y="30" width="320" height="64" rx="8"/><text class="d-bold d-mid" x="180" y="58">steps()</text><text class="d-dim d-small d-mid" x="180" y="76">paused before line 1</text></g><g class="step-frame" data-caption="g.next(): it prints A, reaches yield 1, hands out 1 and pauses."><rect class="f-blue" x="20" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="95" y="58">prints A</text><text class="d-dim d-small d-mid" x="95" y="76">yield 1</text><path class="d-arrow" d="M174 62 H186"/><rect class="f-green" x="190" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="265" y="58">{ value: 1 }</text><text class="d-dim d-small d-mid" x="265" y="76">done: false</text></g><g class="step-frame" data-caption="g.next(): it continues after the first yield, prints B, and pauses at yield 2."><rect class="f-blue" x="20" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="95" y="58">prints B</text><text class="d-dim d-small d-mid" x="95" y="76">yield 2</text><path class="d-arrow" d="M174 62 H186"/><rect class="f-green" x="190" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="265" y="58">{ value: 2 }</text><text class="d-dim d-small d-mid" x="265" y="76">done: false</text></g><g class="step-frame is-last" data-caption="g.next(): it prints C and reaches the end of the function."><rect class="f-blue" x="20" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="95" y="58">prints C</text><text class="d-dim d-small d-mid" x="95" y="76">end</text><path class="d-arrow" d="M174 62 H186"/><rect class="f-yellow" x="190" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="265" y="58">{ value: undefined }</text><text class="d-dim d-small d-mid" x="265" y="76">done: true</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>const g = steps(). The function exists, but no line of it has run.</li><li>g.next(): it prints A, reaches yield 1, hands out 1 and pauses.</li><li>g.next(): it continues after the first yield, prints B, and pauses at yield 2.</li><li>g.next(): it prints C and reaches the end of the function.</li></ol>
+  <div class="stepper-controls"></div></div><div class="play" data-play="js" id="play-iterators-generators-gen">
+  <h3>Try it: watch where the function pauses</h3><p>Move the line <code>console.log('B')</code> below the second <code>yield</code>. When does it print now?</p>
+  <label for="play-iterators-generators-gen-code">Your code</label>
+  <textarea id="play-iterators-generators-gen-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13">function* steps() {
+  console.log('A');
+  yield 1;
+  console.log('B');
+  yield 2;
+  console.log('C');
+}
+
+const g = steps();        // nothing printed yet
+console.log(g.next());
+console.log(g.next());
+console.log(g.next());</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-iterators-generators-gen-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-iterators-generators-gen-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>The same range is now four lines:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">range with a generator</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="range with a generator"><code><span class="k">function</span>* <span class="f">range</span>(<span class="k">from</span>, to) {
+  <span class="k">for</span> (<span class="k">let</span> n = <span class="k">from</span>; n &lt;= to; n++) <span class="k">yield</span> n;
+}
+
+console.<span class="f">log</span>([...<span class="f">range</span>(<span class="n">1</span>, <span class="n">5</span>)]); <span class="c">// [1, 2, 3, 4, 5]</span></code></pre>
+  <div class="walk-note"><p>The loop variable <code>n</code> survives between calls, because the function only pauses.</p><p>When the function ends, the generator reports <code>done: true</code> by itself.</p></div></div><div class="think"><p><b>Stop and think.</b> You call a generator function and nothing is printed. Is that a bug?</p><details class="qa"><summary>Show the answer</summary><p>No. Calling it only creates the generator. The body starts with the first <code>next()</code>, or when a loop asks for the first value.</p></details></div><h3>Step 5: Lazy, so endless is fine</h3><div class="new-word"><p><b>Lazy:</b> A generator works out a value only when it is asked. So it can describe a list without an end, as long as you only take what you need.</p></div><div class="play" data-play="js" id="play-iterators-generators-ids">
+  <h3>Try it: an endless id maker</h3><p>Take 5 ids instead of 3. Why does the page not freeze, although the loop is <code>while (true)</code>?</p>
+  <label for="play-iterators-generators-ids-code">Your code</label>
+  <textarea id="play-iterators-generators-ids-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">function* ids(prefix) {
+  let n = 1;
+  while (true) yield prefix + '-' + n++;
+}
+
+function take(iterable, count) {
+  const out = [];
+  for (const x of iterable) {
+    if (out.length === count) break;   // stop asking
+    out.push(x);
+  }
+  return out;
+}
+
+console.log(take(ids('order'), 3));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-iterators-generators-ids-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-iterators-generators-ids-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Do not spread an endless generator: <code>[...ids('x')]</code> asks for every value and never ends.</p><div class="think"><p><b>Stop and think.</b> What happens to the paused generator when <code>take</code> uses <code>break</code>?</p><details class="qa"><summary>Show the answer</summary><p><code>for...of</code> calls the generator's <code>return()</code> method. The generator finishes, and a <code>finally</code> block inside it would run, so it can clean up.</p></details></div><h3>Step 6: Where you meet them in real code</h3><ul><li><b>Walking a tree</b>, such as nested comments or folders: <code>yield*</code> hands out everything from a child generator.</li><li><b>Paging through an API</b>: an <code>async function*</code> fetches one page per step, and <code>for await...of</code> reads them.</li><li><b>Redux-Saga</b> is built on generators, so <code>yield</code> appears all over saga code.</li><li><b>Interview tasks</b> like &quot;flatten an array lazily&quot; or &quot;make this object iterable&quot;.</li></ul><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">walk a tree with yield*</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="walk a tree with yield*"><code><span class="k">function</span>* <span class="f">walk</span>(node) {
+  <span class="k">yield</span> node.name;
+  <span class="k">for</span> (<span class="k">const</span> child <span class="k">of</span> node.children) <span class="k">yield</span>* <span class="f">walk</span>(child);
+}
+
+<span class="k">const</span> tree = { name: <span class="s">'src'</span>, children: [{ name: <span class="s">'app.js'</span>, children: [] }, { name: <span class="s">'lib'</span>, children: [{ name: <span class="s">'util.js'</span>, children: [] }] }] };
+console.<span class="f">log</span>([...<span class="f">walk</span>(tree)]); <span class="c">// ['src', 'app.js', 'lib', 'util.js']</span></code></pre>
+  <div class="walk-note"><p><b><code>yield*</code></b> passes on every value of another iterable, here the child's own walk.</p><p>The caller can stop early with <code>break</code>, and no further nodes are visited.</p></div></div><div class="think"><p><b>Stop and think.</b> A plain recursive function could also return an array of all names. When is the generator better?</p><details class="qa"><summary>Show the answer</summary><p>When the tree is large and the caller may stop early, for example &quot;find the first file named util.js&quot;. The generator does no work for the nodes after it.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Sending values in</h3><p><code>g.next(value)</code> resumes the generator, and <code>value</code> becomes the result of the <code>yield</code> expression inside. The value given to the first <code>next()</code> is ignored, because no <code>yield</code> is waiting yet.</p><h3>Async generators</h3><p><code>async function*</code> can <code>await</code> inside, and <code>for await (const page of pages())</code> reads it. This fits streams and paged APIs, where each value arrives later.</p><h3>Iterator helpers</h3><p>Newer engines add methods such as <code>.map()</code>, <code>.filter()</code> and <code>.take()</code> directly on iterators, so lazy chains need no arrays. Check the browsers you support before you use them.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A common interview task: make a <code>Playlist</code> class iterable, so that <code>for...of</code> gives its song titles.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">playlist.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="playlist.js"><code><span class="k">class</span> Playlist {
+  #songs = [];
+  <span class="f">add</span>(title) { <span class="k">this</span>.#songs.<span class="f">push</span>(title); <span class="k">return</span> <span class="k">this</span>; }
+  *[Symbol.iterator]() {
+    <span class="k">for</span> (<span class="k">const</span> s <span class="k">of</span> <span class="k">this</span>.#songs) <span class="k">yield</span> s;
+  }
+}
+
+<span class="k">const</span> p = <span class="k">new</span> <span class="f">Playlist</span>().<span class="f">add</span>(<span class="s">'Intro'</span>).<span class="f">add</span>(<span class="s">'Theme'</span>);
+<span class="k">for</span> (<span class="k">const</span> title <span class="k">of</span> p) console.<span class="f">log</span>(title);
+console.<span class="f">log</span>([...p].length); <span class="c">// 2</span></code></pre>
+  <div class="walk-note"><p><b><code>*[Symbol.iterator]()</code></b> is a generator method. The star makes it return a generator, which is exactly the iterator that <code>for...of</code> wants.</p><p>The private field <code>#songs</code> stays hidden. Callers can read the songs, but not change the array.</p></div></div><div class="lines-box"><p class="lines-title">The four lines that make it work</p><dl class="by-line"><div><dt><code>*[Symbol.iterator]() {</code></dt><dd>A method under the special name. The star turns it into a generator.</dd></div><div><dt><code>  <span class="k">for</span> (<span class="k">const</span> s <span class="k">of</span> <span class="k">this</span>.#songs)</code></dt><dd>Walk the private array.</dd></div><div><dt><code>    <span class="k">yield</span> s;</code></dt><dd>Hand out one title and pause.</dd></div><div><dt><code>}</code></dt><dd>When the loop ends, the generator reports done.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A plain object works in <code>for...of</code>.</p><p><span class="right">Right</span> It throws &quot;is not iterable&quot;. Use <code>Object.keys</code>, <code>Object.values</code> or <code>Object.entries</code> first.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Calling a generator function runs it.</p><p><span class="right">Right</span> It only creates the generator. The body starts with the first <code>next()</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Spreading an endless generator.</p><p><span class="right">Right</span> Take only what you need with a loop and <code>break</code>, or a helper such as <code>take</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Reusing an iterator for a second loop.</p><p><span class="right">Right</span> An iterator is used up once <code>done</code> is true. Ask the iterable for a new one.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Iterables and iterators are the same thing.</p><p><span class="right">Right</span> An iterable can start a walk with <code>Symbol.iterator</code>. An iterator is the walk itself, with <code>next()</code>.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>“for...of, spread and destructuring all use the iteration protocol. An iterable has a method under Symbol.iterator that returns an iterator, and an iterator has next(), which returns value and done.”</p><p>“A generator function, written with function*, returns an object that is both. Each next() runs the body up to the next yield and pauses there with its variables kept, so values are produced lazily.”</p><p>“I use generators to walk trees, to page through data, and to make my own classes iterable with a *[Symbol.iterator]() method.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you make a class iterable?</summary><p>Add a generator method named <code>*[Symbol.iterator]()</code> that yields each item.</p></details><details class="qa"><summary>What does <code>yield*</code> do?</summary><p>It hands out every value of another iterable, as if each one was yielded here.</p></details><details class="qa"><summary>How do you stop a generator early?</summary><p>Leave the loop with <code>break</code> or <code>return</code>, or call <code>g.return()</code>. A <code>finally</code> inside the generator still runs.</p></details><details class="qa"><summary>What is the difference between <code>for...of</code> and <code>for...in</code>?</summary><p><code>for...of</code> walks values through the iteration protocol. <code>for...in</code> walks the enumerable property names of an object.</p></details><details class="qa"><summary>Where are async generators useful?</summary><p>For data that arrives in pieces, such as pages from an API or chunks from a stream, read with <code>for await...of</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>next()</code> return?</summary><h4>Answer</h4><p>An object <code>{ value, done }</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which method makes an object iterable?</summary><h4>Answer</h4><p>A method under the key <code>Symbol.iterator</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does calling <code>function* f()</code> give you?</summary><h4>Answer</h4><p>A generator object. The body has not run yet.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What happens at <code>yield</code>?</summary><h4>Answer</h4><p>One value is handed out, and the function pauses there.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why can a generator be endless?</summary><h4>Answer</h4><p>It is lazy: it only works out a value when asked.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Does <code>for...of</code> work on <code>{ a: 1 }</code>?</summary><h4>Answer</h4><p>No. Use <code>Object.entries</code> first.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>for...of, spread and destructuring ask for an iterator and call next() until done.</li><li>An iterable has Symbol.iterator. An iterator has next().</li><li>function* returns a generator. yield hands out a value and pauses.</li><li>Generators are lazy, so endless lists are fine if you stop asking.</li><li>Make a class iterable with a *[Symbol.iterator]() method.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Iterators_and_generators" target="_blank" rel="noopener noreferrer">MDN: Iterators and generators</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols" target="_blank" rel="noopener noreferrer">MDN: Iteration protocols</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function*" target="_blank" rel="noopener noreferrer">MDN: function*</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../vanilla/array-flat-polyfill.html">Array.prototype.flat polyfill</a> <span class="tag Easy">Easy</span></li><li><a href="../js/cancellation-abort-backpressure.html">Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure</a> <span class="tag Hard">Hard</span></li><li><a href="../redux/redux-middleware.html">Middleware internals: write one, and thunks versus sagas</a> <span class="tag Hard">Hard</span></li><li><a href="../extras/file-explorer-tree.html">File explorer: an expandable folder tree with rename and keyboard support</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/iterators-generators">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/vitest-async-mocking.html"><small>Previous</small>Test async code with Vitest: fake timers, mocked fetch, and module mocks</a><a class="next" href="../js/execution-context-tdz.html"><small>Next</small>Execution contexts, this, the TDZ and Annex B hoisting: why a script-to-module migration broke</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>iterators-generators</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

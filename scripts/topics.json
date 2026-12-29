@@ -4178,5 +4178,28 @@
     "start with one app"
    ]
   }
+ },
+ "iterators-generators": {
+  "topics": {
+   "The iterator protocol: next() and { value, done }": [
+    "next\\(\\)",
+    "value, done"
+   ],
+   "Iterables and Symbol.iterator": "Symbol\\.iterator",
+   "Plain objects are not iterable": "is not iterable",
+   "Making your own object iterable": "Make your own object iterable",
+   "function* and yield pause the function": [
+    "function\\*",
+    "yield",
+    "pauses"
+   ],
+   "Lazy and endless generators": [
+    "Lazy",
+    "endless"
+   ],
+   "yield* for trees": "yield\\*",
+   "Async generators and for await": "for await",
+   "Generator method in a class": "\\*\\[Symbol\\.iterator\\]\\(\\)"
+  }
  }
 }
