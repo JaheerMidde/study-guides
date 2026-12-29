@@ -231,7 +231,7 @@
         body: [
           'Until now you wrote only the content. A complete file also needs these lines around it. They are nearly the same in every HTML file, so you can copy them.',
           { lines: { title: 'index.html', lang: 'html', rows: [
-            ['<!doctype html>', 'Switches the browser to its modern rules. Always the first line.'],
+            ['<!doctype html>', 'Switches the browser to its modern rules. It is always the first line.'],
             ['<html lang="en">', 'Contains the whole page. `lang` is the language of the text. A screen reader needs it to pronounce the words correctly.'],
             ['<head>', 'Starts the part with information for the browser. It is not shown on the page.'],
             ['  <meta charset="utf-8">', 'Says how letters are stored as bytes. UTF-8 can store every letter and symbol of all languages. Without this line, "é" can turn into "Ã©".'],
@@ -416,7 +416,7 @@
       ] },
       { title: 'Tables that everybody can follow', body: [
         { lines: { lang: 'html', rows: [
-          ['<caption>Students</caption>', 'The title of the table. It stands directly after `<table>`.'],
+          ['<caption>Students</caption>', 'The title of the table. It comes directly after `<table>`.'],
           ['<th scope="col">Age</th>', 'The heading of a **column**.'],
           ['<th scope="row">Asha</th>', 'The heading of a **row**.']
         ] } },

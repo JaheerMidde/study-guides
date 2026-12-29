@@ -82,7 +82,7 @@
             ['  soldIds.includes(p.id)', '`includes` goes through all sold ids. This is a loop too!'],
             [');', 'Together: n times m. If both lists are long, that is quadratic.']
           ] } },
-          'These methods all have a loop inside: `includes`, `indexOf`, `find`, `filter`, `map`, `some`, and also the spread `[...list]`. If one of them stands **inside** a loop or a callback, multiply.',
+          'These methods all have a loop inside: `includes`, `indexOf`, `find`, `filter`, `map`, `some`, and also the spread `[...list]`. If one of them is **inside** a loop or a callback, multiply.',
           { play: { id: 'hidden', title: 'Try it', task: 'Compare the times. Then double `n` and run it again. Your numbers will be different from others, but look at how they grow.', js: "const n = 5000;\nconst ids = Array.from({ length: n }, (_, i) => i * 2);\nconst products = Array.from({ length: n }, (_, i) => i);\n\nlet start = performance.now();\nproducts.filter(id => ids.includes(id));\nconsole.log('includes:', Math.round(performance.now() - start), 'ms');\n\nstart = performance.now();\nconst set = new Set(ids);\nproducts.filter(id => set.has(id));\nconsole.log('Set:', Math.round(performance.now() - start), 'ms');" } },
           { think: { q: 'Is there a hidden loop in `items.reduce((all, x) => [...all, x], [])`?', a: 'Yes. The spread copies the whole list in every round. So this harmless line is O(n²). Use `push`, or simply `[...items]`.' } }
         ]

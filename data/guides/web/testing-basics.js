@@ -87,7 +87,7 @@
           '**Time in tests.** Suppose a function runs something after 5 seconds. Should the test wait 5 seconds? No. The tool can replace the clock:',
           { word: ['Fake timers', 'The test tool replaces `setTimeout`, `setInterval` and the date. The test decides when time passes.'] },
           { lines: { title: 'A message that disappears after 5 seconds', lang: 'js', rows: [
-            ['vi.useFakeTimers();', 'From here on, time stands still.'],
+            ['vi.useFakeTimers();', 'From here on, time is frozen.'],
             ['const hide = vi.fn();', 'A function that only remembers whether it was called.'],
             ['setTimeout(hide, 5000);', 'What the program does.'],
             ['vi.advanceTimersByTime(4999);', 'Turn the clock forward by almost 5 seconds.'],

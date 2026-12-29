@@ -60,9 +60,9 @@
         title: 'Why callbacks were not enough',
         body: [
           'One callback is easy to read. But often one step needs the result of the step before. First the user, then the orders of this user, then the details of the first order. With callbacks, each step goes inside the one before:',
-          { code: { label: 'callback hell', lang: 'js', src: "loadUser(id, (error, user) => {\n  if (error) return showError(error);\n  loadOrders(user, (error, orders) => {\n    if (error) return showError(error);\n    loadDetails(orders[0], (error, details) => {\n      if (error) return showError(error);\n      show(details);\n    });\n  });\n});", notes: ['**Each step is one level deeper.** The code grows to the right, and the important line `show(details)` hides in the middle.', '**The error check stands there three times.** By an old convention, the first parameter is the error. If you forget one check, the error disappears without a trace.', '**Nobody guarantees anything.** A badly written function could call your callback twice, or never.'] } },
+          { code: { label: 'callback hell', lang: 'js', src: "loadUser(id, (error, user) => {\n  if (error) return showError(error);\n  loadOrders(user, (error, orders) => {\n    if (error) return showError(error);\n    loadDetails(orders[0], (error, details) => {\n      if (error) return showError(error);\n      show(details);\n    });\n  });\n});", notes: ['**Each step is one level deeper.** The code grows to the right, and the important line `show(details)` hides in the middle.', '**The error check appears three times.** By an old convention, the first parameter is the error. If you forget one check, the error disappears without a trace.', '**Nobody guarantees anything.** A badly written function could call your callback twice, or never.'] } },
           { word: ['Callback hell', 'The name for such code: many callbacks inside each other.'] },
-          'Promises solve all three problems. The steps stand below each other, one `catch` handles all errors, and a promise can be settled only once.',
+          'Promises solve all three problems. The steps sit one below the other, one `catch` handles all errors, and a promise can be settled only once.',
           { think: { q: 'In the code above, which steps must wait for which?', a: 'The orders need the user, and the details need the orders. So they really must run one after another. The problem is not the waiting. The problem is how the code looks.' } }
         ]
       },
@@ -103,7 +103,7 @@
           'So `resolve` and `reject` are the two switches of the promise. Anyone who holds them decides when it ends and how. Only the first call counts. Everything after it is ignored.',
           { play: { id: 'make', wait: 700, title: 'Try it', task: 'Guess the order of the four outputs. Then swap `resolve` and `reject` and look at the result.', js: "const promise = new Promise((resolve, reject) => {\n  console.log('1: inside');\n  setTimeout(() => {\n    resolve('first');\n    reject(new Error('too late'));\n  }, 300);\n});\n\nconsole.log('2: after new Promise');\n\npromise\n  .then(value => console.log('3:', value))\n  .catch(error => console.log('3:', error.message))\n  .finally(() => console.log('4: end'));" } },
           'Do this only for things that still work with callbacks, such as `setTimeout`. If a function already gives you a promise, do not wrap it in `new Promise`. Just use it.',
-          { think: { q: 'What happens if neither `resolve` nor `reject` is ever called?', a: 'The promise stays pending for ever. An `await` on it never goes on, and there is no error message. So make sure that every way through your function ends with one of them.' } }
+          { think: { q: 'What happens if neither `resolve` nor `reject` is ever called?', a: 'The promise stays pending forever. An `await` on it never goes on, and there is no error message. So make sure that every way through your function ends with one of them.' } }
         ]
       },
       {
@@ -245,7 +245,7 @@
       ] },
       { title: 'Trying again', body: [
         'A connection can fail for a second and work again. So it can make sense to repeat a request, but with three rules:',
-        { code: { label: 'up to three attempts', lang: 'js', src: "async function withRetry(work, attempts = 3) {\n  for (let i = 1; ; i++) {\n    try {\n      return await work();\n    } catch (error) {\n      if (i === attempts) throw error;\n      await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (i - 1)));\n    }\n  }\n}", notes: ['**`return await`** ends the function as soon as one attempt works.', '**After the last attempt** the error goes to the caller. Never repeat for ever.', '**The waiting time doubles:** 500 ms, then 1000 ms. This gives an overloaded server time to recover.'] } },
+        { code: { label: 'up to three attempts', lang: 'js', src: "async function withRetry(work, attempts = 3) {\n  for (let i = 1; ; i++) {\n    try {\n      return await work();\n    } catch (error) {\n      if (i === attempts) throw error;\n      await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (i - 1)));\n    }\n  }\n}", notes: ['**`return await`** ends the function as soon as one attempt works.', '**After the last attempt** the error goes to the caller. Never retry forever.', '**The waiting time doubles:** 500 ms, then 1000 ms. This gives an overloaded server time to recover.'] } },
         'Repeat only what is safe to repeat, such as a `GET`. And repeat only errors that can go away: no connection, 429 or 503. A 404 will still be a 404 the next time.'
       ] }
     ],
@@ -279,7 +279,7 @@
       ['What are `Promise.race` and `Promise.any`?', '`race` takes the first promise that ends, also when it ends with an error. `any` takes the first one that is **fulfilled**.'],
       ['Can you use `await` outside a function?', 'Yes, at the top level of a module. In a normal script you cannot.'],
       ['How do you turn a function with a callback into a promise?', 'I return `new Promise((resolve, reject) => …)`. Inside, I call the old function. In its callback I call `reject(error)` or `resolve(result)`.'],
-      ['What is callback hell, and how do promises help?', 'Many callbacks inside each other, with an error check at each level. With promises the steps stand below each other, and one `catch` handles all errors.'],
+      ['What is callback hell, and how do promises help?', 'Many callbacks inside each other, with an error check at each level. With promises the steps sit one below the other, and one `catch` handles all errors.'],
       ['How do you send JSON with `fetch`?', 'With `method: \'POST\'`, the header `Content-Type: application/json` and `body: JSON.stringify(data)`. Then I check `response.ok`.']
     ],
     quiz: [

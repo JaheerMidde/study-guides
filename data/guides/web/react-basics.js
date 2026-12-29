@@ -28,7 +28,7 @@
       ['React', 'A library for building user interfaces.'], ['Component', 'A function that returns a part of the page.'], ['JSX', 'HTML-like code inside JavaScript.'], ['Props', 'Values that a component gets from its parent.'], ['State', 'Values that a component remembers and can change.'], ['Hook', 'A React function whose name begins with `use`.'], ['Render', 'React calls your component to find out what should be on the page.'], ['Key', 'A fixed name for one item in a list.'], ['Effect', 'Code for something outside of React.'],
       ['Element', 'A small description of one part of the page. JSX creates it.'],
       ['Commit', 'React writes the differences into the real page.'],
-      ['children', 'What stands between the opening and the closing tag of a component.'],
+      ['children', 'What goes between the opening and the closing tag of a component.'],
       ['Ref', 'A place that keeps a value without causing a render.'],
       ['Context', 'A way to give a value to many components without passing it through each level.'],
       ['Error boundary', 'A component that shows a replacement when something inside it crashes.']
@@ -76,9 +76,9 @@
           { figure: 'down' },
           { think: { q: 'A child needs to tell its parent that a button was clicked. How, if data only goes down?', a: 'The parent passes a function as a prop, for example `onDelete`. The child calls it. So the message goes up.' } },
           'There is one prop with a special name. Everything that you write **between** the tags of a component arrives as `children`:',
-          { word: ['children', 'The prop that holds what stands between the opening and the closing tag.'] },
+          { word: ['children', 'The prop that holds what goes between the opening and the closing tag.'] },
           { lines: { lang: 'jsx', rows: [
-            ['function Card({ title, children }) {', 'Takes a title, and whatever stands between the tags.'],
+            ['function Card({ title, children }) {', 'Takes a title, and whatever goes between the tags.'],
             ['  return <section><h2>{title}</h2>{children}</section>;', 'Puts the content in its place.'],
             ['}', 'The card does not know what is inside.'],
             ['<Card title="Profile">', 'The opening tag, with a normal prop.'],
@@ -199,7 +199,7 @@
             ['</button>', 'The button ends.']
           ] } },
           'Do not read or write `ref.current` during the render. The element is not there yet at the first time. Use it in click functions and in effects.',
-          { think: { q: 'You keep the number of clicks in a ref and show it on the page. What does the user see?', a: 'Always the old number. The ref changes, but React does not render. What is on the page belongs in the state.' } }
+          { think: { q: 'You keep the number of clicks in a ref and show it on the page. What does the user see?', a: 'It is always the old number. The ref changes, but React does not render. What is on the page belongs in the state.' } }
         ]
       },
       {
@@ -296,7 +296,7 @@
       ['What does the function do that you return from an effect?', 'It cleans up, for example it stops a timer.'],
       ['How often does React render after three setters in one click?', 'Once. This is batching.'],
       ['What is in `ref.current` of an element after the commit?', 'The real DOM element, so you can call for example `focus()`.'],
-      ['How does a component get what stands between its tags?', 'In the prop `children`.']
+      ['How does a component get what goes between its tags?', 'In the prop `children`.']
     ],
     takeaways: [
       'A component is a function that returns JSX.',
@@ -306,7 +306,7 @@
       'Give each list item a key from the data.',
       'Use effects only for things outside React.',
       'Render calculates, commit changes the DOM.',
-      '`children` is what stands between the tags of a component.',
+      '`children` is what goes between the tags of a component.',
       'A ref keeps a value without a render. A context gives a value to all levels below.',
       'An error boundary keeps one broken part from removing the whole page.'
     ],

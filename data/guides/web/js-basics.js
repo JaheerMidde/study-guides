@@ -46,7 +46,7 @@
           { word: ['Value', 'What a program works with. `5` is a value, and `\'hello\'` is one too.'] },
           { word: ['Type', 'It says what kind of value it is, and what you can do with it.'] },
           { word: ['Operator', 'A sign that does something with one or two values: `+`, `-`, `*`, `/`, `===`.'] },
-          { table: { title: 'The types you need first', head: ['Type', 'Example', 'Used for'], rows: [['number', '`5` or `2.5`', 'Calculating'], ['string', '`\'hello\'`', 'Text. It always stands in quotes.'], ['boolean', '`true` or `false`', 'Yes or no'], ['undefined', '`undefined`', 'No value has been set yet'], ['null', '`null`', 'You say yourself: there is no value here']] } },
+          { table: { title: 'The types you need first', head: ['Type', 'Example', 'Used for'], rows: [['number', '`5` or `2.5`', 'Calculating'], ['string', '`\'hello\'`', 'Text. It is always written in quotes.'], ['boolean', '`true` or `false`', 'Yes or no'], ['undefined', '`undefined`', 'No value has been set yet'], ['null', '`null`', 'You say yourself: there is no value here']] } },
           { play: { id: 'types', title: 'Try it', task: 'Guess the three outputs, then press Run.', js: 'console.log(2 + 3);\nconsole.log(\'2\' + \'3\');\nconsole.log(typeof \'hello\');' } },
           { think: { q: 'Why does the second line show 23 and not 5?', a: 'Because `\'2\'` and `\'3\'` are strings. With strings, `+` does not calculate. It puts the texts together.' } },
           '`typeof` is an operator too. It gives you the name of the type as a text: `typeof 5` is `\'number\'`. Use it when you are not sure what you have.',
@@ -125,7 +125,7 @@
           { play: { id: 'switch', title: 'Try it', task: 'Guess the output. Then add the missing `break` and run it again.', js: 'const size = \'S\';\n\nswitch (size) {\n  case \'S\':\n    console.log(\'small\');\n  case \'M\':\n    console.log(\'medium\');\n    break;\n  default:\n    console.log(\'unknown\');\n}', solution: 'const size = \'S\';\n\nswitch (size) {\n  case \'S\':\n    console.log(\'small\');\n    break;\n  case \'M\':\n    console.log(\'medium\');\n    break;\n  default:\n    console.log(\'unknown\');\n}' } },
           'There is also a short form for exactly two cases, the **ternary operator**. It gives a value: `const text = age >= 18 ? \'adult\' : \'child\';` Read it as: condition, then the value for yes, then the value for no.',
           'You will also see many conditions at the start of a function. They deal with the special cases first and leave at once. This is called an **early return**:',
-          { code: { label: 'early return', lang: 'js', src: 'function getPrice(product) {\n  if (!product) return 0;\n  if (product.isFree) return 0;\n\n  return product.price * 1.18;\n}', notes: ['**The first two lines** handle the special cases. `!` turns true into false and the other way round, so `!product` means: there is no product.', '**The last line** is the normal case. It stands at the left edge and not deep inside three nested blocks. That is why this style is easier to read.'] } },
+          { code: { label: 'early return', lang: 'js', src: 'function getPrice(product) {\n  if (!product) return 0;\n  if (product.isFree) return 0;\n\n  return product.price * 1.18;\n}', notes: ['**The first two lines** handle the special cases. `!` turns true into false and the other way round, so `!product` means: there is no product.', '**The last line** is the normal case. It sits at the left edge and not deep inside three nested blocks. That is why this style is easier to read.'] } },
           { think: { q: 'A `switch` compares a number with `case \'1\'`. The value is the number 1. Does the case fit?', a: 'No. `switch` compares like `===`, so the types must be equal too. The number 1 is not the text `\'1\'`.' } }
         ]
       },
@@ -145,7 +145,7 @@
           'Two words change the way through a loop:',
           { lines: { lang: 'js', rows: [
             ['break;', 'Leave the loop completely. Good when you have found what you were looking for.'],
-            ['continue;', 'Skip the rest of this round, and go on with the next one.']
+            ['continue;', 'Skip the rest of this round, and continue with the next one.']
           ] } },
           { play: { id: 'break', title: 'Try it', task: 'Guess which numbers appear. Then swap `continue` and `break`.', js: 'for (let i = 1; i <= 6; i++) {\n  if (i === 2) continue;\n  if (i === 5) break;\n  console.log(i);\n}' } },
           'And when you do not know how many rounds you need, use `while`. It has only the condition:',

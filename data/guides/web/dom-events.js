@@ -64,7 +64,7 @@
           'An element has properties and methods. You use them to change what the user sees:',
           { lines: { lang: 'js', rows: [
             ["title.textContent = 'New title';", 'Replaces the text.'],
-            ["title.classList.add('big');", 'Adds a class. The style for it stands in the CSS.'],
+            ["title.classList.add('big');", 'Adds a class. The style for it is in the CSS.'],
             ["title.classList.toggle('open');", 'Adds the class if it is missing, and removes it if it is there.'],
             ["link.setAttribute('href', '/about');", 'Sets an attribute.'],
             ['button.disabled = true;', 'The button can no longer be pressed.'],
@@ -275,7 +275,7 @@
     demos: [
       {
         title: 'Follow a click',
-        intro: 'Three boxes stand inside each other, and each has a listener. Click the button and read the order.',
+        intro: 'Three boxes sit inside each other, and each has a listener. Click the button and read the order.',
         markup: `<div class="demo-controls"><label><input type="checkbox" class="bu-c"> Use the capture phase</label><label><input type="checkbox" class="bu-s"> li calls stopPropagation()</label></div><div class="demo-stage"><div class="bu-box" data-n="ul">ul<div class="bu-box" data-n="li">li<br><button type="button" data-n="button">button</button></div></div></div><p class="demo-readout bu-r" aria-live="polite"></p>`,
         css: '.bu-box{border:2px solid var(--line);border-radius:8px;padding:12px;margin:6px 0}',
         js(root, G) {

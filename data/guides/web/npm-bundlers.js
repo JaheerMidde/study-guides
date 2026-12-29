@@ -107,7 +107,7 @@
           'This rule is called **semantic versioning**, or semver. The first number (major) grows when something old no longer works. The second (minor) grows when something new is added. The third (patch) grows when a mistake is repaired.',
           { figure: 'semver' },
           { word: ['Version range', 'In `package.json` there is usually not one version but a rule for which versions are allowed.'] },
-          { table: { title: 'The signs', head: ['You write', 'Allowed', 'In words'], rows: [['`^4.3.1`', '4.3.1 up to 4.x', 'New features and repairs, but nothing that breaks'], ['`~4.3.1`', '4.3.1 up to 4.3.x', 'Only repairs'], ['`4.3.1`', 'Only 4.3.1', 'Exactly this one']] } },
+          { table: { title: 'The signs', head: ['You write', 'Allowed', 'In words'], rows: [['`^4.3.1`', '4.3.1 up to 4.x', 'New features and repairs, but nothing that breaks'], ['`~4.3.1`', '4.3.1 up to 4.3.x', 'Only repairs'], ['`4.3.1`', 'Only 4.3.1', 'Only this exact version']] } },
           { demo: 0 },
           'This works only as well as the authors keep to the meaning of the numbers. Sometimes an update breaks something although it should not.',
           { think: { q: 'You see `"react": "^19.2.0"`. Which version is installed?', a: 'You cannot know that from here. It is a rule, not a version. The exact version is in the lock file.' } }
@@ -159,7 +159,7 @@
           'You put the folder `dist` on the server and not your source files. Because both ways work differently, always test the build before you publish: `npm run build`, then `npm run preview`.',
           { callout: { kind: 'warn', title: 'There are no secrets in a bundle', paras: ['Everything in the bundle is sent to the browser, and everybody can read it. So never put a password or a secret key into frontend code, also not through a `.env` file.'] } },
           { think: { q: 'It works with `npm run dev`. Can you publish it?', a: 'Not yet. Run the build and look at the result with `npm run preview`. The build does work that the dev server leaves out.' } },
-          { word: ['Environment variable', 'A setting that comes from outside the code, for example the address of the server. In a project, such settings often stand in a file called `.env`.'] },
+          { word: ['Environment variable', 'A setting that comes from outside the code, for example the address of the server. In a project, such settings are often kept in a file called `.env`.'] },
           'Why do you need that? The same code runs in several places. On your computer it should talk to a test server, and for your users to the real one. So the address does not belong in the code.',
           { lines: { title: '.env', lang: 'bash', rows: [
             ['VITE_API_URL=https://test.example.com', 'With Vite, only names that begin with `VITE_` get into the browser code.'],
@@ -172,7 +172,7 @@
       { title: 'Two kinds of modules: ES modules and CommonJS', body: [
         'JavaScript got `import` and `export` only in 2015. Node existed before that and had its own way: `const fs = require(\'fs\')` and `module.exports = …`. That older way is called **CommonJS**. The newer one is called **ES modules**, or ESM.',
         'You still meet both. With `"type": "module"` in `package.json`, Node treats the `.js` files of your project as ES modules. For new projects, take ES modules.',
-        'It matters for the size too. `import` stands at the top of a file and cannot change while the program runs. So a bundler can see beforehand what is used. `require` can stand anywhere, even in an `if`. That is why tree shaking works badly with it.'
+        'It matters for the size too. `import` sits at the top of a file and cannot change while the program runs. So a bundler can see beforehand what is used. `require` can appear anywhere, even in an `if`. That is why tree shaking works badly with it.'
       ] },
       { title: 'exports: the front door of a package', body: [
         'In its own `package.json`, a package can say which files others may use. The field is called `exports`:',

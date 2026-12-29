@@ -23,7 +23,7 @@
       need: 'Open any website and the DevTools next to this guide. Then you can look at the numbers for a real page.'
     },
     words: [
-      ['LCP', 'How long until the largest visible part of the page is there.'], ['INP', 'How fast the page reacts to clicks and keys.'], ['CLS', 'How much the content jumps.'], ['Core Web Vitals', 'These three numbers together.'], ['Lab data', 'Measured by you, in a test.'], ['Field data', 'Measured during visits of real users.'], ['Percentile', 'A value below which a certain part of all values lies.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['Budget', 'A limit that your page must not exceed.'],
+      ['LCP', 'How long until the largest visible part of the page is there.'], ['INP', 'How fast the page reacts to clicks and keys.'], ['CLS', 'How much the content jumps.'], ['Core Web Vitals', 'These three numbers together.'], ['Lab data', 'Measured by you, in a test.'], ['Field data', 'Measured during visits of real users.'], ['Percentile', 'A value that a given share of all values falls below.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['Budget', 'A limit that your page must not exceed.'],
       ['FCP', 'The time until the first text or image appears.'],
       ['Main thread', 'The one thread that runs your JavaScript, calculates the layout and reacts to clicks.'],
       ['Long task', 'Work that blocks the main thread for more than 50 ms.'],

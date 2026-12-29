@@ -41,8 +41,8 @@
           ] } },
           'A URL can have three more parts. Here is one with all of them: `https://example.com:8080/shoes?colour=red&size=42#reviews`',
           { lines: { lang: 'http', rows: [
-            [':8080', 'The **port**. One computer can run several programs that wait for connections. The port is the number that says which one you want. You nearly never see it, because `https` uses 443 by itself and `http` uses 80.'],
-            ['?colour=red&size=42', 'The **query string**. Extra details for the server, as pairs of name and value. It starts with `?`, and `&` stands between the pairs.'],
+            [':8080', 'The **port**. One computer can run several programs that wait for connections. The port is the number that says which one you want. You almost never see it, because `https` uses 443 by default and `http` uses 80.'],
+            ['?colour=red&size=42', 'The **query string**. Extra details for the server, as pairs of name and value. It starts with `?`, and `&` separates the pairs.'],
             ['#reviews', 'The **fragment**. The place on the page to jump to. The browser keeps this part to itself. It is never sent to the server.']
           ] } },
           { think: { q: 'What are the domain, the path and the query string in `https://example.com/search?q=lamp`?', a: 'The domain is `example.com`. The path is `/search`. The query string is `?q=lamp`, so the name is `q` and the value is `lamp`.' } }
@@ -87,7 +87,7 @@
           'The browser checks the certificate. Is it for this domain, is it still valid, and is it signed by someone I trust? If one check fails, you see a warning page instead of the website.',
           'How can both sides agree on a secret key while others can listen? Each side creates a private part and a public part, and sends only the public one. Then each side combines its own private part with the public part of the other.',
           'Both get the same key this way. Someone who saw only the two public parts cannot calculate it.',
-          'With the current version, TLS 1.3, this costs one more round trip. The older TLS 1.2 needs two. Let us count the time. Say that one round trip takes 100 milliseconds (ms), and the IP address is already known:',
+          'With the current version, TLS 1.3, this costs one more round trip. The older TLS 1.2 needs two. Let\'s count the time. Say that one round trip takes 100 milliseconds (ms), and the IP address is already known:',
           { table: { head: ['What happens', 'Ready after'], rows: [['TCP handshake', '100 ms'], ['TLS 1.3 handshake', '200 ms'], ['Request, and first part of the response', '300 ms, plus the time the server needs']] } },
           'So nothing can appear in the first 300 ms, however small the page is. The browser then keeps the connection open. The next files from the same server skip both handshakes.',
           { think: { q: 'The server is closer now, and a round trip takes 20 ms. When can the first part of the response arrive?', a: 'After 60 ms, plus the time the server needs. There are still three round trips, but each one is shorter. That is why companies put servers near their users.' } }
@@ -98,7 +98,7 @@
         body: [
           'The connection is ready. It can carry any data. Now both sides need rules for what they say to each other: how do I ask for a page, and how do I answer?',
           { word: ['HTTP', 'The rules for asking for files and answering on the web. The letters stand for Hypertext Transfer Protocol. With TLS below it, it is called HTTPS.'] },
-          { word: ['Request', 'The message in which the browser asks for something. Always the browser starts.'] },
+          { word: ['Request', 'The message in which the browser asks for something. The browser always starts.'] },
           { word: ['Response', 'The message in which the server answers. Each request gets exactly one final response.'] },
           { word: ['Header', 'One line of extra information in a request or a response. It has a name, a colon and a value.'] },
           { word: ['Body', 'The content of a message, such as the HTML of a page. It comes after the headers, with one empty line between.'] },
@@ -113,10 +113,10 @@
           'And this is the response:',
           { lines: { title: 'The response', lang: 'http', rows: [
             ['HTTP/1.1 200 OK', 'The version of HTTP and the **status code**. 200 means that it worked.'],
-            ['Content-Type: text/html; charset=utf-8', 'The kind of file that follows, and how its letters are stored. The browser goes by this line, not by the ending of the file name.'],
+            ['Content-Type: text/html; charset=utf-8', 'The kind of file that follows, and how its letters are stored. The browser goes by this line, not by the extension of the file name.'],
             ['Content-Length: 5120', 'The size of the body in bytes. One byte is about one English letter.'],
             ['Cache-Control: max-age=60', 'How long the browser may keep a copy. Here it is 60 seconds. Step 13 comes back to it.'],
-            ['<h1>About us</h1>', 'The body: the file itself. An empty line stands before it.']
+            ['<h1>About us</h1>', 'The body: the file itself. An empty line comes before it.']
           ] } },
           '**HTTP remembers nothing.** For the server, each request is new. That is why the browser sends the cookie again every time. Without it, you would be signed out on every page.',
           { think: { q: 'A server sends an HTML file, but with `Content-Type: text/plain`. What do you see?', a: 'The code of the page as plain text, with all its tags. The browser believes the header, and the header says that this is only text.' } }
@@ -163,7 +163,7 @@
           ] } },
           { word: ['Redirect', 'A response that sends the browser to another URL. The new URL is in the `Location` header.'] },
           'A redirect is not free. The browser has to send a second request, which is at least one more round trip. If the new address is on another domain, DNS, TCP and TLS come again too. Three redirects in a row can cost a whole second.',
-          { think: { q: 'You moved a page for ever, but your server answers 302 instead of 301. What goes wrong?', a: 'Visitors still arrive, so you may not notice. But browsers ask the old address every time, and search engines may go on showing the old one.' } }
+          { think: { q: 'You moved a page for good, but your server answers 302 instead of 301. What goes wrong?', a: 'Visitors still arrive, so you may not notice. But browsers ask the old address every time, and search engines may go on showing the old one.' } }
         ]
       },
       {
@@ -279,7 +279,7 @@
     walk: [
       'This is a complete, small HTML file. Read it from top to bottom, the way the browser does.',
       { code: { label: 'about.html', lang: 'html', src: '<!doctype html>\n<html lang="en">\n<head>\n  <title>About us</title>\n  <link rel="stylesheet" href="style.css">\n  <script src="app.js" defer></script>\n</head>\n<body>\n  <h1>About us</h1>\n  <p>We build websites.</p>\n  <img src="photo.jpg" alt="Our office">\n</body>\n</html>', notes: [
-        '**In the `<head>`** the browser finds two files. It requests the CSS and waits for it before it shows anything. It requests the script too, but goes on reading, because of `defer`.',
+        '**In the `<head>`** the browser finds two files. It requests the CSS and waits for it before it shows anything. It requests the script too, but keeps reading, because of `defer`.',
         '**In the `<body>`** it finds the heading and the text. Both are already in this file. It requests the image, and does not wait for it.'
       ] } },
       'Now put the steps in order without looking up.',
@@ -443,7 +443,7 @@
       ['Why should an order be sent with `POST` and not with `GET`?', '`GET` must only read. Browsers and search engines may repeat a `GET` or send it in advance. That would create orders that nobody wanted.'],
       ['A page has one CSS file, one script and three images. How many requests is that?', 'Six: one for the HTML, one for the CSS, one for the script and three for the images.'],
       ['Why does the browser wait for the whole CSS file?', 'A later rule can change an earlier one. Without all rules there is no render tree, so there is nothing to lay out and paint.'],
-      ['What does `defer` do?', 'The parser goes on reading the HTML while the script is fetched. The script runs when all the HTML has been read.']
+      ['What does `defer` do?', 'The parser keeps reading the HTML while the script is fetched. The script runs when all the HTML has been read.']
     ],
     deeper: [
       { title: 'HTTP/1.1, HTTP/2 and HTTP/3', body: [

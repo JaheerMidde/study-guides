@@ -19,7 +19,7 @@
     ask: ['Who needs an accessible page?', 'How do you make a page work with the keyboard only?', 'What does a screen reader need?', 'When do you use ARIA, and how do you test?'],
     plain: 'How do I build a page that everybody can use, also without a mouse or without seeing it?',
     start: {
-      know: 'You know HTML elements, and how a label belongs to a field. A few lines of CSS appear here before the CSS guide. Each one is explained where it stands.',
+      know: 'You know HTML elements, and how a label belongs to a field. A few lines of CSS appear here before the CSS guide. Each one is explained where it appears.',
       need: 'If you are at a computer, put the mouse away for a minute and use the Tab key. That shows you the topic faster than any text.'
     },
     words: [

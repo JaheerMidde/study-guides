@@ -61,7 +61,7 @@
           { think: { q: 'Why do you write types for parameters, but usually not for variables?', a: 'For a variable, TypeScript sees the value at once. For a parameter, the value comes later, from someone who calls the function. So you must say what is allowed.' } },
           'Error messages often contain the word **assignable**. You will read it a hundred times, so here is what it means:',
           { word: ['Assignable', 'A value fits into a type. `5` is assignable to `number`. `\'5\'` is not.'] },
-          'Read such a message like this: "The value that you give has type A. This place wants type B. A does not fit into B." If the message has many lines, start with the **last** one. There stands the exact property that does not fit.'
+          'Read such a message like this: "The value that you give has type A. This place wants type B. A does not fit into B." If the message has many lines, start with the **last** one. That is where you find the exact property that does not fit.'
         ]
       },
       {
@@ -81,7 +81,7 @@
             ['type Compare = (a: number, b: number) => number;', 'A function type: two numbers in, one number out. There is no code in it, only the shape.'],
             ['const byPrice: Compare = (a, b) => a - b;', 'Now `a` and `b` are known to be numbers. You do not write it again.'],
             ['function onSave(done: () => void) { … }', 'The parameter `done` is a function without parameters that gives nothing back.'],
-            ['function greet(name: string, title?: string) { … }', 'With `?`, a parameter may be left out. Such parameters stand at the end.']
+            ['function greet(name: string, title?: string) { … }', 'With `?`, a parameter may be left out. Such parameters go at the end.']
           ] } },
           'For lists there are two kinds:',
           { word: ['Tuple', 'An array with a fixed number of places. Each place has its own type.'] },

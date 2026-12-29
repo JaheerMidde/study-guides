@@ -57,13 +57,13 @@
       {
         title: 'Flexbox: elements in one row',
         body: [
-          { word: ['Flexbox', 'You switch it on with `display: flex` on the **parent**. Its children then stand in a row.'] },
+          { word: ['Flexbox', 'You switch it on with `display: flex` on the **parent**. Its children then line up in a row.'] },
           'Flexbox thinks in two directions. You need their names, because all its properties are described with them:',
           { word: ['Main axis', 'The direction in which the children are placed. Normally it goes from left to right.'] },
           { word: ['Cross axis', 'The other direction, across the main axis. Normally it goes from top to bottom.'] },
           { lines: { lang: 'css', rows: [
             ['.menu {', 'The parent.'],
-            ['  display: flex;', 'The children stand next to each other.'],
+            ['  display: flex;', 'The children sit next to each other.'],
             ['  gap: 16px;', 'The space between the children.'],
             ['  justify-content: space-between;', 'How the children are distributed along the **main axis**.'],
             ['  align-items: center;', 'How they are aligned on the **cross axis**, here in the middle.'],
@@ -147,9 +147,9 @@
         ]
       },
       {
-        title: 'z-index: what lies on top',
+        title: 'z-index: what is on top',
         body: [
-          'As soon as elements overlap, someone has to be in front. Without any instruction, elements with a `position` lie above normal ones. Among equals, the one that comes later in the HTML lies on top.',
+          'As soon as elements overlap, someone has to be in front. Without any instruction, elements with a `position` sit above normal ones. Among equals, the one that comes later in the HTML is on top.',
           'With `z-index` you change that. The larger number is in front:',
           { lines: { lang: 'css', rows: [
             ['.header { position: sticky; top: 0; z-index: 10; }', 'Stays above the content that scrolls below it.'],
@@ -158,10 +158,10 @@
           '`z-index` works only on elements with a `position` other than `static`, and on children of Flexbox and Grid. On all others it is ignored.',
           '**Why does `z-index: 9999` sometimes not help?** Because the numbers are not compared across the whole page:',
           { word: ['Stacking context', 'A group of elements that is stacked as one unit. The numbers inside are compared only with each other.'] },
-          'Think of the numbers as valid only inside their group. If the group as a whole has the number 1, everything in it lies below another group with the number 2. Even a child with 9999 cannot leave its group.',
+          'Think of the numbers as valid only inside their group. If the group as a whole has the number 1, everything in it sits below another group with the number 2. Even a child with 9999 cannot leave its group.',
           { table: { title: 'What makes a new stacking context?', head: ['Declaration', 'Note'], rows: [['`position` together with a `z-index`', 'The most common case'], ['`position: fixed` or `sticky`', 'Always, also without a `z-index`'], ['`opacity` below 1', 'This surprises many people'], ['`transform`, `filter`', 'Any value except `none`']] } },
-          { play: { id: 'stack', title: 'Try it', task: 'The gold box has 9999 and still lies below. Delete `z-index: 1;` from `.a` and look again.', height: 150, html: '<style>\n  div { position: absolute; padding: 12px; }\n  .a { top: 10px; left: 10px; background: lightblue; z-index: 1; width: 200px; height: 60px; }\n  .child { top: 30px; left: 60px; background: gold; z-index: 9999; }\n  .b { top: 60px; left: 90px; background: lightgreen; z-index: 2; width: 160px; }\n</style>\n\n<div class="a">A: 1\n  <div class="child">child: 9999</div>\n</div>\n<div class="b">B: 2</div>' } },
-          { think: { q: 'A menu lies behind the next card, although it has `z-index: 1000`. Where do you look?', a: 'At its parents. One of them makes a stacking context, for example with `transform` or with its own `z-index`, and this whole group lies below the card.' } }
+          { play: { id: 'stack', title: 'Try it', task: 'The gold box has 9999 and is still below. Delete `z-index: 1;` from `.a` and look again.', height: 150, html: '<style>\n  div { position: absolute; padding: 12px; }\n  .a { top: 10px; left: 10px; background: lightblue; z-index: 1; width: 200px; height: 60px; }\n  .child { top: 30px; left: 60px; background: gold; z-index: 9999; }\n  .b { top: 60px; left: 90px; background: lightgreen; z-index: 2; width: 160px; }\n</style>\n\n<div class="a">A: 1\n  <div class="child">child: 9999</div>\n</div>\n<div class="b">B: 2</div>' } },
+          { think: { q: 'A menu shows up behind the next card, although it has `z-index: 1000`. Where do you look?', a: 'At its parents. One of them makes a stacking context, for example with `transform` or with its own `z-index`, and this whole group sits below the card.' } }
         ]
       },
       {
@@ -184,7 +184,7 @@
             ['font-size: clamp(1.5rem, 4vw, 3rem);', 'Smallest value, wished value, largest value. The text is 4 percent of the window wide, but never below 1.5rem and never above 3rem.'],
             ['width: min(100%, 60rem);', '`min()` takes the smaller of the two. So the box fills a phone and stops at 60rem on a wide screen.']
           ] } },
-          'With a window of 1000 pixels, `4vw` is 40 pixels. That lies between 24 and 48, so it is used. At 400 pixels it would be 16, so the lower limit of 24 wins.'
+          'With a window of 1000 pixels, `4vw` is 40 pixels. That is between 24 and 48, so it is used. At 400 pixels it would be 16, so the lower limit of 24 wins.'
         ]
       }
     ],
@@ -214,7 +214,7 @@
     walk: [
       'This is the layout of a typical page: a header that stays at the top, and cards below it.',
       { code: { label: 'layout.css', lang: 'css', src: '.header {\n  position: sticky;\n  top: 0;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n\n.cards {\n  display: grid;\n  gap: 16px;\n}\n\n@media (min-width: 700px) {\n  .cards {\n    grid-template-columns: repeat(3, 1fr);\n  }\n}', notes: [
-        '**The header** uses Flexbox, because logo and menu stand in one row. `sticky` with `top: 0` keeps it at the top while you scroll.',
+        '**The header** uses Flexbox, because logo and menu sit in one row. `sticky` with `top: 0` keeps it at the top while you scroll.',
         '**The cards** use Grid. On a small screen there is one column, from 700 pixels on there are three.'
       ] } },
       { play: { id: 'own', title: 'Build it yourself', task: 'Put the title and the button into one row: the title at the left, the button at the right, both in the middle of the height.', height: 110, html: '<style>\n  .top {\n    background: lightblue;\n  }\n</style>\n\n<div class="top">\n  <h2>Title</h2>\n  <button>Menu</button>\n</div>', solution: '<style>\n  .top {\n    background: lightblue;\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n  }\n</style>\n\n<div class="top">\n  <h2>Title</h2>\n  <button>Menu</button>\n</div>' } }
@@ -230,7 +230,7 @@
       { wrong: '`justify-content` always works from left to right.', right: 'It works along the main axis. With `flex-direction: column`, that is from top to bottom.' }
     ],
     say: [
-      'By default the browser uses normal flow: blocks stand below each other, and inline elements stay in the line. I keep that for text.',
+      'By default the browser uses normal flow: blocks sit one below the other, and inline elements stay in the line. I keep that for text.',
       'I use Flexbox for one row or column, where the content decides the sizes, and Grid when rows and columns must line up. I use position only for special cases: sticky for headers, and absolute for something on top of a parent with position relative.',
       'For different screens I start with one column and add media queries for wider windows. For components that are used in different places, I use container queries.'
     ],
@@ -251,12 +251,12 @@
       ['When do the rules in `@media (min-width: 600px)` apply?', 'When the window is 600 pixels wide or wider.'],
       ['Photo gallery with rows and columns: Flexbox or Grid?', 'Grid.'],
       ['Two children start with 100 and 200 pixels in a parent of 500 pixels. Both have `flex-grow: 1`. How wide do they get?', '200 pixels are free, and each gets 100. So they are 200 and 300 pixels wide.'],
-      ['A child has `z-index: 9999` in a parent with `z-index: 1`. Next to it stands a box with `z-index: 2`. Who is in front?', 'The box with 2. The child is part of the group with the number 1.'],
+      ['A child has `z-index: 9999` in a parent with `z-index: 1`. Next to it is a box with `z-index: 2`. Who is in front?', 'The box with 2. The child is part of the group with the number 1.'],
       ['Why does `width` work on a button but not on a link?', 'A button is `inline-block`, and there the width works. A link is `inline`, and there it is ignored.'],
-      ['What does `grid-template-areas: "a a" "b c"` describe?', 'Two rows and two columns. `a` covers the whole first row, and below it stand `b` and `c`.']
+      ['What does `grid-template-areas: "a a" "b c"` describe?', 'Two rows and two columns. `a` covers the whole first row, and below it are `b` and `c`.']
     ],
     takeaways: [
-      'Without layout CSS, blocks stand below each other. That is normal flow.',
+      'Without layout CSS, blocks sit one below the other. That is normal flow.',
       'Flexbox is for one row or column, Grid for rows and columns.',
       '`display: flex` and `display: grid` go on the parent.',
       '`justify-content` works along the row, `align-items` across it.',

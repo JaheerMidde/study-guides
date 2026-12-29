@@ -268,7 +268,7 @@
       'This program gets a text from a server, turns it into data, and calculates a result.',
       { code: { label: 'cart.js', lang: 'js', src: "const text = '[{\"name\":\"Pen\",\"price\":20,\"count\":3},{\"name\":\"Book\",\"price\":80}]';\n\nconst items = JSON.parse(text);\n\nconst rows = items.map(({ name, price, count = 1 }) => ({\n  name,\n  total: price * count\n}));\n\nconst sum = rows.reduce((all, row) => all + row.total, 0);\n\nconsole.log(rows);\nconsole.log(sum);", notes: [
         '**`JSON.parse`** turns the text into an array with two objects.',
-        '**`map`** makes a new object for each item. The destructuring stands directly in the brackets. The book has no `count`, so the default value 1 is used.',
+        '**`map`** makes a new object for each item. The destructuring is written directly in the brackets. The book has no `count`, so the default value 1 is used.',
         '**The round brackets** around `{ name, total }` are needed. Without them, JavaScript thinks that `{` starts a block of code.',
         '**`reduce`** adds up all totals. The output is 60 for the pens, 80 for the book, and the sum 140.'
       ] } },
@@ -295,7 +295,7 @@
       ['How do you compare two objects by content?', '`===` compares references. For small objects I compare the properties that matter. For deep comparison I use a tested function from a library.'],
       ['What is the difference between a named and a default export?', 'A file can have many named exports, and you import them with their names in `{ }`. It has at most one default export, and the importing file chooses the name.'],
       ['Which array methods change the original array?', '`push`, `pop`, `shift`, `unshift`, `splice`, `sort` and `reverse`. The newer methods `toSorted`, `toReversed`, `toSpliced` and `with` give a new array instead.'],
-      ['What is the difference between spread and rest?', 'They look the same. Spread unpacks an object or an array into single values. Rest collects the remaining values into one object or array. It stands on the left side of `=` or in the parameters.'],
+      ['What is the difference between spread and rest?', 'They look the same. Spread unpacks an object or an array into single values. Rest collects the remaining values into one object or array. It appears on the left side of `=` or in the parameters.'],
       ['How do you loop over an object?', 'With `Object.entries(obj)`. It gives pairs of name and value, which I take out directly in the loop: `for (const [key, value] of Object.entries(obj))`.']
     ],
     quiz: [

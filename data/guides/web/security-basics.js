@@ -29,7 +29,7 @@
       ['Token', 'A long random text that proves something.'],
       ['CORS', 'The rules by which a server allows other origins to read its answers.'],
       ['Clickjacking', 'An evil page lays your page invisibly over its own buttons.'],
-      ['SRI', 'A hash with which the browser checks a file from another server.'],
+      ['SRI', 'A hash that the browser uses to check a file from another server.'],
       ['HSTS', 'A header by which the browser uses only HTTPS for your domain.']
     ],
     big: [

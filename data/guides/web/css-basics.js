@@ -46,7 +46,7 @@
           { word: ['Property', 'The name before the colon. After the colon comes the value, and at the end a semicolon.'] },
           { word: ['Declaration', 'One property together with its value, such as `color: blue`.'] },
           '**What if you make a typing mistake?** CSS never shows an error message on the page. If the browser does not know a property or a value, it skips this one declaration and goes on. A missing semicolon is worse, because the next line is lost too.',
-          'The CSS stands in its own file. In the `<head>` of the HTML you connect it: `<link rel="stylesheet" href="style.css">`.',
+          'The CSS lives in its own file. In the `<head>` of the HTML you connect it: `<link rel="stylesheet" href="style.css">`.',
           { play: { id: 'first', title: 'Try it', task: 'Change `blue` to `green`. Then add a line for the background: `background: lightyellow;`', html: '<style>\n  p {\n    color: blue;\n    font-size: 20px;\n  }\n</style>\n\n<h2>A heading</h2>\n<p>A paragraph.</p>', solution: '<style>\n  p {\n    color: green;\n    font-size: 20px;\n    background: lightyellow;\n  }\n</style>\n\n<h2>A heading</h2>\n<p>A paragraph.</p>' } },
           { think: { q: 'Why does the heading in the box not change?', a: 'Because the selector is `p`. The rule only applies to `<p>` elements.' } }
         ]
@@ -157,13 +157,13 @@
           ] } },
           { demo: 0 },
           { think: { q: 'A box has `width: 200px`, `padding: 20px` and no border. How wide is it with the normal setting, and how wide with `border-box`?', a: 'Normally 240 pixels, because 20 are added on each side. With `border-box` it is exactly 200.' } },
-          '**Margins can melt together.** Two paragraphs stand one below the other. The first has 20 pixels of margin below, the second has 30 above. The gap is 30, and not 50. The larger one wins. This is called **margin collapsing**. It happens only up and down, never left and right.'
+          '**Margins can melt together.** Two paragraphs sit one below the other. The first has 20 pixels of margin below, the second has 30 above. The gap is 30, and not 50. The larger one wins. This is called **margin collapsing**. It happens only up and down, never left and right.'
         ]
       },
       {
         title: 'display: how a box behaves',
         body: [
-          'In the HTML guide you met block and inline elements. That is not fixed for ever. It is only the starting value of a CSS property: `display`.',
+          'In the HTML guide you met block and inline elements. That is not fixed forever. It is only the starting value of a CSS property: `display`.',
           { table: { title: 'The values you need first', head: ['Value', 'How the box behaves', 'Do `width` and `height` work?'], rows: [
             ['`block`', 'Starts on a new line and takes the full width', 'Yes'],
             ['`inline`', 'Stays in the line of text', 'No, they are ignored'],
