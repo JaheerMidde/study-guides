@@ -60,11 +60,12 @@ const TRACK_ROADMAPS = {
   js: {
     code: 'cj',
     headline: 'Core JS & Tooling, explained from zero',
-    intro: '38 interview questions, from "what does let change?" to ESM evaluation order, flaky Playwright suites and a GitLab CI pipeline. Each guide assumes only the basics: variables, functions, objects and that JavaScript runs in the browser and in Node.',
+    intro: '39 interview questions, from "what does let change?" to ESM evaluation order, flaky Playwright suites and a GitLab CI pipeline. Each guide assumes only the basics: variables, functions, objects and that JavaScript runs in the browser and in Node.',
     cols: { Easy: 'Easy: the language', Medium: 'Medium: build and test', Hard: 'Hard: internals and CI' },
     sections: { Easy: 'Easy: how the language works', Medium: 'Medium: implement and test it', Hard: 'Hard: internals, Playwright and CI' },
     caption: 'Each arrow means "read this one first". For example, closures unlock debounce/throttle and loop-leak puzzles, the event loop unlocks exact-output and promise internals, and ESM vs CJS unlocks production cycle bugs and Vite build failures.',
     labels: {
+      'regular-expressions': "Regular expressions",
       'proxy-reflect': "Proxy & Reflect",
       'map-set-weakmap': "Map, Set, WeakMap",
       'iterators-generators': "Iterators & generators",

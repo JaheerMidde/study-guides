@@ -4248,5 +4248,50 @@
    ],
    "Revocable proxies": "Proxy\\.revocable"
   }
+ },
+ "regular-expressions": {
+  "topics": {
+   "Character classes \\d \\w \\s and sets": [
+    "Character class",
+    "\\[a-z\\]"
+   ],
+   "Quantifiers + * ? {n}": [
+    "Quantifier",
+    "\\{6\\}"
+   ],
+   "Anchors ^ and $": [
+    "Anchor",
+    "anchors"
+   ],
+   "Groups and named groups": [
+    "Group",
+    "\\(\\?<"
+   ],
+   "Flags g i m u": [
+    "Flag",
+    "`g`",
+    "`i`"
+   ],
+   "test, match, matchAll, replace, split": [
+    "test",
+    "matchAll",
+    "replace",
+    "split"
+   ],
+   "Greedy and lazy": [
+    "greedy",
+    "lazy"
+   ],
+   "Escaping user input in new RegExp": [
+    "new RegExp",
+    "Escape"
+   ],
+   "ReDoS: nested repeats": "nested repeats",
+   "lastIndex with g and test": "lastIndex",
+   "When not to use regex: HTML, email": [
+    "HTML",
+    "type=\"email\""
+   ]
+  }
  }
 }

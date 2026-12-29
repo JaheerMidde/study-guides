@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Regular expressions: read and write the patterns you meet in frontend code · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/regular-expressions">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">regular-expressions</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 46 of 365</span><span class="tag chip id-chip">regular-expressions</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/strings">strings</a><a class="tag chip concept-chip" href="../../index.html#/tag/regex">regex</a></p>
+  <h1>Regular expressions: read and write the patterns you meet in frontend code</h1>
+  <p class="lede">After this guide you can read a typical regular expression piece by piece, write one to test, find or replace text, and know when not to use one.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What do <code>\d</code>, <code>+</code>, <code>^</code>, <code>$</code> and <code>()</code> mean in a pattern?</li><li>What is the difference between <code>test</code>, <code>match</code>, <code>matchAll</code> and <code>replace</code>?</li><li>What do the flags <code>g</code> and <code>i</code> change?</li><li>When is a regular expression the wrong tool?</li></ol></div>
+    <p>In everyday words: <em>“I see things like <code>/^\d{6}$/</code> in code reviews and I am afraid to touch them. How do I read them?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know strings and simple string methods such as <code>includes</code>.</p><p>A regular expression is a <b>tiny language for describing text</b>. Read it from left to right, one piece at a time. Each piece matches a small part of the text.</p><p>It helps to read <a href="../web/js-basics.html">JavaScript basics: values, variables, conditions, loops and functions</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Regular expression</dt><dd>A pattern that describes text, such as &quot;six digits&quot;. Often called regex.</dd></div><div><dt>Character class</dt><dd>A set of characters that can match one position, such as <code>\d</code> for any digit or <code>[aeiou]</code> for a vowel.</dd></div><div><dt>Quantifier</dt><dd>A sign after a piece that says how many times it may appear: <code>+</code>, <code>*</code>, <code>?</code> or <code>{2,4}</code>.</dd></div><div><dt>Anchor</dt><dd>A sign that matches a position, not a character: <code>^</code> is the start, <code>$</code> is the end.</dd></div><div><dt>Group</dt><dd>Brackets <code>( )</code> that bundle pieces and remember what they matched.</dd></div><div><dt>Flag</dt><dd>A letter after the closing slash that changes how the whole pattern works, such as <code>g</code> or <code>i</code>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-regular-expressions-read"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Reading a pattern piece by piece"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="regular-expressions-read-t regular-expressions-read-d" preserveAspectRatio="xMidYMid meet">
+  <title id="regular-expressions-read-t">Reading a pattern piece by piece</title><desc id="regular-expressions-read-d">The pattern for a six digit code is split into three boxes: the start anchor, six digits, and the end anchor.</desc><text class="d-bold d-mid" x="180" y="20">/^\d{6}$/</text><rect class="f-blue" x="10" y="40" width="100" height="60" rx="8"/><text class="d-bold d-mid" x="60" y="66">^</text><text class="d-dim d-small d-mid" x="60" y="84">start here</text><rect class="f-green" x="130" y="40" width="100" height="60" rx="8"/><text class="d-bold d-mid" x="180" y="66">\d{6}</text><text class="d-dim d-small d-mid" x="180" y="84">six digits</text><rect class="f-blue" x="250" y="40" width="100" height="60" rx="8"/><text class="d-bold d-mid" x="300" y="66">$</text><text class="d-dim d-small d-mid" x="300" y="84">end here</text><text class="d-dim d-small d-mid" x="180" y="130">560001 passes, 5600 and 5600012 fail</text></svg></div>
+  <figcaption>Each box matches one small part. Together they describe the whole value.</figcaption></figure><p>Most patterns in frontend code do one of three jobs. They <b>check</b> a whole value (a PIN code), <b>find</b> parts of a text (all hashtags), or <b>replace</b> parts (spaces with dashes).</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Your first pattern</h3><div class="new-word"><p><b>Regular expression:</b> Written between slashes: <code>/cat/</code>. <code>pattern.test(text)</code> answers true or false.</p></div><div class="play" data-play="js" id="play-regular-expressions-first">
+  <h3>Try it: does the text contain the pattern?</h3><p>Test &quot;Concatenate&quot;. Then add the flag <code>i</code> after the last slash and test &quot;CAT&quot;.</p>
+  <label for="play-regular-expressions-first-code">Your code</label>
+  <textarea id="play-regular-expressions-first-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5">const p = /cat/;
+console.log(p.test('my cat sleeps'));
+console.log(p.test('dog'));
+console.log(p.test('CAT'));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-regular-expressions-first-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-regular-expressions-first-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Without extra signs, a pattern matches anywhere in the text, and it cares about upper and lower case.</p><div class="think"><p><b>Stop and think.</b> Why is <code>/cat/.test('Concatenate')</code> true?</p><details class="qa"><summary>Show the answer</summary><p>The letters c, a, t appear one after the other inside the word. A pattern without anchors only needs to be found somewhere.</p></details></div><h3>Step 2: Classes: one position, many choices</h3><div class="new-word"><p><b>Character class:</b> Matches <b>one</b> character from a set.</p></div><h4>Classes you will see most</h4><div class="scroll" tabindex="0" role="region" aria-label="Classes you will see most"><table>
+  <thead><tr><th scope="col">Write</th><th scope="col">Matches one</th></tr></thead>
+  <tbody><tr><th scope="row"><code>\d</code></th><td>digit 0 to 9</td></tr><tr><th scope="row"><code>\w</code></th><td>letter, digit or <code>_</code></td></tr><tr><th scope="row"><code>\s</code></th><td>space, tab or line break</td></tr><tr><th scope="row"><code>.</code></th><td>any character except a line break</td></tr><tr><th scope="row"><code>[abc]</code></th><td>a, b or c</td></tr><tr><th scope="row"><code>[a-z]</code></th><td>any small letter from a to z</td></tr><tr><th scope="row"><code>[^0-9]</code></th><td>anything that is <b>not</b> a digit</td></tr></tbody></table></div>
+  <p>A capital letter means the opposite: <code>\D</code> is &quot;not a digit&quot;, <code>\S</code> is &quot;not white space&quot;. To match a real dot, write <code>\.</code>, because a plain <code>.</code> means &quot;any character&quot;.</p><div class="think"><p><b>Stop and think.</b> What does <code>/[A-Z]\d/</code> find in &quot;Room B7&quot;?</p><details class="qa"><summary>Show the answer</summary><p>&quot;B7&quot;: one capital letter followed by one digit.</p></details></div><h3>Step 3: Quantifiers and anchors</h3><div class="new-word"><p><b>Quantifier:</b> Says how many times the piece before it may repeat.</p></div><h4>How many?</h4><div class="scroll" tabindex="0" role="region" aria-label="How many?"><table>
+  <thead><tr><th scope="col">Write</th><th scope="col">Means</th></tr></thead>
+  <tbody><tr><th scope="row"><code>+</code></th><td>one or more</td></tr><tr><th scope="row"><code>*</code></th><td>zero or more</td></tr><tr><th scope="row"><code>?</code></th><td>zero or one, so optional</td></tr><tr><th scope="row"><code>{6}</code></th><td>exactly six</td></tr><tr><th scope="row"><code>{2,4}</code></th><td>two to four</td></tr></tbody></table></div>
+  <div class="new-word"><p><b>Anchor:</b> <code>^</code> matches the start of the text and <code>$</code> the end. With both, the <b>whole</b> value must fit the pattern, not just a part of it.</p></div><div class="play" data-play="js" id="play-regular-expressions-pin">
+  <h3>Try it: a six-digit PIN code</h3><p>Remove <code>^</code> and <code>$</code>, then test &quot;abc123456xyz&quot; again. Why does it pass now?</p>
+  <label for="play-regular-expressions-pin-code">Your code</label>
+  <textarea id="play-regular-expressions-pin-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5">const pin = /^\d{6}$/;
+for (const v of ['560001', '5600', 'abc123456xyz', '56000a']) {
+  console.log(v, pin.test(v));
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-regular-expressions-pin-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-regular-expressions-pin-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Quantifiers are <b>greedy</b>: they take as much text as they can. A <code>?</code> after them makes them take as little as possible.</p><figure class="diagram" id="fig-regular-expressions-greedy"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Greedy and lazy"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="regular-expressions-greedy-t regular-expressions-greedy-d" preserveAspectRatio="xMidYMid meet">
+  <title id="regular-expressions-greedy-t">Greedy and lazy</title><desc id="regular-expressions-greedy-d">On the text b-tag hi end-tag, the greedy pattern matches the whole text, the lazy pattern only the first tag.</desc><text class="d-bold d-mid" x="180" y="20">&lt;b&gt;hi&lt;/b&gt;</text><rect class="f-yellow" x="10" y="40" width="160" height="60" rx="8"/><text class="d-bold d-mid" x="90" y="66">/&lt;.+&gt;/</text><text class="d-dim d-small d-mid" x="90" y="84">takes all of it</text><rect class="f-green" x="190" y="40" width="160" height="60" rx="8"/><text class="d-bold d-mid" x="270" y="66">/&lt;.+?&gt;/</text><text class="d-dim d-small d-mid" x="270" y="84">takes only &lt;b&gt;</text></svg></div>
+  <figcaption>A ? after a quantifier makes it take as little as possible.</figcaption></figure><div class="think"><p><b>Stop and think.</b> A form checks a phone number with <code>/\d{10}/</code>. A user types 12 digits. Does it pass?</p><details class="qa"><summary>Show the answer</summary><p>Yes, because ten digits are found inside the twelve. Add anchors: <code>/^\d{10}$/</code>.</p></details></div><h3>Step 4: Groups: bundle and remember</h3><div class="new-word"><p><b>Group:</b> Brackets do two jobs. They let a quantifier apply to several pieces, as in <code>(ab)+</code>. And they remember what they matched, so you can use that part later.</p></div><div class="play" data-play="js" id="play-regular-expressions-date">
+  <h3>Try it: take a date apart</h3><p>Change the text to &quot;due 2027-1-5&quot;. Why is the result <code>null</code>?</p>
+  <label for="play-regular-expressions-date-code">Your code</label>
+  <textarea id="play-regular-expressions-date-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6">const re = /(?&lt;year&gt;\d{4})-(?&lt;month&gt;\d{2})-(?&lt;day&gt;\d{2})/;
+const m = 'due 2027-01-05'.match(re);
+console.log(m[0]);               // the whole match
+console.log(m[1], m[2], m[3]);   // groups by number
+console.log(m.groups.day);       // group by name</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-regular-expressions-date-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-regular-expressions-date-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>The <code>(?&lt;name&gt; … )</code> form gives a group a name. Named groups are easier to read than <code>m[3]</code>.</p><div class="think"><p><b>Stop and think.</b> Why is the result <code>null</code> for &quot;2027-1-5&quot;?</p><details class="qa"><summary>Show the answer</summary><p>The pattern asks for exactly two digits for month and day. One digit does not match, so <code>match</code> gives <code>null</code>.</p></details></div><h3>Step 5: Flags, find all, and replace</h3><div class="new-word"><p><b>Flag:</b> <code>i</code> ignores upper and lower case. <code>g</code> means &quot;all matches, not only the first&quot;. <code>m</code> lets <code>^</code> and <code>$</code> work per line. <code>u</code> handles emoji and other characters outside the basic set correctly.</p></div><div class="play" data-play="js" id="play-regular-expressions-replace">
+  <h3>Try it: find and replace</h3><p>Remove the <code>g</code> from the second pattern. How many dashes are left?</p>
+  <label for="play-regular-expressions-replace-code">Your code</label>
+  <textarea id="play-regular-expressions-replace-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">const text = 'Learn #js and #css today';
+console.log(text.match(/#\w+/g));                 // every tag
+
+console.log('My Blue  Shirt'.trim().toLowerCase().replace(/\s+/g, '-'));
+
+for (const m of 'a1 b22 c333'.matchAll(/([a-z])(\d+)/g)) {
+  console.log(m[1], 'has', m[2].length, 'digits');
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-regular-expressions-replace-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-regular-expressions-replace-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><h4>Which method?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which method?"><table>
+  <thead><tr><th scope="col">You want</th><th scope="col">Use</th></tr></thead>
+  <tbody><tr><th scope="row">yes or no</th><td><code>re.test(text)</code></td></tr><tr><th scope="row">the first match and its groups</th><td><code>text.match(re)</code> without <code>g</code></td></tr><tr><th scope="row">all matches as text</th><td><code>text.match(re)</code> with <code>g</code></td></tr><tr><th scope="row">all matches with groups</th><td><code>text.matchAll(re)</code> with <code>g</code></td></tr><tr><th scope="row">a changed text</th><td><code>text.replace(re, …)</code></td></tr><tr><th scope="row">pieces of a text</th><td><code>text.split(re)</code></td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> Why does <code>/\s+/g</code> turn two spaces into one dash?</p><details class="qa"><summary>Show the answer</summary><p><code>\s+</code> matches the whole run of spaces as one match, so it is replaced once.</p></details></div><h3>Step 6: When not to use a regex</h3><ul><li><b>Email and URL checks:</b> use <code>&lt;input type=&quot;email&quot;&gt;</code> and <code>new URL(text)</code>. Full patterns for these are huge and still miss cases.</li><li><b>HTML:</b> never parse HTML with a regex. Use the DOM, for example <code>DOMParser</code>.</li><li><b>User input inside a pattern:</b> characters like <code>.</code> or <code>(</code> change the meaning. Escape them, or use <code>includes</code> instead.</li><li><b>Patterns that can run for ages:</b> nested repeats like <code>(a+)+</code> can make the engine try millions of ways on a bad input and freeze the page.</li></ul><div class="think"><p><b>Stop and think.</b> A search box builds <code>new RegExp(userText)</code>. A user types <code>(</code>. What happens?</p><details class="qa"><summary>Show the answer</summary><p><code>new RegExp</code> throws, because <code>(</code> opens a group that never closes. Escape the text first, or search with <code>includes</code>.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Greedy and lazy</h3><p>Quantifiers take as much as they can. <code>/&lt;.+&gt;/</code> on <code>&lt;b&gt;hi&lt;/b&gt;</code> matches the whole thing. Add <code>?</code> to take as little as possible: <code>/&lt;.+?&gt;/</code> matches just <code>&lt;b&gt;</code>.</p><h3>Lookahead</h3><p><code>(?=…)</code> checks what comes next without using it up. A password rule &quot;at least one digit&quot; can be written <code>/^(?=.*\d).{8,}$/</code>, but separate small checks with clear messages are kinder to users.</p><h3>The lastIndex trap</h3><p>A pattern with <code>g</code> remembers where it stopped, in <code>lastIndex</code>. Calling <code>test</code> twice with the same <code>g</code> pattern can give true, then false. Do not use <code>g</code> with <code>test</code>.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A small helper that many apps need: turn a product name into a URL slug.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">slugify.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="slugify.js"><code><span class="k">function</span> <span class="f">slugify</span>(text) {
+  <span class="k">return</span> text
+    .<span class="f">normalize</span>(<span class="s">'NFKD'</span>)
+    .<span class="f">replace</span>(<span class="s">/[\u0300-\u036f]/g</span>, <span class="s">''</span>)
+    .<span class="f">toLowerCase</span>()
+    .<span class="f">replace</span>(<span class="s">/[^a-z0-9]+/g</span>, <span class="s">'-'</span>)
+    .<span class="f">replace</span>(<span class="s">/^-+|-+$/g</span>, <span class="s">''</span>);
+}
+
+console.<span class="f">log</span>(<span class="f">slugify</span>(<span class="s">'  Café Latte, Large! '</span>)); <span class="c">// cafe-latte-large</span></code></pre>
+  <div class="walk-note"><p><b><code>normalize('NFKD')</code></b> splits &quot;é&quot; into &quot;e&quot; plus an accent mark, and the next line removes the marks.</p><p><b><code>[^a-z0-9]+</code></b> turns every run of other characters into one dash.</p><p><b><code>^-+|-+$</code></b> removes dashes at the start and the end. The <code>|</code> means &quot;or&quot;.</p></div></div><div class="lines-box"><p class="lines-title">Escape user text before it goes into a pattern</p><dl class="by-line"><div><dt><code><span class="k">const</span> safe = text.<span class="f">replace</span>(<span class="s">/[.*+?^${}()|[\]\\]/g</span>, <span class="s">'\\$&amp;'</span>);</code></dt><dd>Put a backslash before every sign that has a meaning in a pattern.</dd></div><div><dt><code><span class="k">const</span> re = <span class="k">new</span> <span class="f">RegExp</span>(safe, <span class="s">'i'</span>);</code></dt><dd>Now the user text is matched as plain characters.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Checking a whole value without <code>^</code> and <code>$</code>.</p><p><span class="right">Right</span> Add both anchors, or a longer text with the right part inside still passes.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Writing <code>.</code> to match a dot.</p><p><span class="right">Right</span> Write <code>\.</code>. A plain dot matches any character.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Using a <code>g</code> pattern with <code>test</code> in a loop.</p><p><span class="right">Right</span> Leave out <code>g</code> for <code>test</code>, because <code>lastIndex</code> makes results flip.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Validating email with a giant pattern.</p><p><span class="right">Right</span> Use <code>type=&quot;email&quot;</code> and send a confirmation mail.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Passing user text straight into <code>new RegExp</code>.</p><p><span class="right">Right</span> Escape it first, or use <code>includes</code> for plain text search.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“A regular expression describes text with small pieces read left to right: character classes like \d, quantifiers like + and {6}, anchors ^ and $ for start and end, and groups that bundle and remember parts.”</p><p>“I use test for yes or no, match or matchAll with the g flag to find things, and replace for changes. Named groups make the code readable.”</p><p>“I avoid regex for HTML, emails and URLs, escape user input before building a pattern, and watch out for nested repeats that can make the engine run for a very long time.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What is the difference between <code>match</code> with and without <code>g</code>?</summary><p>Without <code>g</code> you get the first match with its groups. With <code>g</code> you get all matches as plain text, without groups.</p></details><details class="qa"><summary>How do you use a group in a replacement?</summary><p>With <code>$1</code>, or <code>$&lt;name&gt;</code> for a named group, or a function that receives the groups.</p></details><details class="qa"><summary>Why can a regex freeze the page?</summary><p>Some patterns, like nested repeats, can try a huge number of ways on a long input that almost matches.</p></details><details class="qa"><summary>How do you make a pattern from a variable?</summary><p><code>new RegExp(text, flags)</code>, after escaping the special characters in the text.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>\d</code> match?</summary><h4>Answer</h4><p>One digit.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What do <code>^</code> and <code>$</code> mean?</summary><h4>Answer</h4><p>The start and the end of the text.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>+</code> mean?</summary><h4>Answer</h4><p>One or more of the piece before it.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which flag finds all matches?</summary><h4>Answer</h4><p><code>g</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you match a real dot?</summary><h4>Answer</h4><p><code>\.</code></p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does <code>m.groups.year</code> read?</summary><h4>Answer</h4><p>The text matched by the group named year.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Read a pattern left to right, one piece at a time.</li><li>Classes pick one character, quantifiers say how many, anchors fix start and end.</li><li>Groups bundle pieces and remember them. Name them.</li><li>test for yes or no, match and matchAll to find, replace to change.</li><li>Do not use regex for HTML or emails, and escape user input.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions" target="_blank" rel="noopener noreferrer">MDN: Regular expressions</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/matchAll" target="_blank" rel="noopener noreferrer">MDN: String.prototype.matchAll</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/lastIndex" target="_blank" rel="noopener noreferrer">MDN: RegExp lastIndex</a></li><li><a href="https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS" target="_blank" rel="noopener noreferrer">OWASP: Regular expression Denial of Service</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../extras/get-set-by-path.html">get and set by path: lodash-style access with arrays and defaults</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/command-palette-cmd-k.html">Command palette (Cmd+K): fuzzy search and keyboard control</a> <span class="tag Hard">Hard</span></li><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span></li><li><a href="../security/xss.html">What is cross-site scripting (XSS)?</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/regular-expressions">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/proxy-reflect.html"><small>Previous</small>Proxy and Reflect: catch every read and write on an object</a><a class="next" href="../js/execution-context-tdz.html"><small>Next</small>Execution contexts, this, the TDZ and Annex B hoisting: why a script-to-module migration broke</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>regular-expressions</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>
