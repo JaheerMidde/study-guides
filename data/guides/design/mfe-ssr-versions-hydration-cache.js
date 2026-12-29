@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Server-side rendering with federated remotes: versions, hydration, and cache invalidation',
     concepts: ['microfrontends', 'ssr', 'caching', 'performance'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why a page that comes ready from the server only continues properly in the browser with exactly the same versions, and how to cache such pages in spite of releases.',
     ask: ['Which parts are drawn on the server?', 'How long is a finished page kept?', 'How often does each team release?', 'Is there something personal on the page?'],
     plain: 'The server draws a page from parts of four teams and keeps the finished HTML for a day. At noon the team of the reviews releases version 42. Somebody gets the kept page from the morning: the HTML is from version **41**, but the browser loads the script of version **42**. For a moment all looks well. Then the reviews flicker, and the text that the person was just typing is gone.',
@@ -25,7 +25,9 @@
       need: 'Two sentences carry everything. Each page **remembers** with which versions it was drawn, and the browser takes exactly these. And the files of old versions **stay**, as long as a page that needs them can still turn up somewhere.'
     },
     words: [
-      ['SSR', 'The server draws the page and sends finished HTML.'], ['Hydration', 'React connects itself to the HTML that is already there.'], ['Mismatch', 'HTML and script do not say the same.'], ['Plan', 'The list of versions with which this page was drawn.'], ['Suspense boundary', 'React repairs at most up to here.'], ['Retention', 'How long old files are kept.'], ['Cache tag', 'A label on a kept page, for example `part:reviews`.'], ['Stale-while-revalidate', 'Still give out the old one, and draw a new one in the background.']
+      ['SSR', 'The server draws the page and sends finished HTML.'], ['Hydration', 'React connects itself to the HTML that is already there.'], ['Mismatch', 'HTML and script do not say the same.'], ['Plan', 'The list of versions with which this page was drawn.'], ['Suspense boundary', 'React repairs at most up to here.'], ['Retention', 'How long old files are kept.'], ['Cache tag', 'A label on a kept page, for example `part:reviews`.'], ['Stale-while-revalidate', 'Still give out the old one, and draw a new one in the background.'],
+      ['ESI', 'Marks in the HTML at which the CDN puts in another piece.'],
+      ['Edge rendering', 'Building the page in a data centre close to the visitor.']
     ],
     big: [
       { figure: 'plan' },
@@ -55,6 +57,24 @@
           'The browser reads this list and loads **exactly these** files. It never asks for the newest version. That comes with the next page.',
           { play: { id: 'plan', title: 'Try it: the plan travels along', js: "let live = { reviews: 41 };\nfunction draw() {\n  const plan = Object.freeze({ ...live });                     // asked once\n  return { html: 'reviews v' + plan.reviews, plan };\n}\nfunction browser(page, how) {\n  const script = how === 'newest' ? live.reviews : page.plan.reviews;\n  return page.html + ' + script v' + script + (page.html.endsWith('v' + script) ? '  fits' : '  MISMATCH');\n}\nconst kept = draw();                                            // lies in the cache from now on\nlive = { reviews: 42 };                                         // release at noon\nconsole.log('newest:', browser(kept, 'newest'));\nconsole.log('plan:  ', browser(kept, 'plan'));\nconsole.log('new page:', browser(draw(), 'plan'));", task: 'Why does the server have to ask once at the beginning and not anew for each part?' } },
           { think: { q: 'Next.js with a single app: why does one not have this problem there?', a: 'There the HTML and all scripts come from **one** build, and the file names stand in the HTML. The plan is therefore already in it. Only with several independent builds does one have to do it oneself.' } }
+        ]
+      },
+      {
+        title: 'Who puts the pieces together?',
+        body: [
+          'Each team has a server that delivers its piece of HTML. Somebody has to make **one** page out of it. There are three places for that:',
+          { table: { title: 'Three places', head: ['Place', 'How', 'Price'], rows: [
+            ['your own server', 'asks all teams at the same time and writes the page', 'the way from a far country is long'],
+            ['the CDN with **ESI**', 'the page contains marks, the CDN replaces them', 'only simple things, not every CDN can do it'],
+            ['the CDN with a program (**edge**)', 'a small worker does what the server did, only closer', 'small memory, short time, no usual Node packages']
+          ] } },
+          { word: ['ESI', '"Edge Side Includes". In the HTML there is `<esi:include src="/reviews/pen" />`. The CDN fetches this piece and puts it in. Each piece may have its own storing time.'] },
+          { play: { id: 'esi', title: 'Try it: a tiny CDN', task: 'Give the reviews 0 seconds. How often are they fetched then?', js: "const origin = { '/pen': () => '<h1>Pen</h1><esi:include src=\"/reviews/pen\" onerror=\"continue\"/><esi:include src=\"/also/pen\" onerror=\"continue\"/>', '/reviews/pen': () => '<p>4.6 stars</p>', '/also/pen': () => { throw new Error('down'); } };\nconst seconds = { '/pen': 3600, '/reviews/pen': 60, '/also/pen': 600 };\nconst kept = new Map(); let now = 0, fetched = [];\nfunction get(path) {\n  const k = kept.get(path);\n  if (k && now - k.at < seconds[path]) return k.html;\n  fetched.push(path);\n  const html = origin[path]();\n  kept.set(path, { html, at: now });\n  return html;\n}\nconst page = path => get(path).replace(/<esi:include src=\"([^\"]+)\" onerror=\"continue\"\\/>/g, (_, src) => { try { return get(src); } catch { return ''; } });\nconsole.log(page('/pen'));\nnow = 120; fetched = [];\npage('/pen');\nconsole.log('two minutes later fetched:', fetched);" } },
+          'You see the advantage: the page itself stays for an hour, only the reviews are renewed. And the failed part simply disappears.',
+          'And the disadvantage for our topic: ESI knows nothing of versions. The plan has to travel along anyway. So each piece brings a small block with its version, and the browser collects these blocks instead of **one** list.',
+          { word: ['Edge rendering', 'A worker in the CDN fetches the pieces, writes the plan and sends the page as a stream. The first bytes are with the visitor after 30 instead of 200 milliseconds.'] },
+          'It is only worth it if the **data** are close as well. If the worker in Mumbai has to ask a database in Frankfurt four times, it is slower than a server in Frankfurt. So: put finished pieces at the edge, leave calculating with the data.',
+          { think: { q: 'When do you take ESI, and when a worker at the edge?', a: 'ESI if only finished pieces have to be put in and the CDN can do it. A worker if there has to be a decision: a plan, an experiment, a time limit per part.' } }
         ]
       },
       {
@@ -144,7 +164,9 @@
       ['How long should a page be kept?', 'As long as its content may be old. Since one can mark by label, a day is all right. Without labels rather a few minutes.'],
       ['What does the CDN need for this?', 'Labels and marking as old (soft purge). Fastly and Cloudflare have it. Without it, a small own table from label to addresses helps.'],
       ['How do you test it?', 'Draw a page with version 41, change the live list to 42, and only then open it in the browser. There must be no request for 42 and no recoverable error.'],
-      ['Is it worth it for parts that nobody can press?', 'No. They need no script and no hydration. Then only the HTML is sent, and versions no longer matter there.']
+      ['Is it worth it for parts that nobody can press?', 'No. They need no script and no hydration. Then only the HTML is sent, and versions no longer matter there.'],
+      ['What is ESI?', 'Marks in the HTML that the CDN replaces by another piece. Each piece has its own storing time, and a missing one can be left out.'],
+      ['Is rendering at the edge always faster?', 'No. Only if the data are close too. Many round trips to a distant database eat up the gain.']
     ],
     quiz: [
       ['What does React do with a mismatch?', 'It draws anew up to the next Suspense boundary, and leaves wrong attributes.'],
@@ -152,7 +174,8 @@
       ['Which version does the browser load?', 'The one in the plan, never the newest.'],
       ['How long do old files stay?', 'Cache time plus the time of open tabs.'],
       ['Why mark instead of throwing away?', 'Otherwise all visitors hit the server at once.'],
-      ['Why does the drawing server get no cookies?', 'The page is kept for everybody.']
+      ['Why does the drawing server get no cookies?', 'The page is kept for everybody.'],
+      ['What does `onerror="continue"` do at an ESI mark?', 'If the piece fails, the page is delivered without it.']
     ],
     takeaways: [
       'HTML and script are a pair.',

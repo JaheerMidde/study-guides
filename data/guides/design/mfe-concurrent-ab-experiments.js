@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Run 30 concurrent A/B experiments across micro-frontends without flicker or cache poisoning',
     concepts: ['microfrontends', 'experiments', 'caching', 'performance'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can run many experiments at the same time on a page of several parts, without anything flickering, and without the cache handing people the wrong version.',
     ask: ['How many experiments run at the same time?', 'Is the page kept in the CDN?', 'May one person be in several experiments?', 'What decides at the end, and after how long?'],
     plain: 'You want to know whether a green button sells more than a blue one. So half of the people get green. That is simple. But there are 30 such experiments from six teams, and the page comes finished from the CDN. The first visitor gets green, the CDN keeps this page, and now **everybody** gets green. And with thirty experiments, one of them always "wins", even if nothing was changed at all.',
@@ -25,7 +25,8 @@
       need: 'Three ideas. The group of a person is **calculated** and not drawn by lot. The page is kept only **once**, with gaps, and the gaps are filled in just before delivery. And before anybody looks at the winner, one checks whether the experiment itself is sound.'
     },
     words: [
-      ['Experiment', 'Different people see different versions, and one compares.'], ['Variant', 'One of these versions: A or B.'], ['Hash', 'Calculates a fixed number from a text.'], ['Edge', 'A server of the CDN near the visitor. It can run small programs.'], ['Cache key', 'By this the CDN finds a kept page.'], ['Poisoned cache', 'A wrong page has been kept and is given to everybody.'], ['Flicker', 'First A appears, then it jumps to B.'], ['Layer', 'Experiments that exclude each other share one.'], ['Exposure', 'This person has really seen the variant.'], ['p-value', 'How often chance alone would give such a difference.']
+      ['Experiment', 'Different people see different versions, and one compares.'], ['Variant', 'One of these versions: A or B.'], ['Hash', 'Calculates a fixed number from a text.'], ['Edge', 'A server of the CDN near the visitor. It can run small programs.'], ['Cache key', 'By this the CDN finds a kept page.'], ['Poisoned cache', 'A wrong page has been kept and is given to everybody.'], ['Flicker', 'First A appears, then it jumps to B.'], ['Layer', 'Experiments that exclude each other share one.'], ['Exposure', 'This person has really seen the variant.'], ['p-value', 'How often chance alone would give such a difference.'],
+      ['Holdout', 'A small group of visitors that gets none of the experiments for a long time.']
     ],
     big: [
       { figure: 'fill' },
@@ -70,6 +71,20 @@
         ]
       },
       {
+        title: 'When the page is not loaded anew',
+        body: [
+          'The edge writes the groups into the page. But many shops are single page apps (SPA). They load only **one** page, and after that the script changes the content. This is called client-side navigation. The person goes from the list to the product, and no request passes the edge. Three things go wrong then:',
+          { table: { title: 'Changing the page without loading', head: ['Problem', 'Remedy'], rows: [
+            ['the new page has other experiments', 'the edge writes **all** groups of this visitor into the first page, not only those of this page'],
+            ['the exposure is reported once and never again', 'report per experiment when the place becomes visible, each time a page is opened, and count each person once'],
+            ['the page has been open for two hours, the experiment has ended', 'the list has a date. Ask for it anew every few minutes, but do not change anything that one is just looking at.']
+          ] } },
+          { play: { id: 'spa', title: 'Try it: what is reported?', task: 'Go to the product page twice. How often may "exposed" be counted per person?', js: "const groups = { button: 'B', gallery: 'A', filter: 'B' };           // from the first HTML\nconst uses = { '/list': ['filter'], '/pen': ['button', 'gallery'], '/help': [] };\nconst reported = new Set();\nfunction open(path) {\n  for (const id of uses[path]) {\n    const key = id;                                                  // once per person and experiment\n    if (reported.has(key)) { console.log(path, id, groups[id], '(already counted)'); continue; }\n    reported.add(key);\n    console.log(path, id, groups[id], 'EXPOSED');\n  }\n  if (!uses[path].length) console.log(path, 'nothing to report');\n}\n['/list', '/pen', '/help', '/pen'].forEach(open);" } },
+          'The important rule: while somebody is on the page, their variant **does not change**. Imagine that the button jumps from green to blue while they are reaching for it. New groups only apply from the next page on.',
+          { think: { q: 'Somebody signs in in the middle of the visit. Their number changes from the cookie to the account. What happens to the groups?', a: 'They would be calculated anew, and the person would jump. So keep the cookie number for experiments that begin before signing in, or divide by account only behind the sign-in.' } }
+        ]
+      },
+      {
         title: 'In each other\'s way',
         body: [
           'Two teams change the same button. One makes it green, the other writes "Order now". Four mixtures arise, and one of them is green text on a green ground.',
@@ -100,6 +115,19 @@
           'So decide beforehand and write it down: **one** deciding number, the duration, and the smallest effect that interests you. And look at the result once, at the end.',
           { demo: 1 },
           { think: { q: 'May one look in between to see whether something has broken?', a: 'Yes, at errors and speed. This is for safety, and one stops if it gets worse. Only not at the winner.' } }
+        ]
+      },
+      {
+        title: 'Did all of it together bring anything?',
+        body: [
+          'In one year 30 experiments "won", each with 1 or 2 percent more. So nearly 60 percent more sales? Of course the sales have not risen like that. Where has it gone?',
+          { list: ['Some of them were chance.', 'Some effects fade when the novelty is over.', 'Some take from each other: two experiments bring the same customers to buy earlier.'] },
+          { word: ['Holdout', '2 to 5 percent of the visitors get the **old** page for a whole quarter, without any of the new things. At the end you compare them with everybody else.'] },
+          { play: { id: 'holdout', title: 'Try it: the honest sum', task: 'Set the share of real winners to 0.9. How large is the gap then?', js: "let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;\nlet claimed = 1, real = 1;\nfor (let i = 0; i < 30; i++) {\n  const measured = 0.01 + random() * 0.01;                  // each \"winner\" says 1 to 2 percent\n  claimed *= 1 + measured;\n  if (random() < 0.3) real *= 1 + measured * 0.6;           // only some are real, and part of it fades\n}\nconsole.log('sum of all winners: +' + ((claimed - 1) * 100).toFixed(0) + ' %');\nconsole.log('against the holdout: +' + ((real - 1) * 100).toFixed(0) + ' %');" } },
+          'The second number is sobering, and it is the honest one. Management should see this one.',
+          "How do you build it? The holdout is a calculation **before** all others: `bucket(visitor + ':holdout-2027-q1') < 3 %`. Whoever is in it gets A everywhere. At the beginning of the next quarter there is a new name, so that not the same people always wait.",
+          'What must not be in it: corrections of mistakes, safety and laws. Nobody may be kept on a broken page for the sake of a number.',
+          { think: { q: 'What does a holdout cost?', a: '3 percent of the visitors do not get the improvements for three months, and old code has to stay that long. So not for every small team, but once for the whole shop.' } }
         ]
       }
     ],
@@ -133,7 +161,9 @@
       { wrong: 'The same hash for all experiments.', right: 'The name of the experiment belongs in it.' },
       { wrong: 'All variants in the cache key.', right: 'One page with gaps. Only large changes go into the key.' },
       { wrong: 'Hiding the page until a script has decided.', right: 'Decide before the page arrives.' },
-      { wrong: 'Looking every day, and stopping when it is green.', right: 'Fix duration and number beforehand.' }
+      { wrong: 'Looking every day, and stopping when it is green.', right: 'Fix duration and number beforehand.' },
+      { wrong: 'Adding up the profits of all winners.', right: 'Some were chance, some fade. A holdout group shows the real sum.' },
+      { wrong: 'Changing the variant while somebody is on the page.', right: 'New groups only apply from the next page on.' }
     ],
     say: [
       'The group is calculated: a hash of visitor and experiment. So everybody always sees the same, no database is needed, and all parts arrive at the same result.',
@@ -145,7 +175,9 @@
       ['What if somebody uses two devices?', 'Not signed in, they count as two people. This makes the result a little less sharp, but not wrong. For experiments that concern the account, take the id of the person.'],
       ['How do you deal with thirty results at once?', 'Fewer experiments with a clear question. And for many at once a stricter limit, for example 1 instead of 5 percent. Or repeat a surprising winner once more.'],
       ['Is an experiment always necessary?', 'No. Mistakes are repaired, rules are followed, without a test. An experiment is worth it when reasonable people disagree and the answer changes something.'],
-      ['Does it also work for the micro-frontends themselves?', 'Yes. "Version 42 for 5 percent" is the same calculation. There one asks whether it has broken, and not whether it sells more.']
+      ['Does it also work for the micro-frontends themselves?', 'Yes. "Version 42 for 5 percent" is the same calculation. There one asks whether it has broken, and not whether it sells more.'],
+      ['What is a holdout group?', 'A few percent who get none of the new things for a quarter. The comparison with them shows what all the experiments together really brought.'],
+      ['What is different when changing the page in a single page app?', 'No request goes through the edge when changing the page. So the first page brings all groups along, the exposure is reported per place, and a variant never changes while one is looking at it.']
     ],
     quiz: [
       ['From what is the group calculated?', 'From the visitor and the name of the experiment.'],
@@ -153,7 +185,8 @@
       ['How often is a page kept?', 'Once, with gaps that the edge fills in.'],
       ['What is a layer for?', 'So that each person is in at most one of several conflicting experiments.'],
       ['What do you check before the winner?', 'Whether the division is as planned.'],
-      ['Why not look every day?', 'At some point chance alone makes it green.']
+      ['Why not look every day?', 'At some point chance alone makes it green.'],
+      ['Who gets into the holdout group for the next quarter?', 'Other people, because the name in the hash changes.']
     ],
     takeaways: [
       'Calculate, do not draw lots.',

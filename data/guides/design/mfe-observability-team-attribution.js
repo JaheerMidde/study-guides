@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Attribute every error and slow interaction to the remote and team that owns it',
     concepts: ['microfrontends', 'observability', 'performance', 'staff'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can find out, for each error and each slow click on a page made of several parts, which part and which team it belongs to, automatically.',
     ask: ['How many teams put something on the same page?', 'Do the files of the parts lie in separate folders?', 'Where are the source maps?', 'Who gets a message at three in the morning?'],
     plain: 'Four teams put their parts on one page. In the error tool stands: `TypeError: cannot read "price"`, 3,000 times since noon. The basket team says: "not ours". The product team says the same. After two hours it turns out that it was the search. The error was corrected in five minutes. Finding out **whose** it is took two hours. This can be done by a program in a millisecond.',
@@ -25,7 +25,8 @@
       need: 'The whole idea: the owner is **in the address**. If the code of the basket lies under `/basket/42/`, each line in the error text says where it comes from. One only has to read it. The rest of the guide deals with the cases in which this is not enough.'
     },
     words: [
-      ['Stack', 'The list of functions that were running when the error happened.'], ['Owner', 'The team that has to repair it.'], ['Collector', 'The one piece of code that receives all errors.'], ['CORS', 'Permission to read a file from another host.'], ['Error boundary', 'Catches errors while React draws a part.'], ['Source map', 'Translates compressed code back to yours.'], ['Release', 'Which version of a part was running.'], ['Long animation frame', 'A picture that took longer than 50 ms, with the scripts to blame.'], ['INP', 'How long the page takes to react to a click.'], ['Profiler', 'React measures how long a part needed for drawing.']
+      ['Stack', 'The list of functions that were running when the error happened.'], ['Owner', 'The team that has to repair it.'], ['Collector', 'The one piece of code that receives all errors.'], ['CORS', 'Permission to read a file from another host.'], ['Error boundary', 'Catches errors while React draws a part.'], ['Source map', 'Translates compressed code back to yours.'], ['Release', 'Which version of a part was running.'], ['Long animation frame', 'A picture that took longer than 50 ms, with the scripts to blame.'], ['INP', 'How long the page takes to react to a click.'], ['Profiler', 'React measures how long a part needed for drawing.'],
+      ['Timing-Allow-Origin', 'Header with which a foreign host allows exact loading times to be read.']
     ],
     big: [
       { figure: 'read' },
@@ -69,6 +70,19 @@
         ]
       },
       {
+        title: 'Slow, but which part? The loading times',
+        body: [
+          "Not only errors need an owner, slow files do as well. The browser notes for each file how long everything took: `performance.getEntriesByType('resource')`. For files of the parts you see this:",
+          { code: { label: 'what the browser gives away', lang: 'js', src: "{ name: 'https://parts.example/search/18/client.js', duration: 840,\n  requestStart: 0, responseStart: 0, transferSize: 0 }      // zeros!" } },
+          '840 ms altogether, and otherwise only zeros. Was the server slow, or is the file large? You do not find out. Why does the browser hide this? From exact times and sizes a foreign page could guess whether somebody is signed in elsewhere.',
+          { word: ['Timing-Allow-Origin', 'The other host sends `Timing-Allow-Origin: https://shop.example`. Then this page may see the exact values. With `*` everybody may, and for public files that is all right.'] },
+          { play: { id: 'timing', title: 'Try it: divide by part', task: 'Give `basket` the header as well. What do you then find out about it?', js: "const entries = [\n  { name: '/search/18/client.js', duration: 840, requestStart: 120, responseStart: 700, transferSize: 41_000 },\n  { name: '/reviews/7/client.js', duration: 620, requestStart: 90, responseStart: 130, transferSize: 890_000 },\n  { name: '/basket/42/client.js', duration: 900, requestStart: 0, responseStart: 0, transferSize: 0 },\n];\nfor (const e of entries) {\n  const part = e.name.split('/')[1];\n  if (!e.responseStart) { console.log(part.padEnd(8), e.duration, 'ms, reason hidden: Timing-Allow-Origin is missing'); continue; }\n  const waiting = e.responseStart - e.requestStart, loading = e.duration - e.responseStart;\n  console.log(part.padEnd(8), e.duration, 'ms, waiting', waiting, 'loading', loading, '->', waiting > loading ? 'server or cache of this team' : `file too large (${Math.round(e.transferSize / 1000)} kB)`);\n}" } },
+          'The same number, 600 to 900 ms, and two quite different tasks. The search team has to look at its cache, the reviews team at its bundle.',
+          'So there are three headers that every folder of a part should send from the first day: `Access-Control-Allow-Origin` for readable errors, `Timing-Allow-Origin` for times, and a long `Cache-Control`. Put them into the common pipeline, and no team can forget them.',
+          { think: { q: '`transferSize` is 0, although the header is there. What does this mean?', a: 'The file came from the cache of the browser. Nothing was transferred.' } }
+        ]
+      },
+      {
         title: 'If the address is not enough',
         body: [
           'A shared button from the design system breaks while drawing. The stack: button, React, React, React. No part appears in it at all! For React **itself** calls the components.',
@@ -88,6 +102,17 @@
           'The normal React build does not report this, though. For it there is `react-dom/profiling`. It is somewhat slower, so give it to a small share of the visitors.',
           { demo: 0 },
           { think: { q: 'A click in the basket, and the search costs 240 ms. How can this be?', a: 'It listens to the same store and draws itself anew, although nothing in it has changed. Such things are only found if one looks across the parts.' } }
+        ]
+      },
+      {
+        title: 'From the click to the server',
+        body: [
+          '"Search is slow." The search team says: "Our server answers in 80 ms." Both can be right. To see it, the click and the request need a **common number**:',
+          { ordered: ['The collector makes up a random number for each action, for example `a81f…`.', 'It goes along with each request, in the header `traceparent`.', 'Each server writes it into its log and passes it on to the next one.', 'In the tool you see **one** picture: click, request, server, database.'] },
+          { play: { id: 'trace', title: 'Try it: where does the time go?', task: 'Which team would you call? And who would have been called without the picture?', js: "const spans = [\n  { who: 'browser: basket', what: 'click until sent', from: 0, to: 45 },\n  { who: 'network', what: 'way there', from: 45, to: 165 },\n  { who: 'BFF', what: 'check session', from: 165, to: 395 },\n  { who: 'search server', what: 'search', from: 395, to: 475 },\n  { who: 'network', what: 'way back', from: 475, to: 595 },\n  { who: 'browser: search', what: 'draw the list', from: 595, to: 850 },\n];\nfor (const s of spans) console.log(s.who.padEnd(16), ' '.repeat(s.from / 20) + '='.repeat(Math.max(1, (s.to - s.from) / 20)), s.to - s.from, 'ms', s.what);\nconst slowest = spans.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));\nconsole.log('slowest piece:', slowest.who, '-', slowest.what);" } },
+          'The search server really needs only 80 ms. Checking the session and drawing cost six times as much. Without this picture two teams would argue about whose number is right.',
+          'Do not send this for each visitor, that is too much. One percent is enough, plus **all** with an error. And do not put anything personal into the number. It is random and belongs to one action.',
+          { think: { q: 'Why must the header `traceparent` not go to foreign hosts?', a: 'They do not need it, and an unknown header triggers a preflight request with them. So only add it to your own addresses.' } }
         ]
       },
       {
@@ -132,7 +157,8 @@
       { wrong: 'The top line of the stack is the culprit.', right: 'Skip shared code.' },
       { wrong: 'Scripts from the CDN without `crossorigin`.', right: 'Otherwise only `Script error.` arrives.' },
       { wrong: 'Source maps publicly on the CDN.', right: 'In a private place, by part and version.' },
-      { wrong: 'A ranking of teams by errors.', right: 'Measure how fast they are repaired.' }
+      { wrong: 'A ranking of teams by errors.', right: 'Measure how fast they are repaired.' },
+      { wrong: 'Files of the parts without `Timing-Allow-Origin`.', right: 'All times are zero, and nobody knows whether the server or the size is to blame.' }
     ],
     say: [
       'The shell starts one collector, and the parts only get a `report` function. With each message go the versions of all parts on the page.',
@@ -144,7 +170,9 @@
       ['What if all teams share one bundle?', 'Then the address does not help. The bundler can write the name of the part into the names of the files (chunks), or the source map leads to the folder in the repository, and this to the owner.'],
       ['Who gets errors in shared code?', 'Usually the caller. But if the same shared line breaks in several parts, the owner of the shared code. This is easy to calculate: the same line, more than one part.'],
       ['How do you introduce this with teams that have their own tool?', 'First only collect in addition and show them how many errors they do not see. Then switch theirs off, one after the other.'],
-      ['What does somebody on duty see first?', 'Which part, since which version, for how many people, and a button to go back to the previous version. Not the stack.']
+      ['What does somebody on duty see first?', 'Which part, since which version, for how many people, and a button to go back to the previous version. Not the stack.'],
+      ['Why do you only see zeros in the loading times?', 'The file comes from another host that does not send `Timing-Allow-Origin`. The browser then hides details.'],
+      ['How do you find out whether the browser, the network or the server is slow?', 'Each action gets a random number that goes along in the header `traceparent`. All servers write it down, and in one picture you see the pieces.']
     ],
     quiz: [
       ['Where does one read the owner?', 'From the addresses in the stack.'],
@@ -152,7 +180,8 @@
       ['What does "Script error." mean?', 'The script comes from another host without CORS.'],
       ['When does the error boundary help?', 'If no part is in the stack, as with shared components while drawing.'],
       ['What names the scripts for a slow click?', 'A long animation frame.'],
-      ['How often is the same error sent?', 'The 1st, 10th, 100th time, with the number.']
+      ['How often is the same error sent?', 'The 1st, 10th, 100th time, with the number.'],
+      ['Which three headers should the files of each part have?', '`Access-Control-Allow-Origin`, `Timing-Allow-Origin` and a long `Cache-Control`.']
     ],
     takeaways: [
       'The address knows the owner.',

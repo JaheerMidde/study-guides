@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Load a partner-built remote into checkout without handing over your origin',
     concepts: ['microfrontends', 'security', 'iframe', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can put something of another company into your checkout without its code being able to read card numbers or order in the name of your customers.',
     ask: ['What exactly does the partner need to know?', 'Which data may never go there?', 'Can people still buy if the partner is down?', 'How do we learn what the customer has chosen?'],
     plain: 'A partner offers insurance for expensive goods, and it should be chosen directly in the checkout. The partner says: "Just include our script, one line." It is quick. But a script on your page may do **everything** that your own code may do: read the card field, change the address, send orders. And whoever breaks into the partner tomorrow is also in with you.',
@@ -25,7 +25,9 @@
       need: 'There is only one real wall in the browser: **another origin**. So the partner gets a window of its own, an `<iframe>` from another domain. Both talk through a narrow hatch, with few words, and each one is checked. And what really counts is told by its **server** to yours.'
     },
     words: [
-      ['Origin', 'Protocol, domain and port together.'], ['iframe', 'A page within the page.'], ['sandbox', 'Takes rights away from an iframe.'], ['postMessage', 'Send a message to another window.'], ['MessageChannel', 'A private line between two windows.'], ['Ticket', 'A signed note with only the necessary data.'], ['Signature', 'Proves who wrote something and that nobody has changed it.'], ['Webhook', 'The server of the partner calls yours.'], ['CSP', 'A list of what the page may load at all.'], ['Supply chain', 'Everything foreign that your page rests on.']
+      ['Origin', 'Protocol, domain and port together.'], ['iframe', 'A page within the page.'], ['sandbox', 'Takes rights away from an iframe.'], ['postMessage', 'Send a message to another window.'], ['MessageChannel', 'A private line between two windows.'], ['Ticket', 'A signed note with only the necessary data.'], ['Signature', 'Proves who wrote something and that nobody has changed it.'], ['Webhook', 'The server of the partner calls yours.'], ['CSP', 'A list of what the page may load at all.'], ['Supply chain', 'Everything foreign that your page rests on.'],
+      ['Clickjacking', 'Somebody puts your page invisibly over their own, so that people click on it without knowing.'],
+      ['Partitioned cookie', 'A cookie that has a drawer of its own for each page in which the window stands.']
     ],
     big: [
       { figure: 'wall' },
@@ -52,7 +54,7 @@
             ['  sandbox="allow-scripts allow-forms allow-same-origin"', 'It may run scripts and have its own storage.'],
             ['  allow=""', 'No camera, no location, no payment.'],
             ['  title="Insurance"', 'A name for screen readers.'],
-            ['></iframe>', '']
+            ['></iframe>', 'The end. Without a closing tag the rest of the page would disappear into the window.']
           ] } },
           { word: ['CSP', 'And in the header of your page: `frame-src https://box.partner.example`. So only this window can be opened, no other.'] },
           'What is **not** in the list: `allow-top-navigation`. Otherwise the window could send your whole page to a false one.',
@@ -80,6 +82,30 @@
           { play: { id: 'ticket', title: 'Try it: a signed ticket', js: "// a toy for looking at. The real calculation is called HMAC, see section 6\nfunction seal(text, secret) {\n  let h = 7;\n  for (const c of secret + text + secret) h = Math.imul(h ^ c.charCodeAt(0), 16777619) ^ (h >>> 13);\n  return (h >>> 0).toString(16);\n}\nconst text = JSON.stringify({ order: 'o-17', amount: 48000, until: 1000 });\nconst s = seal(text, 'common secret');\nconst cheap = text.replace('48000', '100');\nconsole.log('ticket:', text, s);\nconsole.log('unchanged:            ', seal(text, 'common secret') === s);\nconsole.log('amount changed:       ', seal(cheap, 'common secret') === s);\nconsole.log('new seal, secret guessed:', seal(cheap, 'my secret') === seal(cheap, 'common secret'));", task: 'What is `until` for? Think of a copied ticket.' } },
           'The ticket is valid for ten minutes and for this one order. If it gets lost, little happens.',
           { think: { q: 'Can the customer read what is on the ticket?', a: 'Yes, signed does not mean encrypted. So nothing belongs on it that the customer must not see.' } }
+        ]
+      },
+      {
+        title: 'Can the window remember anything?',
+        body: [
+          'The partner wants to sign somebody in or remember a choice. For the browser it is a **third party**: its cookies are in a window on your page. Many browsers block such cookies, because they were used to follow people across the whole web.',
+          { word: ['Partitioned cookie', '`Set-Cookie: __Host-box=8f3; Secure; Path=/; SameSite=None; Partitioned`. The browser puts it into a drawer with **two** labels: the partner and the page around it. In all current browsers since December 2025.'] },
+          { play: { id: 'jars', title: 'Try it: two labels', task: 'Take `Partitioned` away. What could the partner then find out?', js: "const jar = new Map();\nconst key = (host, top, partitioned) => partitioned ? `${host} in ${top}` : host;\nfunction visit(top, partitioned) {\n  const k = key('box.partner.example', top, partitioned);\n  if (!jar.has(k)) jar.set(k, 'visitor-' + (jar.size + 1));\n  return jar.get(k);\n}\nfor (const partitioned of [true, false]) {\n  jar.clear();\n  console.log(partitioned ? 'partitioned:  ' : 'old way:      ', visit('shop-a.example', partitioned), visit('shop-b.example', partitioned), visit('shop-a.example', partitioned));\n}" } },
+          'In your shop the window recognises somebody again. In another shop it is a stranger once more. This is exactly what you want: the partner can work, but not follow anybody.',
+          '`SameSite=None` must be there, otherwise the cookie is not sent in a window at all. `localStorage` in windows is divided in the same way today.',
+          'For the insurance you do not need any of this. The signed ticket says everything. So the best answer is: "It works completely without cookies, then no browser can break it."',
+          { think: { q: 'The partner says that signing in works in their own test, but not in your checkout. What do you suspect?', a: 'In the test the page was open directly, in the checkout it is in a foreign window. Its cookie has no `SameSite=None` and `Partitioned`, or the browser blocks it.' } },
+          '# The other way round: who puts you into a window?',
+          'So far we have put somebody else into a window. Now turn it round. A foreign page puts **your** checkout into an `<iframe>` and makes it invisible. It places it exactly over its own button "Win a prize".',
+          { word: ['Clickjacking', 'The person believes that they are clicking on the prize. In reality they click on "Pay" in your page, in which they are signed in.'] },
+          { play: { id: 'clickjack', title: 'Try it: made visible', task: 'Set the opacity to 0. What does the person see then, and what do they click?', html: "<style>\n  .stage { position: relative; width: 240px; height: 70px; }\n  .stage > * { position: absolute; inset: 10px; font-size: 1rem; }\n  .victim { opacity: 0.4; background: #e63946; color: white; }\n</style>\n<div class=\"stage\">\n  <button class=\"bait\">Win a prize!</button>\n  <button class=\"victim\" onclick=\"this.closest('.stage').nextElementSibling.textContent = 'You have just pressed PAY.'\">Pay ₹9,000</button>\n</div>\n<p>Press the button.</p>" } },
+          'Your page has to say who may put it into a window. One header is enough:',
+          { lines: { title: 'Who may frame me?', lang: 'http', rows: [
+            ["Content-Security-Policy: frame-ancestors 'none'", 'Nobody. Right for the checkout and for everything behind a sign-in.'],
+            ['Content-Security-Policy: frame-ancestors https://shop.example', 'Or only certain pages. The partner needs this one: only its customers may embed the box.'],
+            ['X-Frame-Options: DENY', 'The old form, for old browsers. It only knows "nobody" and "only myself".']
+          ] } },
+          'Do not confuse the two directives: `frame-src` says whom **I** may put into a window. `frame-ancestors` says who may put **me** into one. The second one does not work in a `<meta>` tag, only as a header.',
+          { think: { q: 'And does `SameSite` on the session cookie help too?', a: 'Yes, as a second wall. With `Lax` or `Strict` the cookie does not go along in a foreign window, so nobody is signed in there. Use both.' } }
         ]
       },
       {
@@ -136,7 +162,8 @@
       { wrong: 'The window lies on a subdomain of yours.', right: 'A separate domain. Otherwise cookies for the whole domain go along.' },
       { wrong: '`event.origin.startsWith(…)`', right: 'Compare exactly.' },
       { wrong: '`postMessage(ticket, "*")`', right: 'Name the exact receiver.' },
-      { wrong: 'Marking the order as insured because the window says so.', right: 'Only the signed message between the servers counts.' }
+      { wrong: 'Marking the order as insured because the window says so.', right: 'Only the signed message between the servers counts.' },
+      { wrong: 'A checkout without `frame-ancestors`.', right: "Anybody can put it invisibly over their own page. Send `frame-ancestors 'none'`." }
     ],
     say: [
       'Code of another company does not run in our checkout, not as a script and not as a federated part. It would have all the rights of the page. So it gets an iframe on another domain, with a short `sandbox` list and an exact `frame-src` in the CSP.',
@@ -148,7 +175,9 @@
       ['The partner insists on a script. What do you say?', 'I explain what it could do, and that our card rules forbid it. Then I offer the iframe with a ready-made example. Most have both.'],
       ['How do you change the vocabulary later?', 'A version in the address of the window (`/v1`) and in the greeting. New words are ignored by old sides. For breaks a `/v2`, with both side by side for a while.'],
       ['Is a sandbox without `allow-same-origin` not safer?', 'It is stricter: the window then has no storage and its origin is `null`. Many partners do not work like this, and then one can no longer check `event.origin`. With a foreign domain the gain is small.'],
-      ['Who pays if the partner reports a wrong amount?', 'This belongs in the contract and not only in the code. Technically: note every deviation, and a person has a look.']
+      ['Who pays if the partner reports a wrong amount?', 'This belongs in the contract and not only in the code. Technically: note every deviation, and a person has a look.'],
+      ['What is clickjacking, and what helps?', 'Your page lies invisibly over a foreign one, and people click on it unknowingly. The header `frame-ancestors` forbids embedding, and `SameSite` cookies make sure nobody is signed in there.'],
+      ['Why does the sign-in of a partner fail inside an iframe?', 'Its cookie is a third-party cookie there. It needs `SameSite=None; Secure; Partitioned`, or better a design without cookies, with a signed ticket.']
     ],
     quiz: [
       ['Which rights does a foreign script have?', 'All those of the page that loads it.'],
@@ -156,7 +185,9 @@
       ['How do you compare the origin?', 'Exactly, with `===`.'],
       ['What stands on the ticket?', 'Order, amount, kind, end. Nothing personal.'],
       ['When is the order insured?', 'When the signed message of the server fits our amount.'],
-      ['What if the partner does not answer?', 'The checkout goes on without it.']
+      ['What if the partner does not answer?', 'The checkout goes on without it.'],
+      ['`frame-src` or `frame-ancestors`: which one protects **your** page from being embedded?', '`frame-ancestors`.'],
+      ['What does `Partitioned` change?', 'The cookie has a drawer of its own for each surrounding page. So nobody can be followed across several pages.']
     ],
     takeaways: [
       'A script is never a guest.',

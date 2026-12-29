@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Orchestrate remote-entry contracts across 6 independently deployed repos',
     concepts: ['microfrontends', 'architecture', 'reliability', 'bundling'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain how six teams release parts of the same page independently of each other, without one of them breaking the page.',
     ask: ['How many parts and teams are there?', 'How often does each one release?', 'How quickly must one be able to go back?', 'Who may change what is live?'],
     plain: 'A page is put together from six parts. Each one comes from another repository and is loaded in the browser by a small file, `remoteEntry.js`. Team "basket" renames a property on Tuesday. Its tests are green. On Wednesday the product page is empty, because **its** part still uses the old name. Who should have noticed that?',
@@ -25,7 +25,9 @@
       need: 'Two ideas. First: finished files are **never overwritten**. A small list says which version counts. Second: what the parts promise each other is written down as **data**, and a program compares it **before** something goes live.'
     },
     words: [
-      ['Remote', 'A part that is loaded at run time.'], ['Shell', 'The page that loads the parts.'], ['remoteEntry.js', 'The first file of a part. It knows the others.'], ['Chunk', 'A piece of the code as a file of its own.'], ['Manifest', 'The list: which version of which part counts.'], ['Registry', 'The place that keeps the list and checks changes.'], ['Contract', 'What a part offers and what it needs, as data.'], ['Revision', 'The number of the list.'], ['Expand and contract', 'First add, then change over, then remove.']
+      ['Remote', 'A part that is loaded at run time.'], ['Shell', 'The page that loads the parts.'], ['remoteEntry.js', 'The first file of a part. It knows the others.'], ['Chunk', 'A piece of the code as a file of its own.'], ['Manifest', 'The list: which version of which part counts.'], ['Registry', 'The place that keeps the list and checks changes.'], ['Contract', 'What a part offers and what it needs, as data.'], ['Revision', 'The number of the list.'], ['Expand and contract', 'First add, then change over, then remove.'],
+      ['init', 'Function of a remote: takes the shared packages, before anything is fetched.'],
+      ['get', 'Function of a remote: gives back a part by its name.']
     ],
     big: [
       { figure: 'list' },
@@ -52,6 +54,31 @@
           { word: ['Shell', 'The page fetches the list **once** when loading and keeps to it until it is reloaded. If it asked anew for each part, parts from two lists could get mixed.'] },
           { stepper: 'release' },
           { think: { q: 'How long may a browser keep the list?', a: 'Not at all, or only a few seconds (`no-cache`). It is small. The large files behind it may be kept for ever.' } }
+        ]
+      },
+      {
+        title: 'What happens when loading? The code',
+        body: [
+          '"Then the shell loads the remote." How exactly? Behind Module Federation there are only four steps, and you should have written them once:',
+          { word: ['init', 'Each `remoteEntry.js` offers `init(shared)`. The shell hands over which packages already exist, for example React.'] },
+          { word: ['get', "And `get('./Dialog')`. It gives back a promise for a **factory**: a function that makes the module."] },
+          { lines: { title: 'load a part by hand', lang: 'js', rows: [
+            ['async function loadModule(url, name, shared) {', 'Address from the list, name of the module, common packages.'],
+            ['  const remote = await import(/* @vite-ignore */ url);', '1. Load the entry. The address is only known now, so the bundler must not look at it.'],
+            ['  await remote.init(shared);', '2. Hand over the common packages. Must happen **before** the first `get`, and only once per remote.'],
+            ['  const factory = await remote.get(name);', '3. Ask for the part. Only now are its chunks loaded.'],
+            ['  return factory();', '4. Run the module and get what it exports.'],
+            ['}', 'The end.']
+          ] } },
+          { play: { id: 'remote', title: 'Try it: the four steps, played', task: "Leave out `init`. What does the part say? Then ask for './Menu'.", js: "function makeRemote(name, modules) {                       // stands for remoteEntry.js\n  let shared = null;\n  return {\n    init(s) { if (shared && shared !== s) throw new Error(name + ': already started with other packages'); shared = s; },\n    async get(module) {\n      if (!modules[module]) throw new Error(`${name} does not offer ${module}, only ${Object.keys(modules)}`);\n      return () => modules[module](shared);\n    },\n  };\n}\nconst basket = makeRemote('basket', { './Dialog': shared => ({ render: () => `Dialog with React ${shared.react}` }) });\n(async () => {\n  basket.init({ react: '19.2' });\n  const { render } = (await basket.get('./Dialog'))();\n  console.log(render());\n  try { await basket.get('./Old'); } catch (e) { console.log(e.message); }\n})();" } },
+          "In practice you do not write this yourself. The runtime package `@module-federation/runtime` has `loadRemote('basket/Dialog')`, and with `registerRemotes` you give it the addresses from your list. But all error messages come from one of these four steps:",
+          { table: { title: 'Which step was it?', head: ['Message', 'Step'], rows: [
+            ['"Failed to fetch dynamically imported module"', '1: address wrong, folder deleted, CORS missing'],
+            ['`… already been initialized with a different share scope`', '2: two shells or two versions of the runtime'],
+            ['"Module ./X does not exist in container"', '3: the contract does not fit'],
+            ['error in the middle of the part', '4: the code of the part itself, or a wrong React']
+          ] } },
+          { think: { q: 'Why does `get` give back a function and not the module itself?', a: 'Loading and running are separated in this way. The page can load several parts at the same time and only run them when all common packages are ready.' } }
         ]
       },
       {
@@ -123,7 +150,8 @@
       { wrong: 'The address of the part stands in the code of the shell.', right: 'A list decides at run time.' },
       { wrong: '"Our tests are green."', right: 'They only know their own part. Somebody must compare both.' },
       { wrong: 'Both teams rename at 6 PM.', right: 'Expand, change over, contract.' },
-      { wrong: '"We can always go back."', right: 'Going back needs the same check.' }
+      { wrong: '"We can always go back."', right: 'Going back needs the same check.' },
+      { wrong: 'Calling `get` before `init`.', right: 'Then the part does not know the common packages yet and brings its own React.' }
     ],
     say: [
       'I separate finished files from the decision which of them count. Each version lies in its own folder and is never overwritten. A small list names the current one for each part. A release is a change to this list.',
@@ -135,7 +163,8 @@
       ['The check says no, and a team wants to go live urgently. What now?', 'The check is right more often than the hurry. There is a way for emergencies: two people confirm it, it is written down, and it is followed up on the next day.'],
       ['How do you keep the contract honest?', 'It is generated from the TypeScript types when building, not written by hand. And in development, the shell warns if somebody gets something that is not in it.'],
       ['How do you find mistakes in the meaning?', 'A few tests in a real browser with the next list: search, put into the basket, pay. They run between "contracts fit" and "live".'],
-      ['Who looks after the registry?', 'The platform team. It must be available more reliably than any part, so it is as simple as possible: a file in the storage and a small service that writes it.']
+      ['Who looks after the registry?', 'The platform team. It must be available more reliably than any part, so it is as simple as possible: a file in the storage and a small service that writes it.'],
+      ['What happens inside when a remote is loaded?', 'Load the entry, `init` with the shared packages, `get` with the name of the module, run the factory. If I know in which step it broke, I nearly know the reason.']
     ],
     quiz: [
       ['Why is a version never overwritten?', 'Open pages still need its files.'],
@@ -143,7 +172,8 @@
       ['What does the registry compare?', 'All contracts in the whole next list.'],
       ['In which order do you rename?', 'Expand, change over, contract.'],
       ['Why may going back be refused?', 'Somebody may already use what only the new version has.'],
-      ['What if the list does not come?', 'The last good one, then the built-in one.']
+      ['What if the list does not come?', 'The last good one, then the built-in one.'],
+      ['In which step are the chunks of a part loaded?', 'At `get`. The entry itself is only a small table of contents.']
     ],
     takeaways: [
       'Files are for ever, the list changes.',

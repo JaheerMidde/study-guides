@@ -39,10 +39,10 @@
           { word: ['Job', 'With `parallel: 4` GitLab starts the same job four times, each on its own machine. Each one receives two numbers: "I am 2 of 4".'] },
           { word: ['Shard', 'You pass these numbers on to Playwright. Then each machine takes only its part:'] },
           { lines: { title: '.gitlab-ci.yml', lang: 'yaml', rows: [
-            ['e2e:', ''],
+            ['e2e:', 'The name of the job. One can choose it freely.'],
             ['  parallel: 4', 'Four times the same job.'],
-            ['  script:', ''],
-            ['    - npm ci', ''],
+            ['  script:', 'The commands that run in it, one after the other.'],
+            ['    - npm ci', 'Install exactly what stands in the lock file.'],
             ['    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL', 'For example `--shard=2/4`.']
           ] } },
           'The machines do not talk to each other. Each one works out for itself, by the same rule, which tests belong to it.',
@@ -59,6 +59,22 @@
           'The most effective measure is therefore often: look at the three slowest tests, and make them shorter or divide them.',
           { demo: 0 },
           { think: { q: 'When does the eighth machine no longer help?', a: 'When the preparation takes longer than the tests themselves, or when one single long test decides. Then it only costs money.' } }
+        ]
+      },
+      {
+        title: 'Tests that share something',
+        body: [
+          "On your computer everything is green. With four workers three tests fail, and each time different ones. The tests are not to blame one by one. They get in each other's way.",
+          'Why? Four workers sign in as the **same** user. Test A empties the basket while test B is just counting what is in it.',
+          { play: { id: 'share', title: 'Try it: who disturbs whom?', task: 'Give each worker its own account. Which line do you have to change?', js: "function run(accountOf) {\n  const baskets = {};\n  const log = [];\n  const steps = [                                         // two workers, their steps mixed up in time\n    [0, b => { b.push('Pen'); }], [1, b => { b.length = 0; }], [0, b => log.push(`worker 0 expects 1, sees ${b.length}`)],\n    [1, b => { b.push('Bag'); }], [1, b => log.push(`worker 1 expects 1, sees ${b.length}`)],\n  ];\n  for (const [worker, step] of steps) step(baskets[accountOf(worker)] ??= []);\n  return log.join(' | ');\n}\nconsole.log('one account: ', run(() => 'test@shop'));\nconsole.log('one for each:', run(worker => `test${worker}@shop`));" } },
+          'Three ways to keep tests apart, from the simplest to the most thorough:',
+          { table: { title: 'Keep them apart', head: ['Way', 'How', 'Price'], rows: [
+            ['own data', 'each test makes its own order and only looks at it', 'the page needs a quick way to make data, best through the API'],
+            ['own account', '`test.info().parallelIndex` is a number for each worker. Account 0, account 1, …', 'the accounts must exist'],
+            ['own environment', 'each machine starts its own server with its own database', 'slower at the start']
+          ] } },
+          'With several **machines** there is a trap: `parallelIndex` begins at 0 on each of them. So machine 1 and machine 2 both use account 0! Take the number of the machine into the name as well: `test-${CI_NODE_INDEX}-${parallelIndex}`.',
+          { think: { q: 'How do you find out whether tests disturb each other?', a: 'Run them once with `--workers=1`. If they are green then and red with four, they share something. `--repeat-each=10` helps to provoke rare cases.' } }
         ]
       },
       {
@@ -79,9 +95,9 @@
           { word: ['Artefact', 'And hands it on, because the machine is thrown away afterwards:'] },
           { lines: { title: 'still in the job e2e', lang: 'yaml', rows: [
             ['    - npx playwright test --reporter=blob --shard=…', 'Half-finished.'],
-            ['  artifacts:', ''],
+            ['  artifacts:', 'What is kept after the job, for other jobs and for you.'],
             ['    when: always', '**Also if a test is red.** By default only green jobs hand on files.'],
-            ['    paths: [blob-report/]', ''],
+            ['    paths: [blob-report/]', 'This folder. Playwright has written its half report into it.'],
             ['    expire_in: 1 week', 'Then it is deleted.']
           ] } },
           { think: { q: 'What happens without `when: always`?', a: 'Exactly the machine with the red test hands on nothing. The report then contains only the green ones.' } }
@@ -142,7 +158,8 @@
       { wrong: 'An HTML report per machine.', right: 'Blob reports, put together once.' },
       { wrong: 'Forgetting `when: always`.', right: 'Otherwise the red parts are missing.' },
       { wrong: 'Trusting the put-together report.', right: 'Count the parts first.' },
-      { wrong: '`playwright:latest`', right: 'The same version as in `package.json`.' }
+      { wrong: '`playwright:latest`', right: 'The same version as in `package.json`.' },
+      { wrong: 'All workers use the same test account.', right: 'An account per machine **and** worker, or fresh data for each test.' }
     ],
     say: [
       '`parallel: 4` gives me four jobs with two numbers, and I pass them on to `--shard`. With `fullyParallel` files can also be divided.',
@@ -154,7 +171,8 @@
       ['Several workers or several machines?', 'First use up one machine, as long as the tests do not become slower. Then more machines.'],
       ['Against which server do the tests run?', 'Best against one that the job starts itself, from exactly this version. A shared test server makes tests flaky.'],
       ['What if the tests get slower and slower?', 'I set a limit and show the ten slowest tests with every run. And I ask of each new one whether it really needs a browser.'],
-      ['How does somebody find the reason of a red test?', 'Merge request, name of the test, link to the report, open the trace. This way should take less than a minute.']
+      ['How does somebody find the reason of a red test?', 'Merge request, name of the test, link to the report, open the trace. This way should take less than a minute.'],
+      ['Your tests are only red in the pipeline, and different ones each time. What do you suspect?', 'Shared data: several workers use the same account. I compare with one worker, and then give each machine and worker its own.']
     ],
     quiz: [
       ['What does `--shard=2/4` mean?', 'Run the second quarter of the tests.'],
@@ -162,7 +180,8 @@
       ['Why blob and not HTML?', 'It can be put together.'],
       ['What does `when: always` do?', 'It hands on the files even if the job is red.'],
       ['What happens if a part is missing when putting together?', 'No error. That is why one counts.'],
-      ['Which two versions must be the same?', 'The image and the package.']
+      ['Which two versions must be the same?', 'The image and the package.'],
+      ['Machine 1 and machine 2 both use `parallelIndex` for the account. What goes wrong?', 'On both it begins at 0. Two workers get the same account.']
     ],
     takeaways: [
       'Divide with `parallel` and `--shard`.',

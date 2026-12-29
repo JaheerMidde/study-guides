@@ -82,6 +82,22 @@
         ]
       },
       {
+        title: 'How does the tool find a hole?',
+        body: [
+          '"Text from outside in `innerHTML`" is reported even if five lines lie in between. How does the tool see that? It follows the way of the data:',
+          { table: { title: 'Three words', head: ['Word', 'Meaning', 'Examples'], rows: [
+            ['source', 'here something foreign comes in', '`location.search`, an input, an answer of the API'],
+            ['way', 'through which variables does it go?', 'assignments, calls of functions'],
+            ['sink', 'here it becomes dangerous', '`innerHTML`, `eval`, `href`, an SQL text']
+          ] } },
+          'If there is a way from a source to a sink **without a cleaning station**, it is reported. This is called taint analysis, "taint" as in stained.',
+          { play: { id: 'taint', title: 'Try it: follow the stain', task: 'Let `page` take `safe` instead of `title`. What does the program say now?', js: "const program = [                                     // [target, operation, from]\n  ['q', 'source', 'location.search'],\n  ['word', 'copy', 'q'],\n  ['title', 'join', 'word'],\n  ['safe', 'clean', 'title'],\n  ['page', 'sink innerHTML', 'title'],\n  ['footer', 'sink innerHTML', 'safe'],\n];\nconst from = {};\nfor (const [target, op, source] of program) {\n  if (op === 'source') from[target] = [source, target];\n  else if (op === 'clean') delete from[target];\n  else if (op.startsWith('sink')) console.log(from[source] ? `FOUND: ${from[source].join(' -> ')} -> ${op}` : `ok: ${source} -> ${op}`);\n  else if (from[source]) from[target] = [...from[source], target];\n}" } },
+          'Now you understand both kinds of mistakes of such tools. A **false alarm** arises if they do not recognise your own cleaning function. Something is **overlooked** if the way leads through a place that they do not see: a database, another service, a file.',
+          'Which findings you get at all depends on the edition of SonarQube. The free one looks mainly at single files. Ways across several files are in the paid ones. So look up what yours can do before you rely on it.',
+          { think: { q: 'The tool reports a value that your function `clean` has already made harmless. What do you do?', a: 'First check whether `clean` really does this. Then tell the tool about it if it can be configured, otherwise mark it as a false positive with a reason.' } }
+        ]
+      },
+      {
         title: 'The OWASP Top 10: names for the holes',
         body: [
           { word: ['OWASP Top 10', 'OWASP (Open Worldwide Application Security Project) is a non-profit organisation. Every few years it publishes the ten most important **kinds** of holes. SonarQube marks its findings with them, for example "A05".'] },
@@ -108,6 +124,17 @@
           'The most important row is "NOBODY". Clear this up first, because no one will ever touch these files by themselves.',
           'Then a plan with three points: **who**, **until when**, and **which kind first**. Repair the same kind everywhere at once and add a lint rule, so that it does not come back.',
           { think: { q: 'Why one kind at a time and not one file at a time?', a: 'You need to understand the problem only once, the review is easy, and afterwards you can forbid this kind for good.' } }
+        ]
+      },
+      {
+        title: 'Repair one kind: an example',
+        body: [
+          'Of the 48 old ones, 19 are the same: `<a target="_blank">` with foreign addresses, and links that take their address from data. Go through this kind once, completely:',
+          { ordered: ['**Understand**: `href={user.website}` is dangerous if somebody enters `javascript:alert(1)`. A click then runs foreign code in your page.', '**Repair in one place**: a small function that only lets good addresses through.', '**Replace** all 19 places with a component `SafeLink`.', '**Prevent**: a lint rule that forbids `<a href={…}>` with a variable outside this component.'] },
+          { play: { id: 'href', title: 'Try it: which address gets through?', task: 'Try ` JAVASCRIPT:alert(1)` with a space in front. Would a check with `startsWith` have noticed it?', js: "function safeUrl(input) {\n  try {\n    const url = new URL(input, 'https://shop.example/');\n    return ['https:', 'http:', 'mailto:'].includes(url.protocol) ? url.href : null;\n  } catch { return null; }\n}\nfor (const x of ['https://asha.example', '/profile', 'javascript:alert(1)', 'java\\nscript:alert(1)', 'data:text/html,<script>1</script>'])\n  console.log(JSON.stringify(x).padEnd(40), '->', safeUrl(x) ?? 'BLOCKED');" } },
+          'Look at the fourth line: a line break in the middle of the word. The browser removes it and runs it. Anybody who searches for the text "javascript:" overlooks it. So let `URL` read it, exactly as the browser does, and then compare the protocol with a list of **allowed** ones.',
+          'React blocks `javascript:` addresses by itself in version 19. Older versions only warn. And your list of allowed ones also covers `data:` and whatever comes next.',
+          { think: { q: 'Why a list of what is allowed and not of what is forbidden?', a: 'You will never have the forbidden ones complete. What you allow, you know.' } }
         ]
       },
       {
@@ -199,7 +226,8 @@
       { wrong: 'Accepting `// NOSONAR` in the review.', right: 'A status with a name and a reason.' },
       { wrong: 'Deleting a key from the code, and finished.', right: 'First make it invalid.' },
       { wrong: '"We have no findings for the OWASP Top 10, so we are safe."', right: 'The first kind on the list, access control, needs tests of your own.' },
-      { wrong: 'Bringing together everything that looks the same.', right: 'Only what has to change together.' }
+      { wrong: 'Bringing together everything that looks the same.', right: 'Only what has to change together.' },
+      { wrong: 'Searching for "javascript:" in the text of an address.', right: 'Read it with `new URL` and compare `protocol` with a list of allowed ones.' }
     ],
     say: [
       'I separate two things: a rule so that nothing new comes in, and a plan for the old ones.',
@@ -213,7 +241,8 @@
       ['How many findings may be open?', 'I do not look at the number but at age and reach. No open one that somebody from outside can reach, and none without an owner.'],
       ['Is a second tool useful?', 'For another kind of problem, yes: packages, secrets, rights. Two tools for the same thing only bring double work.'],
       ['Which kinds of the OWASP Top 10 concern the frontend most?', 'Injection, which includes XSS, the supply chain with its packages, and wrong settings such as missing headers. Access control concerns us too: the page may only hide, the server must check.'],
-      ['What is the difference between cognitive and cyclomatic complexity?', 'Cyclomatic complexity counts the ways through the code, so it tells me how many tests I need. Cognitive complexity also counts the nesting, so it tells me how hard it is to read.']
+      ['What is the difference between cognitive and cyclomatic complexity?', 'Cyclomatic complexity counts the ways through the code, so it tells me how many tests I need. Cognitive complexity also counts the nesting, so it tells me how hard it is to read.'],
+      ['How does a tool find an XSS that goes through five variables?', 'It follows foreign data from the source to a dangerous place, the sink. If there is no cleaning in between, it reports this. It loses the trail in databases and other services.']
     ],
     quiz: [
       ['What does the supplied gate look at?', 'Only new code.'],
@@ -224,7 +253,8 @@
       ['What is the first step with a key in the code?', 'Make it invalid.'],
       ['Under which kind of the OWASP Top 10 does XSS fall?', 'Injection.'],
       ['Why does an `if` in a loop count more than one alone?', 'Because of the nesting. Each level adds a point.'],
-      ['When do you bring two similar pieces of code together?', 'If a change in one must always happen in the other as well.']
+      ['When do you bring two similar pieces of code together?', 'If a change in one must always happen in the other as well.'],
+      ['What is a "sink"?', 'A place at which foreign data becomes dangerous, such as `innerHTML`.']
     ],
     takeaways: [
       'Rule for the new, plan for the old.',

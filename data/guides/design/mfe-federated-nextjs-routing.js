@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Who owns the URL? Routing in a federated Next.js platform',
     concepts: ['microfrontends', 'nextjs', 'routing', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can put several Next.js apps behind one address, so that every path has exactly one owner and nobody is sent back and forth.',
     ask: ['How many teams, and which paths belong to whom?', 'Do people often go from one area to another?', 'Is there one sign-in for all?', 'Are there languages in the address?'],
     plain: '`example.com/shop` comes from one Next.js app, `/account` from another, and visitors should not notice. You set it up, and strange things happen. `/account` shows an old page. Some pictures are missing. The browser jumps back and forth between `/shop` and `/shop/` until it gives up. Everything has the same cause: it is not settled **who owns the address**.',
@@ -64,6 +64,25 @@
         ]
       },
       {
+        title: 'What belongs to everybody',
+        body: [
+          'Files of the apps are separated now. But a few addresses exist only **once** for the whole domain. Who delivers them?',
+          { table: { title: 'Only one of each', head: ['Address', 'Who, and why'], rows: [
+            ['`/robots.txt`, `/sitemap.xml`', 'the gate. The sitemap is a list that points to one sitemap for each zone.'],
+            ['`/favicon.ico`, icons of the app', 'the main app'],
+            ['`/sw.js`', 'only **one** service worker may stand at `/`. If two zones register one there, they take turns in replacing each other!'],
+            ['`/api/…`', 'each zone gets its prefix, `/api/shop/…`'],
+            ['`/_next/image`', 'each zone needs its own path here too, otherwise the main app makes the pictures of all'],
+            ['cookies, `localStorage`', 'common for the whole domain. So names with a prefix: `shop.filter`']
+          ] } },
+          'The service worker is the nastiest trap.',
+          "It lies at `/`, and so it catches the requests of **all** zones. If the shop team writes \"answer everything from the cache\" into it, they also break the account pages of others. So: one worker for the whole domain, and one team that owns it. Or a scope: `register('/shop/sw.js', { scope: '/shop/' })`.",
+          { play: { id: 'common', title: 'Try it: who overwrites whom?', task: 'Give both zones a prefix. What does the program say?', js: "const zones = {\n  main: { files: ['/robots.txt', '/sw.js'], storage: ['theme'], cookies: ['session'] },\n  shop: { files: ['/sw.js', '/api/shop/list'], storage: ['filter', 'theme'], cookies: ['session', 'shop.ab'] },\n};\nfor (const kind of ['files', 'storage', 'cookies']) {\n  const owner = {};\n  for (const [zone, z] of Object.entries(zones)) for (const name of z[kind]) (owner[name] ??= []).push(zone);\n  for (const [name, who] of Object.entries(owner)) if (who.length > 1) console.log(kind.padEnd(8), name.padEnd(8), 'used by', who.join(' and '));\n}" } },
+          'Not every double use is a mistake. `session` and `theme` are common **on purpose**. But this must be written down: who writes it, who only reads it, and which values are allowed.',
+          { think: { q: 'After a release of the shop, visitors of the account page see old content. What do you suspect?', a: 'A service worker of the shop with the scope `/`. It also answers for the other zones. Limit its scope, or give it to one common team.' } }
+        ]
+      },
+      {
         title: 'Links across the border',
         body: [
           { word: ['Soft navigation', 'Within a zone, `<Link>` exchanges only the changed part. State and scroll position of the layout stay.'] },
@@ -72,6 +91,24 @@
           { play: { id: 'link', title: 'Try it: which link?', js: "const ownerOf = p => p.startsWith('/shop') ? 'shop' : p.startsWith('/account') ? 'account' : 'main';\nconst link = (here, href) => ownerOf(href) === here ? '<Link>' : '<a>   ';\nfor (const href of ['/shop/pen', '/shop', '/account', '/about']) console.log(link('shop', href), href);", task: 'What changes when `/about` moves to the shop?' } },
           { word: ['Speculation Rules', 'So that the crossing is quick nevertheless, the browser can load the next page in advance, for example when the pointer rests on a link.'] },
           { think: { q: 'The basket number is in a React state. What happens when crossing?', a: 'It is gone, since the page is loaded anew. So the truth must lie on the server or in a cookie, and each zone reads it from there.' } }
+        ]
+      },
+      {
+        title: 'Try it out before it is live',
+        body: [
+          'Each app runs alone on the computers of its team. Mistakes arise **between** them. How do you work on a page if you need the gate for it?',
+          { ordered: ['**On your computer** only your own zone runs. All other paths go to the live site or to the test system. A small local gate reads the same table as the real one.', '**In the pull request** the preview of your zone is put behind the real gate, for you alone: a cookie `zone-shop=pr-812` tells the gate which version it should take.', '**After the merge** a handful of tests goes through all zones: start page, product, basket, account, back.'] },
+          { lines: { title: 'Which version does the gate take?', lang: 'js', rows: [
+            ['export function targetOf(request, owner) {', 'Runs in the gate for each request.'],
+            ['  const wanted = request.cookies.get(`zone-${owner.zone}`)?.value;', 'Has somebody asked for a preview?'],
+            ['  if (wanted && /^pr-\\d+$/.test(wanted) && isStaff(request))', 'Only a harmless form, and only for signed-in colleagues.'],
+            ['    return `https://${owner.zone}-${wanted}.preview.example`;', 'The host is **composed**, never taken over from the cookie.'],
+            ['  return owner.live;', 'Everybody else: the live version.'],
+            ['}', 'The end.']
+          ] } },
+          'The check in the third line is no decoration. If the gate took any address from the cookie, somebody could send visitors to a foreign server under your name.',
+          'Which tests are worth it across the zones? Only those that cross a border. Examples are crossing with a full basket, signing in halfway and coming back, the 404 page, and changing the language. Everything within one zone its own team tests.',
+          { think: { q: 'Everybody works with the live version of the others. What do you not notice in this way?', a: 'That two **unreleased** changes do not fit together. So agree on changes across zones as with a contract: first both forms, then change over.' } }
         ]
       },
       {
@@ -126,7 +163,8 @@
       { wrong: 'Two zones without `assetPrefix`.', right: 'Each one needs its own name for its files.' },
       { wrong: '`<Link>` into another zone.', right: '`<a>`, chosen by a shared component.' },
       { wrong: 'Each zone decides about the slash at the end.', right: 'Only the gate does.' },
-      { wrong: 'Checking the way back with `startsWith("/")`.', right: 'Read it with `URL`, compare the origin, put it together anew.' }
+      { wrong: 'Checking the way back with `startsWith("/")`.', right: 'Read it with `URL`, compare the origin, put it together anew.' },
+      { wrong: 'A service worker at `/` that belongs to one zone.', right: 'It catches the requests of all zones. Limit the scope, or one common worker with one owner.' }
     ],
     say: [
       'Each beginning of a path belongs to exactly one app. This stands in one table, from which the gate gets its rules, the links their kind, and the pipeline its check for foreign pages.',
@@ -138,7 +176,8 @@
       ['How do you keep header and footer the same?', 'As a shared package with a version. Each zone builds it in. If something urgent has to appear everywhere at once, such as a notice, the header loads it as data.'],
       ['What happens if one zone fails?', 'Only its paths. The gate shows a page of its own: "The shop cannot be reached right now. Your account works." With links to what works.'],
       ['Can the gate try out something with a part of the people?', 'Yes, it can decide by a cookie to which version of a zone it passes on. The decision has to be part of the cache key.'],
-      ['Who may change the table?', 'Everybody may propose it, and both teams concerned have to agree. It is a file in a repository, so that one sees who changed what and when.']
+      ['Who may change the table?', 'Everybody may propose it, and both teams concerned have to agree. It is a file in a repository, so that one sees who changed what and when.'],
+      ['What exists only once in a platform with several zones?', 'robots.txt, sitemap, icons, the service worker at the root, cookies and the storage of the browser. For each of these there is one owner and a prefix for the names.']
     ],
     quiz: [
       ['What stands in the table?', 'Which beginning of a path belongs to which app.'],
@@ -146,7 +185,8 @@
       ['Why does each zone need an `assetPrefix`?', 'All apps otherwise use `/_next/`, and the gate does not know whom to ask.'],
       ['Which link leads into another zone?', 'A normal `<a>`.'],
       ['How do endless redirects come about?', 'Two places decide differently about the same thing.'],
-      ['What is an open redirect?', 'Your page sends people to an address that somebody else has chosen.']
+      ['What is an open redirect?', 'Your page sends people to an address that somebody else has chosen.'],
+      ['Two zones both register `/sw.js`. What happens?', 'They replace each other in turn, because there is only one worker per scope.']
     ],
     takeaways: [
       'One path, one owner.',

@@ -93,6 +93,23 @@
         ]
       },
       {
+        title: 'When a job is red for no reason',
+        body: [
+          'A pipeline is only useful if people believe it. If it is red once in ten times without reason, everybody simply presses "Retry". Then they also press it when it is right.',
+          'How bad is one percent? It sounds like little. But a pipeline is only green if **all** jobs are:',
+          { play: { id: 'flaky', title: 'Try it: the small numbers multiply', task: 'From how many jobs on is every second pipeline red, with 2 percent?', js: "const chance = (jobs, percent) => 1 - (1 - percent / 100) ** jobs;\nfor (const percent of [0.5, 1, 2]) console.log(percent + ' % per job:', [5, 20, 40].map(jobs => `${jobs} jobs -> ${Math.round(chance(jobs, percent) * 100)} % red`).join(', '));" } },
+          'With 40 jobs at 1 percent, a third of all pipelines is red without any mistake in the code. So first find out **what** kind of failure it was:',
+          { table: { title: 'Three kinds', head: ['Kind', 'How you recognise it', 'What you do'], rows: [
+            ['the machine', 'network, full disk, runner disappeared', 'repeat automatically: `retry: { max: 2, when: [runner_system_failure, stuck_or_timeout_failure] }`'],
+            ['a flaky test', 'green when repeated, without a change', 'set it aside, with a name and a date, and repair it'],
+            ['a real mistake', 'red again', 'stop']
+          ] } },
+          'The line with `when` is decisive. A plain `retry: 2` repeats **everything**, also real mistakes. It hides flaky tests, and each red pipeline takes three times as long.',
+          'And measure it: how many jobs became green when repeated without a new commit? Look at this list once a week. The first three entries usually cause most of the trouble.',
+          { think: { q: 'A colleague wants to delete a flaky test. Do you agree?', a: 'First ask what it protects. If it is important, set it aside for at most two weeks and repair it. Often it is flaky because the page really has a race. Then it was right.' } }
+        ]
+      },
+      {
         title: 'Do the parts fit together?',
         body: [
           { word: ['Contract', 'Your tests run with code from **one** commit. But a visitor receives a mixture: the new `cart`, with the `shell` from last week. Do they still fit?'] },
@@ -154,6 +171,24 @@
           ] } },
           'Keep it to three or four checks that only **read**. No test order on the real page. If it is red, the job writes the old name back by itself. Nobody has to be awake for it.'
         ]
+      },
+      {
+        title: 'Two releases at the same second',
+        body: [
+          'Two changes to `cart` are merged, A and one minute later B. Both pipelines run. B is quicker and writes the pointer file first. Then A is finished and writes **its** version over it. Now the older one is live, and nobody notices it.',
+          { play: { id: 'race', title: 'Try it: who writes last?', task: 'Remove the check. What is live at the end?', js: "let live = { commit: 1 };\nconst history = [1, 2, 3];                                  // order on main\nconst isNewer = (a, b) => history.indexOf(a) > history.indexOf(b);\nfunction release(commit, checked) {\n  if (checked && !isNewer(commit, live.commit)) return console.log('commit', commit, '-> skipped,', live.commit, 'is newer');\n  live = { commit };\n  console.log('commit', commit, '-> live');\n}\nrelease(3, true);      // B was quicker\nrelease(2, true);      // A comes late\nconsole.log('live:', live);" } },
+          'GitLab has two settings for this, and you need both:',
+          { lines: { title: 'The release job', lang: 'yaml', rows: [
+            ['release cart:', 'One for each app.'],
+            ['  resource_group: cart', 'Only **one** job of this group runs at a time. Others wait. Different apps do not wait for each other.'],
+            ['  environment: production', 'GitLab remembers what was released when.'],
+            ['  interruptible: false', 'A newer pipeline must not cancel this job in the middle of the release.'],
+            ['  script: [node ci/release.mjs cart]', 'Inside, check once more whether what is live is older.']
+          ] } },
+          'In addition there is the project setting "Prevent outdated deployment jobs". It refuses a release if a newer one has already run. The own check in the script remains nevertheless: it also protects if somebody presses an old job by hand.',
+          'The build jobs, on the other hand, should be `interruptible: true`. If somebody pushes again, the old pipeline of the merge request is of no use to anyone. This saves a lot of machine time.',
+          { think: { q: 'Somebody wants to go back to the old version on purpose. Does the check not prevent this?', a: 'It would. So going back is a job of its own. It writes the old name deliberately, with a reason. And it stops automatic releases of this app until the mistake has been repaired.' } }
+        ]
       }
     ],
     deeper: [
@@ -190,7 +225,9 @@
       { wrong: 'Gone back, so finished.', right: 'Undo the commit as well.' },
       { wrong: 'Storing `node_modules` in the cache.', right: '`npm ci` deletes it first. Store `.npm`.' },
       { wrong: 'Handing `dist` on in the cache.', right: 'The cache may be empty. A result that is needed is an artefact.' },
-      { wrong: '`index.html` or `live.json` with a long storing time.', right: '`no-cache`. Only files with a hash in the name may stay for a year.' }
+      { wrong: '`index.html` or `live.json` with a long storing time.', right: '`no-cache`. Only files with a hash in the name may stay for a year.' },
+      { wrong: '`retry: 2` for every job.', right: 'It hides flaky tests and real mistakes. Only repeat if the machine was to blame.' },
+      { wrong: 'Two releases of one app at the same time.', right: '`resource_group` lets them run one after the other, and a check skips the older one.' }
     ],
     say: [
       'I begin with what a change can affect: from the changed files through the shared packages to the apps. What I cannot assign counts as "everything".',
@@ -206,7 +243,9 @@
       ['Cache or artefact?', 'The cache is only for speed and may be missing. An artefact is a result on which the next job relies.'],
       ['Which `Cache-Control` do you give your files?', 'One year and `immutable` for files with a hash in the name, `no-cache` for the HTML and the pointer file.'],
       ['What do you check after the release?', 'Whether the new version is really live, whether the most important page is drawn, and whether there are errors. Only reading. If it is red, the pointer goes back by itself.'],
-      ['Which security scans belong in the pipeline?', 'Secrets, packages and the own code. Secrets always stop the merge. The packages are checked every night as well, because holes become known without a change of ours.']
+      ['Which security scans belong in the pipeline?', 'Secrets, packages and the own code. Secrets always stop the merge. The packages are checked every night as well, because holes become known without a change of ours.'],
+      ['How do you deal with a pipeline that is red at random?', 'Separate the kinds: repeat machine failures automatically, set flaky tests aside with a name and a date, never repeat real mistakes. And measure what became green without a change.'],
+      ['How do you prevent an older version from overwriting a newer one?', 'One release per app at a time with `resource_group`, and before writing I compare whether what is live is older.']
     ],
     quiz: [
       ['What is affected if a shared package changes?', 'Everything that uses it, also indirectly.'],
@@ -218,7 +257,8 @@
       ['Why is `node_modules` in the cache useless with `npm ci`?', '`npm ci` deletes this folder first.'],
       ['What does `Cache-Control: no-cache` mean?', 'Store it, but ask the server before each use.'],
       ['What removes a preview environment again?', '`on_stop`, and `auto_stop_in` after a fixed time.'],
-      ['What must a smoke test check first?', 'That the new version is really live.']
+      ['What must a smoke test check first?', 'That the new version is really live.'],
+      ['40 jobs, each red at random in 1 percent. How often is the pipeline red?', 'In about a third of the cases.']
     ],
     takeaways: [
       'The quickest job does not run.',

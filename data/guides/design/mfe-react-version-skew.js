@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'React version skew across federated remotes: singleton negotiation and upgrade waves',
     concepts: ['microfrontends', 'react', 'bundling', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why two copies of React on one page break hooks, how Module Federation chooses a copy, and how six teams move to a new React version without one large day.',
     ask: ['How many parts are there, and which React version does each one use?', 'Are they drawn in one React tree?', 'Who may decide when all update?', 'Is there a part that cannot come along?'],
     plain: 'The page works. Then the basket team releases a small update, and suddenly another part crashes: "Invalid hook call". Nobody has touched that part. The basket brought its own React along, and now there are **two** on the page. Both have the same version. How can it be broken nevertheless?',
@@ -54,6 +54,23 @@
         ]
       },
       {
+        title: 'Read version ranges correctly',
+        body: [
+          'Whether two parts fit together is decided by a few characters in `package.json`. Read them aloud until they are natural:',
+          { table: { title: 'What is allowed?', head: ['Written', 'Means', 'Fits 19.2.1?'], rows: [
+            ['`^19.0.0`', 'from 19.0.0, below 20', 'yes'],
+            ['`~19.0.0`', 'from 19.0.0, below 19.1', '**no**'],
+            ['`19.0.0`', 'exactly this one', 'no'],
+            ['`^18.2.0 || ^19.0.0`', 'one of both', 'yes'],
+            ['`>=18`', 'everything from 18, also 25', 'yes, but a promise nobody can keep']
+          ] } },
+          { play: { id: 'range', title: 'Try it: does it fit?', task: 'Which range would you write for a part that has been tested with 18 and 19?', js: "const parse = v => v.split('.').map(Number);\nconst cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];\nfunction one(version, range) {\n  const v = parse(version), r = parse(range.replace(/^[\\^~>=]+/, '').split('.').concat(0, 0).slice(0, 3).join('.'));\n  if (range.startsWith('^')) return v[0] === r[0] && cmp(v, r) >= 0;\n  if (range.startsWith('~')) return v[0] === r[0] && v[1] === r[1] && cmp(v, r) >= 0;\n  if (range.startsWith('>=')) return cmp(v, r) >= 0;\n  return cmp(v, r) === 0;\n}\nconst fits = (version, range) => range.split('||').some(r => one(version, r.trim()));\nfor (const range of ['^19.0.0', '~19.0.0', '19.0.0', '^18.2.0 || ^19.0.0', '>=18']) console.log(range.padEnd(20), ['18.3.1', '19.0.4', '19.2.1'].map(v => `${v}: ${fits(v, range) ? 'yes' : 'no '}`).join('   '));" } },
+          'The line with `~` is the typical accident. Somebody wanted to be careful. When the shell goes from 19.0 to 19.1, this part suddenly no longer "fits", although nothing would break. With `singleton` you only get a warning, with `strictVersion` an error.',
+          'So the rule for shared packages: `^` with the **smallest** version that you have really tested. Not the newest that lies on your computer.',
+          { think: { q: 'A part demands `^19.2.0`, the shell offers 19.1. What happens, and who has to do something?', a: 'The part gets 19.1 and a warning. Perhaps it uses something that only exists from 19.2 on. Either the shell updates, or the part honestly states that it can also do 19.1.' } }
+        ]
+      },
+      {
         title: 'Only the shell brings React',
         body: [
           { word: ['import: false', 'The simplest way out: the parts do not offer React at all. They take what is there. Then only the shell decides:'] },
@@ -73,6 +90,21 @@
           { play: { id: 'ready', title: 'Try it: may the shell move?', js: "const parts = { search: ['18', '19'], basket: ['18', '19'], account: ['18'], product: ['18', '19'] };\nfunction mayMove(target) {\n  const missing = Object.keys(parts).filter(p => !parts[p].includes(target));\n  return missing.length ? 'no, still missing: ' + missing : 'yes, the shell alone';\n}\nconsole.log('to 19:', mayMove('19'));\nparts.account.push('19');\nconsole.log('to 19:', mayMove('19'));", task: 'What must be checked: what lies in the repositories, or what is live?' } },
           'No part needs a release on the day itself. And the way back is also only one step: the shell.',
           { think: { q: 'Which code cannot do both at the same time?', a: 'Code that already uses something from the new version, such as `use()`. So new features only after step 4.' } }
+        ]
+      },
+      {
+        title: 'What do you prepare when a large version comes?',
+        body: [
+          '"Can both" is easily said. What does a team do for it in practice? For 18 to 19 the list looked like this, and for the next one it will be similar:',
+          { ordered: ['**Switch on StrictMode and read the warnings.** Most things that disappear were announced beforehand.', '**Run the codemods**: small programs that change old spellings, for example `ReactDOM.render` into `createRoot`.', '**Check foreign packages.** They are often what holds you up. `npm ls react` shows who demands which version.', '**Test twice in the pipeline**, with both versions. As long as this is green, the part says "I can do both".'] },
+          { code: { label: 'twice in the pipeline', lang: 'yaml', src: "test:\n  parallel:\n    matrix:\n      - REACT: [\"18\", \"19\"]\n  script:\n    - npm ci\n    - npm install --no-save react@$REACT react-dom@$REACT\n    - npx vitest run", notes: ['GitLab makes two jobs out of this. `--no-save` changes nothing in `package.json`.'] } },
+          'And what must you **not** do yet? Use anything that only exists in the new version: `use`, `useActionState`, `ref` as an ordinary prop. That comes only when the shell has moved and nobody goes back any more. This is the third step of "expand and contract", and it is the one that is usually forgotten.',
+          { table: { title: 'When may I use new things?', head: ['State', 'Allowed'], rows: [
+            ['shell on 18, part can do both', 'only what both have'],
+            ['shell on 19, way back still open', 'still only what both have'],
+            ['shell on 19 for four weeks, no way back planned', 'the new things. The range becomes `^19.0.0`.']
+          ] } },
+          { think: { q: 'One foreign package does not support the new version. What are your ways?', a: 'Update it, replace it, repair it temporarily with a patch, or make this one part an island. Decide early, because usually this is the longest part of the work.' } }
         ]
       },
       {
@@ -130,7 +162,9 @@
       { wrong: '`singleton: true` everywhere, and done.', right: 'The highest version wins, also from a part. Only the shell should offer it.' },
       { wrong: 'Sharing `react` and forgetting `react-dom`.', right: 'Always both. Since 19 they must match exactly.' },
       { wrong: 'One day on which all change over.', right: 'First all learn both, then the shell moves alone.' },
-      { wrong: 'Sharing every library to save kilobytes.', right: 'Only what must exist once.' }
+      { wrong: 'Sharing every library to save kilobytes.', right: 'Only what must exist once.' },
+      { wrong: '`~19.0.0` for a shared package.', right: 'The next small version of the shell no longer fits. Write `^` with the smallest tested version.' },
+      { wrong: 'Using new functions while going back is still possible.', right: 'Only what both versions have, until the way back is closed.' }
     ],
     say: [
       'Hooks find their component through a drawer in the `react` package that the renderer fills. If there are two copies, one drawer stays empty, and `useState` crashes. This also happens with the same version.',
@@ -142,7 +176,8 @@
       ['Why does React not put the drawer into a global place?', 'Then two different versions would fill the same drawer, and the forms inside would not fit. The clear error is better than a silent wrong result.'],
       ['How do you test a part with both versions?', 'Two jobs in the pipeline, which differ only in the installed React. The second one may fail at first. As soon as it is green, the part says that it can do both.'],
       ['What about TypeScript types?', 'The types of 18 and 19 differ. During the change, compile with the older ones, and avoid what only the newer ones know.'],
-      ['Who drives such an update?', 'The platform team: it prepares the shared settings, helps with the warnings, and keeps a public list of who is ready. The parts do the work themselves.']
+      ['Who drives such an update?', 'The platform team: it prepares the shared settings, helps with the warnings, and keeps a public list of who is ready. The parts do the work themselves.'],
+      ['Which range do you write for a shared package?', '`^` with the smallest version I have tested, and during a change both large ones with `||`. Never `>=`, because nobody can promise what comes later.']
     ],
     quiz: [
       ['Why do two copies of the same version break hooks?', 'Each copy has its own drawer, and the renderer fills only one.'],
@@ -150,7 +185,8 @@
       ['What does `import: false` do?', 'The part does not offer the package but takes the one that is there.'],
       ['In which order is a large update done?', 'All learn both, the shell moves, then the old one is dropped.'],
       ['What does an island offer?', '`mount`, `update` and `unmount`, no component.'],
-      ['What does not cross the border of an island?', 'Context.']
+      ['What does not cross the border of an island?', 'Context.'],
+      ['Does 19.2.1 fit `~19.0.0`?', 'No. `~` only allows changes in the last number.']
     ],
     takeaways: [
       'One tree, one React.',

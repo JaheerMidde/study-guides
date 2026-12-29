@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design cross-micro-frontend communication that survives independent deploys',
     concepts: ['microfrontends', 'architecture', 'state', 'reliability'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can let the parts of a page tell each other something, without tying their teams together again.',
     ask: ['What does the other part really have to know?', 'Must it know at once, or only after the next page?', 'Do both parts load at the same time?', 'Does it have to work in several tabs?'],
     plain: 'The product part has a button "Add to basket". The header, from another team, shows the number of items. How does the header learn of it? "We take a shared store." It works. A month later one team changes the form of this store, and three other teams have to release on the same day. That was exactly what one wanted to get rid of.',
@@ -53,13 +53,31 @@
           { lines: { title: 'Send and listen', lang: 'js', rows: [
             ["window.dispatchEvent(new CustomEvent('basket', {", 'A name that both know.'],
             ['  detail: { count: 3 }', 'The data.'],
-            ['}));', ''],
+            ['}));', 'The end. The message has already arrived: `dispatchEvent` calls all listeners at once, before the next line.'],
             ["window.addEventListener('basket', e => show(e.detail.count));", 'In the header.']
           ] } },
           { word: ['State', 'What do you write into it? Not "one more", but the **whole** state: "3 items". Otherwise whoever misses one message is wrong for ever:'] },
           { play: { id: 'state', title: 'Try it: one message is missed', js: "const more = [], state = [];\nlet a = 0, b = 0;\nfor (const count of [1, 2, 3]) { more.push({ add: 1 }); state.push({ count }); }\nconst heard = i => i !== 1;                          // the header was just busy with the second one\nmore.forEach((m, i) => { if (heard(i)) a += m.add; });\nstate.forEach((m, i) => { if (heard(i)) b = m.count; });\nconsole.log('\"one more\":', a, '| \"it is 3\":', b);", task: 'And if the **last** message is missed? What helps then?' } },
           'Nor should a message give orders ("open the header"). It says what happened. What others make of it is their business.',
           { think: { q: 'Who may send the message "basket"?', a: 'Only its **owner**, the basket team. The product part tells the server, or calls a function of the basket. If two send, nobody knows who is right.' } }
+        ]
+      },
+      {
+        title: 'A message has a form: describe and check it',
+        body: [
+          '"The basket sends `count`." Where is that written? If only in the head of the basket team, the first misunderstanding is a matter of time. Write each message down, like an API:',
+          { table: { title: 'A message on one page', head: ['Field', 'Example'], rows: [
+            ['name', '`basket:state`, team first, then the subject'],
+            ['sender', 'only the basket team'],
+            ['content', '`{ rev: number, count: number }`'],
+            ['when?', 'after each change, and once when starting'],
+            ['not in it', 'prices, names, email']
+          ] } },
+          'Then let a small function check what comes. In development it is loud, on the live page it counts quietly:',
+          { play: { id: 'schema', title: 'Try it: check before believing', task: "Send `count: '3'` as text. Would the header have noticed it by itself?", js: "const messages = { 'basket:state': { rev: 'number', count: 'number' } };\nconst bus = new EventTarget();\nconst problems = [];\nfunction check(name, detail) {\n  const form = messages[name];\n  if (!form) return [`unknown message ${name}`];\n  return Object.entries(form).filter(([k, type]) => typeof detail?.[k] !== type).map(([k, type]) => `${name}.${k} should be ${type}, is ${typeof detail?.[k]}`);\n}\nfunction send(name, detail) {\n  const wrong = check(name, detail);\n  if (wrong.length) { problems.push(...wrong); return false; }      // do not pass on nonsense\n  bus.dispatchEvent(Object.assign(new Event(name), { detail }));\n  return true;\n}\nbus.addEventListener('basket:state', e => console.log('header shows', e.detail.count));\nsend('basket:state', { rev: 1, count: 3 });\nsend('basket:state', { rev: 2, items: [] });\nsend('Basket', { count: 1 });\nconsole.log(problems);" } },
+          'With TypeScript you get part of this for free: one package with the types of all messages. But types only protect while building. Two parts that are released separately can have **different** versions of this package. So check while running as well.',
+          'And beware of one property of events: a listener that throws an error does not stop the others. The browser reports the error and goes on. This is good for the page. But it means that the sender never learns whether anybody was able to do something with the message.',
+          { think: { q: 'Should the name be `basket:state` or `basket:changed`?', a: 'Rather `state`, with the whole state in it. "Changed" says only that something has happened, and whoever has missed one message then calculates wrongly.' } }
         ]
       },
       {
@@ -106,6 +124,16 @@
           { demo: 1 },
           { think: { q: 'The header wants to say "saved" and the number at once, before the server answers. Good?', a: 'In the part itself, yes. As a message to others, rather not: then all would have to know what a guess is and how it is taken back.' } }
         ]
+      },
+      {
+        title: 'Where did it get lost? Finding mistakes',
+        body: [
+          '"The number at the top is wrong." Four teams, and nobody was it. If all messages go through **one** place, you can keep a list of the last fifty:',
+          { play: { id: 'trace', title: 'Try it: the last messages', task: 'Which message was thrown away, and why was that right?', js: "const last = [];\nconst seen = {};\nfunction deliver(name, detail, from) {\n  const old = detail.rev <= (seen[name] ?? -1);\n  last.push({ name, rev: detail.rev, count: detail.count, from, fate: old ? 'thrown away: older than ' + seen[name] : 'delivered' });\n  if (last.length > 50) last.shift();\n  if (!old) seen[name] = detail.rev;\n}\ndeliver('basket:state', { rev: 7, count: 2 }, 'basket 41');\ndeliver('basket:state', { rev: 9, count: 3 }, 'basket 41');\ndeliver('basket:state', { rev: 8, count: 2 }, 'basket 41');\nconsole.table ? console.table(last) : console.log(last);" } },
+          'Attach this list to each error report. Then you see at one glance whether it was never sent, was thrown away, or was received and shown wrongly. These are three different teams.',
+          'In development a switch in the address, `?bus=log`, prints every message to the console. It costs ten lines and saves days.',
+          { think: { q: 'The list says "delivered", and the header still shows the old number. Whose turn is it?', a: "The header team's. The message has arrived. Perhaps their listener hangs on an old element, or the state is not set." } }
+        ]
       }
     ],
     deeper: [
@@ -138,7 +166,8 @@
       { wrong: 'The message "one more".', right: 'The whole state, with a number.' },
       { wrong: 'Only listening.', right: 'Whoever comes late needs the newest message, or asks the server.' },
       { wrong: 'Two messages for the old and new form.', right: 'One message with both.' },
-      { wrong: 'A token or an email address in a message.', right: 'Every script on the page can listen.' }
+      { wrong: 'A token or an email address in a message.', right: 'Every script on the page can listen.' },
+      { wrong: 'Trusting that a message has the right form.', right: 'Check it when sending and count the problems. Other parts may have an older version.' }
     ],
     say: [
       'I first ask whether a message is needed. Filters stand in the address, lasting things on the server. Only what another part should show at once becomes an event. I do not take a shared store, because its form ties all releases together.',
@@ -150,7 +179,9 @@
       ['Why not take a small event library?', 'Then all parts would need the same version of it. `CustomEvent` is in every browser and never needs an update. The thirty lines around it can come from the shell.'],
       ['What if two tabs change the basket at the same time?', 'The server puts both in an order and counts. Both tabs get both messages, and the greater number counts everywhere.'],
       ['How do you describe the messages for the teams?', 'As a small list in the repository of the platform: name, owner, form, example. The TypeScript types come from it, and a check compares changes.'],
-      ['Does this fit React Server Components?', 'The message only exists in the browser. After a change one can call `router.refresh()`, so that parts from the server are drawn anew.']
+      ['Does this fit React Server Components?', 'The message only exists in the browser. After a change one can call `router.refresh()`, so that parts from the server are drawn anew.'],
+      ['How do you prevent misunderstandings between sender and listener?', 'Each message is described: name, sender, fields, when. A small function checks it while running, and the types are in a common package.'],
+      ['How do you search for a lost message?', 'All of them go through one place that remembers the last fifty, with version and fate. This list hangs on each error report.']
     ],
     quiz: [
       ['In which order do you go through the ways?', 'Address, server, event, props from the shell.'],
@@ -158,7 +189,8 @@
       ['Who may send it?', 'Only its owner.'],
       ['What does a late listener need?', 'The newest message, kept on the page.'],
       ['How is a form changed?', 'Old and new in one message until nobody reads the old one.'],
-      ['Why nothing secret?', 'Every script on the page can listen.']
+      ['Why nothing secret?', 'Every script on the page can listen.'],
+      ['A listener throws an error. Do the other listeners get the event?', 'Yes. The browser reports the error and calls the others.']
     ],
     takeaways: [
       'The best message is none.',

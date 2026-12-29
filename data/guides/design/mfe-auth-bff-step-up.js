@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Authentication across remotes: BFF, single-flight refresh, and step-up for sensitive actions',
     concepts: ['microfrontends', 'security', 'auth', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design signing in for a page of several parts, in which no script ever gets a token, and in which dangerous actions need one more confirmation.',
     ask: ['Do all parts lie on the same domain?', 'Who does the sign-in: ourselves, or a service?', 'What is really dangerous: payment, address, password?', 'How long may somebody stay signed in?'],
     plain: 'Six parts of six teams stand on one page. All need to know who is signed in, and all send requests. The first idea: the shell puts the token into `localStorage`, and everybody takes it from there. It works. But **every** script on the page can read it too: also the one from the advertising, and one that an attacker has smuggled in. How do you do it better?',
@@ -25,7 +25,8 @@
       need: 'The browser gets **no token at all**. A small server of your own keeps them, and the browser only gets a cookie with a random number that no script can read. All parts simply send requests to this server.'
     },
     words: [
-      ['BFF', 'Backend for frontend: a small server only for this page.'], ['Access token', 'The key for the services. Valid for minutes.'], ['Refresh token', 'With it one gets a new access token.'], ['Session', 'What the server remembers of a signed-in person.'], ['XSS', 'A foreign script runs in your page.'], ['CSRF', 'A foreign page sends requests in the name of the person.'], ['Rotation', 'Each refresh token may be used only once.'], ['Lock', 'Only one may do it, the others wait.'], ['Step-up', 'Prove once more who you are, for one dangerous action.'], ['Passkey', 'Signing in with fingerprint or face instead of a password.']
+      ['BFF', 'Backend for frontend: a small server only for this page.'], ['Access token', 'The key for the services. Valid for minutes.'], ['Refresh token', 'With it one gets a new access token.'], ['Session', 'What the server remembers of a signed-in person.'], ['XSS', 'A foreign script runs in your page.'], ['CSRF', 'A foreign page sends requests in the name of the person.'], ['Rotation', 'Each refresh token may be used only once.'], ['Lock', 'Only one may do it, the others wait.'], ['Step-up', 'Prove once more who you are, for one dangerous action.'], ['Passkey', 'Signing in with fingerprint or face instead of a password.'],
+      ['PKCE', 'A one-time proof at sign-in, so that a stolen code is worthless.']
     ],
     big: [
       { figure: 'bff' },
@@ -52,6 +53,17 @@
         ]
       },
       {
+        title: 'What happens when signing in?',
+        body: [
+          '"The BFF gets the tokens." How does it get them, without the browser ever seeing one? Go through it once, step by step:',
+          { ordered: ['The browser opens `/login`. The BFF makes up two random texts, `state` and a **secret**. It keeps both on the server.', 'It sends the browser on to the sign-in service. In the address there is `state`, and only the **fingerprint** (hash) of the secret.', 'The person signs in there. Your page never sees the password.', 'The service sends the browser back to `/callback?code=…&state=…`. The code is worth nothing by itself.', 'The BFF compares `state`. Then it exchanges the code for the tokens, directly from server to server, and shows the secret for this.', 'It puts the tokens into its store and gives the browser only the cookie with the number.'] },
+          { word: ['PKCE', '"Proof Key for Code Exchange", spoken "pixy". The service calculates the fingerprint of the secret and compares it with step 2. So whoever steals the code cannot do anything with it.'] },
+          { play: { id: 'pkce', title: 'Try it: the proof', task: 'An attacker has the code and the fingerprint. What are they still missing?', js: "const hash = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };   // a toy. In reality SHA-256.\nconst random = () => Math.random().toString(36).slice(2, 12);                                                        // in reality crypto.getRandomValues\nconst service = { codes: new Map(),\n  authorise(challenge) { const code = random(); this.codes.set(code, challenge); return code; },\n  exchange(code, verifier) {\n    const challenge = this.codes.get(code);\n    this.codes.delete(code);                              // each code only once\n    return challenge && hash(verifier) === challenge ? 'tokens' : 'refused';\n  },\n};\nconst secret = random() + random();\nconsole.log('thief:', service.exchange(service.authorise(hash(secret)), 'guessed'));\nconst code = service.authorise(hash(secret));\nconsole.log('BFF:  ', service.exchange(code, secret));\nconsole.log('again:', service.exchange(code, secret));" } },
+          'What is `state` for? Without it an attacker could send you a link with **their** code. You would be signed in as the attacker without noticing it, and would enter your address in their account.',
+          { think: { q: 'Why may the code be in the address, but a token not?', a: 'Addresses end up in the history, in logs and in the header `Referer`. The code is valid once, for a short time, and only together with the secret. A token would be valid for everybody who reads it.' } }
+        ]
+      },
+      {
         title: 'Only from our own page',
         body: [
           { word: ['CSRF', 'The browser sends cookies by itself. So a foreign page could contain a form that sends an order to you, and the cookie would go along.'] },
@@ -71,6 +83,24 @@
           { stepper: 'lock' },
           { play: { id: 'once', title: 'Try it: twelve at once', wait: 700, js: "const sleep = ms => new Promise(ok => setTimeout(ok, ms));\nfunction world(useLock) {\n  const store = { access: 'old', expired: true, refresh: 'r1', locked: false };\n  let valid = 'r1', n = 1, renewals = 0, kicked = false;\n  async function renew(token) {\n    renewals++; await sleep(20);\n    if (token !== valid) { kicked = true; return null; }          // used twice: looks like theft\n    valid = 'r' + ++n; return { access: 'new', refresh: valid };\n  }\n  async function tokenFor() {\n    while (true) {\n      if (!store.expired) return store.access;\n      if (useLock && store.locked) { await sleep(5); continue; }    // wait, then look again\n      store.locked = true;\n      const next = await renew(store.refresh);\n      if (next) Object.assign(store, next, { expired: false });\n      store.locked = false;\n      if (!next) return null;\n    }\n  }\n  return Promise.all(Array.from({ length: 12 }, tokenFor)).then(() => (useLock ? 'with lock:   ' : 'without lock:') + ' ' + renewals + ' renewals, thrown out: ' + kicked);\n}\nworld(false).then(console.log);\nworld(true).then(console.log);", task: 'Why must the lock lie in the common store, for example Redis, and not in the memory of one server?' } },
           { think: { q: 'What if the server that holds the lock crashes?', a: 'The lock expires by itself after a few seconds. Never set a lock without an end.' } }
+        ]
+      },
+      {
+        title: 'A part in an iframe',
+        body: [
+          'One of the six parts comes from a foreign company and runs in an `<iframe>` on its own domain. Your cookie does not get there, and that is right. But it needs to know who the customer is. What do you give it?',
+          { table: { title: 'Four ideas', head: ['Idea', 'Judgement'], rows: [
+            ['the access token of the person', '**never**. The foreign company could then do everything on their behalf.'],
+            ['a third-party cookie', 'many browsers block them'],
+            ['its own sign-in in the window', 'possible, but the person signs in twice'],
+            ['a **small token of its own**, made for this part', 'yes']
+          ] } },
+          'The BFF writes this small token. It names the recipient, is valid for a few minutes and allows exactly one thing:',
+          { play: { id: 'small', title: 'Try it: a token for one part', task: 'Let somebody use it for `orders:write`. And after six minutes?', js: "const KEY = 'only the server knows this';\nconst sign = text => { let h = 5381; for (const c of KEY + text) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };   // a toy. In reality HMAC.\nfunction make(claims) { const body = btoa(JSON.stringify(claims)); return `${body}.${sign(body)}`; }\nfunction check(token, { aud, scope, now }) {\n  const [body, seal] = token.split('.');\n  if (sign(body) !== seal) return 'forged';\n  const c = JSON.parse(atob(body));\n  return c.aud !== aud ? 'for somebody else' : c.exp < now ? 'expired' : !c.scope.includes(scope) ? 'may not do this' : 'ok for ' + c.sub;\n}\nconst token = make({ sub: 'customer-7f3', aud: 'reviews', scope: ['reviews:write'], exp: 300 });\nconsole.log(check(token, { aud: 'reviews', scope: 'reviews:write', now: 60 }));\nconsole.log(check(token, { aud: 'payment', scope: 'reviews:write', now: 60 }));\nconsole.log(check(token, { aud: 'reviews', scope: 'orders:write', now: 60 }));\nconsole.log(check(token, { aud: 'reviews', scope: 'reviews:write', now: 400 }));" } },
+          'Look at `sub`: not the customer number, but a number of its own for this partner. Two partners can then not compare their lists.',
+          'How does the token get in? Not through the address of the `<iframe>`, because that ends up in logs.',
+          'The window says "I am ready", you check its origin and send the token with `postMessage` to exactly this origin. When it expires, the window asks again. The window keeps it only in memory, never in `localStorage`.',
+          { think: { q: 'The partner says: "Simply give us the session cookie, that is easier." What do you answer?', a: 'With it they could do everything the customer can do, until the session ends. A small token can do one thing for five minutes, and I can switch it off for this partner alone.' } }
         ]
       },
       {
@@ -138,7 +168,8 @@
       { wrong: '"`HttpOnly`, so XSS is no problem."', right: 'The script can still send requests while the page is open.' },
       { wrong: 'Relying only on `SameSite`.', right: 'Subdomains count as the same site. Check `Sec-Fetch-Site`.' },
       { wrong: 'After a confirmation everything is open for five minutes.', right: 'One action, with the values that the server has remembered.' },
-      { wrong: 'Signing out deletes only the cookie.', right: 'First the session on the server.' }
+      { wrong: 'Signing out deletes only the cookie.', right: 'First the session on the server.' },
+      { wrong: 'Handing a foreign window the access token of the person.', right: 'Make a small token: one recipient, one permission, five minutes, handed over by `postMessage` to a checked origin.' }
     ],
     say: [
       'No part sees a token. A small server of our own does the signing in, keeps the tokens, and gives the browser a cookie with a random number, `HttpOnly`, `Secure` and `SameSite=Strict`. For changes it also checks that the request comes from our own origin.',
@@ -150,7 +181,9 @@
       ['Does the BFF not become a bottleneck?', 'It only passes on, so a little machine handles thousands per second, and several can run side by side since the state lies in the common store. If it fails, everything stands still. So run at least two.'],
       ['How does it work with server rendering?', 'The page is drawn on the server with the same session. In Next.js, the BFF is often simply part of the app: route handlers and server functions.'],
       ['What if somebody opens the page in two tabs?', 'Nothing special. Both have the same cookie, and the lock is on the server. This is a great advantage over tokens in the browser.'],
-      ['How do you test the renewal?', 'With a pretended sign-in service that ends the session when a token is used twice. Then twelve requests at once to three servers. There must be exactly one renewal.']
+      ['How do you test the renewal?', 'With a pretended sign-in service that ends the session when a token is used twice. Then twelve requests at once to three servers. There must be exactly one renewal.'],
+      ['How does the sign-in work with a BFF?', 'The BFF sends the browser to the sign-in service with `state` and the fingerprint of a secret. It gets a code back and exchanges it on the server for tokens, with the secret. The browser only gets a session cookie.'],
+      ['How does a part in an iframe get rights?', 'The BFF makes a token only for this partner, with few rights and a short life. It is handed over by `postMessage` after the origin has been checked.']
     ],
     quiz: [
       ['Where do the tokens lie?', 'On the server, in the session.'],
@@ -158,7 +191,8 @@
       ['What can a foreign script still do?', 'Send requests as long as the page is open.'],
       ['Why a lock when renewing?', 'A refresh token is valid only once. Used twice, it looks like theft.'],
       ['What is a step-up bound to?', 'To one action with its values.'],
-      ['What comes first when signing out?', 'Deleting the session on the server.']
+      ['What comes first when signing out?', 'Deleting the session on the server.'],
+      ['What does PKCE protect against?', 'A stolen code. Without the secret it cannot be exchanged for tokens.']
     ],
     takeaways: [
       'Whoever has no token cannot lose it.',

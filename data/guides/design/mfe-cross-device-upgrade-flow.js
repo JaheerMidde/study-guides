@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Preserve a device-upgrade flow across phone, laptop, and in-store tablet',
     concepts: ['architecture', 'state', 'security', 'ux'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a purchase that begins on the phone, continues on the laptop, and ends on a tablet in the shop, without anything being lost or ordered twice.',
     ask: ['On which devices does the purchase continue?', 'Is one of them used by many people?', 'How long does a quoted price hold?', 'May one order twice?'],
     plain: 'Asha chooses a new phone on the bus, looks at the plans at home on the laptop, and wants to finish it in the shop, on the tablet there. If the page keeps the choice in the browser, Asha begins from the beginning each time. And on the tablet, other questions arise: how does the purchase get there without Asha typing the password into a foreign device? And what does the next customer see?',
@@ -55,6 +55,22 @@
         ]
       },
       {
+        title: 'How does the other device find out?',
+        body: [
+          'Asha changes the plan on the phone. The tablet shows the old one. When she looks up, it should be right. How does the change get there?',
+          { table: { title: 'Four ways', head: ['Way', 'How quickly?', 'Fits when'], rows: [
+            ['ask when coming back (`visibilitychange`, `focus`)', 'as soon as one looks', 'always. The first thing you build.'],
+            ['ask every few seconds', 'some seconds', 'for a short time, for example while the code is on the screen'],
+            ['**SSE**: the server sends lines over an open connection', 'at once', 'one watches, the other changes. Exactly our case.'],
+            ['WebSocket', 'at once, in both directions', 'typing together, games. Too much here.']
+          ] } },
+          { play: { id: 'push', title: 'Try it: only a number is sent', task: 'Let message 7 get lost. Is the tablet still right at the end?', js: "const server = { version: 5, plan: 'M' };\nconst tablet = { version: 5, plan: 'M' };\nlet fetches = 0;\nconst fetchState = () => { fetches++; return { ...server }; };\nfunction onMessage({ version }) {                     // the message contains ONLY the number\n  if (version <= tablet.version) return console.log('message', version, '-> already known');\n  Object.assign(tablet, fetchState());\n  console.log('message', version, '-> fetched, plan', tablet.plan);\n}\nserver.version = 6; server.plan = 'L'; onMessage({ version: 6 });\nserver.version = 7; server.plan = 'S'; server.version = 8; server.plan = 'XL';\nonMessage({ version: 8 }); onMessage({ version: 7 });\nconsole.log('fetched', fetches, 'times, tablet shows', tablet.plan);" } },
+          'Do you see why the message contains only the number? If one gets lost or overtakes another, nothing happens. The next one brings everything up to date. If each message contained the change itself, a lost one would be gone for good.',
+          'And what does the person see? If something changes on their screen without their doing it, they get a fright. So say what has happened: "Changed on your phone: plan L." And do not take away a button that somebody is just about to press.',
+          { think: { q: 'The connection of the tablet breaks for a minute. What do you do when it is there again?', a: 'Ask once for the whole state. Then it does not matter what was missed. `EventSource` reconnects by itself, but it does not know what has happened in between.' } }
+        ]
+      },
+      {
         title: 'Handover with a code',
         body: [
           { word: ['Handover', 'In the shop, the tablet shows a QR code. Or the other way round: the phone shows one, and the tablet reads it. What is in it?'] },
@@ -83,6 +99,23 @@
           { play: { id: 'quote', title: 'Try it: does the price still apply?', js: "const DAY = 1;\nfunction check(quote, priceNow, today, seenTotal) {\n  const total = today <= quote.until ? quote.total : priceNow;\n  if (total !== seenTotal) return { ok: false, show: 'It is now ' + total + ', you saw ' + seenTotal + '. All right?' };\n  return { ok: true, total };\n}\nconst quote = { total: 52000, until: 3 * DAY };\nconsole.log('day 2:', check(quote, 54000, 2, 52000));\nconsole.log('day 5:', check(quote, 54000, 5, 52000));\nconsole.log('day 5, after yes:', check(quote, 54000, 5, 54000));", task: 'Why does the device send along the total that was on the screen?' } },
           'What counts is what the person **saw** when pressing. If this is no longer right, ask again. Never quietly take another amount.',
           { think: { q: 'Should the phone also be put aside in the stock for three days?', a: 'Rather not, or half the shop is reserved. Only put it aside when confirming, for ten minutes. Until then: "3 left".' } }
+        ]
+      },
+      {
+        title: 'The purchase takes three days',
+        body: [
+          'Asha begins on Monday and buys on Thursday. In between a lot can happen. Go through it with a list, so that nothing surprises you:',
+          { table: { title: 'What can change?', head: ['What', 'What the page says', 'What you do'], rows: [
+            ['price', '"Your price is valid until Wednesday 6 PM"', 'after that calculate anew and show **both** prices'],
+            ['phone sold out', '"The blue one is sold out. In black it is available."', 'keep the other answers'],
+            ['value of the old phone', '"The value was estimated on Monday"', 'after 14 days ask again'],
+            ['app has a new version, with one more question', 'nothing', 'the step is calculated. So the new question simply appears.'],
+            ['she forgets it', 'one friendly mail after two days, with a link', 'never five']
+          ] } },
+          { play: { id: 'resume', title: 'Try it: come back after days', task: 'Let the colour be sold out. Which answers stay?', js: "const QUESTIONS = ['phone', 'storage', 'colour', 'plan'];\nconst DEPENDS = { phone: ['storage', 'colour'], storage: [], colour: [], plan: [] };\nfunction comeBack(answers, stock) {\n  const kept = { ...answers }, notes = [];\n  if (!stock.phones.includes(kept.phone)) { notes.push(`${kept.phone} is no longer available`); for (const q of ['phone', ...DEPENDS.phone]) delete kept[q]; }\n  else if (!stock.colours[kept.phone].includes(kept.colour)) { notes.push(`${kept.colour} is sold out`); delete kept.colour; }\n  return { kept, notes, next: QUESTIONS.find(q => !(q in kept)) ?? 'summary' };\n}\nconst answers = { phone: 'P9', storage: 256, colour: 'blue', plan: 'M' };\nconsole.log(comeBack(answers, { phones: ['P9'], colours: { P9: ['blue', 'black'] } }));\nconsole.log(comeBack(answers, { phones: ['P9'], colours: { P9: ['black'] } }));\nconsole.log(comeBack(answers, { phones: ['P10'], colours: {} }));" } },
+          'The principle behind it: throw away as **little** as possible, and always say why. Somebody who has to begin again from the front does not come back a third time.',
+          'And at some time the purchase itself has to go. After 30 days without a change delete it, together with everything personal in it. Write this down beforehand, because nobody thinks of it later.',
+          { think: { q: 'The link in the mail: does it sign Asha in?', a: 'No. Mails are passed on. The link leads to the purchase, and before it is shown she signs in.' } }
         ]
       },
       {
@@ -127,7 +160,8 @@
       { wrong: 'A field `step: 3`.', right: 'Calculate the step from the answers.' },
       { wrong: 'The sign-in in the QR code.', right: 'A code for one purchase, once, five minutes, plus a yes on the phone.' },
       { wrong: 'Asha signs in on the tablet.', right: 'The tablet is a guest with one task.' },
-      { wrong: 'A new key for each press.', right: 'A key from the purchase.' }
+      { wrong: 'A new key for each press.', right: 'A key from the purchase.' },
+      { wrong: 'Sending the change itself in the message.', right: 'If one gets lost, the state is wrong for ever. Send only the new version number, and the device fetches the state.' }
     ],
     say: [
       'The purchase is a record on the server, and each device only shows it. The step is the first question without an answer, so it cannot contradict the answers.',
@@ -139,7 +173,9 @@
       ['Would a WebSocket not be better for this?', 'For the display it is nice, but not needed. The correctness comes from the version and the key. If the connection breaks, everything still has to be right.'],
       ['How long do you keep an unfinished purchase?', 'For example 30 days, and then delete it. Say so on the page. Longer costs data that nobody needs.'],
       ['What if somebody began twice, on the phone and on the laptop?', 'When starting, ask: "You have an open purchase from Thursday. Continue it?" Never merge two automatically.'],
-      ['How do you test it?', 'Two browser windows in the same test (Playwright: two contexts), with the same purchase. Change on both, confirm on both, and count the orders.']
+      ['How do you test it?', 'Two browser windows in the same test (Playwright: two contexts), with the same purchase. Change on both, confirm on both, and count the orders.'],
+      ['How does the tablet learn of a change on the phone?', 'The server sends the new version number over SSE. The tablet compares it and fetches the state if it is newer. In addition it asks each time one comes back to the page.'],
+      ['What do you do if something is sold out in between?', 'I throw away only this answer and those that depend on it, say why, and go to exactly this question.']
     ],
     quiz: [
       ['Where does the purchase live?', 'On the server. A device is a window.'],
@@ -147,7 +183,8 @@
       ['What does 409 mean here?', 'Somebody has changed it since you looked.'],
       ['What can the code in the QR code do?', 'Open one purchase, once, for five minutes.'],
       ['Who ends the session of the tablet?', 'The server.'],
-      ['Why is the key made from the purchase?', 'So that two devices have the same one.']
+      ['Why is the key made from the purchase?', 'So that two devices have the same one.'],
+      ['Why is a lost message harmless here?', 'It contains only a number. The next message or the next look fetches the whole state.']
     ],
     takeaways: [
       'Devices are windows.',

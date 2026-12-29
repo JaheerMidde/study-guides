@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Share TanStack Query state across micro-frontends without refetch storms or cache bloat',
     concepts: ['react', 'tanstack-query', 'micro-frontends', 'caching', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can let several small apps on one page share the same data, without asking for it several times and without disturbing each other.',
     ask: ['How many small apps are on one page, and do they really need the same data?', 'Do all use the same version of the library?', 'How fresh must the data be?', 'Who owns the data, that is, who decides about their shape?'],
     plain: 'A page consists of four small apps from four teams. All four show the balance of the customer. In the network tab the same request appears four times, and after a purchase only one of them shows the new amount. How do you put this in order?',
@@ -25,7 +25,9 @@
       need: 'TanStack Query asks for the same thing only once, but only **within one cache**. If every app brings its own cache, none knows of the others. So: one cache for all, and clear rules about who may do what in it.'
     },
     words: [
-      ['Micro-frontend', 'A small app that belongs to a larger page.'], ['Shell', 'The frame that loads the small apps.'], ['QueryClient', 'The cache of TanStack Query.'], ['Query key', 'The name of an entry in the cache.'], ['staleTime', 'How long data count as fresh.'], ['gcTime', 'How long an unused entry is kept.'], ['Invalidate', 'Say: this is out of date, fetch it again.'], ['Refetch storm', 'Many requests for the same thing in a short time.'], ['Contract', 'What several teams have agreed on.']
+      ['Micro-frontend', 'A small app that belongs to a larger page.'], ['Shell', 'The frame that loads the small apps.'], ['QueryClient', 'The cache of TanStack Query.'], ['Query key', 'The name of an entry in the cache.'], ['staleTime', 'How long data count as fresh.'], ['gcTime', 'How long an unused entry is kept.'], ['Invalidate', 'Say: this is out of date, fetch it again.'], ['Refetch storm', 'Many requests for the same thing in a short time.'], ['Contract', 'What several teams have agreed on.'],
+      ['Devtools', 'A window that shows each entry of the cache, its age and who uses it.'],
+      ['Persist', 'Store the cache on the device, so that it is still there after reloading.']
     ],
     big: [
       { figure: 'one' },
@@ -83,6 +85,32 @@
         ]
       },
       {
+        title: 'Look into the cache: the devtools',
+        body: [
+          '"The balance is wrong in one app." Do not guess, look.',
+          { word: ['Devtools', 'A small window in the page. It shows each entry of the cache: key, state, age, and how many components are using it.'] },
+          { lines: { title: 'Switch them on in the shell only', lang: 'jsx', rows: [
+            ["const Devtools = lazy(() => import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools })));", 'Loaded only when needed. So no visitor pays for it.'],
+            ['{showDevtools && (', 'For example with `?debug=query`, or only in development.'],
+            ['  <Suspense fallback={null}>', 'No spinner for a tool.'],
+            ['    <Devtools client={client} />', 'Hand over the client explicitly. Otherwise it looks for its own context and finds nothing or the wrong one.'],
+            ['  </Suspense>', 'The end of the waiting place.'],
+            [')}', 'The end.']
+          ] } },
+          'What do you read from it?',
+          { table: { title: 'Look and diagnosis', head: ['You see …', 'Meaning'], rows: [
+            ["two entries, `['balance']` and `['account','balance']`", 'two teams, two keys. That is why the amounts differ.'],
+            ['**two windows** of the devtools, or an empty one', 'there are two clients on the page'],
+            ['an entry with 0 observers and age 40 minutes', 'nobody uses it any more, `gcTime` is large'],
+            ['one entry that is always "fetching"', 'something invalidates it in a circle'],
+            ["300 entries `['offers', …]`", 'a key that is too fine']
+          ] } },
+          'You can also build a small overview yourself. This is useful on the live page, where there are no devtools:',
+          { play: { id: 'look', title: 'Try it: whose entries are there?', task: 'Add 200 entries of the search. Which line would you report as an alarm?', js: "const cache = [                                        // as from client.getQueryCache().getAll()\n  { key: ['account', 'balance'], observers: 4, ageMs: 9_000 },\n  { key: ['cart', 'items'], observers: 1, ageMs: 2_000 },\n  { key: ['balance'], observers: 1, ageMs: 61_000 },\n  ...Array.from({ length: 60 }, (_, i) => ({ key: ['offers', 12.9 + i / 1000], observers: i ? 0 : 1, ageMs: i * 1000 })),\n];\nconst owners = new Set(['account', 'cart', 'offers']);\nconst sum = {};\nfor (const q of cache) {\n  const team = owners.has(q.key[0]) && typeof q.key[1] !== 'undefined' ? q.key[0] : 'NO OWNER: ' + JSON.stringify(q.key);\n  (sum[team] ??= { entries: 0, unused: 0 }).entries++;\n  if (!q.observers) sum[team].unused++;\n}\nfor (const [team, s] of Object.entries(sum)) console.log(team.padEnd(24), s.entries, 'entries,', s.unused, 'unused');" } },
+          { think: { q: 'The devtools show nothing, although the app has data. Why?', a: 'They hang on another client. An app has made its own one, for example with the default in its `mount`. Hand over the client explicitly.' } }
+        ]
+      },
+      {
         title: 'Keep the cache small',
         body: [
           'A page that is open all day collects a lot. The most frequent reason is a key that is **too fine**:',
@@ -93,6 +121,29 @@
           ] } },
           'And on signing out, everything must go: `client.clear()`, and then load the page anew. Otherwise components that are still there go on showing the old data.',
           { think: { q: 'Would it help simply to set `gcTime` to 0?', a: 'Then the entry is gone as soon as nobody shows it. Going back to a list would load everything again. Better use coarser keys.' } }
+        ]
+      },
+      {
+        title: 'Keep it over a reload: persisting',
+        body: [
+          'Somebody loads the page anew, in the underground, without a network. Everything empty. The cache lies only in the memory of the page. It can also be stored:',
+          { word: ['Persist', 'At each change the cache is written as text into a store, `localStorage` or IndexedDB. When starting it is read, before the first request.'] },
+          { lines: { title: 'In the shell, once for all', lang: 'jsx', rows: [
+            ['const persister = createAsyncStoragePersister({ storage: window.localStorage });', 'From `@tanstack/query-async-storage-persister`. For more than a few hundred kB take IndexedDB.'],
+            ['<PersistQueryClientProvider', 'From `@tanstack/react-query-persist-client`. Stands instead of the usual provider.'],
+            ['  client={client}', 'The one client of the shell. Its `gcTime` must be **at least** as long as `maxAge`. Otherwise unused entries are deleted earlier, and the next saving writes the store without them.'],
+            ['  persistOptions={{', 'The rules for storing.'],
+            ['    persister,', 'Where to?'],
+            ['    maxAge: 1000 * 60 * 60 * 24,', 'Throw away older ones. One day is the default.'],
+            ['    buster: APP_VERSION,', 'If this text changes, the stored one is thrown away. So old shapes do not reach new code.'],
+            ["    dehydrateOptions: { shouldDehydrateQuery: q => q.state.status === 'success' && q.queryKey[0] === 'catalogue' },", '**Only** this is stored. Not the balance, not the address.'],
+            ['  }}', 'The end of the rules.'],
+            ['>', 'The apps come in here.']
+          ] } },
+          "With several apps the line `buster` becomes difficult. **Whose** version is meant? If the account team changes the shape of its answer without the shell being released, the shell does not notice it, and old data reach new code. So put the version into the key itself: `['catalogue', 'v3', …]`.",
+          { play: { id: 'persist', title: 'Try it: save, reload, read', task: 'Set `gcTime` to 5 minutes. What remains after the reload?', js: "const minute = 60_000;\nfunction save(cache, { now, gcTime, buster }) {              // unused entries have already left the cache\n  return { at: now, buster, queries: cache.filter(q => q.unusedFor < gcTime).map(q => q.key) };\n}\nfunction restore(saved, { now, maxAge, buster }) {\n  if (saved.buster !== buster) return 'thrown away: other version';\n  if (now - saved.at > maxAge) return 'thrown away: too old';\n  return saved.queries.join(', ') || 'empty';\n}\nconst cache = [{ key: 'catalogue v3', unusedFor: 0 }, { key: 'cities', unusedFor: 20 * minute }];\nconst day = 1440 * minute;\nconst later = { now: 30 * minute, maxAge: day, buster: '41' };\nconsole.log('gcTime one day:   ', restore(save(cache, { now: 0, gcTime: day, buster: '41' }), later));\nconsole.log('gcTime 10 minutes:', restore(save(cache, { now: 0, gcTime: 10 * minute, buster: '41' }), later));\nconsole.log('new version:      ', restore(save(cache, { now: 0, gcTime: day, buster: '41' }), { ...later, buster: '42' }));" } },
+          'And the most important rule: what is stored on the device, the next person at this device can read. So only store harmless things, by a list of what is **allowed**. When signing out, `client.clear()` and `persister.removeClient()`.',
+          { think: { q: 'After reloading, does the page show old data as if they were new?', a: 'It shows them at once, but they carry their old time. If they are older than `staleTime`, they are fetched anew in the background.' } }
         ]
       },
       {
@@ -137,7 +188,9 @@
       { wrong: 'Hoping that the provider of the shell reaches every app.', right: 'Hand over the client as an argument.' },
       { wrong: 'Confusing `gcTime` with "fresh".', right: '`staleTime` decides about requests, `gcTime` about memory.' },
       { wrong: 'Copying the key of another team.', right: 'Import its options.' },
-      { wrong: 'Sharing the cache with foreign apps.', right: 'A small message is enough.' }
+      { wrong: 'Sharing the cache with foreign apps.', right: 'A small message is enough.' },
+      { wrong: '`gcTime` shorter than `maxAge` when persisting.', right: 'Unused entries leave the cache after `gcTime`, and with the next saving also the store. Make it at least as long.' },
+      { wrong: 'Storing the whole cache on the device.', right: 'Balance and address then lie there for the next person. Only store what is on a list.' }
     ],
     say: [
       'TanStack Query asks only once, but only within one client. If each app brings its own, the same request goes out four times, and after a change only one is right.',
@@ -149,7 +202,9 @@
       ['What if one app needs fresher data than the others?', 'It may give a shorter `staleTime` for itself. The entry stays the same, and the others profit from the fresher answer.'],
       ['How do you test an app without the shell?', '`mount(element)` without a client makes its own. In tests I hand over one with prepared data.'],
       ['How do you notice that it is getting worse again?', 'With the test above in the pipeline of the whole page, and with a number from live operation: requests per page view.'],
-      ['What if a remote has an older version of the library?', 'Within one main version it mostly works, but I test it. With different main versions I do not share.']
+      ['What if a remote has an older version of the library?', 'Within one main version it mostly works, but I test it. With different main versions I do not share.'],
+      ['How do you find out why two apps show different amounts?', 'In the devtools, with the shared client: are there two entries with different keys, or two clients? Both are visible at one glance.'],
+      ['Would you store the cache on the device?', 'Only harmless, slowly changing data such as the catalogue. With an end date, a version in the key, and deleted when signing out.']
     ],
     quiz: [
       ['Within what are duplicate requests prevented?', 'Within one `QueryClient`.'],
@@ -157,7 +212,8 @@
       ['What is the default of `staleTime`?', '0.'],
       ['What does `gcTime` decide?', 'How long unused entries stay in memory.'],
       ['Who writes the query key?', 'Only the team that owns the data.'],
-      ['When does one not share the cache?', 'With foreign apps, or with different main versions.']
+      ['When does one not share the cache?', 'With foreign apps, or with different main versions.'],
+      ['What does `buster` do when persisting?', 'If its text differs from the stored one, the stored cache is thrown away.']
     ],
     takeaways: [
       'One cache, made by the shell.',

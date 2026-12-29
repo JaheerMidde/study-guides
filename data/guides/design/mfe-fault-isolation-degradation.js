@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Keep the page usable when a remote is down, slow, or half-deployed',
     concepts: ['microfrontends', 'reliability', 'performance', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a page of several parts that stays usable if one of them is slow, broken or half-released.',
     ask: ['Which parts are needed, and which are only nice?', 'Is the page put together on the server or in the browser?', 'What does the visitor see instead of a broken part?', 'How do we notice it?'],
     plain: 'A product page is put together from six parts of six teams. The part "also bought" hangs. Nobody needs it, but the whole page waits for it: eight seconds white, and nobody can buy. With six parts, something is always broken somewhere. The question is not how to prevent this. The question is: **can people still buy?**',
@@ -68,6 +68,22 @@
         ]
       },
       {
+        title: 'Keep the last good answer',
+        body: [
+          "\"Delivery date: cannot be shown.\" That is honest but of little help. Yesterday's answer would often be better than none. When may one show it?",
+          { table: { title: 'Old, but useful?', head: ['Data', 'At most how old?', 'How do you show it?'], rows: [
+            ['reviews, description', 'a day', 'without a remark'],
+            ['delivery date', 'an hour', '"usually tomorrow"'],
+            ['stock', 'a minute', '"probably available", and check when ordering'],
+            ['price', 'not at all', 'the order would be wrong. Better no "Buy" button.']
+          ] } },
+          'So the answer to "what if it fails?" is not a question of technology but of the subject. Ask the owner of the data: "What happens if somebody sees a value from an hour ago?"',
+          { play: { id: 'stale', title: 'Try it: fresh, old or nothing', task: 'Let 200 minutes go by. What does each of the three say?', js: "let now = 0, down = false;\nconst kept = new Map();\nasync function ask(name, fetchIt, maxAge) {\n  try {\n    const value = await fetchIt();\n    kept.set(name, { value, at: now });\n    return { state: 'fresh', value };\n  } catch {\n    const old = kept.get(name);\n    if (old && now - old.at <= maxAge) return { state: `old, ${now - old.at} min`, value: old.value };\n    return { state: 'missing' };\n  }\n}\nconst service = value => async () => { if (down) throw new Error('down'); return value; };\nconst round = async () => [await ask('reviews', service('4.6 stars'), 1440), await ask('delivery', service('tomorrow'), 60), await ask('price', service('₹900'), 0)];\n(async () => {\n  console.log(await round());\n  down = true; now = 30;\n  console.log(await round());\n  now = 90;\n  console.log(await round());\n})();" } },
+          'A CDN can do the same for whole answers, without any code: `Cache-Control: max-age=60, stale-if-error=86400`. This means: fresh for a minute, and if the server fails, you may give out the old one for a day.',
+          { think: { q: 'Why must an old answer always carry its age?', a: 'So that the page can decide what it says, and so that your measurement does not count "old" as "fresh". Otherwise nobody notices that the service has been down since yesterday.' } }
+        ]
+      },
+      {
         title: 'A wall around each part',
         body: [
           { word: ['Error boundary', 'If a part crashes in the browser while drawing, React takes away the **whole** page. Unless there is an error boundary around it. So: one around **each** part.'] },
@@ -87,6 +103,29 @@
           { code: { label: 'A new attempt', lang: 'jsx', src: "const [attempt, setAttempt] = useState(0);\nconst Part = useMemo(\n  () => lazy(() => import(/* @vite-ignore */ `${url}?attempt=${attempt}`)),\n  [url, attempt],\n);" } },
           { word: ['Half-released', 'A frequent reason for failures in the first place: the new list is already there, but some files are not yet uploaded. So the order when releasing is always: **first all files, then the list**. And old files stay.'] },
           { think: { q: 'Should the page try again by itself?', a: 'Once, after a short random pause, yes. Not again and again: with thousands of visitors this brings down a service that is just getting up.' } }
+        ]
+      },
+      {
+        title: 'Half released',
+        body: [
+          'Of all failures this is the most frequent one, and it does not look like one. At 2 PM a new version of the reviews is uploaded. For some minutes there are two worlds:',
+          { table: { title: 'Three mixtures', head: ['What does the visitor have?', 'What happens?'], rows: [
+            ['old page, old files deleted', '"Failed to fetch dynamically imported module"'],
+            ['new HTML from the server, old script from the cache', 'the texts do not fit, React complains or rebuilds'],
+            ['half of the servers new, half old', 'with each click another version']
+          ] } },
+          'The first case can be prevented: do not delete old folders. And it can be caught. If loading a chunk fails, there are only two reasons: network gone, or version gone. For the second, reloading the page helps, but only **once**, otherwise the page runs in circles:',
+          { lines: { title: 'Reload once, and only once', lang: 'js', rows: [
+            ["addEventListener('vite:preloadError', event => {", 'Vite reports a chunk that cannot be loaded. With webpack it is an error with the name `ChunkLoadError`.'],
+            ["  const last = Number(sessionStorage.getItem('reloaded') ?? 0);", 'When did we last reload for this reason?'],
+            ['  if (Date.now() - last < 60_000) return;', 'Less than a minute ago: it does not help. Let the wall show its message.'],
+            ['  event.preventDefault();', 'Otherwise Vite throws the error in addition.'],
+            ["  sessionStorage.setItem('reloaded', String(Date.now()));", 'Remember it. `sessionStorage` survives the reloading.'],
+            ['  location.reload();', 'Fetches the new HTML with the new names.'],
+            ['});', 'The end.']
+          ] } },
+          'Beware if somebody is just filling in a form: a reload deletes their entries. So first save them, or show a line "There is a new version. Reload" with a button.',
+          { think: { q: 'Reloading brings the same error again. What is probably wrong?', a: 'The HTML itself is old, from a cache or a service worker, and names files that no longer exist. `index.html` needs `no-cache`.' } }
         ]
       },
       {
@@ -132,7 +171,8 @@
       { wrong: '`Suspense` without a time limit.', right: 'The page begins quickly and never ends. Each part needs a limit.' },
       { wrong: 'One error boundary around everything.', right: 'One around each part.' },
       { wrong: '"Try again" only clears the error.', right: 'A new `lazy` with a new address.' },
-      { wrong: 'Hiding missing parts and telling nobody.', right: 'Count them, and raise an alarm.' }
+      { wrong: 'Hiding missing parts and telling nobody.', right: 'Count them, and raise an alarm.' },
+      { wrong: 'Showing an old price because the service is down.', right: 'For some data no answer is better than an old one. Decide the maximum age per kind of data.' }
     ],
     say: [
       'First I sort the parts with the business: needed, helpful, extra. What is needed is no foreign part. It is built in, comes in the first HTML, and is a form that works without JavaScript.',
@@ -144,7 +184,9 @@
       ['Should the server ask a second time if a part fails?', 'At most once, and only if there is time left within the limit. Otherwise a small failure becomes double the load.'],
       ['How do you put an error down to a part?', 'By the address of the file in the error stack. Each part has its own folder, so the name is in it. The listener adds it to the report.'],
       ['What about hydration?', 'If a part crashes while hydrating, the nearest `Suspense` border is drawn anew in the browser. So each part needs both: a `Suspense` and an error boundary.'],
-      ['Who decides that a part is turned off?', 'Whoever is on duty, without asking first. The owner is told straight afterwards. This has to be agreed on beforehand.']
+      ['Who decides that a part is turned off?', 'Whoever is on duty, without asking first. The owner is told straight afterwards. This has to be agreed on beforehand.'],
+      ['When do you show an old answer?', 'It depends on the damage. Reviews may be a day old, stock a minute, prices not at all. The answer carries its age, so that the page can say it.'],
+      ['A chunk cannot be loaded after a release. What do you do?', 'Prevent it by keeping old folders. If it happens, reload the page once, remember this, and not a second time within a minute.']
     ],
     quiz: [
       ['What is the first step?', 'Sort the parts into needed, helpful and extra.'],
@@ -152,7 +194,8 @@
       ['What does a circuit breaker do?', 'After some failures it stops asking for a while.'],
       ['What does an error boundary not catch?', 'Clicks, timers, async errors, and nothing on the server.'],
       ['Why does "Try again" often do nothing?', '`lazy` remembers the failure.'],
-      ['In which order is a release uploaded?', 'First all files, then the list.']
+      ['In which order is a release uploaded?', 'First all files, then the list.'],
+      ['What does `stale-if-error=86400` allow?', 'If the server fails, the cache may give out the old answer for a day.']
     ],
     takeaways: [
       'Something is always broken.',

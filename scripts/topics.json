@@ -1093,9 +1093,7 @@
   "topics": {
    "refetchOnWindowFocus": "focus",
    "Mutations across teams": "mutation|invalidate",
-   "Version of the library": "version"
-  },
-  "gaps": {
+   "Version of the library": "version",
    "Devtools": "devtools",
    "Persisting": "persist"
   }
@@ -2400,9 +2398,7 @@
    "Preview of a remote": "preview|try",
    "Integrity / signing": "signature|integrity|sign",
    "SSR": "server",
-   "Monitoring": "error|measure"
-  },
-  "gaps": {
+   "Monitoring": "error|measure",
    "Dynamic loading code": "import\\(|loadRemote"
   }
  },
@@ -2465,9 +2461,7 @@
    "Session timeouts": "timeout|expire|minutes",
    "CSRF for the BFF": "csrf",
    "Mobile clients": "mobile|app",
-   "Several BFF servers": "several|redis|lock"
-  },
-  "gaps": {
+   "Several BFF servers": "several|redis|lock",
    "Token in iframe": "iframe"
   }
  },
@@ -2476,9 +2470,7 @@
    "JSON escaping": "\\\\u003c|escape",
    "Module cache growth": "memory|module",
    "Testing it": "test",
-   "Timeouts": "limit|ms|late"
-  },
-  "gaps": {
+   "Timeouts": "limit|ms|late",
    "Edge rendering": "edge",
    "Joining pieces at the CDN (ESI)": "\\bESI\\b"
   }
@@ -2499,9 +2491,7 @@
    "Analytics exposure": "exposure",
    "Privacy": "consent|cookie",
    "Debug tool": "preview|override|see",
-   "Bots": "bot|crawler"
-  },
-  "gaps": {
+   "Bots": "bot|crawler",
    "Holdout group": "holdout",
    "SPA navigation": "navigation|page change"
   }
@@ -2512,9 +2502,7 @@
    "Resizing the frame": "height|size|resize",
    "PCI": "PCI|card",
    "Accessibility of the frame": "title=|title|keyboard",
-   "Loading fallback": "fallback|minutes|limit"
-  },
-  "gaps": {
+   "Loading fallback": "fallback|minutes|limit",
    "Cookie partitioning": "partition|third-party cookie",
    "Clickjacking": "frame-ancestors|clickjack"
   }
@@ -2525,9 +2513,7 @@
    "Metrics to compare": "error|rate|LCP",
    "Audit log": "log|who",
    "Time limits/soak": "minutes|hours",
-   "Internal testers": "internal|staff|preview"
-  },
-  "gaps": {
+   "Internal testers": "internal|staff|preview",
    "Feature flag or canary": "flag"
   }
  },
@@ -2537,9 +2523,7 @@
    "Sampling": "sample|share",
    "LoAF details": "long animation",
    "Privacy": "personal|privacy|private",
-   "Dashboard per team": "dashboard|board|team"
-  },
-  "gaps": {
+   "Dashboard per team": "dashboard|board|team",
    "Timing-Allow-Origin": "Timing-Allow-Origin"
   }
  },

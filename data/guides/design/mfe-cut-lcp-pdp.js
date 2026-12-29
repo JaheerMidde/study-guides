@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Cut LCP on a PDP composed of four federated remotes',
     concepts: ['microfrontends', 'performance', 'cwv', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can find out why the main picture of a product page made of several parts appears late, and get it on the screen earlier step by step.',
     ask: ['How slow is it for real visitors, and on which devices?', 'What is the largest element: a picture or a text?', 'Is the page drawn on the server?', 'Who owns the page as a whole?'],
     plain: 'A product page is put together from four parts of four teams. Each team says: "Our part is quick." But for visitors the photo of the product only appears after five seconds. Nobody is lying. The time is lost **between** the parts: the shell loads a list, the list names a file, the file loads another one, and only at the very end does somebody know which photo it is.',
@@ -72,6 +72,20 @@
         ]
       },
       {
+        title: 'Send the head before the answer is ready',
+        body: [
+          'The server needs 400 ms, because it asks for price and stock. In this time the browser sits there and waits. But the server already knows at the first millisecond **which** picture will be needed. Why not say it?',
+          { table: { title: 'Two ways to say it early', head: ['Way', 'How', 'Condition'], rows: [
+            ['**stream**', 'send the `<head>` and the picture first, everything else afterwards', 'the frame of the page must not depend on slow data'],
+            ['**103 Early Hints**', 'the server or CDN sends a pre-answer with `Link: </img/pen.avif>; rel=preload; as=image`, then calculates', 'the CDN has to support it. It remembers the header from last time.']
+          ] } },
+          { play: { id: 'early', title: 'Try it: what does it bring?', task: 'Set the server to 80 ms. Is Early Hints still worth it?', js: "const server = 400, trip = 100, image = 300;                     // ms\nconst ways = {\n  'wait for everything':  server + trip + image,\n  'stream the head':      Math.max(20 + trip + image, 0),\n  '103 Early Hints':      Math.max(0 + trip + image, server),\n};\nfor (const [name, ms] of Object.entries(ways)) console.log(name.padEnd(22), 'picture there after', ms, 'ms', '#'.repeat(ms / 25));" } },
+          'With hints the picture is there after 400 ms, but it can only be shown when the HTML has come. That is why the maximum stands in the calculation. Streaming has the advantage that the HTML with the `<img>` is already there.',
+          'A trap when streaming: as soon as the first byte is out, the **status code** is fixed. If you notice afterwards that the product does not exist, you can no longer send a 404. So first ask quickly whether it exists (a small, stored question), and only then begin.',
+          { think: { q: 'Which data may the first piece depend on?', a: 'Only on those that are there within a few milliseconds: name and picture of the product from the cache. Price and stock come later in the stream.' } }
+        ]
+      },
+      {
         title: 'Say what is important',
         body: [
           { word: ['fetchpriority', 'The browser first takes pictures for unimportant, since it does not know which one is large. With `fetchpriority="high"` you tell it.'] },
@@ -101,6 +115,21 @@
           'And measure with real visitors: all four pieces, together with the version of each part. Then one sees which release has made it slower.',
           { demo: 1 },
           { think: { q: 'The laboratory says 1.8 seconds, real visitors 3.4. Who is right?', a: 'The visitors. They have older phones and worse lines. The laboratory is good for comparing two versions.' } }
+        ]
+      },
+      {
+        title: 'Who gives way? The conversation between the teams',
+        body: [
+          'The technology is known. What is difficult is this: four teams share 2.5 seconds, and each finds its own part important. How do you divide?',
+          { ordered: ['**Agree on the goal in one sentence**: "For 75 percent of visitors on a phone the picture is there after 2.5 seconds."', '**Divide the time into pieces**, not among teams. First byte 600, finding 100, loading 900, drawing 200. This leaves 700 as air.', '**Each part has a budget** for what it does before the picture: kilobytes of script, requests, long tasks. Usually this is 0.', '**Whoever wants more says what goes for it.** Not "is it allowed?", but "instead of what?"'] },
+          { table: { title: 'Typical wishes', head: ['Wish', 'Answer'], rows: [
+            ['"We only need one small script in the head."', 'How many ms does it cost before the picture? If it is not zero, after the picture.'],
+            ['"Our carousel has to be there at once."', 'The first picture yes. The swiping comes with the script afterwards.'],
+            ['"Marketing needs its tag at the top."', 'What is lost if it starts two seconds later? Measure it for a week.'],
+            ['"It is only 30 kB."', 'Of how many? Show the list with all "only 30 kB" of this year.']
+          ] } },
+          'And tell the result as a story in numbers, not in milliseconds alone: "0.9 seconds quicker, and 2 percent more people reached the basket". Say honestly if you do not know whether one comes from the other. An A/B test in which half of the visitors get the slower version shows it.',
+          { think: { q: 'One team exceeds its budget and has a good reason. What do you do?', a: 'Raise it openly and take it away somewhere else, with a name and a date. A budget that silently grows is none.' } }
         ]
       }
     ],
@@ -134,7 +163,8 @@
       { wrong: '`loading="lazy"` for the main picture.', right: 'Lazy for all others.' },
       { wrong: 'The gallery is in a `Suspense` that waits.', right: 'The picture belongs in the first piece of HTML.' },
       { wrong: '`fetchpriority="high"` for five pictures.', right: 'For one.' },
-      { wrong: 'Each team measures its own part.', right: 'Somebody owns the whole page.' }
+      { wrong: 'Each team measures its own part.', right: 'Somebody owns the whole page.' },
+      { wrong: 'Beginning to stream before you know whether the product exists.', right: 'The status code is fixed with the first byte. First ask quickly, then begin.' }
     ],
     say: [
       'I first divide LCP into four pieces: first byte, load delay, load time and render delay. On a page made of parts, the load delay is mostly the largest, because the picture only becomes known at the end of a chain.',
@@ -146,7 +176,9 @@
       ['How do you convince four teams?', 'With one picture: the staircase of the page, with the name of a team on each step. Then it is no longer about who is to blame, but about the gaps in between.'],
       ['What is the quickest success?', 'The `<img>` in the HTML. Often it is a matter of a day and brings more than a second.'],
       ['What does it do to INP?', 'Little by itself. But if all parts hydrate at the same time, the page hangs. So hydrate in pieces, first what is visible.'],
-      ['How do you prove that it was your change?', 'Give it to half of the visitors, and compare both halves at the same time. A comparison with last week also measures the weather and the advertising.']
+      ['How do you prove that it was your change?', 'Give it to half of the visitors, and compare both halves at the same time. A comparison with last week also measures the weather and the advertising.'],
+      ['The server needs 400 ms. How does the picture come earlier nevertheless?', 'I stream the head and the `<img>` first and send slow data afterwards. Or the CDN sends 103 Early Hints with a preload.'],
+      ['How do you divide a time budget among teams?', 'First into pieces of the loading, then per part what it may do before the picture. Whoever needs more says what goes for it.']
     ],
     quiz: [
       ['What are the four pieces of LCP?', 'First byte, load delay, load time, render delay.'],
@@ -154,7 +186,8 @@
       ['What does the preload scanner look through?', 'The HTML that has arrived, before any script.'],
       ['How many pictures get `fetchpriority="high"`?', 'One.'],
       ['What is the price of it?', 'The scripts come later.'],
-      ['What keeps the page quick?', 'A check of the first HTML, budgets, and real measurements.']
+      ['What keeps the page quick?', 'A check of the first HTML, budgets, and real measurements.'],
+      ['Why can one not send a 404 any more after beginning to stream?', 'The status code is sent before the first byte of the content.']
     ],
     takeaways: [
       'Divide before you improve.',

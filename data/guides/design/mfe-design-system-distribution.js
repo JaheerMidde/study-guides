@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Distribute a design system across remotes without CSS wars or version drift',
     concepts: ['microfrontends', 'css', 'design-systems', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can give six independently released parts the same look, without their styles overwriting each other.',
     ask: ['Should all look the same at every moment, or is a week of difference all right?', 'Who may change the colours?', 'Do several parts stand on one page?', 'Are there old parts with old CSS?'],
     plain: 'Six teams use the same button from the design system, but not all in the same version. On the start page it is round. You click into the account and back again, and now it is square. Nobody has changed anything. After a reload it is round again. What is happening here?',
@@ -68,6 +68,21 @@
         ]
       },
       {
+        title: 'How does the CSS of a part get into the page?',
+        body: [
+          'So far we have asked which rule wins. An equally important question is: **when** is the CSS there? If the HTML of the basket arrives before its CSS, visitors see bare text for a moment.',
+          { table: { title: 'Three ways', head: ['Way', 'What happens', 'Price'], rows: [
+            ['part loads its CSS when starting', 'the script inserts a `<link>`', 'flicker, because the script comes first'],
+            ['the server puts the `<link>` into the page', 'it knows from the list which parts are on it', 'the list must also name the CSS files'],
+            ['React does it', '`<link rel="stylesheet" href="…" precedence="parts">` in the component. React waits with showing until it is loaded', 'needs React 19']
+          ] } },
+          'The third way is the most comfortable one. React puts the file into the `<head>`, only once even if ten components ask for it, and waits with this part until it is there. `precedence` gives the order.',
+          { play: { id: 'css', title: 'Try it: who waits for what?', task: 'Let the basket load its CSS only after the script. What does one see for how long?', js: "const file = { html: 200, css: 350, script: 600 };            // ms until it has arrived\nconst ways = {\n  'script inserts the link': { shown: file.html, styled: file.script + (file.css - file.html) },\n  'link in the HTML':        { shown: Math.max(file.html, file.css), styled: file.css },\n};\nfor (const [name, w] of Object.entries(ways)) console.log(name.padEnd(24), 'visible at', w.shown, 'ms, styled at', w.styled, 'ms, bare for', Math.max(0, w.styled - w.shown), 'ms');" } },
+          'What happens when a part **disappears** again, for example when changing the page? Mostly its CSS stays in the page. That is all right as long as it is well wrapped: unique names, own layer. It is bad if it contains a rule for `h1`.',
+          { think: { q: 'The same `ds.css` is asked for by five parts, in three versions. What do you check?', a: 'Whether these are five files or one. Tokens should come once from the shell. Of the components each part brings only what it uses, with its own names.' } }
+        ]
+      },
+      {
         title: 'Layers bring order',
         body: [
           { word: ['@layer', 'Layers fix once and for all who beats whom. The **first line** of the page says the order, from weak to strong:'] },
@@ -86,6 +101,17 @@
           'And a test that puts the **live** parts together, in several orders, and compares the calculated styles of a few buttons. If the order changes something, the borders are not tight.',
           { demo: 0 },
           { think: { q: 'Why not Shadow DOM? It really separates.', a: 'It does, and for a part of a foreign company it is good. The price: overlays, forms, fonts and accessibility links across the border become laborious.' } }
+        ]
+      },
+      {
+        title: 'Pictures that find what nobody looks for',
+        body: [
+          'A check of the CSS finds forbidden rules. It does not find that the button is now two pixels lower. For that you compare pictures:',
+          { ordered: ['The pipeline opens the page with all **live** parts and the one new part.', 'It takes a picture of each part, with fixed data and without animations.', 'It compares with the picture from last time, pixel by pixel.', 'If something differs, a person looks at it and says "intended" or "mistake".'] },
+          { play: { id: 'pixels', title: 'Try it: compare two pictures', task: 'Set the tolerance to 0. What does the alarm say about the third pair?', js: "const picture = (text) => text.trim().split('\\n').map(r => [...r.trim()].map(Number));\nconst before = picture('00000\\n09990\\n09990\\n00000');\nconst moved = picture('00000\\n00999\\n00999\\n00000');\nconst soft = picture('00000\\n09980\\n09990\\n00000');\nfunction differ(a, b, tolerance = 1) {\n  let n = 0;\n  a.forEach((row, y) => row.forEach((v, x) => { if (Math.abs(v - b[y][x]) > tolerance) n++; }));\n  return n;\n}\nfor (const [name, p] of Object.entries({ same: before, 'one pixel to the right': moved, 'softer edge': soft })) {\n  const n = differ(before, p);\n  console.log(name.padEnd(24), n, 'points differ', n > 0 ? '-> show it to a person' : '-> fine');\n}" } },
+          "Such tests are strict and get on people's nerves if they are done badly. Three things help: always the same browser in the same image, the same fonts, and only small pieces instead of whole pages. A picture of the whole page changes every day.",
+          'Whose pictures are they? The basket team looks after pictures of the basket. The platform team only looks after one: the button of the design system **inside** each part. If this one looks different in one part, somebody has crossed a border.',
+          { think: { q: 'Every pull request shows twenty changed pictures, and everybody simply presses "accept". What do you change?', a: 'Fewer and smaller pictures, fixed data, no dates and no animations in them. A check that is always confirmed is no check.' } }
         ]
       },
       {
@@ -141,7 +167,9 @@
       ['How do you measure whether the look is the same?', 'Pictures of the live page with all parts, compared with yesterday. And a page that lists the version per part. The second one is cheaper and usually enough.'],
       ['What if a part comes from another company?', 'Then Shadow DOM or an `<iframe>`. You cannot demand that they follow your check.'],
       ['How large does the CSS become if each part brings its button?', 'A few kilobytes per version. With CSS Modules, equal versions even have equal names and can be shared. This is a small price for independence.'],
-      ['Who decides about a new token?', 'The design system team. A token is a promise to all. A value that only one part needs remains there, with the prefix of the part.']
+      ['Who decides about a new token?', 'The design system team. A token is a promise to all. A value that only one part needs remains there, with the prefix of the part.'],
+      ['How does the CSS of a part reach the page without flickering?', 'The server puts the `<link>` into the HTML, because it knows from the list which parts are on the page. Or React 19 does it: `<link>` with `precedence` in the component, and React waits for it.'],
+      ['How do you notice that a part has changed the look of another one?', 'Pictures of small pieces, with all live parts together, compared at each release. And one picture of the common button inside each part.']
     ],
     quiz: [
       ['What comes once from the shell?', 'Tokens, fonts, reset and the order of the layers.'],
@@ -149,7 +177,8 @@
       ['What separates the parts from each other?', 'Names of their own, for example through CSS Modules.'],
       ['What does `@layer` achieve?', 'A fixed order between shell, design system and parts.'],
       ['What beats all layers?', 'CSS without a layer.'],
-      ['Why test in several orders?', 'So one finds rules that go beyond their part.']
+      ['Why test in several orders?', 'So one finds rules that go beyond their part.'],
+      ['What does `precedence` on a `<link rel="stylesheet">` do in React 19?', 'React puts it into the head, only once, in this order, and waits with the component until it is loaded.']
     ],
     takeaways: [
       'CSS knows no borders.',

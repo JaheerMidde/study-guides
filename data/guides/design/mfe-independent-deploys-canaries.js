@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Independent deploys with per-remote canaries and rollback in seconds',
     concepts: ['microfrontends', 'devops', 'reliability', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can release a part of a page to a few people first, let a program judge it, and go back within seconds.',
     ask: ['How often does each team release?', 'How quickly must one be able to go back?', 'How many visits per minute are there?', 'Does the new version store data in a new form?'],
     plain: 'The basket team releases version 42 on Friday. At 100 percent, for everybody. After ten minutes messages come in: on some phones "Buy" does nothing. "Quick, back!" Reverting the commit, building, testing, uploading: 25 minutes. In this time nobody with such a phone could buy anything. It would have been enough to give the new version to **one percent** first, and to have a switch.',
@@ -25,7 +25,8 @@
       need: '**Uploading** and **switching on** are two different things. The files of a new version lie there for a long time before anybody gets them. Switching on is only a number in a small file: "42 for 1 percent". Going back is the same number, set to 0.'
     },
     words: [
-      ['Upload', 'The files are there, but nobody uses them yet.'], ['Switch on', 'The plan says that visitors get them.'], ['Canary', 'A new version for a small part of the people.'], ['Share', 'How many percent get it.'], ['Sticky', 'Whoever has the new version keeps it.'], ['Rollback', 'Going back to the old version.'], ['Judge', 'A program that compares old and new.'], ['False alarm', 'The judge stops a version that was all right.'], ['Expand and contract', 'Change the form of data in several steps.']
+      ['Upload', 'The files are there, but nobody uses them yet.'], ['Switch on', 'The plan says that visitors get them.'], ['Canary', 'A new version for a small part of the people.'], ['Share', 'How many percent get it.'], ['Sticky', 'Whoever has the new version keeps it.'], ['Rollback', 'Going back to the old version.'], ['Judge', 'A program that compares old and new.'], ['False alarm', 'The judge stops a version that was all right.'], ['Expand and contract', 'Change the form of data in several steps.'],
+      ['Feature flag', 'A switch in the code. The new code is there, but it is on only for certain people.']
     ],
     big: [
       { figure: 'two' },
@@ -74,6 +75,26 @@
           'A stop needs no person. A person is told afterwards. Going up is also automatic, since otherwise everything stands at 5 percent over the weekend.',
           { demo: 0 },
           { think: { q: 'For a correction in an emergency you want to skip the steps. Allowed?', a: 'Going **back** is always at once. For a new version there is a quick way with shorter steps, and it has to be confirmed by a second person.' } }
+        ]
+      },
+      {
+        title: 'Flag or canary?',
+        body: [
+          'Both let few people see something new first. Many use the words as if they were the same. The difference: **what** is divided?',
+          { word: ['Feature flag', 'One version of the code with an `if` in it. The switch decides which branch runs.'] },
+          { table: { title: 'Two switches', head: ['', 'Canary', 'Flag'], rows: [
+            ['what differs?', 'two **versions** of the whole part', 'two branches in **one** version'],
+            ['the question', '"Is this version broken?"', '"Should people have this function?"'],
+            ['lasts', 'an hour', 'days to weeks'],
+            ['who switches?', 'a program', 'often the product manager'],
+            ['finds', 'everything, also what one did not think of: a package, a setting', 'only what lies behind the `if`'],
+            ['clean up', 'by itself', '**somebody has to delete it**']
+          ] } },
+          { play: { id: 'flags', title: 'Try it: one after the other', task: 'The new checkout has an error. What do you switch, and who does not notice anything?', js: "const visitors = Array.from({ length: 10_000 }, (_, i) => 'v' + i);\nconst bucket = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h % 100; };\nconst share = { canary: 100, flag: 5 };\nconst sees = v => {\n  const version = bucket(v + ':basket:42') < share.canary ? 42 : 41;\n  const fresh = version === 42 && bucket(v + ':new-checkout') < share.flag;      // the flag only exists in 42\n  return `${version}${fresh ? ' + new checkout' : ''}`;\n};\nconst count = {};\nfor (const v of visitors) count[sees(v)] = (count[sees(v)] ?? 0) + 1;\nconsole.log(count);" } },
+          'So one uses them one after the other. First the version goes live with the flag **off**, by canary. If nothing breaks, version 42 is everywhere, and still nobody sees the new checkout. Then you open the flag slowly, for reasons of the subject.',
+          'If the function is bad, switch the flag off. All the other changes in 42 remain. If the version is broken, go back to 41.',
+          'And the bill for flags: each one doubles the number of possible states. Ten flags are 1,024. So give each one an owner and an end date, and let the pipeline complain when it has passed.',
+          { think: { q: 'A new version only contains an update of a package. Flag or canary?', a: 'Canary. An update cannot be put behind an `if` sensibly, and it can break things of which nobody thinks.' } }
         ]
       },
       {
@@ -140,7 +161,8 @@
       ['How many visits does one need at 1 percent?', 'To find a doubling from 1 to 2 percent errors, some thousands. With little traffic, therefore begin at 10 percent, or stay longer on one step.'],
       ['What if the plan itself is wrong?', 'It is checked like code: do these versions exist, do their contracts fit, is the share between 0 and 100? And the last good plan stays, so that one can also take back the plan.'],
       ['How do the visitors notice that they have the canary?', 'Not at all. But support can see it: the versions stand in each error report and at the bottom of the page for staff.'],
-      ['Who may press the switch?', 'For going back, everybody on duty, without asking. For going up, the team itself. Both are written down with name and reason.']
+      ['Who may press the switch?', 'For going back, everybody on duty, without asking. For going up, the team itself. Both are written down with name and reason.'],
+      ['Feature flag or canary?', 'Canary asks whether a version is broken, for an hour, judged by a program. A flag asks whether people should have a function, for days, decided by the product. Usually first the canary with the flag off, then the flag.']
     ],
     quiz: [
       ['What is the difference between uploading and switching on?', 'Uploaded files are there, but only the plan decides who gets them.'],
@@ -148,7 +170,8 @@
       ['From what is the group calculated?', 'Part, version and visitor.'],
       ['With what does the judge compare?', 'With the old version at the same moment.'],
       ['Why is "twice as many errors" a bad rule?', 'With few visits it is often chance.'],
-      ['What does the switch not bring back?', 'Data that the new version has stored.']
+      ['What does the switch not bring back?', 'Data that the new version has stored.'],
+      ['Which of the two must somebody delete at the end?', 'The flag. It stays in the code as an `if`.']
     ],
     takeaways: [
       'Uploading is not releasing.',

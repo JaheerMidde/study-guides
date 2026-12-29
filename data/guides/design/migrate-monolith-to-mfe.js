@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Migrate a legacy monolith to micro-frontends incrementally, and know when not to',
     concepts: ['architecture', 'microfrontends', 'migration', 'staff'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can judge whether one large frontend should be split at all, and if so, how to do it piece by piece without a risky day.',
     ask: ['What exactly hurts today?', 'How many teams work on it, and do they wait for each other?', 'How often is it released?', 'What happens if the new part has a mistake?'],
     plain: 'A frontend has grown for eight years. Seven teams work on it. Whoever wants to release waits for the others. "We split it into micro-frontends." A year later there are seven small apps, the page is slower, and people still wait for each other. Sometimes splitting is right. Often it is not. How do you find out, and how do you do it if it is?',
@@ -81,6 +81,23 @@
         ]
       },
       {
+        title: 'What stays shared for a long time',
+        body: [
+          'The first page has moved. Behind the scenes both still hang together. Clear up these five things **before** the first real visitor:',
+          { table: { title: 'Shared things', head: ['What', 'A good solution during the move'], rows: [
+            ['sign-in', 'one session cookie for the whole domain. Both ask the same service who it is.'],
+            ['header and menu', 'one version only. The old app delivers it as a piece of HTML, or both take it from one package.'],
+            ['data', 'the new part asks the **API**, never the database of the old one directly'],
+            ['language, dark mode', 'cookie or address, never the memory of one app'],
+            ['error reports', 'one system, with the field `part` in each message']
+          ] } },
+          'The third line is the most frequent sin. "We just quickly read from the old table." With this the new part depends on the inner structure of the old one. If a column is renamed there, the new part breaks. Then you have two apps that must be released together: a distributed monolith.',
+          'If there is no API, the old app gets a small one, for exactly this part. This looks like a detour. But it is the seam at which one can later separate.',
+          { play: { id: 'depends', title: 'Try it: who breaks whom?', task: 'Turn `db` into `api` in the second line. What happens then?', js: "const uses = [                                       // who uses what of the old app\n  { part: 'account', via: 'api', name: 'GET /orders' },\n  { part: 'help',    via: 'db',  name: 'orders.state' },\n];\nconst change = { renamedColumns: ['orders.state'], api: ['GET /orders'] };   // the API still answers as before\nfor (const u of uses) {\n  const breaks = u.via === 'db' && change.renamedColumns.includes(u.name);\n  console.log(u.part.padEnd(8), 'via', u.via.padEnd(3), breaks ? 'BREAKS: both must be released together' : 'does not notice anything');\n}" } },
+          { think: { q: 'The old app has the header in 40 templates, mixed with logic. How do you share it?', a: 'Let the old app deliver it at an address of its own, `/fragments/header`, and the door puts it into the new pages. Later you turn the direction round: the new part delivers it.' } }
+        ]
+      },
+      {
         title: 'The simplest seam',
         body: [
           { word: ['Seam', 'How do the parts come together? From simple to complicated:'] },
@@ -92,6 +109,21 @@
           ] } },
           'Begin with links: `/shop` is one app, `/account` another. Each page belongs to one team. This is already 90 percent of the benefit.',
           { think: { q: 'How does the page look the same everywhere, although there are several apps?', a: 'With a shared package for header, colours and buttons. Therefore one needs a design system **before** one splits.' } }
+        ]
+      },
+      {
+        title: 'What do you say in the interview?',
+        body: [
+          '"Would you split our app?" This is a trap for people who like technology. A good answer has four sentences, and the first one is a question:',
+          { ordered: ['"What hurts today, and since when? How long does a finished change wait before it is live?"', '"If it is the build or the mess, I would first put the borders **within** the app and speed up the pipeline. That helps in weeks."', '"If seven teams really wait for each other, I would cut by subject and begin with a small part at the edge, behind a door, with links as the seam."', '"I would decide after the third part whether we go on, by the waiting time of a change."'] },
+          { table: { title: 'What interviewers like to hear', head: ['Sentence', 'What it shows'], rows: [
+            ['"What would speak against it?"', 'no love for a tool'],
+            ['"The page becomes slower at first, about this much."', 'knows the price'],
+            ['"Three parts and a rest is a fine end."', 'no perfectionism'],
+            ['"Who runs the platform?"', 'thinks of people']
+          ] } },
+          'And count the costs honestly: a team for the platform, usually two to four people all the time. With five developers in total this is out of the question.',
+          { think: { q: '"Our competitor has it as well." What do you answer?', a: '"They perhaps have 200 developers. The question is whether **our** teams wait for each other. Shall we measure this for two weeks?"' } }
         ]
       },
       {
@@ -135,7 +167,8 @@
       { wrong: 'Build everything anew and switch over on one day.', right: 'Part after part, with a share and a way back.' },
       { wrong: 'Teams for header, lists and buttons.', right: 'Cut by what people want to do.' },
       { wrong: 'Beginning with the checkout.', right: 'Beginning with a small part at the edge.' },
-      { wrong: 'The old part remains "just in case".', right: 'Delete it after four weeks.' }
+      { wrong: 'The old part remains "just in case".', right: 'Delete it after four weeks.' },
+      { wrong: 'The new part reads directly from the database of the old app.', right: 'Give the old app a small API for it. Otherwise both must always be released together.' }
     ],
     say: [
       'First I ask what hurts. Micro-frontends help if teams wait for each other when releasing, and not against slow builds or slow pages. With few teams I take one app with firm borders inside.',
@@ -147,7 +180,8 @@
       ['How do you convince somebody who wants to do it all at once?', 'With numbers: how many months would nothing new appear? And I offer the first part in six weeks. After that one can decide anew with experience.'],
       ['How do the parts share the basket?', 'The truth lies on the server. Each part asks for it. For the small number in the header an event is enough. A shared state in the browser ties the parts together again.'],
       ['What do you do with shared libraries?', 'React and the design system in the same major version everywhere, agreed on for a period. Each team updates by itself within it.'],
-      ['How do you roll back if the database has changed?', 'Data only in small steps: first add, then use, then remove the old one. As long as the old part is running, its form must still be filled.']
+      ['How do you roll back if the database has changed?', 'Data only in small steps: first add, then use, then remove the old one. As long as the old part is running, its form must still be filled.'],
+      ['What do old and new share during the move?', 'One sign-in, one header, one system for errors, and the data through an API. Never the database and never the memory of the browser of one app.']
     ],
     quiz: [
       ['Which problem do micro-frontends solve?', 'Teams that wait for each other when releasing.'],
@@ -155,7 +189,8 @@
       ['How do you cut?', 'By what people want to do, not by technology.'],
       ['What does the door do at first?', 'It sends everybody to the old app.'],
       ['Why is the decision calculated from an id?', 'So the same person always gets the same.'],
-      ['When may the door fall back to the old part by itself?', 'Only with GET.']
+      ['When may the door fall back to the old part by itself?', 'Only with GET.'],
+      ['With how many developers are micro-frontends worth considering?', 'There is no fixed number. It needs several teams that wait for each other, and people for the platform. With one team hardly ever.']
     ],
     takeaways: [
       'Ask first what hurts.',

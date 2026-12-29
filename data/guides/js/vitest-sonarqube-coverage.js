@@ -46,6 +46,21 @@
         ]
       },
       {
+        title: 'How does one know which line has run?',
+        body: [
+          'Behind the number there is a program that counts. How does it do it? There are two ways, and Vitest offers both:',
+          { table: { title: 'Two ways to count', head: ['Way', 'How', 'Good, and not so good'], rows: [
+            ['`istanbul`', 'rewrites your code **beforehand** and puts a counter before each statement', 'works everywhere, but the code becomes slower'],
+            ['`v8` (default)', 'asks the engine itself, which counts anyway', 'quick. The engine speaks of characters, so the lines have to be calculated back.']
+          ] } },
+          'The first way you can build yourself. This is what "instrumenting" means:',
+          { play: { id: 'count', title: 'Try it: build a counter', task: 'Take out the call `price(2, true)`. Which counter stays at 0?', js: "const source = [\n  'function price(n, member) {',\n  '  let sum = n * 50;',\n  '  if (member) {',\n  '    sum = sum * 0.9;',\n  '  }',\n  '  return sum;',\n  '}',\n];\nconst hits = {};\nconst counted = source.map((line, i) => {\n  if (/^\\s+(let|sum|return|if)/.test(line)) { hits[i + 1] = 0; return `hits[${i + 1}]++; ${line}`; }\n  return line;\n}).join('\\n');\nconst price = new Function('hits', counted + '; return price;')(hits);\nprice(2, true); price(3, false);\nsource.forEach((line, i) => console.log(String(hits[i + 1] ?? '').padStart(3), '|', line));\nconsole.log('lines:', Object.values(hits).filter(Boolean).length, 'of', Object.keys(hits).length);" } },
+          'From this you see at once what coverage can do and what not. It counts whether a line was **run**. It has no idea whether anybody looked at the result.',
+          'And you see why numbers of two tools differ. What counts as a line? Is an `import` one, or a closing bracket? Each tool decides a little differently. So a difference of one or two percent is no mistake. A difference of twenty is one.',
+          { think: { q: 'After changing from `istanbul` to `v8` the number falls by 1.5 percent. Do you look for the reason?', a: 'Only briefly. They count a little differently. Fix the limit anew once, and then compare only numbers of the same way.' } }
+        ]
+      },
+      {
         title: 'What is in the report?',
         body: [
           '`lcov.info` is a simple text file. You can read it:',
@@ -95,6 +110,16 @@
           { think: { q: 'What happens if the boss demands 90 percent everywhere?', a: 'People write tests for the easy parts and without checking anything. The number rises, the safety does not.' } },
           '**A better question than "how many percent?"** Take one line that is not covered and ask: what would happen if this line were wrong? If the answer is "somebody pays twice", write a test today. If the answer is "a log text is wrong", leave it.',
           { table: { title: 'Where a test is worth most', head: ['Code', 'Worth a test?'], rows: [['Calculating prices, checking rights, dates', 'Yes, with all borders'], ['Error branches: no network, empty list', 'Yes. Nobody tries them by hand.'], ['Passing a value on to a component', 'Hardly. An integration test covers it anyway.'], ['Generated code, configuration', 'No. Exclude it openly.']] } }
+        ]
+      },
+      {
+        title: 'Test the tests: mutation',
+        body: [
+          '"Every line is run." Would the tests notice if one of them were wrong? This can be tried out: **break** the code on purpose and see whether a test turns red.',
+          { play: { id: 'mutants', title: 'Try it: who survives?', task: 'Add the test `price(100) === 90`. Which mutant now dies?', js: "const original = 'return n >= 100 ? n * 0.9 : n;';\nconst mutants = { '>= to >': original.replace('>=', '>'), '0.9 to 1.1': original.replace('0.9', '1.1'), '100 to 101': original.replace('100', '101'), 'always n': 'return n;' };\nconst tests = [f => f(200) === 180, f => f(50) === 50];\nconst green = body => { const f = new Function('n', body); return tests.every(t => t(f)); };\nconsole.log('original green:', green(original));\nfor (const [name, body] of Object.entries(mutants)) console.log(name.padEnd(12), green(body) ? 'SURVIVED: no test notices it' : 'dead, a test is red');" } },
+          'Coverage here is 100 percent, and yet two mistakes at the border 100 would slip through. A "mutant" that survives shows you exactly which test is missing.',
+          'Tools such as Stryker do this automatically with hundreds of changes. It takes long, because all tests run for each mutant. So do it at night, and only for the files in which mistakes are expensive: prices, rights, dates.',
+          { think: { q: 'The boss wants to know how good the tests are. Which number do you give?', a: 'Rather three facts than one number. Which important ways have a test? What share of the mutants dies in the price module? How many mistakes reached customers in the last quarter?' } }
         ]
       },
       {
@@ -152,7 +177,9 @@
       ['Which value do you find sensible?', 'About 80 percent on new code. More important than the number is that somebody looks at the uncovered lines.'],
       ['How do you keep the list of exceptions from growing?', 'It is in the repository, and each new entry needs a reason in the review.'],
       ['Do browser tests count, too?', 'One can measure them and add them up. I rather keep them separate: they run through a lot of code and check little of it.'],
-      ['What if the team only writes tests for the number?', 'Then I would talk about mistakes from the last weeks: which test would have found them? That is what one writes.']
+      ['What if the team only writes tests for the number?', 'Then I would talk about mistakes from the last weeks: which test would have found them? That is what one writes.'],
+      ['How does coverage work technically?', 'Either the code is rewritten and gets counters before each statement (istanbul), or the engine counts itself (v8). In the end, both say which places have run.'],
+      ['How do you find out whether tests are any good?', 'I break the code on purpose, by hand or with a mutation tool, and see whether something turns red.']
     ],
     quiz: [
       ['Does SonarQube run your tests?', 'No. It reads the report.'],
@@ -160,7 +187,8 @@
       ['Which reporter does Vitest need?', '`lcov`'],
       ['What does Vitest leave out by default?', 'Files that no test has loaded.'],
       ['What does SonarQube calculate?', 'Covered lines plus branches, divided by all lines plus branches.'],
-      ['What does a covered line prove?', 'Only that it was run.']
+      ['What does a covered line prove?', 'Only that it was run.'],
+      ['A mutant survives. What does that mean?', 'The code was changed and no test noticed it. So a test is missing there.']
     ],
     takeaways: [
       'SonarQube only reads a file.',
