@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'groupBy, chunk, uniq, zip and other lodash-style helpers',
     concepts: ['javascript', 'arrays', 'utility functions', 'reduce', 'Map'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write five small list helpers from memory, and you know which special cases an interviewer asks for.',
     ask: ['Write **`groupBy`**, **`chunk`**, **`uniq`** and **`uniqBy`**, and **`zip`**.', 'What should each do with an **empty** list, a size of **0**, or two lists of **different lengths**?', 'Which keys break a result that is a **plain object**?', 'Which of these does **JavaScript itself** now offer, and when would you add a **library**?'],
     plain: 'Some small functions for lists are needed in every project. How do I write them myself?',
@@ -23,7 +23,11 @@
       need: 'Each function has only about five lines. Do not learn them by heart. For each one, first write down **input and output**, and then the code nearly writes itself.'
     },
     words: [
-      ['Helper', 'A small function for a task that comes again and again.'], ['groupBy', 'Sorts a list into groups.'], ['chunk', 'Cuts a list into pieces of equal size.'], ['uniq', 'Removes duplicates.'], ['zip', 'Joins two lists like a zip fastener.'], ['Key function', 'Says for each item which key belongs to it.'], ['Set', 'A collection without duplicates.'], ['Prototype', 'From here an object gets properties that you have not written.']
+      ['Helper', 'A small function for a task that comes again and again.'], ['groupBy', 'Sorts a list into groups.'], ['chunk', 'Cuts a list into pieces of equal size.'], ['uniq', 'Removes duplicates.'], ['zip', 'Joins two lists like a zip fastener.'], ['Key function', 'Says for each item which key belongs to it.'], ['Set', 'A collection without duplicates.'], ['Prototype', 'From here an object gets properties that you have not written.'],
+      ['keyBy', 'Makes a directory out of a list: one entry per key.'],
+      ['partition', 'Divides a list into two: those that fit, and the rest.'],
+      ['countBy', 'Counts how many there are of each kind.'],
+      ['pick, omit', 'A new object with only some fields, or without some fields.']
     ],
     big: [
       'The helpers at a glance (`uniqBy` works like `uniq`). If you know these pictures, you can write the code:',
@@ -44,13 +48,32 @@
             ['    const key = keyOf(item);', 'Which group?'],
             ['    if (!groups[key]) groups[key] = [];', 'First one in this group: create an empty list.'],
             ['    groups[key].push(item);', 'Put it in.'],
-            ['  }', ''],
+            ['  }', 'The end of the loop. Every item is in its group.'],
             ['  return groups;', 'All groups.'],
             ['}', 'The end.']
           ] } },
           { figure: 'loop' },
           { play: { id: 'group', title: 'Try it', task: 'Group by city. Then group by whether the price is above 50.', js: "function groupBy(items, keyOf) {\n  const groups = {};\n  for (const item of items) {\n    const key = keyOf(item);\n    if (!groups[key]) groups[key] = [];\n    groups[key].push(item);\n  }\n  return groups;\n}\n\nconst orders = [\n  { name: 'Asha', city: 'Pune', price: 20 },\n  { name: 'Ravi', city: 'Delhi', price: 90 },\n  { name: 'Meena', city: 'Pune', price: 70 }\n];\n\nconst byCity = groupBy(orders, o => o.city);\nconsole.log(Object.keys(byCity));\nconsole.log(byCity.Pune.map(o => o.name));", solution: "function groupBy(items, keyOf) {\n  const groups = {};\n  for (const item of items) {\n    const key = keyOf(item);\n    if (!groups[key]) groups[key] = [];\n    groups[key].push(item);\n  }\n  return groups;\n}\n\nconst orders = [\n  { name: 'Asha', city: 'Pune', price: 20 },\n  { name: 'Ravi', city: 'Delhi', price: 90 },\n  { name: 'Meena', city: 'Pune', price: 70 }\n];\n\nconst byPrice = groupBy(orders, o => o.price > 50 ? 'high' : 'low');\nconsole.log(Object.keys(byPrice));\nconsole.log(byPrice.high.map(o => o.name));" } },
           { think: { q: 'How often does it go through the list?', a: 'Once. So `O(n)`. A solution with `filter` for each city would go through it once for every city.' } }
+        ]
+      },
+      {
+        title: 'The relatives: keyBy, countBy, partition',
+        body: [
+          'Three more helpers have the same loop. They only differ in what they do with each item. So if you can write `groupBy`, you can write all four.',
+          { word: ['keyBy', 'A **directory**: from a list with ids to an object in which you find each entry by its id.'] },
+          { word: ['countBy', 'Not the entries but only how many there are.'] },
+          { word: ['partition', 'Exactly two lists: those for which the question is true, and the others.'] },
+          { play: { id: 'family', title: 'Try it: one loop, four helpers', task: 'Write `sumBy(items, keyOf, valueOf)`: the sum of all prices per city.', js: "function keyBy(items, keyOf) {\n  const out = Object.create(null);\n  for (const item of items) out[keyOf(item)] = item;             // a second one with the same key overwrites the first\n  return out;\n}\nfunction countBy(items, keyOf) {\n  const out = Object.create(null);\n  for (const item of items) { const k = keyOf(item); out[k] = (out[k] ?? 0) + 1; }   // begin with 0, then add 1\n  return out;\n}\nfunction partition(items, test) {\n  const yes = [], no = [];\n  for (const item of items) (test(item) ? yes : no).push(item);  // choose the list, then add to it\n  return [yes, no];\n}\nconst orders = [{ id: 7, city: 'Pune', price: 40 }, { id: 8, city: 'Delhi', price: 90 }, { id: 9, city: 'Pune', price: 70 }];\n\nconsole.log(keyBy(orders, o => o.id)[8].city);\nconsole.log(JSON.stringify(countBy(orders, o => o.city)));\nconst [cheap, rest] = partition(orders, o => o.price < 50);\nconsole.log('cheap:', cheap.map(o => o.id), 'rest:', rest.map(o => o.id));" } },
+          { table: { title: 'Which one do you need?', head: ['You want to …', 'Helper', 'Result'], rows: [
+            ['look up by id, again and again', '`keyBy`', '`{ 7: order, 8: order }`'],
+            ['show lists with headings', '`groupBy`', '`{ Pune: [ … ], Delhi: [ … ] }`'],
+            ['show "Pune (2)"', '`countBy`', '`{ Pune: 2, Delhi: 1 }`'],
+            ['separate finished from open', '`partition`', '`[ [ … ], [ … ] ]`']
+          ] } },
+          '`keyBy` is the most useful one in daily work. Imagine 500 orders and 500 customers. For each order you search the customer with `find`: up to 500 × 500 = 250,000 steps. With `keyBy` first, it is 500 + 500.',
+          'And why `partition` and not twice `filter`? With `filter` you go through the list twice, and you write the condition twice, once with `!`. One of them is easily changed and the other forgotten.',
+          { think: { q: 'What happens in `keyBy` if two entries have the same id?', a: 'The later one wins, silently. If this must not happen, check it and throw an error. For "all with this key" take `groupBy`.' } }
         ]
       },
       {
@@ -73,8 +96,8 @@
             ['  const result = [];', 'The pieces.'],
             ['  for (let i = 0; i < items.length; i += size) {', 'Go on by one piece each time.'],
             ['    result.push(items.slice(i, i + size));', 'Cut out a piece. `slice` stops at the end by itself.'],
-            ['  }', ''],
-            ['  return result;', ''],
+            ['  }', 'The end of the loop.'],
+            ['  return result;', 'The list of all pieces.'],
             ['}', 'The end.']
           ] } },
           { play: { id: 'chunk', title: 'Try it', task: 'Guess the results. What comes out with an empty list?', js: "function chunk(items, size) {\n  if (!Number.isInteger(size) || size < 1) throw new RangeError('size must be 1 or more');\n  const result = [];\n  for (let i = 0; i < items.length; i += size) {\n    result.push(items.slice(i, i + size));\n  }\n  return result;\n}\n\nconsole.log(chunk([1, 2, 3, 4, 5], 2));\nconsole.log(chunk([1, 2], 5));\nconsole.log(chunk([], 3));\ntry { chunk([1], 0); } catch (err) { console.log(err.message); }" } },
@@ -91,15 +114,32 @@
             ['function uniqBy(items, keyOf) {', 'Again with a key function.'],
             ['  const seen = new Set();', 'Which keys were already there?'],
             ['  return items.filter(item => {', 'Which items stay?'],
-            ['    const key = keyOf(item);', ''],
+            ['    const key = keyOf(item);', 'What should be unique about it? For example its id.'],
             ['    if (seen.has(key)) return false;', 'Already there: out.'],
             ['    seen.add(key);', 'New: remember it,'],
             ['    return true;', 'and keep the item.'],
-            ['  });', ''],
+            ['  });', 'The end of `filter`. It gives a new list with everything that said `true`.'],
             ['}', 'The end.']
           ] } },
           { play: { id: 'uniq', title: 'Try it', task: 'Which entry of Asha stays? Change it so that the **last** one stays.', js: "const uniq = items => [...new Set(items)];\n\nfunction uniqBy(items, keyOf) {\n  const seen = new Set();\n  return items.filter(item => {\n    const key = keyOf(item);\n    if (seen.has(key)) return false;\n    seen.add(key);\n    return true;\n  });\n}\n\nconsole.log(uniq([3, 1, 3, 2, 1]));\n\nconst users = [\n  { id: 1, name: 'Asha', city: 'Pune' },\n  { id: 2, name: 'Ravi', city: 'Delhi' },\n  { id: 1, name: 'Asha', city: 'Goa' }\n];\nconsole.log(uniqBy(users, u => u.id).map(u => u.name + ' ' + u.city));", solution: "const uniq = items => [...new Set(items)];\n\nfunction lastBy(items, keyOf) {\n  const byKey = new Map();\n  for (const item of items) byKey.set(keyOf(item), item);\n  return [...byKey.values()];\n}\n\nconsole.log(uniq([3, 1, 3, 2, 1]));\n\nconst users = [\n  { id: 1, name: 'Asha', city: 'Pune' },\n  { id: 2, name: 'Ravi', city: 'Delhi' },\n  { id: 1, name: 'Asha', city: 'Goa' }\n];\nconsole.log(lastBy(users, u => u.id).map(u => u.name + ' ' + u.city));" } },
           { think: { q: 'Why is it important to ask which one should stay?', a: 'The entries can be different. If the newer address is in the second one, `uniqBy` throws exactly this one away.' } }
+        ]
+      },
+      {
+        title: 'pick and omit: only some fields',
+        body: [
+          'Now it is about **one object** and not about a list. A user has 20 fields, and you want to send only three:',
+          { word: ['pick, omit', '`pick` keeps the named fields, `omit` leaves the named ones out. Both give a **new** object.'] },
+          { play: { id: 'pick', title: 'Try it: keep or leave out', task: "What does `pick(user, ['name', 'age'])` give? There is no `age`. Is this what you want?", js: "const pick = (object, keys) =>\n  Object.fromEntries(keys.filter(k => Object.hasOwn(object, k)).map(k => [k, object[k]]));\nconst omit = (object, keys) =>\n  Object.fromEntries(Object.entries(object).filter(([k]) => !keys.includes(k)));\n\nconst user = { id: 7, name: 'Asha', city: 'Pune', passwordHash: 'x9…' };\nconsole.log(pick(user, ['id', 'name']));\nconsole.log(omit(user, ['passwordHash']));\nconsole.log('unchanged:', Object.keys(user).length, 'fields');" } },
+          "Read `pick` from the inside to the outside: keep the keys that really exist. Make a pair out of each, `['id', 7]`. And `Object.fromEntries` builds an object from the pairs.",
+          'If you know the names while writing, you need no helper. JavaScript can do it:',
+          { lines: { title: 'without a helper', lang: 'js', rows: [
+            ['const { id, name } = user;', 'Take out two fields.'],
+            ['const small = { id, name };', 'A new object with exactly these two.'],
+            ['const { passwordHash, ...safe } = user;', 'Take one out, and put **all others** into `safe`.']
+          ] } },
+          { callout: { kind: 'warn', title: 'For safety always `pick`', paras: ['You want to hide secret fields. With `omit` you must think of each one. If somebody adds `resetToken` next month, it goes out to everybody. With `pick`, a new field stays inside until somebody allows it.'] } },
+          { think: { q: 'Is the copy of `pick` a deep one?', a: 'No. If a field contains an object, both point to the same one. For a deep copy take `structuredClone`.' } }
         ]
       },
       {
@@ -157,7 +197,9 @@
       { wrong: '`chunk` without checking the size.', right: 'With 0 it never ends.' },
       { wrong: '`new Set(objects)` for duplicates.', right: 'Two objects are never the same. Use `uniqBy` with a key.' },
       { wrong: '`items.filter((x, i) => items.indexOf(x) === i)` for long lists.', right: 'It searches from the beginning each time: `O(n²)`. A `Set` needs one pass.' },
-      { wrong: 'Changing the input list, for example with `splice`.', right: 'Use `slice`, and give back something new.' }
+      { wrong: 'Changing the input list, for example with `splice`.', right: 'Use `slice`, and give back something new.' },
+      { wrong: 'Removing secret fields with `omit`.', right: 'Name the allowed fields with `pick`. New fields then stay inside by themselves.' },
+      { wrong: 'Looking up with `find` in a loop.', right: 'Build a directory with `keyBy` first. Then each look-up is one step.' }
     ],
     say: [
       'For each helper I first clear up the input, the output and the special cases. groupBy, chunk, uniqBy and zip are each one loop, and uniq is just a Set.',
@@ -168,7 +210,9 @@
       ['How would you test `chunk`?', 'An empty list, a list that fits exactly, one with a rest, a size larger than the list, and 0. And that the input is unchanged.'],
       ['What is the difference between your `chunk` and that of lodash with 0?', 'lodash gives an empty list. Mine throws an error, because 0 is nearly always a mistake in the program.'],
       ['How do you sort by two properties?', "`items.toSorted((a, b) => a.city.localeCompare(b.city) || a.price - b.price)`. If the cities are equal, 0 comes out, and the second part counts."],
-      ['When do you use a `Map` for `groupBy`?', 'When the keys are numbers or objects, or when the order in which they appear matters. An object puts number-like keys first.']
+      ['When do you use a `Map` for `groupBy`?', 'When the keys are numbers or objects, or when the order in which they appear matters. An object puts number-like keys first.'],
+      ['What is the difference between `keyBy` and `groupBy`?', '`keyBy` has one entry per key, the last one wins. `groupBy` has a list per key.'],
+      ['Why is `pick` safer than `omit` for answers of a server?', 'With `pick` a new field is not sent until somebody names it. With `omit` it goes out by itself.']
     ],
     quiz: [
       ['`chunk([1,2,3], 2)`', '`[[1,2],[3]]`'],
@@ -176,7 +220,8 @@
       ['Why `Object.create(null)`?', 'It has no inherited names such as `constructor`.'],
       ['Which entry does `uniqBy` keep?', 'The first one with this key.'],
       ['`zip([1,2], [3])` with `Math.max`', '`[[1,3],[2,undefined]]`'],
-      ['Which built-in function groups a list?', '`Object.groupBy` or `Map.groupBy`.']
+      ['Which built-in function groups a list?', '`Object.groupBy` or `Map.groupBy`.'],
+      ['How do you leave out one field without a helper?', '`const { passwordHash, ...safe } = user`. All other fields are in `safe`.']
     ],
     takeaways: [
       'First input and output, then special cases, then code.',

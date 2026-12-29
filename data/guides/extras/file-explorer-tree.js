@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'File explorer: an expandable folder tree with rename and keyboard support',
     concepts: ['react', 'data-structures', 'accessibility', 'ui'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a folder tree as in an editor: open, close, walk through with the keyboard, rename and remove.',
     ask: ['How many files, and are they all loaded at once?', 'Can files be renamed, moved, removed?', 'Can several be selected?', 'What must the keyboard be able to do?'],
     plain: 'On the left of a code editor there is a tree: folders, in them folders, in them files. One opens them, walks with the arrow keys, presses F2 and types a new name. If the data is stored like the picture, one in the other, every change becomes laborious. And the arrow keys: what does "down" mean, if the next row lies three levels higher?',
@@ -40,6 +40,20 @@
           { play: { id: 'path', title: 'Try it: move a whole folder', js: "const files = new Map([\n  [1, { name: 'src', parent: null, folder: true }],\n  [2, { name: 'cart', parent: 1, folder: true }],\n  [3, { name: 'total.js', parent: 2 }],\n  [4, { name: 'old', parent: null, folder: true }],\n]);\nconst path = id => {\n  const f = files.get(id);\n  return (f.parent === null ? '' : path(f.parent) + '/') + f.name;\n};\nconsole.log(path(3));\nfiles.get(2).parent = 4;                        // one single change\nconsole.log(path(3));\nfiles.get(4).name = 'archive';\nconsole.log(path(3));", task: 'If the path itself were the id: how many ids would have to change now?' } },
           'Do not store a list of children as well. Two places for the same fact contradict each other sooner or later.',
           { think: { q: 'What must you check when moving a folder?', a: 'That it is not moved into itself or into one of its own subfolders. Otherwise both hang in a circle that belongs to nothing.' } }
+        ]
+      },
+      {
+        title: 'Three ways to store a tree',
+        body: [
+          'Interviewers often give you nested data and wait for what you do with it. Know the three forms and be able to change one into another:',
+          { table: { title: 'Three forms', head: ['Form', 'Looks like', 'Good for', 'Weak at'], rows: [
+            ['nested', '`{ name, children: [ … ] }`', 'drawing with recursion, a JSON file', 'changing one entry deep inside'],
+            ['only the parent', '`{ id, parent, name }`', '**renaming, moving, saving**', 'finding the children: search or group'],
+            ['path as text', "`'/src/list.js'`", 'looking at it, addresses', 'moving a folder changes all paths in it']
+          ] } },
+          { play: { id: 'convert', title: 'Try it: from nested to flat and back', task: 'Move `list.js` into the main folder: which one line changes in the flat form?', js: "const nested = { name: 'project', children: [\n  { name: 'src', children: [{ name: 'app.js' }, { name: 'list.js' }] },\n  { name: 'readme.md' },\n] };\nfunction flatten(root) {\n  const rows = [];\n  (function walk(node, parent) {\n    const id = rows.length + 1;                                       // give each entry a number\n    rows.push({ id, parent, name: node.name, folder: Boolean(node.children) });\n    node.children?.forEach(child => walk(child, id));\n  })(root, null);\n  return rows;\n}\nfunction nest(rows, parent = null) {                                  // the way back\n  return rows.filter(r => r.parent === parent)\n    .map(r => r.folder ? { name: r.name, children: nest(rows, r.id) } : { name: r.name });\n}\nconst rows = flatten(nested);\nrows.forEach(r => console.log(r));\nconsole.log('back again, the same:', JSON.stringify(nest(rows)[0]) === JSON.stringify(nested));" } },
+          '`nest` goes through all rows for each folder. With 1,000 folders and 10,000 files that is 10 million looks. For large trees, group once by the parent first, `Map.groupBy(rows, r => r.parent)`, and then only look it up.',
+          { think: { q: 'Why does each entry need an id, and the name is not enough?', a: 'Two folders can each contain an `index.js`. And after renaming, everything that refers to the entry would be broken: open, active, selected.' } }
         ]
       },
       {
@@ -99,6 +113,17 @@
         ]
       },
       {
+        title: 'Which names are allowed?',
+        body: [
+          '"Not empty, no `/`" is only the beginning. A name that works on a Mac can be impossible on Windows. If the files are later downloaded, one notices it too late.',
+          { play: { id: 'names', title: 'Try it: check a name', task: 'Add: at most 255 letters. And what about a name that consists only of dots?', js: "function problemWith(name, others) {\n  const clean = name.trim();\n  if (clean === '') return 'Please enter a name.';\n  const bad = clean.match(/[\\\\/:*?\"<>|]/);                                 // forbidden on Windows\n  if (bad) return `\"${bad[0]}\" is not allowed in a name.`;\n  if (/^(con|prn|aux|nul|com\\d|lpt\\d)(\\.|$)/i.test(clean)) return 'Windows reserves this name.';\n  if (clean.endsWith('.')) return 'A name may not end with a dot.';\n  if (others.some(o => o.toLowerCase() === clean.toLowerCase())) return `\"${clean}\" already exists here.`;\n  return null;                                                              // everything is fine\n}\nfor (const name of ['list.js', 'LIST.js', '', 'a/b', 'nul.txt', 'new.js'])\n  console.log(JSON.stringify(name).padEnd(10), problemWith(name, ['list.js', 'app.js']) ?? 'ok');" } },
+          'Why ignore capital letters? On Windows and usually on a Mac, `List.js` and `list.js` are the same file. On Linux they are two. If your tree allows both and somebody downloads the folder, one overwrites the other.',
+          'Show the message **below the field**, with `aria-describedby` and `aria-invalid`, and leave the field open. Never simply throw the typed name away.',
+          'And the server checks again, because somebody else may have created the same name in the meantime. Then the message comes a moment later, at the same place.',
+          { think: { q: '"Copy" of `list.js` in the same folder: which name does it get?', a: '`list copy.js`, then `list copy 2.js`. Try numbers until `problemWith` finds nothing any more.' } }
+        ]
+      },
+      {
         title: 'Remove, and where to go',
         body: [
           'If a folder is removed, everything in it goes as well. Collect the ids first by walking through.',
@@ -152,7 +177,8 @@
       ['What if there are 100,000 files?', 'Load per folder, and draw only the rows in the window. Both fit the flat list. The level and place for screen readers are already on each row.'],
       ['How do you move by dragging?', 'As with a board: a move is `{ id, to }`. Forbid moving into oneself. For the keyboard there is "Cut" and "Paste" or a "Move to" list.'],
       ['How do you keep the open folders after a reload?', 'Store the ids of the open ones. When loading, ignore those that no longer exist.'],
-      ['What about `role="treeitem"` and buttons in the row?', 'Better none in it, because the arrows then have two jobs. Put actions into a menu that opens with Shift + F10 or a right click.']
+      ['What about `role="treeitem"` and buttons in the row?', 'Better none in it, because the arrows then have two jobs. Put actions into a menu that opens with Shift + F10 or a right click.'],
+      ['Nested or flat: how do you store the files?', 'Flat, with `id` and `parent`. Renaming or moving is then one changed entry. For drawing I calculate the visible rows from it.']
     ],
     quiz: [
       ['Which two things are stored?', 'The entries with their parents, and the open folders.'],
@@ -160,7 +186,8 @@
       ['What does "right" do on a closed folder?', 'Open it, no more.'],
       ['How many rows have `tabIndex={0}`?', 'Exactly one.'],
       ['Why does `blur` also come after Escape?', 'The field disappears and loses the focus.'],
-      ['Where does the focus go after removing?', 'To the next row that is not deeper.']
+      ['Where does the focus go after removing?', 'To the next row that is not deeper.'],
+      ['Moving a folder with 500 files: how many entries change with `parent`?', 'One, the folder itself. With paths as ids it would be 501.']
     ],
     takeaways: [
       'Store parents, calculate rows.',

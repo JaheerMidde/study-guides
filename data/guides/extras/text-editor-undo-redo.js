@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Text editor with undo and redo: the command pattern',
     concepts: ['patterns', 'data-structures', 'ui', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can add undo and redo to a text field, so that one press takes back a whole word and the caret stands where it was.',
     ask: ['Is the undo of the browser not enough?', 'How long can the text become?', 'What should count as one step?', 'Do several people write at the same time?'],
     plain: 'Every text field already has Ctrl + Z. But as soon as **your code** changes the text, for example with "Replace all" or a button "Bold", that no longer works properly. So you keep your own history. The first idea: copy the text after each letter. With a long text, that quickly becomes hundreds of megabytes. And then the questions come: what is **one** step? Where does the caret go?',
@@ -56,6 +56,23 @@
         ]
       },
       {
+        title: 'Steps or copies?',
+        body: [
+          'There are two schools for undo. Both are right, and in the interview you should be able to compare them:',
+          { table: { title: 'Two ways', head: ['', 'Copies of the state (snapshots)', 'Steps (commands)'], rows: [
+            ['what is stored?', 'the whole text after each change', 'only what has changed'],
+            ['undo', 'put the last copy back', 'turn the step round'],
+            ['code', 'very little', 'more: each kind of step needs its opposite'],
+            ['memory with a text of 100,000 letters', '100,000 per change', 'a few letters per change'],
+            ['several people at the same time', 'hardly possible', 'possible, steps can be moved'],
+            ['show "Undo: typing"', 'not known', 'the step knows its name']
+          ] } },
+          { play: { id: 'memory', title: 'Try it: how much is it?', task: 'From which text length on would you take steps?', js: "const text = 'x'.repeat(100_000);\nconst changes = 500;\n\nlet copies = 0, steps = 0;\nfor (let i = 0; i < changes; i++) {\n  copies += text.length + i;                                   // the whole text once more\n  steps += JSON.stringify({ at: 500 + i, removed: '', added: 'x' }).length;\n}\nconst mb = n => (n * 2 / 1_000_000).toFixed(2) + ' MB';        // two bytes per letter\nconsole.log('500 copies:', mb(copies));\nconsole.log('500 steps: ', mb(steps));" } },
+          'For a drawing, a form or a to-do list, copies are usually the better choice: the state consists of many small objects, and unchanged ones are shared. For long texts, a changed text is always a completely new one, so take steps.',
+          { think: { q: 'In an interview you have 30 minutes for undo in a to-do list. What do you take?', a: 'Copies. `past`, `present`, `future`, and three short functions. Then say when you would change to steps.' } }
+        ]
+      },
+      {
         title: 'Two stacks',
         body: [
           { word: ['Stack', 'All steps go onto the pile `past`. Undo takes the top one.'] },
@@ -65,6 +82,23 @@
           { play: { id: 'stacks', title: 'Try it: both piles', js: "const apply = (t, s) => t.slice(0, s.at) + s.added + t.slice(s.at + s.removed.length);\nconst turn = s => ({ at: s.at, removed: s.added, added: s.removed });\nlet text = '', past = [], future = [];\n\nfunction change(s) { past.push(s); future = []; text = apply(text, s); }\nfunction undo() { const s = past.pop(); if (s) { future.push(s); text = apply(text, turn(s)); } }\nfunction redo() { const s = future.pop(); if (s) { past.push(s); text = apply(text, s); } }\n\nchange({ at: 0, removed: '', added: 'Pen ' });\nchange({ at: 4, removed: '', added: 'Bag' });\nundo(); console.log('undo:  ', text);\nredo(); console.log('redo:  ', text);\nundo(); change({ at: 0, removed: '', added: 'A ' });\nredo(); console.log('redo after a new change:', text);", task: 'Remove `future = []` and run it. Where does "Bag" land?' } },
           { demo: 0 },
           { think: { q: 'Do these stacks belong in React state?', a: 'The text yes, since it is drawn. The stacks are only needed for "may one undo?". A small store or a reducer that holds everything together is clearest.' } }
+        ]
+      },
+      {
+        title: 'One click, followed through all parts',
+        body: [
+          'Let somebody type "Hi", make a pause, type " you", press undo, and then type "!". What is where?',
+          { table: { title: 'Both piles', head: ['What happens', 'Text', 'past', 'future'], rows: [
+            ['types "Hi"', '`Hi`', '[Hi]', 'empty'],
+            ['pause, types " you"', '`Hi you`', '[Hi] [ you]', 'empty'],
+            ['undo', '`Hi`', '[Hi]', '[ you]'],
+            ['types "!"', '`Hi!`', '[Hi] [!]', '**empty**'],
+            ['undo', '`Hi`', '[Hi]', '[!]']
+          ] } },
+          'In the fourth line " you" is lost for ever. Some people do not like this. But it must be so: " you" was a step for the place 2 in the text "Hi". After "Hi!" this place means something else.',
+          'There are editors that keep the lost branch, as a **tree** of all states. Vim does this. For most people this is too complicated, and hardly anybody misses it.',
+          'What about "saved"? If the file is saved, remember the length of `past`. As long as it is the same, nothing has changed. After undo and typing something else the length may be equal again, so better remember the last **step** itself and not only the number.',
+          { think: { q: 'Which button is grey when?', a: 'Undo is grey if `past` is empty, redo if `future` is empty. Both are calculated and not stored.' } }
         ]
       },
       {
@@ -145,7 +179,8 @@
       ['How would you do it for a slider that sends 60 values a second?', 'One group from pressing to letting go. Only the value before and the value after count.'],
       ['What happens on undo if the change was already saved on the server?', 'Undo is a new change for the server. It is sent like any other. If it is refused, I show that.'],
       ['How do you test this?', 'With random changes: carry out 200, take all of them back, and the text must be the first one again. Then forward again. This finds almost every mistake in the places.'],
-      ['Why not `document.execCommand("undo")`?', 'It is outdated and only knows the changes that the browser made itself.']
+      ['Why not `document.execCommand("undo")`?', 'It is outdated and only knows the changes that the browser made itself.'],
+      ['Snapshots or commands?', 'Snapshots are simple and good for states made of small objects. Commands store only the change, need the opposite for each step, and are needed for long texts and for several people.']
     ],
     quiz: [
       ['What does a step consist of?', 'Place, removed text, added text.'],
@@ -153,7 +188,8 @@
       ['When is the redo stack emptied?', 'With each new change.'],
       ['In which order is a group taken back?', 'From behind.'],
       ['When does a new group begin?', 'New word, pause, change between typing and deleting, jump of the caret.'],
-      ['What else does a group store?', 'The selection before and after.']
+      ['What else does a group store?', 'The selection before and after.'],
+      ['Undo, and then a new letter. What happens to redo?', 'It is emptied. The steps in it belonged to another text.']
     ],
     takeaways: [
       'Store what happened.',

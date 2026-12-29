@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Command palette (Cmd+K): fuzzy search and keyboard control',
     concepts: ['ui', 'accessibility', 'algorithms', 'keyboard'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a search window for commands that opens with Cmd + K, forgives sloppy typing, and is used with the keyboard alone.',
     ask: ['Only commands, or also pages and people?', 'How many entries?', 'Should typing errors be forgiven?', 'Which shortcut, and does the page already use it?'],
     plain: 'In many programs one presses Cmd + K, a field appears, one types "newf" and gets "New file". Quickly built: a field, a filter, a list. But why does "newf" find anything at all, although these four letters stand nowhere together? Which hit is on top? Where is the focus, if one types **and** walks through a list at the same time?',
@@ -39,6 +39,30 @@
           { word: ['Fuzzy search', 'People type abbreviations. So ask only: do the letters occur in **this order**? What lies in between does not matter.'] },
           { play: { id: 'order', title: 'Try it: does it fit?', js: "function fits(query, name) {\n  let from = 0;\n  for (const letter of query.toLowerCase()) {\n    const at = name.toLowerCase().indexOf(letter, from);\n    if (at < 0) return false;\n    from = at + 1;                       // go on looking behind it\n  }\n  return true;\n}\nconst names = ['New file', 'New window', 'Open file', 'Save all'];\nfor (const q of ['newf', 'nw', 'of', 'fo']) console.log(q.padEnd(5), names.filter(n => fits(q, n)));", task: 'Why does "fo" find nothing, although "Open file" contains both letters?' } },
           { think: { q: 'With short inputs a great deal fits. What is missing?', a: 'An order. The best has to be on top, because most people press Enter at once.' } }
+        ]
+      },
+      {
+        title: 'Where do the commands come from?',
+        body: [
+          'A palette is only as good as its list. In a large app, commands come from many places: the menu, the present page, a plugin. How do they get into the list without one file knowing everything?',
+          'The idea: a small **registry**. Whoever has a command registers it, and takes it back when it disappears.',
+          { play: { id: 'registry', title: 'Try it: register and take back', task: 'Let two pages register the same id. Which one should win? Decide, and write it.', js: "function createRegistry() {\n  const commands = new Map();\n  return {\n    register(list) {\n      for (const c of list) commands.set(c.id, c);\n      return () => { for (const c of list) if (commands.get(c.id) === c) commands.delete(c.id); };   // only one's own ones\n    },\n    visible: context => [...commands.values()].filter(c => c.when?.(context) ?? true),\n  };\n}\nconst registry = createRegistry();\nregistry.register([\n  { id: 'home', name: 'Go to the start page', run() {} },\n  { id: 'logout', name: 'Log out', when: c => c.loggedIn, run() {} },\n]);\nconst leaveOrders = registry.register([{ id: 'export', name: 'Export the orders', run() {} }]);\n\nconst names = c => registry.visible(c).map(x => x.id).join(', ');\nconsole.log('logged in, on the page \"orders\":', names({ loggedIn: true }));\nleaveOrders();                                                    // the page is left\nconsole.log('logged in, on another page:     ', names({ loggedIn: true }));\nconsole.log('logged out:                     ', names({ loggedIn: false }));" } },
+          'In React this is an effect: register when the page appears, and the returned function is the cleanup.',
+          { lines: { title: 'in a page', lang: 'jsx', rows: [
+            ['useEffect(() => registry.register([', 'The effect returns what `register` returns: the function for taking back.'],
+            ["  { id: 'export', name: 'Export the orders', run: exportOrders },", 'A name, and what should happen.'],
+            [']), [exportOrders]);', 'Register again if the function changes.']
+          ] } },
+          'A good command has more than a name:',
+          { table: { title: 'What belongs to a command?', head: ['Field', 'Example', 'For what?'], rows: [
+            ['`name`', '"Export the orders"', 'is shown and searched. Begins with a verb.'],
+            ['`words`', '"download", "csv"', 'other words for the same thing. Searched, but not shown.'],
+            ['`group`', '"Orders"', 'heading in the list'],
+            ['`keys`', '`⌘E`', 'shown at the right, so that people learn the shortcut'],
+            ['`when`', 'logged in?', 'hide what is not possible at the moment']
+          ] } },
+          'The field `words` is underestimated. People do not know what **you** have called the thing. Whoever searches "dark" should find "Change the theme".',
+          { think: { q: 'Hide commands that are not possible, or show them in grey?', a: 'Hide them in a palette. A grey line in a list for quick typing is only in the way. In a menu it is different: there a grey entry shows that the thing exists.' } }
         ]
       },
       {
@@ -65,6 +89,17 @@
           { play: { id: 'best', title: 'Try it: first or best way', js: "const start = (t, i) => i === 0 || t[i - 1] === ' ' ? 9 : 1;\nconst gap = (a, b) => b === a + 1 ? 6 : -Math.min(3, b - a - 1);\n\nfunction match(query, name) {\n  const text = name.toLowerCase();\n  let ways = null;                                             // best way for each end\n  for (const letter of query.toLowerCase()) {\n    const next = [];\n    for (let i = 0; i < text.length; i++) {\n      if (text[i] !== letter) continue;\n      if (!ways) { next.push({ score: start(text, i), at: [i] }); continue; }\n      let best = null;\n      for (const w of ways) {\n        const last = w.at.at(-1);\n        if (last < i && (!best || w.score + gap(last, i) > best.score)) best = { score: w.score + gap(last, i), at: w.at };\n      }\n      if (best) next.push({ score: best.score + start(text, i), at: [...best.at, i] });\n    }\n    ways = next;\n  }\n  return (ways ?? []).reduce((a, b) => a && a.score >= b.score ? a : b, null);\n}\nconst show = (n, m) => [...n].map((c, i) => m.at.includes(i) ? '[' + c + ']' : c).join('').replaceAll('][', '');\nfor (const n of ['Bring the ring', 'Print images']) console.log(n, '->', show(n, match('ring', n)), match('ring', n).score);", task: 'Take `sky` and the names `Show the key to the sky` and `Reset sky`.' } },
           'The places `at` are also what you mark in bold. Build `<mark>` elements from them, never HTML as text, since names come from people.',
           { think: { q: 'Is that not too slow?', a: 'With 1,000 short names it takes a few milliseconds. First filter with the quick test from step 1, and calculate the best way only for what fits.' } }
+        ]
+      },
+      {
+        title: 'What is shown before anybody types?',
+        body: [
+          'The palette opens, and the field is empty. All 200 commands in alphabetical order help nobody. Show what is probably wanted: the last used ones, and what fits the present page.',
+          'How do you put "often" and "recently" together in one number? A simple way: each use gives a point, and points become less with time. After a week, a use counts only half:',
+          { play: { id: 'recent', title: 'Try it: often and recently', task: 'Was "Export" used too long ago? Set the half-life to 30 days.', js: "const now = 100;                                                     // today is day 100\nconst uses = { export: [40, 41, 42, 43, 44], invite: [99], theme: [92, 95, 98] };   // on which days?\nconst halfLife = 7;                                                  // days\n\nconst weight = days => days.reduce((sum, day) => sum + 0.5 ** ((now - day) / halfLife), 0);\nconst order = Object.entries(uses)\n  .map(([id, days]) => ({ id, uses: days.length, weight: Number(weight(days).toFixed(2)) }))\n  .toSorted((a, b) => b.weight - a.weight);\norder.forEach(x => console.log(x));" } },
+          '"Export" was used most often, but 56 days ago. So it comes last. "Theme" was used three times this week.',
+          'Use the same number when searching too, but only as a **small** addition to the score. Otherwise a favourite that fits badly pushes away the exact hit. And limit it: the hundredth use must not count a hundred times.',
+          { think: { q: 'Somebody types "ex" and presses Enter without looking, every day. What must not happen?', a: 'The first hit must not change from one day to the next. So let the habit help the entry that was chosen for **this input** before.' } }
         ]
       },
       {
@@ -153,7 +188,9 @@
       ['How would you forgive typing errors?', 'Allow one wrong or missing letter for a few points less, but only from about four letters on. Otherwise everything fits. For large amounts I would take a finished library.'],
       ['How do you test it?', 'The search with a table: input, and what must be on top. The palette with Testing Library: open, type, arrow, Enter, and check what ran and where the focus is.'],
       ['How do you group results?', 'With `role="group"` and a heading in the listbox. The arrows skip headings. The group with the best hit goes on top.'],
-      ['Why not only a finished library?', 'cmdk does the list and the keys well, and I would use it. The points, the shortcut and closing before running still have to be understood.']
+      ['Why not only a finished library?', 'cmdk does the list and the keys well, and I would use it. The points, the shortcut and closing before running still have to be understood.'],
+      ['How do commands of a single page get into the palette?', 'Through a registry. The page registers its commands in an effect and takes them back in the cleanup. A `when` hides what is not possible at the moment.'],
+      ['What do you show with an empty field?', 'Recently and often used commands. Each use is a point that loses half of its value per week.']
     ],
     quiz: [
       ['What does fuzzy search demand?', 'The letters in this order, with anything in between.'],
@@ -161,7 +198,8 @@
       ['Why is greedy not enough?', 'The first way is often not the best one.'],
       ['Where is the focus while walking through the list?', 'In the text field.'],
       ['Why ask for `e.repeat`?', 'A key held down would open and close all the time.'],
-      ['What comes first on Enter?', 'Closing.']
+      ['What comes first on Enter?', 'Closing.'],
+      ['Why does a command need extra search words?', 'People use other words than you. "dark" should find "Change the theme".']
     ],
     takeaways: [
       'Order of letters, then points.',

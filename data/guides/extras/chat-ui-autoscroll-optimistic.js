@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Chat UI: message list, auto-scroll and optimistic send',
     concepts: ['react', 'ui', 'async', 'ux'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a chat window that scrolls along when it should, stays still when it must, and never shows a message twice.',
     ask: ['Does the page scroll if somebody is reading further up?', 'How do older messages arrive?', 'Does one\'s own message appear at once?', 'What does one see if it was not sent?'],
     plain: 'A list of messages, a field, a button. New ones come in at the bottom. "Then simply scroll to the bottom": but somebody is just reading something from yesterday and is torn away. Older ones are loaded on top, and everything jumps. One\'s own message is suddenly there twice. A chat is a small list with four difficult moments.',
@@ -54,12 +54,28 @@
             ['onScroll={() => { atEnd.current = rest() < 80; }}', 'Only when somebody scrolls.'],
             ['useLayoutEffect(() => {', 'After changing, before showing.'],
             ['  if (atEnd.current) box.scrollTop = box.scrollHeight;', 'Go along.'],
-            ['}, [messages]);', '']
+            ['}, [messages]);', 'Run it after each change of the messages, before anybody sees the picture.']
           ] } },
           'If the person was further up, nothing moves. Only a button "3 new messages" appears.',
           'Two exceptions: after your **own** message always go to the end. And a picture that loads later makes the contents taller without a new message. A `ResizeObserver` on the list notices it and asks the same note.',
           { demo: 0 },
           { think: { q: 'Why `useLayoutEffect` and not `useEffect`?', a: 'With `useEffect` one sees the list with the new message below the edge for a moment, and then the jump.' } }
+        ]
+      },
+      {
+        title: '"3 new messages" and "read"',
+        body: [
+          'The person is further up, and three messages arrive. The button says "3 new messages". Where does the 3 come from, and when does it become 0?',
+          'Do not count with `count + 1`. An edited message or a duplicate would be counted as well. Remember **the last seen number**, and calculate:',
+          { play: { id: 'unread', title: 'Try it: calculated from one number', task: 'Let one of the new messages be your own. Should it count?', js: "let messages = [{ no: 41, from: 'Ravi' }, { no: 42, from: 'Ravi' }];\nlet lastSeen = 42;                                               // somebody was at the end up to here\nconst unread = () => messages.filter(m => m.no > lastSeen && m.from !== 'me').length;\n\nmessages.push({ no: 43, from: 'Ravi' }, { no: 44, from: 'Asha' }, { no: 45, from: 'me' });\nconsole.log('unread:', unread());\nmessages = messages.map(m => m.no === 43 ? { ...m, text: 'edited' } : m);\nconsole.log('after an edit:', unread());                         // still the same\nlastSeen = 44;                                                   // scrolled down to number 44\nconsole.log('after scrolling:', unread());" } },
+          'This number is also what one tells the server: "read up to 44". One single number for the whole chat, and no mark on each message. On another device it is then right too.',
+          "When does a message count as read? If it was really **visible**, and the tab was in the foreground (`document.visibilityState === 'visible'`). An `IntersectionObserver` on the messages reports the highest visible number. Send it at most every second or so.",
+          { table: { title: 'Where does the line "New" stand?', head: ['Situation', 'Place'], rows: [
+            ['the chat is opened with unread ones', 'above the first unread one. It **stays** there while reading.'],
+            ['messages come while one is at the end', 'no line, they are read at once'],
+            ['messages come while one is further up', 'above the first of them, and the button at the bottom counts']
+          ] } },
+          { think: { q: 'Somebody has the chat open but goes to get coffee. Are the messages read?', a: 'The program thinks so, since they were visible. One cannot know better. That is why "read" in a chat never means more than "was shown".' } }
         ]
       },
       {
@@ -105,6 +121,25 @@
           { demo: 1 },
           { think: { q: 'Where should the text that is being typed live?', a: 'In the input component itself. Otherwise the whole list is drawn with each letter.' } }
         ]
+      },
+      {
+        title: 'Survive a reload',
+        body: [
+          'The message has the state "Not sent", and somebody reloads the page. Now it is gone, although it was typed. What do large apps do? They keep an **outbox** on the device.',
+          { lines: { title: 'an outbox', lang: 'js', rows: [
+            ["const box = JSON.parse(localStorage.getItem('outbox') ?? '[]');", 'At the start: what was not sent last time?'],
+            ['function send(message) {', 'With the key that never changes.'],
+            ['  save([...box, message]);', 'First write it down, then send. In this order nothing is lost.'],
+            ['  return api.post(message).then(() => save(box.filter(m => m.key !== message.key)));', 'Arrived: take it out.'],
+            ['}', 'If it fails, it simply stays in the box.'],
+            ["window.addEventListener('online', sendAll);", 'The network is back: try all of them again, one after the other.']
+          ] } },
+          'Here you see what the key from the beginning is good for. Perhaps the message did arrive last time and only the answer was lost. When it is sent again with the **same key**, the server recognises it and does not store it twice.',
+          { play: { id: 'outbox', title: 'Try it: break at the worst moment', task: 'Let the server ignore the key. How many messages are stored?', js: "const server = new Map();\nlet outbox = [];\nfunction post(message, { answerLost = false } = {}) {\n  if (!server.has(message.key)) server.set(message.key, message.text);   // the same key: only once\n  if (answerLost) throw new Error('no answer');                          // stored, but we do not learn it\n}\nfunction send(message, options) {\n  if (!outbox.some(m => m.key === message.key)) outbox = [...outbox, message];\n  try { post(message, options); outbox = outbox.filter(m => m.key !== message.key); }\n  catch { /* it stays in the outbox */ }\n  console.log('outbox:', outbox.length, '| on the server:', server.size);\n}\nsend({ key: 'k1', text: 'Hello' });\nsend({ key: 'k2', text: 'Are you there?' }, { answerLost: true });\noutbox.forEach(m => send(m));                                             // after the reload" } },
+          'In order, one after the other: otherwise "Are you there?" could arrive before "Hello". And with a limit: if the server refuses a message for good, for example because it is too long, do not repeat it for ever. Show it as "Not sent".',
+          '`localStorage` is good for a few short texts. For pictures take IndexedDB. And when somebody logs out, empty the box. It contains private messages.',
+          { think: { q: 'The event `online` came, but sending still fails. Why?', a: "It only says that there is **some** network, for example the hotel's, whose login page blocks everything. So every attempt can fail, and one needs the outbox nevertheless." } }
+        ]
       }
     ],
     deeper: [
@@ -138,7 +173,8 @@
       { wrong: 'Measuring after the message has been drawn.', right: 'Keep a note while scrolling, before it.' },
       { wrong: 'Older ones: add the difference of the heights.', right: 'Hold on to one message. Below, something may have come too.' },
       { wrong: 'The server gives the message a new key.', right: 'The device gives it, and it stays.' },
-      { wrong: 'Sorting by the clock of the device.', right: 'By the number from the server.' }
+      { wrong: 'Sorting by the clock of the device.', right: 'By the number from the server.' },
+      { wrong: 'Counting unread messages with `count + 1`.', right: 'Remember the last seen number, and calculate how many are above it. Edits and duplicates then change nothing.' }
     ],
     say: [
       'With each scrolling I note in a ref whether the person is near the end. When a message arrives, I ask this note. If they are reading further up, only a button with a number appears.',
@@ -150,7 +186,9 @@
       ['How do you handle an edited or deleted message?', 'It comes through the same door with the same key and a version number. An older version is ignored. Deleted ones leave a short note, so that answers to it can still be understood.'],
       ['How do you test the scrolling?', 'In a real browser with Playwright, since jsdom has no heights: a long message at the end, the same further up, a picture that loads late, older ones on top.'],
       ['What with a streamed answer that grows word by word?', 'The same note. If somebody scrolls up while it is growing, it no longer goes along. The `ResizeObserver` does this without extra code.'],
-      ['How would you show "New since your last visit"?', 'Remember the number of the last one read, and draw a line behind it. It is calculated once when opening and does not move while reading.']
+      ['How would you show "New since your last visit"?', 'Remember the number of the last one read, and draw a line behind it. It is calculated once when opening and does not move while reading.'],
+      ['How do you count unread messages?', 'I store only the number of the last seen message. Unread is everything above it that is not from me. The same number goes to the server.'],
+      ['What happens to an unsent message when the page is reloaded?', 'It is in an outbox on the device, written before sending. After loading it is sent again with the same key, so the server does not store it twice.']
     ],
     quiz: [
       ['How is the distance to the end calculated?', '`scrollHeight - scrollTop - clientHeight`'],
@@ -158,7 +196,8 @@
       ['What does `flushSync` do here?', 'It draws at once, so that one can measure.'],
       ['Who gives the key?', 'The device that writes, before sending.'],
       ['What is sorted by?', 'The number from the server, unsent ones last.'],
-      ['What if the answer fails, but the echo has arrived?', 'It is sent. "Failed" must not overwrite it.']
+      ['What if the answer fails, but the echo has arrived?', 'It is sent. "Failed" must not overwrite it.'],
+      ['Why is a message written into the outbox before it is sent?', 'If the page is closed in between, it is not lost. The other way round it would be.']
     ],
     takeaways: [
       'Ask before drawing.',

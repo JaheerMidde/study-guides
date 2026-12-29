@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Two Sum, and what a hash map buys you',
     concepts: ['algorithms', 'hash map', 'big o', 'javascript', 'arrays'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can solve the best-known interview exercise in two ways, and explain why the second one is so much faster.',
     ask: ['Given a list of prices and a total, find the **positions** of two items that add up to it.', 'How many pairs does the simple solution check, and what does that do with a **long** list?', 'How does a **`Map`** find the answer in one pass, and why do you look up **before** you store?', 'What changes for duplicates, a **sorted** list, **all** pairs, or three items?'],
     plain: 'You have a list of numbers and a target. Which two numbers together give the target?',
@@ -25,7 +25,9 @@
       need: 'Take a piece of paper. Solve the example `[4, 7, 1, 9]` with the target 10 by hand first. Watch **how** you search. That is already the second solution.'
     },
     words: [
-      ['Index', 'The position in the list. It begins at 0.'], ['Target', 'The sum that you are looking for.'], ['Partner', 'The number that is still missing: target minus the current number.'], ['Brute force', 'Trying every possibility.'], ['Map', 'A collection in which you find a value by its key at once.'], ['O(n²)', 'Twice as many numbers, four times as much work.'], ['O(n)', 'Twice as many numbers, twice as much work.'], ['Two pointers', 'One finger at each end of a sorted list.']
+      ['Index', 'The position in the list. It begins at 0.'], ['Target', 'The sum that you are looking for.'], ['Partner', 'The number that is still missing: target minus the current number.'], ['Brute force', 'Trying every possibility.'], ['Map', 'A collection in which you find a value by its key at once.'], ['O(n²)', 'Twice as many numbers, four times as much work.'], ['O(n)', 'Twice as many numbers, twice as much work.'], ['Two pointers', 'One finger at each end of a sorted list.'],
+      ['Hash function', 'Calculates from a key in which drawer the entry lies.'],
+      ['Collision', 'Two keys land in the same drawer.']
     ],
     big: [
       'An example: the list `[4, 7, 1, 9]` and the target 10. The answer is `[2, 3]`, because at position 2 there is 1, at position 3 there is 9, and 1 + 9 = 10.',
@@ -53,8 +55,8 @@
             ['  for (let i = 0; i < nums.length; i++) {', 'The first number.'],
             ['    for (let j = i + 1; j < nums.length; j++) {', 'The second one, always to the right of the first one. So no pair comes twice.'],
             ['      if (nums[i] + nums[j] === target) return [i, j];', 'Found!'],
-            ['    }', ''],
-            ['  }', ''],
+            ['    }', 'The end of the inner loop. All partners for this `i` were tried.'],
+            ['  }', 'The end of the outer loop. All pairs were tried.'],
             ['  return null;', 'All pairs tried, nothing found.'],
             ['}', 'The end.']
           ] } },
@@ -75,6 +77,19 @@
         ]
       },
       {
+        title: 'How can a Map answer at once?',
+        body: [
+          '"The Map knows at once whether the 1 is there." How is this possible, with 100,000 entries? If you can explain this, you understand half of all interview tasks.',
+          'Imagine a cupboard with numbered drawers. To put something away, a small calculation says **which drawer**. To find it again, do the same calculation, and open exactly this one drawer. You never look through the others.',
+          { word: ['Hash function', 'The small calculation. It turns a key into a number. The same key always gives the same number.'] },
+          { word: ['Collision', 'Two different keys can land in the same drawer. Then a short list lies in it, and one looks through these few.'] },
+          { play: { id: 'hash', title: 'Try it: a small Map of your own', task: 'Use only 1 drawer. How many looks are necessary now, and what does this remind you of?', js: "function createTable(size) {\n  const drawers = Array.from({ length: size }, () => []);\n  let looks = 0;\n  const drawerOf = key => drawers[Math.abs(key * 31 + 7) % size];     // the calculation\n  return {\n    set(key, value) { drawerOf(key).push([key, value]); },\n    has(key) { return drawerOf(key).some(([k]) => { looks++; return k === key; }); },\n    looks: () => looks,\n  };\n}\nconst table = createTable(1000);\nfor (let i = 0; i < 1000; i++) table.set(i, 'value ' + i);\nconsole.log('is 777 there?', table.has(777), '| looks:', table.looks());\nconsole.log('is 5000 there?', table.has(5000), '| looks:', table.looks());" } },
+          'If the cupboard becomes too full, there are many collisions, and it becomes slow. So the engine takes a cupboard twice as large in time and sorts everything in again. This costs something now and then, but divided over all entries it is very little.',
+          'That is why one says: a Map needs `O(1)` **on average**. In the worst case, if everything landed in one drawer, it would be `O(n)`.',
+          { think: { q: 'Why is searching in an array with `includes` so much slower?', a: 'An array has no calculation that says where a value lies. It must be looked through from the beginning, on average half of it.' } }
+        ]
+      },
+      {
         title: 'The solution with a Map',
         body: [
           { lines: { lang: 'js', rows: [
@@ -84,7 +99,7 @@
             ['    const partner = target - nums[i];', 'Which number do I need?'],
             ['    if (seen.has(partner)) return [seen.get(partner), i];', 'Already seen? Then finished.'],
             ['    seen.set(nums[i], i);', 'Otherwise: remember this number for later.'],
-            ['  }', ''],
+            ['  }', 'The end of the loop. Every number was looked at once.'],
             ['  return null;', 'No pair.'],
             ['}', 'The end.']
           ] } },
@@ -102,6 +117,23 @@
           'A second typical mistake: `if (seen.get(partner))`. At position 0, `get` returns 0, and 0 counts as false. So use `has`.',
           { play: { id: 'zero', title: 'Try it: the mistake with 0', task: 'The pair is at positions 0 and 1, but nothing is found. Repair the line.', js: "function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const partner = target - nums[i];\n    if (seen.get(partner)) return [seen.get(partner), i];\n    seen.set(nums[i], i);\n  }\n  return null;\n}\n\nconsole.log(twoSum([4, 6, 1], 10));", solution: "function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const partner = target - nums[i];\n    if (seen.has(partner)) return [seen.get(partner), i];\n    seen.set(nums[i], i);\n  }\n  return null;\n}\n\nconsole.log(twoSum([4, 6, 1], 10));" } },
           { think: { q: 'Does it also work with negative numbers?', a: 'Yes. With the target 3 and the number 5, the partner is -2. The Map can store it like any other number.' } }
+        ]
+      },
+      {
+        title: 'Test it before you say "finished"',
+        body: [
+          'Say in the interview: "Now I go through a few cases." This is worth many points. Which cases? Not ten normal ones, but one of each **kind**:',
+          { table: { title: 'Kinds of cases', head: ['Kind', 'Example', 'What does it check?'], rows: [
+            ['normal', '`[4, 7, 1, 9]`, 10', 'does it work at all?'],
+            ['first position', '`[1, 9, 5]`, 10', 'the trap with 0'],
+            ['the same number twice', '`[5, 5]`, 10', 'may be found: two positions'],
+            ['the same position twice', '`[5, 3]`, 10', 'must **not** be found'],
+            ['no pair', '`[1, 2]`, 100', '`null`'],
+            ['empty', '`[]`, 5', 'no crash'],
+            ['negative', '`[-3, 8]`, 5', 'subtraction with minus']
+          ] } },
+          { play: { id: 'cases', title: 'Try it: all at once', task: 'Turn round the lines "look" and "store". Which case catches the mistake?', js: "function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const partner = target - nums[i];\n    if (seen.has(partner)) return [seen.get(partner), i];   // look\n    seen.set(nums[i], i);                                   // store\n  }\n  return null;\n}\nconst cases = [\n  [[4, 7, 1, 9], 10, [2, 3]], [[1, 9, 5], 10, [0, 1]], [[5, 5], 10, [0, 1]],\n  [[5, 3], 10, null], [[1, 2], 100, null], [[], 5, null], [[-3, 8], 5, [0, 1]],\n];\nfor (const [nums, target, wanted] of cases) {\n  const got = twoSum(nums, target);\n  console.log(JSON.stringify(got) === JSON.stringify(wanted) ? 'ok   ' : 'WRONG', nums, target, '->', got);\n}" } },
+          { think: { q: 'Why do we compare with `JSON.stringify` here?', a: 'Two arrays with the same content are different objects, so `===` would always be false. For small test values, comparing the text is good enough.' } }
         ]
       },
       {
@@ -162,7 +194,8 @@
       ['Is a Map really O(1)?', 'On average, yes. In theory many keys can fall into the same place, but for normal numbers this does not matter.'],
       ['What if the list does not fit into the memory?', 'Then I sort it on the disk and use two pointers, or divide it into parts.'],
       ['The list stays the same, and there are many targets. What do you change?', 'I build the Map once for all numbers, and then answer each question. I must check that the partner is not the same position.'],
-      ['Where do you need this in frontend?', 'The idea "remember what you have seen" is everywhere: finding duplicates, joining two lists by id, grouping.']
+      ['Where do you need this in frontend?', 'The idea "remember what you have seen" is everywhere: finding duplicates, joining two lists by id, grouping.'],
+      ['Why does a Map find a key in one step?', 'A hash function calculates from the key in which drawer the entry lies. Only this drawer is opened. With collisions there are a few entries in it, so it is O(1) on average.']
     ],
     quiz: [
       ['Target 12, current number 5. Which partner do you look for?', '7.'],
@@ -170,7 +203,8 @@
       ['What is the key in the Map, and what is the value?', 'The number is the key, the position is the value.'],
       ['Why `has` and not `get`?', '`get` can return position 0, and this counts as false.'],
       ['What do you use with a sorted list?', 'Two pointers.'],
-      ['What do you pay for `O(n)` time?', '`O(n)` memory.']
+      ['What do you pay for `O(n)` time?', '`O(n)` memory.'],
+      ['Which input finds the mistake "first store, then look"?', '`[5, 3]` with the target 10. The 5 would find itself.']
     ],
     takeaways: [
       'Ask first, then name the simple solution.',

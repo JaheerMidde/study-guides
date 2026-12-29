@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'LRU cache: a Map-based and a linked-list version',
     concepts: ['algorithms', 'data-structures', 'caching', 'javascript'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a cache with a limited size that throws out what has not been used for the longest time.',
     ask: ['Build a cache with a limited number of places. `get` and `set` must be **O(1)**.', 'How can JavaScript\'s **`Map`** do this so easily?', 'Build it with a **linked list** as well.', 'What about a key that is there already, and the value `undefined`?'],
     plain: 'You want to remember results so that you do not have to calculate them again. But the memory must not grow without end. What do you throw away?',
@@ -54,6 +54,24 @@
         ]
       },
       {
+        title: 'Follow one example on paper',
+        body: [
+          'Before the code, go through a small example by hand. In the interview, draw exactly this on the board. The cache has room for 2 entries. On the left stands the oldest:',
+          { table: { title: 'Step by step', head: ['Call', 'Afterwards (oldest … newest)', 'What happened?'], rows: [
+            ["`set('a', 1)`", 'a', 'first entry'],
+            ["`set('b', 2)`", 'a, b', 'room for it'],
+            ["`get('a')`", 'b, a', 'hit. a moves to the end.'],
+            ["`set('c', 3)`", 'a, c', 'too full. **b** goes, because it is at the front.'],
+            ["`get('b')`", 'a, c', 'miss, `undefined`'],
+            ["`set('a', 9)`", 'c, a', 'a new value counts as "used" too']
+          ] } },
+          "Many people get the fourth line wrong and throw out a, because it was put in first. But `get('a')` made it fresh.",
+          { play: { id: 'trace', title: 'Try it: check the table', task: 'Write down the result for `max = 3` first, and then run it.', js: "class LruCache {\n  constructor(max) { this.max = max; this.map = new Map(); }\n  get(key) {\n    if (!this.map.has(key)) return undefined;\n    const value = this.map.get(key);\n    this.map.delete(key); this.map.set(key, value);           // out and in again: now it is the newest\n    return value;\n  }\n  set(key, value) {\n    this.map.delete(key); this.map.set(key, value);\n    if (this.map.size > this.max) this.map.delete(this.map.keys().next().value);   // the oldest\n  }\n}\nconst c = new LruCache(2);\nconst show = (what, result) => console.log(what.padEnd(12), '[' + [...c.map.keys()].join(', ') + ']', result === undefined ? '' : '-> ' + result);\nc.set('a', 1); show(\"set a\");\nc.set('b', 2); show(\"set b\");\nshow(\"get a\", c.get('a'));\nc.set('c', 3); show(\"set c\");\nc.get('b'); show(\"get b (miss)\");\nc.set('a', 9); show(\"set a = 9\");" } },
+          "Look closely at `show(\"get a\", c.get('a'))`: the call comes first, then the list is shown. So a already stands at the end.",
+          { think: { q: 'Does `has(key)` make an entry fresh?', a: 'That is a decision. In most libraries it does not, because one only asks and does not use the value. Say what you choose.' } }
+        ]
+      },
+      {
         title: 'The version with Map',
         body: [
           { word: ['Evict', 'If there are too many entries after putting in, the first one is thrown out.'] },
@@ -86,6 +104,17 @@
           'LRU says nothing about **age**. A price that is an hour old remains in the cache if it is read often. For data that changes, add a time limit.',
           { demo: 0 },
           { think: { q: 'When is LRU a bad choice?', a: 'If you go through more entries than there is space, always in the same order. Then each one is thrown out just before it is needed again.' } }
+        ]
+      },
+      {
+        title: 'Which size is right?',
+        body: [
+          '"How large do you make it?" is a good question to ask yourself. A cache of size 10 that is asked for 1,000 different things nearly never hits. One of size 100,000 fills the memory of a phone.',
+          'The number that decides is the **hit rate**: hits divided by all questions. Do not guess it, try it with real or similar data:',
+          { play: { id: 'rate', title: 'Try it: try sizes', task: 'Make all things equally popular: `Math.floor(random() * 1000)`. Does a cache still help?', js: "let seed = 42;\nconst random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // always the same \"random\" numbers\nconst popular = () => Math.floor(1000 * random() ** 12);                   // small numbers come much more often\n\nfor (const max of [10, 50, 100, 300, 600, 1000]) {\n  seed = 42;\n  const map = new Map(); let hits = 0;\n  for (let i = 0; i < 20_000; i++) {\n    const key = popular();\n    if (map.has(key)) { hits++; map.delete(key); }\n    map.set(key, true);\n    if (map.size > max) map.delete(map.keys().next().value);\n  }\n  console.log('size', String(max).padStart(4), '-> hits', (hits / 200).toFixed(1) + ' %');\n}" } },
+          'You see a typical picture: at the beginning each step helps a lot, later hardly at all. The good size lies where the numbers flatten out. Above it you pay memory for very little.',
+          'Behind this is an experience: a few things are asked for all the time, and most things rarely. The newest news, the best-selling products. Exactly then LRU is good.',
+          { think: { q: 'The hit rate is 3 %. What do you do?', a: 'Ask whether a cache makes sense here at all. With 3 % one has all the disadvantages, memory and old data, and nearly no gain.' } }
         ]
       }
     ],
@@ -128,7 +157,8 @@
       ['How do you test it?', 'With the example a, b, c, read a, put in d: b must be gone. And with random steps against a second version.'],
       ['Why doubly linked?', 'To take out an entry, you need the one **before** it. With only `next` you would have to search from the front.'],
       ['Do two tabs share the cache?', 'No. Each tab has its own memory. For sharing there are IndexedDB or a service worker.'],
-      ['How do you choose the size?', 'Measure the share of hits. If more places hardly improve it, it is large enough.']
+      ['How do you choose the size?', 'Measure the share of hits. If more places hardly improve it, it is large enough.'],
+      ['How do you find the right size?', 'I measure the hit rate with real data for some sizes, and take the point after which more memory hardly brings anything.']
     ],
     quiz: [
       ['What does LRU mean?', 'Least recently used: not used for the longest time.'],
@@ -136,7 +166,8 @@
       ['How do you move a key to the end of a `Map`?', '`delete`, then `set`.'],
       ['How do you get the oldest key?', '`map.keys().next().value`'],
       ['What are the two empty entries for?', 'Every real entry then always has two neighbours: no special cases.'],
-      ['Why does the entry store its key?', 'So that it can also be deleted from the table.']
+      ['Why does the entry store its key?', 'So that it can also be deleted from the table.'],
+      ['Room for 2: set a, set b, get a, set c. What is left?', 'a and c. By `get`, a became newer than b.']
     ],
     takeaways: [
       'Used means: to the end.',

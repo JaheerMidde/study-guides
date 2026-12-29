@@ -1901,9 +1901,7 @@
    "range and sortBy": "range|sortBy",
    "intersection and difference": "intersection|difference",
    "Object.groupBy": "Object\\.groupBy",
-   "Types": "type"
-  },
-  "gaps": {
+   "Types": "type",
    "keyBy, partition, countBy": "keyBy|partition|countBy",
    "pick and omit": "pick|omit"
   }
@@ -1925,9 +1923,7 @@
    "Array index creation": "array|\\d\\]",
    "Immer instead": "immer",
    "Typed paths": "type",
-   "Default only for undefined": "undefined|null"
-  },
-  "gaps": {
+   "Default only for undefined": "undefined|null",
    "Quoted keys": "quote|\\[\""
   }
  },
@@ -1995,9 +1991,7 @@
    "iframes swallow events": "iframe",
    "Vertical split": "above|vertical",
    "Nested panes": "three|nested",
-   "Touch target": "wide|px|finger"
-  },
-  "gaps": {
+   "Touch target": "wide|px|finger",
    "RTL": "right to left|rtl"
   }
  },

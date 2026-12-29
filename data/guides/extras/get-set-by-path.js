@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'get and set by path: lodash-style access with arrays and defaults',
     concepts: ['javascript', 'objects', 'parsing', 'immutability', 'utility functions'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write two small helpers that read and change a value deep inside an object, by a path such as `user.address.city`.',
     ask: ['Write **`get(obj, \'a.b[0].c\', fallback)`**.', 'Write **`set(obj, \'a.b[0].c\', value)`**, which creates missing parts.', 'How do you write a version that **does not change** the object?', 'What is **prototype pollution**?'],
     plain: 'The path to a value is given as text: `"items[0].name"`. How do you get to the value, without an error if something is missing?',
@@ -25,7 +25,8 @@
       need: 'The task has two halves: turn the **text into a list of keys**, and then **walk** along this list. Each half alone is easy.'
     },
     words: [
-      ['Path', 'A text that describes the way to a value: `items[0].name`.'], ['Key', 'One step on the way: `items`, `0` or `name`.'], ['Fallback', 'The value that is returned if nothing is there.'], ['Mutate', 'Change an object itself.'], ['Immutable', 'Do not change, but make a changed copy.'], ['Own property', 'A field of the object itself, not inherited.'], ['Prototype', 'The object from which others inherit.'], ['Prototype pollution', 'Somebody changes the prototype, and suddenly all objects have a strange field.']
+      ['Path', 'A text that describes the way to a value: `items[0].name`.'], ['Key', 'One step on the way: `items`, `0` or `name`.'], ['Fallback', 'The value that is returned if nothing is there.'], ['Mutate', 'Change an object itself.'], ['Immutable', 'Do not change, but make a changed copy.'], ['Own property', 'A field of the object itself, not inherited.'], ['Prototype', 'The object from which others inherit.'], ['Prototype pollution', 'Somebody changes the prototype, and suddenly all objects have a strange field.'],
+      ['Quoted key', "A name in quotation marks in brackets: `['first name']`."]
     ],
     big: [
       { stepper: 'walk' },
@@ -60,6 +61,26 @@
         ]
       },
       {
+        title: 'Names with a dot or a space',
+        body: [
+          "Real data has names such as `first.name`, `Content-Type` or `price (INR)`. In JavaScript you write brackets with quotation marks for them: `user['first.name']`. Can our paths do this too?",
+          { word: ['Quoted key', "In the path: `headers['Content-Type']`. Everything between the quotation marks is **one** name, also dots, spaces and brackets."] },
+          "Our short pattern would cut `['first.name']` at the dot. So it needs a third possibility, and it must stand **before** the others:",
+          { play: { id: 'quoted', title: 'Try it: three kinds of parts', task: "Let `toKeys(\"a['b']c\")` throw an error, because a dot is missing between them.", js: "function toKeys(path) {\n  const pattern = /\\[(\\d+)\\]|\\[([\"'])(.*?)\\2\\]|([^.[\\]]+)/g;\n  //              number      quoted name      ordinary name\n  return [...path.matchAll(pattern)].map(m => m[1] !== undefined ? Number(m[1]) : m[3] ?? m[4]);\n}\nconsole.log(toKeys(\"items[0].name\"));\nconsole.log(toKeys(\"headers['Content-Type']\"));\nconsole.log(toKeys(`user[\"first.name\"].length`));\nconsole.log(toKeys(\"rows[2]['price (INR)']\"));" } },
+          { table: { title: "Read the middle part: `\\[([\"'])(.*?)\\2\\]`", head: ['Piece', 'Meaning'], rows: [
+            ['`\\[`', 'a real opening bracket'],
+            ["`([\"'])`", 'one quotation mark, single or double. The parentheses remember which one.'],
+            ['`(.*?)`', 'everything in between, but **as little as possible**'],
+            ['`\\2`', "the same mark again as remembered. So `'` is not closed by `\"`."],
+            ['`\\]`', 'the closing bracket']
+          ] } },
+          "Why \"as little as possible\"? Take the path `['a']['b']`. Without the question mark, `.*` would run on to the **last** quotation mark and read `a']['b` as one name.",
+          "Where does the short pattern end? Names that themselves contain a quotation mark, `['it\\'s']`, would need a rule for `\\'`. For this, one no longer writes a pattern but a small reader that goes from sign to sign.",
+          { callout: { kind: 'warn', title: 'The best answer: accept a list', paras: ["A text path is comfortable for people. For programs, a list is always clear: `get(user, ['first.name', 'length'])`. One line does it: `const keys = Array.isArray(path) ? path : toKeys(path)`."] } },
+          { think: { q: 'Why must the quoted part stand before the ordinary one in the pattern?', a: 'The pattern tries its parts from left to right at each place. An ordinary name may not contain brackets, so here it would also work the other way round. But with the special part first, you do not have to think about this when you change something later.' } }
+        ]
+      },
+      {
         title: 'get: walk and read',
         body: [
           { word: ['Fallback', 'As soon as something is missing on the way, we return the fallback instead of an error.'] },
@@ -85,6 +106,17 @@
           { figure: 'share' },
           { play: { id: 'setin', title: 'Try it: setIn', js: "const toKeys = path => [...path.matchAll(/([^.[\\]]+)|\\[(\\d+)\\]/g)].map(m => m[2] !== undefined ? Number(m[2]) : m[1]);\n\nfunction setIn(object, path, value) {\n  function write(here, keys) {\n    if (keys.length === 0) return value;                       // arrived\n    const [key, ...rest] = keys;\n    const copy = Array.isArray(here) ? [...here]\n      : here !== null && typeof here === 'object' ? { ...here }\n      : typeof key === 'number' ? [] : {};\n    copy[key] = write(copy[key], rest);                        // one level deeper\n    return copy;\n  }\n  return write(object, toKeys(path));\n}\n\nconst before = { user: { city: 'Pune' }, items: [{ name: 'Pen' }] };\nconst after = setIn(before, 'user.city', 'Delhi');\n\nconsole.log(before.user.city, '->', after.user.city);\nconsole.log('same items?', before.items === after.items);\nconsole.log('same user?', before.user === after.user);", task: 'Change `items[0].name`. Which objects are now new?' } },
           { think: { q: 'Why not simply `structuredClone` and then `set`?', a: 'The result is right, but **everything** is new. React components that compare would all render again.' } }
+        ]
+      },
+      {
+        title: 'What does each version cost?',
+        body: [
+          'Three ways give an unchanged original. They look the same from outside, but they do different amounts of work:',
+          { play: { id: 'cost', title: 'Try it: how many objects are new?', task: 'Make the cart 100 times larger. Which number grows, and which does not?', js: "const cart = { user: { name: 'Asha' }, items: Array.from({ length: 1000 }, (_, i) => ({ id: i, qty: 1 })) };\n\nfunction setIn(here, [key, ...rest], value) {                 // recursion: one step per key\n  const copy = Array.isArray(here) ? [...here] : { ...here };\n  copy[key] = rest.length ? setIn(here[key], rest, value) : value;\n  return copy;\n}\nconst countNew = next => 1 + (next.user !== cart.user) + (next.items !== cart.items)\n  + next.items.filter((item, i) => item !== cart.items[i]).length;\n\nconst a = setIn(cart, ['items', 5, 'qty'], 2);\nconst b = structuredClone(cart); b.items[5].qty = 2;\nconsole.log('setIn:           new objects', countNew(a));\nconsole.log('structuredClone: new objects', countNew(b));" } },
+          'With `setIn` only the way from the top to the changed place is new: the cart, the list, the item. Everything beside it is shared. This is called **structural sharing**.',
+          'For React this is important. A row with `memo` compares its item with the last one. After `setIn`, 999 of 1,000 items are the same object, so only one row draws. After `structuredClone`, all 1,000 draw.',
+          'In real projects, the library Immer does this. You write `draft.items[5].qty = 2`, and it makes exactly the copies on the way.',
+          { think: { q: 'Is `[...here]` with 1,000 items not slow as well?', a: 'It copies 1,000 references, not the items. This takes some microseconds.' } }
         ]
       },
       {
@@ -129,7 +161,8 @@
       { wrong: 'Splitting only at the dot.', right: '`items[0].name` also needs the brackets.' },
       { wrong: 'Using `set` on the React state.', right: 'It changes the old object. Take `setIn`.' },
       { wrong: 'Copying everything deeply.', right: 'Only along the way, the rest is shared.' },
-      { wrong: 'Accepting every path from outside.', right: '`__proto__` changes all objects. Forbid it, or allow only known paths.' }
+      { wrong: 'Accepting every path from outside.', right: '`__proto__` changes all objects. Forbid it, or allow only known paths.' },
+      { wrong: "A path pattern that cuts `['first.name']` at the dot.", right: 'Recognise quoted names first, or accept the path as a list of keys.' }
     ],
     say: [
       'I divide it: first the text becomes a list of keys, then I walk. Brackets give numbers, dots give names.',
@@ -140,7 +173,8 @@
       ['When do you use `?.` instead?', 'Always, if the path is known while writing. It is shorter, and TypeScript checks it.'],
       ['What does lodash do with `null` in the way?', 'It returns the fallback, like our version.'],
       ['Which library does the same as `setIn`?', 'Immer. There you write as if you changed the object: `draft.user.city = \'Delhi\'`, and get a copy.'],
-      ['How do you test `setIn`?', 'Freeze the original deeply with `Object.freeze`. If something tries to change it, there is an error. And compare which parts are the same objects.']
+      ['How do you test `setIn`?', 'Freeze the original deeply with `Object.freeze`. If something tries to change it, there is an error. And compare which parts are the same objects.'],
+      ['How do you deal with a key that contains a dot?', "Quoted in brackets, `['first.name']`, with a pattern that takes everything up to the same quotation mark. Or I accept an array of keys, which is always clear."]
     ],
     quiz: [
       ['What does `toKeys(\'items[0].name\')` return?', '`[\'items\', 0, \'name\']`'],
@@ -148,7 +182,8 @@
       ['What does `get({ n: 0 }, \'n\', 5)` return?', '0'],
       ['How does `set` decide between array and object?', 'By the next key: a number means array.'],
       ['Which objects does `setIn` copy?', 'Only those along the path.'],
-      ['Why is `__proto__` dangerous?', 'Whoever writes there changes all objects.']
+      ['Why is `__proto__` dangerous?', 'Whoever writes there changes all objects.'],
+      ['What does the `?` in `.*?` do?', 'It takes as few signs as possible. So the name ends at the **first** closing quotation mark.']
     ],
     takeaways: [
       'First keys, then walk.',

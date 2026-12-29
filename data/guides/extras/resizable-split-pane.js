@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Resizable split pane: pointer and keyboard',
     concepts: ['dom', 'accessibility', 'events', 'ui'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build two panes with a bar in between that can be moved with mouse, finger and keyboard.',
     ask: ['Side by side, or one above the other?', 'What are the smallest sizes?', 'Should the size still be there after a reload?', 'Can a pane be closed altogether?'],
     plain: 'On the left a list, on the right a text, and a thin bar in between that one can drag. It sounds like ten lines. But if the hand is quick, the bar loses it. If the window becomes narrower, one side disappears. If a map is on the right, everything jerks. And whoever has no mouse cannot move it at all. How do you get this right?',
@@ -25,7 +25,8 @@
       need: 'Your code changes only **one number**: the size of the first pane in percent. The limits belong in the CSS. And the bar is a real control with a role, a value and keys.'
     },
     words: [
-      ['Pane', 'One of the two areas.'], ['Bar', 'The handle in between.'], ['minmax()', 'Smallest and largest size of a grid column.'], ['fr', 'A share of the room that is left.'], ['Pointer capture', 'All further events of this pointer go to the bar.'], ['Grabbing point', 'Where exactly the bar was grabbed.'], ['pointercancel', 'The system has taken the pointer away.'], ['separator', 'The role of the bar for screen readers.'], ['hidden', 'Not visible and not reachable.']
+      ['Pane', 'One of the two areas.'], ['Bar', 'The handle in between.'], ['minmax()', 'Smallest and largest size of a grid column.'], ['fr', 'A share of the room that is left.'], ['Pointer capture', 'All further events of this pointer go to the bar.'], ['Grabbing point', 'Where exactly the bar was grabbed.'], ['pointercancel', 'The system has taken the pointer away.'], ['separator', 'The role of the bar for screen readers.'], ['hidden', 'Not visible and not reachable.'],
+      ['Logical direction', '"Start" and "end" of the line, not left and right.']
     ],
     big: [
       { figure: 'grid' },
@@ -96,6 +97,30 @@
         ]
       },
       {
+        title: 'Even less work: past React',
+        body: [
+          'With the trick with the props, React no longer draws the panes. But `SplitPane` itself still runs at each movement, up to 120 times per second. Usually that is fine. If you measure and it is too much, go one step further: do not use state **while** dragging.',
+          { lines: { title: 'write directly', lang: 'jsx', rows: [
+            ['function onPointerMove(e) {', 'Runs very often.'],
+            ['  if (!drag.current) return;', 'Nobody is dragging.'],
+            ['  const size = sizeAfterMove({ ...drag.current, x: e.clientX });', 'Calculate as before.'],
+            ["  box.current.style.setProperty('--size', size + '%');", 'Write only the CSS variable. The grid follows, and React does not know about it.'],
+            ['  drag.current.size = size;', 'Remember it for the end.'],
+            ['}', 'The end.'],
+            ['function finish(keep) {', 'At the end, once.'],
+            ['  setSize(keep ? drag.current.size : drag.current.fromPercent);', 'Now React learns the result, and draws once.'],
+            ['}', 'The end.']
+          ] } },
+          { table: { title: 'Two kinds of work', head: ['', 'React', 'The browser'], rows: [
+            ['at each movement, with state', 'runs `SplitPane`', 'layout of both panes'],
+            ['at each movement, past React', 'nothing', 'layout of both panes']
+          ] } },
+          'You see: the layout remains in both cases. The panes really become wider and narrower, so all lines of text have to be broken anew. With a very long text this is the larger part. Then help the browser: `contain: strict` on the panes, or `content-visibility: auto` on the long sections in them.',
+          'Another way out: while dragging, only move a thin line, and change the panes when letting go. This is less pretty, but it never jerks.',
+          { think: { q: 'If the value is only in the CSS, what is wrong with `aria-valuenow`?', a: 'It is old while dragging. This does not matter, because nobody listens to it at that moment. At the end React sets it to the right value.' } }
+        ]
+      },
+      {
         title: 'Keys, role, closing',
         body: [
           { word: ['separator', 'If the bar can be focused, `role="separator"` is a control with a value, like a slider:'] },
@@ -115,6 +140,29 @@
           { word: ['Bar', 'And make the area for the hand large: a line of 2 pixels may be drawn, but 24 pixels should react.'] },
           { demo: 1 },
           { think: { q: 'After closing with Enter, where is the focus?', a: 'Still on the bar. It stays visible at the edge, so that the pane can be opened again.' } }
+        ]
+      },
+      {
+        title: 'In a page from right to left',
+        body: [
+          'In Arabic and Hebrew, the first pane stands on the **right**. The grid turns round by itself: columns are counted from the start of the line, and with `dir="rtl"` this is on the right. You change nothing in the CSS.',
+          'But the **calculation** does not turn round. `clientX` always counts from the left edge of the window. If the hand moves 50 pixels to the left, the first pane must become **larger** there:',
+          { play: { id: 'rtl', title: 'Try it: one factor turns everything', task: 'What do Home and End do in a mirrored page? Must they be turned round too?', js: "const limit = n => Math.min(100, Math.max(0, n));\n\nfunction sizeAfterMove({ from, startX, x, width, rtl }) {\n  const moved = (x - startX) * (rtl ? -1 : 1);                 // to the left counts as \"more\" there\n  return limit((from + moved) / width * 100);\n}\nfunction sizeAfterKey(size, key, rtl) {\n  const step = { ArrowLeft: -5, ArrowRight: 5 }[key] ?? 0;\n  return limit(size + step * (rtl ? -1 : 1));\n}\nconst drag = { from: 400, startX: 600, x: 550, width: 1000 };  // the hand goes 50 pixels to the left\nconsole.log('left to right:', sizeAfterMove({ ...drag, rtl: false }), '%');\nconsole.log('right to left:', sizeAfterMove({ ...drag, rtl: true }), '%');\nconsole.log('arrow left:   ', sizeAfterKey(40, 'ArrowLeft', false), 'or', sizeAfterKey(40, 'ArrowLeft', true));" } },
+          { word: ['Logical direction', 'The bar follows the **hand** and the **arrow**. The size counts from the start of the line. In between stands one factor, 1 or -1.'] },
+          'Where do you learn the direction? Not from the language of the app, because a single part of the page can be mirrored too. Ask the element itself, when pressing:',
+          { lines: { title: 'ask the element', lang: 'js', rows: [
+            ["const rtl = getComputedStyle(bar).direction === 'rtl';", 'What applies at this place, wherever it was set.'],
+            ['drag.current = { startX: e.clientX, from: pane.offsetWidth, rtl };', 'Remember it with the rest. It does not change during a drag.']
+          ] } },
+          { table: { title: 'What turns round by itself, what does not?', head: ['Thing', 'By itself?'], rows: [
+            ['order of the grid columns', 'yes'],
+            ['`margin-inline-start`, `inset-inline-start`', 'yes'],
+            ['`left`, `margin-left`, `translateX`', '**no**'],
+            ['`clientX`, `offsetLeft`', '**no**, always from the left'],
+            ['cursor `col-resize`', 'the same in both directions']
+          ] } },
+          'With one pane **above** the other nothing changes. Up and down are the same everywhere.',
+          { think: { q: 'How do you test this without knowing Arabic?', a: 'Write `dir="rtl"` on the element in the developer tools, and pull the bar. The text stays English, but the layout turns round.' } }
         ]
       }
     ],
@@ -149,7 +197,8 @@
       { wrong: '`mousemove` on the thin bar.', right: 'Pointer events with capture.' },
       { wrong: 'Only `pointerup` ends it.', right: 'Also Escape, `pointercancel`, `lostpointercapture`.' },
       { wrong: 'Calculating the limits in JavaScript when the window changes.', right: '`minmax()`. The wish stays as it is.' },
-      { wrong: 'A closed pane has the width 0.', right: 'It has `hidden`.' }
+      { wrong: 'A closed pane has the width 0.', right: 'It has `hidden`.' },
+      { wrong: 'Calculating with `clientX` in a mirrored page.', right: 'The bar runs against the hand. Multiply the movement and the arrow keys by -1 if `direction` is `rtl`.' }
     ],
     say: [
       'It is a grid with three columns, and I change only one number, the wished size in percent. The smallest sizes are in the CSS with `minmax`, so a wish is not lost if the window becomes narrow.',
@@ -161,7 +210,8 @@
       ['Is `resize: horizontal` in CSS not enough?', 'For a quick tool perhaps. But it only gives a small corner, no keys, and no event to save.'],
       ['Should `pointermove` be slowed down?', 'Browsers send it at most once per picture already, and React collects changes. I would only do it if a measurement shows something.'],
       ['How do you test it?', 'The keys and the ends with Testing Library. The real dragging with Playwright, since only a real browser has sizes: press, move, let go outside of the bar, and compare the widths.'],
-      ['What if there is an editor in it that has to know its size?', 'It should watch its own box with a `ResizeObserver`. Then it does not have to know anything of the bar.']
+      ['What if there is an editor in it that has to know its size?', 'It should watch its own box with a `ResizeObserver`. Then it does not have to know anything of the bar.'],
+      ['What do you change for Arabic?', 'Nothing in the grid, it turns round by itself. The movement and the arrow keys get the factor -1. I read the direction from the element with `getComputedStyle`.']
     ],
     quiz: [
       ['What does the code change?', 'One number, the size of the first pane.'],
@@ -169,7 +219,8 @@
       ['Why does the bar jump with the simple calculation?', 'It was not grabbed exactly at its edge.'],
       ['What does `setPointerCapture` do?', 'All events of the pointer go to the bar.'],
       ['Why are the panes not drawn?', 'They come from outside and are the same elements.'],
-      ['Which orientation does a bar have that is moved left and right?', '`vertical`, because the bar itself is upright.']
+      ['Which orientation does a bar have that is moved left and right?', '`vertical`, because the bar itself is upright.'],
+      ['From where does `clientX` count in a page from right to left?', 'Still from the left edge of the window.']
     ],
     takeaways: [
       'One number, the rest is CSS.',

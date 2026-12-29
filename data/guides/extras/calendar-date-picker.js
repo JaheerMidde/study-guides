@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Calendar and date picker: month grid, keyboard and ranges',
     concepts: ['ui', 'accessibility', 'dates', 'algorithms'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build the grid of a month, move in it with the keyboard, choose a range, and avoid the typical mistakes with dates.',
     ask: ['How do you build the **grid of a month** for any month?', 'Why does `new Date(\'2027-05-01\')` show **30 April** in New York?', 'Why is **adding 24 hours** not the same as "the next day"?', 'Which **keys** does a calendar need?'],
     plain: 'A calendar looks simple: seven columns, a few rows of numbers. Where does the 1st stand, and why is the date sometimes wrong by one day?',
@@ -71,6 +71,24 @@
         ]
       },
       {
+        title: 'From one state to the whole picture',
+        body: [
+          'Beginners often store the month, the year, the grid, the selected day and the active day. Then five things must fit together. How little is enough?',
+          { table: { title: 'What is stored, what is calculated?', head: ['Thing', 'Stored?', 'Where does it come from?'], rows: [
+            ['chosen day', 'yes', "`'2027-05-12'`"],
+            ['active day (focus)', 'yes', "`'2027-05-31'`"],
+            ['shown month', 'no', '`active.slice(0, 7)`'],
+            ['grid with 42 days', 'no', '`monthGrid(month)`'],
+            ['heading "May 2027"', 'no', 'formatted from the month'],
+            ['is this day grey?', 'no', 'does it belong to another month?'],
+            ['is this day chosen?', 'no', '`day === chosen`']
+          ] } },
+          { play: { id: 'month', title: 'Try it: everything from two values', task: "Set `active` to `'2027-02-28'`. In which row does the month end?", js: "const DAY = 86_400_000;\nconst toNumber = day => Date.parse(day + 'T00:00:00Z');\nconst toDay = n => new Date(n).toISOString().slice(0, 10);\n\nfunction monthGrid(month, weekStart = 1) {                     // '2027-05', 1 = Monday\n  const first = toNumber(month + '-01');\n  const shift = (new Date(first).getUTCDay() - weekStart + 7) % 7;   // how many days of the last month come first?\n  return Array.from({ length: 42 }, (_, i) => toDay(first + (i - shift) * DAY));\n}\nconst active = '2027-05-31', chosen = '2027-05-12';\nconst month = active.slice(0, 7);\nconst grid = monthGrid(month);\nconsole.log(month, '  Mo  Tu  We  Th  Fr  Sa  Su');\nfor (let w = 0; w < 6; w++) console.log('        ' + grid.slice(w * 7, w * 7 + 7).map(day => {\n  const n = day.startsWith(month) ? String(Number(day.slice(8))) : '.';\n  return (day === chosen ? '(' + n + ')' : day === active ? '[' + n + ']' : n).padStart(4);\n}).join(''));" } },
+          'Now change only `active`, and everything else follows: the month, the heading, the grid. "Next month" is nothing but a new active day. There is no second state that one could forget.',
+          { think: { q: 'You press "arrow down" on 31 May. What has to be done so that June appears?', a: 'Nothing special. `active` becomes `2027-06-07`, and since the month is calculated from it, June is drawn.' } }
+        ]
+      },
+      {
         title: 'Move with the keyboard',
         body: [
           '31 days must not be 31 tab stops. So one day is reachable with Tab, and arrow keys move inside (roving tabindex).',
@@ -78,6 +96,16 @@
           'With `addDays` these are single lines. If the day lands in another month, the calendar shows that month. So **one** state is enough: the active day. The month is its first seven characters: `active.slice(0, 7)`.',
           { demo: 0 },
           { think: { q: '31 May, and then "next month". Which day is active?', a: 'There is no 31 June. Take the last day of the month: 30 June.' } }
+        ]
+      },
+      {
+        title: 'One month further, and the 31st',
+        body: [
+          '"Same day, next month" sounds easy. But 31 May plus one month: there is no 31 June. What does JavaScript do?',
+          { play: { id: 'overflow', title: 'Try it: 31 May plus one month', task: 'What comes for `2028-01-31` plus one month? 2028 is a leap year.', js: "const naive = day => { const d = new Date(day + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 10); };\n\nfunction addMonths(day, n) {\n  const [y, m, d] = day.split('-').map(Number);\n  const target = new Date(Date.UTC(y, m - 1 + n, 1));                                        // the first of the target month\n  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();   // its last day\n  target.setUTCDate(Math.min(d, last));                                                      // never further than that\n  return target.toISOString().slice(0, 10);\n}\nfor (const day of ['2027-05-15', '2027-05-31', '2027-01-31'])\n  console.log(day, '| naive:', naive(day), '| right:', addMonths(day, 1));" } },
+          'JavaScript calculates "31 June" as "one day after 30 June", so 1 July. A whole month is skipped. This mistake only appears on the last days of a month, so it is often found by customers and not by developers.',
+          'The little trick in the function is the day **0**: `Date.UTC(2027, 6, 0)` is "one day before 1 July", so the last day of June. So you do not need a list of the lengths of the months, and leap years are right too.',
+          { think: { q: 'From 31 January one month forwards, and then one back. Where are you?', a: 'On 28 January. The 31 was lost in February. If this disturbs people, remember the wanted day "31" as long as somebody only changes months.' } }
         ]
       },
       {
@@ -121,7 +149,8 @@
       { wrong: 'Tomorrow is `Date.now() + 24 * 60 * 60 * 1000`.', right: 'Not with summer time. Calculate with days in UTC.' },
       { wrong: '`toISOString()` for the server.', right: 'It may shift the day. Send the text of the day.' },
       { wrong: 'Each day is a tab stop.', right: 'One stop, arrow keys inside.' },
-      { wrong: 'An error if the end is before the beginning.', right: 'Simply exchange the two.' }
+      { wrong: 'An error if the end is before the beginning.', right: 'Simply exchange the two.' },
+      { wrong: '`setUTCMonth(m + 1)` on the 31st.', right: 'It jumps over a month. Go to the first of the target month, and limit the day to its last one.' }
     ],
     say: [
       'First I ask whether input type date is enough. If not, I store a day as text in the form 2027-05-01. It has no time zone and can be compared.',
@@ -132,7 +161,9 @@
       ['With which day does the week begin?', 'It depends on the country: Monday in Europe, Sunday in the USA and often in India. `new Intl.Locale(\'en-US\').getWeekInfo()` knows it in newer browsers.'],
       ['How do you test it?', 'With February in a leap year, a month that begins on Sunday, 31 January plus one month, and with the browser in another time zone.'],
       ['Would you use a library?', 'For real projects often yes, for example React Aria. For calculating, date-fns or Temporal.'],
-      ['What changes with times, for example 14:00?', 'Then you need the time zone of the place. "14:00 in Pune" is a moment, and the same for everybody only with its zone.']
+      ['What changes with times, for example 14:00?', 'Then you need the time zone of the place. "14:00 in Pune" is a moment, and the same for everybody only with its zone.'],
+      ['What is 31 May plus one month?', 'JavaScript says 1 July, because there is no 31 June. I limit the day to the last one of the target month, so 30 June.'],
+      ['How much state does the calendar need?', 'Two days: the chosen one and the active one. Month, heading and grid are calculated.']
     ],
     quiz: [
       ['How do we store a day?', 'As text: `2027-05-01`.'],
@@ -140,7 +171,8 @@
       ['Why do we calculate in UTC?', 'There every day has 24 hours.'],
       ['The 1st is a Saturday, the week begins on Monday. How many empty places?', 'Five.'],
       ['Which key goes to the same weekday in the next week?', 'Arrow down.'],
-      ['Which state does the calendar need?', 'Only the active day.']
+      ['Which state does the calendar need?', 'Only the active day.'],
+      ['How do you get the last day of a month?', 'Day 0 of the following month: `new Date(Date.UTC(y, m + 1, 0))`.']
     ],
     takeaways: [
       'A day is a text, not a `Date`.',

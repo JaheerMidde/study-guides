@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'memoize: cache keys, limits and when memoising backfires',
     concepts: ['javascript', 'caching', 'closures', 'performance', 'utility functions'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a function that remembers results, and you know when this makes a program slower or even wrong.',
     ask: ['Write `memoize(fn)` for a function with **one argument**.', 'How do you build a **cache key** for several arguments, or for objects?', 'What happens to **memory** if the function sees millions of different inputs?', 'How do you memoise an **async** function safely, and when should you not memoise at all?'],
     plain: 'A function calculates for a long time. If somebody asks the same thing again, it should remember the answer. How do I build this?',
@@ -50,12 +50,27 @@
             ['    const result = fn(x);', 'Otherwise calculate,'],
             ['    cache.set(x, result);', 'remember it,'],
             ['    return result;', 'and give it back.'],
-            ['  };', ''],
+            ['  };', 'The end of the new function. It is what `memoize` gives back.'],
             ['}', 'The end.']
           ] } },
           { word: ['Hit and miss', 'If the key is there, it is a hit. Otherwise it is a miss.'] },
           { play: { id: 'first', title: 'Try it', task: 'How often does "calculating" appear? Then change `has(x)` to `get(x)` and add a function that returns 0. What happens?', js: "function memoize(fn) {\n  const cache = new Map();\n  return function (x) {\n    if (cache.has(x)) return cache.get(x);\n    const result = fn(x);\n    cache.set(x, result);\n    return result;\n  };\n}\n\nconst square = memoize(n => {\n  console.log('calculating', n);\n  return n * n;\n});\n\nconsole.log(square(4));\nconsole.log(square(4));\nconsole.log(square(5));" } },
           { think: { q: 'Why `has` and not `if (cache.get(x))`?', a: 'A result can be `0`, `false` or `undefined`. With `get`, this would count as "not there", and it would be calculated again each time.' } }
+        ]
+      },
+      {
+        title: 'Where does the memory live?',
+        body: [
+          '`memoize` has long finished. How can the new function still see `cache`? This is a **closure**. A function keeps access to the variables of the place where it was made.',
+          'Each call of `memoize` makes a new `cache`. So two remembering functions never disturb each other:',
+          { play: { id: 'closure', title: 'Try it: two separate memories', task: 'Create `cache` outside of `memoize`. What goes wrong with `double` and `square`?', js: "function memoize(fn) {\n  const cache = new Map();                      // a new one for each call of memoize\n  const fast = x => {\n    if (!cache.has(x)) cache.set(x, fn(x));\n    return cache.get(x);\n  };\n  fast.size = () => cache.size;                 // a small window, only for looking\n  return fast;\n}\nconst double = memoize(n => n * 2);\nconst square = memoize(n => n * n);\nconsole.log(double(5), double(5), square(5));\nconsole.log('entries in double:', double.size(), '| in square:', square.size());" } },
+          'The memory lives as long as the function. If the function is made at the top of a file, it lives until the page is closed. If it is made inside of a component, a **new** one with an empty memory comes at each drawing. It never remembers anything:',
+          { table: { title: 'Where is `memoize` called?', head: ['Place', 'Memory', 'Useful?'], rows: [
+            ['at the top of the file', 'one for the whole page', 'yes'],
+            ['in the component, at each drawing', 'always new and empty', '**no**, only extra work'],
+            ['in the component with `useMemo(() => memoize(fn), [])`', 'one per component', 'yes']
+          ] } },
+          { think: { q: 'Two components use the same memoised function from a file. Do they share the memory?', a: 'Yes. A file is run only once, so there is only one function and one cache. Often this is wanted. On a server it can be dangerous.' } }
         ]
       },
       {
@@ -80,10 +95,25 @@
             ['    const key = keyOf(...args);', 'Build the key.'],
             ['    if (!cache.has(key)) cache.set(key, fn(...args));', 'Not there: calculate and store.'],
             ['    return cache.get(key);', 'Now it is there in any case.'],
-            ['  };', ''],
+            ['  };', 'The end of the new function.'],
             ['}', 'The end.']
           ] } },
           { think: { q: 'What are the limits of `JSON.stringify` as a key?', a: 'Functions and `undefined` get lost, `{a:1, b:2}` and `{b:2, a:1}` give different keys, and with large objects it takes long itself. For known data, build your own key: `user => user.id`.' } }
+        ]
+      },
+      {
+        title: 'Another way: only the last call',
+        body: [
+          'Making a key from all arguments has a price. `JSON.stringify` of a list with 10,000 entries can take longer than the function itself. There is a much simpler idea: remember **only the last call**, and compare each argument with `Object.is`.',
+          { play: { id: 'last', title: 'Try it: remember only one', task: 'Call it alternately with `a` and `b`. How often is it calculated now?', js: "function memoizeLast(fn) {\n  let lastArgs = null, lastResult;\n  return (...args) => {\n    const same = lastArgs && args.length === lastArgs.length && args.every((a, i) => Object.is(a, lastArgs[i]));\n    if (!same) { lastResult = fn(...args); lastArgs = args; }     // something is different: calculate\n    return lastResult;\n  };\n}\nlet count = 0;\nconst total = memoizeLast((items, tax) => { count++; return items.reduce((a, b) => a + b, 0) * (1 + tax); });\n\nconst items = Array(10_000).fill(1);\ntotal(items, 0.1); total(items, 0.1); total(items, 0.1);\nconsole.log('calculated:', count);                       // the same list, the same tax\ntotal([...items], 0.1);\nconsole.log('after a copy of the list:', count);         // same content, but another object" } },
+          'This is exactly what `useMemo`, `React.memo` and the selectors of Redux do. In them, too, only the last value counts, and objects are compared by their identity.',
+          { table: { title: 'Which kind of memory?', head: ['', 'Map with a key', 'Only the last one'], rows: [
+            ['memory needed', 'grows, needs a limit', 'always one entry'],
+            ['price of a look-up', 'make the key', 'compare a few values'],
+            ['the same few inputs again and again', '**good**', 'bad, if they alternate'],
+            ['one input that rarely changes', 'works', '**good**']
+          ] } },
+          { think: { q: 'Why does the copy with the same content count as new?', a: '`Object.is` asks: is it the same object in memory? Looking into 10,000 entries would cost more than the sum itself.' } }
         ]
       },
       {
@@ -120,15 +150,15 @@
           'With async functions you store the **promise** and not the result. This has a nice effect: if two places ask at the same time, only one request goes out.',
           { lines: { lang: 'js', rows: [
             ['function memoizeAsync(fn) {', 'For functions that return a promise.'],
-            ['  const cache = new Map();', ''],
-            ['  return function (id) {', ''],
+            ['  const cache = new Map();', 'From the id to the promise.'],
+            ['  return function (id) {', 'The new function. It remembers.'],
             ['    if (!cache.has(id)) {', 'Not yet asked:'],
             ['      const promise = fn(id);', 'Start it.'],
             ['      cache.set(id, promise);', 'Store the promise **at once**, not after waiting.'],
             ['      promise.catch(() => cache.delete(id));', 'If it fails: forget it. Otherwise the error would stay for ever.'],
-            ['    }', ''],
+            ['    }', 'The end of the check. From here on the promise is surely in the Map.'],
             ['    return cache.get(id);', 'All get the same promise.'],
-            ['  };', ''],
+            ['  };', 'The end of the new function.'],
             ['}', 'The end.']
           ] } },
           { play: { id: 'async', title: 'Try it: two questions at once', wait: 500, task: 'How often is "loading" shown? Then remove the line with `catch` and watch the second try.', js: "function memoizeAsync(fn) {\n  const cache = new Map();\n  return id => {\n    if (!cache.has(id)) {\n      const promise = fn(id);\n      cache.set(id, promise);\n      promise.catch(() => cache.delete(id));\n    }\n    return cache.get(id);\n  };\n}\n\nlet tries = 0;\nconst load = memoizeAsync(async id => {\n  console.log('loading', id);\n  await new Promise(r => setTimeout(r, 50));\n  if (id === 'bad' && ++tries === 1) throw new Error('network');\n  return 'user ' + id;\n});\n\nasync function main() {\n  const [a, b] = await Promise.all([load(1), load(1)]);\n  console.log(a, b);\n\n  try { await load('bad'); } catch (err) { console.log(err.message); }\n  console.log(await load('bad'));\n}\n\nmain();" } },
@@ -177,7 +207,9 @@
       ['What is the difference between `memoize` and `useMemo`?', '`memoize` remembers many results for many inputs. `useMemo` remembers only the last one, and only for this component.'],
       ['How do you empty the cache?', 'I give the returned function a method: `memoized.clear = () => cache.clear();`.'],
       ['Why a `Map` and not an object?', 'A `Map` keeps the type of the key, has no inherited names, knows its size and keeps the order.'],
-      ['How do you test it?', 'With a function that counts its calls: twice the same input, once a different one, an input whose result is 0, and more inputs than fit in.']
+      ['How do you test it?', 'With a function that counts its calls: twice the same input, once a different one, an input whose result is 0, and more inputs than fit in.'],
+      ['How does the returned function still know its cache?', 'Through a closure. It keeps access to the variables of the call of `memoize` in which it was made. Each call has its own cache.'],
+      ['Do you know a version without a key?', 'Remember only the last arguments and compare each with `Object.is`. This is how `useMemo` works. It fits if one input rarely changes.']
     ],
     quiz: [
       ['Where does the cache live?', 'In the closure of the returned function.'],
@@ -185,7 +217,8 @@
       ['Why is `args.join(\'\')` a bad key?', '`(1, 23)` and `(12, 3)` both give "123".'],
       ['What do you store with an async function?', 'The promise.'],
       ['What does LRU throw out?', 'What has not been used for the longest time.'],
-      ['The function takes 0.001 ms. Should you memoise it?', 'No. Looking it up costs just as much.']
+      ['The function takes 0.001 ms. Should you memoise it?', 'No. Looking it up costs just as much.'],
+      ['Why is `memoize(fn)` directly in a component useless?', 'At each drawing a new function with an empty cache comes into being.']
     ],
     takeaways: [
       'A `Map` in a closure, `has` before `get`.',
