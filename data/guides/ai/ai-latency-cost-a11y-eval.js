@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Making AI features fast, affordable, accessible and trustworthy: latency, cost, a11y and evaluation',
     concepts: ['ai', 'performance', 'accessibility', 'observability'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can make an AI feature quicker and cheaper, build it so that it is pleasant with a screen reader, and prove whether a new version is really better.',
     ask: ['How long do people wait until the first word?', 'What does one solved question cost?', 'How long are the conversations?', 'How do you notice that the answers have become worse?'],
     plain: 'The assistant in your shop works. But four complaints arrive. "It takes ages." "It costs us ₹400,000 a month." "My screen reader reads out every syllable by itself." And a colleague says: "I changed the instructions, it is much better now!" They tried it with three questions. How do you handle these four without guessing?',
@@ -40,6 +40,24 @@
           { play: { id: 'p95', title: 'Try it: average and p95', js: "const times = [...Array(94).fill(0.9), ...Array(6).fill(20)];\nconst average = times.reduce((a, b) => a + b, 0) / times.length;\nconst p = (list, n) => list.toSorted((a, b) => a - b)[Math.ceil(list.length * n / 100) - 1];\nconsole.log('average:', average.toFixed(1), 's');\nconsole.log('p50:', p(times, 50), 's  p95:', p(times, 95), 's');", task: 'With which of the three numbers would you calm down your boss, and with which would you find the problem?' } },
           'What helps for the first word: show the answer while it is arriving, send less text, and do not do three things one after the other beforehand.',
           { think: { q: 'Before the answer your server looks for matching documents, for two seconds. What do you show?', a: 'Something true: "Looking in the help pages …". Not an invented progress bar.' } }
+        ]
+      },
+      {
+        title: 'Divide the waiting time',
+        body: [
+          '"The assistant is slow." Where? Between the press and the last word there are at least five stretches. Measure each one separately, otherwise you repair the wrong one:',
+          { table: { title: 'The stretches', head: ['Stretch', 'Typical', 'What helps?'], rows: [
+            ['page to server', '50 to 150 ms', 'server near the people, connection already open'],
+            ['your preparation: sign-in, history, search in documents', '100 ms to 2 s', 'do things **at the same time**, search less'],
+            ['provider: until the first word', '300 ms to several s', 'shorter prompt, cache, smaller model, less thinking'],
+            ['writing the answer', '20 to 100 words per second', '**shorter answers**'],
+            ['drawing', 'a few ms', 'not more than once per frame']
+          ] } },
+          'The first three together are the time to the first word. The fourth decides when everything is there.',
+          { play: { id: 'parts', title: 'Try it: where is the time?', task: 'Do the search and the history at the same time. What is the time to the first word then?', js: "const t = { way: 80, history: 150, search: 900, firstWord: 600 };                // ms\nconst words = 250, perSecond = 60;\nconst first = t.way + t.history + t.search + t.firstWord;\nconsole.log('first word after', first, 'ms');\nfor (const [name, ms] of Object.entries(t)) console.log(name.padEnd(10), '#'.repeat(Math.round(ms / 50)), Math.round(ms / first * 100) + ' %');\nconsole.log('everything after', ((first + words / perSecond * 1000) / 1000).toFixed(1), 's');\nconsole.log('with 100 words:  ', ((first + 100 / perSecond * 1000) / 1000).toFixed(1), 's');" } },
+          'Here the search in the documents is the largest piece, and not the model. Without measuring, everybody would have looked for a quicker model.',
+          'And the last two lines show the cheapest improvement. An answer with 100 instead of 250 words is finished two and a half seconds earlier. It costs less, and people like to read it more.',
+          { think: { q: 'How do you measure "first word" correctly?', a: 'In the browser: from the press to the moment when the first text is **drawn**. On the server you miss the way there and back, and a proxy that collects.' } }
         ]
       },
       {
@@ -100,6 +118,22 @@
           { demo: 1 },
           { think: { q: 'The collection is all green, and complaints come nevertheless. What is missing?', a: 'The questions about which people complain. Each complaint becomes a new question in the collection. So it gets better with time.' } }
         ]
+      },
+      {
+        title: 'Two versions side by side',
+        body: [
+          'The collection says: version B is better. Now let real people decide, with a small part. This is an experiment, as with normal features, but with three special points:',
+          { ordered: ['**The same person always gets the same version.** Otherwise the assistant changes its character in the middle of a conversation.', '**Measure the goal and not the words.** "Problem solved without a call" and not "long answers".', '**Watch the costs at the same time.** B may solve 2 percent more and cost three times as much.'] },
+          { table: { title: 'What do you compare?', head: ['Number', 'A', 'B', 'What does it say?'], rows: [
+            ['solved without a person', '61 %', '64 %', 'better'],
+            ['first word, p95', '1.8 s', '3.9 s', '**much slower**'],
+            ['cost per solved question', '0.9 cents', '2.6 cents', 'three times as expensive'],
+            ['"Stop" pressed', '4 %', '11 %', 'people get impatient']
+          ] } },
+          'Is B better? This is a decision and no calculation. Perhaps B only for difficult questions, and A for all others. Say in the interview that you look at all four and not only at the first line.',
+          'And always keep a way back: the version of the instructions is a setting and not part of the release. Then one can go back in a minute without publishing anything.',
+          { think: { q: 'The provider replaces the model by a newer version. What do you do?', a: 'Treat it like a change of your own: let the collection run, then a small part of the visitors. That is why you name an exact version of the model in the settings and not "the newest".' } }
+        ]
       }
     ],
     deeper: [
@@ -144,7 +178,9 @@
       ['How many questions does one need?', 'To notice a disaster, 20 are enough. For small progress rather 200. Begin with those about which somebody has complained.'],
       ['Does a smaller model not give worse answers?', 'With difficult questions yes. But "Where is my order?" is not difficult. So measure separately by kind of question.'],
       ['May another model judge the answers?', 'For things such as "is it friendly?" yes. Compare it with people beforehand, above all on **wrong** answers. For facts, an ordinary comparison is better.'],
-      ['The answer takes 20 seconds. Is the first word then enough?', 'Hardly. Then show the result in parts, or let the person go on and report when it is ready.']
+      ['The answer takes 20 seconds. Is the first word then enough?', 'Hardly. Then show the result in parts, or let the person go on and report when it is ready.'],
+      ['The assistant is slow. How do you go about it?', 'I measure the stretches: way, preparation, first word, writing, drawing. Often it is my own search in documents and not the model. Then shorter answers.'],
+      ['How do you introduce a new version of the instructions?', 'First the collection, then a small part of the visitors, always the same version for the same person. I compare solved questions, p95 and cost together.']
     ],
     quiz: [
       ['Which time do people feel most?', 'The time to the first word.'],
@@ -152,7 +188,8 @@
       ['When does a prompt cache help?', 'If the beginning is the same character by character.'],
       ['Why no `aria-live` on the answer?', 'Each piece would be read out by itself.'],
       ['How far must "Stop" go?', 'All the way to the provider.'],
-      ['When is a version really better?', 'If the difference is hardly explained by luck, and no must-question goes wrong.']
+      ['When is a version really better?', 'If the difference is hardly explained by luck, and no must-question goes wrong.'],
+      ['What makes the time until everything is there shortest, at the same first word?', 'A shorter answer.']
     ],
     takeaways: [
       'First measure, then change.',

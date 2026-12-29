@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Building a chat interface: message state, stop, retry, regenerate and scrolling',
     concepts: ['ai', 'state', 'ux', 'react'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a chat with an AI: storing the conversation, stop and try again, scrolling properly, and the keyboard.',
     ask: ['How do you **store** the conversation?', 'Somebody presses Stop and at once "Try again". How do you make sure that **late words** of the first answer do not land in the second?', 'What does "**another answer**" do with the question?', 'When does the page **scroll** by itself, and when never?'],
     plain: 'You know chats with an AI: a field at the bottom, question and answer above. It looks simple. What do you have to think of so that nothing gets mixed up and nothing jumps?',
@@ -25,7 +25,9 @@
       need: 'Most difficulties disappear if the data have the right shape. So we start with this question: what does a conversation look like as an object?'
     },
     words: [
-      ['Turn', 'One question with all its answers.'], ['Status', 'What an answer is doing: waiting, writing, done, stopped, failed.'], ['Reducer', 'A function: old state + action = new state.'], ['Race', 'Two things run at the same time, and the order is not certain.'], ['Follow', 'The page scrolls along while text is being added.'], ['Input method', 'A program for typing Japanese, Chinese or Hindi. In it, Enter chooses a word.'], ['memo', 'A component is only rendered again if its props have changed.'], ['Live region', 'Text that is read out when it changes.']
+      ['Turn', 'One question with all its answers.'], ['Status', 'What an answer is doing: waiting, writing, done, stopped, failed.'], ['Reducer', 'A function: old state + action = new state.'], ['Race', 'Two things run at the same time, and the order is not certain.'], ['Follow', 'The page scrolls along while text is being added.'], ['Input method', 'A program for typing Japanese, Chinese or Hindi. In it, Enter chooses a word.'], ['memo', 'A component is only rendered again if its props have changed.'], ['Live region', 'Text that is read out when it changes.'],
+      ['Citation', 'A small number in the answer that leads to the source.'],
+      ['Feedback', 'What the person thinks of the answer: thumb up or down.']
     ],
     big: [
       { figure: 'shape' },
@@ -68,6 +70,42 @@
           { demo: 0 },
           'With two answers you show "2 of 2" and arrows for switching. That is only `shown`, nothing has to be loaded.',
           { think: { q: 'The person changes an earlier question. What happens to what comes after it?', a: 'It no longer fits. The simplest way: cut the conversation off there. More convenient: keep the old branch, so that one can go back.' } }
+        ]
+      },
+      {
+        title: 'Where does it say so? Sources',
+        body: [
+          '"You may send it back within 30 days." Is this true? An answer without a source must be believed. With a source one can check it with one click.',
+          { word: ['Citation', 'A number in the text, `[1]`, that belongs to a statement. Below or beside it stands the source.'] },
+          'How does the number get into the text? Not by the model inventing addresses. It would sometimes invent some. Instead your server gives it the documents **with numbers**, and the model only writes the number:',
+          { lines: { title: 'three steps', lang: 'text', rows: [
+            ['Document 1: Returns. "Goods may be sent back within 30 days."', '1. The server puts found documents with numbers into the prompt.'],
+            ['Answer of the model: "You have 30 days [1]."', '2. The model writes only the number.'],
+            ['sources: [{ n: 1, title: "Returns", url: "/help/returns" }]', '3. The server sends the list along. Title and address come from **you**.']
+          ] } },
+          { play: { id: 'cite', title: 'Try it: make links out of numbers', task: 'Add `[7]` to the text. What should happen with a number without a source?', js: "const sources = new Map([[1, { title: 'Returns', url: '/help/returns' }], [2, { title: 'Shipping', url: '/help/shipping' }]]);\nfunction parts(text) {\n  return text.split(/(\\[\\d+\\])/).filter(Boolean).map(piece => {\n    const n = Number(piece.match(/^\\[(\\d+)\\]$/)?.[1]);\n    if (!n) return { text: piece };\n    const source = sources.get(n);\n    return source ? { link: n, ...source } : { text: '' };        // unknown number: leave it out\n  });\n}\nconsole.log(parts('You have 30 days [1]. Sending is free [2].'));" } },
+          'In the page the number becomes a small link with a useful name: `<a href="…" aria-label="Source 1: Returns">1</a>`. A screen reader otherwise only says "link, 1".',
+          'While the answer is arriving, `[1` may stand at the end for a moment. Hold it back until the bracket is closed.',
+          'And be honest: a source only shows where it **could** come from. Whether the document really says this, a person has to look. So make it easy: open the document at the right place, with the sentence marked.',
+          { think: { q: 'The model answers without any source. What do you show?', a: '"I have found nothing about this in our help pages", or mark the answer clearly as general knowledge. Never add a source afterwards that was not used.' } }
+        ]
+      },
+      {
+        title: 'Was this helpful? Feedback',
+        body: [
+          'Two small thumbs below each answer. They cost little and are useful, if you know what for.',
+          { word: ['Feedback', 'One press, and it is stored **together with everything that led to the answer**: question, answer, version of the instructions, documents used. A thumb without this is worthless.'] },
+          { lines: { title: 'one report', lang: 'json', rows: [
+            ['{ "answer": "a2", "turn": "t1",', 'Which answer was it? With two answers to one question this is important.'],
+            ['  "value": "down",', 'Up or down.'],
+            ['  "reason": "wrong",', 'Only asked after "down": wrong, unhelpful, too long, something else.'],
+            ['  "promptVersion": "2027-03-01", "documents": [1] }', 'The server adds this. The page does not have to know it.']
+          ] } },
+          'Rules that make the difference:',
+          { ordered: ['**Do not make people wait.** Colour the thumb at once, send it in the background.', 'It can be **taken back**: a second press removes it.', 'Ask for the reason only after "down", with three or four buttons and an **optional** text field.', 'The buttons have names: "Helpful", "Not helpful", with `aria-pressed`.', 'Say what is stored, if the conversation goes along with it.'] },
+          { callout: { kind: 'warn', title: 'Few people press', paras: ['Usually about one in a hundred. And mostly those who are annoyed. So the share of thumbs down does not say how good the answers are. It is good for **finding** bad examples.'] } },
+          'What does one do with it? Each week somebody reads twenty of them. Typical ones go into the collection of test questions. So the same mistake does not come back. More honest than thumbs is what people **do**: do they copy the answer? Do they ask the same thing again? Do they call after all?',
+          { think: { q: 'May you use the feedback to train a model?', a: 'Only if people know it and have agreed, depending on the country. And first remove everything private. For looking at bad examples the same care applies.' } }
         ]
       },
       {
@@ -120,7 +158,8 @@
       { wrong: 'Adding new words to the last answer.', right: 'To the one with the right id, and only if it is still open.' },
       { wrong: '`isLoading`, `isStopped` and `hasError` side by side.', right: 'One status with one word.' },
       { wrong: '`scrollIntoView()` with each word.', right: 'Only if the person is at the bottom.' },
-      { wrong: '`if (event.key === \'Enter\') send()`', right: 'Not while a word is being chosen (`isComposing`).' }
+      { wrong: '`if (event.key === \'Enter\') send()`', right: 'Not while a word is being chosen (`isComposing`).' },
+      { wrong: 'Letting the model write the addresses of sources.', right: 'It invents some. Give it numbered documents, and let your server make the link.' }
     ],
     say: [
       'I store turns, not messages: a question with all its answers. "Try again" and "Another answer" only add an answer, so a question never appears twice.',
@@ -131,7 +170,9 @@
       ['Would you use a library?', 'Gladly, for example the AI SDK. But I check how it behaves with stop and try again, with input methods and with scrolling.'],
       ['How do you test scrolling?', 'The calculation "is at the bottom" as a pure function, the rest in a real browser, because jsdom has no layout.'],
       ['The answer also contains tables and pictures. What changes?', 'An answer then has a list of parts instead of one text, each with its own kind. Turns, ids and status stay the same.'],
-      ['The conversation has 200 turns. What happens?', 'Draw only the visible ones, or use `content-visibility: auto`. And do not send everything to the model, but the last part and a summary.']
+      ['The conversation has 200 turns. What happens?', 'Draw only the visible ones, or use `content-visibility: auto`. And do not send everything to the model, but the last part and a summary.'],
+      ['How do you show sources?', 'The server gives the model numbered documents. The model writes only `[1]`, and the server sends title and address along. Unknown numbers are left out.'],
+      ['What do you store with a thumb down?', 'The answer with its question, the version of the instructions and the documents used. Otherwise nobody can find out why it was bad.']
     ],
     quiz: [
       ['What is a turn?', 'A question with all its answers.'],
@@ -139,7 +180,8 @@
       ['How do you prevent late words in the wrong answer?', 'With the id, and because closed answers no longer change.'],
       ['What does "Another answer" add?', 'An answer, no question.'],
       ['When does the page stop scrolling along?', 'As soon as the person scrolls up.'],
-      ['When does Enter not send?', 'With Shift, and while a word is being chosen.']
+      ['When does Enter not send?', 'With Shift, and while a word is being chosen.'],
+      ['Does a small number of thumbs down mean that the answers are good?', 'No. Hardly anybody presses. It is only good for finding examples.']
     ],
     takeaways: [
       'Turns instead of messages.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'How do you stream a model’s reply into the page?',
     concepts: ['ai', 'async', 'networking', 'security'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can show the answer of an AI model word by word, stop it, and notice when it breaks off.',
     ask: ['Why do you stream at all? Is the whole answer **finished earlier**?', 'What can go wrong when an answer arrives in **pieces**?', 'Why `fetch`, and not `EventSource`?', 'How does **Stop** work, from the button to the model?', 'The connection ends in the middle. How do you **notice** it, and what do you show?'],
     plain: 'You ask an AI something, and the answer appears word by word. How does this work with the web? With `fetch` you usually wait until everything is there.',
@@ -62,6 +62,31 @@
           { stepper: 'buffer' },
           { play: { id: 'buffer', title: 'Try it: the buffer', js: "function createParser(onMessage) {\n  let rest = '';\n  return piece => {\n    rest += piece;\n    const parts = rest.split('\\n\\n');\n    rest = parts.pop();                              // the last one is perhaps not complete\n    for (const part of parts) {\n      const line = part.split('\\n').find(l => l.startsWith('data:'));\n      if (line) onMessage(JSON.parse(line.slice(5)));\n    }\n  };\n}\n\nlet text = '';\nconst parse = createParser(message => { text += message.add; console.log('message:', message.add); });\n\nparse('data: {\"add\":\"Hel');          // cut in the middle\nparse('lo\"}\\n\\ndata: {\"add\":\" Asha\"}\\n');\nparse('\\n');\nconsole.log(text);", task: 'What would `JSON.parse` do directly with the first piece? Try it.' } },
           { think: { q: 'Why does it often work without a buffer on your own computer?', a: 'There the pieces happen to arrive whole. On a slow phone network they are cut. So test it with cut pieces.' } }
+        ]
+      },
+      {
+        title: 'From the provider to your page: three stations',
+        body: [
+          'In the picture there is a line from the model to the page. In reality it passes through several stations, and **each** can spoil the streaming:',
+          { table: { title: 'Three stations', head: ['Station', 'Task', 'What can go wrong?'], rows: [
+            ['provider to your server', 'sends its own format', 'each provider has other names for the same thing'],
+            ['your server', 'translates it into **your** format, adds nothing secret', 'collects everything before sending on'],
+            ['CDN, proxy', 'passes it on', 'compresses or collects it'],
+            ['your page', 'reads and draws', 'draws too often']
+          ] } },
+          'Why translate at all and not simply pass on what the provider sends? Then your page only knows **your** messages. If you change the provider next year, you change one file on the server. And nothing goes out that is only meant for you, for example the instructions or internal numbers.',
+          { lines: { title: 'on the server', lang: 'js', rows: [
+            ['async function* translate(source) {', 'A generator: gives out one thing after the other.'],
+            ['  for await (const event of source) {', 'Whatever the provider sends.'],
+            ["    if (event.type === 'text') yield { add: event.text };", 'A piece of text, in our form.'],
+            ["    if (event.type === 'usage') log(event);", 'Costs go into **our** log and not to the page.'],
+            ['  }', 'The provider is finished.'],
+            ['  yield { end: true };', 'Our end message.'],
+            ['}', 'The end.']
+          ] } },
+          { play: { id: 'pipe', title: 'Try it: translate while it runs', task: 'Collect everything in an array first and then give it out. When does the first word arrive?', js: "const pause = ms => new Promise(r => setTimeout(r, ms));\nasync function* provider() {\n  for (const text of ['Pens ', 'are ', 'blue.']) { await pause(30); yield { type: 'text', text }; }\n  yield { type: 'usage', tokens: 12 };\n}\nasync function* translate(source) {\n  for await (const e of source) if (e.type === 'text') yield 'data: ' + JSON.stringify({ add: e.text });\n  yield 'event: end';\n}\n(async () => {\n  const start = performance.now();\n  for await (const line of translate(provider())) console.log(Math.round((performance.now() - start) / 30) * 30 + ' ms', line);\n})();" } },
+          'How do you find the station that collects? Go from the back to the front. First ask your server directly with `curl -N`. If the words come one by one there, it is the proxy or the CDN. If not, it is your own code.',
+          { think: { q: 'Everything arrives at once, but only for some customers. What could it be?', a: 'A company network or a virus scanner that checks each answer completely. You cannot change this. So the page must also work if everything comes at once.' } }
         ]
       },
       {
@@ -137,7 +162,9 @@
       ['How do you test it?', 'With a pretend answer that is cut after every byte, one without an end, and one that stops in the middle.'],
       ['The person leaves the page while the answer is running. What happens?', 'The clean-up of the effect calls `abort()`. If the answer should be kept, the server must finish it and save it.'],
       ['What if other things come besides text, for example a picture?', 'Each kind gets its own event name. The page keeps a list of parts. It ignores names it does not know.'],
-      ['Would a WebSocket be better?', 'Only if both sides send all the time, for example with speech. For question and answer `fetch` is simpler.']
+      ['Would a WebSocket be better?', 'Only if both sides send all the time, for example with speech. For question and answer `fetch` is simpler.'],
+      ['Why does your server not simply pass on the stream of the provider?', 'I translate it into my own small format. Then the page does not depend on the provider, and costs or instructions do not go out.'],
+      ['How do you find out who holds back the stream?', 'With `curl -N` directly at the server, then through the proxy. Where the words stop coming one by one, there it is.']
     ],
     quiz: [
       ['What becomes quicker through streaming?', 'The first word, not the whole answer.'],
@@ -145,7 +172,8 @@
       ['What is the buffer for?', 'It keeps what is not complete yet.'],
       ['Why not `EventSource`?', 'Only `GET`, and it repeats by itself.'],
       ['How do you recognise a complete answer?', 'By the message `end`.'],
-      ['What happens to the text after an error?', 'It stays.']
+      ['What happens to the text after an error?', 'It stays.'],
+      ['What must also work if a station collects everything?', 'The whole page. Streaming makes it more pleasant, but it may not be a condition.']
     ],
     takeaways: [
       'The first word counts.',

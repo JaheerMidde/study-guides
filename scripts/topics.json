@@ -2711,9 +2711,7 @@
    "Rate limits and caps": "limit",
    "Tool calls": "tool",
    "Cost per token sum": "price|cost|cent",
-   "Few-shot examples": "example"
-  },
-  "gaps": {
+   "Few-shot examples": "example",
    "Temperature and sampling": "temperature",
    "Moderation": "moderat|filter",
    "Reasoning/thinking models": "thinking|reasoning"
@@ -2737,9 +2735,7 @@
    "Edit and branches": "edit|branch|version",
    "Copy buttons": "copy",
    "Limits on long chats": "long|limit",
-   "Offline drafts": "draft"
-  },
-  "gaps": {
+   "Offline drafts": "draft",
    "Feedback buttons": "thumb|feedback|rating",
    "Citations": "citation|source"
   }
@@ -2750,9 +2746,7 @@
    "LaTeX/mermaid": "formula|mermaid",
    "Copy-paste risks": "copy|invisible",
    "Prompt injection types": "indirect|injection",
-   "iframe sandbox for artifacts": "sandbox"
-  },
-  "gaps": {
+   "iframe sandbox for artifacts": "sandbox",
    "Code block highlighting": "highlight|colour",
    "Proxy for images": "proxy|own server"
   }
@@ -2765,9 +2759,7 @@
    "JSON schema mode": "schema",
    "Error/retry with the model": "again|retry",
    "Audit log": "log",
-   "Permissions": "allowed|right|permission"
-  },
-  "gaps": {
+   "Permissions": "allowed|right|permission",
    "MCP": "\\bMCP\\b"
   }
  },

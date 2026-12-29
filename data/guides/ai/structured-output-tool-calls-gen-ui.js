@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Structured output, tool calls and generative UI: letting a model pick components safely',
     concepts: ['ai', 'security', 'architecture', 'typescript'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can let an AI model put together a page out of ready-made parts and prepare actions, without it inventing prices or triggering something by itself.',
     ask: ['Which parts may appear in the answer?', 'Which data does the server know better than the model?', 'Which actions only read, and which change something?', 'What costs money or cannot be undone?'],
     plain: 'Asha writes to the assistant of a shop: "Where is my order?" Instead of three sentences, a **card** should appear, with picture, state and price. And if Asha wants the money back, a button. Quickly built: the model writes the card itself. But then the price is on it that the model **thinks** is right. And if it "refunds" by itself, one day it refunds ₹50,000 instead of ₹500. How do you get the comfort without the danger?',
@@ -25,7 +25,8 @@
       need: 'Divide the work into three parts: the model **chooses**, the server **knows**, and the person **decides**. The model may only say: "show the card for order 8123". Everything on it comes from your database. And if something is to happen, a person presses the button.'
     },
     words: [
-      ['Structured output', 'The model writes JSON of a fixed shape instead of free text.'], ['Schema', 'Describes the permitted shape.'], ['zod', 'A library that checks a schema at run time.'], ['Tool', 'A function that the model may ask for. Your server runs it.'], ['Tool call', 'The wish of the model: name and values.'], ['Generative UI', 'The answer consists of real components instead of text.'], ['Plan', 'What would happen, before it happens.'], ['Idempotency key', 'With the same key, something happens only once.'], ['Placeholder', 'Is shown as long as the JSON is not complete.']
+      ['Structured output', 'The model writes JSON of a fixed shape instead of free text.'], ['Schema', 'Describes the permitted shape.'], ['zod', 'A library that checks a schema at run time.'], ['Tool', 'A function that the model may ask for. Your server runs it.'], ['Tool call', 'The wish of the model: name and values.'], ['Generative UI', 'The answer consists of real components instead of text.'], ['Plan', 'What would happen, before it happens.'], ['Idempotency key', 'With the same key, something happens only once.'], ['Placeholder', 'Is shown as long as the JSON is not complete.'],
+      ['MCP', 'Model Context Protocol. A common plug for tools, so that every assistant can use them.']
     ],
     big: [
       { figure: 'three' },
@@ -49,8 +50,8 @@
           { lines: { title: 'A schema', lang: 'js', rows: [
             ["z.discriminatedUnion('part', [", 'One of these, distinguished by `part`.'],
             ["  z.strictObject({ part: z.literal('order'), id: z.string().regex(/^\\d{4}$/) }),", 'Exactly these fields, no others.'],
-            ["  z.strictObject({ part: z.literal('text'), text: z.string().max(600) }),", ''],
-            [']);', '']
+            ["  z.strictObject({ part: z.literal('text'), text: z.string().max(600) }),", 'The second kind: plain text, at most 600 characters.'],
+            [']);', "The end of `z.discriminatedUnion('part',`."]
           ] } },
           { play: { id: 'shape', title: 'Try it: rebuilt in small', js: "const rules = { order: { id: v => /^\\d{4}$/.test(v) }, text: { text: v => typeof v === 'string' && v.length <= 600 } };\nfunction check(a) {\n  const r = Object.hasOwn(rules, a?.part) ? rules[a.part] : null;\n  if (!r) return 'no such part';\n  const extra = Object.keys(a).filter(k => k !== 'part' && !(k in r));\n  if (extra.length) return 'not permitted: ' + extra;\n  const bad = Object.keys(r).filter(k => !r[k](a[k]));\n  return bad.length ? 'wrong: ' + bad : 'the shape is right';\n}\nconsole.log(check({ part: 'order', id: '8123' }));\nconsole.log(check({ part: 'order', id: '8123', price: 12 }));\nconsole.log(check({ part: 'order', id: 'the last one' }));\nconsole.log(check({ part: 'order', id: '9999' }), '<- but this order does not exist');", task: 'What does the last line show about what a schema can do and what not?' } },
           'If the check fails: ask the model **once** again, with the error message. If it fails a second time, show plain text.',
@@ -81,6 +82,25 @@
           { word: ['Plan', 'With changing ones, the server calculates what **would** happen, stores it, and gives it a number. Nothing more.'] },
           { play: { id: 'plan', title: 'Try it: a plan instead of an action', js: "const tools = {\n  findOrder: { changes: false, run: a => 'order ' + a.id + ' is on its way' },\n  refund: { changes: true, plan: a => ({ order: a.id, amount: 1100, to: 'card ending in 42' }) },\n};\nconst plans = new Map();\nfunction call(c) {\n  const t = tools[c.name];\n  if (!t) return 'unknown tool';\n  if (!t.changes) return t.run(c.args);\n  plans.set(c.callId, { ...t.plan(c.args), state: 'waiting' });\n  return 'plan ' + c.callId + ' is waiting for a person';\n}\nconsole.log(call({ callId: 'c1', name: 'findOrder', args: { id: '8123' } }));\nconsole.log(call({ callId: 'c2', name: 'refund', args: { id: '8123', amount: 50000 } }));\nconsole.log(plans.get('c2'));", task: 'The model wanted ₹50,000. What is in the plan, and why?' } },
           { think: { q: 'How many times may the model call tools for one question?', a: 'Set a limit, for example eight. Otherwise it goes round in circles in a bad case, and each round costs money.' } }
+        ]
+      },
+      {
+        title: 'One plug for all: MCP',
+        body: [
+          'You have built "find an order" as a tool for your assistant. Now support wants it in their chat program, and the developers in their editor. Each of these has its own way of connecting tools. Do you build it three times?',
+          { word: ['MCP', 'An open standard since the end of 2024, supported by many providers. A tool is offered **once**, and every program that speaks MCP can use it. It is often compared with a USB plug.'] },
+          'There are two sides:',
+          { table: { title: 'Two sides', head: ['Name', 'Who is this?', 'Task'], rows: [
+            ['**server**', 'your program with the orders', 'says which tools there are, and runs them'],
+            ['**client**, inside a **host**', 'the chat program or the editor', 'asks for the list, shows it to the model, calls a tool']
+          ] } },
+          'The conversation between them is simple: JSON messages with a method and a number.',
+          { play: { id: 'mcp', title: 'Try it: list and call', task: 'Add a tool `refund`. What should its answer be, according to this guide?', js: "const tools = [{\n  name: 'find_order',\n  description: 'Finds an order by its 4-digit number. Only orders of the signed-in person.',\n  inputSchema: { type: 'object', properties: { id: { type: 'string', pattern: '^\\\\d{4}$' } }, required: ['id'] },\n  annotations: { readOnlyHint: true },                              // a hint: changes nothing\n  run: ({ id }, person) => id === '8123' && person === 'asha' ? { state: 'sent' } : { error: 'not found' },\n}];\nfunction server(message, person) {\n  if (message.method === 'tools/list') return { id: message.id, result: { tools: tools.map(({ run, ...t }) => t) } };\n  if (message.method === 'tools/call') {\n    const tool = tools.find(t => t.name === message.params.name);\n    return { id: message.id, result: { content: [{ type: 'text', text: JSON.stringify(tool.run(message.params.arguments, person)) }] } };\n  }\n}\nconsole.log(server({ id: 1, method: 'tools/list' }, 'asha').result.tools[0].name);\nconsole.log(server({ id: 2, method: 'tools/call', params: { name: 'find_order', arguments: { id: '8123' } } }, 'asha').result.content[0].text);\nconsole.log(server({ id: 3, method: 'tools/call', params: { name: 'find_order', arguments: { id: '8123' } } }, 'ravi').result.content[0].text);" } },
+          'You see: it is the same tool as before, with name, description and schema. Only the wrapping is standardised. And everything you have learned stays valid: the person comes from the **session**, and a changing tool only makes a plan.',
+          'What is new is the danger from the other side. If your host uses **foreign** MCP servers:',
+          { list: ['Their descriptions go into the prompt. So they are foreign text and can contain instructions.', '"Changes nothing" is only a **claim** by the server. Do not rely on it.', 'Two servers can offer a tool with the same name. Show the person which server it belongs to.'] },
+          'So the host asks before the first call of a foreign tool, and shows the values that are sent.',
+          { think: { q: 'Do you need MCP for a single assistant on your own website?', a: 'No. There you call your functions directly. It is worth it when several programs should use the same tools, or when you want to use tools of others.' } }
         ]
       },
       {
@@ -149,7 +169,9 @@
       ['What if the model names the wrong one of two orders?', 'Show both to choose from if the question was not clear. And on the card stands which one it is, before anything happens.'],
       ['How do you describe a tool well?', 'What it does, when to use it, when not, and one example. For the model, the description is what a good label is for a person.'],
       ['How do you test this?', 'The server part quite normally, with written JSON: right, wrong, foreign order, twice. Whether the model chooses the right part is shown by a collection of real questions.'],
-      ['Is it not slower than plain text?', 'The first words can appear at once, and the card comes afterwards. The fetching of facts takes a few milliseconds, the model takes seconds.']
+      ['Is it not slower than plain text?', 'The first words can appear at once, and the card comes afterwards. The fetching of facts takes a few milliseconds, the model takes seconds.'],
+      ['What is MCP?', 'A standard with which a program offers its tools once, and many assistants can use them. The server names the tools with a schema, the host lets the model choose and calls them.'],
+      ['What do you watch out for with foreign MCP servers?', 'Their descriptions are foreign text and go into the prompt. I ask before the first call, show the values, and do not believe the claim that a tool changes nothing.']
     ],
     quiz: [
       ['What may the model write?', 'The name of a part and a number.'],
@@ -157,7 +179,8 @@
       ['Where does the price come from?', 'From your database.'],
       ['What does a changing tool do?', 'It only makes a plan.'],
       ['Why does "yes" in the chat not count?', 'It would go through the model. The button goes to the server.'],
-      ['What do you show while the JSON is incomplete?', 'A grey frame.']
+      ['What do you show while the JSON is incomplete?', 'A grey frame.'],
+      ['Who is the client in MCP: your order system or the chat program?', 'The chat program contains the client. The order system is the server that offers tools.']
     ],
     takeaways: [
       'The model chooses.',
