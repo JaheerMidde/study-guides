@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design a Tabs component with the compound components pattern',
     concepts: ['react', 'patterns', 'accessibility', 'context'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a Tabs component out of several parts that work together, and make it usable with the keyboard.',
     ask: ['Why `<Tabs.List>`, `<Tabs.Trigger>` and `<Tabs.Panel>` instead of `<Tabs items={[…]} />`?', 'How do the parts share the active tab, even if there is a `<div>` in between?', 'How do you support **controlled** and **uncontrolled** use?', 'Which roles and keys make tabs **accessible**?'],
     plain: 'How do you build a component that others can arrange freely, without needing a new prop for each wish?',
@@ -48,14 +48,14 @@
         body: [
           { word: ['Context', '`Tabs` holds the active value and provides it. Each part fetches it, no matter how deep it stands.'] },
           { lines: { title: 'The skeleton', lang: 'jsx', rows: [
-            ['const TabsContext = createContext(null);', ''],
-            ['function Tabs({ defaultValue, children }) {', ''],
+            ['const TabsContext = createContext(null);', '`null` means: no `Tabs` above.'],
+            ['function Tabs({ defaultValue, children }) {', 'The frame. It shows nothing itself.'],
             ['  const [active, setActive] = useState(defaultValue);', 'The only state.'],
-            ['  return <TabsContext value={{ active, select: setActive }}>{children}</TabsContext>;', ''],
-            ['}', ''],
-            ['function Trigger({ value, children }) {', ''],
-            ['  const { active, select } = useContext(TabsContext);', ''],
-            ['  return <button aria-selected={active === value} onClick={() => select(value)}>…', '']
+            ['  return <TabsContext value={{ active, select: setActive }}>{children}</TabsContext>;', 'Hand the value and the function down.'],
+            ['}', 'The end.'],
+            ['function Trigger({ value, children }) {', 'One button.'],
+            ['  const { active, select } = useContext(TabsContext);', 'Fetch both, no matter how deep we are.'],
+            ['  return <button aria-selected={active === value} onClick={() => select(value)}>…', 'Mark it if it is the active one, and report the click.']
           ] } },
           { word: ['Panel', 'It compares too: `active === value`? If not, it is hidden.'] },
           'An older way is `Children.map` with `cloneElement`: the parent hands props to its children. But this reaches only the **direct** children. One `<div>` in between, and it breaks without a message.',
@@ -71,11 +71,11 @@
           { lines: { title: 'Who holds the value?', lang: 'jsx', rows: [
             ['const [inner, setInner] = useState(defaultValue);', 'Our own memory.'],
             ['const active = value ?? inner;', 'If `value` is passed, it wins.'],
-            ['function select(next) {', ''],
+            ['function select(next) {', 'Called by a trigger.'],
             ['  if (next === active) return;', 'Already open: nothing to do, nothing to report.'],
             ['  if (value === undefined) setInner(next);', 'Only change our own if nobody else controls it.'],
             ['  onValueChange?.(next);', 'Report every real change.'],
-            ['}', '']
+            ['}', 'The end.']
           ] } },
           { demo: 0 },
           { think: { q: 'Why not copy `value` into the state with an effect?', a: 'For one render, the two would be different. It flickers, and sooner or later they no longer match. Calculate `active` directly.' } }
@@ -121,6 +121,22 @@
           'A good default: render and hide. Nobody loses typed text by looking at another tab. For heavy contents you offer a prop, for example `lazy`.',
           { demo: 1 },
           { think: { q: 'Is there a third way?', a: 'Yes: `<Activity mode="hidden">` in React 19.2. The state remains, but effects are cleaned up while it is hidden.' } }
+        ]
+      },
+      {
+        title: 'Why Tabs.List and not only TabsList?',
+        body: [
+          '`Tabs.List = List` is an ordinary assignment. A function in JavaScript is also an object, so you can hang properties on it. JSX understands the dot: `<Tabs.List>` means "the component in the property `List` of `Tabs`".',
+          { table: { title: 'Two spellings', head: ['', '`<Tabs.List>`', '`<TabsList>`'], rows: [
+            ['Importing', 'one name', 'each part by itself'],
+            ['Belongs together?', 'visible at first glance', 'only by the name'],
+            ['Suggestions of the editor', 'type `Tabs.` and see all parts', 'search in the file'],
+            ['Unused parts', 'stay in the bundle', 'can be removed'],
+            ['Server Components (Next.js)', '**fails** if `Tabs` comes from a client file', 'works']
+          ] } },
+          'The last row costs people hours. In Next.js, a Server Component gets only a **reference** to a client file, not the real function. React cannot look inside this reference, so `Tabs.List` is `undefined`. The message then says that you cannot access `.List` on the server.',
+          'A good library therefore offers both: single exports, and the dot spelling for convenience.',
+          { think: { q: 'Would `Tabs` still work if somebody renamed the import: `import { Tabs as Reiter }`?', a: 'Yes: `<Reiter.List>`. The parts hang on the function and not on the name.' } }
         ]
       }
     ],

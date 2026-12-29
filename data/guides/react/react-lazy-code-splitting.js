@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Route-level code splitting with React.lazy: loading states, prefetch and chunk errors',
     concepts: ['react', 'performance', 'bundlers', 'routing'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can split an app into parts that are loaded only when needed, without spinners flashing and without errors after a release.',
     ask: ['Why do you first split by **pages**?', 'Why must `lazy()` stand at the **top of the file** and never in a component?', 'What do you do if a file no longer exists after a **new release**?', 'How do pages open **at once** all the same?'],
     plain: 'Why should somebody who only wants to log in download the code of the whole app?',
@@ -55,6 +55,22 @@
         ]
       },
       {
+        title: 'What does a cut bring? Calculate it',
+        body: [
+          'Before you cut, estimate. Two things cost time: **downloading** the bytes, and **running** them. The second one is often forgotten. Every kilobyte of JavaScript must be read and translated by the browser, on the processor of the visitor.',
+          { play: { id: 'cost', title: 'Try it: how long does the start take?', task: 'Take out the chart library (180 KB) into a chunk of its own. What does the slow phone gain?', js: "const kb = 520;                         // compressed size of the main file\n\nconst devices = [\n  { name: 'laptop, WLAN     ', mbit: 50, msPerKb: 0.3, trip: 20 },\n  { name: 'phone, 4G        ', mbit: 9, msPerKb: 1.0, trip: 80 },\n  { name: 'cheap phone, 3G  ', mbit: 1.6, msPerKb: 3.0, trip: 300 },\n];\n\nfor (const d of devices) {\n  const load = d.trip + kb * 8 / (d.mbit * 1000) * 1000;\n  const run = kb * d.msPerKb;\n  console.log(d.name, 'load', Math.round(load), 'ms + run', Math.round(run), 'ms =', ((load + run) / 1000).toFixed(1), 's');\n}" } },
+          'The numbers are rough, but the picture is right: on your laptop you notice nothing, and on a cheap phone it is several seconds. So never judge by your own computer.',
+          'The other side of the calculation: whoever opens the page with the chart has to wait for **one more trip**. It is worth it if many people never see the chart. If nearly everybody opens it, you have only moved the wait.',
+          { table: { title: 'Worth it?', head: ['Part', 'Size', 'Who needs it?', 'Cut?'], rows: [
+            ['Chart library', '180 KB', '1 of 20', '**Yes**'],
+            ['Text editor', '250 KB', 'only when editing', '**Yes**'],
+            ['A button', '1 KB', 'everybody', 'No. The request costs more than the button.'],
+            ['Menu at the top', '15 KB', 'everybody, at once', 'No']
+          ] } },
+          { think: { q: 'A colleague makes 60 chunks out of 60 small components. What do you see in the Network tab?', a: 'A staircase of requests. Each chunk needs a trip, and some only learn from the previous one which file comes next. Small files also compress worse than one large one.' } }
+        ]
+      },
+      {
         title: 'lazy only at the top of the file',
         body: [
           { word: ['React.lazy', 'It gives a component. If you call it **inside** another component, a new one is created at every render.'] },
@@ -73,7 +89,7 @@
           { word: ['Prefetch', 'Even better: begin **before** the click. Between hovering over a link and clicking there are often 200 ms.'] },
           { lines: { title: 'Load on hovering', lang: 'jsx', rows: [
             ["const loadStatistics = () => import('./Statistics.jsx');", 'The function has a name of its own.'],
-            ['const Statistics = lazy(loadStatistics);', ''],
+            ['const Statistics = lazy(loadStatistics);', 'The component, made from this function.'],
             ['<a onPointerEnter={loadStatistics}', 'The mouse is coming.'],
             ['   onFocus={loadStatistics} …>', 'The same for the keyboard.']
           ] } },

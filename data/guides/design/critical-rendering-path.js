@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Walk through the critical rendering path from URL to pixels',
     concepts: ['browser', 'performance', 'html', 'css'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain, step by step, how a file full of text becomes a picture on the screen, and what makes this slow.',
     ask: ['What happens between typing an address and seeing the **first pixels**?', 'Why does **CSS block rendering** while a classic **script blocks parsing**?', 'What do **`async`**, **`defer`** and **`type="module"`** change?', 'What do **style, layout, paint and compositing** do, and which changes trigger which?'],
     plain: 'The browser gets HTML, CSS and JavaScript as text. How does it make a picture from this, and what must it wait for?',
@@ -50,6 +50,17 @@
           'While the parser works, a second helper runs ahead: the **preload scanner**. It looks through the text for files, such as `<link>`, `<script>` and `<img>`, and orders them early.',
           { table: { title: 'What is found early?', head: ['How you write it', 'Early?'], rows: [['`<img src="…">` in the HTML', 'Yes'], ['`<link>`, `<script src>`', 'Yes'], ['`background-image` in the CSS', 'No, the CSS must be there first'], ['A picture that JavaScript inserts', 'No, the script must run first']] } },
           { think: { q: 'The large picture at the top is a `background-image`. Why does it appear late?', a: 'The browser finds it only when the CSS has been loaded and read. As an `<img>`, it would be ordered at once.' } }
+        ]
+      },
+      {
+        title: 'How does text become a tree?',
+        body: [
+          'What arrives over the network are only numbers, called bytes. Four steps lie between them and the tree:',
+          { ordered: ['**Bytes become letters.** For this the browser must know the encoding. `<meta charset="utf-8">` tells it. Without this line, "é" can turn into two strange characters.', '**Letters become tokens.** A token is the smallest unit with a meaning: "start of `p`", "text Hello", "end of `p`".', '**Tokens become nodes.** Each start tag creates an object with its attributes.', '**Nodes become a tree.** The parser keeps a pile of the open elements. A new node becomes the child of the one on top.'] },
+          { play: { id: 'parser', title: 'Try it: a tiny HTML parser', task: 'Leave out `</li>`. What happens to the second item? A real browser repairs this case.', js: "const html = '<ul><li>Pen</li><li>Bag</li></ul>';\n\nconst tokens = html.match(/<\\/?\\w+>|[^<]+/g);       // letters -> tokens\nconsole.log(tokens.join('  '));\n\nconst root = { name: 'document', children: [] };\nconst open = [root];                                  // the pile of open elements\nfor (const token of tokens) {\n  if (token.startsWith('</')) { open.pop(); continue; }        // end: take it from the pile\n  const node = { name: token, children: [] };\n  open.at(-1).children.push(node);                             // child of the top one\n  if (token.startsWith('<')) open.push(node);                  // start: put it on the pile\n}\n\nconst show = (n, depth) => { console.log('. '.repeat(depth) + n.name); n.children.forEach(c => show(c, depth + 1)); };\nshow(root, 0);" } },
+          'The pile also explains why the parser never fails. If an end tag is missing, it closes the open element at a sensible moment. HTML has exact rules for this, and all browsers follow the same ones. Your page then works, but the tree may look different from what you meant.',
+          'And because the parser goes from the front to the back, the browser can already show the **beginning** of a long page while the rest is still arriving. This only works if nothing blocks it.',
+          { think: { q: 'You write a `<div>` inside a `<p>`. In the DevTools the `<p>` ends before the `<div>`. Why?', a: 'A `<p>` may contain only text and text-like elements. When the parser meets the `<div>`, it closes the `<p>` by itself. So your CSS for `p div` finds nothing.' } }
         ]
       },
       {
@@ -145,7 +156,8 @@
       ['Where do you put scripts: in the head or at the end of the body?', 'In the head with `defer`. Then the browser finds them early, and they still do not block.'],
       ['What is critical CSS?', 'The few rules for the first visible part, directly in the HTML. The rest is loaded later. It saves one trip.'],
       ['What is the difference between `DOMContentLoaded` and `load`?', '`DOMContentLoaded`: the DOM is finished. `load`: pictures and all other files are there too.'],
-      ['What is the difference between reflow and repaint?', 'Reflow is another word for layout: positions are calculated again. Repaint draws again without a new layout.']
+      ['What is the difference between reflow and repaint?', 'Reflow is another word for layout: positions are calculated again. Repaint draws again without a new layout.'],
+      ['What happens to HTML with a missing end tag?', 'The parser repairs it by fixed rules: it closes the open element. So the page works, but the tree can be different from what I wrote.']
     ],
     quiz: [
       ['What becomes of the HTML?', 'The DOM.'],
@@ -153,7 +165,8 @@
       ['What does a normal `<script src>` block?', 'The parser.'],
       ['Which attribute keeps the order of the scripts and does not block?', '`defer`.'],
       ['Which steps does a change of the background colour need?', 'Paint and compositing, no layout.'],
-      ['Is an element with `display: none` in the render tree?', 'No.']
+      ['Is an element with `display: none` in the render tree?', 'No.'],
+      ['Into which steps can you divide the way from the bytes to the DOM?', 'Bytes, letters, tokens, nodes, tree.']
     ],
     takeaways: [
       'DOM and CSSOM become the render tree. Then layout, paint, compositing.',

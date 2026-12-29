@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Use the React Profiler to find and fix a slow, re-rendering device list',
     concepts: ['react', 'performance', 'devtools', 'profiling'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can record a slow React page, read the picture, and repair exactly the cause instead of guessing.',
     ask: ['How do you use the **React Profiler** with a slow list?', 'How do you tell "renders **needlessly**" from "is really **slow**"?', 'Why do you measure in a **profiling build** and not in development?', 'What are the four usual causes in a list?'],
     plain: 'Ticking a box in a long list takes a noticeable time. How do you find out why, instead of guessing?',
@@ -51,6 +51,22 @@
           { word: ['Self time', 'At the bar of `App` it says "0.2ms of 180ms". The second number is with all children. Only the **first** one is `App` itself.'] },
           { demo: 0 },
           { think: { q: '`App` needs 180 ms, itself 0.2 ms. Is `App` the problem?', a: 'No. The time is in its children. Go further down.' } }
+        ]
+      },
+      {
+        title: 'Read the reason',
+        body: [
+          'Click on a coloured bar. On the right it says "Why did this render?". There are only a handful of answers, and each one points to another place in the code:',
+          { table: { title: 'From the reason to the place', head: ['It says', 'It means', 'Look at'], rows: [
+            ['The parent component rendered', 'no reason of its own', 'Is `memo` missing? Can the state move down?'],
+            ['Props changed: (onToggle)', '`memo` compares, and this prop was new', 'where the parent creates this function'],
+            ['Hook 2 changed', 'its own second hook has a new value', 'count the hooks in the component from the top'],
+            ['Context changed', 'the value of a provider is new', 'the `value` of the provider'],
+            ['This is the first time the component rendered', 'it is new', 'With an existing row: the `key` changes!']
+          ] } },
+          'The last line is the most dangerous. If it stands beside **every** row after each click, then the rows are not rendered again but **built anew**. This is far more expensive, and typed text is lost. The reason is a random `key`, or a component that is defined inside another one.',
+          { play: { id: 'why', title: 'Try it: find the reason yourself', task: 'Which of the props is new? Then compare `device` by its content instead: is that a good idea?', js: "function whyDidItRender(before, after) {\n  const names = new Set([...Object.keys(before), ...Object.keys(after)]);\n  const changed = [...names].filter(n => !Object.is(before[n], after[n]));\n  return changed.length ? 'props changed: ' + changed.join(', ') : 'the parent rendered';\n}\n\nconst device = { id: 1, name: 'Printer' };\nconst toggle = () => {};\n\nconsole.log(whyDidItRender({ device, toggle }, { device, toggle }));\nconsole.log(whyDidItRender({ device, toggle }, { device, toggle: () => {} }));\nconsole.log(whyDidItRender({ device, toggle }, { device: { ...device }, toggle }));" } },
+          { think: { q: 'It says "Hook 3 changed". The component has a `useState`, a `useCart()` of your own, and a `useMemo`. Which one is hook 3?', a: 'You cannot say it at once. A hook of your own counts with all hooks **inside** it. If `useCart` contains two, hook 3 is the second one in `useCart`. The Components tab shows the hooks as a tree.' } }
         ]
       },
       {

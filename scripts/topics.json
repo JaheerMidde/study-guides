@@ -790,9 +790,7 @@
   "topics": {
    "Single source of truth": "source of truth|one place",
    "Colocation": "near|close|low",
-   "children as a prop": "children"
-  },
-  "gaps": {
+   "children as a prop": "children",
    "One-way data flow": "one-way|one way|downwards",
    "Default props": "default",
    "Spreading props": "\\.\\.\\.props|\\.\\.\\.rest",
@@ -814,9 +812,7 @@
    "Lazy init of a ref": "=== null|only once",
    "Previous value pattern": "previous",
    "Callback refs": "function as a ref|callback ref",
-   "Strict Mode double refs": "strict"
-  },
-  "gaps": {
+   "Strict Mode double refs": "strict",
    "useImperativeHandle": "useImperativeHandle"
   }
  },
@@ -827,9 +823,7 @@
    "Batching": "batch|together",
    "Bail out in detail": "Object\\.is",
    "key change remounts": "key",
-   "React Compiler": "compiler"
-  },
-  "gaps": {
+   "React Compiler": "compiler",
    "useMemo/useCallback role": "useCallback|useMemo"
   }
  },
@@ -840,9 +834,7 @@
    "Textarea and select": "select|textarea",
    "File input is always uncontrolled": "file",
    "null as value": "null",
-   "Uncontrolled default change": "defaultValue"
-  },
-  "gaps": {
+   "Uncontrolled default change": "defaultValue",
    "Validation while typing": "valid"
   }
  },
@@ -851,9 +843,7 @@
    "Object and function dependencies": "object",
    "useEffectEvent": "useEffectEvent",
    "Abort in cleanup": "AbortController",
-   "Infinite loop": "endless|infinite|loop"
-  },
-  "gaps": {
+   "Infinite loop": "endless|infinite|loop",
    "Order of effects parent and child": "child",
    "useSyncExternalStore instead": "useSyncExternalStore"
   }
@@ -863,9 +853,7 @@
    "ref callbacks twice": "ref",
    "Module-level init": "outside|module|once",
    "useState initialiser twice": "start function|twice",
-   "Activity and why remount matters": "Activity|hidden"
-  },
-  "gaps": {
+   "Activity and why remount matters": "Activity|hidden",
    "Idempotent requests": "idempot|same number"
   }
  },
@@ -887,9 +875,7 @@
    "Context selector libraries": "selector",
    "Nested providers": "several|nested|inner",
    "Testing with a provider": "test",
-   "Performance numbers": "render"
-  },
-  "gaps": {
+   "Performance numbers": "render",
    "Default value": "default"
   }
  },
@@ -900,9 +886,7 @@
    "What does not count as a shift": "500|after a click",
    "bfcache": "back",
    "web-vitals attribution": "attribution",
-   "TBT": "\\bTBT\\b|Total Blocking"
-  },
-  "gaps": {
+   "TBT": "\\bTBT\\b|Total Blocking",
    "Session window for CLS": "window",
    "FCP": "\\bFCP\\b|First Contentful"
   }
@@ -941,9 +925,7 @@
    "Refetch and cache limits": "cache",
    "useSWR/TanStack": "query|SWR|library",
    "Generic types": "type|<T>",
-   "Sharing between components": "two|separate|own copy"
-  },
-  "gaps": {
+   "Sharing between components": "two|separate|own copy",
    "SSR": "server"
   }
  },
@@ -984,9 +966,7 @@
    "SSR warning": "server",
    "Order of layout effects": "before",
    "Ref callback measuring": "ref",
-   "Floating UI": "floating|library"
-  },
-  "gaps": {
+   "Floating UI": "floating|library",
    "ResizeObserver": "ResizeObserver"
   }
  },
@@ -995,9 +975,7 @@
    "getDerivedStateFromError and componentDidCatch": "getDerivedStateFromError|componentDidCatch",
    "SuspenseList or order": "order|together",
    "Errors in events and async": "event|click",
-   "Placement levels": "whole page|around|level"
-  },
-  "gaps": {
+   "Placement levels": "whole page|around|level",
    "onCaughtError, onUncaughtError": "onCaughtError|onUncaughtError"
   }
  },
@@ -1018,9 +996,7 @@
    "Accessibility (aria-rowcount)": "aria-",
    "Find in page": "Ctrl|search|find",
    "Keyboard focus": "focus",
-   "Server pagination": "page|portion"
-  },
-  "gaps": {
+   "Server pagination": "page|portion",
    "Sticky headers": "sticky"
   }
  },
@@ -1108,11 +1084,11 @@
    "Equality function": "equal",
    "Actions outside of the store": "action",
    "useDeferredValue": "useDeferredValue|deferred",
-   "Batching with rAF": "requestAnimationFrame|frame"
+   "Batching with rAF": "requestAnimationFrame|frame",
+   "Atom stores (Jotai)": "jotai|atom"
   },
   "gaps": {
-   "persist and devtools middleware": "persist|devtools",
-   "Atom stores (Jotai)": "jotai|atom"
+   "persist and devtools middleware": "persist|devtools"
   }
  },
  "zustand-cross-user-ssr-leak": {
@@ -1748,9 +1724,7 @@
    "Overflow of tabs": "scroll|too many|narrow",
    "URL sync": "address|URL|query",
    "Lazy panels": "lazy|only when|unmount",
-   "Vertical": "vertical|below"
-  },
-  "gaps": {
+   "Vertical": "vertical|below",
    "Deletable tabs": "delet"
   }
  },
@@ -3689,10 +3663,10 @@
   "topics": {
    "TTFB fix list": "TTFB",
    "CrUX": "CrUX|google|chrome",
-   "Budgets": "budget|limit"
+   "Budgets": "budget|limit",
+   "INP detail (LoAF)": "long animation|input delay"
   },
   "gaps": {
-   "INP detail (LoAF)": "long animation|input delay",
    "FCP and TBT": "\\bFCP\\b|\\bTBT\\b",
    "Attribution build": "attribution",
    "Soft navigations": "without reloading|single-page|soft"

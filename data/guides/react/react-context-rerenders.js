@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'React Context: what it is for, and why every consumer re-renders',
     concepts: ['react', 'context', 'state', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can use context, explain why all its readers render, and repair this in three ways.',
     ask: ['What is React Context designed for, and what is it **not** designed for?', 'Why does **every** component calling `useContext(AppContext)` re-render even when the field it reads didn\'t change?', 'Does wrapping a Context consumer in `React.memo` stop it from re-rendering?', 'Give 3 practical ways to fix Context re-render storms.'],
     plain: 'Many components need the same value. How do I give it to them without passing it through every level, and what does this cost?',
@@ -23,7 +23,8 @@
       need: 'Think of a value like the language of the app. Nearly every component needs it, and it hardly ever changes. This is what context is made for.'
     },
     words: [
-      ['Context', 'A way to give a value to all components below, without props.'], ['Provider', 'The component that gives the value.'], ['Consumer', 'A component that reads the value.'], ['Prop drilling', 'Passing a prop through components that do not need it.'], ['Store', 'An object outside of React that holds the state.'], ['Selector', 'A function that picks one part of a store.']
+      ['Context', 'A way to give a value to all components below, without props.'], ['Provider', 'The component that gives the value.'], ['Consumer', 'A component that reads the value.'], ['Prop drilling', 'Passing a prop through components that do not need it.'], ['Store', 'An object outside of React that holds the state.'], ['Selector', 'A function that picks one part of a store.'],
+      ['Default value', 'What a reader gets if there is no provider above it.']
     ],
     big: [
       'Normally, data goes from parent to child as props. If the button that needs it is ten levels down, all ten components must pass it on. Context is the direct way:',
@@ -56,6 +57,27 @@
             ['}', 'The end.']
           ] } },
           { think: { q: 'There are two providers inside each other, with "dark" outside and "light" inside. What does the button inside both get?', a: '"light". The nearest one wins.' } }
+        ]
+      },
+      {
+        title: 'What happens without a provider?',
+        body: [
+          { word: ['Default value', 'The value in `createContext(…)`. A reader gets it **only** if there is no provider above it at all.'] },
+          'Many people think that it is the start value of the context, or that it also applies if the provider passes `undefined`. Neither is right:',
+          { lines: { title: 'What does the reader get?', lang: 'jsx', rows: [
+            ["const Theme = createContext('light');", 'The default value.'],
+            ['<Button />', 'No provider above: `"light"`.'],
+            ['<Theme value="dark"><Button /></Theme>', 'The provider wins: `"dark"`.'],
+            ['<Theme value={undefined}><Button /></Theme>', '**`undefined`**, not `"light"`. There **is** a provider.'],
+            ['<Theme><Button /></Theme>', 'The same: `value` was forgotten, so `undefined`. React warns about this.']
+          ] } },
+          'The default value also never changes. So it is no replacement for state.',
+          { table: { title: 'Which default value do I choose?', head: ['Kind of context', 'Default value', 'Why'], rows: [
+            ['Theme, language', 'a sensible value', 'A button in a test or in a preview works without a provider'],
+            ['User, cart, functions', '`null`, and an error in the hook', 'Without a provider, everything here would be wrong. Better a clear message.']
+          ] } },
+          'In the second case, do not take `createContext({})`. Then `const { user } = useContext(…)` gives `undefined`, and the error appears somewhere else, much later, as "Cannot read properties of undefined". With `null` and a check in your own hook, the message says at once what is missing.',
+          { think: { q: 'All tests are green, but on the page every button is light, although "dark" is chosen. What do you suspect?', a: 'The buttons stand outside of the provider, for example in a second root. So they silently get the default value. Here a sensible default has hidden the mistake.' } }
         ]
       },
       {
@@ -158,7 +180,8 @@
       { wrong: 'One large `AppContext` for everything.', right: 'At each small change, all readers render. Separate it.' },
       { wrong: '`value={{ user, logout }}` directly in the JSX.', right: 'A new object each time. Use `useMemo`.' },
       { wrong: '`memo` against renders from a context.', right: '`memo` sees only props. The context goes past it.' },
-      { wrong: 'Context for a value that is needed two levels down.', right: 'Just use props.' }
+      { wrong: 'Context for a value that is needed two levels down.', right: 'Just use props.' },
+      { wrong: 'The default value applies if the provider passes `undefined`.', right: 'It applies only if there is no provider above.' }
     ],
     say: [
       'Context gives a value to all components below without passing it through every level. It is good for things that many need and that change rarely, such as language, theme or the current user. It does not store anything itself.',
@@ -169,7 +192,8 @@
       ['Why separate state and dispatch?', '`dispatch` never changes. Components that only send something then never render because of the state.'],
       ['When do you take context, and when Zustand?', 'Context for values that change rarely. Zustand when it changes often and many components need different parts.'],
       ['How do you test a component with a context?', 'I render it inside the real provider with a known value.'],
-      ['Is it bad to have ten providers at the top?', 'Not for the speed, if the values are stable. But maybe some of the state lives too high.']
+      ['Is it bad to have ten providers at the top?', 'Not for the speed, if the values are stable. But maybe some of the state lives too high.'],
+      ['When is the default value of a context used?', 'Only if no provider is above the reader. For values without which nothing works, I take `null` and throw an error in my own hook.']
     ],
     quiz: [
       ['Which provider does a component get its value from?', 'From the nearest one above.'],
@@ -177,7 +201,8 @@
       ['Does `memo` stop this?', 'No.'],
       ['Where does the value of a context really live?', 'In a normal state above, or in a store.'],
       ['Name three repairs.', 'A stable value, several contexts, a store with selectors.'],
-      ['Is context right for the position of the mouse?', 'No. It changes many times per second.']
+      ['Is context right for the position of the mouse?', 'No. It changes many times per second.'],
+      ['`createContext(1)`, and a provider with `value={undefined}`. What does the reader get?', '`undefined`.']
     ],
     takeaways: [
       'Context transports a value to all components below.',

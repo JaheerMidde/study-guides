@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Props vs state, lifting state up, and keeping state where it belongs',
     concepts: ['react', 'state', 'architecture'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can decide for every value: is it a prop, is it state, or is it neither? And in which component does it belong?',
     ask: ['What is the difference between props and state in React?', 'When should you lift state up, and when should you *not*?', 'Why is copying a prop into `useState(props.value)` usually a bug?', 'How do you decide the lowest correct component to own a piece of state?'],
     plain: 'A React component has values from outside and values of its own. When do I use which?',
@@ -23,7 +23,10 @@
       need: 'While you read, think of a page that you know, for example a shop. For each value on it, ask yourself: who changes it?'
     },
     words: [
-      ['Props', 'Values that the parent gives to a component.'], ['State', 'Values that a component remembers and can change.'], ['Read only', 'You may use the value but not change it.'], ['Derived value', 'A value that you can calculate from others.'], ['Lifting state up', 'Moving the state to the common parent.'], ['Owner', 'The one component in which the state lives.'], ['Callback', 'A function that the parent passes, so that the child can report something.'], ['Prop drilling', 'Passing a value through many components that do not need it.']
+      ['Props', 'Values that the parent gives to a component.'], ['State', 'Values that a component remembers and can change.'], ['Read only', 'You may use the value but not change it.'], ['Derived value', 'A value that you can calculate from others.'], ['Lifting state up', 'Moving the state to the common parent.'], ['Owner', 'The one component in which the state lives.'], ['Callback', 'A function that the parent passes, so that the child can report something.'], ['Prop drilling', 'Passing a value through many components that do not need it.'],
+      ['One-way data flow', 'Data goes only from parent to child, never back or sideways.'],
+      ['Default value', 'What a prop gets if the parent does not pass it.'],
+      ['Spreading', 'Passing all properties of an object as single props, with three dots.']
     ],
     big: [
       'Every value on a page is one of three things:',
@@ -35,6 +38,8 @@
       {
         title: 'Props come from outside',
         body: [
+          { word: ['One-way data flow', 'In React, values only go **down**: from a component to those that it creates. A child cannot push a value into its parent. It can only call a function that the parent has handed to it.'] },
+          'Why this restriction? If something wrong is on the page, you only have to look **upwards**. In older libraries a field and the data changed each other in both directions (two-way binding). In a large app nobody could say any more who had changed a value.',
           { word: ['Props', 'Think of the parameters of a function. The caller decides them.'] },
           { word: ['Read only', 'A component must never change its props. They belong to the parent.'] },
           { lines: { lang: 'jsx', rows: [
@@ -45,6 +50,31 @@
           ] } },
           'When the parent passes other values, React calls the component again, and it shows the new ones. You do not have to do anything for that.',
           { think: { q: 'What happens if you write `amount = amount * 2` in the component?', a: 'You only change a local variable in this one render. The parent notices nothing, and at the next render it is gone. If you want to show the double, use a new variable.' } }
+        ]
+      },
+      {
+        title: 'Default values and passing on',
+        body: [
+          { word: ['Default value', 'You write it where the props are taken apart: `function Button({ size = \'medium\' })`. It is used if the parent leaves out the prop or passes `undefined`.'] },
+          { lines: { title: 'When is the default used?', lang: 'jsx', rows: [
+            ["function Button({ size = 'medium', children }) {", 'The default stands behind the equals sign.'],
+            ['  return <button className={size}>{children}</button>;', '`children` is what stands between the tags.'],
+            ['}', 'The end.'],
+            ['<Button>Save</Button>', '`size` is missing: "medium".'],
+            ['<Button size={undefined}>Save</Button>', 'Also "medium".'],
+            ['<Button size={null}>Save</Button>', '**Not** the default. `null` is a value: "deliberately empty".']
+          ] } },
+          'In old code you find `Button.defaultProps = { … }`. For function components, React 19 no longer looks at it. The form above is normal JavaScript and always works.',
+          'A trap: `items = []` creates a **new** list at each render if nothing is passed. If the list is in the dependencies of an effect, the effect runs every time. Then put the empty list in a constant outside of the component.',
+          { word: ['Spreading', '`<input {...rest} />` passes each property of the object `rest` as a prop of its own.'] },
+          { lines: { title: 'A button that can do everything a normal one can', lang: 'jsx', rows: [
+            ["function Button({ size = 'medium', ...rest }) {", 'Take out `size`. `...rest` collects **all others** in an object: `onClick`, `disabled`, `aria-label` …'],
+            ['  return <button className={size} {...rest} />;', 'And pass them on. `children` is among them as well.'],
+            ['}', 'The end.']
+          ] } },
+          'The **order** decides: what stands later wins. With `<button {...rest} type="button">`, nobody can change the type. With `<button type="button" {...rest}>` they can.',
+          'Do not pass on objects without looking. `<div {...user} />` puts every field of the user on the element, and the browser gets attributes that it does not know. You also no longer see in the code what the component receives.',
+          { think: { q: 'Why does the component take out `size` before it passes on the rest?', a: '`size` is meant for our button only. A real `<button>` has no such attribute. With `{...props}` it would land in the HTML.' } }
         ]
       },
       {
@@ -64,6 +94,21 @@
           ] } },
           'If you use three panels, each has its own `open`. They do not know about each other.',
           { think: { q: 'Is the text in a search field a prop or state?', a: 'State. It changes while the user is typing. In which component it lives is the next question.' } }
+        ]
+      },
+      {
+        title: 'Setting state replaces, it does not merge',
+        body: [
+          'State can be an object. Then there is a mistake that nearly everybody makes once:',
+          { play: { id: 'merge', title: 'Try it: where is the email?', task: 'Repair the second call, so that both fields are kept.', js: "// a tiny useState: the setter stores exactly what it gets\nlet form = { name: '', email: 'asha@example.com' };\nconst setForm = next => { form = typeof next === 'function' ? next(form) : next; };\n\nsetForm({ name: 'Asha' });\nconsole.log(form);\n\nform = { name: '', email: 'asha@example.com' };\nsetForm({ name: 'Asha' });           // <- repair this one\nconsole.log(form);", solution: "let form = { name: '', email: 'asha@example.com' };\nconst setForm = next => { form = typeof next === 'function' ? next(form) : next; };\n\nsetForm({ name: 'Asha' });\nconsole.log(form);\n\nform = { name: '', email: 'asha@example.com' };\nsetForm({ ...form, name: 'Asha' });\nconsole.log(form);" } },
+          'The setter **replaces** the old value completely. So first copy all old fields with `...form`, and then write the new one behind them. In old class components, `this.setState` did the merging itself. That is why many people expect it.',
+          { lines: { title: 'Three ways to change one field', lang: 'jsx', rows: [
+            ["setForm({ name: 'Asha' });", '**Wrong.** The email is gone.'],
+            ["setForm({ ...form, name: 'Asha' });", 'Right: all old fields, and then the new one.'],
+            ["setForm(f => ({ ...f, name: 'Asha' }));", 'Also right, and safer. `f` is the newest state, even if several changes happen one after the other.']
+          ] } },
+          '`...` copies only the top level. For `user.address.city` you must copy each level on the way: `{ ...user, address: { ...user.address, city } }`. If this happens often, your state is nested too deeply. Make it flatter.',
+          { think: { q: 'Would two single states not be simpler: `name` and `email`?', a: 'Often yes. Then there is nothing to merge. An object is worth it if the values belong together, for example if you send them or reset them together.' } }
         ]
       },
       {
@@ -156,7 +201,9 @@
       { wrong: '`useState(props.value)` to show a prop.', right: 'It stays at the first value. Use the prop directly.' },
       { wrong: 'A second state for the filtered list.', right: 'Calculate it from the list and the search text.' },
       { wrong: 'All state at the top.', right: 'Put it into the lowest component that contains everybody who needs it.' },
-      { wrong: 'An effect that copies a prop into the state.', right: 'It renders twice and shows the old value for a moment. Use the prop, or a `key`.' }
+      { wrong: 'An effect that copies a prop into the state.', right: 'It renders twice and shows the old value for a moment. Use the prop, or a `key`.' },
+      { wrong: '`setForm({ name })` to change one field.', right: 'It replaces everything. Copy the rest: `setForm(f => ({ ...f, name }))`.' },
+      { wrong: '`<div {...props} />` with all props.', right: 'Take out your own ones first, and pass on only the rest.' }
     ],
     say: [
       'Props are values from the parent, and a component may only read them. State is the memory of a component, and it changes it itself. What I can calculate from both, I do not store.',
@@ -167,7 +214,9 @@
       ['How do you avoid prop drilling without context?', 'I pass the finished element as `children`. The components in between then do not have to know the data.'],
       ['When do you put state into the URL?', 'When the user should be able to share or reload the view: search, filters, tabs, page number.'],
       ['Two siblings both load the same user. Is that a problem?', 'Yes, they can show different things. I load the data in the parent, or use a data library that shares it.'],
-      ['Can a component have only props?', 'Yes, and that is good. Such components are easy to test. Many components in an app are like that.']
+      ['Can a component have only props?', 'Yes, and that is good. Such components are easy to test. Many components in an app are like that.'],
+      ['What does one-way data flow mean, and why is it good?', 'Values go down as props, messages go up as function calls. If a value is wrong, I only have to look upwards for its owner.'],
+      ['When does a default prop value apply?', 'If the prop is missing or `undefined`. With `null` it does not apply.']
     ],
     quiz: [
       ['Who may change a prop?', 'Only the parent that passes it.'],
@@ -175,14 +224,17 @@
       ['Two siblings need the same value. Where does the state belong?', 'In their nearest common parent.'],
       ['`useState(name)`, and later the prop `name` changes. What does the component show?', 'The old name. The start value is used only once.'],
       ['How do you reset an edit form for another user?', 'With `key={user.id}`.'],
-      ['How does a child tell its parent something?', 'It calls a function that the parent has passed as a prop.']
+      ['How does a child tell its parent something?', 'It calls a function that the parent has passed as a prop.'],
+      ['State is `{ a: 1, b: 2 }`. What is it after `set({ a: 5 })`?', '`{ a: 5 }`. The setter replaces, it does not merge.'],
+      ['`<Button size={null} />` with the default `medium`. What does `size` contain?', '`null`. Only `undefined` leads to the default.']
     ],
     takeaways: [
       'Props come from outside and are read only. State is the own memory.',
       'What you can calculate is not state.',
       'Each state has exactly one owner, as low as possible.',
       'Siblings share a value through their common parent.',
-      'Do not copy props into the state. For drafts, use a `key`.'
+      'Do not copy props into the state. For drafts, use a `key`.',
+      'Data goes down only. The setter replaces the whole value.'
     ],
     figures: [
       {

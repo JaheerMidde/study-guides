@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Virtual DOM, reconciliation and why list keys matter',
     concepts: ['react', 'reconciliation', 'keys', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain how React updates the page, and choose the right key for every list.',
     ask: ['What is the virtual DOM, and how does React\'s reconciliation algorithm work?', 'Why shouldn\'t you use the array `index` as a `key` in a dynamic list?', 'What happens if you use `key={Math.random()}`?', 'When is changing a component\'s `key` intentionally useful?'],
     plain: 'How does React know what has to change on the page, and why does it want a key for every list item?',
@@ -81,6 +81,17 @@
         ]
       },
       {
+        title: 'How React matches the rows',
+        body: [
+          'What does React really do with the keys? It goes through the new list twice. You can build this in a few lines:',
+          { play: { id: 'match', title: 'Try it: match by key', task: 'Read who keeps their row. Then change `key` to the place: `now.map((name, i) => i)`, and also for `before`.', js: "const before = [\n  { key: 'asha', el: 'row A (note: call her)' },\n  { key: 'ravi', el: 'row B' },\n  { key: 'meena', el: 'row C' },\n];\nconst now = ['ravi', 'meena', 'new'];\n\n// 1. as long as the beginning is the same, simply go along\nlet i = 0;\nwhile (i < now.length && before[i]?.key === now[i]) i++;\nconsole.log('same beginning:', i, 'rows');\n\n// 2. from the first difference on: look up the rest by key\nconst rest = new Map(before.slice(i).map(row => [row.key, row]));\nfor (const key of now.slice(i)) {\n  const old = rest.get(key);\n  console.log(key.padEnd(6), old ? 'keeps ' + old.el : 'is built new');\n  rest.delete(key);\n}\n\n// 3. nobody has asked for these\nfor (const row of rest.values()) console.log('removed:', row.el);" } },
+          { ordered: ['**The same beginning.** Often only something at the end has been added. Then this first pass is enough, and no table is needed.', '**Look up.** From the first difference on, React puts the remaining old rows into a `Map` with the key as the name. For each new row, it asks this table once.', '**Clear up.** What is left in the table no longer exists in the new list, and is removed.'] },
+          'Without this trick, React would have to compare each new row with each old one. With 1000 rows that is a million comparisons. With the `Map` it is about 1000.',
+          'After matching, some rows stand in the wrong place, and React **moves** them. A moved element keeps its text, its state and its scroll position.',
+          { think: { q: 'Two rows have the same key by mistake. What does the table do?', a: 'A `Map` holds only one entry per name. The second row overwrites the first. So one of them is not found, and rows appear twice or disappear. That is why React warns about equal keys.' } }
+        ]
+      },
+      {
         title: 'What is a good key?',
         body: [
           { table: { title: 'Good and bad keys', head: ['Key', 'Verdict', 'Why'], rows: [['`item.id` from the database', 'Good', 'Belongs to the data and never changes'], ['The email of a user', 'Fine, if it is unique', 'But it can change'], ['The index', 'Only for lists that never change', 'Belongs to the place'], ['`Math.random()`', '**Never**', 'New at every render'], ['`crypto.randomUUID()` during the render', '**Never**', 'The same problem']] } },
@@ -141,7 +152,8 @@
       ['When is the index allowed?', 'When the list never changes its order, and nothing is inserted or deleted. If there is an id, I still use it.'],
       ['Why does my input lose the focus after every letter?', 'It is built again at every render. The reason is usually a random key, or a component that is defined inside another one.'],
       ['What do you do if the data has no id?', 'First I ask for one in the API. If that is not possible, I add ids once, when the data arrives.'],
-      ['Can you put a key on something that is not a list?', 'Yes, to reset it. For another key, React starts a new component.']
+      ['Can you put a key on something that is not a list?', 'Yes, to reset it. For another key, React starts a new component.'],
+      ['How does React find the matching rows without comparing each with each?', 'It puts the old rows into a `Map` by their key and asks it for each new row. So the work grows with the number of rows, not with its square.']
     ],
     quiz: [
       ['What is a React element?', 'An object that describes a part of the page.'],
@@ -149,7 +161,8 @@
       ['What is the disadvantage of `key={index}` when you delete the first row?', 'All other rows get another key, so state and inputs move to the wrong row.'],
       ['Must keys be unique in the whole app?', 'No, only among siblings in the same list.'],
       ['How do you empty a form when another user is selected?', '`key={user.id}` on the form.'],
-      ['The new description is the same as the old one. What does React change on the page?', 'Nothing.']
+      ['The new description is the same as the old one. What does React change on the page?', 'Nothing.'],
+      ['Why is a list without a common beginning still fast to compare?', 'React looks up each key in a `Map`, once per row.']
     ],
     takeaways: [
       'JSX becomes a description. React compares it with the last one.',

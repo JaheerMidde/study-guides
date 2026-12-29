@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'useState vs useRef: which one, and why a ref does not re-render',
     concepts: ['react', 'hooks', 'dom', 'rendering'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can choose between state, a ref and a normal variable, and explain why a ref does not change the page.',
     ask: ['What is the difference between `useState` and `useRef`?', 'Why doesn\'t mutating `ref.current` trigger a re-render?', 'Why is `useRef(0)` better than a plain `let count = 0` inside a component?', 'What are the dangers of reading or writing `ref.current` during render?'],
     plain: 'A component should remember something. When do I take `useState`, and when `useRef`?',
@@ -23,7 +23,8 @@
       need: 'Ask one question for each value: **does the user see it?** This question answers nearly everything in this guide.'
     },
     words: [
-      ['State', 'A remembered value. When it changes, React renders again.'], ['Ref', 'A remembered value. When it changes, React does not notice.'], ['current', 'The property of a ref that holds the value.'], ['Render', 'React calls your component.'], ['Snapshot', 'The values that belong to one render.'], ['DOM element', 'A real element on the page.'], ['Mutate', 'To change something that exists.']
+      ['State', 'A remembered value. When it changes, React renders again.'], ['Ref', 'A remembered value. When it changes, React does not notice.'], ['current', 'The property of a ref that holds the value.'], ['Render', 'React calls your component.'], ['Snapshot', 'The values that belong to one render.'], ['DOM element', 'A real element on the page.'], ['Mutate', 'To change something that exists.'],
+      ['useImperativeHandle', 'Decides what a parent gets when it puts a ref on your component.']
     ],
     big: [
       'At every render, your component function runs from the beginning. Its normal variables are created anew each time. If something should survive, React must keep it for you. There are two ways:',
@@ -106,6 +107,33 @@
         ]
       },
       {
+        title: 'A ref on your own component',
+        body: [
+          'A parent can put a `ref` on an `<input>`. Can it also do this on your component `<SearchField>`? Yes, but then you have to decide **what** it gets.',
+          'The simplest way: take `ref` as a prop, and pass it on to the input. Then the parent holds the real element, and can do anything with it: focus it, but also change its colour or delete it.',
+          { word: ['useImperativeHandle', 'Instead of the element, you hand out a small object with only the functions that you allow. "Imperative" means: the parent gives an order, "focus!", instead of describing what should be there.'] },
+          { lines: { title: 'SearchField.jsx', lang: 'jsx', rows: [
+            ['function SearchField({ ref }) {', 'Since React 19, `ref` is a normal prop.'],
+            ['  const input = useRef(null);', 'Our own ref on the real element. It stays inside.'],
+            ['  useImperativeHandle(ref, () => ({', 'What `ref.current` of the parent will contain:'],
+            ['    focus() { input.current.focus(); },', 'The first allowed order.'],
+            ["    clear() { input.current.value = ''; }", 'The second one.'],
+            ['  }), []);', 'The dependency list. The object uses no changing values, so it is empty.'],
+            ['  return <input ref={input} />;', 'The real element.'],
+            ['}', 'The end.']
+          ] } },
+          { lines: { title: 'In the parent', lang: 'jsx', rows: [
+            ['const search = useRef(null);', 'A ref as always.'],
+            ['<SearchField ref={search} />', 'Now on our own component.'],
+            ['search.current.focus();', 'Works.'],
+            ["search.current.style.color = 'red';", '**Error.** The object has only `focus` and `clear`. That is the purpose.']
+          ] } },
+          '**Use it rarely.** Whatever can be described belongs in a prop: `<Dialog open={open} />` and not `dialog.current.open()`. With a prop you see in the state what is on the page. An order leaves no trace there. Good cases are focus, scrolling, and playing a video.',
+          'Before React 19, a component did not get `ref` as a prop. It had to be wrapped: `forwardRef((props, ref) => …)`. You still see this in many projects.',
+          { think: { q: 'A colleague writes `form.current.setEmail(…)` with `useImperativeHandle`. What do you say?', a: 'The email is data. It belongs in a state that is passed down as a prop. With the order, two places know the email, and they can contradict each other.' } }
+        ]
+      },
+      {
         title: 'Not during the render',
         body: [
           'Do not read or write `ref.current` directly in the body of the component. There are two reasons:',
@@ -149,7 +177,8 @@
       { wrong: '`let count = 0` in the component.', right: 'It starts at 0 in every render. Use state or a ref.' },
       { wrong: 'State for a timer number.', right: 'It works, but causes renders without a reason. Use a ref.' },
       { wrong: 'Writing a ref during the render.', right: 'Do it in an event function or in an effect.' },
-      { wrong: 'Changing texts on the page through a ref.', right: 'Change the state and let React do it.' }
+      { wrong: 'Changing texts on the page through a ref.', right: 'Change the state and let React do it.' },
+      { wrong: '`useImperativeHandle` to push data into a child.', right: 'Data goes down as props. Orders are only for focus, scrolling and playing.' }
     ],
     say: [
       'Both survive a render. When I change state with its setter, React renders again. When I change ref.current, nothing happens, because it is only a normal assignment to an object.',
@@ -160,7 +189,8 @@
       ['Is a ref faster than state?', 'It causes no render, so yes. But that is no reason to use it for something that is shown. Then the page would be wrong.'],
       ['How do you show the previous value of a prop?', 'If I need it on the page, I keep it in the state. For a log in an effect, a ref is fine.'],
       ['Is a ref only for DOM elements?', 'No. It can hold any value. Elements are only the best-known use.'],
-      ['When is `ref.current` set for an element?', 'After React has changed the page, before the effects run. When the element is removed, it becomes `null` again.']
+      ['When is `ref.current` set for an element?', 'After React has changed the page, before the effects run. When the element is removed, it becomes `null` again.'],
+      ['What is `useImperativeHandle` for?', 'If a parent puts a ref on my component, I hand out a small object with the allowed functions, such as `focus`, instead of the real element. I use it rarely.']
     ],
     quiz: [
       ['Which one causes a render when it changes: state or a ref?', 'State.'],
@@ -168,7 +198,8 @@
       ['The number of likes is shown. State or ref?', 'State.'],
       ['You need the number of a `setTimeout` to cancel it. State or ref?', 'Ref.'],
       ['`count.current++` and then `console.log(count.current)`. Old or new value?', 'New. A ref changes at once.'],
-      ['How do you set the focus on a field?', 'Give it a `ref`, and call `ref.current.focus()` in an event function or an effect.']
+      ['How do you set the focus on a field?', 'Give it a `ref`, and call `ref.current.focus()` in an event function or an effect.'],
+      ['What does `ref.current` of the parent contain with `useImperativeHandle`?', 'The object that my function returns, not the DOM element.']
     ],
     takeaways: [
       'State: remembered, and React renders again.',

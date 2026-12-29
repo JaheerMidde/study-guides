@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Why StrictMode runs effects twice in development, and what it is telling you',
     concepts: ['react', 'hooks', 'debugging', 'strictmode'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why your effect runs twice, and repair the mistake that this shows.',
     ask: ['Why does `useEffect(() => ..., [])` run twice in development in React 18+?', 'Does `<StrictMode>` double-run effects in **production** builds?', 'What exact real-world bugs is `<StrictMode>` trying to catch?', 'What should you do when StrictMode exposes a duplicate `fetch` or duplicate `WebSocket`?'],
     plain: 'My effect has an empty list, so it should run once. Why do I see everything twice in the console?',
@@ -25,7 +25,8 @@
       need: 'First thing to know: React is **not** broken, and neither is your code necessarily. It is a test that React runs for you.'
     },
     words: [
-      ['StrictMode', 'A wrapper that makes React do extra tests during development.'], ['Development', 'The app on your computer, while you write it.'], ['Production', 'The finished app that the users get.'], ['Setup', 'The part of the effect that starts something.'], ['Cleanup', 'The part that stops it again.'], ['Pure', 'The same input always gives the same result, and nothing else is changed.'], ['Updater', 'The function in `setCount(c => c + 1)`.']
+      ['StrictMode', 'A wrapper that makes React do extra tests during development.'], ['Development', 'The app on your computer, while you write it.'], ['Production', 'The finished app that the users get.'], ['Setup', 'The part of the effect that starts something.'], ['Cleanup', 'The part that stops it again.'], ['Pure', 'The same input always gives the same result, and nothing else is changed.'], ['Updater', 'The function in `setCount(c => c + 1)`.'],
+      ['Idempotent', 'Doing it twice has the same effect as doing it once.']
     ],
     big: [
       'In a new React project, you find this in the first file:',
@@ -103,6 +104,24 @@
         ]
       },
       {
+        title: 'What if it really is sent twice?',
+        body: [
+          'StrictMode shows you that a piece of code can run twice. This is not only true for effects. A user clicks twice. The phone loses the network after sending, and the app tries again. A tab is reloaded in the middle of a payment.',
+          { word: ['Idempotent', 'So ask of each request: what happens if it arrives a second time? If the answer is "nothing new", it is idempotent, and you can sleep well.'] },
+          { table: { title: 'Which requests may arrive twice?', head: ['Request', 'Twice?', 'Why'], rows: [
+            ['`GET /orders`', 'harmless', 'only reads'],
+            ['`PUT /cart` with the complete cart', 'harmless', 'the second time it writes the same again'],
+            ['`DELETE /items/5`', 'harmless', 'the second time it is already gone'],
+            ['`POST /orders`', '**two orders**', 'each time something new is created'],
+            ['"add 1 to the number"', '**plus 2**', 'say what the number shall **be**, not by how much it changes']
+          ] } },
+          'For a `POST`, give each order a **key**. The browser creates it once per order and sends the same one again at each attempt. The server remembers the keys that it has already worked off:',
+          { play: { id: 'key', title: 'Try it: two attempts, one order', task: 'What happens if you create the key inside `send`?', js: "const known = new Map();                       // the memory of the server\nlet number = 0;\nfunction server({ key, what }) {\n  if (known.has(key)) return known.get(key) + ' (already known)';\n  const answer = 'order ' + (++number) + ': ' + what;\n  known.set(key, answer);\n  return answer;\n}\n\nconst key = crypto.randomUUID();               // once per order\nconst send = () => server({ key, what: 'Pen' });\n\nconsole.log(send());\nconsole.log(send());                           // second attempt\nconsole.log('orders in total:', number);" } },
+          'In React, the key belongs in a ref or a state that is created together with the form, and is renewed only after success. Many payment services have a header for this: `Idempotency-Key`.',
+          { think: { q: 'Is it enough to lock the button after the first click?', a: 'It helps against the double click. It does not help if the answer is lost and the user reloads the page. Only the server can prevent that.' } }
+        ]
+      },
+      {
         title: 'Do not hide the test',
         body: [
           'On the internet you find this trick. Do not use it:',
@@ -154,7 +173,8 @@
       ['How do you prove that a double request comes from StrictMode?', 'I build the app and run the finished version. If there is only one request there, it was the test.'],
       ['Why does React not simply warn about a missing cleanup?', 'It cannot know whether one is needed. Setting the title of the page needs none, a connection does. From the outside both look the same.'],
       ['Does the test also run when a dependency changes?', 'No, only when the component appears. After that, the effect runs normally: cleanup, then setup.'],
-      ['Two requests in development disturb me. What can I do?', 'Usually nothing. If you use a library such as TanStack Query, it joins equal requests into one.']
+      ['Two requests in development disturb me. What can I do?', 'Usually nothing. If you use a library such as TanStack Query, it joins equal requests into one.'],
+      ['How do you make a `POST` safe against sending twice?', 'With an idempotency key: created once per order and sent along at each attempt. The server works off each key only once.']
     ],
     quiz: [
       ['In which order does StrictMode run an effect at the start?', 'Setup, cleanup, setup.'],
@@ -162,7 +182,8 @@
       ['Your clock runs twice as fast in development. What is missing?', '`clearInterval` in the cleanup.'],
       ['Where does the code for sending an order belong?', 'In the click or submit function.'],
       ['Is the state lost between the two setups?', 'No, it is kept.'],
-      ['Why is an updater called twice?', 'To find out whether it changes something, although it should only calculate.']
+      ['Why is an updater called twice?', 'To find out whether it changes something, although it should only calculate.'],
+      ['Which is idempotent: "set the number to 3" or "add 1"?', '"Set the number to 3."']
     ],
     takeaways: [
       'StrictMode tests: setup, cleanup, setup. Only in development.',

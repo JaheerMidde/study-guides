@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Refactor a form with 9 useState calls into a useReducer',
     concepts: ['react', 'hooks', 'state', 'refactoring'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can recognise when many `useState` calls get in each other\'s way, and turn them into one clear reducer.',
     ask: ['When is `useReducer` better than 9 separate `useState` calls?', 'How do you name actions: `SET_NAME` or `submit_started`?', 'Why is a reducer easier to test?', 'What advantage does `dispatch` have if you pass it on?'],
     plain: 'A form has nine states, and every handler must think of all of them. How do you tidy up?',
@@ -75,6 +75,21 @@
           { code: { label: 'setters in disguise and real events', lang: 'jsx', src: "// only setters in disguise\ndispatch({ type: 'SET_SENDING', value: true });\ndispatch({ type: 'SET_ERROR', value: '' });\n\n// an event\ndispatch({ type: 'submit_started' });" } },
           'In the first version, the handler still has to know all the rules. Then you have gained nothing.',
           { think: { q: 'What do you read from `state` directly after `dispatch(…)`?', a: 'The old value. `state` belongs to this render. The new one comes with the next render, exactly as with `useState`.' } }
+        ]
+      },
+      {
+        title: 'How is useReducer built?',
+        body: [
+          'It looks like something new, but it is `useState` with one step in between. If you can build it, you will never confuse the order of the arguments again:',
+          { play: { id: 'build', title: 'Try it: useReducer out of useState', wait: 50, task: 'Send `more` three times in one go. Why is the result right, although nothing renders in between?', js: "// a tiny useState, for one component\nlet stored, waiting = [];\nfunction useState(start) {\n  if (stored === undefined) stored = start;\n  const set = change => { waiting.push(change); };\n  return [stored, set];\n}\nfunction useReducer(reducer, start) {\n  const [state, setState] = useState(start);\n  const dispatch = action => setState(old => reducer(old, action));\n  return [state, dispatch];\n}\nfunction workOff() { for (const change of waiting) stored = change(stored); waiting = []; }\n\nconst counter = (n, action) => action.type === 'more' ? n + 1 : 0;\n\nlet [n, dispatch] = useReducer(counter, 0);\nconsole.log('first render:', n);\ndispatch({ type: 'more' });\ndispatch({ type: 'more' });\nworkOff();\n[n, dispatch] = useReducer(counter, 0);\nconsole.log('next render: ', n);" } },
+          { lines: { title: 'The one decisive line', lang: 'js', rows: [
+            ['const dispatch = action =>', '`dispatch` only takes the message.'],
+            ['  setState(old =>', 'The updater function: React puts in the newest state.'],
+            ['    reducer(old, action));', 'And your reducer calculates the next one from it.']
+          ] } },
+          'From this follows a quiet advantage. A reducer **always** gets the newest state, no matter how old the function is that calls `dispatch`. So a timer or a late answer cannot overwrite anything with an old value.',
+          'And another thing becomes clear: `dispatch` gives nothing back and does not wait. It puts a message on a pile. React works off the pile at the next render.',
+          { think: { q: 'Can one also build `useState` out of `useReducer`?', a: 'Yes: `useReducer((old, next) => typeof next === \'function\' ? next(old) : next, start)`. That is very close to what React does itself.' } }
         ]
       },
       {

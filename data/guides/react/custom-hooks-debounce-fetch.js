@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Write custom hooks: useDebouncedValue and a small, correct useFetch',
     concepts: ['react', 'hooks', 'async', 'patterns'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write two small hooks of your own, for a search that waits and for loading data without a race.',
     ask: ['Write `useDebouncedValue(value, delay)`.', 'Write a small, correct `useFetch(url)` with loading, error, data and `url = null`.', 'Why do `options` as an object lead to an **endless loop**?', 'When do you stop building your own `useFetch` and take TanStack Query?'],
     plain: 'How do you take logic out of a component, so that others can use it with one line?',
@@ -48,14 +48,14 @@
           { word: ['Debounce', 'The user types "pen". We do not want to search for "p", "pe" and "pen", but only once at the end.'] },
           { word: ['Delay', '300 ms is a good value for a search: short enough for people, long enough between two letters.'] },
           { lines: { title: 'The complete hook', lang: 'jsx', rows: [
-            ['function useDebouncedValue(value, delay) {', ''],
+            ['function useDebouncedValue(value, delay) {', 'Takes the value that changes quickly, and the time in milliseconds.'],
             ['  const [debounced, setDebounced] = useState(value);', 'A second copy that lags behind.'],
             ['  useEffect(() => {', 'After each change of the value …'],
             ['    const id = setTimeout(() => setDebounced(value), delay);', '… set a timer.'],
             ['    return () => clearTimeout(id);', 'If the next letter comes, the old timer is cleared **before**.'],
-            ['  }, [value, delay]);', ''],
-            ['  return debounced;', ''],
-            ['}', '']
+            ['  }, [value, delay]);', 'Run again if one of the two changes.'],
+            ['  return debounced;', 'The calm value. The component gets it like any other.'],
+            ['}', 'The end.']
           ] } },
           { stepper: 'type' },
           { think: { q: 'What would happen without `clearTimeout`?', a: 'Every letter would arrive, only 300 ms later. That is a delay and not a debounce.' } }
@@ -102,6 +102,23 @@
           { demo: 0 },
           { think: { q: 'Why do interviewers ask for `useFetch` all the same?', a: 'It shows in 20 lines whether you understand effects, cleanup, races and object identity.' } }
         ]
+      },
+      {
+        title: 'What happens on the server?',
+        body: [
+          'With Next.js and similar frameworks, your component also runs on the **server**, to create the first HTML. This is called SSR (server-side rendering). There is no browser there: no `window`, no `localStorage`, no screen. Two things follow for hooks of your own.',
+          '**First: effects do not run on the server.** So `useFetch` loads nothing there. The HTML contains only "Loading…". The data is only requested when the JavaScript has arrived in the browser. The visitor waits twice: for the page, and then for the data.',
+          'That is the real reason why, in such a project, you load data in the server component or in a library that supports SSR, and not in an effect.',
+          '**Second: what you read during the render must exist everywhere.**',
+          { lines: { title: 'useWindowWidth on the server', lang: 'jsx', rows: [
+            ['useState(window.innerWidth)', '**Crash** on the server: `window is not defined`.'],
+            ["useState(typeof window === 'undefined' ? 0 : window.innerWidth)", 'No crash. But the server writes 0 and the browser calculates 1280. The two do not match, and React reports a **hydration mismatch**.'],
+            ['useSyncExternalStore(subscribe, () => window.innerWidth, () => 0)', 'Right. The third function gives the value for the server **and** for the first render in the browser. Only then does the real one come.']
+          ] } },
+          'The rule: the **first** render in the browser must give exactly the same as the server. Everything that only the browser knows comes afterwards.',
+          'For a width there is something even simpler: CSS. A media query knows the width before any JavaScript runs, and nothing jumps.',
+          { think: { q: 'Does `useDebouncedValue` need a change for the server?', a: 'No. It returns the start value at the first render, on the server and in the browser. The timer is in an effect and only starts in the browser.' } }
+        ]
       }
     ],
     deeper: [
@@ -133,7 +150,8 @@
       { wrong: 'The same hook means the same state.', right: 'Only the same code. Each component has its own state.' },
       { wrong: '`if (term) useFetch(url)`', right: 'Always call it, and pass `null`.' },
       { wrong: 'An object as a dependency.', right: 'It is new at every render. Use simple values.' },
-      { wrong: 'The field shows the delayed value.', right: 'The field needs the immediate one, only the request uses the delayed one.' }
+      { wrong: 'The field shows the delayed value.', right: 'The field needs the immediate one, only the request uses the delayed one.' },
+      { wrong: 'Reading `window` or `localStorage` in the start value of `useState`.', right: 'It does not exist on the server. Read it in an effect, or with `useSyncExternalStore` and a value for the server.' }
     ],
     say: [
       'useDebouncedValue keeps a second copy and updates it with a timer in an effect. The cleanup clears the timer, so that only the last value gets through.',
@@ -144,7 +162,8 @@
       ['How can the user try again after an error?', 'Return a function `retry` that increases a counter, and put the counter into the dependency list.'],
       ['Would you build in `onSuccess`?', 'Better not. The component sees the result and can react. Otherwise you have the next function as a dependency.'],
       ['Why not `useEffect(async () => …)`?', 'An effect must return a cleanup or nothing. An async function returns a promise.'],
-      ['What about `use(promise)` in React 19?', 'It reads a promise with Suspense. But the promise must come from outside or from a cache. If you create it during the render, a new one arises each time.']
+      ['What about `use(promise)` in React 19?', 'It reads a promise with Suspense. But the promise must come from outside or from a cache. If you create it during the render, a new one arises each time.'],
+      ['Does `useFetch` work with server rendering?', 'It does not crash, but effects do not run on the server. So the HTML contains only the loading state, and the data comes late. There I load on the server.']
     ],
     quiz: [
       ['What makes a function a custom hook?', 'It calls other hooks, and its name begins with `use`.'],
@@ -152,7 +171,8 @@
       ['What does `url = null` mean?', 'Nothing to load at the moment.'],
       ['How do we recognise "loading"?', 'The stored address is not the current one.'],
       ['Why does `{ headers }` in the call lead to a loop?', 'A new object arises at every render, and the effect starts again.'],
-      ['When do you take TanStack Query?', 'As soon as you need a cache, shared requests or retries.']
+      ['When do you take TanStack Query?', 'As soon as you need a cache, shared requests or retries.'],
+      ['Do effects run during server rendering?', 'No, only in the browser.']
     ],
     takeaways: [
       'A custom hook shares code, not state.',

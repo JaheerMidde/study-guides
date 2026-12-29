@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'useLayoutEffect vs useEffect: fix a tooltip that flickers in the wrong position',
     concepts: ['react', 'hooks', 'rendering', 'browser'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you know the order render, layout, paint, and can say exactly when `useLayoutEffect` is right and when it is harmful.',
     ask: ['Why does a tooltip that is positioned in `useEffect` first appear at the wrong place and then jump?', 'In which order do render, `useLayoutEffect`, painting and `useEffect` run?', 'Why should you not replace every `useEffect` with `useLayoutEffect`?', 'What happens with it on the **server**?'],
     plain: 'A small hint appears for a blink at the top left, and then jumps to the right place. Where does the blink come from?',
@@ -25,7 +25,8 @@
       need: 'We look at what the browser does between "React has changed something" and "the user sees it". There lies a tiny gap that we need.'
     },
     words: [
-      ['Render', 'React calls your component and calculates what the page should look like.'], ['Commit', 'React writes the result into the page (the DOM).'], ['Layout', 'The browser calculates sizes and positions.'], ['Paint', 'The browser draws. Only now does the user see something.'], ['useEffect', 'Usually runs after the painting.'], ['useLayoutEffect', 'Runs after the commit, but before the painting.'], ['getBoundingClientRect', 'Gives position and size of an element.'], ['Flicker', 'The user briefly sees a wrong intermediate state.']
+      ['Render', 'React calls your component and calculates what the page should look like.'], ['Commit', 'React writes the result into the page (the DOM).'], ['Layout', 'The browser calculates sizes and positions.'], ['Paint', 'The browser draws. Only now does the user see something.'], ['useEffect', 'Usually runs after the painting.'], ['useLayoutEffect', 'Runs after the commit, but before the painting.'], ['getBoundingClientRect', 'Gives position and size of an element.'], ['Flicker', 'The user briefly sees a wrong intermediate state.'],
+      ['ResizeObserver', 'Tells you when the size of an element changes.']
     ],
     big: [
       { figure: 'order' },
@@ -82,6 +83,29 @@
         ]
       },
       {
+        title: 'If the size changes later: ResizeObserver',
+        body: [
+          'Our tooltip measures once when it opens. But sizes change afterwards as well: a picture in it finishes loading, a font arrives, the user turns the phone. Then the position is wrong, although the code has not made a mistake.',
+          'The first idea is `window.addEventListener(\'resize\', …)`. This only reports the **window**. If the text in a box gets longer, the window notices nothing.',
+          { word: ['ResizeObserver', 'You name an element, and the browser calls your function each time its size changes, for whatever reason. It also calls once at the beginning.'] },
+          { lines: { title: 'Measure again and again', lang: 'jsx', rows: [
+            ['useLayoutEffect(() => {', 'Again before painting, because we move something.'],
+            ['  const update = () => setPosition(place(', 'The calculation from before, now as a function.'],
+            ['    buttonRef.current.getBoundingClientRect(),', 'Where is the button?'],
+            ['    tipRef.current.getBoundingClientRect()));', 'How big is the tooltip **now**?'],
+            ['  const observer = new ResizeObserver(update);', 'Create an observer with this function.'],
+            ['  observer.observe(tipRef.current);', 'Watch the tooltip.'],
+            ['  observer.observe(buttonRef.current);', 'And the button, for example if its text changes.'],
+            ['  return () => observer.disconnect();', 'Stop everything in the cleanup.'],
+            ['}, []);', 'The observer lives as long as the tooltip.']
+          ] } },
+          'The browser calls observers after the layout and **before** the painting. So the user does not see a wrong picture in between.',
+          '**Beware of a circle:** if your function changes the size of the element that you are watching, the observer reports again. The browser breaks this off with "ResizeObserver loop completed with undelivered notifications". So change the **position** in it, not the size, or watch another element.',
+          'It does **not** report if the button only moves, for example while scrolling. For this you need a scroll listener, or a library such as Floating UI that covers all cases.',
+          { think: { q: 'A chart should always be as wide as its box. Window listener or `ResizeObserver`?', a: 'The observer. The box also changes when somebody folds in a side bar, and the window stays the same. But watch the box and not the chart itself, or you build the circle.' } }
+        ]
+      },
+      {
         title: 'On the server',
         body: [
           'With server rendering, HTML is created without a browser. There is no layout, no width and no height. So **neither** of the two effects runs there.',
@@ -131,7 +155,8 @@
       { wrong: 'With it, the old position is still visible for a moment.', right: 'No. React renders again before the browser paints.' },
       { wrong: 'A `setTimeout` against the flicker.', right: 'It comes even later. The wrong picture stays longer.' },
       { wrong: 'Loading data in `useLayoutEffect`.', right: 'The picture must not wait for that. `useEffect`.' },
-      { wrong: 'A tooltip only for the mouse.', right: 'Also on focus, and close with Escape.' }
+      { wrong: 'A tooltip only for the mouse.', right: 'Also on focus, and close with Escape.' },
+      { wrong: 'A `resize` listener on the window to notice a longer text.', right: 'The window has not changed. Use a `ResizeObserver` on the element.' }
     ],
     say: [
       'The tooltip must be in the page before I can measure it. So there are two renders: one with a provisional position and one with the right one.',
@@ -142,7 +167,8 @@
       ['How do you make the flicker visible?', 'DevTools, slow the CPU down six times, and record in the Performance panel. In the individual pictures you see the wrong position.'],
       ['Could you simply hide it at first?', 'Yes: `visibility: hidden` until the position is known. It can be measured all the same. But then you still need a second render.'],
       ['What about a ref callback?', 'It also runs in the commit, before the painting. You can measure in it. For values that change later, an effect with a list is clearer.'],
-      ['Which one does React recommend as the default?', '`useEffect`. Only if you see a flicker, change to `useLayoutEffect`.']
+      ['Which one does React recommend as the default?', '`useEffect`. Only if you see a flicker, change to `useLayoutEffect`.'],
+      ['How do you keep the position right if the content changes?', 'With a `ResizeObserver` on the tooltip and the button. It reports before painting. For scrolling I need a listener in addition.']
     ],
     quiz: [
       ['Put in order: paint, commit, `useEffect`, render, `useLayoutEffect`.', 'Render, commit, `useLayoutEffect`, paint, `useEffect`.'],
@@ -150,7 +176,8 @@
       ['How many renders are there with `useLayoutEffect`?', 'Two, but only the second one is painted.'],
       ['Which hook for loading data?', '`useEffect`.'],
       ['Which effects run on the server?', 'None.'],
-      ['Which question helps you to decide?', 'Would the user see something wrong if it ran a moment later?']
+      ['Which question helps you to decide?', 'Would the user see something wrong if it ran a moment later?'],
+      ['Does a `ResizeObserver` report when an element only moves?', 'No, only if its size changes.']
     ],
     takeaways: [
       'Render, commit, layout effect, paint, effect.',
@@ -221,7 +248,8 @@
       ['React Docs: useEffect, caveats', 'https://react.dev/reference/react/useEffect#caveats'],
       ['MDN: CSS anchor positioning', 'https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning'],
       ['Web Platform Status: anchor positioning', 'https://webstatus.dev/features/anchor-positioning'],
-      ['WCAG 2.2: Content on Hover or Focus', 'https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html']
+      ['WCAG 2.2: Content on Hover or Focus', 'https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html'],
+      ['MDN: ResizeObserver', 'https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver']
     ],
     portal: {
       good: ['The order is render, commit, `useLayoutEffect`, paint, `useEffect`. Measure and move in front of the paint, and the wrong position is never seen.', 'Keep `useEffect` as the default, since layout effects delay the paint. On the server neither runs, so the first HTML must be right on its own.'],
