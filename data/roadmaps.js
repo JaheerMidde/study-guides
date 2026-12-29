@@ -443,11 +443,12 @@ const TRACK_ROADMAPS = {
   machine: {
     code: 'mc',
     headline: 'Machine Coding, explained from zero',
-    intro: '39 timed React build challenges, from a 10-minute toggle switch to an autocomplete box, nested checkbox tree, virtualized list, file uploader and keyboard-accessible Kanban board.',
+    intro: '40 timed React build challenges, from a 10-minute toggle switch to an autocomplete box, nested checkbox tree, virtualized list, file uploader and keyboard-accessible Kanban board.',
     cols: { Easy: 'Easy: single widgets', Medium: 'Medium: async & state', Hard: 'Hard: complex apps' },
     sections: { Easy: 'Easy: crisp single-component builds', Medium: 'Medium: popovers, timers and nested state', Hard: 'Hard: full production-grade UI systems' },
     caption: 'Each arrow means "read this one first". Simple toggles, accordions and tabs build the state and ARIA muscles you need for autocomplete, dropdowns, modals, virtualized lists and drag-and-drop Kanban boards.',
     labels: {
+      'phone-input-mask': "Phone input mask",
       'shopping-cart': "Shopping cart",
       'grid-lights': "Grid lights",
       'counter-quantity-stepper': 'Counter stepper',
@@ -489,6 +490,8 @@ const TRACK_ROADMAPS = {
       'form-builder': 'Form builder'
     },
     edges: [
+      ['otp-input', 'phone-input-mask'],
+
       ['counter-quantity-stepper', 'shopping-cart'],
 
       ['traffic-light', 'grid-lights'],

@@ -4617,5 +4617,32 @@
    "Server recalculates at checkout": "server",
    "Keys are product ids": "index"
   }
+ },
+ "phone-input-mask": {
+  "topics": {
+   "Raw digits versus display value": [
+    "Raw value",
+    "Display value"
+   ],
+   "Formatting from a pattern": "Pattern",
+   "No trailing separators": "run out",
+   "Restoring the caret by counting digits": [
+    "Caret",
+    "digitsBefore",
+    "caretAfterDigits"
+   ],
+   "setSelectionRange": "setSelectionRange",
+   "type tel and inputmode": [
+    "type=\"tel\"",
+    "inputmode"
+   ],
+   "Paste with country code": "slice\\(-",
+   "React controlled input with useLayoutEffect": "useLayoutEffect",
+   "Autocomplete for phone": "autocomplete",
+   "Validation on blur and server E.164": [
+    "E.164",
+    "blur"
+   ]
+  }
  }
 }
