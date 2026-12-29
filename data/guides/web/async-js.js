@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Asynchronous JavaScript: callbacks, promises, async/await and fetch',
     concepts: ['async', 'promises', 'fetch', 'errors'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can load data without blocking the page, use `async` and `await`, and handle errors in the right way.',
     ask: ['Why does JavaScript **not wait** for a slow answer, and what are **callbacks**?', 'What is a **promise**, and what do `then`, `catch` and `finally` do?', 'How do `async`/`await` and **error handling** work with `fetch`?', 'What is the difference between running requests **one after another** and **at the same time**, and what is a **microtask**?'],
     plain: 'How do I work with something that takes time, such as data from a server?',
@@ -23,7 +23,10 @@
       need: 'Watch the **order** of the output lines in this guide. The order is what asynchronous code is about.'
     },
     words: [
-      ['Synchronous', 'One line after the other. The next line waits for the one before.'], ['Asynchronous', 'Something is started now, and its result comes later.'], ['Callback', 'A function that is called later, when the result is there.'], ['Promise', 'An object for a result that comes later.'], ['async function', 'A function in which you may use `await`.'], ['await', 'Wait here for the result of a promise.'], ['Request', 'A question to a server.'], ['Status code', 'A number that says how the request ended.'], ['Microtask', 'A small job that runs directly after the current code.']
+      ['Synchronous', 'One line after the other. The next line waits for the one before.'], ['Asynchronous', 'Something is started now, and its result comes later.'], ['Callback', 'A function that is called later, when the result is there.'], ['Promise', 'An object for a result that comes later.'], ['async function', 'A function in which you may use `await`.'], ['await', 'Wait here for the result of a promise.'], ['Request', 'A question to a server.'], ['Status code', 'A number that says how the request ended.'], ['Microtask', 'A small job that runs directly after the current code.'],
+      ['Thread', 'One line of work. It does one thing at a time.'],
+      ['Callback hell', 'Many callbacks inside each other, so that nobody can follow the code.'],
+      ['Executor', 'The function that you give to `new Promise`. It starts the work.']
     ],
     big: [
       'Your code runs on one **thread**. That means: it does only one thing at a time. The same thread also draws the page and reacts to clicks. If your code waited two seconds for a server, the whole page would be frozen for two seconds.',
@@ -46,8 +49,21 @@
             ["console.log('3');", 'Runs directly after the start of the timer.']
           ] } },
           { word: ['Callback', 'You give a function away, and it is called later.'] },
+          { word: ['Thread', 'One line of work inside a program. JavaScript runs your code on a single one, so it does one thing at a time.'] },
+          '**Who watches the clock, if JavaScript goes on?** The browser does. It has its own parts for timers, for the network and for clicks. They work outside of your JavaScript.',
+          'When such a part is finished, the browser puts your callback into a queue. JavaScript takes it from there as soon as it has nothing else to do.',
           { play: { id: 'timeout', wait: 1200, title: 'Try it', task: 'In which order do the numbers appear? Then change 1000 to 0. Does the order change?', js: "console.log('1');\n\nsetTimeout(() => {\n  console.log('2');\n}, 1000);\n\nconsole.log('3');", solution: "console.log('1');\n\nsetTimeout(() => {\n  console.log('2');\n}, 0);\n\nconsole.log('3');" } },
           { think: { q: 'Even with 0 milliseconds, the 2 comes last. Why?', a: 'A callback has to wait until the current code is completely finished. Only then does JavaScript have time for it.' } }
+        ]
+      },
+      {
+        title: 'Why callbacks were not enough',
+        body: [
+          'One callback is easy to read. But often one step needs the result of the step before. First the user, then the orders of this user, then the details of the first order. With callbacks, each step goes inside the one before:',
+          { code: { label: 'callback hell', lang: 'js', src: "loadUser(id, (error, user) => {\n  if (error) return showError(error);\n  loadOrders(user, (error, orders) => {\n    if (error) return showError(error);\n    loadDetails(orders[0], (error, details) => {\n      if (error) return showError(error);\n      show(details);\n    });\n  });\n});", notes: ['**Each step is one level deeper.** The code grows to the right, and the important line `show(details)` hides in the middle.', '**The error check stands there three times.** By an old convention, the first parameter is the error. If you forget one check, the error disappears without a trace.', '**Nobody guarantees anything.** A badly written function could call your callback twice, or never.'] } },
+          { word: ['Callback hell', 'The name for such code: many callbacks inside each other.'] },
+          'Promises solve all three problems. The steps stand below each other, one `catch` handles all errors, and a promise can be settled only once.',
+          { think: { q: 'In the code above, which steps must wait for which?', a: 'The orders need the user, and the details need the orders. So they really must run one after another. The problem is not the waiting. The problem is how the code looks.' } }
         ]
       },
       {
@@ -63,9 +79,47 @@
             ['  .catch(error => console.log(error))', 'If there was an error: run this.'],
             ["  .finally(() => console.log('done'));", 'Runs in both cases.']
           ] } },
-          'In this guide, the function `loadUser` only pretends to load something. It waits for half a second and then gives a result. You do not have to understand its first lines yet.',
+          'In this guide, the function `loadUser` only pretends to load something. It waits for half a second and then gives a result. The next step explains its first lines.',
           { play: { id: 'then', wait: 700, title: 'Try it', task: 'Run it. Then change `true` to `false`, so that the loading fails.', js: "const works = true;\n\nfunction loadUser() {\n  return new Promise((resolve, reject) => {\n    setTimeout(() => {\n      if (works) resolve({ name: 'Asha' });\n      else reject(new Error('No connection'));\n    }, 500);\n  });\n}\n\nloadUser()\n  .then(user => console.log('Result:', user.name))\n  .catch(error => console.log('Error:', error.message))\n  .finally(() => console.log('done'));\n\nconsole.log('The page still works.');", solution: "const works = false;\n\nfunction loadUser() {\n  return new Promise((resolve, reject) => {\n    setTimeout(() => {\n      if (works) resolve({ name: 'Asha' });\n      else reject(new Error('No connection'));\n    }, 500);\n  });\n}\n\nloadUser()\n  .then(user => console.log('Result:', user.name))\n  .catch(error => console.log('Error:', error.message))\n  .finally(() => console.log('done'));\n\nconsole.log('The page still works.');" } },
           { think: { q: 'Why does "The page still works." appear first?', a: '`loadUser()` only starts the work. The function in `then` runs half a second later. Until then, the program goes on.' } }
+        ]
+      },
+      {
+        title: 'How a promise is made',
+        body: [
+          'Most of the time, you get a promise from somebody else, for example from `fetch`. But you should know how one is made. Then the lines of `loadUser` are no longer a mystery.',
+          { lines: { lang: 'js', rows: [
+            ['function wait(ms) {', 'We build a function that waits. JavaScript has none with a promise.'],
+            ['  return new Promise((resolve, reject) => {', '`new Promise` makes a promise. It calls your function **at once** and gives it two functions.'],
+            ['    if (ms < 0) {', 'A wrong value?'],
+            ["      reject(new Error('Negative time'));", '`reject` ends the promise with an error. The state is now **rejected**.'],
+            ['      return;', 'Do not go on.'],
+            ['    }', 'From here on, the value is fine.'],
+            ["    setTimeout(() => resolve('done'), ms);", 'Later, `resolve` ends the promise with a result. The state is now **fulfilled**.'],
+            ['  });', 'The promise is ready and goes back to the caller, still pending.'],
+            ['}', 'Use it like this: `await wait(500)`.']
+          ] } },
+          { word: ['Executor', 'The function that you give to `new Promise`. It runs immediately and gets `resolve` and `reject`.'] },
+          'So `resolve` and `reject` are the two switches of the promise. Whoever holds them decides when it ends and how. Only the first call counts. Everything after it is ignored.',
+          { play: { id: 'make', wait: 700, title: 'Try it', task: 'Guess the order of the four outputs. Then swap `resolve` and `reject` and look at the result.', js: "const promise = new Promise((resolve, reject) => {\n  console.log('1: inside');\n  setTimeout(() => {\n    resolve('first');\n    reject(new Error('too late'));\n  }, 300);\n});\n\nconsole.log('2: after new Promise');\n\npromise\n  .then(value => console.log('3:', value))\n  .catch(error => console.log('3:', error.message))\n  .finally(() => console.log('4: end'));" } },
+          'Do this only for things that still work with callbacks, such as `setTimeout`. If a function already gives you a promise, do not wrap it in `new Promise`. Just use it.',
+          { think: { q: 'What happens if neither `resolve` nor `reject` is ever called?', a: 'The promise stays pending for ever. An `await` on it never goes on, and there is no error message. So make sure that every way through your function ends with one of them.' } }
+        ]
+      },
+      {
+        title: 'Chains of promises',
+        body: [
+          'Every `then` gives you a **new** promise. So you can write one step after the other. What a step returns is the input of the next one:',
+          { lines: { lang: 'js', rows: [
+            ['loadUser()', 'The first step.'],
+            ['  .then(user => loadOrders(user.id))', 'Returns a promise. The chain waits for it.'],
+            ['  .then(orders => orders.length)', 'Returns a normal value. The next step gets it at once.'],
+            ['  .then(count => console.log(count))', 'Shows the number.'],
+            ['  .catch(error => console.log(error.message));', 'An error in **any** step lands here. The steps between are skipped.']
+          ] } },
+          'The most common mistake is a missing `return`. With curly brackets you have to write it: `.then(user => { return loadOrders(user.id); })`. Without it, the next step gets `undefined` and does not wait.',
+          'A `catch` repairs the chain. What it returns goes to the next `then`, as if nothing had happened. That is good for a replacement value, and bad if you only wanted to write the error to the console.',
+          { think: { q: 'A chain has four steps, and the second one fails. Which functions run after it?', a: 'Only the `catch`. The `then` functions of steps three and four are skipped.' } }
         ]
       },
       {
@@ -121,6 +175,25 @@
         ]
       },
       {
+        title: 'Sending data with POST',
+        body: [
+          'Until now you only read something. To save something, you send a `POST` with a body. `fetch` takes a second argument for this, an object with the details:',
+          { lines: { lang: 'js', rows: [
+            ["const response = await fetch('/api/orders', {", 'The address, and then the details.'],
+            ["  method: 'POST',", 'Without this line, `fetch` sends a `GET`.'],
+            ["  headers: { 'Content-Type': 'application/json' },", 'Tells the server which kind of data is in the body.'],
+            ["  body: JSON.stringify({ product: 'Pen', count: 2 })", 'The data. A body must be a text, so you turn the object into JSON.'],
+            ['});', 'The request is on its way.'],
+            ['if (!response.ok) throw new Error(`Status ${response.status}`);', 'Check it as always.'],
+            ['const order = await response.json();', 'Often the server answers with the new object, including its id.']
+          ] } },
+          { table: { title: 'Three mistakes you will make once', head: ['Mistake', 'What the server gets'], rows: [['Forgetting `JSON.stringify`', 'The text `[object Object]`'], ['Forgetting the `Content-Type`', 'Many servers then find no data in the body'], ['Reading `response.json()` after a 204', 'An error, because there is no body to read']] } },
+          'To send a whole form, use `body: new FormData(form)`. Then do **not** set the `Content-Type`. The browser writes it itself, and it adds a detail that you cannot know.',
+          '**Disable the button while you send.** Otherwise an impatient user presses twice, and there are two orders. As you know from the first guide, a `POST` is not safe to repeat.',
+          { think: { q: 'The server answers with 422. Does `fetch` go to the `catch`?', a: 'No, 422 is an answer like any other. You have to check `response.ok`. The body often says which field was wrong, so read it before you throw an error.' } }
+        ]
+      },
+      {
         title: 'One after another, or at the same time',
         body: [
           'You need two things: the user and the news. Each takes half a second. Compare:',
@@ -149,7 +222,8 @@
           { ordered: ['First, all the current code runs to its end: A and D.', 'Then come **all microtasks**: C.', 'Then comes the next task, for example a timer: B.'] },
           { word: ['Microtask', 'The function in a `then`, and the code after an `await`. It runs before the next timer or click.'] },
           { figure: 'order' },
-          { think: { q: 'A click and a finished promise are both waiting. Which one comes first?', a: 'The code of the promise, because it is a microtask. The click is a task, and it comes after all microtasks.' } }
+          { think: { q: 'A click and a finished promise are both waiting. Which one comes first?', a: 'The code of the promise, because it is a microtask. The click is a task, and it comes after all microtasks.' } },
+          '**Why do microtasks go first?** So that a chain of promises runs through without interruption. Nothing can change the page between two steps that belong together. But there is a danger. If microtasks always create new ones, the browser never gets to clicks or drawing.'
         ]
       }
     ],
@@ -160,13 +234,19 @@
         'After 5 seconds the promise is rejected with a `TimeoutError`, and you can show a message.'
       ] },
       { title: 'The wrong answer arrives last', body: [
-        'A user types "re" and then "react" into a search field. If the answer for "re" is slower, it arrives last and replaces the right result. So stop the old request before you start a new one, with an `AbortController`.'
+        'A user types "re" and then "react" into a search field. If the answer for "re" is slower, it arrives last and replaces the right result. So stop the old request before you start a new one, with an `AbortController`.',
+        { code: { label: 'only the last request counts', lang: 'js', src: "let current;\n\nasync function search(text) {\n  current?.abort();\n  current = new AbortController();\n  try {\n    const response = await fetch('/search?q=' + encodeURIComponent(text), {\n      signal: current.signal\n    });\n    show(await response.json());\n  } catch (error) {\n    if (error.name !== 'AbortError') showError(error);\n  }\n}", notes: ['**`current?.abort()`** stops the request from before, if there is one. Its promise is rejected with an `AbortError`.', '**A new controller** is needed for each request. A used one cannot be reset.', '**In the `catch`** the `AbortError` is ignored. You wanted it, so it is no reason for a message.', '**`encodeURIComponent`** makes the text safe for a URL, for example a space or an `&`.'] } }
       ] },
       { title: 'await in a loop', body: [
         '`forEach` does not wait for `await`. Use `for…of` if the steps must run one after another. Use `Promise.all(list.map(load))` if they can run at the same time.'
       ] },
       { title: 'return await inside try', body: [
         'If you write `try { return load(); } catch …`, the error is **not** caught here. The function has already ended when the promise is rejected. Inside a `try`, write `return await load();`.'
+      ] },
+      { title: 'Trying again', body: [
+        'A connection can fail for a second and work again. So it can make sense to repeat a request, but with three rules:',
+        { code: { label: 'up to three attempts', lang: 'js', src: "async function withRetry(work, attempts = 3) {\n  for (let i = 1; ; i++) {\n    try {\n      return await work();\n    } catch (error) {\n      if (i === attempts) throw error;\n      await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (i - 1)));\n    }\n  }\n}", notes: ['**`return await`** ends the function as soon as one attempt works.', '**After the last attempt** the error goes to the caller. Never repeat for ever.', '**The waiting time doubles:** 500 ms, then 1000 ms. This gives an overloaded server time to recover.'] } },
+        'Repeat only what is safe to repeat, such as a `GET`. And repeat only errors that can go away: no connection, 429 or 503. A 404 will still be a 404 the next time.'
       ] }
     ],
     walk: [
@@ -183,7 +263,10 @@
       { wrong: '`fetch` did not fail, so everything is fine.', right: 'A 404 does not count as an error for `fetch`. Check `response.ok`.' },
       { wrong: '`await` freezes the page.', right: 'Only this function waits. The page and all other code go on.' },
       { wrong: 'Writing `await` in front of every request, one below the other.', right: 'If they do not depend on each other, use `Promise.all`.' },
-      { wrong: 'No `catch` and no `try`.', right: 'The user sees nothing, and only the console reports an "unhandled rejection". Handle the error in every case.' }
+      { wrong: 'No `catch` and no `try`.', right: 'The user sees nothing, and only the console reports an "unhandled rejection". Handle the error in every case.' },
+      { wrong: 'Forgetting `return` inside a `then` with curly brackets.', right: 'The next step then gets `undefined` and does not wait. Return the promise.' },
+      { wrong: '`body: { name: \'Asha\' }` in a `fetch`.', right: 'The body must be a text: `JSON.stringify({ name: \'Asha\' })`, together with the right `Content-Type`.' },
+      { wrong: 'Putting `new Promise` around a function that already returns a promise.', right: 'Use that promise directly. The extra one adds nothing, and errors get lost easily.' }
     ],
     say: [
       'JavaScript runs my code on one thread, so slow work must not block it. I start the work and say what should happen later. A promise stands for the result. It is pending first, and then fulfilled or rejected, only once.',
@@ -194,7 +277,10 @@
       ['What happens when a rejected promise has no handler?', 'The browser reports an unhandled rejection in the console. The code after it does not run, and the user sees nothing.'],
       ['Is `await` faster than `then`?', 'No. It is the same mechanism in another form. What makes code faster is starting independent requests together.'],
       ['What are `Promise.race` and `Promise.any`?', '`race` takes the first promise that ends, also when it ends with an error. `any` takes the first one that is **fulfilled**.'],
-      ['Can you use `await` outside a function?', 'Yes, at the top level of a module. In a normal script you cannot.']
+      ['Can you use `await` outside a function?', 'Yes, at the top level of a module. In a normal script you cannot.'],
+      ['How do you turn a function with a callback into a promise?', 'I return `new Promise((resolve, reject) => …)`. Inside, I call the old function. In its callback I call `reject(error)` or `resolve(result)`.'],
+      ['What is callback hell, and how do promises help?', 'Many callbacks inside each other, with an error check at each level. With promises the steps stand below each other, and one `catch` handles all errors.'],
+      ['How do you send JSON with `fetch`?', 'With `method: \'POST\'`, the header `Content-Type: application/json` and `body: JSON.stringify(data)`. Then I check `response.ok`.']
     ],
     quiz: [
       ['Which three states does a promise have?', 'Pending, fulfilled and rejected.'],
@@ -202,7 +288,10 @@
       ['A server answers with 500. Does `await fetch(url)` throw an error?', 'No. `response.ok` is false, and you have to check it.'],
       ['Three independent requests take 1 second each. How long do they take with `Promise.all`?', 'About 1 second.'],
       ['What comes first: `setTimeout(f, 0)` or `Promise.resolve().then(f)`?', 'The promise, because it is a microtask.'],
-      ['What is the difference between `Promise.all` and `Promise.allSettled`?', '`all` fails as soon as one promise fails. `allSettled` waits for all and reports each result.']
+      ['What is the difference between `Promise.all` and `Promise.allSettled`?', '`all` fails as soon as one promise fails. `allSettled` waits for all and reports each result.'],
+      ['When does the function inside `new Promise(…)` run?', 'At once, while the promise is being made. Only the functions in `then` run later.'],
+      ['`resolve(1)` and then `resolve(2)`. What is the result?', '1. A promise can be settled only once.'],
+      ['Which three things does a `POST` with JSON need in `fetch`?', 'The method, the header `Content-Type: application/json`, and a body made with `JSON.stringify`.']
     ],
     takeaways: [
       'JavaScript starts slow work and goes on. The result comes later.',
@@ -211,7 +300,10 @@
       'Handle errors with `try` and `catch`.',
       'With `fetch`, always check `response.ok`.',
       'Start independent requests together with `Promise.all`.',
-      'Order: current code, microtasks, next task.'
+      'Order: current code, microtasks, next task.',
+      '`new Promise` runs its function at once. `resolve` and `reject` settle the promise, and only the first call counts.',
+      'In a chain, return the next promise from each `then`.',
+      'A `POST` needs a method, a `Content-Type` and `JSON.stringify` for the body.'
     ],
     figures: [
       {
@@ -272,7 +364,9 @@
       ['MDN: await', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await'],
       ['MDN: AbortSignal.timeout()', 'https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static'],
       ['MDN: Using microtasks', 'https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide'],
-      ['web.dev status: AbortSignal.timeout()', 'https://webstatus.dev/features/abortsignal-timeout']
+      ['web.dev status: AbortSignal.timeout()', 'https://webstatus.dev/features/abortsignal-timeout'],
+      ['MDN: Promise() constructor', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise'],
+      ['MDN: Using the Fetch API', 'https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch']
     ],
     portal: {
       good: ['JavaScript does not block: slow work returns a promise, and `await` pauses only that function. Check `response.ok`, because `fetch` does not reject on 404.', 'Start independent requests together with `Promise.all` or `allSettled`, give them a time limit, and remember that microtasks run before the next task.'],

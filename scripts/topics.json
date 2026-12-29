@@ -174,7 +174,10 @@
    "Status code groups": "4xx|\\b500\\b"
   },
   "gaps": {
-   "How a promise is made (resolve and reject)": "the first lines|calls `resolve`",
+   "How a promise is made (resolve and reject)": [
+    "Executor",
+    "`resolve` ends the promise"
+   ],
    "Sending data with POST": "method: 'POST'",
    "Retry and backoff": "retry|again after",
    "Callback hell": "nested callback|callback hell|pyramid"
