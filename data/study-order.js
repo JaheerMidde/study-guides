@@ -76,7 +76,7 @@ const STUDY_ORDER = [
     'accessible-modal-dialog-element'
   ]],
   ['Machine coding', [
-    'counter-quantity-stepper', 'toggle-switch', 'textarea-character-counter', 'progress-bar', 'traffic-light',
+    'counter-quantity-stepper', 'toggle-switch', 'textarea-character-counter', 'progress-bar', 'traffic-light', 'grid-lights',
     'password-field', 'contact-form', 'accordion', 'todo-list', 'stopwatch-laps', 'autocomplete-build',
     'dropdown-menu-button', 'tooltip', 'pagination-ellipsis', 'countdown-timer', 'analog-clock', 'otp-input',
     'tags-chips-input', 'image-carousel', 'multi-step-form-wizard', 'nested-checkbox-tree', 'transfer-list',

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Grid Lights · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/grid-lights">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">grid-lights</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 186 of 375</span><span class="tag chip id-chip">grid-lights</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/timers">timers</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Grid Lights</h1>
+  <p class="lede">After this guide you can build the grid lights task, choose a state shape that makes the reverse order easy, and run a timed sequence that never leaks timers.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a <b>3 by 3 grid</b> where the middle cell is empty.</li><li>Clicking a cell <b>lights</b> it. When all are lit, they <b>go out in reverse order</b> of clicking, one every 300 ms.</li><li>What do you keep in state, and how do you stop clicks during the sequence?</li></ol></div>
+    <h3>What you should build</h3><ul><li>A 3 by 3 grid without the middle cell</li><li>Clicking a cell lights it</li><li>When all eight are lit, they go out one by one in the reverse order of clicking</li><li>No clicks are taken while they go out</li></ul><p>In an interview you have about 25 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/grid-lights">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Keep one array in state: the order in which cells were lit.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>A cell is lit when its index is in that array.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>When the array is full, remove the last item every 300 ms with a timer that you clean up.</p></details></div>
+    <p>In everyday words: <em>“Eight boxes light up when I click them. When all are on, they switch off one after another, last clicked first. How do I remember the order?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know <code>useState</code>, <code>useEffect</code>, cleanup and how to render a list.</p><p>The trick is the state shape. If you store <b>the order of clicks</b>, both &quot;is it lit?&quot; and &quot;which goes out next?&quot; come out of one array.</p><p>It helps to read <a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> and <a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Order array</dt><dd>An array of cell indexes in the order they were clicked, such as <code>[2, 0, 7]</code>.</dd></div><div><dt>Derived value</dt><dd>Something you calculate from state when rendering, instead of storing it twice.</dd></div><div><dt>Deactivation phase</dt><dd>The time when the lights go out one by one and clicks are ignored.</dd></div><div><dt>Cleanup</dt><dd>The function an effect returns. It stops the timer when state changes or the component goes away.</dd></div><div><dt>Stack</dt><dd>Last in, first out. The last cell clicked is the first to go out.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-grid-lights-shape"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The grid and its state"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="grid-lights-shape-t grid-lights-shape-d" preserveAspectRatio="xMidYMid meet">
+  <title id="grid-lights-shape-t">The grid and its state</title><desc id="grid-lights-shape-d">A 3 by 3 grid without the middle cell. Three cells are lit, numbered 1, 2 and 3 in click order.</desc><rect class="f-green" x="100" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="124" y="29">2</text><rect class="f-grey" x="154" y="10" width="48" height="28" rx="6"/><rect class="f-green" x="208" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="232" y="29">1</text><rect class="f-grey" x="100" y="44" width="48" height="28" rx="6"/><rect class="f-grey" x="208" y="44" width="48" height="28" rx="6"/><rect class="f-grey" x="100" y="78" width="48" height="28" rx="6"/><rect class="f-green" x="154" y="78" width="48" height="28" rx="6"/><text class="d-small d-mid" x="178" y="97">3</text><rect class="f-grey" x="208" y="78" width="48" height="28" rx="6"/></svg></div>
+  <figcaption>State: order = [2, 0, 7]. The numbers are the click order.</figcaption></figure><div class="new-word"><p><b>Stack:</b> Reverse order of clicking is exactly a stack: you push on click and pop during the deactivation phase.</p></div></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Choose the state</h3><div class="new-word"><p><b>Order array:</b> Keep <code>const [order, setOrder] = useState([])</code>. A click pushes the cell index. Nothing else is stored.</p></div><div class="new-word"><p><b>Derived value:</b> Whether a cell is lit is <code>order.includes(i)</code>. Whether all are lit is <code>order.length === 8</code>. Neither needs its own state.</p></div><h4>Two ways to store it</h4><div class="scroll" tabindex="0" role="region" aria-label="Two ways to store it"><table>
+  <thead><tr><th scope="col">State shape</th><th scope="col">Lit?</th><th scope="col">Reverse order?</th></tr></thead>
+  <tbody><tr><th scope="row">array of 8 booleans</th><td>easy</td><td>lost: you do not know the order</td></tr><tr><th scope="row">booleans plus an order array</th><td>easy</td><td>easy, but two things to keep in step</td></tr><tr><th scope="row">only the order array</th><td><code>includes</code></td><td>pop the last item</td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> A user clicks a cell that is already lit. What should happen?</p><details class="qa"><summary>Show the answer</summary><p>Nothing. Check <code>order.includes(i)</code> first, or the same index lands in the array twice and the count reaches 8 too early.</p></details></div><h3>Step 2: Draw the grid</h3><p>Make the grid from data: a list of nine flags where <code>0</code> means &quot;no cell here&quot;. This keeps the empty middle out of your logic, and the task can change the shape later.</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Grid.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Grid.jsx"><code><span class="k">const</span> CONFIG = [
+  [<span class="n">1</span>, <span class="n">1</span>, <span class="n">1</span>],
+  [<span class="n">1</span>, <span class="n">0</span>, <span class="n">1</span>],
+  [<span class="n">1</span>, <span class="n">1</span>, <span class="n">1</span>],
+].<span class="f">flat</span>();
+<span class="k">const</span> TOTAL = CONFIG.<span class="f">filter</span>(Boolean).length;   <span class="c">// 8</span>
+
+<span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;grid&quot;</span> <span class="a">style</span>={{ gridTemplateColumns: <span class="s">'repeat(3, 1fr)'</span> }}&gt;
+  {CONFIG.<span class="f">map</span>((has, i) =&gt; has ? (
+    <span class="t">&lt;button</span>
+      <span class="a">key</span>={i}
+      <span class="a">type</span>=<span class="s">&quot;button&quot;</span>
+      <span class="a">aria-label</span>={<span class="s">`Cell ${i + 1}`</span>}
+      <span class="a">aria-pressed</span>={order.<span class="f">includes</span>(i)}
+      <span class="a">className</span>={order.<span class="f">includes</span>(i) ? <span class="s">'cell on'</span> : <span class="s">'cell'</span>}
+      <span class="a">disabled</span>={busy || order.<span class="f">includes</span>(i)}
+      <span class="a">onClick</span>={() =&gt; <span class="f">light</span>(i)}
+    /&gt;
+  ) : <span class="t">&lt;span</span> <span class="a">key</span>={i} /&gt;)}
+<span class="t">&lt;/div</span>&gt;</code></pre>
+  <div class="walk-note"><p><b>Buttons</b>, not divs, so the grid works with a keyboard.</p><p><b><code>aria-pressed</code></b> tells a screen reader whether the cell is lit.</p><p>An empty <code>&lt;span&gt;</code> keeps the middle place in the CSS grid.</p></div></div><div class="think"><p><b>Stop and think.</b> Why count <code>TOTAL</code> from the config instead of writing 8?</p><details class="qa"><summary>Show the answer</summary><p>If the interviewer asks for a 4 by 4 grid or another shape, only the config changes.</p></details></div><h3>Step 3: Run the deactivation</h3><div class="new-word"><p><b>Deactivation phase:</b> Keep <code>busy</code> in state. It turns on when the last cell is clicked and off when the array is empty again.</p></div><div class="new-word"><p><b>Cleanup:</b> Each step starts one <code>setTimeout</code> and the effect returns <code>clearTimeout</code>, so a step never runs twice.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">the effect</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="the effect"><code><span class="k">function</span> <span class="f">light</span>(i) {
+  <span class="k">if</span> (busy || order.<span class="f">includes</span>(i)) <span class="k">return</span>;
+  <span class="k">const</span> next = [...order, i];
+  <span class="f">setOrder</span>(next);
+  <span class="k">if</span> (next.length === TOTAL) <span class="f">setBusy</span>(<span class="n">true</span>);
+}
+
+<span class="f">useEffect</span>(() =&gt; {
+  <span class="k">if</span> (!busy) <span class="k">return</span>;
+  <span class="k">if</span> (order.length === <span class="n">0</span>) { <span class="f">setBusy</span>(<span class="n">false</span>); <span class="k">return</span>; }
+  <span class="k">const</span> t = <span class="f">setTimeout</span>(() =&gt; <span class="f">setOrder</span>(o =&gt; o.<span class="f">slice</span>(<span class="n">0</span>, -<span class="n">1</span>)), <span class="n">300</span>);
+  <span class="k">return</span> () =&gt; <span class="f">clearTimeout</span>(t);
+}, [busy, order]);</code></pre>
+  <div class="walk-note"><p>Each removal changes <code>order</code>, which runs the effect again and starts the next timer.</p><p><code>slice(0, -1)</code> makes a new array without the last item. Never <code>pop</code> the state array itself.</p></div></div><div class="svg-stepper" data-stepper id="stepper-grid-lights-run">
+  <div class="stepper-head"><b>Going out in reverse order</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Going out in reverse order"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="grid-lights-run-t grid-lights-run-d" preserveAspectRatio="xMidYMid meet">
+  <title id="grid-lights-run-t">Going out in reverse order</title><desc id="grid-lights-run-d">All eight cells are lit. Every 300 ms the last clicked cell goes out, until none are lit.</desc><g class="step-frame" data-caption="All eight are lit. busy turns on, and the cells are disabled."><rect class="f-green" x="100" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="124" y="29">2</text><rect class="f-green" x="154" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="178" y="29">6</text><rect class="f-green" x="208" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="232" y="29">1</text><rect class="f-green" x="100" y="44" width="48" height="28" rx="6"/><text class="d-small d-mid" x="124" y="63">4</text><rect class="f-green" x="208" y="44" width="48" height="28" rx="6"/><text class="d-small d-mid" x="232" y="63">8</text><rect class="f-green" x="100" y="78" width="48" height="28" rx="6"/><text class="d-small d-mid" x="124" y="97">7</text><rect class="f-green" x="154" y="78" width="48" height="28" rx="6"/><text class="d-small d-mid" x="178" y="97">3</text><rect class="f-green" x="208" y="78" width="48" height="28" rx="6"/><text class="d-small d-mid" x="232" y="97">5</text></g><g class="step-frame" data-caption="After 300 ms, the cell clicked last, number 8, goes out."><rect class="f-green" x="100" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="124" y="29">2</text><rect class="f-green" x="154" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="178" y="29">6</text><rect class="f-green" x="208" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="232" y="29">1</text><rect class="f-green" x="100" y="44" width="48" height="28" rx="6"/><text class="d-small d-mid" x="124" y="63">4</text><rect class="f-grey" x="208" y="44" width="48" height="28" rx="6"/><rect class="f-green" x="100" y="78" width="48" height="28" rx="6"/><text class="d-small d-mid" x="124" y="97">7</text><rect class="f-green" x="154" y="78" width="48" height="28" rx="6"/><text class="d-small d-mid" x="178" y="97">3</text><rect class="f-green" x="208" y="78" width="48" height="28" rx="6"/><text class="d-small d-mid" x="232" y="97">5</text></g><g class="step-frame" data-caption="After another 300 ms, number 7 goes out. This repeats."><rect class="f-green" x="100" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="124" y="29">2</text><rect class="f-green" x="154" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="178" y="29">6</text><rect class="f-green" x="208" y="10" width="48" height="28" rx="6"/><text class="d-small d-mid" x="232" y="29">1</text><rect class="f-green" x="100" y="44" width="48" height="28" rx="6"/><text class="d-small d-mid" x="124" y="63">4</text><rect class="f-grey" x="208" y="44" width="48" height="28" rx="6"/><rect class="f-grey" x="100" y="78" width="48" height="28" rx="6"/><rect class="f-green" x="154" y="78" width="48" height="28" rx="6"/><text class="d-small d-mid" x="178" y="97">3</text><rect class="f-green" x="208" y="78" width="48" height="28" rx="6"/><text class="d-small d-mid" x="232" y="97">5</text></g><g class="step-frame is-last" data-caption="The array is empty, busy turns off, and the grid can be played again."><rect class="f-grey" x="100" y="10" width="48" height="28" rx="6"/><rect class="f-grey" x="154" y="10" width="48" height="28" rx="6"/><rect class="f-grey" x="208" y="10" width="48" height="28" rx="6"/><rect class="f-grey" x="100" y="44" width="48" height="28" rx="6"/><rect class="f-grey" x="208" y="44" width="48" height="28" rx="6"/><rect class="f-grey" x="100" y="78" width="48" height="28" rx="6"/><rect class="f-grey" x="154" y="78" width="48" height="28" rx="6"/><rect class="f-grey" x="208" y="78" width="48" height="28" rx="6"/></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>All eight are lit. busy turns on, and the cells are disabled.</li><li>After 300 ms, the cell clicked last, number 8, goes out.</li><li>After another 300 ms, number 7 goes out. This repeats.</li><li>The array is empty, busy turns off, and the grid can be played again.</li></ol>
+  <div class="stepper-controls"></div></div><div class="play" data-play="js" id="play-grid-lights-stack">
+  <h3>Try it: the order of going out</h3><p>Change the clicks to [7, 6, 5, 3, 2, 1, 0, 8]. Which cell goes out first?</p>
+  <label for="play-grid-lights-stack-code">Your code</label>
+  <textarea id="play-grid-lights-stack-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const clicks = [2, 0, 7, 3, 8, 1, 6, 5];
+let order = [];
+for (const c of clicks) order = [...order, c];
+
+const out = [];
+while (order.length) {
+  out.push(order.at(-1));       // the last one clicked
+  order = order.slice(0, -1);
+}
+console.log('clicked :', clicks.join(' '));
+console.log('goes out:', out.join(' '));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-grid-lights-stack-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-grid-lights-stack-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why is <code>setInterval</code> riskier here than one <code>setTimeout</code> per step?</p><details class="qa"><summary>Show the answer</summary><p>An interval must be stopped at the right moment. If you forget, it keeps removing from an empty array or runs twice in StrictMode. One timeout per step stops by itself.</p></details></div><h3>Step 4: Try the whole thing</h3><div class="play" data-play="run" id="play-grid-lights-grid">
+  <h3>Try it: grid lights in plain JavaScript</h3><p>Change 300 to 600. Then let the grid go out in click order instead of reverse order.</p>
+  <label for="play-grid-lights-grid-code">Your code</label>
+  <textarea id="play-grid-lights-grid-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="39">&lt;style&gt;
+  .g { display: grid; grid-template-columns: repeat(3, 56px); gap: 8px; }
+  .g button { height: 56px; border: 2px solid #888; border-radius: 8px; background: #fff; }
+  .g button.on { background: #2e9e5b; }
+&lt;/style&gt;
+&lt;div class=&quot;g&quot; id=&quot;g&quot;&gt;&lt;/div&gt;
+&lt;p id=&quot;s&quot;&gt;Click every cell.&lt;/p&gt;
+&lt;script&gt;
+  const CONFIG = [1, 1, 1, 1, 0, 1, 1, 1, 1];
+  const TOTAL = CONFIG.filter(Boolean).length;
+  let order = [], busy = false;
+  const g = document.getElementById('g');
+
+  function draw() {
+    g.textContent = '';
+    CONFIG.forEach((has, i) =&gt; {
+      if (!has) { g.append(document.createElement('span')); return; }
+      const b = document.createElement('button');
+      b.setAttribute('aria-label', 'Cell ' + (i + 1));
+      b.setAttribute('aria-pressed', order.includes(i));
+      b.className = order.includes(i) ? 'on' : '';
+      b.disabled = busy || order.includes(i);
+      b.onclick = () =&gt; light(i);
+      g.append(b);
+    });
+    document.getElementById('s').textContent = busy ? 'Going out...' : order.length + ' of ' + TOTAL + ' lit';
+  }
+  function light(i) {
+    order = [...order, i];
+    if (order.length === TOTAL) { busy = true; step(); }
+    draw();
+  }
+  function step() {
+    if (!order.length) { busy = false; draw(); return; }
+    setTimeout(() =&gt; { order = order.slice(0, -1); draw(); step(); }, 300);
+  }
+  draw();
+&lt;/script&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-grid-lights-grid-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-grid-lights-grid-label" sandbox="allow-scripts allow-forms" style="height:260px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> In this version, what stops two sequences from running at once?</p><details class="qa"><summary>Show the answer</summary><p><code>busy</code> disables every button, so no new click can call <code>light</code> until the array is empty.</p></details></div><h3>Step 5: Follow-up questions</h3><ul><li><b>Any grid size:</b> read rows and columns from props and build <code>CONFIG</code> from them.</li><li><b>Click a lit cell to switch it off early:</b> remove that index from the array with <code>filter</code>.</li><li><b>Pause the sequence:</b> add <code>paused</code> to the effect, like the traffic light guide.</li><li><b>Unmount during the sequence:</b> the cleanup clears the pending timer, so nothing updates a gone component.</li></ul><div class="think"><p><b>Stop and think.</b> The interviewer says &quot;now also show the click number on each lit cell&quot;. Do you need new state?</p><details class="qa"><summary>Show the answer</summary><p>No. The number is <code>order.indexOf(i) + 1</code>, derived from the same array.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Using a reducer</h3><p>With more actions, such as &quot;light&quot;, &quot;step&quot;, &quot;reset&quot; and &quot;pause&quot;, a reducer keeps all rules in one pure function that you can test without React.</p><h3>Respecting reduced motion</h3><p>Add a CSS transition on the background so lights fade. Turn it off inside <code>@media (prefers-reduced-motion: reduce)</code>.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The finished component:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">GridLights.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="GridLights.jsx"><code><span class="k">const</span> CONFIG = [<span class="n">1</span>, <span class="n">1</span>, <span class="n">1</span>, <span class="n">1</span>, <span class="n">0</span>, <span class="n">1</span>, <span class="n">1</span>, <span class="n">1</span>, <span class="n">1</span>];
+<span class="k">const</span> TOTAL = CONFIG.<span class="f">filter</span>(Boolean).length;
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">GridLights</span>({ stepMs = <span class="n">300</span> }) {
+  <span class="k">const</span> [order, setOrder] = <span class="f">useState</span>([]);
+  <span class="k">const</span> [busy, setBusy] = <span class="f">useState</span>(<span class="n">false</span>);
+
+  <span class="k">function</span> <span class="f">light</span>(i) {
+    <span class="k">if</span> (busy || order.<span class="f">includes</span>(i)) <span class="k">return</span>;
+    <span class="k">const</span> next = [...order, i];
+    <span class="f">setOrder</span>(next);
+    <span class="k">if</span> (next.length === TOTAL) <span class="f">setBusy</span>(<span class="n">true</span>);
+  }
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (!busy) <span class="k">return</span>;
+    <span class="k">if</span> (order.length === <span class="n">0</span>) { <span class="f">setBusy</span>(<span class="n">false</span>); <span class="k">return</span>; }
+    <span class="k">const</span> t = <span class="f">setTimeout</span>(() =&gt; <span class="f">setOrder</span>(o =&gt; o.<span class="f">slice</span>(<span class="n">0</span>, -<span class="n">1</span>)), stepMs);
+    <span class="k">return</span> () =&gt; <span class="f">clearTimeout</span>(t);
+  }, [busy, order, stepMs]);
+
+  <span class="k">return</span> (
+    &lt;&gt;
+      <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;grid&quot;</span>&gt;
+        {CONFIG.<span class="f">map</span>((has, i) =&gt; has ? (
+          <span class="t">&lt;button</span> <span class="a">key</span>={i} <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-label</span>={<span class="s">`Cell ${i + 1}`</span>}
+            <span class="a">aria-pressed</span>={order.<span class="f">includes</span>(i)}
+            <span class="a">className</span>={order.<span class="f">includes</span>(i) ? <span class="s">'cell on'</span> : <span class="s">'cell'</span>}
+            <span class="a">disabled</span>={busy || order.<span class="f">includes</span>(i)}
+            <span class="a">onClick</span>={() =&gt; <span class="f">light</span>(i)} /&gt;
+        ) : <span class="t">&lt;span</span> <span class="a">key</span>={i} /&gt;)}
+      <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{busy ? <span class="s">'Going out'</span> : <span class="s">`${order.length} of ${TOTAL} lit`</span>}<span class="t">&lt;/p</span>&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><b>One array</b> holds the whole game. Lit, count and click number are derived.</p><p><b><code>busy</code></b> blocks clicks during the sequence.</p><p><b>The effect</b> removes one cell per run and always cleans up its timer.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Eight booleans only.</p><p><span class="right">Right</span> Store the click order, so the reverse order is known.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Letting a lit cell be clicked again.</p><p><span class="right">Right</span> Ignore it, or the count reaches the total too early.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>order.pop()</code> on the state array.</p><p><span class="right">Right</span> Make a new array with <code>slice(0, -1)</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Clicks allowed while the lights go out.</p><p><span class="right">Right</span> Disable the cells while <code>busy</code> is true.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Divs with click handlers.</p><p><span class="right">Right</span> Buttons with <code>aria-pressed</code>, so keyboard and screen readers work.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“I keep one array of cell indexes in click order. Whether a cell is lit, the count and the click number are all derived from it, so nothing can get out of step.”</p><p>“When the array reaches the number of cells, I set busy, which disables the buttons. An effect removes the last index every 300 ms with one setTimeout per step and clears it in the cleanup, so reverse order falls out of the stack.”</p><p>“The grid shape comes from a config, the cells are buttons with aria-pressed, and the delay is a prop.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you support a 5 by 5 grid?</summary><p>Build the config from rows and columns, and count the total from it.</p></details><details class="qa"><summary>What if they should go out in click order?</summary><p>Remove the first item with <code>slice(1)</code> instead of the last.</p></details><details class="qa"><summary>Why not store <code>isLit</code> per cell as well?</summary><p>It would duplicate the array and could disagree with it.</p></details><details class="qa"><summary>How would you test it?</summary><p>With fake timers: click all cells, advance 300 ms, and check that the last clicked cell is off.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the only state the game needs, apart from busy?</summary><h4>Answer</h4><p>The array of indexes in click order.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you know a cell is lit?</summary><h4>Answer</h4><p><code>order.includes(i)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which data structure gives reverse order?</summary><h4>Answer</h4><p>A stack: push on click, pop at the end.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you remove the last item without changing state?</summary><h4>Answer</h4><p><code>order.slice(0, -1)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What stops clicks during the sequence?</summary><h4>Answer</h4><p>The busy flag disables the buttons.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why return <code>clearTimeout</code> from the effect?</summary><h4>Answer</h4><p>So each step runs once and nothing runs after unmount.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Store the click order, derive everything else.</li><li>Reverse order is a stack.</li><li>One timeout per step, cleaned up in the effect.</li><li>Block clicks while the sequence runs.</li><li>Buttons with aria-pressed, shape from config.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://react.dev/learn/choosing-the-state-structure" target="_blank" rel="noopener noreferrer">React Docs: Choosing the state structure</a></li><li><a href="https://react.dev/learn/synchronizing-with-effects" target="_blank" rel="noopener noreferrer">React Docs: Synchronizing with Effects</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed" target="_blank" rel="noopener noreferrer">MDN: aria-pressed</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../machine/traffic-light.html">Traffic Light</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/memory-game.html">Build a memory game: turn two cards, find the pairs</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/tic-tac-toe-nxn.html">Tic-Tac-Toe (N x N, history, keyboard)</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/stopwatch-laps.html">Stopwatch (start, pause, reset, laps)</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/grid-lights">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/traffic-light.html"><small>Previous</small>Traffic Light</a><a class="next" href="../machine/password-field.html"><small>Next</small>Password Field (show/hide, rules, strength)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>grid-lights</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

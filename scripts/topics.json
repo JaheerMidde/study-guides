@@ -4574,5 +4574,21 @@
    "Expired subscriptions 410": "410",
    "PWA or native": "native"
   }
+ },
+ "grid-lights": {
+  "topics": {
+   "State as click order array": "Order array",
+   "Derived lit state with includes": "includes",
+   "Reverse order as a stack": "Stack",
+   "Grid from config with empty middle": "CONFIG",
+   "Deactivation with one timeout per step": [
+    "Deactivation phase",
+    "setTimeout"
+   ],
+   "Cleanup of timers": "clearTimeout",
+   "Immutable removal with slice": "slice\\(0, -1\\)",
+   "Blocking clicks while busy": "busy",
+   "Accessible buttons with aria-pressed": "aria-pressed"
+  }
  }
 }
