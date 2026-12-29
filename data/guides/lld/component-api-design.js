@@ -120,7 +120,7 @@
           { code: { label: 'pass on', lang: 'jsx', src: "function Option({ value, children, className, onChange, ...rest }) {\n  …\n  <input type=\"radio\" {...rest} onChange={event => {\n    onChange?.(event);                              // first the one who uses it\n    if (!event.defaultPrevented) choose(value);     // and it may say no\n  }} />\n}" } },
           { word: ['Headless', 'Some teams want the behaviour, but a completely different look. For them you can offer the hook alone, without any HTML. There are finished libraries for this, for example Radix or React Aria.'] },
           'Build the levels **on each other**: the hook, on it the parts, on these the finished variant. Then a mistake is corrected once.',
-          { think: { q: 'A component does not pass on `aria-describedby`. Who notices it?', a: 'First nobody, then someone with a screen reader who does not hear the error message. So have one test: do all foreign props arrive?' } }
+          { think: { q: 'A component does not pass on `aria-describedby`. Who notices it?', a: 'First nobody, then someone with a screen reader who does not hear the error message. So have one test: do all extra props arrive?' } }
         ]
       },
       {
@@ -156,7 +156,7 @@
         ['given = value !== undefined', 'Both ways, controlled and uncontrolled.'],
         ['name: name ?? id', 'Without a name the group still belongs together.'],
         ['throw new Error(…)', 'Used wrongly? An error that says what to do.'],
-        ['{...rest} before type and checked', 'Foreign props arrive, but cannot destroy the radio button.'],
+        ['{...rest} before type and checked', 'Extra props arrive, but cannot destroy the radio button.'],
         ['data-checked', 'A handle for CSS, without another prop.']
       ] } },
       { code: { label: 'use', lang: 'jsx', src: "export function Order() {\n  const [size, setSize] = useState('m');\n  return (\n    <>\n      <Choice value={size} onValueChange={setSize} aria-label=\"Size\">\n        <Choice.Option value=\"s\">Small</Choice.Option>\n        <Choice.Option value=\"m\">Medium, <b>₹200</b></Choice.Option>\n        <Choice.Option value=\"l\" disabled>Large, sold out</Choice.Option>\n      </Choice>\n      <p>Chosen: {size}</p>\n    </>\n  );\n}" } },
@@ -178,7 +178,7 @@
     ],
     follow: [
       ['Compound or headless, how do you decide?', 'If the look is about the same everywhere, compound parts. If each team has its own design, headless. Both together, one built on the other, is often best.'],
-      ['How do you test such a component?', 'From outside: with the keyboard, controlled and uncontrolled, in a form, and whether foreign props and the ref arrive.'],
+      ['How do you test such a component?', 'From outside: with the keyboard, controlled and uncontrolled, in a form, and whether extra props and the ref arrive.'],
       ['Would you build it yourself at all?', 'For simple things on native elements, yes. For menus and comboboxes I take a finished headless library, because the keyboard and screen readers are a lot of work.'],
       ['How do you know that the API is good?', 'If people use it correctly without asking, and if nobody copies it in order to change something.'],
       ['What do you look at when you judge the props of a component?', 'Is the simple case short? Do switches contradict each other? Are the names like in the browser? Does it accept `children`, `className` and `ref`? Does it know only what it needs?']

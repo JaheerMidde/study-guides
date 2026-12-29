@@ -144,7 +144,7 @@
       { title: 'A retry must not count twice', body: [
         'If the answer of the server gets lost, the browser cannot know whether the vote arrived, so it sends again. With `PUT /polls/p1/my-vote` and the body `{ "option": "b" }`, the second request writes the same row. With `POST /polls/p1/votes`, it would add another one.'
       ] },
-      { title: 'Building it into foreign pages', body: [
+      { title: 'Building it into other sites', body: [
         'An iframe isolates styles and code completely, but its height has to be reported to the page with `postMessage`. A custom element with shadow DOM protects the styles and is lighter. In both cases, one small script tag creates it, and `data-poll="p1"` says which one.'
       ] },
       { title: 'Live numbers', body: [
@@ -202,7 +202,7 @@
     demos: [],
     prereqs: [['star-rating', 'a radio group with its own look'], ['contact-form', 'the states of a request'], ['progress-bar', 'bars and numbers']],
     related: ['star-rating', 'optimistic-add-to-cart-server-actions', 'react19-forms-actions', 'progress-bar', 'custom-element'],
-    staff: ['Ask first: who may vote, how often, and who sees the results before voting?', 'Showing results before the vote influences the result. This is a product question.', 'For foreign pages: plan size, isolation and versioning from the start.'],
+    staff: ['Ask first: who may vote, how often, and who sees the results before voting?', 'Showing results before the vote influences the result. This is a product question.', 'For other sites: plan size, isolation and versioning from the start.'],
     sources: [
       ['React: useOptimistic', 'https://react.dev/reference/react/useOptimistic'],
       ['React: useId', 'https://react.dev/reference/react/useId'],

@@ -25,9 +25,9 @@
       need: 'A security header is one line of text. The browser follows it, and nothing in your page has to change. Most of them are easy. One of them, the CSP, needs care, and we spend most of the time on it.'
     },
     words: [
-      ['Response header', 'A line that the server sends before the HTML, for example `Content-Type: text/html`.'], ['CSP', 'Content Security Policy: a header that says what the page may load and run.'], ['Directive', 'One rule inside it, for example `script-src`.'], ['Inline script', 'JavaScript directly in the HTML.'], ['Nonce', 'A random number, new for each answer, that marks your own scripts.'], ['strict-dynamic', 'Scripts that are allowed may load further ones.'], ['Report-Only', 'Only report violations, block nothing.'], ['HSTS', 'A header: only ever visit me over HTTPS.'], ['Clickjacking', 'A foreign page places your page invisibly over a button.'],
+      ['Response header', 'A line that the server sends before the HTML, for example `Content-Type: text/html`.'], ['CSP', 'Content Security Policy: a header that says what the page may load and run.'], ['Directive', 'One rule inside it, for example `script-src`.'], ['Inline script', 'JavaScript directly in the HTML.'], ['Nonce', 'A random number, new for each answer, that marks your own scripts.'], ['strict-dynamic', 'Scripts that are allowed may load further ones.'], ['Report-Only', 'Only report violations, block nothing.'], ['HSTS', 'A header: only ever visit me over HTTPS.'], ['Clickjacking', 'Another site places your page invisibly over a button.'],
       ['Permissions-Policy', 'A header that says which abilities of the device the page and its frames may use.'],
-      ['COOP, COEP, CORP', 'Three headers that separate your page from foreign windows and files.']
+      ['COOP, COEP, CORP', 'Three headers that separate your page from windows from other sites and files.']
     ],
     big: [
       { figure: 'gate' },
@@ -38,15 +38,15 @@
         title: 'The easy headers',
         body: [
           { word: ['Response header', 'You can send these almost without risk today:'] },
-          { table: { title: 'Three easy ones', head: ['Header', 'What it does'], rows: [['`X-Content-Type-Options: nosniff`', 'the browser does not guess the type of a file'], ['`Referrer-Policy: strict-origin-when-cross-origin`', 'foreign pages only see your domain, not the whole address'], ['`Content-Security-Policy: frame-ancestors \'none\'`', 'nobody may embed your page in a frame']] } },
-          { word: ['Clickjacking', 'Against this, `frame-ancestors` helps. Without it, a foreign page could lay your page transparently over "Play video", and the click would hit your "Delete account".'] },
+          { table: { title: 'Three easy ones', head: ['Header', 'What it does'], rows: [['`X-Content-Type-Options: nosniff`', 'the browser does not guess the type of a file'], ['`Referrer-Policy: strict-origin-when-cross-origin`', 'other sites only see your domain, not the whole address'], ['`Content-Security-Policy: frame-ancestors \'none\'`', 'nobody may embed your page in a frame']] } },
+          { word: ['Clickjacking', 'Against this, `frame-ancestors` helps. Without it, another site could lay your page transparently over "Play video", and the click would hit your "Delete account".'] },
           { think: { q: 'When would `frame-ancestors \'none\'` be wrong?', a: 'If others are **supposed** to embed your page, for example a map or a video player. Then list the allowed addresses.' } }
         ]
       },
       {
         title: 'Permissions-Policy: camera, microphone, location',
         body: [
-          'A page may ask for the camera, the microphone or the location. The user has to agree. But a foreign frame or a harmful script on your page can also ask, and the question then shows **your** name.',
+          'A page may ask for the camera, the microphone or the location. The user has to agree. But a frame from another site or a harmful script on your page can also ask, and the question then shows **your** name.',
           { word: ['Permissions-Policy', 'You switch off beforehand what your page never needs. Then nobody can even ask for it.'] },
           { lines: { title: 'A header for a normal shop', lang: 'http', rows: [
             ['Permissions-Policy: camera=(),', 'Empty brackets: **nobody** may, not even your own page.'],
@@ -73,9 +73,9 @@
       {
         title: 'What does a CSP do?',
         body: [
-          { word: ['CSP', 'With XSS, foreign code gets into your HTML. The browser cannot know that it is foreign. With a CSP you tell it which scripts are yours.'] },
+          { word: ['CSP', 'With XSS, untrusted code gets into your HTML. The browser cannot know that it is not yours. With a CSP you tell it which scripts are yours.'] },
           { word: ['Directive', 'The policy consists of rules, separated by semicolons: `script-src …; img-src …; object-src \'none\'`.'] },
-          { word: ['Inline script', '`<script>…</script>` in the HTML and `onclick="…"`. These are exactly the ways in which foreign code gets in. As soon as there is a `script-src`, they are forbidden.'] },
+          { word: ['Inline script', '`<script>…</script>` in the HTML and `onclick="…"`. These are exactly the ways in which untrusted code gets in. As soon as there is a `script-src`, they are forbidden.'] },
           'Many people then add `\'unsafe-inline\'`, because their own page no longer works. With that, everything is allowed again, and the protection is gone.',
           { demo: 0 },
           { think: { q: 'Is a list of allowed addresses enough, such as `script-src cdn.example.com`?', a: 'Weak. Big public servers contain thousands of files, also ones that help an attacker. Better mark your own scripts.' } }
@@ -126,13 +126,13 @@
         ]
       },
       {
-        title: 'Three headers against foreign windows: COOP, COEP, CORP',
+        title: 'Three headers against windows from other sites: COOP, COEP, CORP',
         body: [
           'The CSP decides what gets **into** your page. These three decide who has a connection to it **from outside**.',
           { word: ['COOP, COEP, CORP', 'They begin with "Cross-Origin", and end with "Opener-Policy", "Embedder-Policy" and "Resource-Policy".'] },
           '**COOP** is about windows. If a page opens yours with `window.open`, it keeps a handle on your window. It can send it to another address, for example to a copied login page. With `Cross-Origin-Opener-Policy: same-origin` this handle is cut.',
-          '**CORP** is about your files. `Cross-Origin-Resource-Policy: same-origin` in the answer of `/api/account` says: no other page may embed this, not even as a "picture". So the content never gets into the memory of a foreign page.',
-          '**COEP** is about what you embed yourself. With `require-corp` your page only loads foreign files that expressly allow it. This breaks many pictures and adverts, and you need it only for special functions.',
+          '**CORP** is about your files. `Cross-Origin-Resource-Policy: same-origin` in the answer of `/api/account` says: no other page may embed this, not even as a "picture". So the content never gets into the memory of another site.',
+          '**COEP** is about what you embed yourself. With `require-corp` your page only loads files from other sites that expressly allow it. This breaks many pictures and adverts, and you need it only for special functions.',
           { table: { title: 'What would you switch on?', head: ['Header', 'For whom?', 'Risk'], rows: [
             ['`COOP: same-origin-allow-popups`', 'nearly everybody', 'small. Logins in a pop-up still work.'],
             ['`CORP: same-origin`', 'private answers of your API', 'small, if no other origin needs them'],
@@ -148,10 +148,10 @@
         '`style-src` works in the same way. An attack through styles is less dangerous, so many teams first do the scripts and allow `\'unsafe-inline\'` for styles for the time being.'
       ] },
       { title: 'In a meta tag', body: [
-        'A CSP can also stand in `<meta http-equiv="Content-Security-Policy">`. But `frame-ancestors`, reports and Report-Only do not work there. The header is better.'
+        'A CSP can also go in `<meta http-equiv="Content-Security-Policy">`. But `frame-ancestors`, reports and Report-Only do not work there. The header is better.'
       ] },
       { title: 'base-uri and object-src', body: [
-        'With an injected `<base>` tag, `/app.js` would suddenly come from a foreign server. `base-uri \'none\'` prevents this. `object-src \'none\'` forbids old plug-ins.'
+        'With an injected `<base>` tag, `/app.js` would suddenly come from another server. `base-uri \'none\'` prevents this. `object-src \'none\'` forbids old plug-ins.'
       ] },
       { title: 'Trusted Types', body: [
         '`require-trusted-types-for \'script\'` makes `innerHTML = text` an error, unless the text went through your own check. That finds dangerous places in your own code.'
@@ -164,23 +164,23 @@
         ["script-src 'nonce-…'", 'Only scripts with this number run.'],
         ["'strict-dynamic'", 'What they load may run as well.'],
         ["object-src 'none'", 'No old plug-ins.'],
-        ["base-uri 'none'", 'No foreign `<base>`.'],
+        ["base-uri 'none'", 'No injected `<base>`.'],
         ['report-uri /csp-reports', 'Send violations to this address.']
       ] } },
       'In Next.js you create the nonce in the proxy (formerly middleware) and pass it on in a header. The framework then puts it on its own scripts. These pages can no longer be static, because each answer needs a new number.',
       'You can see everything in the DevTools: "Network", click the page, then "Response Headers". Violations are shown in red in the "Console".'
     ],
     mistakes: [
-      { wrong: 'Adding `\'unsafe-inline\'` until the errors are gone.', right: 'Then foreign code runs as well. Move your own code into files, or give it the nonce.' },
+      { wrong: 'Adding `\'unsafe-inline\'` until the errors are gone.', right: 'Then untrusted code runs as well. Move your own code into files, or give it the nonce.' },
       { wrong: 'Creating the nonce once when the server starts.', right: 'New for each answer. Otherwise everybody can read it.' },
       { wrong: 'Switching on a strict CSP at once for all.', right: 'First Report-Only for two weeks.' },
       { wrong: 'HSTS with one year on the first day.', right: 'Start with five minutes. It cannot simply be called back.' },
       { wrong: 'We have a CSP, so XSS is solved.', right: 'It is the second wall. The first is: text stays text.' },
       { wrong: 'Sending a second CSP to allow one more script.', right: 'All policies apply together. Change the first one.' },
-      { wrong: 'Switching on `COEP: require-corp` because a list recommends it.', right: 'Only if you need `crossOriginIsolated`. It blocks foreign files without permission.' }
+      { wrong: 'Switching on `COEP: require-corp` because a list recommends it.', right: 'Only if you need `crossOriginIsolated`. It blocks files from other sites without permission.' }
     ],
     say: [
-      'Security headers are lines with which the server tells the browser what the page may do. I send nosniff, Referrer-Policy and frame-ancestors at once. HSTS starts with minutes and grows.',
+      'Security headers are lines that the server uses to tell the browser what the page may do. I send nosniff, Referrer-Policy and frame-ancestors at once. HSTS starts with minutes and grows.',
       'The CSP is a second wall against XSS. I use a nonce, new for each answer, with strict-dynamic, object-src none and base-uri none. No unsafe-inline, and no long lists of addresses.',
       'It starts as Report-Only for at least two weeks. I sort out noise from extensions, repair what is ours, then block for 5 percent, compare orders, and then for all. The reports stay on.'
     ],
@@ -220,7 +220,7 @@
       {
         id: 'nonce', viewBox: '0 0 360 160', title: 'A new number each time',
         desc: 'First answer with nonce a1. An attacker injects a script with a1. Second answer has nonce b2, so the injected script does not run.',
-        svg: frames([['a1', 'a1', 'f-green', '', '', 'First visit: the server makes the number a1. Header and script match.'], ['a1', 'a1', 'f-green', 'none', 'f-red', 'A comment contains a foreign script. It has no number and does not run.'], ['b2', 'b2', 'f-green', 'a1', 'f-red', 'Next visit: the number is now b2. Anyone who copied a1 has nothing from it.']].map(([h, o, oc, f, fc, t]) => [t, `${B(100, 8, 160, 40, 'f-blue', 'header: ' + h)}${B(16, 86, 150, 56, oc, 'own script', 'nonce ' + o)}${A('M140 48 L104 82')}${f ? B(194, 86, 150, 56, fc, 'foreign script', f === 'none' ? 'no nonce' : 'nonce ' + f) + A('M220 48 L256 82') : ''}`]))
+        svg: frames([['a1', 'a1', 'f-green', '', '', 'First visit: the server makes the number a1. Header and script match.'], ['a1', 'a1', 'f-green', 'none', 'f-red', 'A comment contains an untrusted script. It has no number and does not run.'], ['b2', 'b2', 'f-green', 'a1', 'f-red', 'Next visit: the number is now b2. Anyone who copied a1 has nothing from it.']].map(([h, o, oc, f, fc, t]) => [t, `${B(100, 8, 160, 40, 'f-blue', 'header: ' + h)}${B(16, 86, 150, 56, oc, 'own script', 'nonce ' + o)}${A('M140 48 L104 82')}${f ? B(194, 86, 150, 56, fc, 'untrusted script', f === 'none' ? 'no nonce' : 'nonce ' + f) + A('M220 48 L256 82') : ''}`]))
       }
     ],
     demos: [
@@ -231,11 +231,11 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); const S = [['own file /app.js', '1111'], ['own inline script with the nonce', '1011'], ['injected inline script', '1010'], ['injected onclick', '1010']];
-          const R = ['Everything runs, foreign code too.', 'Injected code does not run. But your own inline script does not either.', 'Convenient, but the protection is gone.', 'Your own scripts run, the injected ones do not.'];
+          const R = ['Everything runs, untrusted code too.', 'Injected code does not run. But your own inline script does not either.', 'Convenient, but the protection is gone.', 'Your own scripts run, the injected ones do not.'];
           function draw() { const p = +$('.cp-p').value; $('.cp-u').replaceChildren(...S.map(([n, b]) => { const e = document.createElement('li'); e.textContent = n + ': ' + (b[p] === '1' ? 'runs' : 'blocked'); return e; })); G.put($('.cp-r'), R[p]); }
           $('.cp-p').addEventListener('change', draw); draw();
         },
-        read: 'Only the last policy separates your code from foreign code.'
+        read: 'Only the last policy separates your code from untrusted code.'
       },
       {
         title: 'Introduce it step by step',
@@ -252,7 +252,7 @@
         read: 'Rare pages report late. That is why patience is worth it.'
       }
     ],
-    prereqs: [['xss', 'how a foreign script gets into a page'], ['cookies-samesite-csrf', 'what a foreign page can do'], ['security-basics', 'origins and HTTPS']],
+    prereqs: [['xss', 'how an untrusted script gets into a page'], ['cookies-samesite-csrf', 'what another site can do'], ['security-basics', 'origins and HTTPS']],
     related: ['xss', 'trusted-types-dom-sinks', 'supply-chain-third-party-sri', 'cookies-samesite-csrf', 'client-feature-flags-no-flicker', 'security-rapid-fire'],
     staff: [
       'Keep the tag manager away from the page where people pay.',

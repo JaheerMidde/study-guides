@@ -25,8 +25,8 @@
       need: 'The whole problem is one confusion: the browser takes **text** for **code**. Everything in this guide serves to keep the two apart.'
     },
     words: [
-      ['XSS', 'Cross-site scripting: foreign text runs as code on your page.'], ['Sink', 'A place that turns text into code, for example `innerHTML`.'], ['Encoding', 'Writing special characters so that they are only shown.'], ['Sanitising', 'Removing everything dangerous from HTML.'], ['Stored XSS', 'The harmful text is saved on the server.'], ['Reflected XSS', 'It comes back directly from the request.'], ['DOM-based XSS', 'Only the script in the page makes the mistake.'], ['CSP', 'Content Security Policy: a header that says which scripts may run.'],
-      ['Source', 'A place from which foreign text comes into your code.'],
+      ['XSS', 'Cross-site scripting: untrusted text runs as code on your page.'], ['Sink', 'A place that turns text into code, for example `innerHTML`.'], ['Encoding', 'Writing special characters so that they are only shown.'], ['Sanitising', 'Removing everything dangerous from HTML.'], ['Stored XSS', 'The harmful text is saved on the server.'], ['Reflected XSS', 'It comes back directly from the request.'], ['DOM-based XSS', 'Only the script in the page makes the mistake.'], ['CSP', 'Content Security Policy: a header that says which scripts may run.'],
+      ['Source', 'A place from which untrusted text comes into your code.'],
       ['Mutation XSS', 'Text that is harmless when it is checked and becomes dangerous when it is read a second time.']
     ],
     big: [
@@ -40,7 +40,7 @@
         body: [
           { word: ['XSS', 'The X stands for "cross", so that nobody confuses it with CSS.'] },
           'Here is the mistake in one line. `name` comes from a user:',
-          { play: { id: 'inner', title: 'Try it: text or HTML?', run: true, height: 110, html: "<p id=\"a\"></p>\n<p id=\"b\"></p>\n\n<script>\n  const name = 'Asha <b>big</b> <img src=x onerror=\"console.log(\\'the foreign code is running\\')\">';\n\n  document.querySelector('#a').innerHTML = name;     // wrong\n  document.querySelector('#b').textContent = name;   // right\n</script>", task: 'Look at the console. Then delete the line with `innerHTML` and run it again.' } },
+          { play: { id: 'inner', title: 'Try it: text or HTML?', run: true, height: 110, html: "<p id=\"a\"></p>\n<p id=\"b\"></p>\n\n<script>\n  const name = 'Asha <b>big</b> <img src=x onerror=\"console.log(\\'the untrusted code is running\\')\">';\n\n  document.querySelector('#a').innerHTML = name;     // wrong\n  document.querySelector('#b').textContent = name;   // right\n</script>", task: 'Look at the console. Then delete the line with `innerHTML` and run it again.' } },
           '`innerHTML` reads the text as HTML. The picture cannot be loaded, so `onerror` runs. `textContent` only shows the characters.',
           { word: ['Sink', 'The most important ones: `innerHTML`, `outerHTML`, `document.write`, `eval`, and `href` with an unchecked address.'] },
           { think: { q: 'Someone says: "We remove `<script>` from the text, so we are safe." Is that right?', a: 'No. The example has no `<script>` at all. There are hundreds of other ways, such as `onerror`, `onload` or `javascript:` addresses.' } }
@@ -60,7 +60,7 @@
       {
         title: 'From the source to the sink',
         body: [
-          'A sink alone is not a hole. The hole is the **way** from a place with foreign text to a place that runs it. So learn the beginning of the way as well:',
+          'A sink alone is not a hole. The hole is the **way** from a place with untrusted text to a place that runs it. So learn the beginning of the way as well:',
           { word: ['Source', 'A place whose content someone else can decide.'] },
           { table: { title: 'Sources that people forget', head: ['Source', 'Who decides about it?'], rows: [
             ['`location.search`, `location.hash`', 'anyone who has written the link'],
@@ -80,7 +80,7 @@
           ] } },
           { play: { id: 'flow', title: 'Try it: follow the way', task: 'The last two are safe for different reasons. Which ones?', js: "const paths = [\n  ['location.hash', 'innerHTML'],\n  ['event.data (no origin check)', 'eval'],\n  ['API answer', 'textContent'],\n  ['constant in the code', 'innerHTML'],\n];\nconst foreign = source => !source.startsWith('constant');\nconst runs = sink => ['innerHTML', 'eval', 'href'].includes(sink);\n\nfor (const [source, sink] of paths) {\n  console.log(foreign(source) && runs(sink) ? 'HOLE' : 'ok  ', source, '->', sink);\n}" } },
           'In a review, go **backwards**: search for the sinks, because there are only a few of them. From each one, ask where the value comes from.',
-          { think: { q: '"The text comes from our own database, so it is safe." Is that right?', a: 'No. Someone has written it into the database, and that can be a user from years ago. What counts is who decided the content and not where it lies.' } }
+          { think: { q: '"The text comes from our own database, so it is safe." Is that right?', a: 'No. Someone has written it into the database, and that can be a user from years ago. What counts is who decided the content and not where it is stored.' } }
         ]
       },
       {
@@ -128,7 +128,7 @@
             ['Opened directly in a tab: `/uploads/me.svg`', '**yes, on your origin**'],
             ['Written into the page as HTML', '**yes**']
           ] } },
-          'The third row is the trap. The attacker does not need your page. They send around the link to the file, and it lies on **your** domain, so it has the rights of your page. The same applies to uploaded `.html` files.',
+          'The third row is the trap. The attacker does not need your page. They send around the link to the file, and it is on **your** domain, so it has the rights of your page. The same applies to uploaded `.html` files.',
           'What helps, best of all together:',
           { list: ['**Another domain** for files of users, for example `example-usercontent.com`. There is nothing to steal.', 'Send them with `Content-Disposition: attachment`, so that they are downloaded and not opened.', 'Send `X-Content-Type-Options: nosniff`, so that the browser does not guess a "picture" to be HTML.', 'For profile pictures: allow only PNG, JPEG and WebP, and let the server draw the picture again.'] },
           { think: { q: 'You only check that the name ends in `.png`. Why is this not enough?', a: 'The name says nothing about the content. The server must look into the file, decide the type itself, and send this type with it.' } }
@@ -139,7 +139,7 @@
         body: [
           'React encodes everything that you write in curly brackets. `<p>{comment}</p>` is safe, whatever is in it.',
           'But there are holes that React does not close:',
-          { table: { title: 'Look here', head: ['Code', 'Problem'], rows: [['`dangerouslySetInnerHTML`', 'The same as `innerHTML`. Only with sanitised HTML.'], ['`<a href={link}>`', 'Check the beginning of the address. React stops `javascript:` in the newest version, but not everything.'], ['`ref.current.innerHTML = …`', 'React knows nothing about it.'], ['`<div {...data} />`', 'Foreign data could bring `dangerouslySetInnerHTML` along.']] } },
+          { table: { title: 'Look here', head: ['Code', 'Problem'], rows: [['`dangerouslySetInnerHTML`', 'The same as `innerHTML`. Only with sanitised HTML.'], ['`<a href={link}>`', 'Check the beginning of the address. React stops `javascript:` in the newest version, but not everything.'], ['`ref.current.innerHTML = …`', 'React knows nothing about it.'], ['`<div {...data} />`', 'Untrusted data could bring `dangerouslySetInnerHTML` along.']] } },
           { lines: { title: 'a safe link', lang: 'jsx', rows: [
             ['function UserLink({ url, children }) {', 'The address comes from a user, so do not trust it.'],
             ['  let safe = null;', 'Start with "not safe".'],
@@ -159,27 +159,27 @@
         title: 'More layers',
         body: [
           'Everybody makes a mistake at some time. So you build layers that limit the damage:',
-          { word: ['CSP', 'Even if foreign code gets into the page, the browser refuses to run it.'] },
+          { word: ['CSP', 'Even if untrusted code gets into the page, the browser refuses to run it.'] },
           { lines: { title: 'A strict CSP', lang: 'http', rows: [
             ['Content-Security-Policy:', 'The name of the header. The rules follow.'],
             ["script-src 'nonce-R4nd0m' 'strict-dynamic';", 'Only scripts with this secret value may run. The server makes a new one for each page view.'],
             ["object-src 'none'; base-uri 'none'", 'Closes two old side entrances.']
           ] } },
-          { list: ['**Login cookie with `HttpOnly`:** a foreign script cannot read it.', '**Short rights:** ask for the password again for important actions.', '**Files of users** under another domain.'] },
+          { list: ['**Login cookie with `HttpOnly`:** an untrusted script cannot read it.', '**Short rights:** ask for the password again for important actions.', '**Files of users** under another domain.'] },
           { demo: 1 },
-          { think: { q: 'We have a strict CSP. May we use `innerHTML` with foreign text now?', a: 'No. The CSP is the safety belt, not the brake. Foreign HTML can still change the page, for example show a false form.' } }
+          { think: { q: 'We have a strict CSP. May we use `innerHTML` with untrusted text now?', a: 'No. The CSP is the safety belt, not the brake. Untrusted HTML can still change the page, for example show a false form.' } }
         ]
       }
     ],
     deeper: [
       { title: 'XSS and CSRF', body: [
-        'With XSS, foreign code runs **inside** your page. With CSRF, a foreign page sends a request **from outside** with your cookies. XSS is stronger: it can also get around a protection against CSRF.'
+        'With XSS, untrusted code runs **inside** your page. With CSRF, another site sends a request **from outside** with your cookies. XSS is stronger: it can also get around a protection against CSRF.'
       ] },
       { title: 'Trusted Types', body: [
         'With this browser function, `innerHTML` no longer accepts normal text, but only text that has gone through your checking function. So the browser itself finds forgotten places.'
       ] },
       { title: 'Markdown and AI texts', body: [
-        'Markdown may contain HTML. The answers of an AI are also foreign text. Treat both like the input of a user.'
+        'Markdown may contain HTML. The answers of an AI are also untrusted text. Treat both like the input of a user.'
       ] },
       { title: 'Testing', body: [
         'Enter something harmless such as `<b>test</b>` into every field. If it appears bold somewhere, you have found a hole. Do this only on your own pages.'
@@ -187,7 +187,7 @@
     ],
     walk: [
       'A comment list, first with the hole and then repaired. Find the mistake yourself first:',
-      { play: { id: 'fix', title: 'Repair the comment list', run: true, height: 130, html: "<ul></ul>\n\n<script>\n  const comments = [\n    { name: 'Ravi', text: 'Very good!' },\n    { name: 'X', text: '<img src=x onerror=\"console.log(\\'foreign code!\\')\">' }\n  ];\n\n  const list = document.querySelector('ul');\n\n  for (const c of comments) {\n    list.innerHTML += '<li><b>' + c.name + '</b>: ' + c.text + '</li>';\n  }\n</script>", task: 'Build each `li` with `createElement`, and set the texts with `textContent` or `append`. The console must stay empty.', solution: "<ul></ul>\n\n<script>\n  const comments = [\n    { name: 'Ravi', text: 'Very good!' },\n    { name: 'X', text: '<img src=x onerror=\"console.log(\\'foreign code!\\')\">' }\n  ];\n\n  const list = document.querySelector('ul');\n\n  for (const c of comments) {\n    const li = document.createElement('li');\n    const name = document.createElement('b');\n    name.textContent = c.name;\n    li.append(name, ': ' + c.text);\n    list.append(li);\n  }\n</script>" } },
+      { play: { id: 'fix', title: 'Repair the comment list', run: true, height: 130, html: "<ul></ul>\n\n<script>\n  const comments = [\n    { name: 'Ravi', text: 'Very good!' },\n    { name: 'X', text: '<img src=x onerror=\"console.log(\\'untrusted code!\\')\">' }\n  ];\n\n  const list = document.querySelector('ul');\n\n  for (const c of comments) {\n    list.innerHTML += '<li><b>' + c.name + '</b>: ' + c.text + '</li>';\n  }\n</script>", task: 'Build each `li` with `createElement`, and set the texts with `textContent` or `append`. The console must stay empty.', solution: "<ul></ul>\n\n<script>\n  const comments = [\n    { name: 'Ravi', text: 'Very good!' },\n    { name: 'X', text: '<img src=x onerror=\"console.log(\\'untrusted code!\\')\">' }\n  ];\n\n  const list = document.querySelector('ul');\n\n  for (const c of comments) {\n    const li = document.createElement('li');\n    const name = document.createElement('b');\n    name.textContent = c.name;\n    li.append(name, ': ' + c.text);\n    list.append(li);\n  }\n</script>" } },
       { lines: { title: 'Why the solution is safe', lang: 'js', rows: [
         ["document.createElement('li')", 'You decide which elements there are, not the user.'],
         ['name.textContent = c.name', 'Text stays text.'],
@@ -204,7 +204,7 @@
       { wrong: 'Changing the text once more after DOMPurify.', right: 'Cleaning is the last step. Every later change can make something dangerous out of it.' }
     ],
     say: [
-      'XSS means that foreign text runs as code on my page. The script then has all the rights of the logged-in user. It is caused by places that read text as HTML, for example innerHTML.',
+      'XSS means that untrusted text runs as code on my page. The script then has all the rights of the logged-in user. It is caused by places that read text as HTML, for example innerHTML.',
       'There are three kinds: stored, reflected and DOM-based. The protection is the same: show text as text, check addresses, and clean wanted HTML with DOMPurify.',
       'React encodes text by itself, but not with dangerouslySetInnerHTML. In addition I use a strict CSP and HttpOnly cookies. They limit the damage, but they do not replace the repair.'
     ],
@@ -226,7 +226,7 @@
       ['Where do you begin when you search for DOM-based XSS?', 'At the sinks, such as `innerHTML`. From there backwards to the source of the value.']
     ],
     takeaways: [
-      'XSS = foreign text runs as code.',
+      'XSS = untrusted text runs as code.',
       '`textContent` instead of `innerHTML`.',
       'Encode when showing, suited to the place.',
       'React protects text, not `dangerouslySetInnerHTML` and not addresses.',
@@ -270,7 +270,7 @@
       },
       {
         title: 'What do the layers stop?',
-        intro: 'There is a hole in the page, and foreign code got in. Which layers do you have?',
+        intro: 'There is a hole in the page, and untrusted code got in. Which layers do you have?',
         markup: `<div class="demo-controls"><label><input type="checkbox" class="xl-c"> strict CSP</label><label><input type="checkbox" class="xl-h"> login cookie with HttpOnly</label></div><div class="demo-stage"><ul class="xl-l"></ul></div><p class="demo-readout xl-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

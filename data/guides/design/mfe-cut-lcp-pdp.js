@@ -99,7 +99,7 @@
         title: 'Smaller and closer',
         body: [
           'Now the browser asks early. Next the load time:',
-          { list: ['**AVIF** or WebP instead of JPEG: often half the size.', '`srcset` and `sizes`: a phone gets a small picture.', '**The same address** as the page: every foreign host first needs a connection, which is two to three round trips.', 'From the CDN near the visitor.'] },
+          { list: ['**AVIF** or WebP instead of JPEG: often half the size.', '`srcset` and `sizes`: a phone gets a small picture.', '**The same address** as the page: every other host first needs a connection, which is two to three round trips.', 'From the CDN near the visitor.'] },
           { play: { id: 'size', title: 'Try it: which picture does a phone take?', js: "const srcset = { 400: 28, 800: 70, 1600: 210 };                 // width: KB\nfunction choose(cssWidth, dpr) {\n  const need = cssWidth * dpr;\n  const w = Object.keys(srcset).map(Number).find(w => w >= need) ?? 1600;\n  return 'needs ' + need + ' px, takes ' + w + ' (' + srcset[w] + ' KB)';\n}\nconsole.log('phone, sizes right: ', choose(360, 2));\nconsole.log('phone, sizes missing:', choose(980, 2));\nconsole.log('laptop:             ', choose(600, 1));", task: 'Without `sizes` the browser assumes the full width of the window. When is this wrong?' } },
           'The first byte comes last. It gets quicker if the page is kept ready in the CDN and the server does not wait for the slowest part.',
           { demo: 0 },

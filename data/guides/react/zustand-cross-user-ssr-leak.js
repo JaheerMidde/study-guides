@@ -39,7 +39,7 @@
           { word: ['Personal data', 'If someone sees the cart, address or name of another person, this is not an ordinary bug but a data protection case. So the order is another one than usual:'] },
           { ordered: ['Go back to the last version without the mistake.', 'Empty the caches (CDN), otherwise the wrong pages go on being delivered.', 'Keep the logs. They are needed to find out who was affected.', 'Inform the people responsible for data protection. There are legal deadlines.'] },
           'Only then look for the reason.',
-          { think: { q: 'Why is it important to say this in the interview before the technical part?', a: 'It shows that you have responsibility for people in view and not only for code. Every further minute someone else could see foreign data.' } }
+          { think: { q: 'Why is it important to say this in the interview before the technical part?', a: 'It shows that you have responsibility for people in view and not only for code. Every further minute someone else could see untrusted data.' } }
         ]
       },
       {
@@ -159,7 +159,7 @@
           { list: ['a `QueryClient` or a Redux store at the top of a file', 'a `Map` as a cache without the user in the key: `cache.get(\'cart\')`', 'a personal page that the CDN keeps for everybody', '`let user` in a helper file'] },
           'And then a test that would have found it. It needs **two people**, and it looks at the HTML from the server:',
           { lines: { title: 'cart.spec.js (Playwright)', lang: 'js', rows: [
-            ['test(\'nobody sees a foreign cart\', async ({ playwright }) => {', 'This test uses no page, only requests.'],
+            ['test(\'nobody sees someone else\'s cart\', async ({ playwright }) => {', 'This test uses no page, only requests.'],
             ['  const open = name => playwright.request.newContext({', 'Creates a visitor. The visitor sends requests without a browser window.'],
             ['    baseURL: \'http://localhost:3000\',', 'The app on this computer.'],
             ['    extraHTTPHeaders: { cookie: \'session=\' + name },', 'Each request sends the cookie of this person.'],
@@ -173,7 +173,7 @@
             ['});', '']
           ] } },
           { demo: 1 },
-          { think: { q: 'Why the HTML and not what you see in the browser?', a: 'In the browser hydration may repair the picture before anybody looks. The foreign data were still in the source code of the page.' } }
+          { think: { q: 'Why the HTML and not what you see in the browser?', a: 'In the browser hydration may repair the picture before anybody looks. The untrusted data were still in the source code of the page.' } }
         ]
       }
     ],
@@ -248,7 +248,7 @@
       {
         id: 'two', viewBox: '0 0 360 150', title: 'Two requests, one after the other',
         desc: 'Server starts, store empty. Ravi comes, store is made with Pen, Bag. Asha comes, store exists, she gets Pen, Bag.',
-        svg: frames([[0, 'The server has just started. The variable is empty.'], [1, 'Ravi comes. There is no store yet, so one is made, with his things.'], [2, 'Asha comes. There is a store already, so hers is not made. She receives his things.'], [3, 'With a factory each request has its own. Nobody sees anything foreign.']].map(([n, t]) => [t, n < 3 ? `${B(110, 20, 140, 54, n === 0 ? 'f-grey d-dash' : 'f-red', 'store', n === 0 ? 'empty' : 'Pen, Bag')}${n ? T(180, 116, n === 1 ? 'Ravi: Pen, Bag' : 'Asha: Pen, Bag', 'd-bold d-mid') : ''}` : `${B(20, 20, 140, 54, 'f-green', 'store of Ravi', 'Pen, Bag')}${B(200, 20, 140, 54, 'f-green', 'store of Asha', 'Book')}${T(180, 116, 'nothing shared', 'd-bold d-mid')}`]))
+        svg: frames([[0, 'The server has just started. The variable is empty.'], [1, 'Ravi comes. There is no store yet, so one is made, with his things.'], [2, 'Asha comes. There is a store already, so hers is not made. She receives his things.'], [3, 'With a factory each request has its own. Nobody sees anything that belongs to others.']].map(([n, t]) => [t, n < 3 ? `${B(110, 20, 140, 54, n === 0 ? 'f-grey d-dash' : 'f-red', 'store', n === 0 ? 'empty' : 'Pen, Bag')}${n ? T(180, 116, n === 1 ? 'Ravi: Pen, Bag' : 'Asha: Pen, Bag', 'd-bold d-mid') : ''}` : `${B(20, 20, 140, 54, 'f-green', 'store of Ravi', 'Pen, Bag')}${B(200, 20, 140, 54, 'f-green', 'store of Asha', 'Book')}${T(180, 116, 'nothing shared', 'd-bold d-mid')}`]))
       }
     ],
     demos: [
@@ -260,7 +260,7 @@
         js(root, G) {
           const $ = s => root.querySelector(s), I = { Ravi: 'Pen, Bag', Asha: 'Book' }; let store = null;
           function reset() { store = null; G.put($('.ws-o'), 'nobody has asked yet'); G.put($('.ws-t'), 'The process has just started.'); }
-          for (const b of root.querySelectorAll('[data-p]')) b.addEventListener('click', () => { const p = b.dataset.p, per = $('.ws-s').value === '1'; if (!per) store ??= p; const from = per ? p : store; G.put($('.ws-o'), p + ' sees: ' + I[from]); G.put($('.ws-t'), from === p ? (per ? 'A store of its own, made for this request.' : 'Right, but only by chance: ' + p + ' was the first one.') : 'A foreign cart! The variable was filled by ' + from + '.'); });
+          for (const b of root.querySelectorAll('[data-p]')) b.addEventListener('click', () => { const p = b.dataset.p, per = $('.ws-s').value === '1'; if (!per) store ??= p; const from = per ? p : store; G.put($('.ws-o'), p + ' sees: ' + I[from]); G.put($('.ws-t'), from === p ? (per ? 'A store of its own, made for this request.' : 'Right, but only by chance: ' + p + ' was the first one.') : 'Someone else\'s cart! The variable was filled by ' + from + '.'); });
           $('.ws-r').addEventListener('click', reset); $('.ws-s').addEventListener('change', reset); reset();
         },
         read: 'Restart, and begin with Asha. Now it is Ravi who is affected.'

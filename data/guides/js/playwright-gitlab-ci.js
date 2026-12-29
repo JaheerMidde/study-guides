@@ -21,7 +21,7 @@
     ask: ['How long do the tests take now, and how long may they take?', 'How many machines may we use at the same time?', 'Are the tests independent of one another? Otherwise that comes first.', 'What should someone see when a test is red?'],
     plain: 'The browser tests take 24 minutes. Nobody waits that long before a merge. The idea: four machines, each does a quarter. So 6 minutes? Not quite. And how do you report come out of four?',
     start: {
-      know: 'You know what a browser test is, and that a pipeline runs commands on a foreign machine after each push.',
+      know: 'You know what a browser test is, and that a pipeline runs commands on a remote machine after each push.',
       need: 'Three tasks: **divide** the tests, let the machines work **in the same surroundings**, and put the results **together**. In the third one most of the mistakes are hidden, because nobody notices when a quarter is missing.'
     },
     words: [

@@ -79,7 +79,7 @@
             ['certain languages', 'numbers, dates, sorting'],
             ['only signed-in people', '`localStorage`, cookie, theme'],
             ['one browser, many different places', 'an extension changes the page'],
-            ['suddenly many, all with the same page', 'the CDN delivers a foreign page']
+            ['suddenly many, all with the same page', 'the CDN delivers another site']
           ] } },
           { play: { id: 'group', title: 'Try it: find the pattern', js: "const reports = [\n  { country: 'IN', hour: 19 }, { country: 'IN', hour: 20 }, { country: 'IN', hour: 22 }, { country: 'IN', hour: 21 },\n  { country: 'JP', hour: 16 }, { country: 'JP', hour: 23 }, { country: 'GB', hour: 23 },\n];\nconst offset = { IN: 5.5, JP: 9, GB: 0 };      // hours ahead of UTC\n\nfor (const r of reports) {\n  const otherDay = r.hour + offset[r.country] >= 24;\n  console.log(r.country, r.hour + ':00 UTC', otherDay ? 'already the next day there' : 'the same day: another cause!');\n}", task: 'One report does not fit. What would you look at in this case?' } },
           { think: { q: 'How does the hour get into the report?', a: 'Send along the time and `Intl.DateTimeFormat().resolvedOptions().timeZone`. In Next.js you get the error itself through `onRecoverableError` or your monitoring tool.' } }

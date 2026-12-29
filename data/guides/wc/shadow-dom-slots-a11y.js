@@ -18,8 +18,8 @@
     concepts: ['web components', 'shadow dom', 'styling', 'accessibility'],
     verified: '2026-12-29',
     goal: 'After this guide you know what the wall of the shadow DOM keeps out and what gets through, and you can build fields in it that a screen reader can name.',
-    ask: ['Does the component stand on **foreign** pages, or only on our own?', 'What may users change: the colour, the spacing, everything?', 'Does it bring its content along, or does the page put something in?', 'Are there fields in it, and where does their label stand?', 'Which browsers and which screen readers are tested?'],
-    plain: 'With a shadow DOM your component has a wall around it. Good: no foreign CSS gets in. But then the page wants to change a colour, and a `<label>` outside does not find its input inside. How do you open the right doors?',
+    ask: ['Does the component appear on **other people\'s** pages, or only on our own?', 'What may users change: the colour, the spacing, everything?', 'Does it bring its content along, or does the page put something in?', 'Are there fields in it, and where is their label?', 'Which browsers and which screen readers are tested?'],
+    plain: 'With a shadow DOM your component has a wall around it. Good: no outside CSS gets in. But then the page wants to change a colour, and a `<label>` outside does not find its input inside. How do you open the right doors?',
     start: {
       know: 'You have written a custom element with `attachShadow` and a `<slot>`.',
       need: 'Remember two things that the wall separates: **CSS rules** and **ids**. Almost every question in this guide can be answered with it.'
@@ -40,7 +40,7 @@
           { word: ['Shadow DOM', 'What stops: all CSS **rules** of the page, even with `!important`. And ids: `document.getElementById` finds nothing in there.'] },
           'What gets through: everything that is **inherited** (`color`, `font-family`) and CSS variables.',
           { play: { id: 'through', title: 'Try it: which of the three lines work?', height: 130, run: true, html: "<style>\n  body { font-family: Georgia, serif; }     /* inherited */\n  p { color: crimson; }                     /* a rule */\n  :root { --line: 4px solid seagreen; }     /* a variable */\n</style>\n<p>A paragraph of the page</p>\n<info-box></info-box>\n\n<script>\ncustomElements.define('info-box', class extends HTMLElement {\n  constructor() {\n    super();\n    this.attachShadow({ mode: 'open' }).innerHTML =\n      '<style>p { border-left: var(--line, 1px solid grey); padding-left: 8px; }</style><p>A paragraph inside</p>';\n  }\n});\n</script>", task: 'Say it before you look: font, red text, green line. Which two get in?' } },
-          'If your component stands only in your own app, you mostly do not need the wall. Without `attachShadow` the content is an ordinary part of the page, and labels, ids and CSS work as always.',
+          'If your component is only used in your own app, you mostly do not need the wall. Without `attachShadow` the content is an ordinary part of the page, and labels, ids and CSS work as always.',
           { think: { q: 'A colleague sets `color: red` on the host. Does the text inside become red?', a: 'Yes, because `color` is inherited. Unless there is a rule of its own inside.' } }
         ]
       },
@@ -65,7 +65,7 @@
           { word: ['`::part()`', 'You release single elements by giving them a name with `part="button"`. The page may then change everything about them:'] },
           { play: { id: 'doors', title: 'Try it: variable and part', height: 150, run: true, html: "<style>\n  .shop buy-box { --box-colour: seagreen; }\n  .shop buy-box::part(button) { border-radius: 20px; text-transform: uppercase; }\n</style>\n<buy-box></buy-box>\n<div class=\"shop\"><buy-box></buy-box></div>\n\n<script>\ncustomElements.define('buy-box', class extends HTMLElement {\n  constructor() {\n    super();\n    this.attachShadow({ mode: 'open' }).innerHTML = `\n      <style>\n        :host { display: block; margin: 6px 0; }\n        button { background: var(--box-colour, steelblue); color: white; border: 0; padding: 10px 16px; }\n      </style>\n      <button part=\"button\">Buy</button>`;\n  }\n});\n</script>", task: 'Try `.shop buy-box button { color: yellow }`. Why does nothing happen?' } },
           { table: { title: 'Which door?', head: ['Door', 'Lets in', 'For'], rows: [['variable', 'one value', 'colour, spacing'], ['part', 'everything about one element', 'when a design has to differ a lot'], ['slot', 'whole content', 'when the page brings its own HTML']] } },
-          'Every door is a **promise**: if you rename it later, foreign pages break. So open few.',
+          'Every door is a **promise**: if you rename it later, other sites break. So open few.',
           { think: { q: 'Why not give each element a `part`, just in case?', a: 'Then you could no longer change anything inside without breaking a page. The wall would be useless.' } }
         ]
       },
@@ -122,7 +122,7 @@
           { word: ['Accessible name', 'A `<label for="q">` connects itself through the id. But ids do not get through the wall. The field then has **no name**, and you cannot see it:'] },
           { code: { label: 'broken', lang: 'html', src: "<label for=\"q\">Search</label>\n<search-box>\n  #shadow-root\n    <input id=\"q\">      <!-- the label does not find it -->\n</search-box>" } },
           'The same is true of `aria-labelledby` and `aria-describedby`, that is, also for error messages. There are three good solutions:',
-          { ordered: ['**Both inside:** the text comes as an attribute, and label and input stand together in the shadow DOM.', '**Both outside:** the page brings label and input in the slot, and your component only arranges them.', '**The host is the field:** `formAssociated`, as in the last guide. Then `<label for>` finds the host.'] },
+          { ordered: ['**Both inside:** the text comes as an attribute, and label and input sit together in the shadow DOM.', '**Both outside:** the page brings label and input in the slot, and your component only arranges them.', '**The host is the field:** `formAssociated`, as in the last guide. Then `<label for>` finds the host.'] },
           { demo: 0 },
           { think: { q: 'How do you notice that the name is missing?', a: 'Not by looking. In the developer tools under "Accessibility", or with a test: `getByRole(\'textbox\', { name: \'Search\' })` finds nothing.' } }
         ]
@@ -159,7 +159,7 @@
       { code: { label: 'text-field.js', lang: 'js', src: "const sheet = new CSSStyleSheet();\nsheet.replaceSync(`\n  :host { display: block; }\n  :host([hidden]) { display: none; }\n  label { display: block; margin-bottom: 4px; }\n  input { font: inherit; padding: 8px; border: 1px solid var(--field-line, #777); border-radius: 6px; }\n  .error { color: var(--field-error, #b3261e); }\n`);\n\nclass TextField extends HTMLElement {\n  static formAssociated = true;\n  static observedAttributes = ['label', 'error'];\n  #internals = this.attachInternals();\n\n  constructor() {\n    super();\n    const root = this.attachShadow({ mode: 'open', delegatesFocus: true });\n    root.adoptedStyleSheets = [sheet];\n    root.innerHTML = `\n      <label for=\"field\"></label>\n      <input id=\"field\" part=\"input\" aria-describedby=\"hint error\">\n      <div id=\"hint\"><slot name=\"hint\"></slot></div>\n      <div id=\"error\" class=\"error\" role=\"alert\"></div>`;\n    root.querySelector('input').addEventListener('input', event => {\n      this.#internals.setFormValue(event.target.value);\n    });\n  }\n\n  attributeChangedCallback(name, before, now) {\n    const root = this.shadowRoot;\n    if (name === 'label') root.querySelector('label').textContent = now;\n    if (name === 'error') {\n      root.querySelector('#error').textContent = now ?? '';\n      root.querySelector('input').setAttribute('aria-invalid', String(Boolean(now)));\n    }\n  }\n  get value() { return this.shadowRoot.querySelector('input').value; }\n}\ncustomElements.define('text-field', TextField);" } },
       { lines: { title: 'The important lines', lang: 'js', rows: [
         ['<label for="field"> … <input id="field">', 'Both inside. So they find each other.'],
-        ['aria-describedby="hint error"', 'Help and error also stand on the same side.'],
+        ['aria-describedby="hint error"', 'Help and error text also sit on the same side.'],
         ['part="input"', 'One door for a different design.'],
         ['<slot name="hint">', 'The page may put a link in it.'],
         ['delegatesFocus: true', '`field.focus()` lands in the input.']
@@ -178,7 +178,7 @@
     say: [
       'Rules stop at the wall. Inherited values and CSS variables get through, and with part and slot I open more doors on purpose.',
       'What the page puts into the slot stays in the page. It is styled there, and I only show it.',
-      'Ids count only on their own side. So label and field stand together, or the host itself is the field.',
+      'Ids count only on their own side. So label and field sit together, or the host itself is the field.',
       'I test by role and name, because a missing name cannot be seen.'
     ],
     follow: [
@@ -223,7 +223,7 @@
     demos: [
       {
         title: 'Does the field have a name?',
-        intro: 'Where do label and input stand?',
+        intro: 'Where do label and input go?',
         markup: `<div class="demo-controls"><label>Label <select class="fn-l"><option value="0">in the page</option><option value="1">in the shadow DOM</option></select></label><label>Input <select class="fn-i"><option value="1">in the shadow DOM</option><option value="0">in the page (slot)</option><option value="2">the host itself is the field</option></select></label></div><div class="demo-stage"><p>A screen reader says: <b class="fn-o"></b></p></div><p class="demo-readout fn-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

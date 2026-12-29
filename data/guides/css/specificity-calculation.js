@@ -128,7 +128,7 @@
           'If you write a strong selector today, you need an even stronger one tomorrow. That is how large projects get stylesheets that nobody can change any more. So:',
           { ordered: ['Usually **one class** per rule: 0, 1, 0.', 'No ids in CSS. If you have only the id, `[id="menu"]` counts like a class.', 'No element name in front: `.button` and not `button.button`.', 'Large groups with `@layer`, basic styles with `:where()`.'] },
           'In an emergency you can write a class twice: `.button.button` is 0, 2, 0 and still fits the same element. It is ugly, but better than `!important`.',
-          { think: { q: 'A foreign library styles with `#widget .title`. How do you overwrite it without an id?', a: 'Load its CSS into a layer: `@import url("widget.css") layer(widget);`. Then every normal rule of yours wins.' } }
+          { think: { q: 'A third-party library styles with `#widget .title`. How do you overwrite it without an id?', a: 'Load its CSS into a layer: `@import url("widget.css") layer(widget);`. Then every normal rule of yours wins.' } }
         ]
       }
     ],
@@ -171,7 +171,7 @@
     ],
     follow: [
       ['Does it matter in which order you write `.a.b` or `.b.a`?', 'No. Both have 0, 2, 0 and fit the same elements.'],
-      ['How do you overwrite a foreign style with an id?', 'I load the foreign CSS into a layer. Then my rules without a layer win.'],
+      ['How do you overwrite a third-party style with an id?', 'I load the outside CSS into a layer. Then my rules without a layer win.'],
       ['Why should you avoid ids in CSS?', 'They are very strong. To overwrite one, you need another id or `!important`.'],
       ['Is the strength a property of the element?', 'No, of the selector. The same element can fit weak and strong rules.']
     ],

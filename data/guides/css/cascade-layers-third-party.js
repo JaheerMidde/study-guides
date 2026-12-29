@@ -17,12 +17,12 @@
     title: 'Taming third-party CSS with cascade layers (@layer)',
     concepts: ['css', 'cascade layers', '@layer', 'third-party css', 'architecture', 'specificity'],
     verified: '2026-12-29',
-    goal: 'After this guide you can use foreign CSS without fighting against it with ever longer selectors and `!important`.',
-    ask: ['Which foreign CSS is there, and how does it get into the page?', 'Are there already `!important` rules against it?', 'Do we want to change its look, or keep it out altogether?'],
+    goal: 'After this guide you can use outside CSS without fighting against it with ever longer selectors and `!important`.',
+    ask: ['Which outside CSS is there, and how does it get into the page?', 'Are there already `!important` rules against it?', 'Do we want to change its look, or keep it out altogether?'],
     plain: 'You use a finished dialog from a library. Its title should be red, so you write `.my-title { color: red }`. Nothing happens. The library has `.dialog .dialog-header h2.title { … }`, which weighs more. So you write a longer selector, and at the next update the game begins again. How do you end it?',
     start: {
       know: 'You know that with several rules for the same thing the more specific selector wins.',
-      need: 'There is a step **before** specificity: **layers**. You put the foreign CSS into a lower layer. Then every rule from a higher layer wins, however short its selector is.'
+      need: 'There is a step **before** specificity: **layers**. You put the outside CSS into a lower layer. Then every rule from a higher layer wins, however short its selector is.'
     },
     words: [
       ['Cascade', 'The rules by which the browser chooses among several values.'], ['Specificity', 'The weight of a selector.'], ['Cascade layer', 'A group of rules with a rank.'], ['Unlayered', 'CSS without a layer. It is stronger than all layers.'], ['Third-party CSS', 'CSS from a library or another provider.'], ['!important', 'Reverses the order.'], ['Reset', 'Rules that take back the look of the browser.'], ['Utility class', 'A small class for one thing, such as `.mt-4`.'], ['revert-layer', 'Go back to the value from the layer below.']
@@ -49,7 +49,7 @@
           { code: { label: 'app.css', lang: 'css', src: "@layer reset, vendor, components, utilities;\n\n@layer reset {\n  * { box-sizing: border-box; }\n}\n@layer components {\n  .my-title { color: red; }\n}\n@layer utilities {\n  .text-green { color: green; }\n}" } },
           { lines: { title: 'The four layers', lang: 'text', rows: [
             ['reset', 'The weakest. A clean beginning.'],
-            ['vendor', 'Foreign CSS.'],
+            ['vendor', 'Outside CSS.'],
             ['components', 'Your own components.'],
             ['utilities', 'The strongest: anyone who writes a small class on an element means it.']
           ] } },
@@ -75,11 +75,11 @@
         title: 'Close the other doors',
         body: [
           { word: ['Unlayered', 'CSS that is in **no** layer is stronger than all layers. That is intended: so old CSS continues to work. But it is also the most frequent trap.'] },
-          'If foreign CSS gets in through another door, it has no layer and beats everything of yours again:',
+          'If outside CSS gets in through another door, it has no layer and beats everything of yours again:',
           { table: { title: 'Doors', head: ['Door', 'Solution'], rows: [
             ['`import \'lib/dialog.css\'` in a JavaScript file', 'import it in the CSS, with `layer(vendor)`'],
             ['the library writes `<style>` itself', 'look for a setting ("CSS layer", "unstyled")'],
-            ['`<link>` from a foreign address', 'your own CSS file with `@import url(…) layer(vendor)`'],
+            ['`<link>` from an unknown address', 'your own CSS file with `@import url(…) layer(vendor)`'],
             ['`style="…"` on the element', 'layers do not help here, only `!important` or a setting']
           ] } },
           { demo: 1 },
@@ -97,7 +97,7 @@
             ['  :scope { padding: 8px; }', '`:scope` is the starting element itself.'],
             ['}', 'The end.']
           ] } },
-          'The second part, `to (…)`, is new for many people. It makes a **hole**: your own content in the foreign dialog is spared. With normal selectors this is hardly possible.',
+          'The second part, `to (…)`, is new for many people. It makes a **hole**: your own content in the third-party dialog is spared. With normal selectors this is hardly possible.',
           'You can even fetch a whole file into it:',
           { code: { label: 'all of the library only inside the dialog', lang: 'css', src: "@layer vendor, components;\n@import url(\"library.css\") layer(vendor) scope((.vendor-dialog));", notes: ['The part `scope(…)` at `@import` is very new. If your browsers do not know it, let the build tool wrap the file, for example with nesting: `.vendor-dialog { … }`.'] } },
           { table: { title: 'Three tools, three questions', head: ['Tool', 'It answers'], rows: [
@@ -116,7 +116,7 @@
           'It sounds absurd but has a purpose. A low layer can **protect** something: `[hidden] { display: none !important }` in `reset` may be cancelled by nobody.',
           'If the library itself uses `!important`, you must go into a layer **below** it. Give yourself one: `@layer reset, overrides, vendor, …`.',
           { word: ['revert-layer', 'And one more helper: "as if my layer said nothing here." The value from the layer below applies again.'] },
-          { think: { q: 'After introducing layers, do you still need `!important`?', a: 'Hardly ever. Mostly only for protecting (`hidden`) and against a foreign `style="…"`.' } }
+          { think: { q: 'After introducing layers, do you still need `!important`?', a: 'Hardly ever. Mostly only for protecting (`hidden`) and against an outside `style="…"`.' } }
         ]
       },
       {
@@ -161,7 +161,7 @@
       { wrong: '"`!important` in the topmost layer is the strongest."', right: 'It is reversed: the lowest one is.' },
       { wrong: '`import \'lib.css\'` in the JavaScript.', right: 'It gets no layer. Import it in the CSS.' },
       { wrong: 'A second `@layer` line with a better order.', right: 'The first mention counts.' },
-      { wrong: 'Expecting that a layer keeps foreign rules away from your page.', right: 'It only orders conflicts. `@scope` or a prefix limits where they apply.' }
+      { wrong: 'Expecting that a layer keeps outside rules away from your page.', right: 'It only orders conflicts. `@scope` or a prefix limits where they apply.' }
     ],
     say: [
       'The browser first asks for importance, then for the layer, and only then for the weight of the selector. So I put the library into a lower layer, and my simple class wins.',
@@ -172,8 +172,8 @@
     follow: [
       ['Why is CSS without a layer the strongest?', 'So that you can begin gradually. If you put a library into a layer, all existing CSS still wins over it.'],
       ['How does this go together with CSS Modules?', 'Well. You write `@layer components { .title { … } }` in the module. The names stay local, the layers are global.'],
-      ['And with Tailwind?', 'From version 4 it uses real layers itself: theme, base, components, utilities. Foreign CSS then goes into a layer of its own before them.'],
-      ['When would you use Shadow DOM instead?', 'If the foreign CSS must not touch my page at all, for example with an embedded widget. That is a fence, layers are only a ranking.'],
+      ['And with Tailwind?', 'From version 4 it uses real layers itself: theme, base, components, utilities. Outside CSS then goes into a layer of its own before them.'],
+      ['When would you use Shadow DOM instead?', 'If the outside CSS must not touch my page at all, for example with an embedded widget. That is a fence, layers are only a ranking.'],
       ['What is the difference between `@layer` and `@scope`?', '`@layer` decides who wins. `@scope` decides where a rule applies, with an upper and a lower border.']
     ],
     quiz: [
@@ -188,7 +188,7 @@
     takeaways: [
       'First the layer, then the selector.',
       'One line fixes the order.',
-      'Foreign CSS always into a layer.',
+      'Outside CSS always into a layer.',
       'Without a layer means: on top.',
       '`!important` reverses everything.'
     ],
@@ -222,7 +222,7 @@
       },
       {
         title: 'Does it get a layer?',
-        intro: 'Foreign CSS comes into the page like this.',
+        intro: 'Outside CSS comes into the page like this.',
         markup: `<div class="demo-stage"><code class="gl-q"></code></div><div class="demo-controls"><button type="button" data-a="1">In a layer</button><button type="button" data-a="0">Without one</button><button type="button" class="gl-n">Next</button></div><p class="demo-readout gl-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

@@ -185,7 +185,7 @@
     follow: [
       ['Would you forbid retries completely?', 'No. A network can really stumble. But each "green on the second try" gets into a list that someone reads.'],
       ['How do you begin with 40 flaky tests?', 'I count which ones fail most often. Mostly a handful makes up most of it, and often with the same cause.'],
-      ['How do you deal with a foreign widget?', 'I replace it in the tests with `page.route`. We do not test other people\'s servers.'],
+      ['How do you deal with a third-party widget?', 'I replace it in the tests with `page.route`. We do not test other people\'s servers.'],
       ['How do you convince the team to spend time on it?', 'With numbers: so many red runs a week without a reason, times the waiting time. And one real mistake that got through because of it.'],
       ['`expect.poll` or `toPass`?', '`poll` for one value that comes from somewhere else, such as an API. `toPass` for a block of several steps. For elements neither, because locator checks wait by themselves.'],
       ['When would you use serial mode?', 'Hardly ever. One mistake skips the rest, and no test can run alone. I write one test with steps instead.'],

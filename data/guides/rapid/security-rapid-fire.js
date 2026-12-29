@@ -25,7 +25,7 @@
       need: 'For each attack, answer three things: **who sends what, why does it work, what stops it?** And one sentence is always true: the browser belongs to the user, so the server decides.'
     },
     words: [
-      ['XSS', 'Cross-site scripting: foreign JavaScript runs in your page.'], ['CSRF', 'Cross-site request forgery: a foreign page makes the browser send a request with your cookies.'], ['Origin', 'Protocol, host and port together.'], ['CORS', 'Rules by which a server allows other origins to read its answers.'], ['CSP', 'Content Security Policy: a header that says from where scripts and other things may come.'], ['HttpOnly', 'A cookie that JavaScript cannot read.'], ['SameSite', 'A cookie attribute that limits sending with requests from other sites.'], ['Escaping', 'Writing characters such as `<` so that they appear as text and not as HTML.'], ['PKCE', 'A proof in the OAuth login that the one who fetches the token also started the login.']
+      ['XSS', 'Cross-site scripting: untrusted JavaScript runs in your page.'], ['CSRF', 'Cross-site request forgery: another site makes the browser send a request with your cookies.'], ['Origin', 'Protocol, host and port together.'], ['CORS', 'Rules by which a server allows other origins to read its answers.'], ['CSP', 'Content Security Policy: a header that says from where scripts and other things may come.'], ['HttpOnly', 'A cookie that JavaScript cannot read.'], ['SameSite', 'A cookie attribute that limits sending with requests from other sites.'], ['Escaping', 'Writing characters such as `<` so that they appear as text and not as HTML.'], ['PKCE', 'A proof in the OAuth login that the one who fetches the token also started the login.']
     ],
     big: [
       { figure: 'pairs' },
@@ -41,10 +41,10 @@
       ] },
       { title: 'CSRF and clickjacking: questions 3 to 5', body: [
         { word: ['CSRF', 'The attacker never sees the answer. The effect of the request is enough.'] },
-        { think: { q: '3. How does CSRF work?', a: 'I am logged in at the bank. A foreign page sends a form to the bank in the background. The browser adds my cookies, and the bank believes it was me. It works because cookies are sent automatically. A token in an `Authorization` header is not affected.' } },
+        { think: { q: '3. How does CSRF work?', a: 'I am logged in at the bank. Another site sends a form to the bank in the background. The browser adds my cookies, and the bank believes it was me. It works because cookies are sent automatically. A token in an `Authorization` header is not affected.' } },
         { word: ['SameSite', '`Lax` sends the cookie from other sites only when someone follows a link. `Strict` never does. `None` always does and needs `Secure`.'] },
-        { think: { q: '4. What protects against CSRF?', a: 'Cookies with `SameSite=Lax` or `Strict`, no changes through GET, and on the server a check of the `Origin` header or a CSRF token that a foreign page cannot know. I use at least two of them, because `SameSite` treats subdomains as the same site.' } },
-        { think: { q: '5. What is clickjacking?', a: 'A foreign page shows mine in an invisible iframe above its own buttons, so people click on something of mine without knowing it. The protection is the header `Content-Security-Policy: frame-ancestors \'self\'`. The older `X-Frame-Options` does the same with fewer choices.' } }
+        { think: { q: '4. What protects against CSRF?', a: 'Cookies with `SameSite=Lax` or `Strict`, no changes through GET, and on the server a check of the `Origin` header or a CSRF token that another site cannot know. I use at least two of them, because `SameSite` treats subdomains as the same site.' } },
+        { think: { q: '5. What is clickjacking?', a: 'Another site shows mine in an invisible iframe above its own buttons, so people click on something of mine without knowing it. The protection is the header `Content-Security-Policy: frame-ancestors \'self\'`. The older `X-Frame-Options` does the same with fewer choices.' } }
       ] },
       { title: 'Browser rules: questions 6 to 8', body: [
         { word: ['Origin', '`https://a.example` and `https://a.example:8443` are two origins, but one site.'] },
@@ -66,7 +66,7 @@
         { word: ['PKCE', 'The app creates a secret, sends its hash at the beginning, and the secret itself when it fetches the token.'] },
         { think: { q: '13. Why does an SPA need PKCE?', a: 'It cannot keep a fixed client secret, since everybody can read its code. With PKCE, a stolen authorisation code is worthless, because the thief lacks the secret of this one login. The old implicit flow should not be used any more.' } },
         { think: { q: '14. May an API key be in the frontend?', a: 'A secret one never. Everything in the bundle is public, also with the prefix `NEXT_PUBLIC_` or `VITE_`. A public key, for example for maps, is fine if it is limited to my domain and to a quota. All others stay on the server, which passes the request on.' } },
-        { think: { q: '15. How do you deal with npm packages?', a: 'Few of them, a lockfile, `npm ci` in the pipeline, automatic updates with tests, and an audit for known gaps. For scripts from a foreign CDN: Subresource Integrity, so that a changed file does not run. Before adding a package, I look at who maintains it.' } }
+        { think: { q: '15. How do you deal with npm packages?', a: 'Few of them, a lockfile, `npm ci` in the pipeline, automatic updates with tests, and an audit for known gaps. For scripts from a third-party CDN: Subresource Integrity, so that a changed file does not run. Before adding a package, I look at who maintains it.' } }
       ] }
     ],
     deeper: [
@@ -91,10 +91,10 @@
       { wrong: '"CORS protects our API."', right: 'It controls reading in the browser. The server must check rights.' },
       { wrong: '"HttpOnly prevents XSS."', right: 'It only keeps the cookie from being read. The script can still act.' },
       { wrong: '"A JWT is encrypted."', right: 'It is signed, and everybody can read it.' },
-      { wrong: 'Confusing XSS and CSRF.', right: 'XSS: foreign code in my page. CSRF: a foreign page uses my cookies.' }
+      { wrong: 'Confusing XSS and CSRF.', right: 'XSS: untrusted code in my page. CSRF: another site uses my cookies.' }
     ],
     say: [
-      'XSS means foreign code runs in my page. Escaping and sanitising prevent it, and a CSP limits the damage. CSRF means a foreign page uses my cookies. SameSite and an origin check or token stop it.',
+      'XSS means untrusted code runs in my page. Escaping and sanitising prevent it, and a CSP limits the damage. CSRF means another site uses my cookies. SameSite and an origin check or token stop it.',
       'The same-origin policy blocks reading across origins, and CORS relaxes that in a controlled way. Neither replaces authorisation on the server.',
       'I keep the session in an HttpOnly, Secure, SameSite cookie rather than in localStorage, because any injected script could read localStorage.',
       'Everything in the bundle is public. Secrets and permission checks belong on the server.'
@@ -106,8 +106,8 @@
       ['What do you do when a dependency has a security gap?', 'I check whether our code reaches the affected part, update or override the version, release, and look in the logs for signs of use. Then I write down how we can notice it sooner.']
     ],
     quiz: [
-      ['Foreign code runs in your page. Which attack?', 'XSS'],
-      ['A foreign page sends a request with your cookies. Which attack?', 'CSRF'],
+      ['Untrusted code runs in your page. Which attack?', 'XSS'],
+      ['Another site sends a request with your cookies. Which attack?', 'CSRF'],
       ['Who repairs a CORS error?', 'The server that is called.'],
       ['Which header stops clickjacking?', '`Content-Security-Policy` with `frame-ancestors`.'],
       ['Can you read the content of a JWT?', 'Yes, everybody can.'],
@@ -130,7 +130,7 @@
     ],
     after: [{ stepper: 'csrf' }],
     demos: [],
-    prereqs: [['xss', 'foreign code in the page'], ['cookies-samesite-csrf', 'cookies and CSRF'], ['same-origin-cors', 'origins and CORS'], ['auth-token-storage', 'where tokens live'], ['security-headers-csp', 'headers']],
+    prereqs: [['xss', 'untrusted code in the page'], ['cookies-samesite-csrf', 'cookies and CSRF'], ['same-origin-cors', 'origins and CORS'], ['auth-token-storage', 'where tokens live'], ['security-headers-csp', 'headers']],
     related: ['xss', 'cookies-samesite-csrf', 'same-origin-cors', 'oauth-pkce-sso-logout', 'supply-chain-third-party-sri', 'security-headers-csp'],
     staff: ['Order risks by value and probability, not by how interesting they are.', 'Say how you make the safe way the easy one: lint rules, shared components.', 'Know whom you would call when something has happened.'],
     sources: [
@@ -139,6 +139,6 @@
       ['MDN: Same-origin policy', 'https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy'],
       ['MDN: Content Security Policy', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP']
     ],
-    portal: { good: ['XSS: foreign code in my page, stopped by escaping, sanitising and a CSP. CSRF: a foreign page uses my cookies, stopped by `SameSite` and an origin check or token. Clickjacking: `frame-ancestors`.', 'The same-origin policy forbids reading, CORS allows it selectively, and neither protects an API. Session in an `HttpOnly; Secure; SameSite=Lax` cookie. Bundles are public, and the server checks every right.'], code: { lang: 'text', tags: ['security', 'revision'], src: 'Set-Cookie: __Host-session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n\nContent-Security-Policy: default-src \'self\'; script-src \'self\' \'nonce-r4nd0m\';\n  object-src \'none\'; base-uri \'none\'; frame-ancestors \'self\'\nStrict-Transport-Security: max-age=31536000; includeSubDomains\nX-Content-Type-Options: nosniff\nReferrer-Policy: strict-origin-when-cross-origin' } }
+    portal: { good: ['XSS: untrusted code in my page, stopped by escaping, sanitising and a CSP. CSRF: another site uses my cookies, stopped by `SameSite` and an origin check or token. Clickjacking: `frame-ancestors`.', 'The same-origin policy forbids reading, CORS allows it selectively, and neither protects an API. Session in an `HttpOnly; Secure; SameSite=Lax` cookie. Bundles are public, and the server checks every right.'], code: { lang: 'text', tags: ['security', 'revision'], src: 'Set-Cookie: __Host-session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n\nContent-Security-Policy: default-src \'self\'; script-src \'self\' \'nonce-r4nd0m\';\n  object-src \'none\'; base-uri \'none\'; frame-ancestors \'self\'\nStrict-Transport-Security: max-age=31536000; includeSubDomains\nX-Content-Type-Options: nosniff\nReferrer-Policy: strict-origin-when-cross-origin' } }
   });
 })();

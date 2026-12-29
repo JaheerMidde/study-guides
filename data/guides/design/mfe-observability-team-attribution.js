@@ -26,7 +26,7 @@
     },
     words: [
       ['Stack', 'The list of functions that were running when the error happened.'], ['Owner', 'The team that has to repair it.'], ['Collector', 'The one piece of code that receives all errors.'], ['CORS', 'Permission to read a file from another host.'], ['Error boundary', 'Catches errors while React draws a part.'], ['Source map', 'Translates compressed code back to yours.'], ['Release', 'Which version of a part was running.'], ['Long animation frame', 'A picture that took longer than 50 ms, with the scripts to blame.'], ['INP', 'How long the page takes to react to a click.'], ['Profiler', 'React measures how long a part needed for drawing.'],
-      ['Timing-Allow-Origin', 'Header that lets a foreign host allow exact loading times to be read.']
+      ['Timing-Allow-Origin', 'Header that lets another host allow exact loading times to be read.']
     ],
     big: [
       { figure: 'read' },
@@ -74,7 +74,7 @@
         body: [
           "Not only errors need an owner, slow files do as well. The browser notes for each file how long everything took: `performance.getEntriesByType('resource')`. For files of the parts you see this:",
           { code: { label: 'what the browser gives away', lang: 'js', src: "{ name: 'https://parts.example/search/18/client.js', duration: 840,\n  requestStart: 0, responseStart: 0, transferSize: 0 }      // zeros!" } },
-          '840 ms altogether, and otherwise only zeros. Was the server slow, or is the file large? You do not find out. Why does the browser hide this? From exact times and sizes a foreign page could guess whether someone is signed in elsewhere.',
+          '840 ms altogether, and otherwise only zeros. Was the server slow, or is the file large? You do not find out. Why does the browser hide this? From exact times and sizes another site could guess whether someone is signed in elsewhere.',
           { word: ['Timing-Allow-Origin', 'The other host sends `Timing-Allow-Origin: https://shop.example`. Then this page may see the exact values. With `*` everybody may, and for public files that is all right.'] },
           { play: { id: 'timing', title: 'Try it: divide by part', task: 'Give `basket` the header as well. What do you then find out about it?', js: "const entries = [\n  { name: '/search/18/client.js', duration: 840, requestStart: 120, responseStart: 700, transferSize: 41_000 },\n  { name: '/reviews/7/client.js', duration: 620, requestStart: 90, responseStart: 130, transferSize: 890_000 },\n  { name: '/basket/42/client.js', duration: 900, requestStart: 0, responseStart: 0, transferSize: 0 },\n];\nfor (const e of entries) {\n  const part = e.name.split('/')[1];\n  if (!e.responseStart) { console.log(part.padEnd(8), e.duration, 'ms, reason hidden: Timing-Allow-Origin is missing'); continue; }\n  const waiting = e.responseStart - e.requestStart, loading = e.duration - e.responseStart;\n  console.log(part.padEnd(8), e.duration, 'ms, waiting', waiting, 'loading', loading, '->', waiting > loading ? 'server or cache of this team' : `file too large (${Math.round(e.transferSize / 1000)} kB)`);\n}" } },
           'The same number, 600 to 900 ms, and two quite different tasks. The search team has to look at its cache, the reviews team at its bundle.',
@@ -112,7 +112,7 @@
           { play: { id: 'trace', title: 'Try it: where does the time go?', task: 'Which team would you call? And who would have been called without the picture?', js: "const spans = [\n  { who: 'browser: basket', what: 'click until sent', from: 0, to: 45 },\n  { who: 'network', what: 'way there', from: 45, to: 165 },\n  { who: 'BFF', what: 'check session', from: 165, to: 395 },\n  { who: 'search server', what: 'search', from: 395, to: 475 },\n  { who: 'network', what: 'way back', from: 475, to: 595 },\n  { who: 'browser: search', what: 'draw the list', from: 595, to: 850 },\n];\nfor (const s of spans) console.log(s.who.padEnd(16), ' '.repeat(s.from / 20) + '='.repeat(Math.max(1, (s.to - s.from) / 20)), s.to - s.from, 'ms', s.what);\nconst slowest = spans.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));\nconsole.log('slowest piece:', slowest.who, '-', slowest.what);" } },
           'The search server really needs only 80 ms. Checking the session and drawing cost six times as much. Without this picture two teams would argue about whose number is right.',
           'Do not send this for each visitor, that is too much. One percent is enough, plus **all** with an error. And do not put anything personal into the number. It is random and belongs to one action.',
-          { think: { q: 'Why must the header `traceparent` not go to foreign hosts?', a: 'They do not need it, and an unknown header triggers a preflight request with them. So only add it to your own addresses.' } }
+          { think: { q: 'Why must the header `traceparent` not go to other hosts?', a: 'They do not need it, and an unknown header triggers a preflight request with them. So only add it to your own addresses.' } }
         ]
       },
       {

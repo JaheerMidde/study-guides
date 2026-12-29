@@ -86,7 +86,7 @@
         body: [
           '"Text from outside in `innerHTML`" is reported even if five lines are in between. How does the tool see that? It follows the way of the data:',
           { table: { title: 'Three words', head: ['Word', 'Meaning', 'Examples'], rows: [
-            ['source', 'here something foreign comes in', '`location.search`, an input, an answer of the API'],
+            ['source', 'here something else comes in', '`location.search`, an input, an answer of the API'],
             ['way', 'through which variables does it go?', 'assignments, calls of functions'],
             ['sink', 'here it becomes dangerous', '`innerHTML`, `eval`, `href`, an SQL text']
           ] } },
@@ -107,7 +107,7 @@
             ['**A02** Security misconfiguration', 'Missing security headers, detailed error messages for everybody', 'CSP and the other headers, no source maps for strangers'],
             ['**A03** Software supply chain failures', 'A package contains bad code', 'Lock file, few packages, updates, SRI'],
             ['**A04** Cryptographic failures', 'A page without HTTPS', 'HTTPS everywhere, and no key in the code'],
-            ['**A05** Injection', 'XSS: text of a stranger becomes code', '`textContent`, no `innerHTML` with foreign text'],
+            ['**A05** Injection', 'XSS: text of a stranger becomes code', '`textContent`, no `innerHTML` with untrusted text'],
             ['**A07** Authentication failures', 'A token that any script can read', 'Cookies with `HttpOnly`, `Secure`, `SameSite`']
           ] } },
           'The other four are **A06** insecure design, **A08** software or data integrity failures, **A09** security logging and alerting failures, and **A10** mishandling of exceptional conditions. They concern the server and the planning more.',
@@ -129,8 +129,8 @@
       {
         title: 'Repair one kind: an example',
         body: [
-          'Of the 48 old ones, 19 are the same: `<a target="_blank">` with foreign addresses, and links that take their address from data. Go through this kind once, completely:',
-          { ordered: ['**Understand**: `href={user.website}` is dangerous if someone enters `javascript:alert(1)`. A click then runs foreign code in your page.', '**Repair in one place**: a small function that only lets good addresses through.', '**Replace** all 19 places with a component `SafeLink`.', '**Prevent**: a lint rule that forbids `<a href={…}>` with a variable outside this component.'] },
+          'Of the 48 old ones, 19 are the same: `<a target="_blank">` with outside addresses, and links that take their address from data. Go through this kind once, completely:',
+          { ordered: ['**Understand**: `href={user.website}` is dangerous if someone enters `javascript:alert(1)`. A click then runs untrusted code in your page.', '**Repair in one place**: a small function that only lets good addresses through.', '**Replace** all 19 places with a component `SafeLink`.', '**Prevent**: a lint rule that forbids `<a href={…}>` with a variable outside this component.'] },
           { play: { id: 'href', title: 'Try it: which address gets through?', task: 'Try ` JAVASCRIPT:alert(1)` with a space in front. Would a check with `startsWith` have noticed it?', js: "function safeUrl(input) {\n  try {\n    const url = new URL(input, 'https://shop.example/');\n    return ['https:', 'http:', 'mailto:'].includes(url.protocol) ? url.href : null;\n  } catch { return null; }\n}\nfor (const x of ['https://asha.example', '/profile', 'javascript:alert(1)', 'java\\nscript:alert(1)', 'data:text/html,<script>1</script>'])\n  console.log(JSON.stringify(x).padEnd(40), '->', safeUrl(x) ?? 'BLOCKED');" } },
           'Look at the fourth line: a line break in the middle of the word. The browser removes it and runs it. Anybody who searches for the text "javascript:" overlooks it. So let `URL` read it, exactly as the browser does, and then compare the protocol with a list of **allowed** ones.',
           'React blocks `javascript:` addresses by itself in version 19. Older versions only warn. And your list of allowed ones also covers `data:` and whatever comes next.',
@@ -242,7 +242,7 @@
       ['Is a second tool useful?', 'For another kind of problem, yes: packages, secrets, rights. Two tools for the same thing only bring double work.'],
       ['Which kinds of the OWASP Top 10 concern the frontend most?', 'Injection, which includes XSS, the supply chain with its packages, and wrong settings such as missing headers. Access control concerns us too: the page may only hide, the server must check.'],
       ['What is the difference between cognitive and cyclomatic complexity?', 'Cyclomatic complexity counts the ways through the code, so it tells me how many tests I need. Cognitive complexity also counts the nesting, so it tells me how hard it is to read.'],
-      ['How does a tool find an XSS that goes through five variables?', 'It follows foreign data from the source to a dangerous place, the sink. If there is no cleaning in between, it reports this. It loses the trail in databases and other services.']
+      ['How does a tool find an XSS that goes through five variables?', 'It follows untrusted data from the source to a dangerous place, the sink. If there is no cleaning in between, it reports this. It loses the trail in databases and other services.']
     ],
     quiz: [
       ['What does the supplied gate look at?', 'Only new code.'],
@@ -254,7 +254,7 @@
       ['Under which kind of the OWASP Top 10 does XSS fall?', 'Injection.'],
       ['Why does an `if` in a loop count more than one alone?', 'Because of the nesting. Each level adds a point.'],
       ['When do you bring two similar pieces of code together?', 'If a change in one must always happen in the other as well.'],
-      ['What is a "sink"?', 'A place at which foreign data becomes dangerous, such as `innerHTML`.']
+      ['What is a "sink"?', 'A place at which untrusted data becomes dangerous, such as `innerHTML`.']
     ],
     takeaways: [
       'Rule for the new, plan for the old.',
@@ -299,7 +299,7 @@
         markup: `<div class="demo-stage"><b class="rj-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Repair</button><button type="button" data-a="1">Accept</button><button type="button" data-a="2">False positive</button><button type="button" class="rj-n">Next</button></div><p class="demo-readout rj-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['Repair', 'Accept', 'False positive']; const Q = [['The search word from the address goes into innerHTML', 0, 'Anybody can send someone a prepared link.'], ['"Password in the code": const PASSWORD_LABEL = \'Password\'', 2, 'Only a caption. The tool was misled by the name.'], ['Weak random numbers for a game that is switched off in May', 1, 'Real, but without damage and soon gone. With a date beside it.'], ['Order number from the address is not checked by the server', 0, 'A stranger can see foreign orders. Today.'], ['Old hash function to notice changed files', 2, 'It protects nothing here, it only compares.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['Repair', 'Accept', 'False positive']; const Q = [['The search word from the address goes into innerHTML', 0, 'Anybody can send someone a prepared link.'], ['"Password in the code": const PASSWORD_LABEL = \'Password\'', 2, 'Only a caption. The tool was misled by the name.'], ['Weak random numbers for a game that is switched off in May', 1, 'Real, but without damage and soon gone. With a date beside it.'], ['Order number from the address is not checked by the server', 0, 'A stranger can see other people\'s orders. Today.'], ['Old hash function to notice changed files', 2, 'It protects nothing here, it only compares.']]; let at = 0;
           function draw() { G.put($('.rj-q'), Q[at][0]); G.put($('.rj-r'), 'Finding ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.rj-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + '. ') + w); });
           $('.rj-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
@@ -307,7 +307,7 @@
         read: 'Two of the five are nothing. So blind repairing costs time, and blind clicking away costs security.'
       }
     ],
-    prereqs: [['xss', 'what an attacker can do with a script'], ['vitest-sonarqube-coverage', 'how coverage gets into SonarQube'], ['cookies-samesite-csrf', 'requests from foreign pages']],
+    prereqs: [['xss', 'what an attacker can do with a script'], ['vitest-sonarqube-coverage', 'how coverage gets into SonarQube'], ['cookies-samesite-csrf', 'requests from other sites']],
     related: ['gitlab-ci-mfe-pipeline', 'vitest-sonarqube-coverage', 'supply-chain-third-party-sri', 'xss', 'trusted-types-dom-sinks'],
     staff: [
       'Announce the date on which the gate starts to block, and use the weeks before to remove false alarms.',

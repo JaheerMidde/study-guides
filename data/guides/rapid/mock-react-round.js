@@ -18,7 +18,7 @@
     title: 'Mock round: React, 45 minutes',
     concepts: ['mock interview', 'react', 'hooks', 'revision'],
     build: { kind: 'talk', time: '45 min', needs: ['Four concept questions, about two minutes each', 'One component with mistakes: find and explain them', 'One task: write the hook `useUndo` and use it', 'Two questions about performance and structure'], hints: ['Use the words of React: trigger, render, reconcile, commit, effect.', 'Mistakes: read the component from top to bottom and ask at each hook what happens at the second render.', '`useUndo`: keep past, present and future in one state, and change them in one step.'] },
-    goal: 'After this round you can explain React with its own words, find mistakes in foreign components, and write a hook under time pressure.',
+    goal: 'After this round you can explain React with its own words, find mistakes in other people\'s components, and write a hook under time pressure.',
     ask: ['Which **words** does an interviewer expect for a render?', 'How do you **read** an unknown component for mistakes?', 'How do you design a **hook** so that others can use it?', 'How do you answer "Is it **fast enough**?"'],
     plain: 'In a React round, nobody asks for definitions for long. "Why does this render twice?" "What is wrong here?" "Write me a hook." You need explanations that go to the cause.',
     start: {

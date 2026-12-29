@@ -18,14 +18,14 @@
     concepts: ['security', 'browser', 'architecture', 'governance'],
     verified: '2026-12-29',
     goal: 'After this guide you can switch on a rule in the browser that refuses dangerous HTML by itself, and introduce it in a large old codebase without breaking the site.',
-    ask: ['How large is the codebase, and how old?', 'Where does HTML from other people come in?', 'Which foreign scripts are on the page?', 'Is there already a Content Security Policy?'],
-    plain: 'Someone writes into a review: `<img src=x onerror="steal()">`. If you put this text into the page with `innerHTML`, foreign code runs in the browser of everybody who reads the review. In a codebase with 3,000 files, one single forgotten line is enough. "Everybody please be careful" does not work for years. Trusted Types turns it around: the browser **itself** refuses each text that has not passed through a checked place.',
+    ask: ['How large is the codebase, and how old?', 'Where does HTML from other people come in?', 'Which untrusted scripts are on the page?', 'Is there already a Content Security Policy?'],
+    plain: 'Someone writes into a review: `<img src=x onerror="steal()">`. If you put this text into the page with `innerHTML`, untrusted code runs in the browser of everybody who reads the review. In a codebase with 3,000 files, one single forgotten line is enough. "Everybody please be careful" does not work for years. Trusted Types turns it around: the browser **itself** refuses each text that has not passed through a checked place.',
     start: {
-      know: 'You know what XSS is: foreign text becomes running code.',
+      know: 'You know what XSS is: untrusted text becomes running code.',
       need: 'There are only a few places at which text can become code. They are called **sinks**. With one line in the header, the sinks no longer accept text, only a special object. And this object comes only from one small file. So instead of 3,000 files, you check one.'
     },
     words: [
-      ['XSS', 'Foreign text becomes code in your page.'], ['Sink', 'A place where text can become code.'], ['Trusted Types', 'The rule that sinks accept no plain text.'], ['TrustedHTML', 'The object that a sink does accept.'], ['Policy', 'A named place that makes such objects.'], ['Default policy', 'Is asked if plain text arrives anyway.'], ['Cleaning', 'Removes everything dangerous from HTML.'], ['CSP', 'The header in which the rule stands.'], ['Report-only', 'Reports but forbids nothing.'], ['Ratchet', 'A number may only go down.'],
+      ['XSS', 'Untrusted text becomes code in your page.'], ['Sink', 'A place where text can become code.'], ['Trusted Types', 'The rule that sinks accept no plain text.'], ['TrustedHTML', 'The object that a sink does accept.'], ['Policy', 'A named place that makes such objects.'], ['Default policy', 'Is asked if plain text arrives anyway.'], ['Cleaning', 'Removes everything dangerous from HTML.'], ['CSP', 'The header that holds the rule.'], ['Report-only', 'Reports but forbids nothing.'], ['Ratchet', 'A number may only go down.'],
       ['DOM clobbering', 'HTML without a script changes your program, only with names.']
     ],
     big: [
@@ -40,10 +40,10 @@
           { word: ['Sink', 'Such a place is called a sink. There are three kinds:'] },
           { table: { title: 'The sinks', head: ['Kind', 'Examples', 'What becomes of the text'], rows: [
             ['HTML', '`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`', 'elements, also with `onerror`'],
-            ['Script address', '`script.src`', 'a foreign script is loaded'],
+            ['Script address', '`script.src`', 'an untrusted script is loaded'],
             ['Code', '`eval`, `new Function`, `setTimeout("text")`', 'runs at once']
           ] } },
-          { play: { id: 'find', title: 'Try it: find the sinks', js: "const file = [\n  'title.textContent = review.title;',\n  'box.innerHTML = review.text;',\n  'list.insertAdjacentHTML(\"beforeend\", row);',\n  'const n = box.innerHTML.length;',\n  'setTimeout(save, 100);',\n];\nconst SINK = /\\.(innerHTML|outerHTML)\\s*=(?!=)|insertAdjacentHTML\\(|document\\.write\\(|\\beval\\(/;\nfile.forEach((line, i) => console.log(SINK.test(line) ? 'SINK ' : '     ', i + 1, line));", task: 'Why is line 4 no sink, although `innerHTML` stands in it?' } },
+          { play: { id: 'find', title: 'Try it: find the sinks', js: "const file = [\n  'title.textContent = review.title;',\n  'box.innerHTML = review.text;',\n  'list.insertAdjacentHTML(\"beforeend\", row);',\n  'const n = box.innerHTML.length;',\n  'setTimeout(save, 100);',\n];\nconst SINK = /\\.(innerHTML|outerHTML)\\s*=(?!=)|insertAdjacentHTML\\(|document\\.write\\(|\\beval\\(/;\nfile.forEach((line, i) => console.log(SINK.test(line) ? 'SINK ' : '     ', i + 1, line));", task: 'Why is line 4 no sink, although `innerHTML` appears in it?' } },
           { think: { q: 'Is React not safe anyway?', a: '`{text}` is always safe. But there is `dangerouslySetInnerHTML`, old jQuery code beside it, and libraries that use `innerHTML` themselves.' } }
         ]
       },
@@ -73,7 +73,7 @@
           'And in the header you name the permitted ones: `trusted-types app-html app-script`. So nobody can quickly create a policy of their own that lets everything through.',
           { play: { id: 'policy', title: 'Try it: who may create one?', js: "const allowed = ['app-html', 'app-script'], made = new Set();\nfunction createPolicy(name, rules) {\n  if (!allowed.includes(name)) throw new TypeError('policy \"' + name + '\" is not in the header');\n  if (made.has(name)) throw new TypeError('policy \"' + name + '\" exists already');\n  made.add(name);\n  return rules;\n}\nconst tryIt = (n, r) => { try { createPolicy(n, r); console.log(n, 'created'); } catch (e) { console.log(e.message); } };\ntryIt('app-html', { createHTML: t => 'cleaned: ' + t });\ntryIt('quick', { createHTML: t => t });\ntryIt('app-html', { createHTML: t => t });", task: 'What would the policy "quick" be worth, if it were allowed?' } },
           'A policy `text => text` is a guard who waves everybody through. So the file with the policies has an owner, and a change to it needs two people.',
-          { think: { q: 'The policy for script addresses does not clean anything. What does it do instead?', a: 'It checks: does the address lie in our own folder? If not, it throws an error.' } }
+          { think: { q: 'The policy for script addresses does not clean anything. What does it do instead?', a: 'It checks: is the address in our own folder? If not, it throws an error.' } }
         ]
       },
       {
@@ -107,7 +107,7 @@
           'The third line shows a second kind: in a form, a field with `name="attributes"` hides the **real** property `attributes`. Some home-made cleaners go through `element.attributes` and see nothing dangerous there.',
           'How do you protect yourself? Several small things together:',
           { ordered: ["**No global variables** as settings. With modules (`import config from './config.js'`) there is no way in. This alone solves most of it.", "Look at the **kind**: `typeof x === 'object' && !(x instanceof Element)`.", 'Let the cleaner rename such names: `DOMPurify.sanitize(text, { SANITIZE_NAMED_PROPS: true })` puts `user-content-` in front of each `id` and `name`. GitHub does the same with comments.', 'Trusted Types catch the last step: `s.src = …` with an ordinary text is refused.'] },
-          { think: { q: 'Does a strict CSP help against it?', a: 'Only partly. No foreign code runs directly. But if your own, permitted script loads something from an address that was slipped in, `strict-dynamic` may even allow it.' } }
+          { think: { q: 'Does a strict CSP help against it?', a: 'Only partly. No untrusted code runs directly. But if your own, permitted script loads something from an address that was slipped in, `strict-dynamic` may even allow it.' } }
         ]
       },
       {
@@ -116,7 +116,7 @@
           'If you switch the rule on tomorrow, half of an old site breaks. So four stages:',
           { word: ['Ratchet', '**1. Nothing new.** Count the sinks per file and write the numbers down. In the pipeline: may stay the same or go down, never up.'] },
           { play: { id: 'ratchet', title: 'Try it: the ratchet', js: "function check(old, now) {\n  const bad = [];\n  for (const file of Object.keys(now)) if (now[file] > (old[file] ?? 0)) bad.push(file + ': ' + (old[file] ?? 0) + ' -> ' + now[file]);\n  return bad.length ? 'RED ' + bad.join(', ') : 'green, write down the new numbers';\n}\nconst old = { 'list.js': 4, 'editor.js': 2 };\nconsole.log(check(old, { 'list.js': 3, 'editor.js': 2 }));\nconsole.log(check(old, { 'list.js': 4, 'editor.js': 2, 'new.js': 1 }));", task: 'Why numbers per file, and not only a total?' } },
-          { word: ['Report-only', '**2. Listen.** With the header `Content-Security-Policy-Report-Only` the browser forbids nothing but reports each place, from real visitors. So you also find those in foreign scripts.'] },
+          { word: ['Report-only', '**2. Listen.** With the header `Content-Security-Policy-Report-Only` the browser forbids nothing but reports each place, from real visitors. So you also find those in untrusted scripts.'] },
           { word: ['Default policy', '**3. Tidy up**, the most frequent place first. For what remains there is a policy with the special name `default`: it is asked whenever plain text arrives at a sink. It cleans and counts. It is a crutch with an end date.'] },
           '**4. Switch on**: first the test system, then 1 percent of the visitors, then everybody.',
           { play: { id: 'reports', title: 'Try it: where to begin?', js: "const reports = [...Array(700).fill('tagmanager.js:1'), ...Array(250).fill('list.js:88'), ...Array(40).fill('editor.js:12'), 'old.js:5'];\nconst by = Object.groupBy(reports, r => r);\nlet sum = 0;\nfor (const [place, all] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) {\n  sum += all.length;\n  console.log(place.padEnd(18), String(all.length).padStart(4), ' together', Math.round(sum / reports.length * 100) + ' %');\n}", task: 'The first place is not in your code. What do you do with it?' } },
@@ -127,7 +127,7 @@
         title: 'What it cannot do',
         body: [
           { word: ['CSP', 'Trusted Types only looks at what happens in the **browser** at the sinks. Three things pass by it:'] },
-          { list: ['HTML that comes **from the server** already with the foreign code in it. Against this: escape on the server, and `script-src` with a nonce.', 'A malicious package in your **own** bundle. It already runs with all rights.', 'Addresses like `javascript:…` in a link. Check them yourself: only `https:` and `mailto:`.'] },
+          { list: ['HTML that comes **from the server** already with the untrusted code in it. Against this: escape on the server, and `script-src` with a nonce.', 'A malicious package in your **own** bundle. It already runs with all rights.', 'Addresses like `javascript:…` in a link. Check them yourself: only `https:` and `mailto:`.'] },
           { play: { id: 'link', title: 'Try it: a dangerous link', js: "function safeLink(text) {\n  try {\n    const url = new URL(text, 'https://shop.example');\n    return ['https:', 'mailto:'].includes(url.protocol) ? url.href : 'refused (' + url.protocol + ')';\n  } catch { return 'no address'; }\n}\nfor (const t of ['/help', 'https://example.com', 'javascript:steal()', ' JaVaScRiPt:steal()']) console.log(JSON.stringify(t), '->', safeLink(t));", task: 'Why is a check with `startsWith("javascript:")` not enough? Look at the last line.' } },
           'So it is one wall among several. But it is the one that catches the most frequent mistake, and it does so without anybody having to think of it.',
           { demo: 1 },
@@ -175,11 +175,11 @@
       'It does not replace the rest. HTML that is wrong already on the server needs a nonce for scripts, and a malicious package already has all rights.'
     ],
     follow: [
-      ['How does this go together with a CSP with a nonce?', 'They complement each other. The nonce prevents foreign `<script>` tags in the HTML from the server. Trusted Types prevents text from becoming code later in the browser.'],
+      ['How does this go together with a CSP with a nonce?', 'They complement each other. The nonce prevents injected `<script>` tags in the HTML from the server. Trusted Types prevents text from becoming code later in the browser.'],
       ['Does it cost speed?', 'The check itself practically nothing. Cleaning costs about a millisecond for a long article. So clean once per text and not at each rendering.'],
       ['The tag manager breaks because of the rule. What then?', 'First ask whether it is still needed. If so: into an iframe, or a policy of its own with strict addresses. Never a policy that lets everything through.'],
-      ['How do you convince a team?', 'With the list from report-only: "These are 41 places at which foreign text can become code." After that the conversation is a different one.'],
-      ['What is DOM clobbering?', 'HTML without any script whose `id` or `name` has the same name as a global variable. The program takes the element for its setting. Against it: modules, checking the kind, and a prefix for foreign ids.']
+      ['How do you convince a team?', 'With the list from report-only: "These are 41 places at which untrusted text can become code." After that the conversation is a different one.'],
+      ['What is DOM clobbering?', 'HTML without any script whose `id` or `name` has the same name as a global variable. The program takes the element for its setting. Against it: modules, checking the kind, and a prefix for outside ids.']
     ],
     quiz: [
       ['What is a sink?', 'A place where text can become code.'],
@@ -239,13 +239,13 @@
         read: 'Two walls sometimes catch the same thing. This is intended: one of them may have a gap.'
       }
     ],
-    prereqs: [['xss', 'how foreign text becomes code'], ['security-headers-csp', 'the header in which the rule stands'], ['supply-chain-third-party-sri', 'foreign code on the page']],
+    prereqs: [['xss', 'how untrusted text becomes code'], ['security-headers-csp', 'the header in which the rule stands'], ['supply-chain-third-party-sri', 'untrusted code on the page']],
     related: ['xss', 'security-headers-csp', 'supply-chain-third-party-sri', 'mfe-partner-remote-checkout-sandbox', 'cookies-samesite-csrf'],
     staff: [
       'Send teams finished changes, not work.',
       'Show one number that goes down each week.',
       'Read all policies once a year, update the cleaner.',
-      'Foreign tool: own policy name, iframe, or none.'
+      'Third-party tools: own policy name, iframe, or none.'
     ],
     sources: [
       ['MDN: Trusted Types API', 'https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API'],

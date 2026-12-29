@@ -25,7 +25,7 @@
       need: 'The browser gets **no token at all**. A small server of your own keeps them, and the browser only gets a cookie with a random number that no script can read. All parts simply send requests to this server.'
     },
     words: [
-      ['BFF', 'Backend for frontend: a small server only for this page.'], ['Access token', 'The key for the services. Valid for minutes.'], ['Refresh token', 'With it one gets a new access token.'], ['Session', 'What the server remembers of a signed-in person.'], ['XSS', 'A foreign script runs in your page.'], ['CSRF', 'A foreign page sends requests in the name of the person.'], ['Rotation', 'Each refresh token may be used only once.'], ['Lock', 'Only one may do it, the others wait.'], ['Step-up', 'Prove once more who you are, for one dangerous action.'], ['Passkey', 'Signing in with fingerprint or face instead of a password.'],
+      ['BFF', 'Backend for frontend: a small server only for this page.'], ['Access token', 'The key for the services. Valid for minutes.'], ['Refresh token', 'With it one gets a new access token.'], ['Session', 'What the server remembers of a signed-in person.'], ['XSS', 'A third-party script runs in your page.'], ['CSRF', 'Another site sends requests in the name of the person.'], ['Rotation', 'Each refresh token may be used only once.'], ['Lock', 'Only one may do it, the others wait.'], ['Step-up', 'Prove once more who you are, for one dangerous action.'], ['Passkey', 'Signing in with fingerprint or face instead of a password.'],
       ['PKCE', 'A one-time proof at sign-in, so that a stolen code is worthless.']
     ],
     big: [
@@ -37,18 +37,18 @@
         title: 'No part sees a token',
         body: [
           { word: ['Access token', 'After signing in one gets this key. Anyone who has it **is** the person for the services, from any computer in the world.'] },
-          { word: ['XSS', 'If it is in `localStorage`, one line of a foreign script is enough to take it away.'] },
+          { word: ['XSS', 'If it is in `localStorage`, one line of a third-party script is enough to take it away.'] },
           { word: ['BFF', 'So a small server of your own does the signing in. It keeps the tokens. The parts send their requests to it, and it adds the token and passes them on.'] },
           { word: ['Session', 'The browser only gets a cookie with a long random number, under which the server finds the session:'] },
           { lines: { title: 'The cookie', lang: 'text', rows: [
             ['__Host-sid=8f3c…;', 'Only a number. `__Host-` binds it to exactly this domain.'],
             ['HttpOnly;', 'No script can read it.'],
             ['Secure;', 'Only over HTTPS.'],
-            ['SameSite=Strict;', 'It is not sent with requests that begin on foreign pages.'],
+            ['SameSite=Strict;', 'It is not sent with requests that begin on other sites.'],
             ['Path=/', 'For all parts.']
           ] } },
-          { play: { id: 'steal', title: 'Try it: what can a foreign script get?', js: "const page = { localStorage: { token: 'eyJ-very-secret' }, cookies: [{ name: 'sid', value: '8f3c', httpOnly: true }, { name: 'lang', value: 'en' }] };\nconst readable = p => p.cookies.filter(c => !c.httpOnly).map(c => c.name + '=' + c.value).join('; ');\nconsole.log('from localStorage:', page.localStorage.token);\nconsole.log('from the cookies: ', readable(page));", task: 'What can the script **still** do, although it cannot read the cookie?' } },
-          'Be honest about the limit: as long as the page is open, a foreign script can send requests, and the browser adds the cookie. It only cannot take the key **away** with it. Against this helps a strict Content Security Policy.',
+          { play: { id: 'steal', title: 'Try it: what can a third-party script get?', js: "const page = { localStorage: { token: 'eyJ-very-secret' }, cookies: [{ name: 'sid', value: '8f3c', httpOnly: true }, { name: 'lang', value: 'en' }] };\nconst readable = p => p.cookies.filter(c => !c.httpOnly).map(c => c.name + '=' + c.value).join('; ');\nconsole.log('from localStorage:', page.localStorage.token);\nconsole.log('from the cookies: ', readable(page));", task: 'What can the script **still** do, although it cannot read the cookie?' } },
+          'Be honest about the limit: as long as the page is open, a third-party script can send requests, and the browser adds the cookie. It only cannot take the key **away** with it. Against this helps a strict Content Security Policy.',
           { think: { q: 'Would it be safer to give each part its own token with few rights?', a: 'No. All parts run on the same page, and there each script can get at everything. The border between them only exists on the organisation chart.' } }
         ]
       },
@@ -66,11 +66,11 @@
       {
         title: 'Only from our own page',
         body: [
-          { word: ['CSRF', 'The browser sends cookies by itself. So a foreign page could contain a form that sends an order to you, and the cookie would go along.'] },
+          { word: ['CSRF', 'The browser sends cookies by itself. So another site could contain a form that sends an order to you, and the cookie would go along.'] },
           '`SameSite=Strict` prevents most of this. But other subdomains, such as `blog.example.com`, count as the "same site". So the server also looks from where the request comes:',
-          { play: { id: 'origin', title: 'Try it: let it in or not', js: "function allowed({ method, site, origin }) {\n  if (method === 'GET') return true;                       // reading changes nothing\n  if (site) return site === 'same-origin';                 // header Sec-Fetch-Site, set by the browser\n  return origin === 'https://example.com';                 // older browsers\n}\nconst cases = [['our own page', { method: 'POST', site: 'same-origin' }], ['blog.example.com', { method: 'POST', site: 'same-site' }],\n  ['foreign page', { method: 'POST', site: 'cross-site' }], ['old browser', { method: 'POST', origin: 'https://example.com' }]];\nfor (const [name, r] of cases) console.log(name.padEnd(17), allowed(r));", task: 'Why must a GET request never change anything?' } },
+          { play: { id: 'origin', title: 'Try it: let it in or not', js: "function allowed({ method, site, origin }) {\n  if (method === 'GET') return true;                       // reading changes nothing\n  if (site) return site === 'same-origin';                 // header Sec-Fetch-Site, set by the browser\n  return origin === 'https://example.com';                 // older browsers\n}\nconst cases = [['our own page', { method: 'POST', site: 'same-origin' }], ['blog.example.com', { method: 'POST', site: 'same-site' }],\n  ['other site', { method: 'POST', site: 'cross-site' }], ['old browser', { method: 'POST', origin: 'https://example.com' }]];\nfor (const [name, r] of cases) console.log(name.padEnd(17), allowed(r));", task: 'Why must a GET request never change anything?' } },
           'No script can falsify the header `Sec-Fetch-Site`. The browser sets it itself.',
-          { think: { q: 'An attacker with a program of their own can write any header. Is the check worthless?', a: 'No. They do not have the cookie. The check is against **foreign pages in the browser of the person**, and there the browser sets the header.' } }
+          { think: { q: 'An attacker with a program of their own can write any header. Is the check worthless?', a: 'No. They do not have the cookie. The check is against **other sites in the browser of the person**, and there the browser sets the header.' } }
         ]
       },
       {
@@ -88,9 +88,9 @@
       {
         title: 'A part in an iframe',
         body: [
-          'One of the six parts comes from a foreign company and runs in an `<iframe>` on its own domain. Your cookie does not get there, and that is right. But it needs to know who the customer is. What do you give it?',
+          'One of the six parts comes from another company and runs in an `<iframe>` on its own domain. Your cookie does not get there, and that is right. But it needs to know who the customer is. What do you give it?',
           { table: { title: 'Four ideas', head: ['Idea', 'Judgement'], rows: [
-            ['the access token of the person', '**never**. The foreign company could then do everything on their behalf.'],
+            ['the access token of the person', '**never**. The other company could then do everything on their behalf.'],
             ['a third-party cookie', 'many browsers block them'],
             ['its own sign-in in the window', 'possible, but the person signs in twice'],
             ['a **small token of its own**, made for this part', 'yes']
@@ -118,7 +118,7 @@
         body: [
           { word: ['Step-up', 'Some actions are so dangerous that the session is not enough: change the delivery address, the email, or pay. Perhaps the laptop is simply lying open on a table. So the person has to prove once more who they are.'] },
           { word: ['Passkey', 'This is best done with fingerprint or face. It takes a second, and it cannot be given away on a false page.'] },
-          'A frequent mistake: after the confirmation "everything is open for five minutes". A foreign script then only has to wait. So confirm **one** action, with its values:',
+          'A frequent mistake: after the confirmation "everything is open for five minutes". A third-party script then only has to wait. So confirm **one** action, with its values:',
           { play: { id: 'step', title: 'Try it: bound to one action', js: "const pending = new Map();\nlet n = 0;\nfunction ask(action, values) { const id = 'c' + ++n; pending.set(id, { action, values }); return id; }     // the SERVER remembers it\nfunction confirm(id, passkeyOk) {\n  const p = pending.get(id);\n  pending.delete(id);                                          // valid only once\n  if (!p) return 'refused: unknown or used already';\n  if (!passkeyOk) return 'refused: not confirmed';\n  return 'done: ' + p.action + ' ' + JSON.stringify(p.values);   // exactly what was shown\n}\nconst id = ask('new address', { city: 'Pune' });\nconsole.log(confirm(id, true));\nconsole.log(confirm(id, true));\nconsole.log(confirm('c99', true));", task: 'Why does `confirm` take the values from its memory and not from the request?' } },
           'The dialog belongs to the **shell**, and it shows in plain words what will happen: "Send orders to Pune from now on?"',
           'The parts only call `api()` and wait a little longer.',
@@ -169,11 +169,11 @@
       { wrong: 'Relying only on `SameSite`.', right: 'Subdomains count as the same site. Check `Sec-Fetch-Site`.' },
       { wrong: 'After a confirmation everything is open for five minutes.', right: 'One action, with the values that the server has remembered.' },
       { wrong: 'Signing out deletes only the cookie.', right: 'First the session on the server.' },
-      { wrong: 'Handing a foreign window the access token of the person.', right: 'Make a small token: one recipient, one permission, five minutes, handed over by `postMessage` to a checked origin.' }
+      { wrong: 'Handing a window on another site the access token of the person.', right: 'Make a small token: one recipient, one permission, five minutes, handed over by `postMessage` to a checked origin.' }
     ],
     say: [
       'No part sees a token. A small server of our own does the signing in, keeps the tokens, and gives the browser a cookie with a random number, `HttpOnly`, `Secure` and `SameSite=Strict`. For changes it also checks that the request comes from our own origin.',
-      'I say openly what this does not solve: a foreign script can still send requests while the page is open. Against this I take a strict CSP and an extra confirmation for dangerous things.',
+      'I say openly what this does not solve: a third-party script can still send requests while the page is open. Against this I take a strict CSP and an extra confirmation for dangerous things.',
       'Refresh tokens are valid once. So there is a lock per session in the common store. One renews, the others wait and look again.',
       'For a step-up the server remembers the action with its values, the person confirms with a passkey, and the server carries out what it has remembered, once. Dialog and `api()` belong to the shell.'
     ],
@@ -188,7 +188,7 @@
     quiz: [
       ['Where do the tokens lie?', 'On the server, in the session.'],
       ['What does the browser get?', 'A cookie with a random number that no script can read.'],
-      ['What can a foreign script still do?', 'Send requests as long as the page is open.'],
+      ['What can a third-party script still do?', 'Send requests as long as the page is open.'],
       ['Why a lock when renewing?', 'A refresh token is valid only once. Used twice, it looks like theft.'],
       ['What is a step-up bound to?', 'To one action with its values.'],
       ['What comes first when signing out?', 'Deleting the session on the server.'],
@@ -218,7 +218,7 @@
     ],
     demos: [
       {
-        title: 'A foreign script is on the page',
+        title: 'A third-party script is on the page',
         intro: 'Choose how it is built, and what the script tries.',
         markup: `<div class="demo-controls"><label>Built with <select class="fs-b"><option value="0">token in localStorage</option><option value="1">BFF and cookie</option><option value="2">BFF, cookie and step-up</option></select></label><label>The script <select class="fs-w"><option value="0">sends the token to the attacker</option><option value="1">reads the orders</option><option value="2">changes the delivery address</option></select></label></div><p class="demo-readout fs-r" aria-live="polite"></p>`,
         css: '',
@@ -242,11 +242,11 @@
         read: 'Ask: what could someone do with the open laptop that cannot be taken back?'
       }
     ],
-    prereqs: [['auth-token-storage', 'where to keep a token'], ['cookies-samesite-csrf', 'cookies and foreign pages'], ['mfe-cross-communication', 'how parts talk to each other']],
+    prereqs: [['auth-token-storage', 'where to keep a token'], ['cookies-samesite-csrf', 'cookies and other sites'], ['mfe-cross-communication', 'how parts talk to each other']],
     related: ['auth-token-storage', 'cookies-samesite-csrf', 'oauth-pkce-sso-logout', 'mfe-cross-communication', 'mfe-partner-remote-checkout-sandbox'],
     staff: [
       'Keep the server thin, and give it one owner.',
-      'Foreign companies: iframe, another domain.',
+      'Other companies: iframe, another domain.',
       'Support sessions name both people.',
       'Count sessions that end by a double refresh.'
     ],
@@ -260,7 +260,7 @@
       ['OWASP: Cross-Site Request Forgery Prevention', 'https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html']
     ],
     portal: {
-      good: ['BFF: the tokens lie in the session on the server, the browser gets a `__Host-` cookie (`HttpOnly; Secure; SameSite=Strict`), and changes need `Sec-Fetch-Site: same-origin`. A foreign script can no longer take a token away, but can still act while the page is open. Renew behind a lock in the **common store**, and look again afterwards.', 'A step-up is bound to **one action**: the server remembers action and values, a passkey confirms, and the server carries out what it has remembered, once. One `api()` from the shell handles 401 with one dialog. Signing out begins on the server.'],
+      good: ['BFF: the tokens lie in the session on the server, the browser gets a `__Host-` cookie (`HttpOnly; Secure; SameSite=Strict`), and changes need `Sec-Fetch-Site: same-origin`. A third-party script can no longer take a token away, but can still act while the page is open. Renew behind a lock in the **common store**, and look again afterwards.', 'A step-up is bound to **one action**: the server remembers action and values, a passkey confirms, and the server carries out what it has remembered, once. One `api()` from the shell handles 401 with one dialog. Signing out begins on the server.'],
       code: { lang: 'js', tags: ['bff', 'refresh token', 'step-up', 'passkey'], src: "async function tokenFor(sid) {\n  while (true) {\n    const s = await store.get(sid);\n    if (!s) return null;\n    if (s.expires - 30_000 > Date.now()) return s.access;\n    if (!(await store.lock(sid, 10_000))) { await sleep(20); continue; }   // wait, look again\n    try {\n      const again = await store.get(sid);\n      if (again.expires - 30_000 > Date.now()) return again.access;        // someone was quicker\n      const next = await renew(again.refresh);                              // valid only once\n      if (!next) { await store.del(sid); return null; }\n      await store.set(sid, { ...again, ...next });\n      return next.access;\n    } finally { await store.unlock(sid); }\n  }\n}" }
     }
   });

@@ -159,7 +159,7 @@
       { wrong: '`className.includes(name)`', right: '`classList.contains(name)`, which compares whole names.' },
       { wrong: '`childNodes` for a search by class.', right: '`children`. A text node has no `classList`, and the code throws.' },
       { wrong: 'Changing classes while looping over a live collection.', right: 'Copy it first: `[...collection]`.' },
-      { wrong: 'Building a selector from foreign text without `CSS.escape`.', right: 'Names that begin with a digit or contain a colon throw an error.' }
+      { wrong: 'Building a selector from untrusted text without `CSS.escape`.', right: 'Names that begin with a digit or contain a colon throw an error.' }
     ],
     say: [
       'The DOM is a tree, so I do a depth-first traversal: check the element, then recurse into each child. Checking before the recursion gives document order.',

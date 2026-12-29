@@ -140,7 +140,7 @@
           { word: ['bfcache', 'If one leaves the page completely, the browser can **freeze** it: with everything, also JavaScript and typed text. On Back it thaws it. That takes a few milliseconds.'] },
           { stepper: 'freeze' },
           'But it refuses if something speaks against it. The most frequent reasons:',
-          { word: ['unload', 'A listener for `unload`. Often from a foreign script. Use `pagehide` instead.'] },
+          { word: ['unload', 'A listener for `unload`. Often from a third-party script. Use `pagehide` instead.'] },
           { word: ['no-store', 'The page says "do not keep". Right for a bank statement, unnecessary for an article.'] },
           { word: ['pagehide', '**Open connections**, such as a socket. Close them in `pagehide`:'] },
           { code: { label: 'connection.js', lang: 'js', src: "let socket;\nconst connect = () => { socket = new WebSocket('wss://example.com/live'); };\n\naddEventListener('pagehide', () => socket?.close());\naddEventListener('pageshow', event => { if (event.persisted) connect(); });\nconnect();" } },
@@ -155,7 +155,7 @@
           { play: { id: 'gain', title: 'Try it: the average change of page', task: 'Raise `restored` to 0.9. How much does the average fall?', js: "const visits = 1000, backShare = 0.2;\nconst time = { load: 2400, thawed: 50 };                  // ms until the page is visible\n\nfor (const restored of [0, 0.5, 0.9]) {\n  const back = visits * backShare;\n  const total = (visits - back) * time.load + back * (restored * time.thawed + (1 - restored) * time.load);\n  console.log('thawed', restored * 100 + ' %', '-> average', Math.round(total / visits), 'ms');\n}" } },
           'No picture has become smaller and no script quicker, and the average still falls clearly. For the people who press Back it is not a little better but immediate.',
           'For the measured values this counts as well: a thawed page is a visit of its own, with a very good LCP and a CLS of 0. So each reason that you remove also improves your numbers.',
-          { think: { q: 'Your share of thawed pages falls from 70 to 10 percent, without a release of yours. Where do you look?', a: 'At the reasons in `notRestoredReasons`. Very often a foreign script has a new `unload` listener. Forbid it for all with the header `Permissions-Policy: unload=()`.' } }
+          { think: { q: 'Your share of thawed pages falls from 70 to 10 percent, without a release of yours. Where do you look?', a: 'At the reasons in `notRestoredReasons`. Very often a third-party script has a new `unload` listener. Forbid it for all with the header `Permissions-Policy: unload=()`.' } }
         ]
       },
       {
@@ -167,7 +167,7 @@
           { code: { label: 'thaw.js', lang: 'js', src: "addEventListener('pageshow', async event => {\n  if (!event.persisted) return;                    // an ordinary load\n  const { user } = await (await fetch('/api/me')).json();\n  if (!user) return location.reload();             // signed out: show nothing old\n  refreshCart();                                   // only what must not be old\n});" } },
           'Only refresh what really must be fresh. If you load everything again, the advantage is gone.',
           { demo: 1 },
-          'And measure in live operation how many Back visits were thawed: with `event.persisted`, and the reasons for refusal from `performance.getEntriesByType(\'navigation\')[0].notRestoredReasons`. A new foreign script can spoil it overnight.',
+          'And measure in live operation how many Back visits were thawed: with `event.persisted`, and the reasons for refusal from `performance.getEntriesByType(\'navigation\')[0].notRestoredReasons`. A new third-party script can spoil it overnight.',
           { think: { q: 'Is it dangerous that a thawed page shows an old price?', a: 'For looking, no. When buying, the server checks the price anyway. But cart and sign-in should be refreshed.' } }
         ]
       }
@@ -278,7 +278,7 @@
         read: 'Few things, but the right ones. Otherwise Back is not instant any more.'
       }
     ],
-    prereqs: [['app-router-rendering', 'what the server does when you open a page'], ['rendering-modes', 'static and dynamic pages'], ['tame-third-party-scripts', 'why foreign code changes how your page behaves']],
+    prereqs: [['app-router-rendering', 'what the server does when you open a page'], ['rendering-modes', 'static and dynamic pages'], ['tame-third-party-scripts', 'why untrusted code changes how your page behaves']],
     related: ['gssp-to-app-router', 'tame-third-party-scripts', 'core-web-vitals-lcp-inp-cls', 'react-19-2-activity-compiler', 'lcp-38s-nextjs-pdp'],
     staff: [
       'Record the share of thawed pages per type of page, and set an alarm for a sudden drop.',

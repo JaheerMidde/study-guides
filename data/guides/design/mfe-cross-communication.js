@@ -105,7 +105,7 @@
           'The basket team wants to send `items` instead of `count`. But four teams listen, and each releases when it wants.',
           'As with every contract: first both, then change over, then remove. Put both forms into **one** message:',
           { play: { id: 'forms', title: 'Try it: two forms', js: "const note = { rev: 12, v1: { count: 3 }, v2: { items: 2, pieces: 3 } };\nconst oldHeader = n => 'old header: ' + n.v1.count;\nconst newHeader = n => 'new header: ' + n.v2.pieces + ' pieces';\nconsole.log(oldHeader(note));\nconsole.log(newHeader(note));\n\n// as two messages instead\nlet both = 0;\nfor (const m of [{ kind: 'basket.v1' }, { kind: 'basket.v2' }]) both++;\nconsole.log('anyone who knows both would react', both, 'times');", task: 'How does the basket team find out that nobody reads `v1` any more?' } },
-          { word: ['structuredClone', 'And send a **copy**. If you send your own object, a foreign part can change it, and with this your state. `structuredClone` copies, and it refuses functions. That is good, since functions do not belong in a message.'] },
+          { word: ['structuredClone', 'And send a **copy**. If you send your own object, an outside part can change it, and with this your state. `structuredClone` copies, and it refuses functions. That is good, since functions do not belong in a message.'] },
           { demo: 0 },
           { think: { q: 'May the basket team simply add a field?', a: 'Yes, anyone who does not know it ignores it. Only removing, renaming or giving a new meaning breaks something.' } }
         ]

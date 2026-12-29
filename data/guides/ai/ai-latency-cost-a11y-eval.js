@@ -22,7 +22,7 @@
     plain: 'The assistant in your shop works. But four complaints arrive. "It takes ages." "It costs us ₹400,000 a month." "My screen reader reads out every syllable by itself." And a colleague says: "I changed the instructions, it is much better now!" They tried it with three questions. How do you handle these four without guessing?',
     start: {
       know: 'You know that a model gets a text and writes its answer piece by piece.',
-      need: 'The order matters. First a **collection of questions** with which you can measure whether the answers are good. Only then quicker and cheaper. Otherwise you save money and do not notice that the answers become wrong.'
+      need: 'The order matters. First a **collection of questions** you can use to measure whether the answers are good. Only then quicker and cheaper. Otherwise you save money and do not notice that the answers become wrong.'
     },
     words: [
       ['Token', 'A piece of text, about three quarters of a word. One pays by tokens.'], ['Time to the first word', 'From sending until something can be seen.'], ['p95', '95 of 100 are quicker than this.'], ['Prompt', 'Everything that the model gets: instructions, conversation, question.'], ['Prompt cache', 'The provider remembers the beginning and makes it cheaper.'], ['Live region', 'Text that a screen reader reads out by itself.'], ['Evaluation', 'Testing with a fixed collection of questions.'], ['Must-question', 'It may never go wrong.'], ['Sign test', 'Calculates whether a difference could be luck.']
@@ -37,7 +37,7 @@
         body: [
           { word: ['Time to the first word', 'Ten seconds in front of an empty box are endless. Ten seconds in which text appears are pleasant. So measure when the **first word** can be seen, and only then the end.'] },
           { word: ['p95', 'And not the average. If 95 people wait one second and five wait 20, the average is about two. It hides precisely those who complain.'] },
-          { play: { id: 'p95', title: 'Try it: average and p95', js: "const times = [...Array(94).fill(0.9), ...Array(6).fill(20)];\nconst average = times.reduce((a, b) => a + b, 0) / times.length;\nconst p = (list, n) => list.toSorted((a, b) => a - b)[Math.ceil(list.length * n / 100) - 1];\nconsole.log('average:', average.toFixed(1), 's');\nconsole.log('p50:', p(times, 50), 's  p95:', p(times, 95), 's');", task: 'With which of the three numbers would you calm down your boss, and with which would you find the problem?' } },
+          { play: { id: 'p95', title: 'Try it: average and p95', js: "const times = [...Array(94).fill(0.9), ...Array(6).fill(20)];\nconst average = times.reduce((a, b) => a + b, 0) / times.length;\nconst p = (list, n) => list.toSorted((a, b) => a - b)[Math.ceil(list.length * n / 100) - 1];\nconsole.log('average:', average.toFixed(1), 's');\nconsole.log('p50:', p(times, 50), 's  p95:', p(times, 95), 's');", task: 'Which of the three numbers would calm your boss down, and which would help you find the problem?' } },
           'What helps for the first word: show the answer while it is arriving, send less text, and do not do three things one after the other beforehand.',
           { think: { q: 'Before the answer your server looks for matching documents, for two seconds. What do you show?', a: 'Something true: "Looking in the help pages …". Not an invented progress bar.' } }
         ]

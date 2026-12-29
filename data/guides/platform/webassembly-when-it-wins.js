@@ -25,7 +25,7 @@
       need: 'Think of WebAssembly as a **second machine** beside JavaScript. It calculates well but has a memory of its own and understands only numbers. So everything has to be carried across. The question is always: is the calculation large compared with the carrying?'
     },
     words: [
-      ['WebAssembly', 'A compact format for programs that the browser can run. In short: Wasm.'], ['Module', 'A finished `.wasm` file.'], ['Compiler', 'Translates C, C++ or Rust into Wasm.'], ['Border', 'The place where JavaScript and Wasm meet. Only numbers cross it.'], ['Linear memory', 'One long row of bytes that belongs to the module.'], ['View', 'A `Uint8Array` with which JavaScript looks into this memory.'], ['SIMD', 'One command calculates with 16 numbers at once.'], ['Worker', 'A thread beside the page.'], ['wasm-unsafe-eval', 'The permission in the CSP.']
+      ['WebAssembly', 'A compact format for programs that the browser can run. In short: Wasm.'], ['Module', 'A finished `.wasm` file.'], ['Compiler', 'Translates C, C++ or Rust into Wasm.'], ['Border', 'The place where JavaScript and Wasm meet. Only numbers cross it.'], ['Linear memory', 'One long row of bytes that belongs to the module.'], ['View', 'A `Uint8Array` that JavaScript uses to look into this memory.'], ['SIMD', 'One command calculates with 16 numbers at once.'], ['Worker', 'A thread beside the page.'], ['wasm-unsafe-eval', 'The permission in the CSP.']
     ],
     big: [
       { figure: 'two' },
@@ -40,7 +40,7 @@
           { word: ['Module', 'The result is a `.wasm` file. JavaScript loads it and can then call its functions like ordinary ones.'] },
           { play: { id: 'add', title: 'Try it: a real module of 41 bytes', wait: 300, js: "// this is what a compiler makes of: int add(int a, int b) { return a + b; }\nconst bytes = new Uint8Array([0,97,115,109, 1,0,0,0, 1,7,1,96,2,127,127,1,127, 3,2,1,0, 7,7,1,3,97,100,100,0,0, 10,9,1,7,0,32,0,32,1,106,11]);\nWebAssembly.instantiate(bytes).then(({ instance }) => {\n  const { add } = instance.exports;\n  console.log('size:', bytes.length, 'bytes');\n  console.log('add(2, 3) =', add(2, 3));\n  console.log('add(2000000000, 2000000000) =', add(2000000000, 2000000000));\n  console.log('add(\"4\", 2.9) =', add('4', 2.9));\n});", task: 'Why does the large sum become negative? In what does an `int` in C differ from a number in JavaScript?' } },
           'It runs in the same closed box as JavaScript: no files, no network, no DOM. If it needs something, it has to ask JavaScript.',
-          { think: { q: 'Is a `.wasm` file therefore safe?', a: 'Not more than a script. It can only do what you allow it, but it is foreign code all the same, and you can read it even less.' } }
+          { think: { q: 'Is a `.wasm` file therefore safe?', a: 'Not more than a script. It can only do what you allow it, but it is untrusted code all the same, and you can read it even less.' } }
         ]
       },
       {
@@ -56,7 +56,7 @@
             ['section 10', 'the **code**: get number 0, get number 1, add, end']
           ] } },
           'The code works with a pile. "Get" puts a value on top. "Add" takes the two uppermost ones away and puts the sum there:',
-          { play: { id: 'stackmachine', title: 'Try it: calculate like the machine', task: 'Calculate `(2 + 3) * 4`. In which order do the commands have to stand?', js: "function run(code, args) {\n  const pile = [];\n  for (const [command, n] of code) {\n    if (command === 'get') pile.push(args[n]);\n    if (command === 'const') pile.push(n);\n    if (command === 'add') pile.push((pile.pop() + pile.pop()) | 0);          // | 0: whole number with 32 bits\n    if (command === 'mul') pile.push(Math.imul(pile.pop(), pile.pop()));\n    console.log(command.padEnd(6), n ?? '', '-> pile', pile);\n  }\n  return pile.pop();\n}\nconsole.log('result:', run([['get', 0], ['get', 1], ['add']], [40, 2]));" } },
+          { play: { id: 'stackmachine', title: 'Try it: calculate like the machine', task: 'Calculate `(2 + 3) * 4`. In which order do the commands have to go?', js: "function run(code, args) {\n  const pile = [];\n  for (const [command, n] of code) {\n    if (command === 'get') pile.push(args[n]);\n    if (command === 'const') pile.push(n);\n    if (command === 'add') pile.push((pile.pop() + pile.pop()) | 0);          // | 0: whole number with 32 bits\n    if (command === 'mul') pile.push(Math.imul(pile.pop(), pile.pop()));\n    console.log(command.padEnd(6), n ?? '', '-> pile', pile);\n  }\n  return pile.pop();\n}\nconsole.log('result:', run([['get', 0], ['get', 1], ['add']], [40, 2]));" } },
           'Of course the browser does not really run it like this. It translates the commands into machine code, while the file is still loading. And because the types are fixed beforehand, it does not have to guess as with JavaScript. So it is quick **from the first call on**.',
           'With JavaScript the engine first watches a function for a while, and then translates it. If suddenly a text comes and not a number, it has to throw the fast version away. With Wasm this cannot happen. This is the real advantage: not "faster", but **reliably** the same speed.',
           { think: { q: 'Does one ever write such commands by hand?', a: 'Practically never. There is a readable form (WAT) for looking and searching for mistakes. You write in Rust, C or another language, and a compiler makes the file.' } }
@@ -86,7 +86,7 @@
       {
         title: 'Measure the whole way',
         body: [
-          'A test that measures only the calculation nearly always lies. The whole way is: load the file, copy in, calculate, copy out.',
+          'A test that measures only the calculation almost always lies. The whole way is: load the file, copy in, calculate, copy out.',
           { table: { title: 'Brightening a photo of 48 MB, an example', head: ['Way', 'Copying', 'Calculating', 'Together'], rows: [
             ['JavaScript', '0', '72', '72 ms'],
             ['C as Wasm', '23', '46', '69 ms'],
@@ -131,7 +131,7 @@
         'For finished code its own. For something new, often Rust, since `wasm-bindgen` writes the glue at the border. Go and others bring their whole runtime along, and with it several megabytes.'
       ] },
       { title: 'Several threads', body: [
-        'They are possible with `SharedArrayBuffer`. For this the page needs two headers (COOP and COEP), and these make foreign pictures and widgets more difficult. So only if one core is not enough.'
+        'They are possible with `SharedArrayBuffer`. For this the page needs two headers (COOP and COEP), and these make images from other sites and widgets more difficult. So only if one core is not enough.'
       ] },
       { title: 'And the graphics card?', body: [
         'For very much identical arithmetic (large pictures, AI models), WebGPU can be far quicker still. But it is not available everywhere, and copying costs there as well.'
@@ -235,7 +235,7 @@
       'Ask who will repair the second language in two years.',
       'Measure from the press to the first result with an empty cache.',
       'Keep the JavaScript version as a reference and a way back.',
-      'Treat a `.wasm` file like any foreign code, glue included.'
+      'Treat a `.wasm` file like any untrusted code, glue included.'
     ],
     sources: [
       ['MDN: WebAssembly concepts', 'https://developer.mozilla.org/en-US/docs/WebAssembly/Guides/Concepts'],

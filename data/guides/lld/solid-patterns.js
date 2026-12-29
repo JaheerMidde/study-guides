@@ -25,7 +25,7 @@
       need: 'Do not learn the patterns by their definitions but by the **pain** that they take away. Each one is an answer to an annoyance that you have already had.'
     },
     words: [
-      ['SOLID', 'Five rules for code that you can change easily.'], ['Single responsibility', 'S: only one reason to change.'], ['Open/closed', 'O: add something new without changing the old.'], ['Liskov substitution', 'L: a stand-in must keep the promises of the original.'], ['Interface segregation', 'I: only ask for what you need.'], ['Dependency inversion', 'D: your rules do not depend on foreign details.'], ['Strategy', 'Several ways of doing the same thing, exchangeable.'], ['Factory', 'One place that decides what is created.'], ['Adapter', 'Translates a foreign shape into yours.'], ['Refactoring', 'Rebuilding code without changing its behaviour.'], ['Contract', 'What everybody may rely on.'],
+      ['SOLID', 'Five rules for code that you can change easily.'], ['Single responsibility', 'S: only one reason to change.'], ['Open/closed', 'O: add something new without changing the old.'], ['Liskov substitution', 'L: a stand-in must keep the promises of the original.'], ['Interface segregation', 'I: only ask for what you need.'], ['Dependency inversion', 'D: your rules do not depend on outside details.'], ['Strategy', 'Several ways of doing the same thing, exchangeable.'], ['Factory', 'One place that decides what is created.'], ['Adapter', 'Translates an external shape into yours.'], ['Refactoring', 'Rebuilding code without changing its behaviour.'], ['Contract', 'What everybody may rely on.'],
       ['Composition', 'Put something together out of small parts.'],
       ['Inheritance', 'A class takes over everything from another one: `extends`.'],
       ['Singleton', 'There is exactly one of it in the whole program.'],
@@ -34,7 +34,7 @@
     ],
     big: [
       { figure: 'five' },
-      'We take one example through the whole guide: the shipping costs of a shop. First there is only the post, then come a courier and picking it up. With every new way the `if` grows, and it stands in four places.'
+      'We take one example through the whole guide: the shipping costs of a shop. First there is only the post, then come a courier and picking it up. With every new way the `if` grows, and it appears in four places.'
     ],
     lesson: [
       {
@@ -92,7 +92,7 @@
         body: [
           '"Composition over inheritance" is a sentence that every interviewer knows. What does it mean?',
           { word: ['Inheritance', '`class IconButton extends Button`. The new class **is** a button and gets everything from it, whether it wants it or not.'] },
-          { word: ['Composition', 'The new thing **has** or **uses** other things: a button in which an icon stands.'] },
+          { word: ['Composition', 'The new thing **has** or **uses** other things: a button with an icon inside.'] },
           'It begins harmlessly. Then come the wishes: a button with an icon, one with a loading state, one with both, one as a link with an icon:',
           { play: { id: 'classes', title: 'Try it: how many classes?', task: 'Add a fourth wish. How many classes come out, and how many props would it be?', js: "const wishes = ['icon', 'loading', 'link'];\nconst classes = [''];\nfor (const w of wishes) for (const c of [...classes]) classes.push(c + w[0].toUpperCase() + w.slice(1));\nconsole.log('with inheritance:', classes.length, 'classes:', classes.map(c => c + 'Button').join(', '));\nconsole.log('put together:    ', 1, 'component with', wishes.length, 'things that you can put in');" } },
           'With inheritance there is one class for each **combination**. When put together, there is one part for each **wish**.',
@@ -106,7 +106,7 @@
         title: 'I and D: ask for little, translate at the border',
         body: [
           { word: ['Interface segregation', 'A component gets only what it shows. `<Label name={…} kg={…} />` and not `<Label customer={customer} />`. Otherwise it depends on everything that is in the customer, and can be used only there.'] },
-          { word: ['Dependency inversion', 'Your rules do not know any names from foreign systems. Otherwise a new name on the server hits thirty files.'] },
+          { word: ['Dependency inversion', 'Your rules do not know any names from other systems. Otherwise a new name on the server hits thirty files.'] },
           { word: ['Adapter', 'So translate at **one** place, where the data comes in:'] },
           { lines: { title: 'adapter.js', lang: 'js', rows: [
             ['const toProduct = raw => ({', 'Their shape in, our shape out.'],
@@ -137,7 +137,7 @@
           'It refuses what it does not know, and at once: when the app starts and not only when a customer orders.',
           { demo: 1 },
           'And now the most important sentence: **with two cases leave the `if`**. Every pattern costs the reader one more jump. It has to have deserved it.',
-          { think: { q: 'When does the table pay off?', a: 'From about three cases on, if more will come, or if the same `if` stands in several places.' } }
+          { think: { q: 'When does the table pay off?', a: 'From about three cases on, if more will come, or if the same `if` appears in several places.' } }
         ]
       },
       {
@@ -204,9 +204,9 @@
       { wrong: 'A class for each combination: `IconLoadingLinkButton`.', right: 'One component that takes parts as `children` or props.' }
     ],
     say: [
-      'I explain SOLID by the pain that it takes away: many reasons in one file, many places for one addition, stand-ins that surprise, too many props, and foreign field names everywhere.',
+      'I explain SOLID by the pain that it takes away: many reasons in one file, many places for one addition, stand-ins that surprise, too many props, and external field names everywhere.',
       'A growing if becomes a table: each way is an object that answers the same questions. That is the strategy pattern. Before that I hold with tests what the code does today.',
-      'An adapter translates foreign data once, at the border, and is strict there. A factory decides in one place what is created.',
+      'An adapter translates external data once, at the border, and is strict there. A factory decides in one place what is created.',
       'With two cases I leave the if. A pattern costs every reader one more jump.'
     ],
     follow: [
@@ -221,7 +221,7 @@
       ['Which question belongs to the S?', 'Who could want a change here?'],
       ['What does the O gain you?', 'You add an entry and leave the old untouched.'],
       ['What does the L mean for a PrettyInput?', 'It passes on everything that a normal input can do.'],
-      ['What does an adapter do?', 'It translates a foreign shape into yours, once at the border.'],
+      ['What does an adapter do?', 'It translates an external shape into yours, once at the border.'],
       ['What comes first when rebuilding?', 'Tests that hold today\'s behaviour.'],
       ['When do you leave the if?', 'With two cases that hardly change.'],
       ['Three optional features with inheritance: how many classes?', 'Eight, one for each combination. Put together it is one component.']
@@ -231,15 +231,15 @@
       'A growing if becomes a table.',
       'First tests, then rebuild, then add.',
       'A stand-in keeps all promises.',
-      'Translate foreign names once, at the border.',
+      'Translate external names once, at the border.',
       'Two cases: leave the if.'
     ],
     figures: [
       {
         id: 'five', viewBox: '0 0 360 250', title: 'Five letters, five annoyances',
-        desc: 'S: every change hits this file. O: a new case touches four places. L: the stand-in lacks something. I: needs the whole customer. D: foreign names everywhere.',
+        desc: 'S: every change hits this file. O: a new case touches four places. L: the stand-in lacks something. I: needs the whole customer. D: external names everywhere.',
         caption: 'On the left the letter, on the right how you notice that it is missing.',
-        svg: `${[['S', 'everybody changes this file'], ['O', 'one new case, four places'], ['L', 'the stand-in lacks something'], ['I', 'it wants the whole customer'], ['D', 'foreign names everywhere']].map(([a, b], i) => B(6, 6 + i * 48, 46, 40, 'f-green', a) + B(62, 6 + i * 48, 292, 40, 'f-red', b)).join('')}`
+        svg: `${[['S', 'everybody changes this file'], ['O', 'one new case, four places'], ['L', 'the stand-in lacks something'], ['I', 'it wants the whole customer'], ['D', 'external names everywhere']].map(([a, b], i) => B(6, 6 + i * 48, 46, 40, 'f-green', a) + B(62, 6 + i * 48, 292, 40, 'f-red', b)).join('')}`
       }
     ],
     steppers: [
@@ -292,7 +292,7 @@
       ['Sandi Metz: The wrong abstraction', 'https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction']
     ],
     portal: {
-      good: ['SOLID by pain: S one reason to change (calculate ≠ load ≠ draw); O new way = one entry, not four ifs; L a stand-in keeps the promise (PrettyInput swallows ref, onBlur → {...rest}); I ask for name and kg, not the customer; D translate foreign names once, at the border.', 'Strategy = object of functions chosen by name; adapter = toOrder(raw), strict; factory = decides what is created and refuses the unknown (Object.hasOwn). Rebuild: tests that hold today’s behaviour, then small steps, then add. One contract test for all entries. Two cases → if.'],
+      good: ['SOLID by pain: S one reason to change (calculate ≠ load ≠ draw); O new way = one entry, not four ifs; L a stand-in keeps the promise (PrettyInput swallows ref, onBlur → {...rest}); I ask for name and kg, not the customer; D translate external names once, at the border.', 'Strategy = object of functions chosen by name; adapter = toOrder(raw), strict; factory = decides what is created and refuses the unknown (Object.hasOwn). Rebuild: tests that hold today’s behaviour, then small steps, then add. One contract test for all entries. Two cases → if.'],
       code: { lang: 'js', tags: ['solid', 'design patterns', 'refactoring'], src: "// Strategy: every way answers the same questions\nconst ways = {\n  post:    { label: 'By post',    possible: o => o.kg <= 30,        price: o => 50 + Math.ceil(o.kg) * 10 },\n  courier: { label: 'By courier', possible: o => o.city === 'Pune', price: () => 200 },\n  pickup:  { label: 'Pick it up', possible: () => true,             price: () => 0 },\n};\n\n// Factory: decides what this shop is made of, refuses the unknown\nfunction createShop({ all = ways, only = Object.keys(all) } = {}) {\n  const chosen = only.map(id => { if (!Object.hasOwn(all, id)) throw new Error('Unknown way: ' + id); return [id, all[id]]; });\n  return { offers: o => chosen.filter(([, w]) => w.possible(o)).map(([id, w]) => ({ id, label: w.label, price: w.price(o) })) };\n}\n\n// Adapter: their shape -> ours, once, and strict\nfunction toOrder(raw) {\n  const kg = Number(raw.weight_kg);\n  if (!Number.isFinite(kg) || kg < 0) throw new TypeError('not a weight: ' + raw.weight_kg);\n  return { kg, city: String(raw.ship_city ?? '').trim() };\n}\n\n// Liskov: a true stand-in passes on everything\nconst PrettyInput = ({ className = '', ...rest }) => <input {...rest} className={'pretty ' + className} />;" }
     }
   });

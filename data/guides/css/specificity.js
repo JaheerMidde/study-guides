@@ -125,7 +125,7 @@
         'With `@layer base, components;` you set an order of groups. A later layer beats an earlier one, no matter how strong the selectors are. Rules **without** a layer beat all layers. So you hardly need strong selectors any more.'
       ] },
       { title: 'Where !important is right', body: [
-        'For helper classes that must always win, such as `.hidden`, and against styles of a foreign widget that you cannot change. Otherwise it is a sign that someone did not look for the reason.'
+        'For helper classes that must always win, such as `.hidden`, and against styles of a third-party widget that you cannot change. Otherwise it is a sign that someone did not look for the reason.'
       ] },
       { title: 'A wrong variable', body: [
         'If `var(--x)` contains something unsuitable, the browser notices it too late. Then the property gets its starting value, and **not** the value of an earlier rule.'
@@ -158,7 +158,7 @@
       'The browser drops invalid lines without a message, for example with a missing unit or semicolon. And a valid rule can have no effect, such as width on a span. I use important only when I really want to beat everything.'
     ],
     follow: [
-      ['When is `!important` right?', 'For helper classes that must always win, or against a foreign widget that I cannot change.'],
+      ['When is `!important` right?', 'For helper classes that must always win, or against a third-party widget that I cannot change.'],
       ['How do cascade layers change this?', 'The later layer wins, no matter how strong the selector is. Rules without a layer beat all layers.'],
       ['How do you style the inside of a web component?', 'Through what it offers: custom properties or `::part()`. Normal selectors do not get in.'],
       ['How do you prevent such problems in a team?', 'With simple selectors, usually one class, with layers or CSS Modules, and with a linter such as Stylelint.']

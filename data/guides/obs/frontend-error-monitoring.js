@@ -123,7 +123,7 @@
           { play: { id: 'scrub', title: 'Try it: a gate', task: 'Add a telephone number to the text. Write a pattern for it. What else could look like one?', js: "function clean(text) {\n  return text\n    .replace(/[^\\s@]+@[^\\s@]+\\.[^\\s@]+/g, '[email]')           // mail addresses\n    .replace(/\\b(?:\\d[ -]?){13,19}\\b/g, '[card?]')             // 13 to 19 digits: may be a card\n    .replace(/([?&][^=&\\s]+)=[^&\\s]+/g, '$1=[removed]');       // all values after the question mark\n}\nfunction beforeSend(report) {\n  if (/extension:\\/\\//.test(report.stack)) return null;        // comes from a browser extension: throw away\n  return { ...report, message: clean(report.message), url: clean(report.url), headers: undefined };\n}\nconsole.log(beforeSend({ message: 'No user asha@example.com', url: '/reset?token=8f3a&lang=en', stack: 'app.js:1', headers: { cookie: 'sid=1' } }));\nconsole.log(beforeSend({ message: 'x is undefined', url: '/', stack: 'chrome-extension://abc/x.js' }));" } },
           'Patterns never find everything. So there are two lines of defence:',
           { ordered: ['**Collect only what is on a list** of allowed fields. This is the strong one.', '**Clean with patterns**, for what slipped through in texts.'] },
-          'Many tools can clean once more on their server. Switch it on, but do not rely on it: then the data have already left the house.',
+          'Many tools can clean once more on their server. Switch it on, but do not rely on it: then the data has already left your servers.',
           { think: { q: 'Why are the names of the parameters kept, and only the values removed?', a: '`?token=[removed]` tells you that this page was opened with a token. That helps when looking for the cause, and gives nothing away.' } }
         ]
       },
@@ -150,7 +150,7 @@
           { play: { id: 'brake', title: 'Try it: known and unknown errors', task: 'Set `keepKnown` to 0.1. What must you remember when counting?', js: "let seed = 3; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;\nconst seen = new Map(), keepKnown = 0.01;\nlet sent = 0;\nfunction shouldSend(fingerprint) {\n  const n = (seen.get(fingerprint) ?? 0) + 1;\n  seen.set(fingerprint, n);\n  return n <= 50 || random() < keepKnown;                       // the first 50 all, then 1 percent\n}\nfor (let i = 0; i < 10_000; i++) if (shouldSend('loop in the chart')) sent++;\nconst rare = shouldSend('payment failed on Safari');\nconsole.log('of 10,000 equal ones were sent:', sent, '| the rare one:', rare);\nconsole.log('counted altogether:', [...seen.values()].reduce((a, b) => a + b));" } },
           '**A recording of the visit.** Some tools offer to show what happened before the error, like a film:',
           { word: ['Session replay', 'It is no video. The tool records the changes of the page and plays them again later. So you see: the person pressed three times on the button that did nothing.'] },
-          'This is extremely helpful, and dangerous. In this film stands everything that was on the page. So follow these rules:',
+          'This is extremely helpful, and dangerous. This recording holds everything that was on the page. So follow these rules:',
           { list: ['**Mask everything**, text and fields, and allow only single harmless parts. Not the other way round.', 'Record only when there is an **error**: the last minute is kept in the browser and only sent if something goes wrong.', 'Ask for consent where it is necessary, and delete after some weeks.', 'Measure the costs: the script is large, and recording takes time on slow phones.'] },
           { think: { q: 'Support asks for recordings of all visits. What do you answer?', a: 'Too much data about people, too expensive, and nobody looks at them. With errors and a small share of normal visits, masked, one gets nearly the same benefit.' } }
         ]
@@ -212,7 +212,7 @@
       ['How do you deal with a hundred open errors?', 'Do not work through all of them. Sort by people and by how much it disturbs. Take the first three, close what nobody will ever repair, and from then on watch only new ones.'],
       ['Build it yourself or take a tool?', 'A tool. Grouping, source maps and alarms are a lot of work. The code here shows what happens in it.'],
       ['How do you reproduce an error that you do not see?', 'With the breadcrumbs, the browser and the release. If this is not enough, I add a crumb at the suspicious place and wait for the next report.'],
-      ['How do you keep private data out of the reports?', 'I collect only fields from a list. In addition a `beforeSend` cleans texts and addresses, and throws away foreign errors.'],
+      ['How do you keep private data out of the reports?', 'I collect only fields from a list. In addition a `beforeSend` cleans texts and addresses, and throws away errors from other scripts.'],
       ['How do you notice that a script was not loaded?', 'With an `error` listener on the window in the capture phase. `event.target` is then the element.'],
       ['What do you think of session replay?', 'Very helpful for errors that nobody can reproduce. But only masked, only around errors, with consent, and deleted after a short time.']
     ],

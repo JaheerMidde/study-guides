@@ -99,8 +99,8 @@
           { word: ['Atomics', 'Functions for shared memory. `add`, `load` and `store` happen in one piece. And with `Atomics.wait` a worker can sleep until another wakes it with `Atomics.notify`.'] },
           'In the page itself `Atomics.wait` is forbidden, because it would freeze.',
           'Then why does not everybody use it? In 2018 an attack called Spectre became known. With a very exact clock, a page could guess secrets from the memory of other pages. And a shared memory **is** such a clock. Since then it only exists if the page seals itself off:',
-          { word: ['Cross-origin isolated', 'The page is in a process of its own, and nothing foreign may be loaded without permission. `crossOriginIsolated` then is `true`.'] },
-          { code: { label: 'two headers', lang: 'http', src: "Cross-Origin-Opener-Policy: same-origin\nCross-Origin-Embedder-Policy: require-corp", notes: ['The first one is called COOP: other windows cannot reach this one. The second one is called COEP: each foreign file must explicitly allow being embedded.'] } },
+          { word: ['Cross-origin isolated', 'The page is in a process of its own, and nothing from other sites may be loaded without permission. `crossOriginIsolated` then is `true`.'] },
+          { code: { label: 'two headers', lang: 'http', src: "Cross-Origin-Opener-Policy: same-origin\nCross-Origin-Embedder-Policy: require-corp", notes: ['The first one is called COOP: other windows cannot reach this one. The second one is called COEP: each file from another site must explicitly allow being embedded.'] } },
           'The price is high. Pictures, videos and widgets from other domains no longer appear if their servers do not take part. Signing in with a pop-up of another provider can break. So use it only for the one page that needs it, for example the video editor.',
           { think: { q: 'When do you need shared memory at all?', a: 'Rarely. For WebAssembly with several threads, or for sound that must never stutter. For everything else handing over is enough.' } }
         ]
@@ -178,7 +178,7 @@
       { wrong: 'A new worker for each task.', right: 'Start one and keep it.' },
       { wrong: 'Using the memory after handing it over.', right: 'Its length is then 0. Send it back, or copy.' },
       { wrong: 'A service worker for calculations.', right: 'It is for requests, and the browser may end it. Take a web worker.' },
-      { wrong: 'Switching on COOP and COEP for the whole website.', right: 'Foreign pictures, widgets and sign-in windows can break. Only for the page that needs shared memory.' }
+      { wrong: 'Switching on COOP and COEP for the whole website.', right: 'Images from other sites, widgets and sign-in windows can break. Only for the page that needs shared memory.' }
     ],
     say: [
       'JavaScript, clicks and drawing share one thread. If something calculates for a long time there, everything waits. A worker runs on its own thread, so the page stays free. It does not become faster.',
@@ -237,7 +237,7 @@
           $('.fz-w').addEventListener('click', () => { if (typeof Worker === 'undefined') return G.put($('.fz-r'), 'There are no workers here.'); const a = n; G.put($('.fz-r'), 'The worker is calculating…'); const u = URL.createObjectURL(new Blob(['onmessage=e=>{const t=performance.now()+e.data;let x=0;while(performance.now()<t)x+=Math.sqrt(x+1);postMessage(1)}'], { type: 'text/javascript' })), w = new Worker(u); w.onmessage = () => { w.terminate(); URL.revokeObjectURL(u); G.put($('.fz-r'), 'Finished. In the meantime the counter moved by ' + (n - a) + '.'); }; w.onerror = () => G.put($('.fz-r'), 'The worker could not be started here.'); w.postMessage(1500); });
           G.put($('.fz-r'), 'Watch the counter.');
         },
-        read: 'Both take the same time. Only once does the counter stand still.'
+        read: 'Both take the same time. Only once does the counter stop.'
       },
       {
         title: 'Does a worker help?',

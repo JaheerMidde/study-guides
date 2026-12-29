@@ -57,7 +57,7 @@
             ['market India, Germany, …', 'products, currency, tax, delivery, legal texts']
           ] } },
           'That is also why there should be **no flags** for languages. A flag stands for a country. Which flag would you take for English, or for Hindi and Tamil? Write the name of the language, in its own language: "Deutsch", "हिन्दी".',
-          { think: { q: 'Where does the market stand in the address?', a: 'If pages really differ, it belongs in there too, such as `/en-in/…` and `/en-de/…`. If only the price is different, it is often enough to load it separately, so that not every page exists once per market.' } }
+          { think: { q: 'Where does the market go in the address?', a: 'If pages really differ, it belongs in there too, such as `/en-in/…` and `/en-de/…`. If only the price is different, it is often enough to load it separately, so that not every page exists once per market.' } }
         ]
       },
       {
@@ -110,7 +110,7 @@
         title: 'Move the texts automatically',
         body: [
           { word: ['TMS', 'Translators do not work in your code. They use a program of their own. With 30 languages, nobody should send files by hand. A usual circle:'] },
-          { ordered: ['A new English text is in the code, with a short **note**: where does it stand, what does it mean?', 'A job in CI sends new texts to the TMS.', 'People translate them there, perhaps with a machine suggestion.', 'A job checks the result and brings it back as a pull request.'] },
+          { ordered: ['A new English text is in the code, with a short **note**: where is it, and what does it mean?', 'A job in CI sends new texts to the TMS.', 'People translate them there, perhaps with a machine suggestion.', 'A job checks the result and brings it back as a pull request.'] },
           'What can a program check? Whether placeholders such as `{name}` are still there, whether all plural forms exist, and whether a text is much too long.',
           'One case is often forgotten. The English text is **corrected**: "Free delivery" becomes "Free delivery from ₹500". All translations still exist, but now they are wrong. So store with each translation **which** English text it belongs to:',
           { play: { id: 'stale', title: 'Try it: which translations are out of date?', js: "const english = { hello: 'Hello {name}', delivery: 'Free delivery from \u20b9500', buy: 'Buy' };\nconst german = {\n  hello:    { text: 'Hallo {nam}', from: 'Hello {name}' },\n  delivery: { text: 'Kostenlose Lieferung', from: 'Free delivery' },\n};\nconst holes = t => (t.match(/\\{\\w+\\}/g) ?? []).sort().join();\n\nfor (const [key, source] of Object.entries(english)) {\n  const t = german[key];\n  const state = !t ? 'missing'\n    : t.from !== source ? 'out of date'\n    : holes(t.text) !== holes(source) ? 'placeholder is wrong'\n    : 'ok';\n  console.log(key.padEnd(9), state);\n}", task: 'Repair the three texts until all of them are ok.' } },

@@ -173,7 +173,7 @@
     ],
     follow: [
       ['How do you see stacking contexts in DevTools?', 'Edge has a 3D view, and there are extensions. Chrome shows layers. The small script does it in most cases.'],
-      ['Why did CSS not make one global number?', 'Then every component would have to know the numbers of all the others. Groups make it possible to combine foreign parts.'],
+      ['Why did CSS not make one global number?', 'Then every component would have to know the numbers of all the others. Groups make it possible to combine outside parts.'],
       ['When do you still need a portal?', 'For old browsers without popover, or if a library works like this.'],
       ['Does `isolation: isolate` cost speed?', 'No. It only forms a group and does nothing else.']
     ],

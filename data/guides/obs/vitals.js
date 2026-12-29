@@ -76,7 +76,7 @@
           { word: ['Preload scanner', 'The second piece, waiting, is most often the culprit. The browser finds a picture early only if it is in the **HTML**. If it is inserted by JavaScript or is in the CSS, it is found late.'] },
           { table: { title: 'Repair by piece', head: ['Longest piece', 'What helps'], rows: [['server', 'cache, CDN'], ['waiting', '`<img>` in the HTML, `fetchpriority="high"`, no `loading="lazy"`'], ['downloading', 'smaller, AVIF or WebP, `srcset`'], ['painting', 'less blocking CSS and JavaScript']] } },
           { demo: 0 },
-          { think: { q: 'Why is `loading="lazy"` on the main picture a mistake?', a: 'The browser then waits until it knows that the picture is visible, that is, until the layout is finished. Lazy is only for what lies further down.' } }
+          { think: { q: 'Why is `loading="lazy"` on the main picture a mistake?', a: 'The browser then waits until it knows that the picture is visible, that is, until the layout is finished. Lazy is only for what is further down.' } }
         ]
       },
       {
@@ -174,7 +174,7 @@
       { title: 'Which browsers measure?', body: [
         'LCP and INP are measured by Chrome, Edge, Firefox and newer versions of Safari. CLS only by browsers with Chromium. The report from Google contains only Chrome.'
       ] },
-      { title: 'Foreign scripts', body: [
+      { title: 'Third-party scripts', body: [
         'Chat windows and advertising are often the reason for a bad INP. Load them only after the page is usable, or only when someone clicks. And ask who needs them at all.'
       ] },
       { title: 'fetchpriority', body: [
@@ -212,7 +212,7 @@
     ],
     follow: [
       ['Why the 75th percentile and not the 95th?', 'It is a compromise: most people are covered, and a few very slow networks do not decide everything. I myself also look at p95.'],
-      ['How do you repair an INP that is caused by a foreign script?', 'Load it later, only on a click, or in an iframe. If that is not possible, talk to those who need it, with the number in hand.'],
+      ['How do you repair an INP that is caused by a third-party script?', 'Load it later, only on a click, or in an iframe. If that is not possible, talk to those who need it, with the number in hand.'],
       ['What was FID?', 'The predecessor of INP. It only measured the waiting before the **first** click. INP looks at all of them, and until something is drawn.'],
       ['How do you measure this in an app with one page?', 'I set a mark at the click on the link and one when the content is there: `performance.mark` and `performance.measure`.'],
       ['What are FCP and TBT for, if they are not Core Web Vitals?', 'They show where the time is lost. FCP: when does anything appear? TBT: in the lab, a replacement for INP.'],

@@ -100,7 +100,7 @@
           { play: { id: 'lint', title: 'Try it: a small check', js: "const css = ['.basket-row { color: var(--text) }', 'h2 { margin: 0 }', ':root { --action: red }', '.basket-total { color: red !important }', '@keyframes spin {}', '#main .x {}'];\nfunction check(rule, part) {\n  if (/^@keyframes (?!PART-)/.test(rule.replace(part + '-', 'PART-'))) return 'keyframes without the name of the part';\n  if (/!important/.test(rule)) return '!important';\n  if (/^(:root|html|body|\\*)/.test(rule)) return 'hits the whole page';\n  if (/^[a-z]/.test(rule)) return 'a bare element';\n  if (/^#/.test(rule)) return 'an id of the page';\n  return null;\n}\nfor (const r of css) console.log(check(r, 'basket') ? 'NO ' : 'ok ', r.slice(0, 34).padEnd(36), check(r, 'basket') ?? '');", task: 'In reality `postcss` or Stylelint reads the CSS. Which further rule would you add?' } },
           'And a test that puts the **live** parts together, in several orders, and compares the calculated styles of a few buttons. If the order changes something, the borders are not tight.',
           { demo: 0 },
-          { think: { q: 'Why not Shadow DOM? It really separates.', a: 'It does, and for a part of a foreign company it is good. The price: overlays, forms, fonts and accessibility links across the border become laborious.' } }
+          { think: { q: 'Why not Shadow DOM? It really separates.', a: 'It does, and for a part of another company it is good. The price: overlays, forms, fonts and accessibility links across the border become laborious.' } }
         ]
       },
       {
@@ -161,7 +161,7 @@
       'I divide the design system. Tokens, fonts, reset and the order of the layers come once from the shell. The components are a package with versions that each part builds in. So a new brand colour needs one release, and a mistake in a button hits only one part.',
       'CSS applies to the whole page. If two parts have the same class in two versions, the one loaded last wins. So the look depends on where the visitor has clicked. Therefore each version has class names of its own.',
       'In addition there are layers. They fix who wins between shell and parts, but they do not separate the parts.',
-      'A check in the pipeline forbids bare elements, foreign tokens and `!important`. And a test loads the live parts in several orders and compares the styles.'
+      'A check in the pipeline forbids bare elements, outside tokens and `!important`. And a test loads the live parts in several orders and compares the styles.'
     ],
     follow: [
       ['How do you measure whether the look is the same?', 'Pictures of the live page with all parts, compared with yesterday. And a page that lists the version per part. The second one is cheaper and usually enough.'],
@@ -247,7 +247,7 @@
       ['PostCSS: API', 'https://postcss.org/api/']
     ],
     portal: {
-      good: ['Once from the shell: tokens, fonts, reset, and `@layer reset, tokens, ui, parts;` as the first line. Components are a package with versions, built into each part. The same class in two versions makes the look depend on the **load order**. Only names of their own (CSS Modules, prefix) separate.', 'Layers sort but do not separate. CSS without a layer beats all, `!important` turns the order round. The build wraps every part into one layer `parts` and refuses bare elements, foreign tokens and global keyframes. Test the live parts together in several orders.'],
+      good: ['Once from the shell: tokens, fonts, reset, and `@layer reset, tokens, ui, parts;` as the first line. Components are a package with versions, built into each part. The same class in two versions makes the look depend on the **load order**. Only names of their own (CSS Modules, prefix) separate.', 'Layers sort but do not separate. CSS without a layer beats all, `!important` turns the order round. The build wraps every part into one layer `parts` and refuses bare elements, outside tokens and global keyframes. Test the live parts together in several orders.'],
       code: { lang: 'js', tags: ['css', '@layer', 'design tokens', 'microfrontends'], src: "// PostCSS, in the build of every part: check, then wrap\nOnce(root, { AtRule }) {\n  const bad = [];\n  root.walkRules(rule => {\n    for (const s of rule.selectors)\n      if (/^(\\*|:root|html|body|#|[a-z])/i.test(s)) bad.push(s);        // hits the whole page\n  });\n  root.walkDecls(d => {\n    if (d.important || (d.prop.startsWith('--') && !own(d.prop))) bad.push(d.prop);\n  });\n  if (bad.length) throw new Error(bad.join('\\n'));\n  const layer = new AtRule({ name: 'layer', params: 'parts' });         // one layer for all parts\n  layer.append(root.nodes);\n  root.append(layer);\n}" }
     }
   });

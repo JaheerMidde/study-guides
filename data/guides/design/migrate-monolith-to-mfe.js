@@ -42,7 +42,7 @@
             ['the page is slow', 'less JavaScript. Splitting makes it **worse**'],
             ['seven teams wait for each other', 'micro-frontends can help']
           ] } },
-          { word: ['Modular monolith', 'The cheaper step comes first: one app, but each team has its folder, and a linter forbids reaching into foreign folders. For many this is enough.'] },
+          { word: ['Modular monolith', 'The cheaper step comes first: one app, but each team has its folder, and a linter forbids reaching into other teams\' folders. For many this is enough.'] },
           { play: { id: 'worth', title: 'Try it: is it worth it?', js: "function advice({ teams, waitDays, buildMin }) {\n  if (teams < 4) return 'one app with borders inside';\n  if (waitDays < 1) return buildMin > 15 ? 'make the build quicker' : 'leave it as it is';\n  return 'splitting can help';\n}\nconsole.log(advice({ teams: 2, waitDays: 3, buildMin: 25 }));\nconsole.log(advice({ teams: 7, waitDays: 0.2, buildMin: 25 }));\nconsole.log(advice({ teams: 7, waitDays: 4, buildMin: 10 }));", task: 'The numbers are only a feeling. Which number should you measure before you begin?' } },
           { think: { q: 'Why does the page become slower?', a: 'Each part brings its own code, perhaps even its own React. What used to be there once is now loaded several times.' } }
         ]
@@ -105,7 +105,7 @@
             ['links between pages', 'almost always, begin here', 'the page loads again when crossing'],
             ['put together on the server', 'header and footer', 'the server has to know both'],
             ['Module Federation', 'several parts on one page', 'shared versions, more that can break'],
-            ['`<iframe>`', 'foreign, separate things', 'height, focus and sharing are laborious']
+            ['`<iframe>`', 'outside, separate things', 'height, focus and sharing are laborious']
           ] } },
           'Begin with links: `/shop` is one app, `/account` another. Each page belongs to one team. That alone gives 90 percent of the benefit.',
           { think: { q: 'How does the page look the same everywhere, although there are several apps?', a: 'With a shared package for header, colours and buttons. Therefore you need a design system **before** one splits.' } }

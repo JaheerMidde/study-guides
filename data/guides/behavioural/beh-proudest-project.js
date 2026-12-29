@@ -46,7 +46,7 @@
         title: 'Begin with the headline',
         body: [
           { word: ['Headline', 'One sentence: for whom, what, and what came of it.'] },
-          { table: { title: 'The first sentence', head: ['Weak', 'Strong'], rows: [['"I built a dashboard with Next.js and Redux."', '"I built a page with which support answers questions about orders in 1 minute instead of 9."'], ['"We modernised the frontend."', '"Our checkout lost the entries of people on slow phones. I changed that."']] } },
+          { table: { title: 'The first sentence', head: ['Weak', 'Strong'], rows: [['"I built a dashboard with Next.js and Redux."', '"I built a page that lets support answer questions about orders in 1 minute instead of 9."'], ['"We modernised the frontend."', '"Our checkout lost the entries of people on slow phones. I changed that."']] } },
           'After this the interviewer knows what it is about, and listens to the rest differently. The technology comes later, if it matters for the decision.',
           { think: { q: 'The interviewer is no developer. What do you change?', a: 'Hardly anything, if you begin with people and results. Only leave out technical names.' } }
         ]
@@ -117,7 +117,7 @@
         title: 'Draw it in one minute',
         body: [
           '"Can you draw how it is built?" With this question they test whether you really understood the project. Practise it on paper until you can do it without thinking.',
-          { ordered: ['**The person** on the left. Whom does it start with?', '**Four boxes** at most: page, server, database, foreign service.', '**One arrow** that you follow aloud: "Someone types the number, the page asks here, …"', '**One cross** where it was difficult: "Here the old system answered only after six seconds."'] },
+          { ordered: ['**The person** on the left. Whom does it start with?', '**Four boxes** at most: page, server, database, external service.', '**One arrow** that you follow aloud: "Someone types the number, the page asks here, …"', '**One cross** where it was difficult: "Here the old system answered only after six seconds."'] },
           'The cross is the most important thing. It leads the conversation to the place where you have the most to say.',
           { table: { title: 'What do they ask then?', head: ['They point at …', 'Prepare'], rows: [
             ['an arrow', 'what happens if it fails?'],
@@ -163,7 +163,7 @@
       { wrong: 'Inventing a percentage.', right: 'What you know, how you know it, and what you would measure today.' }
     ],
     say: [
-      'I built a page with which support answers questions about orders in one minute instead of nine. Eight people had to look into four programs for each call.',
+      'I built a page that lets support answer questions about orders in one minute instead of nine. Eight people had to look into four programs for each call.',
       'The hardest decision was how it loads. Everything at once was too slow, everything on the device too risky. I looked at 40 real questions, and 36 were about the last five orders. So these come first.',
       'After a month it was 70 seconds, and part of that comes from the clearer layout by Meena. Today I would sit beside support for a day before I begin.'
     ],

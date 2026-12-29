@@ -97,7 +97,7 @@
             ['Machine translation?', 'as a first suggestion. A person looks over everything that is about money or law.']
           ] } },
           'How long does the circle take? Two to five days are usual. So a sentence should be fixed before the code is finished. If designers change words on the last day, all languages are late.',
-          { think: { q: 'Why bring translations back as a pull request and not load them directly from the tool while the page runs?', a: 'Then your page would depend on a foreign service. With a pull request the check runs, you see the difference, and going back is easy.' } }
+          { think: { q: 'Why bring translations back as a pull request and not load them directly from the tool while the page runs?', a: 'Then your page would depend on an external service. With a pull request the check runs, you see the difference, and going back is easy.' } }
         ]
       },
       {

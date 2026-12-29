@@ -25,7 +25,7 @@
       need: 'The word "debt" is a comparison with money: you got something earlier, and now you pay **interest**. This comparison helps to decide, because you do not repay every debt immediately.'
     },
     words: [
-      ['Technical debt', 'Code that makes every later change slower or riskier.'], ['Interest', 'The extra time you pay with each change.'], ['Principal', 'The work needed to remove the debt.'], ['Hotspot', 'Code that is changed often **and** is difficult.'], ['Cold code', 'Code that hardly anybody touches.'], ['Payback time', 'After how long the work has paid off.'], ['Steady share', 'A fixed part of the time for such work.'], ['Slice', 'A small part that is already useful on its own.'], ['Baseline', 'The number from before, with which you compare.']
+      ['Technical debt', 'Code that makes every later change slower or riskier.'], ['Interest', 'The extra time you pay with each change.'], ['Principal', 'The work needed to remove the debt.'], ['Hotspot', 'Code that is changed often **and** is difficult.'], ['Cold code', 'Code that hardly anybody touches.'], ['Payback time', 'After how long the work has paid off.'], ['Steady share', 'A fixed part of the time for such work.'], ['Slice', 'A small part that is already useful on its own.'], ['Baseline', 'The number from before, to compare with.']
     ],
     big: [
       { figure: 'map' },
@@ -65,7 +65,7 @@
       {
         title: 'Where do the numbers come from?',
         body: [
-          '"A price change takes 5 days instead of 2." Who says so? If you cannot answer this, the conversation is over. There are four sources, and all of them already lie in your tools:',
+          '"A price change takes 5 days instead of 2." Who says so? If you cannot answer this, the conversation is over. There are four sources, and all of them are already in your tools:',
           { table: { title: 'Four sources', head: ['Source', 'What you read from it', 'Careful'], rows: [
             ['tickets', 'days from "begun" to "live", for similar tasks', 'waiting is included'],
             ['Git', 'how often a file was changed to repair something: `git log --grep=fix`', 'only as good as the messages'],

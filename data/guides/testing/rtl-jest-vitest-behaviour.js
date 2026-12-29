@@ -123,7 +123,7 @@
         title: 'The component needs its surroundings',
         body: [
           'You render `<OrderList />`, and the test stops: "No QueryClient set". Of course: in the app there are providers around it, for the data, the language, the route. In the test nothing is there.',
-          { word: ['Wrapper', 'A component that `render` puts around yours. In it stand the providers.'] },
+          { word: ['Wrapper', 'A component that `render` puts around yours. The providers go in it.'] },
           'Do not write it into each test. Make your own `render` once, and use it everywhere:',
           { lines: { title: 'test-utils.jsx', lang: 'jsx', rows: [
             ["import { render } from '@testing-library/react';", 'The original.'],

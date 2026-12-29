@@ -90,14 +90,14 @@
           '1 is Monday, 7 is Sunday. In the USA the week begins on Sunday, in Egypt on Saturday, and the weekend there is Friday and Saturday. A calendar that always begins with Monday is wrong for many people.',
           'These two questions (`getWeekInfo`, `getTextInfo`) are younger than the rest. In some browsers they are missing or are called `weekInfo` without brackets. So ask with `?.` and have a default ready.',
           '`maximize` fills in what is meant: `zh-TW` becomes `zh-Hant-TW`. This helps when choosing a catalogue, because then you can compare the script as well.',
-          { think: { q: 'Why not take the first day of the week from the country in which the server stands?', a: 'The server knows nothing of the reader. The setting belongs to the language and region that the person has chosen.' } }
+          { think: { q: 'Why not take the first day of the week from the country where the server is?', a: 'The server knows nothing of the reader. The setting belongs to the language and region that the person has chosen.' } }
         ]
       },
       {
         title: 'Sort and search',
         body: [
           { word: ['Collator', '`[…].sort()` sorts by the number of the characters. Then "Z" comes before "a", and "Ä" comes after "z".'] },
-          { play: { id: 'sort', title: 'Try it: put it in order', js: "const names = ['Zebra', 'apfel', 'Ärmel', 'Box 10', 'Box 9'];\n\nconsole.log('sort()    ', [...names].sort());\nconst german = new Intl.Collator('de', { numeric: true });\nconsole.log('German    ', [...names].sort(german.compare));\nconst swedish = new Intl.Collator('sv', { numeric: true });\nconsole.log('Swedish   ', [...names].sort(swedish.compare));\n\nconst search = new Intl.Collator('de', { sensitivity: 'base' });\nconsole.log('found:', names.filter(n => search.compare(n, 'armel') === 0));", task: 'Where does "Ärmel" stand in Swedish, and why is this not a mistake?' } },
+          { play: { id: 'sort', title: 'Try it: put it in order', js: "const names = ['Zebra', 'apfel', 'Ärmel', 'Box 10', 'Box 9'];\n\nconsole.log('sort()    ', [...names].sort());\nconst german = new Intl.Collator('de', { numeric: true });\nconsole.log('German    ', [...names].sort(german.compare));\nconst swedish = new Intl.Collator('sv', { numeric: true });\nconsole.log('Swedish   ', [...names].sort(swedish.compare));\n\nconst search = new Intl.Collator('de', { sensitivity: 'base' });\nconsole.log('found:', names.filter(n => search.compare(n, 'armel') === 0));", task: 'Where does "Ärmel" go in Swedish, and why is this not a mistake?' } },
           '`numeric: true` puts "Box 9" before "Box 10". `sensitivity: \'base\'` ignores capital letters and accents. This is what people expect when searching.',
           { think: { q: 'Should the database sort, or the browser?', a: 'Anyone who cuts into pages must also sort. If the server delivers page 1 of 50, it must sort in the language of the reader. Then the browser does not sort again.' } }
         ]
@@ -217,7 +217,7 @@
           function draw() { const l = $('.fp-l').value, parts = new Intl.NumberFormat(l, { style: 'currency', currency: 'INR' }).formatToParts(1234.5); $('.fp-o').textContent = ''; for (const p of parts) { const s = document.createElement('span'), m = document.createElement('small'); s.textContent = p.value.trim() || '(space)'; m.textContent = p.type; s.append(m); $('.fp-o').append(s); } G.put($('.fp-r'), parts.length + ' pieces with ' + l + '. The currency stands ' + (parts[0].type === 'currency' ? 'at the front.' : 'at the back.')); }
           $('.fp-l').addEventListener('change', draw); draw();
         },
-        read: 'So you can show the currency in small without knowing where it stands.'
+        read: 'So you can show the currency in small without knowing where it goes.'
       }
     ],
     prereqs: [['i18n-basics', 'language, region, direction'], ['intl', 'first steps with Intl'], ['dates-time-zones', 'moments and days']],

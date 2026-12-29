@@ -78,7 +78,7 @@
             ['@layer library { #menu a { color: blue; } }', 'A strong selector, but in an earlier layer.'],
             ['@layer app { a { color: green; } }', 'A weak selector in a later layer. **It wins.**'],
             ['a { color: red; }', 'No layer at all. That beats all layers! So put everything into layers, or nothing.'],
-            ['@import url("library.css") layer(library);', 'Put a foreign file into a layer from outside. It must be right at the top of a file, after the first `@layer` line.']
+            ['@import url("library.css") layer(library);', 'Put a file from another site into a layer from outside. It must be right at the top of a file, after the first `@layer` line.']
           ] } },
           'In this way the war of selectors ends: nobody needs `!important` any more to override a library.',
           { word: ['Subgrid', '`grid-template-rows: subgrid`. A child does not make lines of its own but uses those of the parent. So things in **different** cards are at the same height.'] },
@@ -208,7 +208,7 @@
     follow: [
       ['Does nesting change how strong a selector is?', '`.card { & .title { } }` is as strong as `.card .title`. Only with a list outside does the strongest entry count for all of them.'],
       ['What if design wants an effect that only 80 per cent see?', 'I show both versions next to each other and ask whether the plain one is acceptable. If not, we look for a basis that is good on its own.'],
-      ['When would you use @scope?', 'If a style should end at a certain place inside, for example at foreign content. For now only for extras, because older browsers drop the whole block.'],
+      ['When would you use @scope?', 'If a style should end at a certain place inside, for example at third-party content. For now only for extras, because older browsers drop the whole block.'],
       ['Is :has() slow?', 'Usually not, if it is close to the element. It becomes expensive if it sits high up and the page changes often. Then measure, and move it further down.'],
       ['What are cascade layers good for?', 'I fix the order once: reset, library, app. After that the later layer wins, no matter how strong the selector is. So I can override a library without `!important`.'],
       ['What does `subgrid` do?', 'An inner grid uses the lines of the outer one. So titles and prices of different cards are at the same height.'],

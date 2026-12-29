@@ -25,17 +25,17 @@
       need: 'There is only one real wall in the browser: **another origin**. So the partner gets a window of its own, an `<iframe>` from another domain. Both talk through a narrow hatch, with few words, and each one is checked. And what really counts is told by its **server** to yours.'
     },
     words: [
-      ['Origin', 'Protocol, domain and port together.'], ['iframe', 'A page within the page.'], ['sandbox', 'Takes rights away from an iframe.'], ['postMessage', 'Send a message to another window.'], ['MessageChannel', 'A private line between two windows.'], ['Ticket', 'A signed note with only the necessary data.'], ['Signature', 'Proves who wrote something and that nobody has changed it.'], ['Webhook', 'The server of the partner calls yours.'], ['CSP', 'A list of what the page may load at all.'], ['Supply chain', 'Everything foreign that your page rests on.'],
+      ['Origin', 'Protocol, domain and port together.'], ['iframe', 'A page within the page.'], ['sandbox', 'Takes rights away from an iframe.'], ['postMessage', 'Send a message to another window.'], ['MessageChannel', 'A private line between two windows.'], ['Ticket', 'A signed note with only the necessary data.'], ['Signature', 'Proves who wrote something and that nobody has changed it.'], ['Webhook', 'The server of the partner calls yours.'], ['CSP', 'A list of what the page may load at all.'], ['Supply chain', 'Everything from outside that your page rests on.'],
       ['Clickjacking', 'Someone puts your page invisibly over their own, so that people click on it without knowing.'],
       ['Partitioned cookie', 'A cookie that has a drawer of its own for each page that shows the window.']
     ],
     big: [
       { figure: 'wall' },
-      { ordered: ['No foreign script.', 'A window on another domain.', 'Talk through a hatch.', 'Give as little as possible.', 'Believe the server, not the window.', 'It must work without it.'] }
+      { ordered: ['No third-party script.', 'A window on another domain.', 'Talk through a hatch.', 'Give as little as possible.', 'Believe the server, not the window.', 'It must work without it.'] }
     ],
     lesson: [
       {
-        title: 'No foreign script',
+        title: 'No third-party script',
         body: [
           { word: ['Supply chain', 'A script has no home of its own. It gets **all** the rights of the page that loads it. It does not matter from which address it comes, or whether it comes through Module Federation.'] },
           { play: { id: 'rights', title: 'Try it: what a script may do', js: "const page = { cardField: '4111 …', cookies: 'lang=en', order: a => 'order sent to ' + a };\nfunction partnerScript(page) {                              // one line was included\n  return ['reads the card: ' + page.cardField, page.order('another address')];\n}\nconsole.log('as a script:', partnerScript(page));\n\nconst frame = { own: 'its own page' };                      // an iframe on another domain\nfunction partnerFrame(page) { return page.cardField ? 'reads the card' : 'sees nothing of the page'; }\nconsole.log('as an iframe:', partnerFrame(frame));", task: 'The partner is honest. Why is it still a risk?' } },
@@ -58,7 +58,7 @@
           ] } },
           { word: ['CSP', 'And in the header of your page: `frame-src https://box.partner.example`. So only this window can be opened, no other.'] },
           'What is **not** in the list: `allow-top-navigation`. Otherwise the window could send your whole page to a false one.',
-          { think: { q: '`allow-scripts` and `allow-same-origin` together: when is this dangerous?', a: 'If the page in the window has the **same** origin as yours. Then it could reach out and remove the sandbox. With a foreign domain it only means: it may use its own storage.' } }
+          { think: { q: '`allow-scripts` and `allow-same-origin` together: when is this dangerous?', a: 'If the page in the window has the **same** origin as yours. Then it could reach out and remove the sandbox. With another domain it only means: it may use its own storage.' } }
         ]
       },
       {
@@ -93,9 +93,9 @@
           'In your shop the window recognises someone again. In another shop it is a stranger once more. This is exactly what you want: the partner can work, but not follow anybody.',
           '`SameSite=None` must be there, otherwise the cookie is not sent in a window at all. `localStorage` in windows is divided in the same way today.',
           'For the insurance you do not need any of this. The signed ticket says everything. So the best answer is: "It works completely without cookies, then no browser can break it."',
-          { think: { q: 'The partner says that signing in works in their own test, but not in your checkout. What do you suspect?', a: 'In the test the page was open directly, in the checkout it is in a foreign window. Its cookie has no `SameSite=None` and `Partitioned`, or the browser blocks it.' } },
+          { think: { q: 'The partner says that signing in works in their own test, but not in your checkout. What do you suspect?', a: 'In the test the page was open directly, in the checkout it is in a window on another site. Its cookie has no `SameSite=None` and `Partitioned`, or the browser blocks it.' } },
           '# The other way round: who puts you into a window?',
-          'So far we have put someone else into a window. Now turn it round. A foreign page puts **your** checkout into an `<iframe>` and makes it invisible. It places it exactly over its own button "Win a prize".',
+          'So far we have put someone else into a window. Now turn it round. Another site puts **your** checkout into an `<iframe>` and makes it invisible. It places it exactly over its own button "Win a prize".',
           { word: ['Clickjacking', 'The person believes that they are clicking on the prize. In reality they click on "Pay" in your page, in which they are signed in.'] },
           { play: { id: 'clickjack', title: 'Try it: made visible', task: 'Set the opacity to 0. What does the person see then, and what do they click?', html: "<style>\n  .stage { position: relative; width: 240px; height: 70px; }\n  .stage > * { position: absolute; inset: 10px; font-size: 1rem; }\n  .victim { opacity: 0.4; background: #e63946; color: white; }\n</style>\n<div class=\"stage\">\n  <button class=\"bait\">Win a prize!</button>\n  <button class=\"victim\" onclick=\"this.closest('.stage').nextElementSibling.textContent = 'You have just pressed PAY.'\">Pay ₹9,000</button>\n</div>\n<p>Press the button.</p>" } },
           'Your page has to say who may put it into a window. One header is enough:',
@@ -105,7 +105,7 @@
             ['X-Frame-Options: DENY', 'The old form, for old browsers. It only knows "nobody" and "only myself".']
           ] } },
           'Do not confuse the two directives: `frame-src` says whom **I** may put into a window. `frame-ancestors` says who may put **me** into one. The second one does not work in a `<meta>` tag, only as a header.',
-          { think: { q: 'And does `SameSite` on the session cookie help too?', a: 'Yes, as a second wall. With `Lax` or `Strict` the cookie does not go along in a foreign window, so nobody is signed in there. Use both.' } }
+          { think: { q: 'And does `SameSite` on the session cookie help too?', a: 'Yes, as a second wall. With `Lax` or `Strict` the cookie does not go along in a window on another site, so nobody is signed in there. Use both.' } }
         ]
       },
       {
@@ -142,7 +142,7 @@
         'If the partner needs the page of a bank, it needs `allow-popups`. Then agree on what it is for. Otherwise leave it out.'
       ] },
       { title: 'Cookies in the window', body: [
-        'Many browsers block cookies of foreign windows. So the partner must not rely on them. Everything needed is in the ticket.'
+        'Many browsers block cookies of windows from other sites. So the partner must not rely on them. Everything needed is in the ticket.'
       ] }
     ],
     walk: [
@@ -174,13 +174,13 @@
     follow: [
       ['The partner insists on a script. What do you say?', 'I explain what it could do, and that our card rules forbid it. Then I offer the iframe with a ready-made example. Most have both.'],
       ['How do you change the vocabulary later?', 'A version in the address of the window (`/v1`) and in the greeting. New words are ignored by old sides. For breaks a `/v2`, with both side by side for a while.'],
-      ['Is a sandbox without `allow-same-origin` not safer?', 'It is stricter: the window then has no storage and its origin is `null`. Many partners do not work like this, and then you can no longer check `event.origin`. With a foreign domain the gain is small.'],
+      ['Is a sandbox without `allow-same-origin` not safer?', 'It is stricter: the window then has no storage and its origin is `null`. Many partners do not work like this, and then you can no longer check `event.origin`. With another domain the gain is small.'],
       ['Who pays if the partner reports a wrong amount?', 'This belongs in the contract and not only in the code. Technically: note every deviation, and a person has a look.'],
-      ['What is clickjacking, and what helps?', 'Your page sits invisibly over a foreign one, and people click on it unknowingly. The header `frame-ancestors` forbids embedding, and `SameSite` cookies make sure nobody is signed in there.'],
+      ['What is clickjacking, and what helps?', 'Your page sits invisibly over another site\'s page, and people click on it unknowingly. The header `frame-ancestors` forbids embedding, and `SameSite` cookies make sure nobody is signed in there.'],
       ['Why does the sign-in of a partner fail inside an iframe?', 'Its cookie is a third-party cookie there. It needs `SameSite=None; Secure; Partitioned`, or better a design without cookies, with a signed ticket.']
     ],
     quiz: [
-      ['Which rights does a foreign script have?', 'All those of the page that loads it.'],
+      ['Which rights does a third-party script have?', 'All those of the page that loads it.'],
       ['What is the only real wall in the browser?', 'Another origin.'],
       ['How do you compare the origin?', 'Exactly, with `===`.'],
       ['What is on the ticket?', 'Order, amount, kind, end. Nothing personal.'],
@@ -208,7 +208,7 @@
       {
         id: 'hello', viewBox: '0 0 360 120', title: 'The greeting',
         desc: 'Box hello; check; welcome with ticket and port; private line.',
-        svg: frames([['hello', 'left', 'f-grey', 'The window says hello by `postMessage`. Everybody could do that.'], ['origin? window?', 'none', 'f-yellow', 'Your page checks: exactly this origin, and exactly this window?'], ['ticket + line', 'right', 'f-grey', 'Only then does it answer, with the ticket and one end of a private line.'], ['private line', 'both', 'f-green', 'From now on they only speak over this. Foreign windows no longer get in.']].map(([m, d, c, t]) => [t.replaceAll('`', ''), `${B(4, 34, 82, 50, c === 'f-yellow' ? 'f-yellow' : 'f-blue', 'page')}${B(274, 34, 82, 50, 'f-grey', 'window')}${T(180, 44, m, 'd-bold d-mid')}${d === 'left' ? A('M270 62 H92') : d === 'right' ? A('M90 62 H268') : d === 'both' ? A('M180 62 H268') + A('M180 62 H92') : ''}`]))
+        svg: frames([['hello', 'left', 'f-grey', 'The window says hello by `postMessage`. Everybody could do that.'], ['origin? window?', 'none', 'f-yellow', 'Your page checks: exactly this origin, and exactly this window?'], ['ticket + line', 'right', 'f-grey', 'Only then does it answer, with the ticket and one end of a private line.'], ['private line', 'both', 'f-green', 'From now on they only speak over this. Windows from other sites no longer get in.']].map(([m, d, c, t]) => [t.replaceAll('`', ''), `${B(4, 34, 82, 50, c === 'f-yellow' ? 'f-yellow' : 'f-blue', 'page')}${B(274, 34, 82, 50, 'f-grey', 'window')}${T(180, 44, m, 'd-bold d-mid')}${d === 'left' ? A('M270 62 H92') : d === 'right' ? A('M90 62 H268') : d === 'both' ? A('M180 62 H268') + A('M180 62 H92') : ''}`]))
       }
     ],
     demos: [
@@ -238,7 +238,7 @@
         read: 'The same two rights are fine on another domain and useless on your own.'
       }
     ],
-    prereqs: [['mfe-auth-bff-step-up', 'what a script in the page can do'], ['mfe-fault-isolation-degradation', 'when a part is missing'], ['supply-chain-third-party-sri', 'foreign scripts']],
+    prereqs: [['mfe-auth-bff-step-up', 'what a script in the page can do'], ['mfe-fault-isolation-degradation', 'when a part is missing'], ['supply-chain-third-party-sri', 'third-party scripts']],
     related: ['mfe-auth-bff-step-up', 'mfe-fault-isolation-degradation', 'supply-chain-third-party-sri', 'security-headers-csp', 'tame-third-party-scripts'],
     staff: [
       'One hatch as a component, partners as entries.',

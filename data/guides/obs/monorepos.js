@@ -59,7 +59,7 @@
           ] } },
           'In the shop you write `import { Button } from \'ui\'`, exactly as with any other package. If you change the button, the shop sees it at once. Nothing has to be published.',
           'There is **one** lockfile for the whole repository. So everybody has the same versions, and a security update is done in one place.',
-          { think: { q: 'The shop uses `zod`, but it stands only in the `package.json` of `ui`. It works by chance. Is this a problem?', a: 'Yes. As soon as `ui` does not need `zod` any more, the shop breaks. Each package has to name what it uses. pnpm is strict here and reports it.' } }
+          { think: { q: 'The shop uses `zod`, but it is only listed in the `package.json` of `ui`. It works by chance. Is this a problem?', a: 'Yes. As soon as `ui` does not need `zod` any more, the shop breaks. Each package has to name what it uses. pnpm is strict here and reports it.' } }
         ]
       },
       {

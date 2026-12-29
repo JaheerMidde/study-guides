@@ -22,7 +22,7 @@
     plain: 'A product page is put together from six parts of six teams. The part "also bought" hangs. Nobody needs it, but the whole page waits for it: eight seconds white, and nobody can buy. With six parts, something is always broken somewhere. The question is not how to prevent this. The question is: **can people still buy?**',
     start: {
       know: 'You know error boundaries and `Suspense` in React.',
-      need: 'Sort the parts first: **needed**, **helpful**, **extra**. What is needed is never loaded as a foreign part. All others get a time limit, a wall around them, and a plan for what is there if they fail.'
+      need: 'Sort the parts first: **needed**, **helpful**, **extra**. What is needed is never loaded as a remote part. All others get a time limit, a wall around them, and a plan for what is there if they fail.'
     },
     words: [
       ['Remote', 'A part of the page that comes from another team.'], ['Critical', 'Without it the page is of no use.'], ['Time limit', 'After this time one goes on without the part.'], ['Streaming', 'The server sends the page piece by piece.'], ['Circuit breaker', 'After several failures it does not even ask for a while.'], ['Fallback', 'What is there instead.'], ['Error boundary', 'Catches errors while drawing in React.'], ['Half-released', 'Some files are new, others are still missing.'], ['Kill switch', 'Turn a part off without a release.']
@@ -42,7 +42,7 @@
             ['reviews', 'helpful', '"cannot be shown right now", try again'],
             ['also bought', 'extra', 'simply not there']
           ] } },
-          { word: ['Remote', 'Whatever is needed is **not** loaded as a foreign part. It is built into the page, and is in the first piece of HTML. "Buy" is a normal `<form>` that even works before the JavaScript has arrived.'] },
+          { word: ['Remote', 'Whatever is needed is **not** loaded as a remote part. It is built into the page, and is in the first piece of HTML. "Buy" is a normal `<form>` that even works before the JavaScript has arrived.'] },
           { play: { id: 'chance', title: 'Try it: how often is all well?', js: "const works = 0.995;                                  // each part works 99.5 % of the time\nfor (const n of [1, 3, 6, 12]) console.log(n + ' parts, all needed:', (works ** n * 100).toFixed(1) + ' % of visits are fine');\nconsole.log('6 parts, one needed:', works * 100 + ' %');", task: 'How many minutes per month is 3 percent?' } },
           { think: { q: 'The team of the reviews says: "Ours is needed too." What do you ask?', a: '"Can someone buy without it?" If yes, it is helpful. This is no judgement on its value.' } }
         ]
@@ -167,7 +167,7 @@
       ] } }
     ],
     mistakes: [
-      { wrong: 'Loading "Buy" as a foreign part.', right: 'What is needed is built in and is in the first HTML.' },
+      { wrong: 'Loading "Buy" as a remote part.', right: 'What is needed is built in and is in the first HTML.' },
       { wrong: '`Suspense` without a time limit.', right: 'The page begins quickly and never ends. Each part needs a limit.' },
       { wrong: 'One error boundary around everything.', right: 'One around each part.' },
       { wrong: '"Try again" only clears the error.', right: 'A new `lazy` with a new address.' },
@@ -175,7 +175,7 @@
       { wrong: 'Showing an old price because the service is down.', right: 'For some data no answer is better than an old one. Decide the maximum age per kind of data.' }
     ],
     say: [
-      'First I sort the parts with the business: needed, helpful, extra. What is needed is no foreign part. It is built in, comes in the first HTML, and is a form that works without JavaScript.',
+      'First I sort the parts with the business: needed, helpful, extra. What is needed is no remote part. It is built in, comes in the first HTML, and is a form that works without JavaScript.',
       'All others get a time limit on the server. `Suspense` alone is not enough, since the answer stays open until the slowest part. After three failures a circuit breaker opens, and I show the last good answer if it is still useful.',
       'In the browser each part sits in its own error boundary with reserved height. It catches neither clicks nor async errors, so there is also a listener for the whole page.',
       'I count how often each part is really shown, have a switch for each, and test by breaking one after another. The question is always: can people still buy?'

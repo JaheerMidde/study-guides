@@ -50,7 +50,7 @@
         body: [
           { word: ['Unit test', 'Good for functions with rules: calculating a price, checking a date, sorting.'] },
           { play: { id: 'unit', title: 'Try it: a rule and its tests', js: "// 10 percent off from 3 pieces on\nconst total = (price, count) => price * count * (count >= 3 ? 0.9 : 1);\n\nfunction test(name, actual, expected) {\n  console.log(actual === expected ? 'ok  ' : 'FAIL', name, actual);\n}\n\ntest('two pieces', total(100, 2), 200);\ntest('three pieces: exactly at the border', total(100, 3), 270);\ntest('none', total(100, 0), 0);", task: 'Change `>=` to `>`. Which test notices it? And which one would not?' } },
-          'The most important tests stand **at the border**: 2, 3 and 0, not 7 and 12.',
+          'The most important tests sit **at the border**: 2, 3 and 0, not 7 and 12.',
           { think: { q: 'Do you need a unit test for `const fullName = first + \' \' + last`?', a: 'No. There is hardly a rule in it, and a component test sees the name anyway.' } }
         ]
       },

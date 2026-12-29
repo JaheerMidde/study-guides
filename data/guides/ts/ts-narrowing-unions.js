@@ -204,7 +204,7 @@
     ],
     follow: [
       ['`satisfies never` or a function `assertNever(x: never)`?', 'Both do the same. The function also gives you the `throw`, `satisfies` needs no import.'],
-      ['When do you use `in`?', 'With foreign types that have no common field. For your own types, a discriminant is clearer.'],
+      ['When do you use `in`?', 'With outside types that have no common field. For your own types, a discriminant is clearer.'],
       ['Why does TypeScript not forget the narrowing at each function call?', 'Then you would have to check again after every line. It chose convenience, and so you need the `const` copy.'],
       ['May the discriminant be a number or a boolean?', 'Yes, any literal type. Texts are the easiest to read.'],
       ['What does `asserts x is T` do?', 'The function throws if the check fails. After the call, TypeScript treats `x` as `T` without an `if`.'],

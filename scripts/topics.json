@@ -274,7 +274,7 @@
    "INP parts": "input delay|three parts",
    "FCP": "\\bFCP\\b|first contentful",
    "Fonts": "font",
-   "Third-party scripts": "third|foreign script"
+   "Third-party scripts": "third|untrusted script|third-party script"
   }
  },
  "security-basics": {
@@ -2577,7 +2577,7 @@
    "Hashes instead of nonces": "hash",
    "report-to": "report-to|report-uri|Reporting",
    "Static pages and nonce caching": "cached|static|CDN",
-   "Third-party scripts": "third|foreign|google",
+   "Third-party scripts": "third|untrusted|google",
    "Permissions-Policy": "permissions-policy",
    "COOP/COEP/CORP": "COOP|COEP|Cross-Origin-Opener"
   }

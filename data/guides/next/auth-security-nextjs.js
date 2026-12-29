@@ -25,7 +25,7 @@
       need: 'There are **three** questions, and most apps ask only the first: **Who** are you? May **you** see **this thing**? And **which fields** of it? They must be asked where the data are fetched, because there every way passes.'
     },
     words: [
-      ['Authentication', 'Who are you?'], ['Authorisation', 'May you do this?'], ['Session', 'The memory of the server that you are signed in.'], ['Token', 'A long random text as proof.'], ['HttpOnly', 'JavaScript cannot read this cookie.'], ['Data access layer', 'The only files that ask the database.'], ['DTO', 'A small object with only the fields that are shown.'], ['server-only', 'Prevents a file from getting into the browser.'], ['Proxy', 'Code that runs before the page.'], ['IDOR', 'Changing a number in the address and seeing foreign things.'],
+      ['Authentication', 'Who are you?'], ['Authorisation', 'May you do this?'], ['Session', 'The memory of the server that you are signed in.'], ['Token', 'A long random text as proof.'], ['HttpOnly', 'JavaScript cannot read this cookie.'], ['Data access layer', 'The only files that ask the database.'], ['DTO', 'A small object with only the fields that are shown.'], ['server-only', 'Prevents a file from getting into the browser.'], ['Proxy', 'Code that runs before the page.'], ['IDOR', 'Changing a number in the address and seeing other people\'s data.'],
       ['OAuth', 'A way to sign in through another service, without giving your page the password.'],
       ['Brute force', 'Trying very many passwords one after the other.']
     ],
@@ -40,7 +40,7 @@
           { word: ['Authentication', '**Who** are you? Sign in with password, passkey or code.'] },
           { word: ['Authorisation', '**May** you do this? With this one order, this one role.'] },
           'And the third: **which fields** may you see? A colleague from the warehouse needs the address but not the payment data.',
-          { word: ['IDOR', 'If the second question is missing, a changed number in the address is enough to see foreign things. The abbreviation stands for "insecure direct object reference". It is one of the most frequent holes there are.'] },
+          { word: ['IDOR', 'If the second question is missing, a changed number in the address is enough to see other people\'s data. The abbreviation stands for "insecure direct object reference". It is one of the most frequent holes there are.'] },
           { play: { id: 'idor', title: 'Try it: signed in is not enough', js: "const orders = [{ id: 41, owner: 'asha', city: 'Pune' }, { id: 42, owner: 'ravi', city: 'Delhi' }];\n\nfunction careless(user, id) {\n  if (!user) return 'please sign in';\n  return orders.find(o => o.id === id);\n}\nfunction careful(user, id) {\n  if (!user) return 'please sign in';\n  const order = orders.find(o => o.id === id);\n  if (!order || order.owner !== user) return 'not found';\n  return order;\n}\n\nfor (const get of [careless, careful]) console.log(get.name, get('asha', 41), get('asha', 42));", task: 'Why "not found" and not "forbidden"? Think of what the second answer reveals.' } },
           { think: { q: 'Would it help to use random ids such as `a8f3…` instead of 42?', a: 'It makes guessing harder but replaces no check. Ids appear in mails, links and logs.' } }
         ]
@@ -75,7 +75,7 @@
           ] } },
           'Afterwards you usually no longer need the token of the service. Your own session counts.',
           { play: { id: 'state', title: 'Try it: whose attempt is it?', task: 'What happens without the comparison?', js: "let counter = 0;\nconst browser = { cookie: {} };\nconst begin = () => { const state = 'r' + ++counter + 'x9'; browser.cookie.state = state; return state; };\nconst comeBack = address => {\n  const { state, code } = address;\n  if (!state || state !== browser.cookie.state) return 'refused: not our attempt';\n  delete browser.cookie.state;                       // only once\n  return 'exchange the code ' + code;\n};\n\nconst mine = begin();\nconsole.log(comeBack({ state: mine, code: 'A1' }));\nconsole.log(comeBack({ state: 'from-a-foreign-link', code: 'B2' }));\nconsole.log(comeBack({ state: mine, code: 'A1' }));" } },
-          { think: { q: 'Someone has an account with email and password, and now signs in with Google and the same email. Do you join both?', a: 'Only if the service says that the email is checked (`email_verified`) and your own one was confirmed as well. Otherwise someone could take over a foreign account with a made-up email. The safest way: let them join it while they are signed in.' } }
+          { think: { q: 'Someone has an account with email and password, and now signs in with Google and the same email. Do you join both?', a: 'Only if the service says that the email is checked (`email_verified`) and your own one was confirmed as well. Otherwise someone could take over someone else\'s account with a made-up email. The safest way: let them join it while they are signed in.' } }
         ]
       },
       {
@@ -165,7 +165,7 @@
       {
         title: 'A net below everything: the headers',
         body: [
-          'All checks so far prevent foreign access. But what if foreign **code** gets into your page, for example through a comment? Then it acts as Asha. For this case there are headers that limit the damage.',
+          'All checks so far prevent access to other people\'s data. But what if untrusted **code** gets into your page, for example through a comment? Then it acts as Asha. For this case there are headers that limit the damage.',
           { code: { label: 'next.config.js: the easy ones', lang: 'js', src: "export default {\n  async headers() {\n    return [{\n      source: '/:path*',\n      headers: [\n        { key: 'X-Content-Type-Options', value: 'nosniff' },\n        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },\n        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },\n        { key: 'Strict-Transport-Security', value: 'max-age=31536000' }\n      ]\n    }];\n  }\n};", notes: ['Do not begin with a full year for the last one. Start with some minutes, as the guide about security headers explains.'] } },
           'The strongest one is the **CSP** (Content Security Policy). It tells the browser which scripts may run. For a strict one, each answer needs a new random number, the nonce. You create it in `proxy.ts`:',
           { lines: { title: 'proxy.ts: a nonce for each answer', lang: 'ts', rows: [
@@ -177,7 +177,7 @@
             ["response.headers.set('content-security-policy', csp);", 'And tell the browser.']
           ] } },
           'The price: a page with a nonce cannot be stored in advance, because the number changes. So use the strict version where it counts, for example in the account area, and a simpler one for the public pages.',
-          { think: { q: 'Is a CSP a replacement for the checks at the data?', a: 'No. It limits foreign code **in** the page. Someone who calls your addresses directly with their own program never sees the CSP.' } }
+          { think: { q: 'Is a CSP a replacement for the checks at the data?', a: 'No. It limits untrusted code **in** the page. Someone who calls your addresses directly with their own program never sees the CSP.' } }
         ]
       }
     ],
@@ -200,7 +200,7 @@
       { code: { label: 'app/orders/[id]/page.jsx', lang: 'jsx', src: "import { getOrder } from '@/data/orders';\n\nexport default async function Page({ params }) {\n  const { id } = await params;\n  const order = await getOrder(Number(id));          // checks everything itself\n  return (\n    <main>\n      <h1>Order {order.id}</h1>\n      <ul>{order.items.map(i => <li key={i.id}>{i.name}</li>)}</ul>\n      <CancelButton id={order.id} />\n    </main>\n  );\n}" } },
       { code: { label: 'actions.js', lang: 'js', src: "'use server';\nimport { z } from 'zod';\n\nexport async function cancelOrder(input) {\n  const id = z.number().int().positive().parse(input);      // from outside: check\n  const user = await currentUser();\n  if (!user) return { error: 'Please sign in.' };\n  const changed = await db.order.update({ id, userId: user.id, state: 'open' }, { state: 'cancelled' });\n  return changed === 1 ? { ok: true } : { error: 'Not possible.' };\n}" } },
       { lines: { title: 'What is clever about this line?', lang: 'js', rows: [
-        ['{ id, userId: user.id, state: \'open\' }', 'The condition is part of the change itself. With a foreign order 0 rows are changed.'],
+        ['{ id, userId: user.id, state: \'open\' }', 'The condition is part of the change itself. With a wrong order 0 rows are changed.'],
         ['changed === 1', 'Neither says whether the order exists nor whom it belongs to.']
       ] } },
       { play: { id: 'sessions', title: 'A session you can end', js: "const table = new Map();\nconst fingerprint = t => 'h:' + [...t].reverse().join('');          // stands for sha256\nlet now = 0;\n\nconst signIn = user => { const token = 'random-' + table.size; table.set(fingerprint(token), { user, ends: now + 7 }); return token; };\nconst who = token => { const s = table.get(fingerprint(token)); return s && s.ends > now ? s.user : null; };\nconst signOut = token => table.delete(fingerprint(token));\n\nconst phone = signIn('asha'), laptop = signIn('asha');\nconsole.log(who(phone), who(laptop));\nsignOut(phone);                                   // the phone was stolen\nconsole.log(who(phone), who(laptop));\nnow = 8;\nconsole.log('after 8 days:', who(laptop));\nconsole.log('invented:', who('random-9'));", task: 'Write `signOutEverywhere(user)`. When do you need it?' } }
@@ -223,7 +223,7 @@
     follow: [
       ['Where do roles belong?', 'In the database, and they are read again with each request. If they are in a token, a removed admin remains an admin until it runs out.'],
       ['How do you check an existing app?', 'I list all doors: pages, actions, route handlers, files. For each one I look for the second question. Then the test with two accounts.'],
-      ['404 or 403 for foreign things?', '404. A 403 confirms that this order exists. For missing roles within a company, 403 is all right and more helpful.'],
+      ['404 or 403 for other people\'s things?', '404. A 403 confirms that this order exists. For missing roles within a company, 403 is all right and more helpful.'],
       ['What about caching?', 'Personal answers must not get into a shared cache. A function with `use cache` therefore never reads the session.'],
       ['How does "Sign in with Google" work?', 'My server sends the browser there with a random `state`. The service sends it back with a code. My server exchanges the code directly with its secret, checks who it is, and creates its own session.'],
       ['How do you protect the sign-in against trying?', 'With limits per account and per address in a common store, the same message for all errors, slow password hashes, and a second factor.'],

@@ -218,7 +218,7 @@
       'First ask: which cache?',
       'Nothing personal in a shared cache.',
       'Time and label at each function.',
-      'Own change: updateTag. Foreign one: revalidateTag.',
+      'Own change: updateTag. Someone else\'s: revalidateTag.',
       'Several servers need a common store.'
     ],
     figures: [

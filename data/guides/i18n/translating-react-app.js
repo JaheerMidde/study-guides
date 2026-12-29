@@ -38,7 +38,7 @@
           { word: ['Key', 'In the component there is only the name. The sentence is in a file:'] },
           { word: ['Catalogue', 'One file for each language, all with the same keys:'] },
           { code: { label: 'en.json, de.json and a component', lang: 'jsx', src: "// en.json\n{ \"cart.title\": \"Your cart\", \"cart.greeting\": \"Hello {name}!\" }\n\n// de.json\n{ \"cart.title\": \"Ihr Warenkorb\", \"cart.greeting\": \"Hallo {name}!\" }\n\n// Cart.jsx\n<h1><FormattedMessage id=\"cart.title\" /></h1>\n<p><FormattedMessage id=\"cart.greeting\" values={{ name }} /></p>" } },
-          { word: ['Message', 'Always a **whole** sentence. Never `t(\'you.have\') + count + t(\'items\')`: in other languages the words stand in a different order.'] },
+          { word: ['Message', 'Always a **whole** sentence. Never `t(\'you.have\') + count + t(\'items\')`: in other languages the words come in a different order.'] },
           'We use react-intl here (`FormattedMessage`). i18next and next-intl work in the same way, only the names are different.',
           { think: { q: 'Why `cart.title` and not simply the English sentence as the key?', a: 'If you improve the English sentence, all translations would lose their key. And one word such as "Order" may be two different ones in German.' } }
         ]
@@ -47,7 +47,7 @@
         title: 'Plurals inside the message',
         body: [
           { word: ['ICU MessageFormat', 'A widely used way of writing. Almost all libraries and translation tools understand it.'] },
-          { word: ['plural', 'The forms stand **in the message**. So Polish may have four and English two, without the component knowing:'] },
+          { word: ['plural', 'The forms go **in the message**. So Polish may have four and English two, without the component knowing:'] },
           { lines: { title: 'Reading a message', lang: 'text', rows: [
             ['{count, plural,', 'Decide by the number `count`.'],
             ['  =0 {Your cart is empty.}', 'Exactly 0.'],
@@ -77,7 +77,7 @@
         body: [
           { word: ['Rich text', '"By ordering you accept the **terms**." The word "terms" should be a link. Do not cut the sentence into three pieces. Put a tag into the message:'] },
           { code: { label: 'tags as placeholders', lang: 'jsx', src: "// \"order.terms\": \"By ordering you accept the <link>terms</link>.\"\n// \"order.terms\": \"Mit der Bestellung akzeptieren Sie die <link>AGB</link>.\"\n\n<FormattedMessage\n  id=\"order.terms\"\n  values={{ link: text => <a href=\"/terms\">{text}</a> }}\n/>" } },
-          'The translator decides **which words** are the link and where they stand. You decide **what** a link is. The address does not belong in the translation.',
+          'The translator decides **which words** are the link and where they go. You decide **what** a link is. The address does not belong in the translation.',
           'For attributes such as `aria-label` and `placeholder` you need text and not an element: `const intl = useIntl()` and `intl.formatMessage({ id: \'search.label\' })`.',
           { think: { q: 'Which texts are most often forgotten when translating?', a: 'Those that one does not see: `aria-label`, `alt`, the title of the page, error messages and mails.' } }
         ]
@@ -121,7 +121,7 @@
           { table: { title: 'What does it find?', head: ['Finding', 'Consequence'], rows: [['a key is missing in German', 'warning: the fallback applies'], ['`{name}` is spelt `{Name}`', '**stop**: the gap stays empty'], ['`other` is missing in a plural', '**stop**'], ['a key is no longer used', 'warning: delete it']] } },
           { word: ['Pseudo-locale', 'And an invented language such as "[Ýôûr çårt ~~~]" shows you at once which texts are not yet translatable, and where longer texts do not fit.'] },
           { demo: 1 },
-          { think: { q: 'Should the language stand in the address, `/de/cart`?', a: 'For pages that are to be found, yes: then each language has its own address, and you can send a link. In an app behind a sign-in the setting is enough.' } }
+          { think: { q: 'Should the language be in the address, `/de/cart`?', a: 'For pages that are to be found, yes: then each language has its own address, and you can send a link. In an app behind a sign-in the setting is enough.' } }
         ]
       }
     ],
@@ -159,7 +159,7 @@
       { wrong: 'A flag for a language.', right: 'The name of the language: Deutsch, हिन्दी.' }
     ],
     say: [
-      'Components know keys and values. The sentences stand in one file per language.',
+      'Components know keys and values. The sentences live in one file per language.',
       'Plurals and choices are in the message itself, in ICU. So Polish may have four forms without my changing any code.',
       'I load only one language and lay it over its fallbacks: de-AT over de over English.',
       'A missing translation is a warning, a broken one stops the release.'

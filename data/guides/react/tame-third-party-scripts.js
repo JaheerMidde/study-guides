@@ -17,12 +17,12 @@
     title: 'Third-party scripts own 60% of main-thread time: tame them without losing the business',
     concepts: ['performance', 'browser', 'architecture', 'governance'],
     verified: '2026-12-29',
-    goal: 'After this guide you can measure what foreign scripts really cost, choose one of five ways for each, and prevent them from piling up again.',
+    goal: 'After this guide you can measure what third-party scripts really cost, choose one of five ways for each, and prevent them from piling up again.',
     ask: ['How do we know the 60 percent: from a test or from real visits?', 'Who has put the scripts in, and what are they used for?', 'Is there a tag manager?', 'What does the law say about consent?'],
-    plain: 'Your own code is quick. Still, the page is slow: 60 percent of the computing time belongs to foreign scripts, for chat, statistics, advertising and recordings. You cannot simply delete them, because others in the company need them. What do you do?',
+    plain: 'Your own code is quick. Still, the page is slow: 60 percent of the computing time belongs to third-party scripts, for chat, statistics, advertising and recordings. You cannot simply delete them, because others in the company need them. What do you do?',
     start: {
       know: 'You know `<script>` and that JavaScript can do only one thing at a time.',
-      need: 'A foreign script works in the **same line** as your code. While it is running, no click is answered. So for each script ask: does it have to run here, now, and for everybody?'
+      need: 'A third-party script works in the **same line** as your code. While it is running, no click is answered. So for each script ask: does it have to run here, now, and for everybody?'
     },
     words: [
       ['Third-party script', 'Code from another company on your page.'], ['Main thread', 'The one line in which all JavaScript runs.'], ['Tag manager', 'A script that loads other scripts.'], ['Pixel', 'A small message such as "has bought", for advertising.'], ['Session recording', 'Records what visitors do.'], ['Facade', 'A light picture of a thing that loads the real one only on a click.'], ['Sampling', 'Only for a part of the visits.'], ['Server-side tagging', 'Your server passes the message on.'], ['Web worker', 'A second line for JavaScript.'], ['Consent', 'The visitor has agreed.'],
@@ -61,7 +61,7 @@
           '"They are all `async`, so they cost nothing." Unfortunately not.',
           { word: ['Main thread', '`async` means: do not wait for the **loading**. But afterwards the script still **runs** in the same line as everything else.'] },
           { stepper: 'async' },
-          { play: { id: 'block', title: 'Try it: who is blocking?', height: 120, run: true, html: "<button id=\"start\">Start a foreign script</button>\n<button id=\"click\">Click me: <span id=\"n\">0</span></button>\n<p id=\"out\" aria-live=\"polite\"></p>\n\n<script>\nclick.onclick = () => { n.textContent = Number(n.textContent) + 1; };\nstart.onclick = () => {\n  out.textContent = 'It is running …';\n  setTimeout(() => {                                   // was loaded without waiting\n    const end = performance.now() + 2000;\n    while (performance.now() < end);                   // but it runs here\n    out.textContent = 'Finished.';\n  }, 50);\n};\n</script>", task: 'Press Start, and then quickly the other button several times. When does the number react?' } },
+          { play: { id: 'block', title: 'Try it: who is blocking?', height: 120, run: true, html: "<button id=\"start\">Start a third-party script</button>\n<button id=\"click\">Click me: <span id=\"n\">0</span></button>\n<p id=\"out\" aria-live=\"polite\"></p>\n\n<script>\nclick.onclick = () => { n.textContent = Number(n.textContent) + 1; };\nstart.onclick = () => {\n  out.textContent = 'It is running …';\n  setTimeout(() => {                                   // was loaded without waiting\n    const end = performance.now() + 2000;\n    while (performance.now() < end);                   // but it runs here\n    out.textContent = 'Finished.';\n  }, 50);\n};\n</script>", task: 'Press Start, and then quickly the other button several times. When does the number react?' } },
           'So with `async` the page becomes visible sooner (LCP better), but the block hits the clicks (INP worse).',
           { think: { q: 'And what does `defer` change?', a: 'Only the time: after the HTML, in order. The work remains the same.' } }
         ]
@@ -117,7 +117,7 @@
       {
         title: 'Connect in advance',
         body: [
-          'A foreign script comes from another domain. Before the first byte arrives, the browser has to find the address and make an encrypted connection. On a phone that is easily 300 ms, for **each** domain.',
+          'A third-party script comes from another domain. Before the first byte arrives, the browser has to find the address and make an encrypted connection. On a phone that is easily 300 ms, for **each** domain.',
           { word: ['Resource hint', 'You tell the browser beforehand: "We will soon need this address." It then makes the connection while it has nothing else to do.'] },
           { lines: { title: 'The three hints', lang: 'html', rows: [
             ['<link rel="dns-prefetch" href="https://chat.example">', 'Only look up the address. Costs almost nothing.'],
@@ -144,7 +144,7 @@
         title: 'To the server, or only a part',
         body: [
           { word: ['Pixel', 'Advertising networks want to know: "This order came from your advertisement." For this, five companies each load a script.'] },
-          { word: ['Server-side tagging', 'Instead the browser sends **one** message to your own server, and the server passes it on to all five. Zero foreign scripts.'] },
+          { word: ['Server-side tagging', 'Instead the browser sends **one** message to your own server, and the server passes it on to all five. Zero third-party scripts.'] },
           { word: ['Consent', 'But careful: this changes nothing about the law. The same data go to the same companies. So the server must check the consent, before it passes anything on.'] },
           { word: ['Session recording', 'A tool that takes down what visitors do, so that you can watch it later. It is one of the most expensive.'] },
           { word: ['Sampling', 'For this, five of a hundred visits are enough. Draw lots once per visit.'] },
@@ -177,9 +177,9 @@
         ]
       },
       {
-        title: 'What may a foreign script do?',
+        title: 'What may a third-party script do?',
         body: [
-          'Speed is one side. The other one is **trust**: a foreign script runs with all the rights of your page. It can read what someone types, also a card number. And its owner can change it any day, without asking you.',
+          'Speed is one side. The other one is **trust**: a third-party script runs with all the rights of your page. It can read what someone types, also a card number. And its owner can change it any day, without asking you.',
           'Two locks help. The first one checks the **contents**:',
           { word: ['SRI', 'You write a fingerprint of the file into the tag. The browser calculates it again. If a single letter has changed, the script does not run.'] },
           { code: { label: 'with a fingerprint', lang: 'html', src: "<script src=\"https://cdn.example/slider@4.2.0/slider.js\"\n        integrity=\"sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K…\"\n        crossorigin=\"anonymous\" defer></script>", notes: ['This only works for files with a **fixed version**. A tag manager changes all the time, so its fingerprint would never fit.'] } },
@@ -193,16 +193,16 @@
     ],
     deeper: [
       { title: 'Security', body: [
-        'A foreign script can read everything on the page, also what someone types. On payment pages only what is absolutely necessary should run. A Content Security Policy limits from where scripts may come.'
+        'A third-party script can read everything on the page, also what someone types. On payment pages only what is absolutely necessary should run. A Content Security Policy limits from where scripts may come.'
       ] },
       { title: 'If their server is slow', body: [
-        'A script without `async` in the head stops your page if the foreign server does not answer. Block the address once in a test, and look whether your page still works.'
+        'A script without `async` in the head stops your page if the third-party server does not answer. Block the address once in a test, and look whether your page still works.'
       ] },
       { title: 'Recordings of visits', body: [
         'They often take down every change on the page. This is particularly expensive in large lists. Leave out areas, and never record input fields.'
       ] },
       { title: 'From the field', body: [
-        'The "long animation frames" of the browser name the script and its address. So you see in real visits which foreign one is holding up the clicks.'
+        'The "long animation frames" of the browser name the script and its address. So you see in real visits which third-party one is holding up the clicks.'
       ] }
     ],
     walk: [
@@ -223,7 +223,7 @@
       { wrong: 'Deleting everything without asking.', right: 'First ask what it is for, and offer a cheaper way.' },
       { wrong: '"On the server we need no consent."', right: 'The same data, the same rules.' },
       { wrong: 'Cleaned up, finished.', right: 'List, limit, nightly test.' },
-      { wrong: '`preconnect` for every foreign domain.', right: 'Only for one or two that are certainly needed soon. For others `dns-prefetch` or nothing.' }
+      { wrong: '`preconnect` for every third-party domain.', right: 'Only for one or two that are certainly needed soon. For others `dns-prefetch` or nothing.' }
     ],
     say: [
       'First I measure each script by leaving it out, with consent given. Then I have a list with costs, and look for an owner for each one.',
@@ -236,7 +236,7 @@
       ['What do you say to "Without this tool we are blind"?', 'I ask which decision was last made with it. If there is one, we look for a cheaper way to the same number.'],
       ['Who decides about new scripts?', 'One person each from marketing, development and data protection, with the common limit as a rule. Quickly, otherwise they are bypassed.'],
       ['Does it help to host the scripts ourselves?', 'It saves a connection, but not the running. And you no longer receive updates. Only for simple, small ones.'],
-      ['How do you protect yourself against a changed foreign script?', 'Files with a fixed version get a fingerprint with `integrity`. For all others a CSP limits from where scripts may come and to where they may send. On payment pages as few as possible.'],
+      ['How do you protect yourself against a changed third-party script?', 'Files with a fixed version get a fingerprint with `integrity`. For all others a CSP limits from where scripts may come and to where they may send. On payment pages as few as possible.'],
       ['What does `preconnect` do?', 'It makes the connection to another domain in advance: address, TCP and TLS. This saves some hundred milliseconds when the file is needed.']
     ],
     quiz: [
@@ -285,23 +285,23 @@
       },
       {
         title: 'How long does the click wait?',
-        intro: 'Foreign scripts run in the first five seconds. When does the visitor click?',
-        markup: `<div class="demo-controls"><label>Foreign scripts <select class="cw-s"><option value="0">all at once</option><option value="1">with lazyOnload</option><option value="2">after cleaning up</option></select></label><label>Click after (tenths of a second) <input type="range" class="cw-t" min="0" max="50" value="12"></label></div><div class="demo-stage"><b class="cw-o"></b></div><p class="demo-readout cw-r" aria-live="polite"></p>`,
+        intro: 'Third-party scripts run in the first five seconds. When does the visitor click?',
+        markup: `<div class="demo-controls"><label>Third-party scripts <select class="cw-s"><option value="0">all at once</option><option value="1">with lazyOnload</option><option value="2">after cleaning up</option></select></label><label>Click after (tenths of a second) <input type="range" class="cw-t" min="0" max="50" value="12"></label></div><div class="demo-stage"><b class="cw-o"></b></div><p class="demo-readout cw-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); const B = [[[8, 13], [14, 18], [19, 23]], [[30, 35], [36, 40], [41, 45]], [[30, 31]]];
-          function draw() { const t = +$('.cw-t').value, b = B[$('.cw-s').value].find(([a, e]) => t >= a && t < e); const w = b ? (b[1] - t) * 100 : 0; G.put($('.cw-o'), 'waits ' + w + ' ms: ' + (w <= 200 ? 'good' : w <= 500 ? 'needs work' : 'poor')); G.put($('.cw-r'), b ? 'A foreign script is just running. Even the quickest handler of yours must wait.' : 'The line is free at this moment.'); }
+          function draw() { const t = +$('.cw-t').value, b = B[$('.cw-s').value].find(([a, e]) => t >= a && t < e); const w = b ? (b[1] - t) * 100 : 0; G.put($('.cw-o'), 'waits ' + w + ' ms: ' + (w <= 200 ? 'good' : w <= 500 ? 'needs work' : 'poor')); G.put($('.cw-r'), b ? 'A third-party script is just running. Even the quickest handler of yours must wait.' : 'The line is free at this moment.'); }
           for (const e of root.querySelectorAll('select, input')) e.addEventListener('input', draw); draw();
         },
         read: '"Later" moves the blocks. Only cleaning up makes them disappear.'
       }
     ],
-    prereqs: [['core-web-vitals-lcp-inp-cls', 'which numbers suffer from foreign scripts'], ['inp-5000-filter-optimization', 'why a busy main thread delays every tap']],
+    prereqs: [['core-web-vitals-lcp-inp-cls', 'which numbers suffer from third-party scripts'], ['inp-5000-filter-optimization', 'why a busy main thread delays every tap']],
     related: ['core-web-vitals-lcp-inp-cls', 'inp-5000-filter-optimization', 'lcp-38s-nextjs-pdp', 'lighthouse-ci-pipeline', 'use-client-bundle-bloat'],
     staff: [
       'Prove the benefit with your own experiment on bookings and chats, not with figures from an article.',
       'Run old and new data paths in parallel, with a common number for each event.',
-      'Keep foreign scripts away from pages with payment and passwords.',
+      'Keep third-party scripts away from pages with payment and passwords.',
       'Give marketing a visible budget of its own, and keep a veto only for security and privacy.'
     ],
     sources: [

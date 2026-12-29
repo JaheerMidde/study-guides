@@ -141,7 +141,7 @@
       {
         title: 'What it skips and breaks',
         body: [
-          { word: ['Pure', 'The compiler relies on the rules: components are pure. The same input, the same result, and nothing foreign is changed.'] },
+          { word: ['Pure', 'The compiler relies on the rules: components are pure. The same input, the same result, and nothing from other sites is changed.'] },
           'If it **sees** a breach, it leaves the component as it is, without an error. So you do not notice that nothing was gained. The linter `eslint-plugin-react-hooks` shows these places.',
           'What it **cannot see** is worse: objects that change inside while remaining the same object.',
           { play: { id: 'mutate', title: 'Try it: changed from the inside', js: "// remembers as long as the object is the SAME\nlet seen, result;\nconst total = cart => { if (seen !== cart) { seen = cart; result = cart.items.length; } return result; };\n\nconst cart = { items: ['Pen'] };\nconsole.log('at first:', total(cart));\n\ncart.items.push('Bag');                       // changed from the inside\nconsole.log('after push:', total(cart), '(wrong!)');\n\nconst next = { ...cart, items: [...cart.items] };        // a new object\nconsole.log('with a copy:', total(next));", task: 'Without the compiler this app perhaps worked by chance. Why?' } },

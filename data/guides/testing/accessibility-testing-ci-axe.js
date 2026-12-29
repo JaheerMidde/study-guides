@@ -118,14 +118,14 @@
             ['  const points = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.9]];', 'Middle and two corners.'],
             ['  return points.every(([x, y]) => {', 'Only if **all** are covered, the rule is broken.'],
             ['    const top = document.elementFromPoint(box.x + box.width * x, box.y + box.height * y);', 'The uppermost element at this point.'],
-            ['    return !el.contains(top) && !top?.contains(el);', 'Neither the element itself, nor something in it, nor its parent: so something foreign lies there.'],
+            ['    return !el.contains(top) && !top?.contains(el);', 'Neither the element itself, nor something in it, nor its parent: so something else is there.'],
             ['  });', 'The end.'],
             ['});', 'The end.'],
             ['expect(covered).toBe(false);', 'Ask this after each press of Tab.']
           ] } },
           'The repair is one line of CSS: `html { scroll-padding-top: 80px; }`. When the browser scrolls to a focused element, it leaves this much room at the top, exactly as high as the header.',
           { play: { id: 'hidden', title: 'Try it: who is in front?', task: 'Press Tab until a link hides under the bar. Then write `scroll-padding-top: 50px` into the box.', html: "<style>\n  #box { height: 130px; overflow: auto; border: 1px solid #888; position: relative; }\n  #bar { position: sticky; top: 0; height: 40px; background: #333; color: white; padding: 4px; box-sizing: border-box; }\n  #box a { display: block; padding: 8px; }\n</style>\n<div id=\"box\"><div id=\"bar\">sticky bar</div>\n<a href=\"#1\">Link 1</a><a href=\"#2\">Link 2</a><a href=\"#3\">Link 3</a><a href=\"#4\">Link 4</a><a href=\"#5\">Link 5</a><a href=\"#6\">Link 6</a></div>\n<p id=\"say\">Go forwards with Tab, then backwards with Shift + Tab.</p>\n<script>\n  box.addEventListener('focusin', e => setTimeout(() => {\n    const r = e.target.getBoundingClientRect(), b = bar.getBoundingClientRect();\n    say.textContent = e.target.textContent + (r.bottom <= b.bottom + 1 ? ': COMPLETELY hidden' : r.top < b.bottom ? ': partly hidden' : ': visible');\n  }, 50));\n</script>" } },
-          { think: { q: 'Why does it happen mostly with Shift + Tab?', a: 'Backwards the browser scrolls upwards, only as far as necessary. The element then lies exactly at the upper edge, under the bar.' } }
+          { think: { q: 'Why does it happen mostly with Shift + Tab?', a: 'Backwards the browser scrolls upwards, only as far as necessary. The element then sits exactly at the top edge, under the bar.' } }
         ]
       },
       {
@@ -151,7 +151,7 @@
             ['expect(moving).toBe(0);', 'With "reduce" there should be none.']
           ] } },
           '"Reduce" does not mean "nothing may ever change". A dialog may appear, but it should not fly in. For some people, large movements cause dizziness and nausea.',
-          { think: { q: 'Do you need a complete second set of pictures for each setting?', a: 'No. Three or four pages with the most components are enough. Best is the page of your design system on which every component stands once.' } }
+          { think: { q: 'Do you need a complete second set of pictures for each setting?', a: 'No. Three or four pages with the most components are enough. Best is the page of your design system where every component appears once.' } }
         ]
       },
       {
@@ -236,9 +236,9 @@
       ['Where do you begin in a large company?', 'With the design system. Ten components are on every page. If they are right, most faults are gone, and new pages are right from the beginning.'],
       ['Does all this take long in the pipeline?', 'axe needs about a second for each state. Twenty states are a third of a minute, in parallel even less.'],
       ['Can you test with a real screen reader automatically?', 'There are tools for it (such as Guidepup). For a design system it can be worth it, for a single page rarely.'],
-      ['What about faults in a foreign widget?', 'Report them to the maker, and put them on your list with a reason. For the visitor it is **your** page. So check it before you buy the next one.'],
+      ['What about faults in a third-party widget?', 'Report them to the maker, and put them on your list with a reason. For the visitor it is **your** page. So check it before you buy the next one.'],
       ['What does "WCAG 2.2 AA" mean?', 'All rules of the levels A and AA up to version 2.2. This is what most laws and contracts ask for.'],
-      ['How do you test that the focus is not hidden?', 'After each Tab I ask with `elementFromPoint` whether something foreign is on top. The usual repair is `scroll-padding-top`.'],
+      ['How do you test that the focus is not hidden?', 'After each Tab I ask with `elementFromPoint` whether something else is on top. The usual repair is `scroll-padding-top`.'],
       ['Axe, Lighthouse or pa11y?', 'All three mostly use the same engine. Axe belongs in the tests, because there I can check each state.']
     ],
     quiz: [

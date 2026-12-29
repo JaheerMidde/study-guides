@@ -196,7 +196,7 @@
     ],
     follow: [
       ['How do you show an error message?', 'With `setValidity(…, text)` the browser shows it when sending. If I want to show it myself, I style with `:state()` or `:invalid` and put the text beside the field.'],
-      ['How does React deal with such a field?', 'From version 19 on React sets properties on foreign elements and accepts events. Before that one had to take a ref.'],
+      ['How does React deal with such a field?', 'From version 19 on React sets properties on custom elements and accepts events. Before that one had to take a ref.'],
       ['What does delegatesFocus do?', 'If there is a real `<input>` in the shadow DOM, focusing the element goes on to it. We do not need it, because our element itself is the field.'],
       ['Would you build it like this at all?', 'First I would check whether an `<input type="number">` with two buttons is enough. This here is worth it for something that does not exist in HTML.'],
       ['Parent and child are both custom elements. Which one is ready first?', 'It depends on the order of `define` and on whether the HTML was already there. So I do not rely on it: `slotchange` in the parent, or the child reports by event.']

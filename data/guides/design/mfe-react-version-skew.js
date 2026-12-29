@@ -96,7 +96,7 @@
         title: 'What do you prepare when a large version comes?',
         body: [
           '"Can both" is easily said. What does a team do for it in practice? For 18 to 19 the list looked like this, and for the next one it will be similar:',
-          { ordered: ['**Switch on StrictMode and read the warnings.** Most things that disappear were announced beforehand.', '**Run the codemods**: small programs that change old spellings, for example `ReactDOM.render` into `createRoot`.', '**Check foreign packages.** They are often what holds you up. `npm ls react` shows who demands which version.', '**Test twice in the pipeline**, with both versions. As long as this is green, the part says "I can do both".'] },
+          { ordered: ['**Switch on StrictMode and read the warnings.** Most things that disappear were announced beforehand.', '**Run the codemods**: small programs that change old spellings, for example `ReactDOM.render` into `createRoot`.', '**Check third-party packages.** They are often what holds you up. `npm ls react` shows who demands which version.', '**Test twice in the pipeline**, with both versions. As long as this is green, the part says "I can do both".'] },
           { code: { label: 'twice in the pipeline', lang: 'yaml', src: "test:\n  parallel:\n    matrix:\n      - REACT: [\"18\", \"19\"]\n  script:\n    - npm ci\n    - npm install --no-save react@$REACT react-dom@$REACT\n    - npx vitest run", notes: ['GitLab makes two jobs out of this. `--no-save` changes nothing in `package.json`.'] } },
           'And what must you **not** do yet? Use anything that only exists in the new version: `use`, `useActionState`, `ref` as an ordinary prop. That comes only when the shell has moved and nobody goes back any more. This is the third step of "expand and contract", and it is the one that is usually forgotten.',
           { table: { title: 'When may I use new things?', head: ['State', 'Allowed'], rows: [
@@ -104,7 +104,7 @@
             ['shell on 19, way back still open', 'still only what both have'],
             ['shell on 19 for four weeks, no way back planned', 'the new things. The range becomes `^19.0.0`.']
           ] } },
-          { think: { q: 'One foreign package does not support the new version. What are your ways?', a: 'Update it, replace it, repair it temporarily with a patch, or make this one part an island. Decide early, because usually this is the longest part of the work.' } }
+          { think: { q: 'One third-party package does not support the new version. What are your ways?', a: 'Update it, replace it, repair it temporarily with a patch, or make this one part an island. Decide early, because usually this is the longest part of the work.' } }
         ]
       },
       {

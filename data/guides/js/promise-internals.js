@@ -132,7 +132,7 @@
       { title: 'Why exactly two rounds?', body: [
         'The `then` of the returned promise is not called at once, but as a job of its own (first round). This `then` registers a function, which again runs as a job (second round). Only then is the outer promise finished.'
       ] },
-      { title: 'With a foreign thenable', body: [
+      { title: 'With a third-party thenable', body: [
         'It needs only one round more, because its `then` may call back at once. A badly made one may call back twice: a real promise ignores the second call.'
       ] },
       { title: 'A class of your own from Promise', body: [
@@ -257,7 +257,7 @@
       ['MDN: Window: rejectionhandled event', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/rejectionhandled_event']
     ],
     portal: {
-      good: ['A promise settles once. Resolved is not fulfilled: resolving with a thenable adopts it, and it can still reject. Returning a native promise from a callback costs two extra microtask rounds, a foreign thenable one. `Promise.resolve(p)` returns `p` itself.', '`finally` passes the result on unless it throws or rejects. `race([])` waits forever, `any([])` rejects at once, and none of them stops the losers. Node ends the program on an unhandled rejection.'],
+      good: ['A promise settles once. Resolved is not fulfilled: resolving with a thenable adopts it, and it can still reject. Returning a native promise from a callback costs two extra microtask rounds, a third-party thenable one. `Promise.resolve(p)` returns `p` itself.', '`finally` passes the result on unless it throws or rejects. `race([])` waits forever, `any([])` rejects at once, and none of them stops the losers. Node ends the program on an unhandled rejection.'],
       code: { lang: 'js', tags: ['javascript', 'promises', 'spec', 'async'], src: "async function withLimit(work, ms) {\n  const controller = new AbortController();\n  const { promise: tooLate, reject } = Promise.withResolvers();\n  const timer = setTimeout(() => {\n    const error = new Error(`Too slow (${ms} ms)`);\n    reject(error);\n    controller.abort(error);                    // race stops nobody, so we do it\n  }, ms);\n  try {\n    return await Promise.race([work(controller.signal), tooLate]);\n  } finally {\n    clearTimeout(timer);                        // clears up, does not change the result\n  }\n}" }
     }
   });

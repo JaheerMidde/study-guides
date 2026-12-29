@@ -37,7 +37,7 @@
     big: [
       'You could write a website with three files and no tools at all. But most projects use code from others, for example React. Then two questions come up.',
       '**React** is a tool for building user interfaces. You do not need to know it yet. Here it is only an example of code that someone else wrote.',
-      '**Where does the foreign code come from?** npm downloads it. **How does it get into the browser?** A bundler puts it together with your code.',
+      '**Where does the untrusted code come from?** npm downloads it. **How does it get into the browser?** A bundler puts it together with your code.',
       { figure: 'way' },
       'The files that you write are not the files that the user gets. The tools in the middle change them.'
     ],

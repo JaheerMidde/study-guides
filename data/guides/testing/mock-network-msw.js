@@ -71,7 +71,7 @@
           { code: { label: 'setup.js', lang: 'js', src: "import { afterAll, afterEach, beforeAll } from 'vitest';\nimport { setupServer } from 'msw/node';\nimport { handlers } from './handlers.js';\n\nexport const server = setupServer(...handlers);\n\nbeforeAll(() => server.listen({ onUnhandledFrame: 'error' }));   // before all tests\nafterEach(() => server.resetHandlers());                          // after each test\nafterAll(() => server.close());                                   // at the very end" } },
           { word: ['Unhandled request', 'What if a component asks for something you have not thought of? With `\'error\'` the test says so immediately. Otherwise the request would go to the real network.'] },
           'In MSW 2 this setting was called `onUnhandledRequest`. In version 3 the old name is **ignored without a message**. Watch out for this when updating.',
-          { think: { q: 'Why is a request to the real network bad in a test?', a: 'The test then depends on the internet and on foreign data. And it could change something real.' } }
+          { think: { q: 'Why is a request to the real network bad in a test?', a: 'The test then depends on the internet and on external data. And it could change something real.' } }
         ]
       },
       {
@@ -153,7 +153,7 @@
           { lines: { title: 'a pretended chat server', lang: 'js', rows: [
             ["import { ws } from 'msw/ws';", 'For WebSockets.'],
             ["const chat = ws.link('wss://example.com/chat');", 'Which address?'],
-            ['const handlers = [', 'They stand together with the others.'],
+            ['const handlers = [', 'They sit together with the others.'],
             ["  chat.addEventListener('connection', ({ client }) => {", 'Someone connects. `client` is the page.'],
             ["    client.send(JSON.stringify({ text: 'Hello!' }));", 'A message to the page, as if it came from the server.'],
             ["    client.addEventListener('message', event => {", 'The page has sent something.'],

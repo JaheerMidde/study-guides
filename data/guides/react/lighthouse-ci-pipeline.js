@@ -50,12 +50,12 @@
           { table: { title: 'Reason and remedy', head: ['Reason', 'Remedy'], rows: [
             ['development version', '`next build` and `next start`'],
             ['changing data, random banners', 'fixed test data'],
-            ['foreign scripts (ads, chat)', 'block them, measure them separately'],
+            ['third-party scripts (ads, chat)', 'block them, measure them separately'],
             ['first request to a cold server', 'open each page once before'],
             ['several measurements at once', 'one after the other']
           ] } },
           { word: ['Lab data', 'What you get this way are lab data: not how real people experience it, but **comparable**. That is exactly what you need here.'] },
-          { think: { q: 'Why not measure the preview address in the network rather than `localhost`?', a: 'There, network and foreign servers vary along with it. For the question "was it this change?" `localhost` is calmer. The preview can be measured once every night in addition.' } }
+          { think: { q: 'Why not measure the preview address in the network rather than `localhost`?', a: 'There, network and other servers vary along with it. For the question "was it this change?" `localhost` is calmer. The preview can be measured once every night in addition.' } }
         ]
       },
       {
@@ -128,7 +128,7 @@
           { word: ['Field data', 'And now the most important limit: in the lab nobody clicks. So there is **no INP** there, and no old phones, and no slow networks in trains. That is only shown by real visitors.'] },
           { lines: { title: 'Who finds what?', lang: 'text', rows: [
             ['Lab, before the merge', 'Page has become heavier, picture forgotten, layout jumps.'],
-            ['Field, after the release', 'Clicks react slowly, one country is slow, a foreign script gets worse.']
+            ['Field, after the release', 'Clicks react slowly, one country is slow, a third-party script gets worse.']
           ] } },
           'Whatever the field finds and the lab could have found becomes a new rule. In this way the check gets better by and by.',
           { demo: 1 },
@@ -186,7 +186,7 @@
     ],
     say: [
       'I begin with trust: how many red runs became green without a change? If it is most of them, I set the check to warn first.',
-      'Then I remove the noise: production build, fixed data, no foreign scripts, warm server. What is left I smooth with the median of five runs.',
+      'Then I remove the noise: production build, fixed data, no third-party scripts, warm server. What is left I smooth with the median of five runs.',
       'I check single numbers. Sizes have no noise, so they may stop a merge. TBT only warns. In addition I measure main in the same job.',
       'And I say what the lab cannot do: there is no INP. For that I collect values from real visitors, and what they find becomes a new rule.'
     ],
@@ -255,7 +255,7 @@
         read: 'You need both. The lab prevents, the field discovers.'
       }
     ],
-    prereqs: [['core-web-vitals-lcp-inp-cls', 'what LCP, INP and CLS measure'], ['lcp-38s-nextjs-pdp', 'how a large picture makes a page slow'], ['tame-third-party-scripts', 'why foreign scripts make numbers jump']],
+    prereqs: [['core-web-vitals-lcp-inp-cls', 'what LCP, INP and CLS measure'], ['lcp-38s-nextjs-pdp', 'how a large picture makes a page slow'], ['tame-third-party-scripts', 'why third-party scripts make numbers jump']],
     related: ['core-web-vitals-lcp-inp-cls', 'lcp-38s-nextjs-pdp', 'cls-regression-nextjs-catalog', 'inp-5000-filter-optimization', 'tame-third-party-scripts'],
     staff: [
       'Watch the share of false alarms as a number of its own, with a target.',
@@ -270,7 +270,7 @@
       ['web-vitals: the library for field data', 'https://github.com/GoogleChrome/web-vitals']
     ],
     portal: {
-      good: ['A check lives from trust. Remove noise at its source (production build, fixed data, warm server, no foreign scripts, one run at a time), then use the median of five runs. Lighthouse CI takes the best run unless `aggregationMethod` is set.', 'Rules for single numbers and sizes, not for the score. Measure main in the same job and allow a difference larger than the noise. New rules warn first. The lab has no INP, so also collect values from real visitors.'],
+      good: ['A check lives from trust. Remove noise at its source (production build, fixed data, warm server, no third-party scripts, one run at a time), then use the median of five runs. Lighthouse CI takes the best run unless `aggregationMethod` is set.', 'Rules for single numbers and sizes, not for the score. Measure main in the same job and allow a difference larger than the noise. New rules warn first. The lab has no INP, so also collect values from real visitors.'],
       code: { lang: 'js', tags: ['performance', 'lighthouse', 'ci'], src: "const median = (level, max) => [level, { maxNumericValue: max, aggregationMethod: 'median' }];\nmodule.exports = { ci: {\n  collect: { startServerCommand: 'npm start', url: ['http://localhost:3000/'], numberOfRuns: 5 },\n  assert: { assertions: {\n    'largest-contentful-paint': median('error', 2500),\n    'cumulative-layout-shift': median('error', 0.1),\n    'total-blocking-time': median('warn', 300),                          // much noise: only warns\n    'resource-summary:script:size': ['error', { maxNumericValue: 180_000 }],   // no noise at all\n  } },\n} };" }
     }
   });

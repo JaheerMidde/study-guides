@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build a purchase that begins on the phone, continues on the laptop, and ends on a tablet in the shop, without anything being lost or ordered twice.',
     ask: ['On which devices does the purchase continue?', 'Is one of them used by many people?', 'How long does a quoted price hold?', 'May you order twice?'],
-    plain: 'Asha chooses a new phone on the bus, looks at the plans at home on the laptop, and wants to finish it in the shop, on the tablet there. If the page keeps the choice in the browser, Asha begins from the beginning each time. And on the tablet, other questions arise: how does the purchase get there without Asha typing the password into a foreign device? And what does the next customer see?',
+    plain: 'Asha chooses a new phone on the bus, looks at the plans at home on the laptop, and wants to finish it in the shop, on the tablet there. If the page keeps the choice in the browser, Asha begins from the beginning each time. And on the tablet, other questions arise: how does the purchase get there without Asha typing the password into someone else\'s device? And what does the next customer see?',
     start: {
       know: 'You know that a server can store something, and that each browser has its own storage.',
       need: 'One sentence turns the whole problem around: the purchase does not live **on a device**, but on the server. Each device is only a **window** onto it. Then "going on elsewhere" is nothing special. What remains is order: two windows that change at the same time, and a window that belongs to nobody.'
@@ -87,7 +87,7 @@
           { word: ['Guest', 'So the tablet is **not** signed in as Asha. It gets a session that can do only one thing: work on this one purchase. No other orders, no address book, no change of the password.'] },
           { play: { id: 'guest', title: 'Try it: what may the guest do?', js: "const session = { kind: 'guest', purchase: 'u-7', lastSeen: 0 };\nfunction may(session, action, purchase, now) {\n  if (now - session.lastSeen > 120) return 'signed out: two minutes without a request';\n  session.lastSeen = now;\n  const list = { guest: ['read', 'change'], owner: ['read', 'change', 'confirm', 'orders'] };\n  if (!list[session.kind].includes(action)) return 'no: ' + action;\n  return session.kind === 'guest' && session.purchase !== purchase ? 'no: another purchase' : 'yes: ' + action;\n}\nconsole.log(may(session, 'change', 'u-7', 60));\nconsole.log(may(session, 'orders', 'u-7', 70));\nconsole.log(may(session, 'read', 'u-3', 80));\nconsole.log(may(session, 'read', 'u-7', 300));", task: 'Who ends the session after two minutes: the page on the tablet or the server? Why does this matter?' } },
           'The **server** ends it. If only the page did, it would be enough to pull out the network cable. In addition: `Cache-Control: no-store`, nothing in `localStorage`, and clear the page when leaving.',
-          'The final confirmation takes place on the phone, with fingerprint or passkey. So the most sensitive step never happens on a foreign device.',
+          'The final confirmation takes place on the phone, with fingerprint or passkey. So the most sensitive step never happens on someone else\'s device.',
           { demo: 0 },
           { think: { q: 'Asha has no phone along. What then?', a: 'Then begin the purchase on the tablet as a guest. An employee finishes it at the counter and checks an identity card. A password on the tablet is not the way out.' } }
         ]
@@ -190,7 +190,7 @@
       'Devices are windows.',
       'Say what you have seen.',
       'A code that can do little.',
-      'A foreign device stays a guest.',
+      'Someone else\'s device stays a guest.',
       'One purchase, one key, one order.'
     ],
     figures: [

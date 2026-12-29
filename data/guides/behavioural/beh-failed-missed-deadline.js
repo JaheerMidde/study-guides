@@ -167,7 +167,7 @@
       ['What would have happened if you had said it earlier?', 'Have the answer ready: "Sales would have moved two appointments instead of twelve." This shows that you know the price of being silent.']
     ],
     quiz: [
-      ['Where does the failure stand in the story?', 'In the first sentence.'],
+      ['Where does the failure go in the story?', 'In the first sentence.'],
       ['What is a humble brag?', 'A strength disguised as a failure.'],
       ['What belongs in the message on the same day?', 'What, where we are, two ways, a recommendation.'],
       ['What comes after "my part"?', 'No "but".'],

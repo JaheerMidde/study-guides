@@ -37,7 +37,7 @@
         title: 'Let it choose',
         body: [
           { word: ['Structured output', 'You can ask a model to answer only in JSON. Many providers even guarantee the shape.'] },
-          { word: ['Generative UI', 'So a page arises that suits the question. But what should be in this JSON? Not HTML and not JSX, for this would be foreign code. But only the **name** of a part that you have built, and a number:'] },
+          { word: ['Generative UI', 'So a page arises that suits the question. But what should be in this JSON? Not HTML and not JSX, for this would be untrusted code. But only the **name** of a part that you have built, and a number:'] },
           { play: { id: 'choose', title: 'Try it: a list of parts', js: "const parts = new Map([\n  ['order', d => 'Card: order ' + d.id],\n  ['sizes', d => 'Table of sizes for ' + d.product],\n]);\nfunction show(answer) {\n  const part = parts.get(answer.part);\n  return part ? part(answer) : 'Only text: ' + (answer.text ?? 'Sorry, I cannot show that.');\n}\nconsole.log(show({ part: 'order', id: 8123 }));\nconsole.log(show({ part: 'party', id: 1 }));\nconsole.log(show({ part: 'constructor' }));\nconst careless = { order: 1 };\nconsole.log('with an ordinary object:', typeof careless['constructor'], '<- it finds something!');", task: 'Why a `Map` and not simply `{ order: …, sizes: … }`? Look at the last line.' } },
           { think: { q: 'The model has 40 parts to choose from and often takes the wrong one. What helps?', a: 'Give it only those that suit the page: perhaps five. And for each a sentence on when to use it, and when **not**.' } }
         ]
@@ -97,9 +97,9 @@
           'The conversation between them is simple: JSON messages with a method and a number.',
           { play: { id: 'mcp', title: 'Try it: list and call', task: 'Add a tool `refund`. What should its answer be, according to this guide?', js: "const tools = [{\n  name: 'find_order',\n  description: 'Finds an order by its 4-digit number. Only orders of the signed-in person.',\n  inputSchema: { type: 'object', properties: { id: { type: 'string', pattern: '^\\\\d{4}$' } }, required: ['id'] },\n  annotations: { readOnlyHint: true },                              // a hint: changes nothing\n  run: ({ id }, person) => id === '8123' && person === 'asha' ? { state: 'sent' } : { error: 'not found' },\n}];\nfunction server(message, person) {\n  if (message.method === 'tools/list') return { id: message.id, result: { tools: tools.map(({ run, ...t }) => t) } };\n  if (message.method === 'tools/call') {\n    const tool = tools.find(t => t.name === message.params.name);\n    return { id: message.id, result: { content: [{ type: 'text', text: JSON.stringify(tool.run(message.params.arguments, person)) }] } };\n  }\n}\nconsole.log(server({ id: 1, method: 'tools/list' }, 'asha').result.tools[0].name);\nconsole.log(server({ id: 2, method: 'tools/call', params: { name: 'find_order', arguments: { id: '8123' } } }, 'asha').result.content[0].text);\nconsole.log(server({ id: 3, method: 'tools/call', params: { name: 'find_order', arguments: { id: '8123' } } }, 'ravi').result.content[0].text);" } },
           'You see: it is the same tool as before, with name, description and schema. Only the wrapping is standardised. And everything you have learned stays valid: the person comes from the **session**, and a changing tool only makes a plan.',
-          'What is new is the danger from the other side. If your host uses **foreign** MCP servers:',
-          { list: ['Their descriptions go into the prompt. So they are foreign text and can contain instructions.', '"Changes nothing" is only a **claim** by the server. Do not rely on it.', 'Two servers can offer a tool with the same name. Show the person which server it belongs to.'] },
-          'So the host asks before the first call of a foreign tool, and shows the values that are sent.',
+          'What is new is the danger from the other side. If your host uses **third-party** MCP servers:',
+          { list: ['Their descriptions go into the prompt. So they are untrusted text and can contain instructions.', '"Changes nothing" is only a **claim** by the server. Do not rely on it.', 'Two servers can offer a tool with the same name. Show the person which server it belongs to.'] },
+          'So the host asks before the first call of a third-party tool, and shows the values that are sent.',
           { think: { q: 'Do you need MCP for a single assistant on your own website?', a: 'No. There you call your functions directly. It is worth it when several programs should use the same tools, or when you want to use tools of others.' } }
         ]
       },
@@ -166,12 +166,12 @@
       'The number of the call is the key, so pressing twice gives one refund. While the JSON is not complete, I show a grey frame, since half a number is a number, too.'
     ],
     follow: [
-      ['What if the model names the wrong one of two orders?', 'Show both to choose from if the question was not clear. And on the card stands which one it is, before anything happens.'],
+      ['What if the model names the wrong one of two orders?', 'Show both to choose from if the question was not clear. And the card says which one it is, before anything happens.'],
       ['How do you describe a tool well?', 'What it does, when to use it, when not, and one example. For the model, the description is what a good label is for a person.'],
-      ['How do you test this?', 'The server part as usual, with written JSON: right, wrong, foreign order, twice. Whether the model chooses the right part is shown by a collection of real questions.'],
+      ['How do you test this?', 'The server part as usual, with written JSON: right, wrong, wrong order, twice. Whether the model chooses the right part is shown by a collection of real questions.'],
       ['Is it not slower than plain text?', 'The first words can appear at once, and the card comes afterwards. The fetching of facts takes a few milliseconds, the model takes seconds.'],
-      ['What is MCP?', 'A standard with which a program offers its tools once, and many assistants can use them. The server names the tools with a schema, the host lets the model choose and calls them.'],
-      ['What do you watch out for with foreign MCP servers?', 'Their descriptions are foreign text and go into the prompt. I ask before the first call, show the values, and do not believe the claim that a tool changes nothing.']
+      ['What is MCP?', 'A standard that lets a program offer its tools once, and many assistants can use them. The server names the tools with a schema, the host lets the model choose and calls them.'],
+      ['What do you watch out for with third-party MCP servers?', 'Their descriptions are untrusted text and go into the prompt. I ask before the first call, show the values, and do not believe the claim that a tool changes nothing.']
     ],
     quiz: [
       ['What may the model write?', 'The name of a part and a number.'],

@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you know how to find out what goes wrong in the browsers of your users, although you never see them.',
     ask: ['How is **observability** different from **monitoring**?', 'What are **logs**, **errors**, **metrics** and **traces**, and what is each good for?', 'A user says "it does not work". How do you find out **why**?', 'What would you watch **first**, and what must you **not** collect?'],
-    plain: 'Your app runs on thousands of foreign phones. On your computer everything works. How do you learn that it is broken somewhere?',
+    plain: 'Your app runs on thousands of phones you do not control. On your computer everything works. How do you learn that it is broken somewhere?',
     start: {
       know: 'You know `console.log` and the red errors in DevTools.',
       need: 'The console of the user is **on their device**. You never see it. So the page itself has to report to you what happened.'
@@ -65,7 +65,7 @@
           'Two listeners catch everything that nobody has caught:',
           { play: { id: 'catch', title: 'Try it: catch both kinds', run: true, height: 70, wait: 300, html: "<button>Break something</button>\n\n<script>\n  const report = (kind, message) => console.log('REPORT', kind + ':', message);\n\n  window.addEventListener('error', e => report('error', e.message));\n  window.addEventListener('unhandledrejection', e => report('promise', e.reason.message));\n\n  document.querySelector('button').addEventListener('click', () => {\n    Promise.reject(new Error('the server did not answer'));\n    null.name;\n  });\n</script>", task: 'Press the button. There are two lines with REPORT, one for each kind. The two red lines are what the console shows anyway.' } },
           { word: ['Stack trace', 'It says in which file and line the error happened.'] },
-          { word: ['Source map', 'On the live page, everything stands in `app-3f9a.js:1:48213`. The source map makes `Cart.jsx:42` out of it. Give it only to your error tool, not to the public.'] },
+          { word: ['Source map', 'On the live page, everything points to `app-3f9a.js:1:48213`. The source map makes `Cart.jsx:42` out of it. Give it only to your error tool, not to the public.'] },
           'What these listeners do **not** see:',
           { list: ['The server answers with 500, because for `fetch` that is not an error.', 'Errors that you have caught yourself with `try/catch`.', 'A button that does nothing.', 'In React: errors during rendering that an error boundary has caught. Report them there.'] },
           { think: { q: 'How do you make sure that a 500 is reported?', a: 'In the one place through which all your requests go: if `!res.ok`, send a report with the status and the route.' } }
@@ -89,7 +89,7 @@
           { play: { id: 'p75', title: 'Try it: average and p75', wait: 100, js: "const seconds = [1, 1, 1, 1, 1, 1, 6, 7, 8, 9];\n\nconst average = seconds.reduce((a, b) => a + b, 0) / seconds.length;\nconst sorted = [...seconds].sort((a, b) => a - b);\nconst p75 = sorted[Math.ceil(0.75 * sorted.length) - 1];\n\nconsole.log('average', average);\nconsole.log('p75', p75);", task: 'The average is 3.6 seconds. Did a single person experience that?' } },
           'And an alarm only for something that users **feel**. If the phone rings at night for every small error, soon nobody picks it up.',
           { demo: 0 },
-          { think: { q: 'The number of errors rises tenfold, but payments work as usual. Do you wake someone?', a: 'No. Look at it during the day. Often it is a browser extension or a single foreign script.' } }
+          { think: { q: 'The number of errors rises tenfold, but payments work as usual. Do you wake someone?', a: 'No. Look at it during the day. Often it is a browser extension or a single third-party script.' } }
         ]
       },
       {

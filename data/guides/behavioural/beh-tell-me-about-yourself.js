@@ -23,7 +23,7 @@
       need: 'The interviewer has your CV. They do not want to hear it again. They want to know in one minute: **who are you as a developer, and why do you fit here?**'
     },
     words: [
-      ['Opener', 'Your first answer. It gives the direction for the rest.'], ['Job advert', 'The text in which the company says what it is looking for.'], ['Evidence', 'A concrete fact that supports what you say.'], ['Hook', 'A half sentence that invites a question.'], ['Handover', 'The last sentence, with which you give the word back.'], ['Notice period', 'The time between giving notice and leaving.'], ['Career gap', 'A time without a job in the CV.'],
+      ['Opener', 'Your first answer. It gives the direction for the rest.'], ['Job advert', 'The text in which the company says what it is looking for.'], ['Evidence', 'A concrete fact that supports what you say.'], ['Hook', 'A half sentence that invites a question.'], ['Handover', 'The last sentence, which hands the conversation back.'], ['Notice period', 'The time between giving notice and leaving.'], ['Career gap', 'A time without a job in the CV.'],
       ['Questions to ask back', 'What you ask the interviewer at the end. It shows what matters to you.']
     ],
     big: [
@@ -139,7 +139,7 @@
         'Short sentences are better, also for native speakers. Learn the first sentence by heart. After that it goes by itself.'
       ] },
       { title: 'First job', body: [
-        'Then **now** is what you are learning or building: "I finished my studies in May. Since then I have built an app with which our club plans its matches. It is used by 30 people."'
+        'Then **now** is what you are learning or building: "I finished my studies in May. Since then I have built an app that our club uses to plan its matches. It is used by 30 people."'
       ] },
       { title: 'Different interviewers', body: [
         'With HR, more about your way and your reasons. With developers, one technical detail more. With the boss, what it brought to the users.'
@@ -148,7 +148,7 @@
     walk: [
       'A complete answer, about 60 seconds. It is invented. Read it aloud with a clock:',
       { code: { label: 'the whole answer', lang: 'text', src: "NOW       \"I am a frontend developer in a team of five. We build the pages\n           on which customers order and pay. Last spring I made the payment\n           page faster: on a slow phone from about five seconds to two.\n\nBEFORE     Before that I worked in a small agency for two years. There I\n           had to talk to customers a lot, and I learned to ask first\n           and build afterwards.\n\nNEXT       In your advert you write that your forms should be usable by\n           everybody, also by keyboard. That is the part of my work that\n           I enjoy most, and I would like to do more of it.\n\nHANDOVER   I can say more about the payment page or about the agency,\n           whichever is more useful for you.\"", notes: [
-        '**No list of technologies.** They stand in the CV.',
+        '**No list of technologies.** They are in the CV.',
         '**One number**, and the person can explain how it was measured.',
         '**The reason** picks up a sentence from the advert.',
         '**The last sentence** offers two topics for which the person is prepared.'

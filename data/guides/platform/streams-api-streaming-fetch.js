@@ -90,9 +90,9 @@
           ] } },
           'How much room there is, a number says, the `highWaterMark`. With 1 only one piece may wait. With 0 nothing is fetched until someone asks.',
           { play: { id: 'queue', title: 'Try it: who runs when?', task: 'Set `highWaterMark` to 3. How often is `pull` called before the first reading?', js: "const log = [];\nlet n = 0;\nconst stream = new ReadableStream({\n  start() { log.push('start'); },\n  pull(c) { n++; log.push('pull ' + n); if (n > 4) c.close(); else c.enqueue(n); },\n  cancel(why) { log.push('cancel: ' + why); },\n}, { highWaterMark: 1 });\n\n(async () => {\n  await new Promise(r => setTimeout(r, 10));\n  log.push('--- now reading begins');\n  const reader = stream.getReader();\n  log.push('read ' + (await reader.read()).value);\n  log.push('read ' + (await reader.read()).value);\n  await reader.cancel('enough');\n  console.log(log.join('\\n'));\n})();" } },
-          'Read the order: before anybody reads, one piece already lies ready. With each reading there is room again, and `pull` fetches the next one. This is backpressure, visible in ten lines.',
+          'Read the order: before anybody reads, one piece is already ready. With each reading there is room again, and `pull` fetches the next one. This is backpressure, visible in ten lines.',
           'With `fetch` you do not write `pull` yourself. There the browser does it: if the queue is full, it reads no more from the network. The server notices that nothing is taken any more, and waits too.',
-          { think: { q: 'A colleague writes everything into the stream in `start`, in a loop with a million entries. What is lost?', a: 'The backpressure. `start` does not ask whether there is room. All million lie in the memory. With `pull` only as many come as are fetched.' } }
+          { think: { q: 'A colleague writes everything into the stream in `start`, in a loop with a million entries. What is lost?', a: 'The backpressure. `start` does not ask whether there is room. All million are in memory. With `pull` only as many come as are fetched.' } }
         ]
       },
       {

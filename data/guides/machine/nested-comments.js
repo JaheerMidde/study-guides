@@ -178,7 +178,7 @@
       { title: 'A link to one comment', body: [
         '`#comment-b` needs the comment and all its parents. The server must be able to deliver "this one with everything above it", and collapsed branches must open.'
       ] },
-      { title: 'Foreign text', body: [
+      { title: 'Untrusted text', body: [
         'Comments come from strangers. Show them as text. React does this by itself, as long as you do not use `dangerouslySetInnerHTML`. Give links `rel="ugc nofollow"`.'
       ] }
     ],
@@ -199,7 +199,7 @@
       { wrong: 'The id of the server replaces your own.', right: 'Keep both. The `key` must not change.' },
       { wrong: 'Removing a failed reply.', right: 'It stays, with "Try again".' },
       { wrong: 'Deleting everything below as well.', right: 'A placeholder, as long as there are replies.' },
-      { wrong: 'Storing comments as HTML.', right: 'Store the typed text with signs, and build elements from pieces. Then nothing foreign can run.' }
+      { wrong: 'Storing comments as HTML.', right: 'Store the typed text with signs, and build elements from pieces. Then nothing from other sites can run.' }
     ],
     say: [
       'I normalise the data: a map from id to comment, and for each parent the list of its replies. A change touches one entry, no matter how deep.',
@@ -213,7 +213,7 @@
       ['Is this a `role="tree"`?', 'No. That role is for things like a folder tree and demands arrow keys. Nested lists are right for comments.'],
       ['How would you show new comments live?', 'Not insert them at once, that would move the text. A button "2 new replies" at the right place.'],
       ['How do you store "@Asha"?', 'As the id of the person, `@[u7]`. The name is looked up when drawing. So a new name is shown everywhere at once.'],
-      ['How do you show bold text without `dangerouslySetInnerHTML`?', 'I split the text into pieces with a kind, and each piece becomes an element. Foreign HTML stays plain text.']
+      ['How do you show bold text without `dangerouslySetInnerHTML`?', 'I split the text into pieces with a kind, and each piece becomes an element. Untrusted HTML stays plain text.']
     ],
     quiz: [
       ['How are the comments stored?', 'Flat, each with the id of its parent.'],

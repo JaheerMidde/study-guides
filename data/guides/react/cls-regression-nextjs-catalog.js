@@ -42,7 +42,7 @@
             ['Which devices?', 'Mainly phones.'],
             ['Was there a release?', 'No. The last one was on Friday.']
           ] } },
-          { word: ['CMS', 'No release, and yet something has changed. So look at everything that can change **without** code: content from the CMS, tests with variants, advertising, foreign scripts.'] },
+          { word: ['CMS', 'No release, and yet something has changed. So look at everything that can change **without** code: content from the CMS, tests with variants, advertising, third-party scripts.'] },
           { word: ['Regression', 'Write down everything that happened at this time and compare. Here: at 9:05 an editor switched on a banner "Free delivery until Sunday".'] },
           { think: { q: 'Why are phones hit harder than computers?', a: 'The same text needs more lines on a narrow screen, so the banner is taller. And the screen is lower, so the same number of pixels is a larger share.' } }
         ]
@@ -187,7 +187,7 @@
     ],
     walk: [
       'The whole case as a plan that you can recite:',
-      { code: { label: 'the first fifteen minutes', lang: 'text', src: "0 min    0.31 since Tuesday 9:10. Only /catalogue, mainly phones.\n2 min    No release since Friday. Who else can change something?\n         CMS, variant tests, advertising, foreign scripts\n4 min    Report: ul.products was pushed, 0.27, after 1.4 s\n5 min    What is above it?   the banner\n         Since when?             CMS: switched on at 9:05\n6 min    Switch it off. The number falls.\n\n         Now in peace:\n         banner into the first HTML, with a time limit\n         pictures, placeholders, fonts checked\n         test with the longest text, alarm on real visits" } },
+      { code: { label: 'the first fifteen minutes', lang: 'text', src: "0 min    0.31 since Tuesday 9:10. Only /catalogue, mainly phones.\n2 min    No release since Friday. Who else can change something?\n         CMS, variant tests, advertising, third-party scripts\n4 min    Report: ul.products was pushed, 0.27, after 1.4 s\n5 min    What is above it?   the banner\n         Since when?             CMS: switched on at 9:05\n6 min    Switch it off. The number falls.\n\n         Now in peace:\n         banner into the first HTML, with a time limit\n         pictures, placeholders, fonts checked\n         test with the longest text, alarm on real visits" } },
       'And a helper that shows you each jump in the console while you look for it:',
       { code: { label: 'console', lang: 'js', src: "new PerformanceObserver(list => {\n  for (const jump of list.getEntries()) {\n    if (jump.hadRecentInput) continue;                       // after a tap: expected\n    console.log(\n      jump.value.toFixed(3), 'after', Math.round(jump.startTime), 'ms',\n      jump.sources.map(s => [s.node, Math.round(s.currentRect.top - s.previousRect.top) + ' px']),\n    );\n  }\n}).observe({ type: 'layout-shift', buffered: true });" } },
       { lines: { title: 'How to read the output', lang: 'text', rows: [
@@ -219,7 +219,7 @@
     quiz: [
       ['Which element does the report name?', 'The one that was moved, not the cause.'],
       ['How is one jump calculated?', 'Affected share of the screen times distance.'],
-      ['What can change a page without a release?', 'CMS, variant tests, advertising, foreign scripts.'],
+      ['What can change a page without a release?', 'CMS, variant tests, advertising, third-party scripts.'],
       ['Which repair is best for a late banner?', 'Put it into the first HTML.'],
       ['Which animation does not count?', 'One with `transform`.'],
       ['What does a skeleton need?', 'The same height as the real content.'],
@@ -290,7 +290,7 @@
       ['web-vitals: attribution of CLS', 'https://github.com/GoogleChrome/web-vitals#clsattribution']
     ],
     portal: {
-      good: ['Since when, which page, which devices, which element? The element in the report was pushed, the cause is above it. Without a release suspect CMS content, variant tests, advertising and foreign scripts.', 'Late content needs the first HTML, a reserved place, a layer on top, or a tap. Never `<Suspense fallback={null}>` above other content. Then: picture sizes, skeleton heights, fonts. A test with the longest text on 360 px, and an alarm on field data.'],
+      good: ['Since when, which page, which devices, which element? The element in the report was pushed, the cause is above it. Without a release suspect CMS content, variant tests, advertising and third-party scripts.', 'Late content needs the first HTML, a reserved place, a layer on top, or a tap. Never `<Suspense fallback={null}>` above other content. Then: picture sizes, skeleton heights, fonts. A test with the longest text on 360 px, and an alarm on field data.'],
       code: { lang: 'jsx', tags: ['react', 'nextjs', 'cls'], src: "async function getBanner() {\n  try {\n    const answer = await fetch(URL, { next: { revalidate: 60 }, signal: AbortSignal.timeout(300) });\n    return answer.ok ? await answer.json() : null;\n  } catch { return null; }                             // no banner is better than no page\n}\nexport default async function Page() {\n  const banner = await getBanner();                    // in the first HTML: nothing is pushed later\n  return <>{banner && <p className=\"banner\">{banner.text}</p>}<ProductList /></>;\n}\n// picture with fill: the parent keeps the space\n<div style={{ position: 'relative', aspectRatio: '4 / 3' }}><Image src={p.photo} alt={p.name} fill sizes=\"240px\" /></div>" }
     }
   });

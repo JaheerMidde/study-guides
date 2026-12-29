@@ -46,7 +46,7 @@
         title: 'In which order do you read?',
         body: [
           '40 changed lines in six files. Most people begin with the first file and read to the end. Then they find commas and overlook the large thing. Better in three passes:',
-          { ordered: ['**Why?** Read only the description. What should be different for the user afterwards? If this is not clear, ask first, before you read one line.', '**Where?** Look only at the names of the files and at the tests. Does it fit the task? Why is a file from the payment part among them?', '**How?** Now the lines. Begin with the file in which the decision lies, not with the first in the alphabet.'] },
+          { ordered: ['**Why?** Read only the description. What should be different for the user afterwards? If this is not clear, ask first, before you read one line.', '**Where?** Look only at the names of the files and at the tests. Does it fit the task? Why is a file from the payment part among them?', '**How?** Now the lines. Begin with the file where the decision is made, not with the first in the alphabet.'] },
           'In the third pass, do not only read what is there. Look for what is **missing**. A machine does not notice this, and neither does a tired eye:',
           { table: { title: 'What is missing?', head: ['There is …', 'Then ask about …'], rows: [
             ['a request', 'loading, error, answer after leaving the page'],
@@ -76,7 +76,7 @@
         title: 'The tone',
         body: [
           'A written comment always sounds harder than you mean it. Three simple rules:',
-          { ordered: ['Speak about the **code**, not about the person.', 'Give a **case** instead of a judgement.', 'Say at the end how it stands **overall**.'] },
+          { ordered: ['Speak about the **code**, not about the person.', 'Give a **case** instead of a judgement.', 'Say at the end where it stands **overall**.'] },
           { table: { title: 'The same, twice', head: ['Rather not', 'Better'], rows: [['"You forgot the empty list."', '"What does this show when the list is empty? I see a blank page there."'], ['"Why do you do it so complicated?"', '"I had to read it twice. Would `filter` be possible here?"'], ['"Wrong."', '"With 0 pieces, -20 comes out here."']] } },
           'And praise something that is really good, precisely. "Nice!" says little, "The test with two clicks is a good idea" says a lot.',
           { think: { q: 'Someone takes every comment as an attack. What do you do?', a: 'First look at your own comments. Then talk alone: "I have the impression that my reviews annoy you. How do they come across?" And agree to look at the plan together earlier.' } }
@@ -92,7 +92,7 @@
             ['taste', 'the author'],
             ['the direction ("this belongs in another module")', 'talk, at most ten minutes. Then the owner of the module.']
           ] } },
-          'The first line saves most of the time. Do not write "I believe this crashes". Write a test, or the input with which it happens. Then there is nothing to argue about any more.',
+          'The first line saves most of the time. Do not write "I believe this crashes". Write a test, or the input that makes it happen. Then there is nothing to argue about any more.',
           'And sometimes you notice during the discussion that the author was right. Then write it down where everybody sees it: "You have convinced me, please leave it." For a younger colleague this is one of the strongest things that they can learn from you.',
           { think: { q: 'You have commented on the same thing in three PRs. What should you do?', a: "Turn it into a rule that a machine checks, or into one sentence in the team's document. A comment that comes three times is no longer a comment, it is a missing rule." } }
         ]
@@ -100,7 +100,7 @@
       {
         title: 'Quick, and small',
         body: [
-          'A PR that lies there for three days costs more than most mistakes. The author begins something new and has to find the way back later.',
+          'A PR that sits there for three days costs more than most mistakes. The author begins something new and has to find the way back later.',
           { stepper: 'wait' },
           'So answer within **one working day**, better within hours. If you have no time, say it at once: "Tomorrow morning, or ask Ravi."',
           { word: ['Rubber stamp', '800 lines cannot be reviewed properly. One skims and approves. So ask for small changes: 200 lines are read, 800 are nodded through.'] },
@@ -154,7 +154,7 @@
       { play: { id: 'reduce', title: 'The case for the comment', js: "const total = items => items.map(i => i.price * i.count).reduce((a, b) => a + b);\n\nconsole.log(total([{ price: 20, count: 3 }]));\ntry { console.log(total([])); }\ncatch (error) { console.log(error.message); }", task: 'Repair it with one small addition. Which one would you suggest in the review?' } },
       { code: { label: 'the review', lang: 'text', src: "Thank you! One question must be clarified, the rest is up to you.\n\npraise: Price and count stay as numbers, and only the display adds INR.\n        That makes it easy to test.\n\nquestion (blocking): What comes out with an empty cart? I get\n        \"Reduce of empty array with no initial value\". A start value of 0\n        would help: reduce((a, b) => a + b, 0). A test for it would be good.\n\nsuggestion: Intl.NumberFormat would write 150000 as 1,50,000.\n        This can also be a PR of its own.\n\nnitpick: I would call i item. As you like." } },
       { lines: { title: 'Why does this work?', lang: 'text', rows: [
-        ['The first sentence', 'The author knows at once how it stands.'],
+        ['The first sentence', 'The author knows at once where things stand.'],
         ['praise', 'Exact, and honestly meant.'],
         ['question (blocking)', 'A case that can be tried out, and a way to solve it.'],
         ['nitpick', 'Clearly marked as taste.']

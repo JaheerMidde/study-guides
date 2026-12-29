@@ -152,7 +152,7 @@
       {
         title: 'One slow request: where was the time?',
         body: [
-          '"The page took three seconds" does not help. Was it the database, a foreign service, or your own code? For this you need a time line of the **one** request.',
+          '"The page took three seconds" does not help. Was it the database, an external service, or your own code? For this you need a time line of the **one** request.',
           { word: ['Trace', 'It consists of pieces with a beginning, an end and a parent. Such a piece is called a **span**.'] },
           { word: ['OpenTelemetry', 'Short **OTel**. Next.js already reports its own spans in this format: the request, the rendering, each `fetch`. You only have to switch on the collecting.'] },
           { code: { label: 'instrumentation.js', lang: 'js', src: "import { registerOTel } from '@vercel/otel';\n\nexport function register() {\n  registerOTel({ serviceName: 'shop' });\n}", notes: ['The package works on any server, not only on Vercel. The spans go to the tool that you enter, for example Grafana, Datadog or Honeycomb.'] } },

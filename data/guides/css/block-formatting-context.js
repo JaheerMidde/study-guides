@@ -159,7 +159,7 @@
     ],
     takeaways: [
       'A closed region for blocks.',
-      'Margins stay in, floats count, foreign floats stay out.',
+      'Margins stay in, floats count, outside floats stay out.',
       '`flow-root` instead of `overflow: hidden`.',
       'Flex and grid items are contexts already.',
       'It has nothing to do with `z-index`.'

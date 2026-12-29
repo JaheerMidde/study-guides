@@ -25,7 +25,7 @@
       need: 'Yes, you can, and you need no library for it. The browser has everything built in. "Web component" is the general name for it.'
     },
     words: [
-      ['Web component', 'A component made only with what the browser offers.'], ['Custom element', 'A tag of your own with a class behind it.'], ['Shadow DOM', 'A separate inside of an element, with its own CSS.'], ['Host', 'The element to which the shadow DOM belongs.'], ['Slot', 'The place where the content from outside appears.'], ['Attribute', 'Text in the HTML: `until="18"`.'], ['Property', 'A value on the object in JavaScript.'], ['connectedCallback', 'Is called when the element comes into the page.'], ['Custom event', 'An event of your own with which the element reports something.'], ['Upgrade', 'The moment in which a plain tag gets its class.'], ['Lit', 'A small library that makes writing easier.']
+      ['Web component', 'A component made only with what the browser offers.'], ['Custom element', 'A tag of your own with a class behind it.'], ['Shadow DOM', 'A separate inside of an element, with its own CSS.'], ['Host', 'The element to which the shadow DOM belongs.'], ['Slot', 'The place where the content from outside appears.'], ['Attribute', 'Text in the HTML: `until="18"`.'], ['Property', 'A value on the object in JavaScript.'], ['connectedCallback', 'Is called when the element comes into the page.'], ['Custom event', 'An event of your own that the element uses to report something.'], ['Upgrade', 'The moment in which a plain tag gets its class.'], ['Lit', 'A small library that makes writing easier.']
     ],
     big: [
       { figure: 'contract' },
@@ -49,7 +49,7 @@
           { word: ['Shadow DOM', 'With `attachShadow` the element gets a separate inside. CSS of the page does not get in, and CSS from inside does not get out.'] },
           { word: ['Host', 'That is what the element itself is called, seen from the inside. In its CSS you address it with `:host`.'] },
           { play: { id: 'wall', title: 'Try it: the CSS stays outside', height: 160, run: true, html: "<style>p { color: crimson; font-size: 24px; }</style>\n<p>A paragraph of the page</p>\n<price-tag>199</price-tag>\n\n<script>\nclass PriceTag extends HTMLElement {\n  constructor() {\n    super();\n    this.attachShadow({ mode: 'open' }).innerHTML = `\n      <style>\n        :host { display: inline-block; }\n        p { background: seagreen; color: white; padding: 6px 12px; border-radius: 8px; }\n      </style>\n      <p>₹<slot></slot></p>`;\n  }\n}\ncustomElements.define('price-tag', PriceTag);\n</script>", task: 'Both use `<p>`. Why does neither rule disturb the other? Remove the line `:host` and compare the width.' } },
-          { word: ['Slot', 'What is between the tags, here "199", appears where `<slot>` stands. It still belongs to the page and is styled by it.'] },
+          { word: ['Slot', 'What is between the tags, here "199", appears where `<slot>` is. It still belongs to the page and is styled by it.'] },
           'Without a shadow DOM the inside is an ordinary part of the page. For elements that only your own team uses, this is often simpler.',
           { think: { q: 'How can the page still change the colour?', a: 'With CSS variables: they are inherited through the wall. Inside: `background: var(--tag-colour, seagreen)`.' } }
         ]
@@ -75,7 +75,7 @@
           { word: ['Custom event', 'The element does not know who uses it. So it does not call any function of the page, but sends an event, like a button:'] },
           { code: { label: 'inside and outside', lang: 'js', src: "// inside\nthis.dispatchEvent(new CustomEvent('open-change', { detail: { open: true }, bubbles: true }));\n\n// outside\nsign.addEventListener('open-change', event => console.log(event.detail.open));" } },
           'This gives a clear agreement: **in** come attributes, properties and slots, **out** go events. Exactly as in the picture at the top.',
-          'In React from version 19 on it works like this: `<open-sign until="18" onopen-change={event => …} />`. Older versions of React did not set properties and events on foreign tags correctly.',
+          'In React from version 19 on it works like this: `<open-sign until="18" onopen-change={event => …} />`. Older versions of React did not set properties and events on custom tags correctly.',
           { demo: 0 },
           { think: { q: 'Does an event from the shadow DOM reach the page?', a: 'If you send it from the element itself (`this`), yes. If you send it from something **inside** the shadow DOM, it needs `composed: true`.' } }
         ]
@@ -95,9 +95,9 @@
         title: 'What does the browser do with your tag?',
         body: [
           'You write `<open-sign until="18">` in the HTML. What happens, step by step? If you know this, you can explain nearly every strange behaviour:',
-          { ordered: ['The reader of the HTML meets an unknown name with a hyphen. It makes an ordinary `HTMLElement` and goes on. No error.', 'The element already is in the page, with attributes and children. CSS works on it. `:not(:defined)` fits it.', "Later your script runs: `customElements.define('open-sign', OpenSign)`.", 'The browser looks for **all** `<open-sign>` in the page, in the order in which they stand. For each one it runs the constructor, then `attributeChangedCallback` for each observed attribute, then `connectedCallback`.', 'From now on every new `<open-sign>` is right from the beginning.'] },
+          { ordered: ['The reader of the HTML meets an unknown name with a hyphen. It makes an ordinary `HTMLElement` and goes on. No error.', 'The element already is in the page, with attributes and children. CSS works on it. `:not(:defined)` fits it.', "Later your script runs: `customElements.define('open-sign', OpenSign)`.", 'The browser looks for **all** `<open-sign>` in the page, in the order they appear. For each one it runs the constructor, then `attributeChangedCallback` for each observed attribute, then `connectedCallback`.', 'From now on every new `<open-sign>` is right from the beginning.'] },
           { play: { id: 'upgrade', title: 'Try it: play it through', task: 'Call `define` before `html` is read. What changes in the log?', js: "const registry = new Map(), page = [], log = [];\nfunction read(name, attrs) {                       // the HTML reader meets a tag\n  const el = { name, attrs, upgraded: false };\n  page.push(el);\n  if (registry.has(name)) upgrade(el); else log.push(`${name}: unknown, stays an ordinary element`);\n}\nfunction upgrade(el) {\n  const Class = registry.get(el.name);\n  log.push(`${el.name}: constructor`);\n  for (const a of Class.observed) if (a in el.attrs) log.push(`${el.name}: attribute ${a}=${el.attrs[a]}`);\n  log.push(`${el.name}: connected`);\n  el.upgraded = true;\n}\nfunction define(name, Class) {\n  registry.set(name, Class);\n  page.filter(el => el.name === name && !el.upgraded).forEach(upgrade);\n}\nread('open-sign', { until: 18 });\ndefine('open-sign', { observed: ['until'] });\nread('open-sign', { until: 20 });\nconsole.log(log.join('\\n'));" } },
-          'From this you can derive: why the text between the tags is visible first (step 1). Why the constructor must not add children (step 4 runs also for elements that already have some). And why it does not matter where in the page your script stands.',
+          'From this you can derive: why the text between the tags is visible first (step 1). Why the constructor must not add children (step 4 runs also for elements that already have some). And why it does not matter where in the page your script is.',
           "If you want to wait until a class is there: `await customElements.whenDefined('open-sign')`.",
           { think: { q: 'Your element flickers when loading: first the text, then the design. How do you soften it?', a: 'With `open-sign:not(:defined) { … }` give the unfinished element the same size and similar colours. Then nothing jumps.' } }
         ]
@@ -118,7 +118,7 @@
         'With `<template shadowrootmode="open">` in the HTML the browser builds the shadow DOM already while reading, without JavaScript. In the class you then check whether `this.shadowRoot` already exists.'
       ] },
       { title: 'open or closed?', body: [
-        'With `mode: \'closed\'`, `element.shadowRoot` is empty from outside. This protects against accidents, not against foreign scripts. In practice one takes `open`.'
+        'With `mode: \'closed\'`, `element.shadowRoot` is empty from outside. This protects against accidents, not against third-party scripts. In practice one takes `open`.'
       ] },
       { title: 'Forms', body: [
         'An `<input>` in the shadow DOM is not sent along with the form of the page. For this there is `static formAssociated = true`. More about it in the next guide.'
@@ -164,7 +164,7 @@
       ['What does the shadow DOM do?', 'It separates the inside, above all its CSS, from the page.'],
       ['What does a slot show?', 'What is between the tags.'],
       ['Of which type are attributes?', 'Always text.'],
-      ['When is a web component the right choice?', 'When it has to work in several frameworks or on foreign pages.'],
+      ['When is a web component the right choice?', 'When it has to work in several frameworks or on other sites.'],
       ['In which order do the callbacks run when an existing element is upgraded?', 'Constructor, then `attributeChangedCallback` for each observed attribute, then `connectedCallback`.']
     ],
     takeaways: [
@@ -206,11 +206,11 @@
       {
         title: 'Which one would I take?',
         intro: 'Describe the task.',
-        markup: `<div class="demo-controls"><label><input type="checkbox" class="wc-f"> several frameworks</label><label><input type="checkbox" class="wc-s"> on foreign pages</label><label><input type="checkbox" class="wc-c"> many changes of state inside</label></div><div class="demo-stage"><b class="wc-o"></b></div><p class="demo-readout wc-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="wc-f"> several frameworks</label><label><input type="checkbox" class="wc-s"> on other sites</label><label><input type="checkbox" class="wc-c"> many changes of state inside</label></div><div class="demo-stage"><b class="wc-o"></b></div><p class="demo-readout wc-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const f = $('.wc-f').checked, s = $('.wc-s').checked, c = $('.wc-c').checked; G.put($('.wc-o'), !f && !s ? 'A component of your framework' : 'A web component' + (s ? ' with shadow DOM' : '') + (c ? ', with Lit' : '')); G.put($('.wc-r'), !f && !s ? 'There is nothing to be gained here from leaving the framework.' : (s ? 'You do not know the CSS of the foreign page. The wall protects both sides. ' : 'One implementation for everybody. ') + (c ? 'Lit draws the inside again for you.' : 'Small enough to write without a library.')); }
+          function draw() { const f = $('.wc-f').checked, s = $('.wc-s').checked, c = $('.wc-c').checked; G.put($('.wc-o'), !f && !s ? 'A component of your framework' : 'A web component' + (s ? ' with shadow DOM' : '') + (c ? ', with Lit' : '')); G.put($('.wc-r'), !f && !s ? 'There is nothing to be gained here from leaving the framework.' : (s ? 'You do not know the CSS of the other site. The wall protects both sides. ' : 'One implementation for everybody. ') + (c ? 'Lit draws the inside again for you.' : 'Small enough to write without a library.')); }
           for (const e of root.querySelectorAll('input')) e.addEventListener('change', draw); draw();
         },
         read: 'Without the first two ticks the third one alone is no reason.'
@@ -233,7 +233,7 @@
       ['web.dev: Declarative shadow DOM', 'https://web.dev/articles/declarative-shadow-dom']
     ],
     portal: {
-      good: ['A tag of your own: class extends HTMLElement + customElements.define with a hyphen. Shadow DOM, slot and template are optional. In: attributes (text, on the observedAttributes list), properties, slots, CSS variables. Out: CustomEvent.', 'Constructor: only the inside. connectedCallback: read, draw, start. disconnectedCallback: stop. Useful text inside for the time before the class loads. Several frameworks or foreign pages: yes. One React app: a React component.'],
+      good: ['A tag of your own: class extends HTMLElement + customElements.define with a hyphen. Shadow DOM, slot and template are optional. In: attributes (text, on the observedAttributes list), properties, slots, CSS variables. Out: CustomEvent.', 'Constructor: only the inside. connectedCallback: read, draw, start. disconnectedCallback: stop. Useful text inside for the time before the class loads. Several frameworks or other sites: yes. One React app: a React component.'],
       code: { lang: 'js', tags: ['web components', 'browser'], src: "class OpenSign extends HTMLElement {\n  static observedAttributes = ['until'];                      // report changes\n  #timer;\n  constructor() {\n    super();                                                  // only the inside, nothing from the page\n    this.attachShadow({ mode: 'open' }).innerHTML = `\n      <style>p { background: var(--sign-colour, seagreen); color: white }</style>\n      <p><b></b> <slot></slot></p>`;\n  }\n  connectedCallback()    { this.#draw(); this.#timer = setInterval(() => this.#draw(), 60_000); }\n  disconnectedCallback() { clearInterval(this.#timer); }\n  attributeChangedCallback() { if (this.isConnected) this.#draw(); }\n  #draw() {\n    const open = new Date().getHours() < Number(this.getAttribute('until') ?? 18);   // attributes are text\n    this.shadowRoot.querySelector('b').textContent = open ? 'Open' : 'Closed';\n    this.dispatchEvent(new CustomEvent('open-change', { detail: { open }, bubbles: true }));\n  }\n}\nif (!customElements.get('open-sign')) customElements.define('open-sign', OpenSign);\n\n// <open-sign until=\"18\">until 18:00</open-sign>\n// React 19: <open-sign until=\"18\" onopen-change={e => setOpen(e.detail.open)} />" }
     }
   });

@@ -25,7 +25,7 @@
       need: 'Turn the thinking round: **you** do not ask all the time "is it visible now?". You ask the browser to tell you when something changes.'
     },
     words: [
-      ['Viewport', 'The part of the page that is visible in the window.'], ['IntersectionObserver', 'An object that reports when elements come into view or leave it.'], ['Target', 'The element that is watched.'], ['Root', 'The box with which it is compared. Usually the viewport.'], ['rootMargin', 'Makes this box larger or smaller, to be told earlier or later.'], ['threshold', 'How much of the element must be visible.'], ['Entry', 'One report: which element, visible or not, how much.'], ['Sentinel', 'An empty element at the end of a list that is watched.'],
+      ['Viewport', 'The part of the page that is visible in the window.'], ['IntersectionObserver', 'An object that reports when elements come into view or leave it.'], ['Target', 'The element that is watched.'], ['Root', 'The box it is compared with. Usually the viewport.'], ['rootMargin', 'Makes this box larger or smaller, to be told earlier or later.'], ['threshold', 'How much of the element must be visible.'], ['Entry', 'One report: which element, visible or not, how much.'], ['Sentinel', 'An empty element at the end of a list that is watched.'],
       ['scrollMargin', 'Like `rootMargin`, but for boxes in between that also scroll.'],
       ['trackVisibility', 'Asks the browser to check whether something covers the element.'],
       ['content-visibility', 'A CSS property. The browser skips the content of far away parts.']

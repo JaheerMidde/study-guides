@@ -45,7 +45,7 @@
       {
         title: 'Solution 1: correct the numbers',
         body: [
-          { word: ['OT', 'Operational transformation. Before a foreign change is carried out, you ask: what has happened here in the meantime, and by how much does this move the place?'] },
+          { word: ['OT', 'Operational transformation. Before someone else\'s change is carried out, you ask: what has happened here in the meantime, and by how much does this move the place?'] },
           { play: { id: 'ot', title: 'Try it: move the number', js: "const insert = (t, at, c) => t.slice(0, at) + c + t.slice(at);\nconst erase = (t, at) => t.slice(0, at) + t.slice(at + 1);\n\n// change a, if b has already been carried out here\nfunction adjust(a, b) {\n  if (b.kind === 'insert' && b.at <= a.at) return { ...a, at: a.at + 1 };\n  if (b.kind === 'erase' && b.at < a.at) return { ...a, at: a.at - 1 };\n  return a;\n}\nconst A = { kind: 'insert', at: 0, c: 'c' }, B = { kind: 'erase', at: 3 };\nconst b2 = adjust(B, A), a2 = adjust(A, B);\nconsole.log('for Asha: erase', b2.at, '->', erase(insert('rown', 0, 'c'), b2.at));\nconsole.log('for Ravi: insert', a2.at, '->', insert(erase('rown', 3), a2.at, 'c'));", task: 'Both insert at the same place 0. What goes wrong with this simple function?' } },
           'With two people it is manageable. With three and many changes on the way it becomes very difficult. Therefore OT needs a **server** that fixes one order for all. Google Docs works this way.',
           { think: { q: 'Both insert at the same place. How do you decide?', a: 'By some fixed rule that is the same for all, for example the smaller name of the person goes first. Which one does not matter. It only has to be the same everywhere.' } }
@@ -165,8 +165,8 @@
       ['What happens after a lost connection?', 'Both sides tell which changes they have, per person up to which number. Then each sends only what is missing. This is called a state vector.']
     ],
     quiz: [
-      ['Why do the texts drift apart?', 'A position means something else after a foreign change.'],
-      ['What does OT do?', 'It corrects the position of foreign changes.'],
+      ['Why do the texts drift apart?', 'A position means something else after someone else\'s change.'],
+      ['What does OT do?', 'It corrects the position of other people\'s changes.'],
       ['What does a CRDT give each letter?', 'A name that never changes.'],
       ['Why do deleted letters stay?', 'Someone may have inserted something behind them.'],
       ['What about cursors?', 'A channel of their own, not stored, hanging on letters.'],

@@ -23,7 +23,7 @@
       need: 'The boxes in this guide hold HTML **and** JavaScript. Press **Run**, then use the small page below the code.'
     },
     words: [
-      ['DOM', 'The page as a tree of objects that JavaScript can read and change.'], ['Element', 'One HTML element as an object in this tree.'], ['Event', 'Something that happens on the page, such as a click.'], ['Listener', 'A function that runs when an event happens.'], ['Event object', 'The details about an event.'], ['Bubbling', 'The event goes up from the clicked element to its parents.'], ['Delegation', 'One listener on the parent handles all children.'], ['Default action', 'What the browser does by itself, such as sending a form.'], ['XSS', 'An attack: foreign code runs on your page.'],
+      ['DOM', 'The page as a tree of objects that JavaScript can read and change.'], ['Element', 'One HTML element as an object in this tree.'], ['Event', 'Something that happens on the page, such as a click.'], ['Listener', 'A function that runs when an event happens.'], ['Event object', 'The details about an event.'], ['Bubbling', 'The event goes up from the clicked element to its parents.'], ['Delegation', 'One listener on the parent handles all children.'], ['Default action', 'What the browser does by itself, such as sending a form.'], ['XSS', 'An attack: untrusted code runs on your page.'],
       ['Node', 'Any part of the tree: an element, a text or a comment.'],
       ['Propagation', 'The way of an event through the tree.'],
       ['data attribute', 'Your own attribute in the HTML. Its name starts with `data-`.']
@@ -215,7 +215,7 @@
     ],
     mistakes: [
       { wrong: "`addEventListener('click', save())`", right: 'This calls `save` at once. Pass the function: `save`.' },
-      { wrong: 'Using `innerHTML` to show what a user typed.', right: 'It can run foreign code. Use `textContent` or `append`.' },
+      { wrong: 'Using `innerHTML` to show what a user typed.', right: 'It can run untrusted code. Use `textContent` or `append`.' },
       { wrong: 'Registering a listener on each row, also for new rows.', right: 'Use one listener on the list, with `closest`.' },
       { wrong: 'The script runs before the element exists.', right: '`querySelector` gives `null`. Load the script with `defer`, or with `type="module"`.' },
       { wrong: 'Calling `stopPropagation()` to stop a link.', right: 'For that you need `preventDefault()`. The first one only stops the way of the event.' },

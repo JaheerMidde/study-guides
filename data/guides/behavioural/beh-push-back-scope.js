@@ -36,7 +36,7 @@
         title: 'What is the date for?',
         body: [
           'Before you calculate, ask: "**What happens on the 14th?**" The answer changes everything.',
-          { word: ['Fixed date', '"The trade fair opens." Then the day stands, and you can only change what is finished by then.'] },
+          { word: ['Fixed date', '"The trade fair opens." Then the day is fixed, and you can only change what is finished by then.'] },
           { word: ['Wished date', '"I thought that would be nice." Then you can also move the day.'] },
           { word: ['Core', 'And with the reason you find the core: "At the fair we want to show how you order." So you need ordering, not the export of invoices.'] },
           { think: { q: 'Is it not rude to ask for the reason?', a: 'Not if you say why: "If I know what it is for, I can plan so that this part is certainly finished."' } }
@@ -192,7 +192,7 @@
       {
         id: 'three', viewBox: '0 0 360 190', title: 'Three answers',
         desc: 'Yes leads to: goes wrong on the 14th. No leads to: nobody talks to you. This by the 14th, that by the 30th leads to: someone can decide.',
-        caption: 'The third answer is the only one with which someone can work.',
+        caption: 'The third answer is the only one someone can work with.',
         svg: `${[['"Yes"', 'goes wrong later', 'f-red'], ['"No"', 'the talk is over', 'f-red'], ['"This, then that"', 'you can choose', 'f-green']].map(([a, b, c], i) => B(6, 8 + i * 60, 176, 46, 'f-yellow', a) + A('M182 ' + (31 + i * 60) + ' H202') + B(206, 8 + i * 60, 148, 46, c, b)).join('')}`
       }
     ],

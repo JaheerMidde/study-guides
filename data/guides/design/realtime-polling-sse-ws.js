@@ -146,7 +146,7 @@
         'Some collect the answer before they pass it on. Then your messages arrive in bursts. So test with the real server and not only on your computer.'
       ] },
       { title: 'Safety with WebSockets', body: [
-        'CORS does not protect a WebSocket. The server must check the `Origin` header itself, otherwise a foreign page could open a line with the cookies of the user.'
+        'CORS does not protect a WebSocket. The server must check the `Origin` header itself, otherwise another site could open a line with the cookies of the user.'
       ] },
       { title: 'Several servers', body: [
         'If there are ten servers, Asha hangs on number 3 and Ravi on number 7. So a message must be passed on between the servers, for example with Redis.'

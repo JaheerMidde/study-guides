@@ -124,7 +124,7 @@
       {
         title: 'The rest, and real visitors',
         body: [
-          { word: ['Long task', 'The 40 ms of waiting come from foreign scripts. Load them later, or only when someone needs them.'] },
+          { word: ['Long task', 'The 40 ms of waiting come from third-party scripts. Load them later, or only when someone needs them.'] },
           'And afterwards look at the right number: the **75th percentile of real visits**, not your laptop. A cheap phone is about five times slower.',
           { play: { id: 'sum', title: 'The calculation once more', js: "const steps = [\n  ['at the beginning', 40, 380, 200],\n  ['only 40 cards', 40, 90, 20],\n  ['text prepared', 40, 45, 20],\n  ['letter goes first', 40, 12, 14],\n  ['statistics later', 8, 12, 14],\n];\nfor (const [name, wait, work, draw] of steps) {\n  const all = wait + work + draw;\n  console.log(name.padEnd(18), String(all).padStart(4), 'ms', all <= 200 ? 'good' : all <= 500 ? 'needs work' : 'poor');\n}", task: 'After which step were we below 200? What are the others still good for?' } },
           'If there will one day be 500,000 products, all this is not enough any more. Then the search belongs on the server or in a worker.',
@@ -220,7 +220,7 @@
       {
         title: 'Which measure brings how much?',
         intro: 'Tick what you do. The numbers are those of our example.',
-        markup: `<div class="demo-controls"><label><input type="checkbox" class="mb-d"> debounce of 300 ms</label><label><input type="checkbox" class="mb-s"> show only 40</label><label><input type="checkbox" class="mb-p"> prepare the text</label><label><input type="checkbox" class="mb-u"> useDeferredValue + memo</label><label><input type="checkbox" class="mb-t"> foreign scripts later</label></div><div class="demo-stage"><b class="mb-o"></b></div><p class="demo-readout mb-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="mb-d"> debounce of 300 ms</label><label><input type="checkbox" class="mb-s"> show only 40</label><label><input type="checkbox" class="mb-p"> prepare the text</label><label><input type="checkbox" class="mb-u"> useDeferredValue + memo</label><label><input type="checkbox" class="mb-t"> third-party scripts later</label></div><div class="demo-stage"><b class="mb-o"></b></div><p class="demo-readout mb-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);

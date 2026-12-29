@@ -119,7 +119,7 @@
           { code: { label: 'vite.config.js', lang: 'js', src: "export default {\n  server: {\n    proxy: { '/api': 'http://localhost:8080' }\n  }\n};", notes: ['Your code calls `/api/products`. For the browser this is the same origin.'] } },
           'And these are **no** solutions:',
           { list: ['`mode: \'no-cors\'`: the error disappears, but you get an empty answer that you cannot read.', 'A browser extension that switches CORS off: helps only you, not your users.', 'Allowing every origin together with cookies: a security hole.'] },
-          { think: { q: 'The foreign server does not belong to you and sends no CORS headers. What do you do?', a: 'Ask it from your own server, and let your page ask only your server. There you can also keep a secret key.' } }
+          { think: { q: 'The third-party server does not belong to you and sends no CORS headers. What do you do?', a: 'Ask it from your own server, and let your page ask only your server. There you can also keep a secret key.' } }
         ]
       },
       {
@@ -151,7 +151,7 @@
             ['`COEP: require-corp`', 'Cross-Origin-Embedder-Policy', 'about a **page**: "I only load files that expressly allow it"']
           ] } },
           'If a page sends COOP **and** COEP, it counts as isolated. You can read it: `crossOriginIsolated === true`. Only then does the browser allow a few special functions, for example `SharedArrayBuffer`, which video editors in the browser need.',
-          'For most websites: `COOP: same-origin` is nearly free. It also prevents a page that you opened from changing the address of yours. COEP breaks foreign pictures and frames, so switch it on only if you need it.',
+          'For most websites: `COOP: same-origin` is nearly free. It also prevents a page that you opened from changing the address of yours. COEP breaks images from other sites and frames, so switch it on only if you need it.',
           { think: { q: 'After switching on COOP, the login with a pop-up window no longer works. Why?', a: 'The pop-up from another origin can no longer reach your window. For this case there is `same-origin-allow-popups`.' } }
         ]
       }
@@ -191,17 +191,17 @@
       { wrong: 'A `message` listener without a look at `event.origin`.', right: 'Compare the whole origin with `===`. Any page can send messages.' }
     ],
     say: [
-      'An origin is protocol, host and port. The same-origin policy forbids a script to read answers from other origins, so that a foreign page cannot read my data with my login.',
+      'An origin is protocol, host and port. The same-origin policy forbids a script to read answers from other origins, so that another site cannot read my data with my login.',
       'CORS is the permission for this. The server names the allowed origin in Access-Control-Allow-Origin. For JSON, PUT or DELETE, the browser asks first with OPTIONS. This is the preflight.',
       'With cookies, the server needs the exact origin and Allow-Credentials, never a star. I repair it on the server with a fixed list, or with a proxy, so that everything has the same origin.'
     ],
     follow: [
       ['Is `localhost:3000` to `localhost:8080` cross-origin?', 'Yes, because of the port. But it is the same site, so `SameSite` cookies are sent with `credentials: \'include\'`.'],
       ['Has the server done something when a CORS error appears?', 'With a simple request yes: a `POST` can already have been carried out. After a failed preflight no, because the real request was never sent.'],
-      ['What is the difference between CORS and CSRF?', 'CORS is about reading answers. CSRF is about a foreign page **sending** something in your name. CORS alone does not prevent that.'],
+      ['What is the difference between CORS and CSRF?', 'CORS is about reading answers. CSRF is about another site **sending** something in your name. CORS alone does not prevent that.'],
       ['Why do I see each request twice in the Network tab?', 'The first one is the preflight with `OPTIONS`. `Access-Control-Max-Age` saves it for some time.'],
       ['How do two windows of different origins talk?', "With `postMessage`. The sender names the receiver's origin, and the receiver checks `event.origin` and the shape of the data."],
-      ['What are COOP and COEP for?', 'They isolate the page from other windows and foreign files. Together they give `crossOriginIsolated`, which `SharedArrayBuffer` needs.']
+      ['What are COOP and COEP for?', 'They isolate the page from other windows and files from other sites. Together they give `crossOriginIsolated`, which `SharedArrayBuffer` needs.']
     ],
     quiz: [
       ['Which three parts make up an origin?', 'Protocol, host and port.'],
@@ -229,7 +229,7 @@
       {
         id: 'ways', viewBox: '0 0 360 200', title: 'Two good ways',
         desc: 'Way 1: the page asks the API directly, which sends the CORS header. Way 2: the page asks its own server, which passes the request on.',
-        caption: 'On way 2 there is nothing foreign for the browser.',
+        caption: 'On way 2 there is nothing from other sites for the browser.',
         svg: `${T(8, 20, '1. header', 'd-bold')}${B(8, 30, 110, 48, 'f-grey', 'page')}${A('M122 46 H238')}${A('M238 64 H122')}${T(180, 38, 'request', 'd-dim d-small d-mid')}${T(180, 82, 'answer + header', 'd-dim d-small d-mid')}${B(242, 30, 110, 48, 'f-green', 'API')}${T(8, 122, '2. proxy', 'd-bold')}${B(8, 134, 86, 48, 'f-grey', 'page')}${A('M98 158 H122')}${B(126, 134, 112, 48, 'f-green', 'own server')}${A('M242 158 H262')}${B(266, 134, 86, 48, 'f-blue', 'API')}`
       }
     ],
@@ -279,7 +279,7 @@
         read: 'Try to find the only setting that works with cookies.'
       }
     ],
-    prereqs: [['security-basics', 'why foreign pages are a danger'], ['http-caching-etag', 'headers of an answer'], ['async-js', 'requests with fetch']],
+    prereqs: [['security-basics', 'why other sites are a danger'], ['http-caching-etag', 'headers of an answer'], ['async-js', 'requests with fetch']],
     related: ['security-basics', 'cookies-samesite-csrf', 'http-caching-etag', 'auth-token-storage', 'frontend-api-client'],
     staff: [
       'Put CORS in one layer, and test preflight, stranger and error answers in the pipeline.',

@@ -174,7 +174,7 @@
         'A field such as `hello = () => { … }` belongs to each instance, so there are a hundred functions for a hundred users. A normal method exists once. With a few objects this does not matter.'
       ] },
       { title: 'Keys from outside', body: [
-        'If you copy keys from foreign data into an object, a key such as `__proto__` can change the prototype. This attack is called **prototype pollution**. Use a `Map`, or an object without a prototype: `Object.create(null)`.'
+        'If you copy keys from untrusted data into an object, a key such as `__proto__` can change the prototype. This attack is called **prototype pollution**. Use a `Map`, or an object without a prototype: `Object.create(null)`.'
       ] }
     ],
     walk: [

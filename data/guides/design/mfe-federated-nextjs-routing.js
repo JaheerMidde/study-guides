@@ -25,7 +25,7 @@
       need: 'Each beginning of a path belongs to **exactly one** app. This is in one table. In front there is a gate that reads the table and passes each request on. And whatever concerns the whole address, such as the slash at the end, languages or signing in, is decided in **one** place only.'
     },
     words: [
-      ['Zone', 'An independent Next.js app that owns a part of the paths.'], ['Gate', 'The place in front that distributes requests.'], ['Rewrite', 'Fetch from another place, the address stays.'], ['Redirect', 'Send the browser to another address.'], ['assetPrefix', 'A name of its own for the files of an app.'], ['Soft navigation', 'Only the changed part is exchanged.'], ['Hard navigation', 'The browser loads the whole page again.'], ['Open redirect', 'A hole: your page sends people to a foreign one.'], ['Speculation Rules', 'The browser loads the next page in advance.']
+      ['Zone', 'An independent Next.js app that owns a part of the paths.'], ['Gate', 'The place in front that distributes requests.'], ['Rewrite', 'Fetch from another place, the address stays.'], ['Redirect', 'Send the browser to another address.'], ['assetPrefix', 'A name of its own for the files of an app.'], ['Soft navigation', 'Only the changed part is exchanged.'], ['Hard navigation', 'The browser loads the whole page again.'], ['Open redirect', 'A hole: your page sends people to another site.'], ['Speculation Rules', 'The browser loads the next page in advance.']
     ],
     big: [
       { figure: 'gate' },
@@ -38,7 +38,7 @@
           { word: ['Zone', 'Each app gets one or more beginnings of paths. Write this down in **one** table that belongs to all teams together:'] },
           { play: { id: 'owner', title: 'Try it: ask the table', js: "const owners = [\n  { prefix: '/', zone: 'main' },\n  { prefix: '/shop', zone: 'shop' },\n  { prefix: '/account', zone: 'account' },\n  { prefix: '/shop/help', zone: 'main' },\n];\nconst under = (path, prefix) => prefix === '/' || path === prefix || path.startsWith(prefix + '/');\nconst ownerOf = path => owners.filter(o => under(path, o.prefix))\n  .sort((a, b) => b.prefix.length - a.prefix.length)[0].zone;\nfor (const p of ['/', '/shop/pen', '/shopping', '/shop/help', '/account']) console.log(p.padEnd(12), ownerOf(p));", task: 'Why does `/shopping` not belong to the shop?' } },
           'And a program should check it in the pipeline: does an app contain a page that does not belong to it? That happens easily if a path has moved and the old page was not deleted.',
-          { play: { id: 'check', title: 'Try it: find foreign pages', js: "const ownerOf = p => p.startsWith('/account') ? 'account' : p.startsWith('/shop') ? 'shop' : 'main';\nconst pages = { main: ['/', '/about', '/account'], shop: ['/shop', '/shop/[id]'], account: ['/account'] };\nfor (const [app, list] of Object.entries(pages))\n  for (const p of list) if (ownerOf(p) !== app) console.log('ERROR:', app, 'still has', p + ', which belongs to', ownerOf(p));", task: 'Which app would answer `/account` if nobody noticed this?' } },
+          { play: { id: 'check', title: 'Try it: find other sites', js: "const ownerOf = p => p.startsWith('/account') ? 'account' : p.startsWith('/shop') ? 'shop' : 'main';\nconst pages = { main: ['/', '/about', '/account'], shop: ['/shop', '/shop/[id]'], account: ['/account'] };\nfor (const [app, list] of Object.entries(pages))\n  for (const p of list) if (ownerOf(p) !== app) console.log('ERROR:', app, 'still has', p + ', which belongs to', ownerOf(p));", task: 'Which app would answer `/account` if nobody noticed this?' } },
           { think: { q: 'By what do you cut the paths?', a: 'So that people rarely cross a border. Search, list and product belong together, since you go back and forth between them all the time.' } }
         ]
       },
@@ -117,7 +117,7 @@
             ['  return owner.live;', 'Everybody else: the live version.'],
             ['}', 'The end.']
           ] } },
-          'The check in the third line is no decoration. If the gate took any address from the cookie, someone could send visitors to a foreign server under your name.',
+          'The check in the third line is no decoration. If the gate took any address from the cookie, someone could send visitors to another server under your name.',
           'Which tests are worth it across the zones? Only those that cross a border. Examples are crossing with a full basket, signing in halfway and coming back, the 404 page, and changing the language. Everything within one zone its own team tests.',
           { think: { q: 'Everybody works with the live version of the others. What do you not notice in this way?', a: 'That two **unreleased** changes do not fit together. So agree on changes across zones as with a contract: first both forms, then change over.' } }
         ]
@@ -136,7 +136,7 @@
         title: 'Signing in, and the way back',
         body: [
           'Signing in lives in **one** zone. It sets a cookie for the whole domain, and all others read it. Anyone who is not signed in goes to `/login?from=/account/orders`, and afterwards back again.',
-          { word: ['Open redirect', 'Beware: anybody can write `from`. A mail with `example.com/login?from=//evil.example` looks genuine. After signing in, the person lands on a foreign page that looks exactly the same.'] },
+          { word: ['Open redirect', 'Beware: anybody can write `from`. A mail with `example.com/login?from=//evil.example` looks genuine. After signing in, the person lands on another site that looks exactly the same.'] },
           { play: { id: 'back', title: 'Try it: check the way back', js: "const HOME = 'https://example.com';\nfunction safe(value) {\n  if (!value?.startsWith('/')) return '/';\n  let url;\n  try { url = new URL(value, HOME); } catch { return '/'; }\n  if (url.origin !== HOME || url.pathname.startsWith('//')) return '/';\n  return url.pathname + url.search + url.hash;                 // put together again\n}\nfor (const v of ['/account/orders?p=2', '//evil.example', '/\\\\evil.example', 'https://evil.example', '/..//evil.example'])\n  console.log(v.padEnd(22), '->', safe(v));", task: 'Which of these would get through with only `startsWith("/")`?' } },
           'And a second trap: behind the gate, a zone sees its **inner** address, for example `shop.internal:3001`. If it builds a redirect from it, the browser is sent there. So always redirect with a path that begins with a slash.',
           { demo: 1 },
@@ -170,7 +170,7 @@
       ] } }
     ],
     mistakes: [
-      { wrong: 'Changing the rule at the gate and leaving the old page in the main app.', right: 'Delete it, and let the pipeline look for foreign pages.' },
+      { wrong: 'Changing the rule at the gate and leaving the old page in the main app.', right: 'Delete it, and let the pipeline look for other sites.' },
       { wrong: 'Two zones without `assetPrefix`.', right: 'Each one needs its own name for its files.' },
       { wrong: '`<Link>` into another zone.', right: '`<a>`, chosen by a shared component.' },
       { wrong: 'Each zone decides about the slash at the end.', right: 'Only the gate does.' },
@@ -178,7 +178,7 @@
       { wrong: 'A service worker at `/` that belongs to one zone.', right: 'It catches the requests of all zones. Limit the scope, or one common worker with one owner.' }
     ],
     say: [
-      'Each beginning of a path belongs to exactly one app. This is in one table, from which the gate gets its rules, the links their kind, and the pipeline its check for foreign pages.',
+      'Each beginning of a path belongs to exactly one app. This is in one table, from which the gate gets its rules, the links their kind, and the pipeline its check for other sites.',
       'I begin with zones: independent Next.js apps behind one gate that passes on with rewrites. Each has its own `assetPrefix`, otherwise its files are looked for in the wrong app.',
       'Within a zone changes are soft, between zones the browser loads again. So I cut in such a way that people rarely cross the border.',
       'Slashes, languages and old addresses are decided only at the gate. Signing in lives in one zone. The way back is read, compared with your own origin and put together again.'
@@ -241,7 +241,7 @@
         css: `.bk-i{width:min(300px,80%)}`,
         js(root, G) {
           const $ = s => root.querySelector(s), H = 'http' + 's:' + '//example.com';
-          function draw() { const v = $('.bk-i').value; let a = 'example.com/', b = '/'; if (v.startsWith('/')) { try { const u = new URL(v, H); a = u.host + u.pathname; if (u.origin === H && !u.pathname.startsWith('//')) b = u.pathname + u.search; } catch { a = 'error'; } } G.put($('.bk-a'), a); G.put($('.bk-b'), 'example.com' + b); G.put($('.bk-r'), a.startsWith('example.com') || a === 'error' ? 'This one is harmless.' : 'The simple check sends people to a foreign site: ' + a); }
+          function draw() { const v = $('.bk-i').value; let a = 'example.com/', b = '/'; if (v.startsWith('/')) { try { const u = new URL(v, H); a = u.host + u.pathname; if (u.origin === H && !u.pathname.startsWith('//')) b = u.pathname + u.search; } catch { a = 'error'; } } G.put($('.bk-a'), a); G.put($('.bk-b'), 'example.com' + b); G.put($('.bk-r'), a.startsWith('example.com') || a === 'error' ? 'This one is harmless.' : 'The simple check sends people to a other sites: ' + a); }
           $('.bk-i').addEventListener('input', draw); draw();
         },
         read: 'Two slashes at the beginning mean: the same protocol, but another site.'
@@ -265,7 +265,7 @@
       ['MDN: URL constructor', 'https://developer.mozilla.org/en-US/docs/Web/API/URL/URL']
     ],
     portal: {
-      good: ['One owner per beginning of a path, in one table (longest match, up to the slash). The gate, the link component and a pipeline check for foreign pages all read it. A forgotten old page in the main app wins over a plain rewrite: delete it, or use `beforeFiles`.', 'Zones: `<Link>` within, `<a>` across, and an `assetPrefix` of its own, otherwise its files give 404. Slash and languages are decided only at the gate, or redirects go back and forth. Read the way back after signing in with `URL`, compare the origin, and put it together again.'],
+      good: ['One owner per beginning of a path, in one table (longest match, up to the slash). The gate, the link component and a pipeline check for other sites all read it. A forgotten old page in the main app wins over a plain rewrite: delete it, or use `beforeFiles`.', 'Zones: `<Link>` within, `<a>` across, and an `assetPrefix` of its own, otherwise its files give 404. Slash and languages are decided only at the gate, or redirects go back and forth. Read the way back after signing in with `URL`, compare the origin, and put it together again.'],
       code: { lang: 'js', tags: ['nextjs', 'multi-zones', 'routing', 'open redirect'], src: "const under = (path, prefix) => prefix === '/' || path === prefix || path.startsWith(prefix + '/');\nconst ownerOf = path => owners.filter(o => under(path, o.prefix))\n  .sort((a, b) => b.prefix.length - a.prefix.length)[0].zone;\n\nfunction safeReturn(value, home) {                 // /login?from=...\n  if (!value?.startsWith('/')) return '/';\n  let url;\n  try { url = new URL(value, home); } catch { return '/'; }\n  if (url.origin !== home || url.pathname.startsWith('//')) return '/';\n  return url.pathname + url.search + url.hash;     // never the raw text\n}" }
     }
   });

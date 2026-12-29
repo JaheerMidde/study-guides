@@ -48,7 +48,7 @@
         body: [
           'You need the agreement of eight teams. So eight conversations? Not quite. In each group there are people whose opinion the others wait for. Often they have no title for it.',
           { table: { title: 'Four people to find', head: ['Person', 'How you recognise them', 'What you need from them'], rows: [
-            ['the owner of the decision', 'their name stands under earlier decisions', 'a yes'],
+            ['the owner of the decision', 'their name is on earlier decisions', 'a yes'],
             ['the one who is asked', 'in discussions everybody waits for them', 'that they have read it, and are not surprised'],
             ['the one who bears the work', 'their team has the most old places', 'an honest number'],
             ['the one who was burnt', 'says "we already had that once"', 'the story of why it failed']

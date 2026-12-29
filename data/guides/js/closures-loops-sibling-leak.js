@@ -151,7 +151,7 @@
     follow: [
       ['Is `setTimeout(log, 0, i)` a remedy for the `var` loop?', 'Yes. The value is handed over at once as an argument, so nobody reads `i` later.'],
       ['Why does the engine not make a box for each function?', 'It would cost time and memory for every function, and changes to shared variables would have to be kept equal. The common box is quicker in almost all cases.'],
-      ['How do you find such a leak in a foreign program?', 'Repeat one action many times, compare snapshots, take the kind of object whose number grows in step, and follow the retainers upwards.'],
+      ['How do you find such a leak in someone else\'s program?', 'Repeat one action many times, compare snapshots, take the kind of object whose number grows in step, and follow the retainers upwards.'],
       ['Does it happen in React, too?', 'Yes. Every render makes new functions in the same scope. If a long-lived one (for example in a `useRef` or a global listener) is among them, it holds everything the others captured.'],
       ['What is the retained size of an object?', 'All the memory that would become free if this object were gone. A small closure can have a very large one, because its box holds other objects.']
     ],

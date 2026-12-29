@@ -27,7 +27,7 @@
     words: [
       ['OAuth 2.0', 'Rules by which one app gets limited access through another service.'], ['OpenID Connect', 'An addition to it that says **who** someone is.'], ['Sign-in service', 'Knows the passwords and confirms who someone is.'], ['Code', 'A voucher in the address, valid once and briefly.'], ['PKCE', 'A secret that proves: the same one who began is redeeming the code.'], ['state', 'Connects the return with this browser.'], ['nonce', 'Connects the id token with this sign-in.'], ['Id token', 'A signed note: who, for which app, until when.'], ['SSO', 'Signed in once, valid in all apps.'], ['Back channel', 'Server speaks to server, without a browser.'],
       ['Implicit flow', 'The old way: the token came back directly in the address. No longer allowed.'],
-      ['Refresh token', 'A long-lived key with which you get new access tokens.'],
+      ['Refresh token', 'A long-lived key that you use to get new access tokens.'],
       ['Rotation', 'Each refresh token is valid only once. With each use comes a new one.'],
       ['SAML', 'An older standard for signing in to companies, with XML.']
     ],
@@ -65,7 +65,7 @@
           { word: ['Implicit flow', 'It comes from the year 2012. At that time a page in the browser could not talk to another domain, because CORS was hardly available. So it could not exchange a code. The token had to come directly.'] },
           'What is bad about it?',
           { table: { title: 'Three problems', head: ['Problem', 'With a code and PKCE'], rows: [
-            ['the token is in the address: in the history, and foreign scripts on the page can read it', 'only a code is there. It is valid for one minute and once.'],
+            ['the token is in the address: in the history, and untrusted scripts on the page can read it', 'only a code is there. It is valid for one minute and once.'],
             ['nobody checks for whom it was meant. A token from another app could be slipped in.', 'the secret of PKCE belongs to exactly this sign-in'],
             ['there may be no refresh token, so a hidden iframe had to fetch new ones', 'normal renewing']
           ] } },
@@ -78,7 +78,7 @@
         body: [
           'The other direction: a thief does not steal your code but gives you **theirs**. They begin a sign-in, stop before the end, and send you the link `/callback?code=…`. You click, and you are signed in to **their** account. If you enter your card there, it is with them.',
           { word: ['state', 'So a random value goes along and is also put into a cookie. The service sends it back unchanged. If it does not fit the cookie of **this** browser, this browser did not begin.'] },
-          { play: { id: 'state', title: 'Try it: a foreign link', js: "const cookies = {};                                                      // of your browser\nfunction begin() { cookies.attempt = 's-' + Math.random().toString(36).slice(2, 8); return cookies.attempt; }\nfunction callback(address) {\n  const state = new URL(address).searchParams.get('state'), mine = cookies.attempt;\n  delete cookies.attempt;                                               // once\n  return mine && state === mine ? 'on we go' : 'stop: you did not begin this';\n}\nconst mine = begin();\nconsole.log('own return:  ', callback('https://shop.example/callback?code=abc&state=' + mine));\nconsole.log('foreign link:', callback('https://shop.example/callback?code=evil&state=s-other'));", task: 'What if the comparison did not check `mine` and both were empty?' } },
+          { play: { id: 'state', title: 'Try it: a link from another site', js: "const cookies = {};                                                      // of your browser\nfunction begin() { cookies.attempt = 's-' + Math.random().toString(36).slice(2, 8); return cookies.attempt; }\nfunction callback(address) {\n  const state = new URL(address).searchParams.get('state'), mine = cookies.attempt;\n  delete cookies.attempt;                                               // once\n  return mine && state === mine ? 'on we go' : 'stop: you did not begin this';\n}\nconst mine = begin();\nconsole.log('own return:  ', callback('https://shop.example/callback?code=abc&state=' + mine));\nconsole.log('foreign link:', callback('https://shop.example/callback?code=evil&state=s-other'));", task: 'What if the comparison did not check `mine` and both were empty?' } },
           { word: ['nonce', 'The third value goes along as well and comes back **inside** the signed id token. So nobody can slip in a genuine note from another sign-in.'] },
           { table: { title: 'Three values, three tricks', head: ['Value', 'Without it'], rows: [
             ['`state`', 'someone signs you in as themselves'],
@@ -95,7 +95,7 @@
           { play: { id: 'five', title: 'Try it: five questions', js: "function check(t, { nonce, now }) {\n  if (!t.signatureOk) return 'signature is wrong';\n  if (t.iss !== 'https://login.example') return 'from another service';\n  if (t.aud !== 'shop') return 'meant for another app: ' + t.aud;\n  if (t.exp <= now) return 'expired';\n  if (t.nonce !== nonce) return 'from another sign-in';\n  return 'signed in: ' + t.sub;\n}\nconst good = { signatureOk: true, iss: 'https://login.example', aud: 'shop', exp: 900, nonce: 'n1', sub: 'asha' };\nfor (const wrong of [{}, { aud: 'game' }, { exp: 100 }, { nonce: 'old' }, { signatureOk: false }]) console.log(check({ ...good, ...wrong }, { nonce: 'n1', now: 500 }));", task: 'A small game also uses this service. What could its maker do if you did not check `aud`?' } },
           'For the signature: **you** determine the method. The note itself names one in `alg`, but you do not ask the suspect. Otherwise someone writes `none`. So take a well-known library for this, such as `jose`.',
           'Then: the tokens stay on the server. The browser only gets a session cookie. And finally the server sends it on to a clean address, so that no `?code=…` remains.',
-          { think: { q: 'After signing in, you should get back to where one was: `?returnTo=/basket`. Which trap lies here?', a: '`returnTo=//evil.example` also begins with a slash, but leads to another site. So build the full address with `new URL(…)` and compare the origin.' } }
+          { think: { q: 'After signing in, you should get back to where one was: `?returnTo=/basket`. What is the trap here?', a: '`returnTo=//evil.example` also begins with a slash, but leads to another site. So build the full address with `new URL(…)` and compare the origin.' } }
         ]
       },
       {
@@ -135,7 +135,7 @@
             ['names', 'client, provider', 'service provider (**SP**, that is you), identity provider (**IdP**)']
           ] } },
           'What does this mean for you as a frontend developer? Less than one fears. All of it happens on the server. You only have to know three things:',
-          { ordered: ['The way back is a **POST** from another website. A session cookie with `SameSite=Lax` is not sent along with it. So everything that you need for checking must lie in a cookie with `SameSite=None; Secure`, or on the server.', 'You can begin at the **other** side: the person clicks on your app in the portal of the company. The note then arrives without you having asked for it. So there is no `state` of yours. Many products forbid this or answer it by starting a sign-in of their own.', 'Never check the signature yourself. XML signatures have many traps. Take a service that stands in between.'] },
+          { ordered: ['The way back is a **POST** from another website. A session cookie with `SameSite=Lax` is not sent along with it. So everything that you need for checking must be in a cookie with `SameSite=None; Secure`, or on the server.', 'You can begin at the **other** side: the person clicks on your app in the portal of the company. The note then arrives without you having asked for it. So there is no `state` of yours. Many products forbid this or answer it by starting a sign-in of their own.', 'Never check the signature yourself. XML signatures have many traps. Use a service that sits in between.'] },
           'Most products do it like this: your app only speaks OpenID Connect with a service such as Keycloak, Auth0 or WorkOS. This one translates to SAML for the customers who need it.',
           { think: { q: 'A new customer wants to sign in with SAML. Do you rebuild your sign-in?', a: 'No. I connect their service to the one in between. My app continues to speak OpenID Connect.' } }
         ]
@@ -155,7 +155,7 @@
     ],
     deeper: [
       { title: 'Without a server of your own', body: [
-        'A pure browser app can do all this itself, too, with PKCE. But then the tokens lie in the browser, where every script can use them. A small server (BFF) in between is safer.'
+        'A pure browser app can do all this itself, too, with PKCE. But then the tokens are in the browser, where every script can use them. A small server (BFF) in between is safer.'
       ] },
       { title: 'Id token or access token?', body: [
         'The id token says **who** it is, and is meant for your app. The access token opens a door at an **API**. Do not send the id token to APIs, and do not look into the access token.'

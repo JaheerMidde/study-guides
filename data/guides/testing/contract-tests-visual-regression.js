@@ -22,7 +22,7 @@
     plain: 'All 800 tests are green. Then the release: the prices are missing on the page. The team of the server has renamed `price` to `amount`. Your tests noticed nothing, since they use a **pretended** answer in which it is still called `price`. In the same week the "Buy" button slips behind the picture. This, too, was not noticed: to the test it is there and can be clicked. Two gaps, two kinds of test.',
     start: {
       know: 'You know what a mock is: a pretended answer in a test.',
-      need: 'Two simple ideas. First: write down what the page needs from the server, and let **the server** check it. Second: take a **picture** and compare it with the approved one. Both are simple in principle. The work lies in keeping them quiet, so that they are only red if something is really wrong.'
+      need: 'Two simple ideas. First: write down what the page needs from the server, and let **the server** check it. Second: take a **picture** and compare it with the approved one. Both are simple in principle. The work is in keeping them quiet, so that they are only red if something is really wrong.'
     },
     words: [
       ['Mock', 'A pretended answer in a test.'], ['Consumer', 'Anyone who uses an interface, so the page.'], ['Provider', 'Anyone who offers it, so the server.'], ['Contract', 'What the page needs from the answer, written down.'], ['Breaking change', 'A change after which someone else no longer works.'], ['Expand and contract', 'First add the new, move everybody, then remove the old.'], ['Reference picture', 'The approved picture.'], ['Visual regression', 'It suddenly looks different, without intention.'], ['Noise', 'Differences that mean nothing.'], ['Mask', 'An area that is not compared.']
@@ -38,7 +38,7 @@
           { word: ['Mock', 'It is **your idea** of the answer, written down on some day. If the real one changes, the mock stays as it is. And the test stays green.'] },
           { play: { id: 'mock', title: 'Try it: green, and yet broken', js: "const show = product => product.name + ': ₹' + product.price;\nconst mock = { name: 'Pen', price: 120 };                    // written half a year ago\nconst real = { name: 'Pen', amount: 120 };                   // since yesterday\nconsole.log('test:', show(mock) === 'Pen: ₹120' ? 'green' : 'red');\nconsole.log('page:', show(real));", task: 'Would TypeScript have found this? Where do the types of the answer come from?' } },
           { word: ['Consumer', 'So your page is the consumer.'] },
-          { word: ['Provider', 'And the server is the provider. Both have their own tests, and both are green. The mistake lies **between** them.'] },
+          { word: ['Provider', 'And the server is the provider. Both have their own tests, and both are green. The mistake is **between** them.'] },
           { think: { q: 'An end-to-end test with the real server would find it. Why not only write such ones?', a: 'They are slow, need everything running, and waver. And they only find it when **both** are finished. It should be noticed before the server is released.' } }
         ]
       },
@@ -84,7 +84,7 @@
             ['animations, blinking cursor', 'switch off'],
             ['font not loaded yet', 'wait for `document.fonts.ready`'],
             ['data differ', 'fixed data from the mock'],
-            ['advertising, foreign widget', 'mask it']
+            ['advertising, third-party widget', 'mask it']
           ] } },
           { word: ['Mask', 'A masked area is painted over in one colour before comparing. Use it sparingly, since behind it one is blind.'] },
           { lines: { title: 'shot', lang: 'js', rows: [

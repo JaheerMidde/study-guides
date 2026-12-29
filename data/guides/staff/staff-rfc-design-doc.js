@@ -111,7 +111,7 @@
         body: [
           'Do not send the document to forty people with "comments welcome". Then nobody feels responsible.',
           { ordered: ['Show the draft **individually** to the two or three people who will probably be against it.', 'Listen, and change something.', 'Ask three people **by name**, each for one part, until a certain day.', 'Answer every comment: changed, not changed because …, or open.', 'In the meeting only what is still open.'] },
-          { word: ['Decider', 'At the top of the document stands **one** name. Not everybody has to agree, but everybody should have been heard.'] },
+          { word: ['Decider', 'At the top of the document goes **one** name. Not everybody has to agree, but everybody should have been heard.'] },
           { word: ['ADR', 'Afterwards write one page: what was decided, what was not chosen, and why. In two years someone will ask exactly this.'] },
           { think: { q: 'A colleague is still against it at the end. What do you do?', a: 'Write down their best argument, so that the decider sees it. Then a decision is made. And afterwards everybody works in the same direction, including the one who was against it.' } }
         ]

@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can decide whether web components are right for a shared library, and build one that works in React, Vue and plain HTML.',
     ask: ['What does **one** element for several websites really save, and what does it cost?', 'How do a list and an event get from React into the element and back?', 'What do people see **before** the script has arrived?', 'What happens if two versions of the same element are on one page?'],
-    plain: 'A company has three websites. One is built with React, one with Vue, and one is plain HTML. All three should have the same button and the same product card. Do you build each of them three times? With web components you build them once, as a real HTML element with a name of its own, for example `<shop-price>`. The browser itself understands it, whatever framework stands around it. This guide shows what you have to watch for when others depend on it every day.',
+    plain: 'A company has three websites. One is built with React, one with Vue, and one is plain HTML. All three should have the same button and the same product card. Do you build each of them three times? With web components you build them once, as a real HTML element with a name of its own, for example `<shop-price>`. The browser itself understands it, whatever framework surrounds it. This guide shows what you have to watch for when others depend on it every day.',
     start: {
       know: 'You know that a custom element is a class with functions such as `connectedCallback`, and that a shadow root keeps its CSS to itself.',
       need: 'A new point of view: up to now, you were the only user of your element. Now other teams use it, with other frameworks and at other times. So what counts is the **interface**: what goes in, what comes out, and what stays the same.'
@@ -36,12 +36,12 @@
         title: 'Is it worth it?',
         body: [
           { word: ['Web component', 'It works wherever HTML works: in React, in Vue, in a page from a server, in an editor for texts.'] },
-          { word: ['Custom element', 'Behind it stands a class that you register once with `customElements.define(name, class)`. The name needs a hyphen.'] },
+          { word: ['Custom element', 'Behind it is a class that you register once with `customElements.define(name, class)`. The name needs a hyphen.'] },
           'That is the gain. But there is a price: you give up things that a framework does for you. Examples are typed props, passing on data with context, and simple rendering on the server.',
           { table: { title: 'When?', head: ['Situation', 'Recommendation'], rows: [
             ['several frameworks, or pages without any', '**web components**, for the small basic parts'],
             ['one framework everywhere', 'components of this framework. They are easier'],
-            ['one element for foreign websites, such as a chat box', '**web component**, because of its own CSS'],
+            ['one element for other people\'s websites, such as a chat box', '**web component**, because of its own CSS'],
             ['a large table with much logic', 'rather not, or only the outer frame']
           ] } },
           'So count first: how many different worlds are there? The gain comes from this number, not from the technique.',
@@ -90,7 +90,7 @@
         title: 'Values that come too early',
         body: [
           { word: ['Upgrade', 'The browser meets `<shop-list>` in the HTML, but your script has not loaded yet. That is no error. The tag is an unknown, empty element. As soon as `define` runs, it becomes your class.'] },
-          'Now the trap. In between, other code sets `list.items = […]`. There is no setter yet. So the browser stores a perfectly ordinary property on the object. Later the class arrives with its setter, but the ordinary property lies **in front of** it. The setter is never called, and the list stays empty.',
+          'Now the trap. In between, other code sets `list.items = […]`. There is no setter yet. So the browser stores a perfectly ordinary property on the object. Later the class arrives with its setter, but the ordinary property sits **in front of** it. The setter is never called, and the list stays empty.',
           { stepper: 'early' },
           'The solution: when connecting, look whether something was set too early. If so, remove it and set it once more. This time the setter catches it.',
           { lines: { title: 'Rescuing early values', lang: 'js', rows: [
@@ -176,7 +176,7 @@
         'CSS from outside does not get into the shadow DOM, but **CSS variables** do. So use them for colours and distances. For a single part inside there is `part="title"`, which one can style from outside with `::part(title)`. Offer few of these, because each is a promise.'
       ] },
       { title: 'With or without shadow DOM?', body: [
-        'With it on foreign pages, because their CSS cannot spoil anything. On your own pages it can also be left out: then forms, labels and global styles work as usual, but nothing is protected.'
+        'With it on other sites, because their CSS cannot spoil anything. On your own pages it can also be left out: then forms, labels and global styles work as usual, but nothing is protected.'
       ] },
       { title: 'Several registries', body: [
         'Scoped registries let a shadow root have its own list of names. Then two versions could live next to each other. All large browsers have been able to do this only since autumn 2026, so do not build on it yet.'
@@ -212,7 +212,7 @@
       'In operation the main trap is that names belong to the whole page. So one place loads the elements, and registering compares versions and warns.'
     ],
     follow: [
-      ['Can you use React inside a web component?', 'Yes, but then each element brings React along. For one large foreign widget that is acceptable, for buttons it is not.'],
+      ['Can you use React inside a web component?', 'Yes, but then each element brings React along. For one large third-party widget that is acceptable, for buttons it is not.'],
       ['How do forms work with such elements?', 'With `static formAssociated = true` and `attachInternals()`, the element can take part in a form: it hands over its value and reports errors. Often a normal input in the light DOM is simpler.'],
       ['How do you change the interface later?', 'Add, do not take away. Mark old things as outdated, warn in the console, and count who still uses them. Only then remove them, in a new major version.'],
       ['What is the difference between Lit and React?', 'Lit only helps to write one element and to draw it again. It has no idea of a whole app, no router and no shared state. The element works everywhere afterwards.'],
@@ -223,7 +223,7 @@
       ['When are web components worth it?', 'If several frameworks or pages without one need the same parts.'],
       ['Which type does an attribute have?', 'Always text.'],
       ['What does `composed: true` do?', 'The event may leave the shadow DOM.'],
-      ['Why is a value that was set too early invisible to the setter?', 'It lies as an ordinary property on the object, in front of the setter of the class.'],
+      ['Why is a value that was set too early invisible to the setter?', 'It sits as an ordinary property on the object, in front of the setter of the class.'],
       ['What can people read before the script arrives?', 'What is between the tags, the light DOM.'],
       ['Two versions with the same name: which one wins?', 'The one that is registered first.'],
       ['You set three Lit properties one after the other. How often is it drawn?', 'Once. The changes are collected until the end of the present code.']

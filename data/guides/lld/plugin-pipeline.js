@@ -108,7 +108,7 @@
         title: 'Bad plugins',
         body: [
           { word: ['Plugin', 'Now the pieces come from others, with a name and functions for beginning and ending.'] },
-          { word: ['Host', 'Your program is the host. It has to stand it if a guest behaves badly:'] },
+          { word: ['Host', 'Your program is the host. It has to cope when a guest behaves badly:'] },
           { table: { title: 'What can happen', head: ['The plugin', 'The host'], rows: [
             ['throws an error when starting', 'leave it out, write down its name'],
             ['never gets ready', 'a time limit, then leave it out'],
@@ -162,7 +162,7 @@
       ] } }
     ],
     mistakes: [
-      { wrong: 'Sign in on the outside, try again on the inside.', right: 'What has to be new with each attempt stands further inside.' },
+      { wrong: 'Sign in on the outside, try again on the inside.', right: 'What has to be new with each attempt goes further inside.' },
       { wrong: 'Forgetting `return await` before `next()`.', right: 'Otherwise the answer or the error is lost.' },
       { wrong: 'A cache with only the address as its key.', right: 'Person and address.' },
       { wrong: 'The order by numbers.', right: 'Wishes by name, and calculate.' },
@@ -233,7 +233,7 @@
         markup: `<div class="demo-stage"><b class="wh2-q"></b></div><div class="demo-controls"><button type="button" data-a="0">An ordinary function</button><button type="button" data-a="1">A list with compose</button><button type="button" data-a="2">Plugins with a host</button><button type="button" data-a="3">A wall (iframe)</button><button type="button" class="wh2-n">Next</button></div><p class="demo-readout wh2-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), N = ['an ordinary function', 'a list with compose', 'plugins with a host', 'a wall']; const Q = [['Requests: log, sign in, try again. All from your team.', 1, 'Three functions in a list. Nobody needs names and time limits.'], ['Anybody on the internet can offer extensions for your editor.', 3, 'Foreign code must not get into your page.'], ['One single place formats the date differently.', 0, 'An if. No system for one case.'], ['Six teams deliver panels for the internal dashboard.', 2, 'Names, an order, time limits, and one broken panel must not disturb the others.']]; let at = 0;
+          const $ = s => root.querySelector(s), N = ['an ordinary function', 'a list with compose', 'plugins with a host', 'a wall']; const Q = [['Requests: log, sign in, try again. All from your team.', 1, 'Three functions in a list. Nobody needs names and time limits.'], ['Anybody on the internet can offer extensions for your editor.', 3, 'Untrusted code must not get into your page.'], ['One single place formats the date differently.', 0, 'An if. No system for one case.'], ['Six teams deliver panels for the internal dashboard.', 2, 'Names, an order, time limits, and one broken panel must not disturb the others.']]; let at = 0;
           const draw = () => { G.put($('.wh2-q'), Q[at][0]); G.put($('.wh2-r'), 'Case ' + (at + 1) + ' of ' + Q.length); };
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wh2-r'), (+b.dataset.a === a ? 'Right. ' : 'Better ' + N[a] + '. ') + w); });
           $('.wh2-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

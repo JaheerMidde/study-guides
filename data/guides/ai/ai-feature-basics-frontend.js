@@ -23,14 +23,14 @@
       need: 'You do not have to understand how a model works inside. For you it is a server to which you send text and which sends text back. The interesting things are around it.'
     },
     words: [
-      ['Model', 'The program that writes the answer.'], ['Provider', 'The company whose server runs the model.'], ['API key', 'The secret password for the provider. You pay for everything that is done with it.'], ['Prompt', 'Everything that the model gets as input.'], ['System instructions', 'Your rules for the model. They come from you, not from the user.'], ['Token', 'A piece of a word. The model reads and counts in these pieces.'], ['Context window', 'How many tokens fit into one request.'], ['Streaming', 'The answer arrives piece by piece.'], ['Hallucination', 'The model invents something that sounds right.'], ['Prompt injection', 'Foreign text gives the model instructions.'],
+      ['Model', 'The program that writes the answer.'], ['Provider', 'The company whose server runs the model.'], ['API key', 'The secret password for the provider. You pay for everything that is done with it.'], ['Prompt', 'Everything that the model gets as input.'], ['System instructions', 'Your rules for the model. They come from you, not from the user.'], ['Token', 'A piece of a word. The model reads and counts in these pieces.'], ['Context window', 'How many tokens fit into one request.'], ['Streaming', 'The answer arrives piece by piece.'], ['Hallucination', 'The model invents something that sounds right.'], ['Prompt injection', 'Untrusted text gives the model instructions.'],
       ['Temperature', 'A number that says how much chance is allowed when choosing the next word.'],
       ['Moderation', 'A check whether a text contains something forbidden or dangerous.'],
       ['Thinking', 'Some models first write notes for themselves and only then the answer.']
     ],
     big: [
       { figure: 'way' },
-      'The most important picture of this guide: the browser **never** speaks to the provider directly. Your own server stands in between.',
+      'The most important picture of this guide: the browser **never** speaks to the provider directly. Your own server sits in between.',
       { table: { title: 'Who does what?', head: ['Part', 'Task'], rows: [['Browser', 'Input, show the answer, "Stop" button'], ['Your server', 'Check, add the key, build the prompt, limit the costs'], ['Provider', 'Calculate the answer']] } }
     ],
     lesson: [
@@ -134,7 +134,7 @@
       {
         title: 'Checking what goes in and what comes out',
         body: [
-          'People type everything into an open text field, also insults and dangerous things. And sometimes a model writes something that must not stand under the name of your company.',
+          'People type everything into an open text field, also insults and dangerous things. And sometimes a model writes something that must not appear under your company\'s name.',
           { word: ['Moderation', 'A quick check by a second, small model. It says for each kind (violence, hate, self-harm …) whether the text belongs to it, and how certain it is.'] },
           { table: { title: 'Two places', head: ['Place', 'What is checked?', 'If something is found'], rows: [
             ['before the model', 'the question', 'do not send it on. Say calmly what is not possible.'],
@@ -177,7 +177,7 @@
       { wrong: 'Calling the provider from the browser.', right: 'Always through your own server. The key stays there.' },
       { wrong: 'The model remembers the conversation.', right: 'No. You send the history along every time, and pay for it.' },
       { wrong: 'One token is one word.', right: 'Often it is only a part of a word.' },
-      { wrong: 'Putting the answer into the page with `innerHTML`.', right: 'Show it as text. It is foreign input.' },
+      { wrong: 'Putting the answer into the page with `innerHTML`.', right: 'Show it as text. It is untrusted input.' },
       { wrong: 'Believing the answer because it sounds certain.', right: 'Take facts from the database, show sources, and let people confirm.' },
       { wrong: 'Temperature 0, "so that the answers are right".', right: 'It only makes them more uniform. Give the facts in the prompt, and check the result.' }
     ],
@@ -209,7 +209,7 @@
       'First check, then pay.',
       'The model remembers nothing. History costs tokens.',
       'Stream, with a Stop button that reaches the provider.',
-      'The answer is foreign text and can be wrong.'
+      'The answer is untrusted text and can be wrong.'
     ],
     figures: [
       {

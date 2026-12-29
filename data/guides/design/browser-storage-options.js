@@ -25,7 +25,7 @@
     words: [
       ['Cookie', 'A small text that the browser sends along with every request.'], ['localStorage', 'Text under a name. Stays until someone deletes it.'], ['sessionStorage', 'The same, but only for this tab.'], ['IndexedDB', 'A small database in the browser.'], ['Origin', 'Protocol, host and port. Each origin has its own storage.'], ['Synchronous', 'The page waits until it is finished.'], ['Token', 'A text that proves who you are.'], ['Quota', 'How much a page may store.'],
       ['OPFS', 'A private folder for files that belongs to your origin. The user does not see it.'],
-      ['Partitioned storage', 'The storage of a foreign frame is separate for each page in which it is embedded.']
+      ['Partitioned storage', 'The storage of a frame from another site is separate for each page in which it is embedded.']
     ],
     big: [
       { figure: 'four' },
@@ -62,12 +62,12 @@
         title: 'Cookies and the login',
         body: [
           { word: ['Cookie', 'The browser sends it by itself with each request to this server. That is useful for one thing above all: the login.'] },
-          { word: ['Token', 'Anyone who has it is logged in. So it must not fall into foreign hands.'] },
+          { word: ['Token', 'Anyone who has it is logged in. So it must not fall into the wrong hands.'] },
           { lines: { title: 'A safe login cookie, sent by the server', lang: 'http', rows: [
             ['Set-Cookie: __Host-session=a8f3…;', 'The name and the secret value.'],
             ['HttpOnly;', '**JavaScript cannot read it.** The most important word.'],
             ['Secure;', 'Only over HTTPS.'],
-            ['SameSite=Lax;', 'Is not sent with most requests that come from foreign pages.'],
+            ['SameSite=Lax;', 'Is not sent with most requests that come from other sites.'],
             ['Path=/; Max-Age=86400', 'For the whole site, for one day.']
           ] } },
           { callout: { kind: 'warn', title: 'Why not localStorage?', paras: ['Every script on your page can read `localStorage`, also a harmful one that got in through a mistake or a bad package. It could send the token away. A cookie with `HttpOnly` cannot be read by any script.'] } },
@@ -130,14 +130,14 @@
         ]
       },
       {
-        title: 'Storage in a foreign frame',
+        title: 'Storage in a frame from another site',
         body: [
           'Imagine a chat window from `chat.example`. It is embedded in shop A and in news page B. In the past it had **one** storage for both. So it could recognise the same person everywhere and follow them through the whole web.',
           { word: ['Partitioned storage', 'Today the browser keeps a separate storage for each pair: "`chat.example` inside shop A" and "`chat.example` inside page B". This applies to `localStorage`, IndexedDB and the Cache API.'] },
           { play: { id: 'part', title: 'Try it: one frame, two pages', task: 'What does the chat see if you open `chat.example` directly in a tab? Add this case.', js: "const storages = new Map();\nfunction storageOf(frame, page) {\n  const key = frame + ' inside ' + page;               // the pair, not only the frame\n  if (!storages.has(key)) storages.set(key, new Map());\n  return storages.get(key);\n}\n\nstorageOf('chat.example', 'shop-a.example').set('visitor', 'V-17');\nconsole.log('in shop A:', storageOf('chat.example', 'shop-a.example').get('visitor'));\nconsole.log('in page B:', storageOf('chat.example', 'page-b.example').get('visitor'));" } },
           'What does this mean for you? If you build something that others embed, do not expect that a login or a setting from your own page is there in the frame. It starts empty in each page.',
-          'Cookies are handled separately: many browsers block those of foreign frames completely. With the word `Partitioned` a cookie is also kept per page. You find it in the guide about cookies.',
-          { think: { q: 'Your tests on your own page work, but in the frame of a customer the user is logged out. What do you suspect?', a: 'The frame has a storage of its own there, and the login cookie is blocked as a foreign one. Let the user log in inside the frame, or ask with the Storage Access API.' } }
+          'Cookies are handled separately: many browsers block those of frames from other sites completely. With the word `Partitioned` a cookie is also kept per page. You find it in the guide about cookies.',
+          { think: { q: 'Your tests on your own page work, but in the frame of a customer the user is logged out. What do you suspect?', a: 'The frame has a storage of its own there, and the login cookie is blocked as a third-party one. Let the user log in inside the frame, or ask with the Storage Access API.' } }
         ]
       }
     ],

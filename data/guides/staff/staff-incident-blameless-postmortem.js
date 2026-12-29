@@ -112,7 +112,7 @@
           { word: ['Contributing factor', 'And do not look for **the** cause. There are always several, and if one had been missing, it would have turned out all right:'] },
           { list: ['The switch applied to everybody at once.', 'The test system had other data.', 'The alarm came after 17 minutes.', 'Only one person knew how to go back.'] },
           { play: { id: 'time', title: 'Try it: where did the time go?', js: "const t = { began: 0, noticed: 17, declared: 26, stopped: 31, over: 46 };\nconst phases = { 'notice it': t.noticed - t.began, 'begin to lead': t.declared - t.noticed, 'stop it': t.stopped - t.declared, 'be sure': t.over - t.stopped };\nfor (const [what, min] of Object.entries(phases)) console.log(what.padEnd(14), String(min).padStart(2), 'min', '#'.repeat(min));", task: 'Which change would have saved the most? Not \"which mistake was the worst\".' } },
-          'At the end stand two or three changes, each with **one name and one day**, and someone tries them out. "We will be more careful" is a wish and no change.',
+          'At the end come two or three changes, each with **one name and one day**, and someone tries them out. "We will be more careful" is a wish and no change.',
           { demo: 1 },
           { think: { q: 'The alarm now comes after one minute. How do you know that this is true?', a: 'By trying it: on a quiet morning, announce it, break payment on the test system, and stop the time.' } }
         ]
@@ -206,7 +206,7 @@
       {
         id: 'two', viewBox: '0 0 360 160', title: 'Two different jobs',
         desc: 'Evening stop; week after understand.',
-        caption: 'In between lies at least one night. Nobody understands complicated things at 10 PM.',
+        caption: 'At least one night passes in between. Nobody understands complicated things at 10 PM.',
         svg: `${B(8, 16, 160, 60, 'f-red', 'the evening', 'stop it')}${B(192, 16, 160, 60, 'f-blue', 'the week after', 'understand it')}${['lead, by name', 'turn back', 'messages'].map((x, i) => T(88, 102 + i * 20, x, 'd-dim d-small d-mid')).join('')}${['how, not who', 'several factors', 'few changes'].map((x, i) => T(272, 102 + i * 20, x, 'd-dim d-small d-mid')).join('')}`
       }
     ],

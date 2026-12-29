@@ -161,7 +161,7 @@
     follow: [
       ['What is lost when you copy an object with `JSON.parse(JSON.stringify(x))`?', 'Functions, symbols and `undefined` disappear, dates become strings, `Map` and `Set` become empty objects, `NaN` becomes `null`, and class instances lose their prototype. `structuredClone` keeps most of these.'],
       ['How do you send a `BigInt`?', 'As a string, for example with a replacer: `typeof v === "bigint" ? v.toString() : v`. Both sides must agree on it.'],
-      ['Is it safe to put JSON into a `<script>` tag?', 'Not directly. A text with `</script>` would end the tag, and that is a way for XSS, foreign code on your page. Replace `<` by `\\u003c`. Frameworks do this for you.'],
+      ['Is it safe to put JSON into a `<script>` tag?', 'Not directly. A text with `</script>` would end the tag, and that is a way for XSS, untrusted code on your page. Replace `<` by `\\u003c`. Frameworks do this for you.'],
       ['How would you write `JSON.parse`?', 'With a small parser: a position in the text and one function per type. `parseValue` looks at the next character and decides which one to call. Never use `eval`, because it would run code from the text.'],
       ['How do you add indentation?', 'Each call gets the present indentation and hands down one step more. The parts use the deeper one, the closing bracket the old one.'],
       ['How do you test your version?', 'I compare it with the real `JSON.stringify` for many values: empty ones, nested ones, `undefined`, `NaN`, dates, quotation marks.']

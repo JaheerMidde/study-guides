@@ -99,7 +99,7 @@
           { word: ['MutationObserver', 'It reports changes in the HTML: new elements, removed ones, changed attributes, changed text.'] },
           { play: { id: 'mutation', title: 'Try it: watch a list', height: 200, run: true, html: "<ul id=\"list\"><li>Pen</li></ul>\n<button id=\"add\">Add 3</button>\n<p id=\"out\">No change yet</p>\n<script>\n  let calls = 0;\n  const observer = new MutationObserver(records => {\n    calls++;\n    const added = records.flatMap(r => [...r.addedNodes]).length;\n    out.textContent = 'call ' + calls + ': ' + added + ' new entries at once';\n  });\n  observer.observe(list, { childList: true });\n\n  add.onclick = () => {\n    for (const name of ['Bag', 'Book', 'Cup']) {\n      const li = document.createElement('li');\n      li.textContent = name;\n      list.append(li);\n    }\n  };\n</script>", task: 'Three changes, but only one call. What would happen if you add an `<li>` in the callback itself? (Better only think about it.)' } },
           '**The trap:** if you change in the callback what you are watching, it calls itself again forever, and the page freezes.',
-          'And the most important question: do you need it? In your **own** app you know when something changes, because you change the state. The observer is for **foreign** code, for example a widget that you cannot influence.',
+          'And the most important question: do you need it? In your **own** app you know when something changes, because you change the state. The observer is for **third-party** code, for example a widget that you cannot influence.',
           { think: { q: 'Someone types into an `<input>`. Does the `MutationObserver` report it?', a: 'No. The value is no part of the HTML tree. For this there is the event `input`.' } }
         ]
       },
@@ -126,7 +126,7 @@
             ["}, { types: ['deprecation', 'intervention'], buffered: true });", '`deprecation`: will be removed one day. `intervention`: the browser has stopped something. `buffered`: also older ones.'],
             ['observer.observe();', 'No element here. It is about the whole page.']
           ] } },
-          '"Deprecation" is the more useful one: you learn months beforehand that a foreign script uses something that is going to disappear.',
+          '"Deprecation" is the more useful one: you learn months beforehand that a third-party script uses something that is going to disappear.',
           "Not every browser has it. Check with `'ReportingObserver' in window`. And for blocked content (CSP) there is another way that works everywhere: the header `Reporting-Endpoints`. Then the browser sends the messages itself to an address of yours, also if your script was never loaded.",
           { think: { q: 'Why is the header better than the observer for CSP?', a: 'If a rule blocks your own script, there is nobody who could observe. The browser sends the message by itself.' } }
         ]
@@ -174,7 +174,7 @@
       { wrong: 'Listening to `resize` of the window for the width of a card.', right: '`ResizeObserver`. The card can also change without the window.' },
       { wrong: 'The first call means: visible.', right: 'It comes for every element. Check `isIntersecting`.' },
       { wrong: 'Changing the box that you watch in the `ResizeObserver`.', right: 'Watch the outer box, and change only what is inside.' },
-      { wrong: 'A `MutationObserver` on the whole page of your own app.', right: 'You know your state. Use it only for foreign code.' },
+      { wrong: 'A `MutationObserver` on the whole page of your own app.', right: 'You know your state. Use it only for untrusted code.' },
       { wrong: 'Forgetting `disconnect()`.', right: 'It belongs in the clean-up of the effect.' },
       { wrong: 'A canvas with the size in CSS pixels.', right: 'On modern screens it is blurred. Take the real pixels, with `devicePixelContentBoxSize` or `devicePixelRatio`.' }
     ],
@@ -225,10 +225,10 @@
       {
         title: 'Which one do you take?',
         intro: 'Choose a task.',
-        markup: `<div class="demo-controls"><label>Task <select class="wo-t"><option value="0">load a picture only when it comes near</option><option value="1">start a video when half of it is visible</option><option value="2">two columns if the card is wide</option><option value="3">draw a chart again if its box changes</option><option value="4">notice when a foreign widget has finished</option><option value="5">send the loading time of real visitors</option></select></label></div><div class="demo-stage"><b class="wo-o"></b></div><p class="demo-readout wo-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label>Task <select class="wo-t"><option value="0">load a picture only when it comes near</option><option value="1">start a video when half of it is visible</option><option value="2">two columns if the card is wide</option><option value="3">draw a chart again if its box changes</option><option value="4">notice when a third-party widget has finished</option><option value="5">send the loading time of real visitors</option></select></label></div><div class="demo-stage"><b class="wo-o"></b></div><p class="demo-readout wo-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const D = [['No observer: loading="lazy"', 'HTML can do this by itself.'], ['IntersectionObserver, threshold 0.5', 'And stop it again when it leaves.'], ['No observer: a container query', 'CSS can do this by itself.'], ['ResizeObserver', 'CSS cannot draw a chart.'], ['MutationObserver', 'You cannot influence foreign code, so you watch it.'], ['PerformanceObserver', 'Or the library web-vitals, which uses it.']];
+          const $ = s => root.querySelector(s); const D = [['No observer: loading="lazy"', 'HTML can do this by itself.'], ['IntersectionObserver, threshold 0.5', 'And stop it again when it leaves.'], ['No observer: a container query', 'CSS can do this by itself.'], ['ResizeObserver', 'CSS cannot draw a chart.'], ['MutationObserver', 'You cannot influence untrusted code, so you watch it.'], ['PerformanceObserver', 'Or the library web-vitals, which uses it.']];
           function draw() { const [o, r] = D[+$('.wo-t').value]; G.put($('.wo-o'), o); G.put($('.wo-r'), r); }
           $('.wo-t').addEventListener('change', draw); draw();
         },
@@ -252,7 +252,7 @@
     staff: [
       'Share one observer in long lists, and only there.',
       'Give components a word for the size, and not a number.',
-      'Put foreign widgets into a frame before you watch them.',
+      'Put third-party widgets into a frame before you watch them.',
       'Count resize loop errors for each page, and look at jumps.'
     ],
     sources: [

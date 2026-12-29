@@ -24,7 +24,7 @@
     },
     words: [
       ['Internationalisation (i18n)', 'Preparing the code so that other languages are possible.'], ['Localisation (l10n)', 'Adapting it for one language and region.'], ['Locale', 'Language plus region, for example English in India.'], ['Language tag', 'The short name for it: `en-IN`.'], ['Fallback', 'What is used if something is missing.'], ['Plural category', 'The form that a language uses for a number.'], ['RTL', 'Right to left, as in Arabic and Hebrew.'], ['Unicode', 'The list of all characters in the world with numbers.'], ['Grapheme', 'What a person sees as one character.'],
-      ['Input method', 'A program with which you type characters that are not on the keyboard, for example for Hindi or Japanese.'],
+      ['Input method', 'A program that lets you type characters that are not on the keyboard, for example for Hindi or Japanese.'],
       ['Code point', 'The number of a character in Unicode.'],
       ['UTF-8', 'The way in which these numbers are stored as bytes.']
     ],
@@ -116,14 +116,14 @@
           { word: ['Code point', 'Unicode gives each character a number. `A` is 65, `₹` is 8377, `👍` is 128077. You write them as U+20B9, in the sixteen system.'] },
           { word: ['UTF-8', 'The rule for turning this number into bytes. Small numbers need one byte, larger ones two to four.'] },
           { play: { id: 'bytes', title: 'Try it: one character, several lengths', task: "Add 'नि' and 'é'. Which three numbers can differ?", js: "for (const text of ['A', 'é', '₹', '👍', 'नि']) {\n  const points = [...text].map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase());\n  const bytes = new TextEncoder().encode(text);\n  console.log(text, '| length', text.length, '| code points', points.join(' '), '| bytes', bytes.length, '|', [...bytes].map(b => b.toString(16)).join(' '));\n}" } },
-          'Three numbers for one character: `length` counts pieces of 16 bits, `[...text]` counts code points, and the encoder counts bytes. The one that a person would say stands in none of them. For the reader `नि` is **one** character, and it consists of two code points. Only `Intl.Segmenter` counts like a person.',
+          'Three numbers for one character: `length` counts pieces of 16 bits, `[...text]` counts code points, and the encoder counts bytes. The one a person would say is in none of them. For the reader `नि` is **one** character, and it consists of two code points. Only `Intl.Segmenter` counts like a person.',
           'What do you need which one for? A limit in the database is often meant in bytes. A limit in a form should count what people see.',
           'Now you can also explain the best known mistake. `Ã©` instead of `é` means: the text was stored as UTF-8 and read as something else. The two bytes `c3 a9` became two characters. The remedy: `<meta charset="utf-8">` as the first thing in the `<head>`, and the same in every file and database.',
           { think: { q: 'A database column has room for 20 bytes. How many Hindi characters fit in?', a: 'Hardly seven: each code point needs three bytes, and many visible characters consist of two of them. So count bytes before you store, or take a type that counts characters.' } },
           '# Typing in other languages',
           'Not everybody has a key for each of their letters. Japanese has thousands of characters. How do you type them?',
           { word: ['Input method', 'You type sounds, for example "nihon", and a small window suggests characters. With Enter or the space bar you choose. This is also called an IME.'] },
-          'For your code this has a consequence that few people know. The **Enter** with which someone chooses a word also arrives in your `keydown`. If your chat sends at Enter, half words are sent!',
+          'For your code this has a consequence that few people know. The **Enter** that someone presses to choose a word also arrives in your `keydown`. If your chat sends at Enter, half words are sent!',
           { lines: { title: 'Send with Enter, but correctly', lang: 'js', rows: [
             ["field.addEventListener('keydown', event => {", 'Runs with each key.'],
             ["  if (event.key !== 'Enter' || event.shiftKey) return;", 'Other keys, and a new line with Shift.'],

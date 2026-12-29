@@ -88,7 +88,7 @@
         title: 'Where does it say so? Sources',
         body: [
           '"You may send it back within 30 days." Is this true? An answer without a source must be believed. With a source you can check it with one click.',
-          { word: ['Citation', 'A number in the text, `[1]`, that belongs to a statement. Below or beside it stands the source.'] },
+          { word: ['Citation', 'A number in the text, `[1]`, that belongs to a statement. The source goes below or beside it.'] },
           'How does the number get into the text? Not by the model inventing addresses. It would sometimes invent some. Instead your server gives it the documents **with numbers**, and the model only writes the number:',
           { lines: { title: 'three steps', lang: 'text', rows: [
             ['Document 1: Returns. "Goods may be sent back within 30 days."', '1. The server puts found documents with numbers into the prompt.'],

@@ -39,7 +39,7 @@
         body: [
           { word: ['LTR', 'Most languages run from left to right. It is the default.'] },
           { word: ['RTL', 'For the others you have to tell the browser.'] },
-          { word: ['dir', 'The attribute stands on `<html>`, next to the language:'] },
+          { word: ['dir', 'The attribute goes on `<html>`, next to the language:'] },
           { code: { label: 'page.html', lang: 'html', src: "<html lang=\"ar\" dir=\"rtl\">" } },
           'With this one word, a lot turns round by itself. Text begins at the right. The columns of flex, grid and tables start there too. Even the scroll bar can change sides.',
           { play: { id: 'dir', title: 'Try it: one word turns the page', height: 210, html: "<style>\n  .row { display: flex; gap: 8px; }\n  .row div { padding: 10px; background: #dbe9ff; color: #111; border-radius: 8px; }\n  .late { position: relative; } \n  .late b { position: absolute; left: 0; }\n</style>\n<button onclick=\"const p = document.querySelector('#page'); p.dir = p.dir === 'rtl' ? 'ltr' : 'rtl'\">Turn round</button>\n<div id=\"page\" dir=\"ltr\">\n  <h3>Your basket</h3>\n  <div class=\"row\"><div>1. Pen</div><div>2. Bag</div><div>3. Book</div></div>\n  <p class=\"late\"><b>I am fixed at the left</b></p>\n</div>", task: 'What stays where it is? Look at its line in the CSS.' } },
@@ -73,9 +73,9 @@
           { word: ['Bidirectional text', 'In an Arabic sentence there are often English names, web addresses and numbers. The browser sorts such lines by itself: each letter knows its direction.'] },
           'But some characters have **no** direction of their own: brackets, colons, hyphens, full stops. Digits have only a weak one. They follow their neighbours, and that sometimes puts them in the wrong place. If a name comes from a person, you cannot foresee it.',
           { stepper: 'bidi' },
-          { word: ['Isolate', 'The solution is to pack the foreign piece. Then the browser sorts it by itself, and it does not influence what is around it.'] },
+          { word: ['Isolate', 'The solution is to wrap the piece that runs the other way in its own element, for example `<bdi>`. Then the browser sorts it by itself, and it does not influence what is around it.'] },
           { word: ['<bdi>', 'That is what this HTML element does. Use it for everything that people have typed: names, titles, comments.'] },
-          { play: { id: 'bdi', title: 'Try it: a name with and without bdi', height: 170, html: "<style>li { margin: 10px 0; }</style>\n<ul>\n  <li>\u0645\u064a\u0646\u0627: 3 orders</li>\n  <li><bdi>\u0645\u064a\u0646\u0627</bdi>: 3 orders</li>\n  <li>Asha: 3 orders</li>\n</ul>", task: 'Compare the first two lines. On which side of the name does the 3 stand?' } },
+          { play: { id: 'bdi', title: 'Try it: a name with and without bdi', height: 170, html: "<style>li { margin: 10px 0; }</style>\n<ul>\n  <li>\u0645\u064a\u0646\u0627: 3 orders</li>\n  <li><bdi>\u0645\u064a\u0646\u0627</bdi>: 3 orders</li>\n  <li>Asha: 3 orders</li>\n</ul>", task: 'Compare the first two lines. On which side of the name does the 3 appear?' } },
           { lines: { title: 'Three more helpers', lang: 'html', rows: [
             ['<textarea dir="auto"></textarea>', 'The first letter that is typed decides the direction.'],
             ['<input type="tel" dir="ltr">', 'Telephone numbers always run from left to right.'],
@@ -138,7 +138,7 @@
           ] } },
           { word: ['unicode-range', 'A statement about which characters are in the file. The browser loads it only if the page contains at least one of them. So an English reader does not load the 80 kB for Hindi.'] },
           { play: { id: 'range', title: 'Try it: which files are loaded?', task: 'Write "Hello नमस्ते" on an English page. Which files now?', js: "const files = { latin: [[0x20, 0x17f]], devanagari: [[0x900, 0x97f], [0x20b9, 0x20b9]], arabic: [[0x600, 0x6ff]] };\nconst needed = text => Object.keys(files).filter(f => [...text].some(c => files[f].some(([from, to]) => c.codePointAt(0) >= from && c.codePointAt(0) <= to)));\nfor (const text of ['Hello', 'नमस्ते', 'Price: ₹20', 'سلام']) console.log(text.padEnd(12), '->', needed(text).join(' + ') || 'none, system font');" } },
-          'Look at the third line. A single ₹ on an English page loads the whole Hindi file, if ₹ stands only there. So look which file such single characters belong to.',
+          'Look at the third line. A single ₹ on an English page loads the whole Hindi file, if ₹ appears only there. So look which file such single characters belong to.',
           'Letters are also built differently. Hindi has a line at the top and signs above and below it. Arabic has long loops downwards. With `line-height: 1.2` they touch or are cut off.',
           { lines: { title: 'A bit more air', lang: 'css', rows: [
             [':lang(hi), :lang(ar) { line-height: 1.7; }', 'Goes by the `lang` attribute, also for a single paragraph.'],
@@ -173,7 +173,7 @@
         'A number is read from left to right in Arabic as well. Depending on the country, other digits are used. Leave that to `Intl.NumberFormat` with the right locale, and do not replace digits by hand.'
       ] },
       { title: 'An existing large app', body: [
-        'First count the places with a search for `left` and `right`. A tool can exchange most of them. Then set `dir="rtl"` and go through the most important pages. Look at foreign libraries early, because you cannot change these yourself.'
+        'First count the places with a search for `left` and `right`. A tool can exchange most of them. Then set `dir="rtl"` and go through the most important pages. Look at third-party libraries early, because you cannot change these yourself.'
       ] }
     ],
     walk: [
@@ -203,7 +203,7 @@
       'Buttons may grow, since short words can become two or three times as long. I test with a trial language and `dir="rtl"` in the component library, and ask someone who reads the language.'
     ],
     follow: [
-      ['How would you bring Arabic into an existing app?', 'Exchange left and right with a tool, set `dir="rtl"`, go through the most important pages, and look at foreign libraries in the first week. A lint rule keeps new places out.'],
+      ['How would you bring Arabic into an existing app?', 'Exchange left and right with a tool, set `dir="rtl"`, go through the most important pages, and look at third-party libraries in the first week. A lint rule keeps new places out.'],
       ['What is the difference between [dir="rtl"] and :dir(rtl)?', 'The first looks at the attribute, so it finds only the element that has it. The second looks at the direction that really applies to an element, inherited or automatic.'],
       ['How do you handle input fields?', '`dir="auto"` for free text. Always `ltr` for email, web addresses, telephone and card numbers.'],
       ['Does this also cover vertical writing?', 'Partly. Logical properties work there too, because inline and block then turn by a quarter. A real layout still has to be checked by someone who reads it.'],

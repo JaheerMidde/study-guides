@@ -240,7 +240,7 @@
       'Treat 320 px without sideways scrolling as a requirement (WCAG 1.4.10), with an exception only for tables, maps and the like.',
       'Put `minmax(0, 1fr)` and `min-width: 0` into shared layout components, and not on `*`.',
       'Test several narrow widths in a real browser. A desktop width proves nothing.',
-      'Use long foreign words and pasted addresses in component examples.'
+      'Use long words in other languages and pasted addresses in component examples.'
     ],
     sources: [
       ['CSS Flexible Box Layout: Automatic minimum size of flex items', 'https://www.w3.org/TR/css-flexbox-1/#min-size-auto'],

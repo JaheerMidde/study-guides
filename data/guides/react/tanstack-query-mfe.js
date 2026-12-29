@@ -70,7 +70,7 @@
           'So against a storm `staleTime` helps. Choose it for each kind of data: the balance perhaps 30 seconds, a list of cities one day.',
           { word: ['Invalidate', 'And if you know that something has changed, for example after a purchase, do not wait for the time: `client.invalidateQueries({ queryKey: [\'balance\'] })`. Then all four apps fetch it, with **one** request.'] },
           { demo: 0 },
-          { think: { q: 'Why not simply `staleTime: Infinity`, then there are never any storms?', a: 'Then nobody notices if the balance is changed on another device. After your own changes one invalidates, but for foreign ones one needs a time.' } }
+          { think: { q: 'Why not simply `staleTime: Infinity`, then there are never any storms?', a: 'Then nobody notices if the balance is changed on another device. After your own changes one invalidates, but for other people\'s changes one needs a time.' } }
         ]
       },
       {
@@ -161,7 +161,7 @@
         title: 'When not to share',
         body: [
           'A common cache ties the teams together. It is not always worth it:',
-          { list: ['**Foreign** apps from other companies: they must not be able to read everything.', 'Different **main versions** of the library: the inside of the client may be different.', 'Apps that share no data at all.'] },
+          { list: ['**Outside** apps from other companies: they must not be able to read everything.', 'Different **main versions** of the library: the inside of the client may be different.', 'Apps that share no data at all.'] },
           'In these cases each one keeps its own cache. You only pass on a small message: "The balance has changed." Each app then decides itself what it fetches again.',
           { code: { label: 'message instead of a shared cache', lang: 'js', src: "// after the purchase\nwindow.dispatchEvent(new CustomEvent('shop:changed', { detail: { what: 'balance' } }));\n\n// in each app\nwindow.addEventListener('shop:changed', event => {\n  if (event.detail.what === 'balance') client.invalidateQueries({ queryKey: ['balance'] });\n});" } },
           { demo: 1 },
@@ -174,7 +174,7 @@
         'With Module Federation one enters React and TanStack Query as `singleton`. Then all use the same copy. Hand over the client anyway: it also works if someone brings another copy.'
       ] },
       { title: 'On the server', body: [
-        'If the page is drawn on the server, there must be one client **per request**. Otherwise visitors see foreign data.'
+        'If the page is drawn on the server, there must be one client **per request**. Otherwise visitors see untrusted data.'
       ] },
       { title: 'Several tabs', body: [
         'Each tab has its own cache. With `broadcastQueryClient` they can be kept in step. Often "fetch again on focus" is enough.'
@@ -199,7 +199,7 @@
       { wrong: 'Hoping that the provider of the shell reaches every app.', right: 'Hand over the client as an argument.' },
       { wrong: 'Confusing `gcTime` with "fresh".', right: '`staleTime` decides about requests, `gcTime` about memory.' },
       { wrong: 'Copying the key of another team.', right: 'Import its options.' },
-      { wrong: 'Sharing the cache with foreign apps.', right: 'A small message is enough.' },
+      { wrong: 'Sharing the cache with outside apps.', right: 'A small message is enough.' },
       { wrong: '`gcTime` shorter than `maxAge` when persisting.', right: 'Unused entries leave the cache after `gcTime`, and with the next saving also the store. Make it at least as long.' },
       { wrong: 'Storing the whole cache on the device.', right: 'Balance and address then lie there for the next person. Only store what is on a list.' }
     ],
@@ -223,7 +223,7 @@
       ['What is the default of `staleTime`?', '0.'],
       ['What does `gcTime` decide?', 'How long unused entries stay in memory.'],
       ['Who writes the query key?', 'Only the team that owns the data.'],
-      ['When do you not share the cache?', 'With foreign apps, or with different main versions.'],
+      ['When do you not share the cache?', 'With outside apps, or with different main versions.'],
       ['What does `buster` do when persisting?', 'If its text differs from the stored one, the stored cache is thrown away.']
     ],
     takeaways: [
@@ -268,7 +268,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const d = $('.sn-d').checked, o = $('.sn-o').checked, v = $('.sn-v').checked; G.put($('.sn-r'), !d ? 'Each its own cache' : !o ? 'Own caches, only what is necessary as a parameter' : v ? 'One common client' : 'Own caches and a small message'); G.put($('.sn-t'), !d ? 'There is nothing to share, so no ties either.' : !o ? 'In a common cache the foreign app could read everything, also addresses and orders.' : v ? 'With a package per team for the keys.' : '"The balance has changed": each app fetches it by itself. Later, when all have updated, share.'); }
+          function draw() { const d = $('.sn-d').checked, o = $('.sn-o').checked, v = $('.sn-v').checked; G.put($('.sn-r'), !d ? 'Each its own cache' : !o ? 'Own caches, only what is necessary as a parameter' : v ? 'One common client' : 'Own caches and a small message'); G.put($('.sn-t'), !d ? 'There is nothing to share, so no ties either.' : !o ? 'In a common cache the outside app could read everything, also addresses and orders.' : v ? 'With a package per team for the keys.' : '"The balance has changed": each app fetches it by itself. Later, when all have updated, share.'); }
           for (const e of root.querySelectorAll('input')) e.addEventListener('change', draw); draw();
         },
         read: 'A common cache is a common dependency. It has to be worth it.'
@@ -291,7 +291,7 @@
       ['web.dev: Back/forward cache and sensitive data', 'https://web.dev/articles/bfcache']
     ],
     portal: {
-      good: ['Requests are deduplicated only inside one `QueryClient`. The shell creates one and hands it to every app through `mount(element, { client })`, and the app wraps itself in its own provider. Context does not cross React roots or library copies.', '`staleTime` (default 0) decides about requests, `gcTime` about memory. After changes `invalidateQueries`. Each key belongs to one team, which publishes `queryOptions` as a package. Coarse keys. Do not share with foreign apps or across main versions.'],
+      good: ['Requests are deduplicated only inside one `QueryClient`. The shell creates one and hands it to every app through `mount(element, { client })`, and the app wraps itself in its own provider. Context does not cross React roots or library copies.', '`staleTime` (default 0) decides about requests, `gcTime` about memory. After changes `invalidateQueries`. Each key belongs to one team, which publishes `queryOptions` as a package. Coarse keys. Do not share with outside apps or across main versions.'],
       code: { lang: 'jsx', tags: ['react', 'tanstack-query', 'micro-frontends'], src: "// package of the team that owns the data\nexport const balanceQuery = () => queryOptions({\n  queryKey: ['account', 'balance'],\n  queryFn: ({ signal }) => getJSON('/api/balance', { signal }),\n  staleTime: 30_000,\n});\n// every app: takes the client of the shell, or makes its own when it runs alone\nexport function mount(element, { client = new QueryClient() } = {}) {\n  const root = createRoot(element);\n  root.render(<QueryClientProvider client={client}><Cart /></QueryClientProvider>);\n  return () => root.unmount();\n}" }
     }
   });

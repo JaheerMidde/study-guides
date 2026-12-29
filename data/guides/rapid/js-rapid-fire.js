@@ -44,7 +44,7 @@
       {
         title: 'Collections: questions 1 to 3',
         body: [
-          { word: ['Map', '**1. Map or object?** An object for a fixed shape (`{ name, price }`). A `Map` for a table that grows: keys of any kind, `size`, and no foreign names in it.'] },
+          { word: ['Map', '**1. Map or object?** An object for a fixed shape (`{ name, price }`). A `Map` for a table that grows: keys of any kind, `size`, and no external names in it.'] },
           { word: ['Set', '**2. What is a Set?** Each value once. For removing duplicates and for the quick question "is it already in there?".'] },
           { word: ['WeakMap', '**3. What is a WeakMap?** Its keys are objects. If nobody else uses the object any more, the entry disappears by itself. For notes on things that do not belong to you, for example DOM elements.'] },
           { play: { id: 'coll', title: 'Try it: Map and Set', js: "const stock = new Map([['Pen', 12]]);\nstock.set('Bag', 3);\nconsole.log(stock.get('Pen'), stock.size, stock.has('constructor'));\nconsole.log('constructor' in {});          // an object already knows this name\n\nconst cities = ['Pune', 'Delhi', 'Pune'];\nconsole.log([...new Set(cities)]);\n\nconst notes = new WeakMap();\nconst element = { id: 'box' };\nnotes.set(element, 'was clicked');\nconsole.log(notes.get(element), notes.size);", task: 'A WeakMap has no `size`. Can you think of the reason?' } },

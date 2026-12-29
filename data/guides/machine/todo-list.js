@@ -146,7 +146,7 @@
             ['}', 'The end.']
           ] } },
           { table: { title: 'Who makes the id?', head: ['Way', 'Good', 'Not so good'], rows: [
-            ['the browser, `crypto.randomUUID()`', 'the item has its final id at once, and sending it twice is harmless', 'the server must accept foreign ids'],
+            ['the browser, `crypto.randomUUID()`', 'the item has its final id at once, and sending it twice is harmless', 'the server must accept outside ids'],
             ['the server', 'one place decides', 'the new row needs a temporary id first, and it must be exchanged later']
           ] } },
           'Libraries such as TanStack Query do much of this for you. But in an interview they want to hear the three moments and what you do with the failed one.',

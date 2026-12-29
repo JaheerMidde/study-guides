@@ -86,7 +86,7 @@
             ['console.log(answer.type, answer.status);', '`cors 200` and not `opaque 0`.']
           ] } },
           'In the HTML write `crossorigin` on the tag: `<img src="…" crossorigin>`. Then the request that arrives at your worker is one with CORS.',
-          'And the simplest way of all: put the file on your own domain. Then you have no envelope, no second connection, and no foreign server that can fail.',
+          'And the simplest way of all: put the file on your own domain. Then you have no envelope, no second connection, and no third-party server that can fail.',
           { play: { id: 'opaque', title: 'Try it: may I store it?', task: 'Which answer changes if you allow opaque ones for "stale while revalidate"?', js: "function mayStore(answer, strategy) {\n  if (answer.type === 'opaque') return strategy === 'stale while revalidate' ? 'only in small numbers' : 'no: could be an error page, forever';\n  if (answer.status === 206) return 'no: only a part of a file (video)';\n  return answer.status === 200 ? 'yes' : 'no: status ' + answer.status;\n}\nconsole.log(mayStore({ type: 'basic', status: 200 }, 'cache first'));\nconsole.log(mayStore({ type: 'basic', status: 503 }, 'cache first'));\nconsole.log(mayStore({ type: 'opaque', status: 0 }, 'cache first'));\nconsole.log(mayStore({ type: 'cors', status: 200 }, 'cache first'));" } },
           { think: { q: 'Why is an opaque answer less bad with "stale while revalidate"?', a: 'If an error was stored once, the next visit fetches it again in the background. With "cache first" it would stay forever.' } }
         ]

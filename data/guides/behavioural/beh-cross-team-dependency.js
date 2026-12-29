@@ -160,13 +160,13 @@
     mistakes: [
       { wrong: '"They were not cooperative."', right: 'What they were working on, and why it mattered.' },
       { wrong: 'A list with seven wishes and one date.', right: 'The one that you need for the start.' },
-      { wrong: 'Setting the ticket to "blocked" and waiting.', right: 'One page, a stand-in, and go on.' },
+      { wrong: 'Setting the ticket to "blocked" and waiting.', right: 'One page, a stand-in, and keep going.' },
       { wrong: 'Putting both parts together on the last evening.', right: 'Early, with a test that names the differences.' },
       { wrong: 'Hoping without a plan B.', right: 'A smaller start, and a date for the decision.' }
     ],
     say: [
       'We needed the order status from the server team, and they were busy with a database until the end of the month. I went there and asked, and it was sensible.',
-      'I made seven wishes into one, wrote down with them on one page what the answer looks like, and we went on building against a stand-in. We offered to write it ourselves, and agreed on a plan B with a date.',
+      'I made seven wishes into one, wrote down with them, on one page, what the answer looks like, and we went on building against a stand-in. We offered to write it ourselves, and agreed on a plan B with a date.',
       'When the review got stuck, we went to both managers together with two ways. We released on time. Today I ask in the first week whom we need.'
     ],
     follow: [

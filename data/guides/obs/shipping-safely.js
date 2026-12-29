@@ -39,7 +39,7 @@
       {
         title: 'Separate deploying and releasing',
         body: [
-          { word: ['Deploy', 'The new code goes to the server. It lies there, and nobody notices anything.'] },
+          { word: ['Deploy', 'The new code goes to the server. It sits there, and nobody notices anything.'] },
           { word: ['Release', 'Only later you switch it on, whenever it suits you.'] },
           { word: ['Feature flag', 'The switch between them is an `if` whose answer comes from outside:'] },
           { lines: { title: 'A flag', lang: 'jsx', rows: [

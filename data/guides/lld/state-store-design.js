@@ -36,7 +36,7 @@
         title: 'The core: three functions',
         body: [
           { word: ['Store', 'The state is in a closure. Nobody gets at it except through three functions:'] },
-          { word: ['Observer pattern', 'The listeners stand in a `Set`, as with the event emitter.'] },
+          { word: ['Observer pattern', 'The listeners live in a `Set`, as with the event emitter.'] },
           { play: { id: 'core', title: 'Try it: the whole core', js: "function createStore(initial) {\n  let state = initial;\n  const listeners = new Set();\n\n  const getState = () => state;\n\n  function setState(change) {\n    const part = typeof change === 'function' ? change(state) : change;\n    state = { ...state, ...part };              // a new object\n    for (const listener of [...listeners]) listener();\n  }\n\n  function subscribe(listener) {\n    listeners.add(listener);\n    return () => listeners.delete(listener);\n  }\n\n  return { getState, setState, subscribe };\n}\n\nconst store = createStore({ count: 0, name: 'Asha' });\nconst off = store.subscribe(() => console.log('changed:', store.getState()));\n\nstore.setState({ count: 1 });\nstore.setState(s => ({ count: s.count + 1 }));\noff();\nstore.setState({ count: 99 });\nconsole.log('at the end:', store.getState().count);", task: 'Why was the change to 99 not reported, and yet it is there?' } },
           { word: ['Subscribe', 'It returns a function that ends the subscription. Exactly what React needs later.'] },
           { think: { q: 'Why may `setState` also get a function?', a: 'If the new value depends on the old one, for example `count + 1`. The function always gets the newest state.' } }

@@ -149,7 +149,7 @@
       { title: 'Large forms', body: [
         'With a hundred fields, each key press in a label would render everything. Wrap the cards in `memo`. The reducer returns the same object for unchanged fields, so only one card renders. The preview can use `useDeferredValue(fields)`.'
       ] },
-      { title: 'Foreign schemas are input', body: [
+      { title: 'Outside schemas are input', body: [
         'If a schema comes from outside, check it before rendering: known types, a sensible number of fields, texts as texts. Never render a label as HTML, or someone writes a script into it. React protects you here, as long as you do not use `dangerouslySetInnerHTML`.'
       ] }
     ],
