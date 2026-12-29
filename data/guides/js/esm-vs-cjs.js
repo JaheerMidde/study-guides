@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'ES modules vs CommonJS: syntax, loading, live bindings and tree shaking',
     concepts: ['javascript', 'modules', 'esm', 'bundlers'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can read and write both kinds of JavaScript modules, and explain why `import` and `require` behave differently.',
     ask: ['How do **`import`** and **`export`** differ from **`require`** and **`module.exports`**, beyond the spelling?', 'What is a **live binding**, and why does CommonJS give you a **copy** instead?', 'How does **Node** decide whether a `.js` file is an ES module or CommonJS?', 'Why can a bundler **tree-shake** ES modules so much better than CommonJS?'],
     plain: 'Why are there two ways to load a file in JavaScript, and which one do I use?',
@@ -23,7 +23,9 @@
       need: 'Use `import` and `export` for new code. You learn the other way here, because you will meet it in older projects and in error messages.'
     },
     words: [
-      ['Module', 'A file with its own variables that shares only what it wants.'], ['ES modules', 'The official way: `import` and `export`. Short: ESM.'], ['CommonJS', 'The older way of Node: `require` and `module.exports`. Short: CJS.'], ['Named export', 'An export with a name. A file can have many.'], ['Default export', 'The one main export of a file.'], ['Static', 'Known before the code runs.'], ['Live binding', 'A connection to the variable in the other file, not a copy.'], ['Tree shaking', 'Leaving out code that nobody imports.']
+      ['Module', 'A file with its own variables that shares only what it wants.'], ['ES modules', 'The official way: `import` and `export`. Short: ESM.'], ['CommonJS', 'The older way of Node: `require` and `module.exports`. Short: CJS.'], ['Named export', 'An export with a name. A file can have many.'], ['Default export', 'The one main export of a file.'], ['Static', 'Known before the code runs.'], ['Live binding', 'A connection to the variable in the other file, not a copy.'], ['Tree shaking', 'Leaving out code that nobody imports.'],
+      ['Import map', 'A list in the HTML that tells the browser which address a bare name means.'],
+      ['Bare specifier', 'A name without a path, such as react.']
     ],
     big: [
       'For a long time, JavaScript had no modules at all. When Node appeared in 2009, it needed something and used **CommonJS**, with `require`. In 2015 the language got its own modules: **ES modules**, with `import`. Since then there have been two systems.',
@@ -123,6 +125,29 @@
         ]
       },
       {
+        title: 'Names without a path: import maps',
+        body: [
+          'You write `import confetti from \'confetti\'`. There is no path. How does anybody know which file is meant?',
+          { word: ['Bare specifier', 'A name in an `import` that does not begin with `/`, `./`, `../` or `https:`.'] },
+          'Node looks into `node_modules`. A bundler does the same. But the browser has no `node_modules`. Without help it stops with this message: `Failed to resolve module specifier "confetti"`.',
+          { word: ['Import map', 'A piece of JSON in the HTML. It connects names with addresses.'] },
+          { code: { label: 'index.html', lang: 'html', src: '<script type="importmap">\n{\n  "imports": {\n    "confetti": "/lib/confetti.js",\n    "tools/": "/lib/tools/"\n  }\n}\n</script>\n\n<script type="module">\n  import confetti from \'confetti\';\n  import { add } from \'tools/math.js\';\n</script>', notes: ['**`confetti`** now means the file `/lib/confetti.js`.', '**A name with a slash at the end** stands for a whole folder. `tools/math.js` becomes `/lib/tools/math.js`.', '**The import map comes first.** It should stand in the HTML before the modules that need it.'] } },
+          'So small projects can work without any bundler. Large projects still use one, because hundreds of single files mean hundreds of requests, and because nobody removes the unused code.',
+          { think: { q: 'Your `import React from \'react\'` works with Vite but not when you open the HTML file directly. Why?', a: 'Vite replaces the name `react` with a real path before the browser sees it. Without Vite, the browser gets the bare name and does not know the file.' } }
+        ]
+      },
+      {
+        title: 'Reading the error messages',
+        body: [
+          'Mixed projects give a few typical messages. If you know what each one means, you do not have to guess:',
+          { table: { title: 'Message, meaning, repair', head: ['Message', 'What happened', 'What helps'], rows: [['Cannot use import statement outside a module', 'The file is read as CommonJS', '`"type": "module"`, or the ending `.mjs`'], ['require is not defined in ES module scope', 'The file is an ES module, but you use `require`', 'Change it to `import`, or use the ending `.cjs`'], ['`ERR_REQUIRE_ESM`', 'You load an ES module with `require` in an older Node', '`await import(…)`, or a newer Node'], ['`ERR_REQUIRE_ASYNC_MODULE`', '`require` meets an ES module with `await` at the top level', '`await import(…)`'], ['`ERR_MODULE_NOT_FOUND`', 'The path is wrong, often without `.js` at the end', 'Write the complete file name'], ['does not provide an export named …', 'The name does not exist in this file', 'Check the name, or import the default']] } },
+          '**Why is `ERR_REQUIRE_ESM` so well known?** Many packages changed to ES modules only. Projects that still used `require` broke at the next update. The reason lies in the loading: `require` must give its result at once, but an ES module may wait for something with `await`.',
+          'Newer versions of Node (from 20.19 and 22.12) therefore allow `require` for an ES module, if there is no `await` at its top level. So today you see the error mostly in older environments.',
+          'The last message in the table often appears with old packages. A CommonJS package gives you its object as the default. So write `import pkg from \'old-package\'` and then `const { add } = pkg`.',
+          { think: { q: 'After an update of a package you get `ERR_REQUIRE_ESM`. You cannot change your project today. What do you do?', a: 'Install the last version that still had CommonJS and fix that version. Or load the package with `await import(…)` at the one place where you need it.' } }
+        ]
+      },
+      {
         title: 'Why bundlers prefer import',
         body: [
           { word: ['Tree shaking', 'The bundler keeps only what somebody imports.'] },
@@ -168,7 +193,8 @@
       { wrong: '`import { add } from \'./math.js\'` is destructuring.', right: 'It only looks like it. It is a connection to the export, and renaming is written with `as`.' },
       { wrong: 'An `import` in an `if`.', right: 'Not allowed. Use `await import(…)`.' },
       { wrong: 'A module runs again for each file that imports it.', right: 'It runs once. After that, everybody gets the same one.' },
-      { wrong: 'Forgetting the ending in `import … from \'./math\'`.', right: 'Browsers and Node need `./math.js`.' }
+      { wrong: 'Forgetting the ending in `import … from \'./math\'`.', right: 'Browsers and Node need `./math.js`.' },
+      { wrong: "`import x from 'x'` in the browser without a bundler.", right: 'The browser does not know the name. It needs a full path or an import map.' }
     ],
     say: [
       'ES modules are the standard, with import and export. CommonJS is the older system of Node, with require and module.exports.',
@@ -179,7 +205,9 @@
       ['When would you still use CommonJS?', 'In an existing project that works with it, or for a tool that must run on old versions of Node. For new code I use ES modules.'],
       ['How do you load code only when it is needed?', 'With `await import(…)`. A bundler makes a separate file from it.'],
       ['What happens with a circle of imports?', 'CommonJS gives a half-finished object. ES modules give an error if I use a `const` too early. I move the shared part into its own file.'],
-      ['Named or default export?', 'I prefer named ones. The name is the same everywhere, and tools can rename it safely.']
+      ['Named or default export?', 'I prefer named ones. The name is the same everywhere, and tools can rename it safely.'],
+      ['What is an import map?', 'A JSON block in the HTML. It tells the browser which address belongs to a bare name such as `react`. So modules work without a bundler.'],
+      ['What does `ERR_REQUIRE_ESM` mean?', 'A CommonJS file loads an ES module with `require`, and this Node version does not allow it. I use `await import(…)`, a newer Node or an older version of the package.']
     ],
     quiz: [
       ['How do you import the default export of `./math.js`?', "`import anyName from './math.js'`, without curly brackets."],
@@ -187,7 +215,9 @@
       ['Which field in the `package.json` turns `.js` files into ES modules?', '`"type": "module"`.'],
       ['Can `import … from` stand inside a function?', 'No. For that there is `await import(…)`.'],
       ['How often does a module run when five files import it?', 'Once.'],
-      ['Why does tree shaking work better with ES modules?', 'The imports are known before the code runs.']
+      ['Why does tree shaking work better with ES modules?', 'The imports are known before the code runs.'],
+      ["What is a bare specifier?", "A name without a path in an import, such as `'react'`."],
+      ['Why could `require` not load ES modules for a long time?', '`require` gives its result at once, but an ES module may contain `await` at the top level.']
     ],
     takeaways: [
       'Use `import` and `export` for new code.',
@@ -195,7 +225,8 @@
       '`import` is a live connection, `require` gives an object with values of that moment.',
       'A module runs only once.',
       'Node decides by `.mjs`, `.cjs` or `"type"`.',
-      'Static imports make tree shaking possible.'
+      'Static imports make tree shaking possible.',
+      'A browser needs a path or an import map. Bare names are resolved by Node or a bundler.'
     ],
     figures: [
       {
@@ -254,7 +285,9 @@
       ['Node.js: Modules: CommonJS modules', 'https://nodejs.org/api/modules.html'],
       ['Node.js: Modules: Packages', 'https://nodejs.org/api/packages.html'],
       ['MDN: JavaScript modules', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules'],
-      ['esbuild: tree shaking', 'https://esbuild.github.io/api/#tree-shaking']
+      ['esbuild: tree shaking', 'https://esbuild.github.io/api/#tree-shaking'],
+      ['MDN: Import maps', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap'],
+      ['Node.js: Errors', 'https://nodejs.org/api/errors.html']
     ],
     portal: {
       good: ['`import` is static and linked before code runs, with live read-only bindings. `require` runs at the call and returns an object, so copied numbers go stale.', 'Node uses `.mjs`, `.cjs`, then the `"type"` field. Static imports allow tree shaking.'],

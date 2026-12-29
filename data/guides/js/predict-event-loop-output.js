@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Predict the exact output: microtasks, tasks, rAF, MessageChannel, and Node phases',
     concepts: ['javascript', 'event-loop', 'microtasks', 'node'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can work out the output of tricky async code on paper, and you know where the honest answer is "this is not fixed".',
     ask: ['Does it run in the **browser** or in **Node**?', 'In Node: a CommonJS file or an ES module?', 'May I use paper? (Yes, always do it.)', 'Do you want the output, or also the reason?'],
     plain: 'The interviewer shows fifteen lines with `setTimeout`, promises and `await`, and asks: "What is printed, and in which order?" Whoever guesses loses. Whoever keeps a small table gets it right each time.',
@@ -66,7 +66,11 @@
           'So two chains run alternately, like two people who take one step each in turn:',
           { play: { id: 'chains', title: 'Try it: two chains', js: "Promise.resolve()\n  .then(() => console.log('A1'))\n  .then(() => console.log('A2'))\n  .then(() => console.log('A3'));\n\nPromise.resolve()\n  .then(() => console.log('B1'))\n  .then(() => console.log('B2'));\n\nsetTimeout(() => console.log('timer'), 0);", task: 'Insert a `queueMicrotask(() => console.log(\'M\'))` at the end. Where does it land?' } },
           'And notice: the timer waits until **both** chains are completely finished, however long they are.',
-          { think: { q: 'What happens if a microtask always starts a new microtask?', a: 'The urgent queue never becomes empty. No timer, no click, no drawing: the page freezes.' } }
+          { think: { q: 'What happens if a microtask always starts a new microtask?', a: 'The urgent queue never becomes empty. No timer, no click, no drawing: the page freezes.' } },
+          '**How many rounds does each form need?** If you want to be exact, remember this small table. One round means: once through the urgent queue.',
+          { table: { title: 'Rounds until the next step runs', head: ['Code', 'Rounds'], rows: [['`.then(f)` on a finished promise', '1'], ['`await 5`, `await` on a real promise', '1'], ['`return 5` in a `then`', '1'], ['`return Promise.resolve(5)` in a `then`', '**3**']] } },
+          { play: { id: 'rounds', title: 'Try it: where does it land?', task: 'Guess in which place "from the promise" appears. Then return the plain value 5 and compare.', js: "Promise.resolve()\n  .then(() => Promise.resolve(5))\n  .then(() => console.log('from the promise'));\n\nPromise.resolve()\n  .then(() => console.log('round 1'))\n  .then(() => console.log('round 2'))\n  .then(() => console.log('round 3'))\n  .then(() => console.log('round 4'));", solution: "Promise.resolve()\n  .then(() => 5)\n  .then(() => console.log('from the value'));\n\nPromise.resolve()\n  .then(() => console.log('round 1'))\n  .then(() => console.log('round 2'))\n  .then(() => console.log('round 3'))\n  .then(() => console.log('round 4'));" } },
+          'You do not need this in programs. But in an interview it separates those who have learned a list by heart from those who know the machine.'
         ]
       },
       {

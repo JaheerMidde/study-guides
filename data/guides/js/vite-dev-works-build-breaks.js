@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Works in vite dev, breaks in vite build: interop, env leaks, dynamic imports and minification',
     concepts: ['vite', 'bundlers', 'esm', 'debugging'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you know the usual reasons why something works while developing and breaks in the finished version, and you catch them before the release.',
     ask: ['What exactly is broken: a white page, a missing file, a wrong value?', 'Does it also happen with `vite preview` on your own computer?', 'Was a package or Vite itself updated?', 'Which version of Vite? A lot changed with version 8.'],
     plain: 'On your computer everything works. After the release a page is white, a file is missing, a check suddenly answers "no". The code is the same. So the difference must lie in what happens **between** your code and the browser.',
@@ -25,7 +25,10 @@
       need: 'These are two different machines. The first one hands out your files as they are. The second one **reads everything in advance**, puts it together, replaces values and shortens names. Every mistake in this guide comes from one of these four things.'
     },
     words: [
-      ['Dev server', 'Hands out single files while developing.'], ['Production build', 'The finished files in `dist`.'], ['Dynamic import', '`import(…)`: load only when needed.'], ['import.meta.glob', 'Vite collects all files that match a pattern.'], ['import.meta.env', 'Settings from the `.env` files.'], ['Static replacement', 'The name is replaced by its value while building.'], ['Minification', 'Shortens names and removes spaces.'], ['Interop', 'How old and new kinds of modules work together.'], ['vite preview', 'Shows the finished version on your computer.']
+      ['Dev server', 'Hands out single files while developing.'], ['Production build', 'The finished files in `dist`.'], ['Dynamic import', '`import(…)`: load only when needed.'], ['import.meta.glob', 'Vite collects all files that match a pattern.'], ['import.meta.env', 'Settings from the `.env` files.'], ['Static replacement', 'The name is replaced by its value while building.'], ['Minification', 'Shortens names and removes spaces.'], ['Interop', 'How old and new kinds of modules work together.'], ['vite preview', 'Shows the finished version on your computer.'],
+      ['Build target', 'Which browsers the finished code has to understand.'],
+      ['Polyfill', 'Code that adds a missing function to an old browser.'],
+      ['CSS chunk', 'A CSS file that belongs to a part that is loaded later.']
     ],
     big: [
       { figure: 'two' },
@@ -72,6 +75,18 @@
         ]
       },
       {
+        title: 'process is not defined',
+        body: [
+          'You move an old project to Vite, and the page stays white: `ReferenceError: process is not defined`. The code contains `process.env.API_URL`.',
+          '`process` belongs to **Node**. There, a program can read the settings of the computer on which it runs. A browser has nothing like this. Why did it work before? The old tool, for example webpack, had replaced this expression with the value while building.',
+          { table: { title: 'What works with Vite?', head: ['In your code', 'Result'], rows: [['`import.meta.env.VITE_API`', 'Right: replaced by the value'], ['`process.env.NODE_ENV`', 'Replaced as well, because many packages ask for it'], ['`process.env.API_URL`', '**Error** in the browser'], ['`process.env` in `vite.config.js`', 'Fine. This file runs in Node, not in the browser.']] } },
+          '**The clean repair:** rename the variables to `VITE_…` and read them with `import.meta.env`. **If a package does it** and you cannot change it, tell Vite what to put there:',
+          { code: { label: 'vite.config.js', lang: 'js', src: "export default defineConfig({\n  define: {\n    'process.env.API_URL': JSON.stringify('https://api.example.com')\n  }\n});", notes: ['**`define`** replaces a piece of text in the code with another one.', '**`JSON.stringify`** adds the quotation marks. Without them, the address would stand in the code as if it were a program.', 'Never write `\'process.env\': process.env`. It would put **all** settings of the build computer into the public file.'] } },
+          'Similar messages have the same cause: `global is not defined`, `Buffer is not defined`, `require is not defined`. The code was written for Node.',
+          { think: { q: 'The message appears only on the live page and not in development. How can that be?', a: 'The part with `process` is perhaps loaded only there, or the package has two versions, one for development and one for production. Look with `vite preview`.' } }
+        ]
+      },
+      {
         title: 'Names are not reliable',
         body: [
           { word: ['Minification', 'From `class NetworkError` comes `class a`. Your code does not notice, unless it **asks for the name**:'] },
@@ -93,6 +108,35 @@
           'Since version 8, Vite uses the same tool for developing and building (Rolldown), so there are fewer differences. But the **decision itself** has changed for some packages. That is why one looks closely after an update.',
           { play: { id: 'interop', title: 'Try it: a guard', js: "const pick = m => typeof m === 'function' ? m : m.default;\n\nconst way1 = n => 'Rs ' + n;                       // import gives the function\nconst way2 = { default: n => 'Rs ' + n };          // import gives the object around it\n\nconsole.log(pick(way1)(5), pick(way2)(5));", task: 'This is a bandage. What would be a real solution?' } },
           { think: { q: 'So what would be the real solution?', a: 'A newer version of the package, one in the ES form, or another package. The guard only until then, with a comment.' } }
+        ]
+      },
+      {
+        title: 'Styles in a different order, or missing',
+        body: [
+          'The page works, but a button is grey and no longer blue. There is no error message, because for CSS nothing is ever an error.',
+          'You know the rule: if two selectors are equally strong, **the later one wins**. So the result depends on the order of the files. And this order is one of the things that the build changes.',
+          { table: { title: 'Why the order changes', head: ['Development', 'Finished version'], rows: [['Each CSS file becomes a `<style>` of its own, in the order in which the files run', 'All CSS is collected in a few files'], ['A part that is loaded later adds its CSS at the end', 'The CSS of this part is a file of its own, and may be loaded earlier or later'], ['A rule that nobody uses still stands there', 'Tools such as Tailwind only include the classes that they **find** in the code']] } },
+          { word: ['CSS chunk', 'For each part with `import()` there is a separate CSS file. Vite loads it before the part runs, so that nothing flickers.'] },
+          'The last row of the table is a classic. This works in no finished version:',
+          { lines: { title: 'A class name that no tool can find', lang: 'jsx', rows: [
+            ['<b className={`text-${colour}-600`}>', '**Wrong.** Nowhere in the code does it say `text-red-600`, so the class is missing.'],
+            ["const styles = { red: 'text-red-600', green: 'text-green-600' };", '**Right.** The complete names stand in the code.'],
+            ['<b className={styles[colour]}>', 'Choose from the list.']
+          ] } },
+          '**What helps against the order?** Do not rely on it. With CSS modules, each component has its own class names. With `@layer`, you say once which group is stronger, no matter in which order the files arrive. And two components should not style the same element.',
+          { think: { q: 'The colour is right after the first loading, but wrong after you have visited another page of the app. Where do you look?', a: 'The other page loaded its own CSS file, and it contains a rule that hits your button too. Look in the Elements panel to see from which file the winning rule comes.' } }
+        ]
+      },
+      {
+        title: 'Works in your browser, not in an older one',
+        body: [
+          'A customer sends a picture: a white page, `Unexpected token`. Another one: `list.toSorted is not a function`. Both have an older browser. But these are two different problems.',
+          { word: ['Build target', 'New **syntax**, such as `?.` or `#private`, can be rewritten into older code. `build.target` says how old the browsers may be.'] },
+          { word: ['Polyfill', 'A missing **function**, such as `toSorted`, cannot be rewritten. Somebody has to bring it along.'] },
+          { table: { title: 'Syntax or function?', head: ['Message', 'Missing', 'Remedy'], rows: [['`SyntaxError: Unexpected token`', 'Syntax. The browser cannot even read the file.', 'A lower `build.target`'], ['`x is not a function`, `x is not defined`', 'A function. The file runs up to this line.', 'A polyfill, or do it differently']] } },
+          '**Important:** Vite only rewrites syntax. It adds **no** polyfills by itself. Most people believe the opposite. If you must support old browsers, use the official plugin `@vitejs/plugin-legacy`. It creates a second version with the polyfills, and only old browsers load it.',
+          'In development you do not notice any of this, because Vite hardly rewrites syntax there and you use a new browser.',
+          { think: { q: 'Is it good to set the target as low as possible, to be on the safe side?', a: 'No. The rewritten code is longer and slower, for **all** visitors. Look in your statistics which browsers really come.' } }
         ]
       },
       {
@@ -136,7 +180,10 @@
       { wrong: '`/* @vite-ignore */` as a solution.', right: 'It only hides the warning.' },
       { wrong: 'A secret in `VITE_…`.', right: 'Everything there is public.' },
       { wrong: '`error.constructor.name === \'…\'`', right: '`instanceof`, or a `name` as a text.' },
-      { wrong: 'Testing only `npm run dev`.', right: 'Test the finished files, and release exactly these.' }
+      { wrong: 'Testing only `npm run dev`.', right: 'Test the finished files, and release exactly these.' },
+      { wrong: '`process.env.API_URL` in code for the browser.', right: '`import.meta.env.VITE_API_URL`. `process` exists only in Node.' },
+      { wrong: 'Vite makes new functions work in old browsers.', right: 'It only rewrites syntax. Functions need a polyfill, for example with `@vitejs/plugin-legacy`.' },
+      { wrong: 'Class names put together from pieces, with Tailwind.', right: 'Write complete names. The tool searches the code as text.' }
     ],
     say: [
       'Developing and building are two machines. The first hands out files, the second reads everything in advance, writes in settings, shortens names and puts files together. Each mistake of this kind comes from one of these.',
@@ -148,7 +195,10 @@
       ['Why does Vite not simply bundle while developing as well?', 'It would have to begin again with each change. That is why it hands out single files: starting is then quick, no matter how large the app is.'],
       ['How do you read an error from shortened code?', 'With source maps. For the live version I upload them to the monitoring tool instead of making them public.'],
       ['What do you do after a large update of Vite?', 'Read the notes, run all tests on the finished version, and compare the bundle report before and after.'],
-      ['Which settings may be public?', 'Everything the browser needs anyway: address of the API, public keys, switches. The question is: "May a stranger read this?"']
+      ['Which settings may be public?', 'Everything the browser needs anyway: address of the API, public keys, switches. The question is: "May a stranger read this?"'],
+      ['Why does `process.env` work with webpack but not with Vite?', '`process` exists only in Node. Older webpack setups replaced the expression while building. Vite uses `import.meta.env`, and only for names with `VITE_`.'],
+      ['The styles look different after the build. What do you suspect?', 'Two rules of equal strength, whose order has changed. Or a class name that is put together while running, so that the tool did not find it.'],
+      ['What is the difference between a transpiler and a polyfill?', 'The transpiler rewrites new syntax into old. A polyfill adds a missing function while the page runs.']
     ],
     quiz: [
       ['How do you look at the finished version on your computer?', '`vite build`, then `vite preview`.'],
@@ -156,14 +206,19 @@
       ['Who can read `VITE_KEY`?', 'Everybody. It is in the JavaScript.'],
       ['Why does `constructor.name` break?', 'Names are shortened.'],
       ['What does "x is not a function" with an old package suggest?', 'The import gives the object around it, not the function.'],
-      ['Why build only once?', 'So that exactly what was tested is released.']
+      ['Why build only once?', 'So that exactly what was tested is released.'],
+      ['`list.toSorted is not a function` in an old browser. Does `build.target` help?', 'No. This is a missing function and not syntax. You need a polyfill.'],
+      ['What decides between two equally strong CSS rules?', 'The order. The later one wins, and the build can change the order.']
     ],
     takeaways: [
       'Two machines, four differences.',
       'Reproduce with preview.',
       'Paths must be recognisable in advance.',
       'VITE_ means public.',
-      'Test the finished files.'
+      'Test the finished files.',
+      '`process` belongs to Node. In the browser: `import.meta.env`.',
+      'Do not rely on the order of CSS files, and write class names completely.',
+      'The target rewrites syntax. Missing functions need a polyfill.'
     ],
     figures: [
       {
@@ -222,7 +277,8 @@
       ['Vite: Migration from v7', 'https://vite.dev/guide/migration'],
       ['Vite: Building for production', 'https://vite.dev/guide/build'],
       ['Rolldown: keepNames', 'https://rolldown.rs/reference/OutputOptions.keepNames'],
-      ['MDN: import()', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import']
+      ['MDN: import()', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import'],
+      ['Vite Docs: Browser compatibility', 'https://vite.dev/guide/build']
     ],
     portal: {
       good: ['Dev hands out single files on request; the build emits only imports it can analyse, writes `VITE_` values into the code (all of them on a dynamic read), shortens names, and combines files.', 'Template imports with a fixed folder and ending, or `import.meta.glob`; no secrets in `VITE_`; `instanceof` instead of `constructor.name`; look at old packages after an update. Build once, open every page of the finished version, release these files.'],

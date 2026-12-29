@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'What is the event loop?',
     concepts: ['async', 'performance', 'event-loop', 'microtasks'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can say in which order JavaScript runs things, and why a page sometimes freezes.',
     ask: ['What is the difference between a **task** and a **microtask**, and when does each of them run?', 'When does the browser **draw** the page?', 'What does **`setTimeout(fn, 0)`** guarantee, and what does it not?', 'How do you keep a page **responsive** during heavy work?'],
     plain: 'JavaScript can do only one thing at a time. How can it then wait for timers, clicks and servers all at once?',
@@ -25,7 +25,11 @@
       need: 'Think of a list of things to do, and one worker. The worker takes one thing, finishes it completely, and takes the next one. This is already the event loop. The rest of the guide is about the **order**.'
     },
     words: [
-      ['Main thread', 'The one worker in the browser. It runs your code and also draws the page.'], ['Call stack', 'The list of functions that are running at the moment.'], ['Task', 'One piece of work: a click, a timer, a script.'], ['Task queue', 'Where the tasks wait.'], ['Microtask', 'Small work that must be done directly afterwards, for example `.then`.'], ['Event loop', 'The rule by which the next piece of work is chosen.'], ['Frame', 'One picture on the screen. Usually 60 per second.'], ['Long task', 'A task that takes longer than 50 ms.']
+      ['Main thread', 'The one worker in the browser. It runs your code and also draws the page.'], ['Call stack', 'The list of functions that are running at the moment.'], ['Task', 'One piece of work: a click, a timer, a script.'], ['Task queue', 'Where the tasks wait.'], ['Microtask', 'Small work that must be done directly afterwards, for example `.then`.'], ['Event loop', 'The rule by which the next piece of work is chosen.'], ['Frame', 'One picture on the screen. Usually 60 per second.'], ['Long task', 'A task that takes longer than 50 ms.'],
+      ['Web API', 'A function of the browser and not of the language, such as setTimeout or fetch.'],
+      ['Rendering opportunity', 'A moment at which the browser may draw.'],
+      ['Idle time', 'The rest of a frame in which the browser has nothing to do.'],
+      ['MutationObserver', 'Reports changes in the DOM, in a microtask.']
     ],
     big: [
       { figure: 'loop' },
@@ -42,7 +46,11 @@
           'A function that has started always runs **to its end**. Nothing can come in between, no click and no timer.',
           { play: { id: 'block', title: 'Try it: the timer has to wait', wait: 400, js: "const start = performance.now();\nconst since = () => Math.floor((performance.now() - start) / 50) * 50;\n\nsetTimeout(() => console.log('timer after about', since(), 'ms'), 50);\n\nwhile (performance.now() - start < 200) {\n  // work without a pause for 200 ms\n}\nconsole.log('loop finished after about', since(), 'ms');", task: 'The timer was set to 50 ms. Why does it come only after 200 ms?' } },
           'During these 200 ms, the page does not react to anything. Exactly this is meant by "the page freezes".',
-          { think: { q: 'Is it good or bad that nothing can come in between?', a: 'Both. Good: nobody changes your variables between two lines. Bad: you are responsible for not working for too long.' } }
+          { think: { q: 'Is it good or bad that nothing can come in between?', a: 'Both. Good: nobody changes your variables between two lines. Bad: you are responsible for not working for too long.' } },
+          '**If there is only one worker, who counts the 50 ms?** Not JavaScript. The language itself has no timers, no network and no DOM. All of this comes from the program around it, the browser or Node:',
+          { word: ['Web API', 'What the browser offers to your code: `setTimeout`, `fetch`, `addEventListener`, the DOM. The browser works on it outside of your thread.'] },
+          { ordered: ['Your code calls `setTimeout(fn, 50)`. This only gives an order to the browser and takes no time.', 'The browser counts by itself, while your code goes on.', 'After 50 ms it puts `fn` into the queue. It never calls it in the middle of your code.', 'The event loop takes `fn` from the queue when your thread is free.'] },
+          'With `fetch` it is the same: the browser loads in the background. Only the **reaction** to the answer runs on your one thread. This is how one worker can wait for many things at once.'
         ]
       },
       {
@@ -84,7 +92,31 @@
           { code: { label: 'you never see "Loading"', lang: 'js', src: "status.textContent = 'Loading…';\nheavyWork();              // 2 seconds\nstatus.textContent = 'Done';", notes: ['The text is changed, but nothing is drawn in between. The user sees 2 seconds of nothing and then "Done".'] } },
           'For movements there is `requestAnimationFrame(fn)`. The browser calls `fn` directly before the next drawing.',
           { figure: 'frame' },
-          { think: { q: 'You make an endless chain of microtasks. Can the browser still draw?', a: 'No. It must first empty the microtask queue, and this never becomes empty. The page freezes, just as with an endless loop.' } }
+          { think: { q: 'You make an endless chain of microtasks. Can the browser still draw?', a: 'No. It must first empty the microtask queue, and this never becomes empty. The page freezes, just as with an endless loop.' } },
+          { word: ['Rendering opportunity', 'After a task, the browser asks: is it time for a new picture, and is there anything to see? Only then does it draw.'] },
+          'So it does **not** draw after every task. If ten short tasks fit between two pictures, the user sees only the result of all ten. In a hidden tab there are no such moments at all, so `requestAnimationFrame` stops there.',
+          'When the moment comes, the order is fixed:',
+          { ordered: ['Events such as `scroll` and `resize` are reported.', 'All functions from `requestAnimationFrame` run.', 'The browser calculates style and layout.', '`ResizeObserver` reports new sizes.', 'The page is painted.'] },
+          'This explains a well-known trick. To do something **after** the next picture, one `requestAnimationFrame` is not enough, because it runs before the painting. People write a `setTimeout` inside it.'
+        ]
+      },
+      {
+        title: 'Two more places for your code',
+        body: [
+          'You know tasks, microtasks and `requestAnimationFrame`. There are two more that you meet in real projects.',
+          { word: ['Idle time', 'The picture is drawn, and the next one is not due yet. The browser has nothing to do for a few milliseconds.'] },
+          { lines: { title: 'requestIdleCallback: work for the breaks', lang: 'js', rows: [
+            ['requestIdleCallback(deadline => {', 'Call me when you have nothing to do.'],
+            ['  while (deadline.timeRemaining() > 0 && jobs.length) {', 'How many milliseconds are left? Never more than 50.'],
+            ['    jobs.shift()();', 'Take a small job from the list and run it.'],
+            ['  }', 'The time is over, or the list is empty.'],
+            ['}, { timeout: 2000 });', 'After 2 seconds at the latest, even if there was no break.']
+          ] } },
+          'Use it for things that nobody waits for: sending statistics or preparing the next page. Do not change the page in it, because the layout for this picture is already finished. And check first whether it exists: not every browser has it.',
+          { word: ['MutationObserver', 'It watches a part of the DOM and tells you what has changed. Its function runs as a **microtask**.'] },
+          'Why a microtask? You change ten things in a row. The observer is called once, with a list of all ten, directly after your code and before the page is drawn. You use it when you do not control who changes the page, for example with a script from another company.',
+          { table: { title: 'Where does my code run?', head: ['Function', 'Runs'], rows: [['`Promise.then`, `queueMicrotask`, `MutationObserver`', 'Directly after the present code'], ['`requestAnimationFrame`', 'Before the next picture'], ['`setTimeout`, clicks, network', 'As a new task'], ['`requestIdleCallback`', 'When there is nothing else to do']] } },
+          { think: { q: 'You want to save a draft before the page closes. Is `requestIdleCallback` right?', a: 'No. Perhaps the break never comes. It is only for work that may be lost or delayed.' } }
         ]
       },
       {
@@ -130,10 +162,12 @@
       { wrong: '`async` functions run in the background.', right: 'They run on the main thread. Only what stands after `await` comes later.' },
       { wrong: '`await Promise.resolve()` lets the page breathe.', right: 'No, that is a microtask. You need a new task.' },
       { wrong: 'The browser draws after every line that changes something.', right: 'It draws between tasks.' },
-      { wrong: 'A timer with 1000 comes after exactly one second.', right: 'At the earliest after one second.' }
+      { wrong: 'A timer with 1000 comes after exactly one second.', right: 'At the earliest after one second.' },
+      { wrong: '`setTimeout` is part of the JavaScript language.', right: 'It comes from the browser or from Node. The language only knows promises and microtasks.' },
+      { wrong: 'The browser draws after every task.', right: 'Only when it is time for a picture. Several tasks can fit in between.' }
     ],
     say: [
-      'JavaScript in a page has one thread, and a function always runs to its end. The event loop takes one task, for example a click or a timer, runs it, then empties all microtasks, and then the browser may draw.',
+      'JavaScript in a page has one thread, and a function always runs to its end. When the call stack is empty, the event loop takes one task from the task queue, for example a click or a timer. After it, it empties the whole microtask queue, and then the browser may render.',
       'Microtasks are promise callbacks and everything after await. So a promise always comes before setTimeout with 0, and setTimeout is only a minimum.',
       'If a task takes too long, the page freezes. Then I do less, move calculations into a worker, or cut the work into pieces under 50 ms and pause with scheduler.yield or setTimeout.'
     ],
@@ -141,7 +175,10 @@
       ['What is the difference between `requestAnimationFrame` and `setTimeout`?', '`requestAnimationFrame` runs directly before the next drawing and stops in hidden tabs. So it is right for movements. `setTimeout` knows nothing about drawing.'],
       ['What is `queueMicrotask`?', 'It puts a function directly into the microtask queue, without a promise. You need it rarely, for example to combine several changes.'],
       ['Is Node.js the same?', 'Similar. There is no drawing, but there are several phases, and `process.nextTick` runs even before the promises.'],
-      ['Why does a web worker help?', 'It has a thread of its own and an event loop of its own. In exchange it cannot touch the DOM and only sends messages.']
+      ['Why does a web worker help?', 'It has a thread of its own and an event loop of its own. In exchange it cannot touch the DOM and only sends messages.'],
+      ['How can one thread wait for many things at once?', 'The waiting is done by the browser, outside of my thread. Only the reactions come into the queue and run one after the other.'],
+      ['When does a `MutationObserver` run?', 'As a microtask: once for all changes, after the present code and before the page is drawn.'],
+      ['What is `requestIdleCallback` for?', 'For unimportant work in the breaks of the browser. It tells me how much time is left. I need a replacement, because not every browser has it.']
     ],
     quiz: [
       ['What runs first: `setTimeout(fn, 0)` or `Promise.resolve().then(fn)`?', 'The promise.'],
@@ -149,14 +186,18 @@
       ['When does the browser draw?', 'Between tasks, after the microtasks.'],
       ['What becomes of the code after `await`?', 'A microtask.'],
       ['From how many milliseconds on is a task "long"?', 'From 50 ms.'],
-      ['Which pause lets a click in?', '`scheduler.yield()` or `setTimeout`.']
+      ['Which pause lets a click in?', '`scheduler.yield()` or `setTimeout`.'],
+      ['What runs first: `requestAnimationFrame` or the painting?', '`requestAnimationFrame`. It runs directly before.'],
+      ['Who counts the time of a `setTimeout`?', 'The browser, not your JavaScript thread.']
     ],
     takeaways: [
       'One task, all microtasks, perhaps drawing. Then from the beginning.',
       'Promises before timers.',
       '`setTimeout` is a minimum, not a promise.',
       'Nothing can interrupt a running function.',
-      'Cut long work with a new task, not with a microtask.'
+      'Cut long work with a new task, not with a microtask.',
+      'The browser waits, and your thread only reacts.',
+      'Before a picture: `requestAnimationFrame`, style, layout, paint. In the breaks: `requestIdleCallback`.'
     ],
     figures: [
       {
@@ -233,7 +274,9 @@
       ['Web platform status: Scheduler API', 'https://webstatus.dev/features/scheduler'],
       ['web.dev: long tasks', 'https://web.dev/articles/optimize-long-tasks'],
       ['Chrome: timer throttling in hidden tabs', 'https://developer.chrome.com/blog/timer-throttling-in-chrome-88'],
-      ['Node.js: event loop, timers and process.nextTick()', 'https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick']
+      ['Node.js: event loop, timers and process.nextTick()', 'https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick'],
+      ['MDN: requestIdleCallback', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback'],
+      ['MDN: MutationObserver', 'https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver']
     ],
     portal: { good: ['One task, then all microtasks, then a frame if one is due. The microtask checkpoint comes as soon as the call stack is empty.', '`setTimeout(fn, 0)` is only a minimum. Cut long work into pieces and pause with a task (`scheduler.yield()` or `setTimeout`), never with a microtask.'], code: { lang: 'js', tags: ['async', 'performance', 'event-loop'], src: 'const nextTask = () => new Promise(resolve => setTimeout(resolve, 0));\nconst yieldToPage = () => globalThis.scheduler?.yield?.() ?? nextTask();' } },
   });

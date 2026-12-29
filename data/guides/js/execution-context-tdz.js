@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Execution contexts, this, the TDZ and Annex B hoisting: why a script-to-module migration broke',
     concepts: ['javascript', 'execution-context', 'hoisting', 'esm'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you know what JavaScript prepares before the first line runs, and why old code can break when you make a module out of a script.',
     ask: ['Is it about the rules, or about a concrete **error message**?', 'Is the code a normal script or a **module**?', 'Is there HTML with `onclick="…"` that calls into it?', 'Is there a build step in between?'],
     plain: 'A team changes `<script src="shop.js">` to `<script type="module" src="shop.js">`. Not one line in `shop.js` is different, and yet the page is broken. What has changed?',
@@ -25,7 +25,9 @@
       need: 'JavaScript runs a piece of code in **two steps**: first it prepares all names, then it runs the lines. Almost everything in this guide follows from that.'
     },
     words: [
-      ['Execution context', 'The notes that JavaScript keeps for a running piece of code.'], ['Binding', 'The connection between a name and its value.'], ['Hoisting', 'Names exist before their line has run.'], ['Temporal dead zone', 'The time in which a name exists but may not be read.'], ['Classic script', 'A `<script>` without `type="module"`.'], ['Module', 'A file with its own names, `import` and `export`.'], ['Strict mode', 'Stricter rules. Always on in modules.'], ['Sloppy mode', 'The old, forgiving rules.'], ['Annex B', 'Old browser habits written down in the standard.'], ['globalThis', 'The object with all global things. In the browser: `window`.']
+      ['Execution context', 'The notes that JavaScript keeps for a running piece of code.'], ['Binding', 'The connection between a name and its value.'], ['Hoisting', 'Names exist before their line has run.'], ['Temporal dead zone', 'The time in which a name exists but may not be read.'], ['Classic script', 'A `<script>` without `type="module"`.'], ['Module', 'A file with its own names, `import` and `export`.'], ['Strict mode', 'Stricter rules. Always on in modules.'], ['Sloppy mode', 'The old, forgiving rules.'], ['Annex B', 'Old browser habits written down in the standard.'], ['globalThis', 'The object with all global things. In the browser: `window`.'],
+      ['Call stack', 'All execution contexts that are open at the moment, one on top of the other.'],
+      ['Environment record', 'The list of names and values that belongs to one scope.']
     ],
     big: [
       { figure: 'steps' },
@@ -40,7 +42,14 @@
           { word: ['Binding', 'In the first step it goes through the code and enters every declared name in these notes. Only in the second step do the lines run.'] },
           { word: ['Hoisting', 'That is why a name is already known **above** its line. Nothing is moved. It was only entered earlier:'] },
           { play: { id: 'hoist', title: 'Try it: read too early', js: "console.log(typeof hello);      // the whole function is there\nconsole.log(count);             // undefined\ntry {\n  console.log(price);           // error\n} catch (error) {\n  console.log(error.message);\n}\n\nvar count = 1;\nlet price = 20;\nfunction hello() { return 'Hello'; }", task: 'Change `let price` into `var price`. Which line prints something different now?' } },
-          { think: { q: 'Three names, three results. What do they have in common?', a: 'All three were entered in the first step. The only difference is **what** they were entered with: a function, `undefined`, or "not ready yet".' } }
+          { think: { q: 'Three names, three results. What do they have in common?', a: 'All three were entered in the first step. The only difference is **what** they were entered with: a function, `undefined`, or "not ready yet".' } },
+          '**Where are these notes?** If a function calls another one, the first is not finished yet. So its notes must be kept. They lie on a pile:',
+          { word: ['Call stack', 'At each call, a new execution context is put on top. At the `return` it is taken away, and the one below goes on. What lies on top is what is running now.'] },
+          { play: { id: 'stack', title: 'Try it: see the pile', task: 'Read the names from top to bottom. Who has called whom? Then call `inner()` directly and compare.', js: "function inner() {\n  const lines = new Error().stack.split('\\n');\n  const names = lines.map(l => l.match(/inner|middle|outer/)?.[0]).filter(Boolean);\n  console.log([...new Set(names)].join(' <- '));\n}\nfunction middle() { inner(); }\nfunction outer() { middle(); }\n\nouter();" } },
+          'This is also what you read in every error message: the "stack trace" is a photo of this pile. And "Maximum call stack size exceeded" means that the pile has become too high, mostly because a function calls itself without an end.',
+          { word: ['Environment record', 'The names of a context are stored here: each name with its value, and a link to the record of the surroundings. If a name is missing, the search goes on along this link.'] },
+          'A context has **two** such references. One is for `var` and functions, and it stays the same for the whole function. The other is for `let`, `const` and `class`, and it changes at each `{` and `}`.',
+          'That is the reason why a `var` in an `if` is visible in the whole function, and a `let` is not.'
         ]
       },
       {
@@ -50,7 +59,11 @@
           { play: { id: 'time', title: 'Try it: above it, and nevertheless fine', js: "function show() {\n  return 'Price: ' + price;     // stands above, runs later\n}\n\ntry { show(); } catch (e) { console.log('too early:', e.message); }\n\nlet price = 20;\nconsole.log(show());            // now it works", task: 'Move the line `let price` to the very top. What does the first call do now?' } },
           'The error is meant kindly. With `var` you would have received `undefined`, and the mistake would only have shown much later: "Price: undefined".',
           { stepper: 'tdz' },
-          { think: { q: 'A `let x` stands outside, and inside a block there is another `let x`. Before it, in the block, you read `x`. What do you get?', a: 'An error. The inner name is already entered in the notes of the block, so it covers the outer one from the beginning of the block.' } }
+          { think: { q: 'A `let x` stands outside, and inside a block there is another `let x`. Before it, in the block, you read `x`. What do you get?', a: 'An error. The inner name is already entered in the notes of the block, so it covers the outer one from the beginning of the block.' } },
+          '**Default values have a dead zone too.** Parameters are entered from left to right. So a default value may use what stands **before** it, but nothing that comes later:',
+          { play: { id: 'params', title: 'Try it: parameters look to the left', task: 'Guess the three lines. Why does the last one fail, although `b` is passed?', js: "function box(width, height = width) {\n  return width + ' x ' + height;\n}\nconsole.log(box(5));\nconsole.log(box(5, 2));\n\nfunction wrong(a = b, b = 1) {\n  return a + b;\n}\nconsole.log(wrong(3, 4));\ntry {\n  wrong(undefined, 4);\n} catch (error) {\n  console.log(error.message);\n}" } },
+          'With `wrong(3, 4)` nothing happens, because the default value of `a` is not needed. Only when `a` is missing does JavaScript calculate `b`, and at this moment `b` is still in its dead zone. Such an error can stay hidden for a long time.',
+          'There is a second surprise. Default values do not see the variables **inside** the function. The parameters have an environment of their own, which lies around the body.'
         ]
       },
       {
@@ -146,7 +159,8 @@
       { wrong: '"The dead zone is everything above the line."', right: 'It is a time. A function above may use the name if it is **called** later.' },
       { wrong: '"A module is a script with `import`."', right: 'It is also strict, private, and runs later.' },
       { wrong: 'Putting everything on `globalThis` for ever.', right: 'As a bridge, with a date.' },
-      { wrong: 'No red message, so finished.', right: 'Click through every path. `onclick` only fails on the click.' }
+      { wrong: 'No red message, so finished.', right: 'Click through every path. `onclick` only fails on the click.' },
+      { wrong: 'A default value that uses a later parameter: `(a = b, b)`.', right: 'Parameters are entered from left to right. Put the independent one first.' }
     ],
     say: [
       'JavaScript works in two steps: first it enters all names, then it runs the lines. `var` starts as `undefined`, functions are complete, `let` and `const` are locked until their line has run. This time is the temporal dead zone.',
@@ -158,7 +172,9 @@
       ['Why does `let` throw, instead of giving `undefined` like `var`?', 'So that a mistake is noticed where it happens. And with `const` there would be two values otherwise: first `undefined`, then the real one.'],
       ['Does `"use strict"` help as a first step?', 'Yes. It shows forgotten declarations and functions in blocks, without the names becoming private at the same time.'],
       ['What else is in an execution context?', 'What `this` is, and a reference to the notes of the surroundings. That is how closures find their outer names.'],
-      ['Why do files that import each other fall into the dead zone?', 'One of the two has to run first. If it at once uses a `const` of the other one, this has not run yet.']
+      ['Why do files that import each other fall into the dead zone?', 'One of the two has to run first. If it at once uses a `const` of the other one, this has not run yet.'],
+      ['What is the difference between an execution context and an environment record?', 'The context belongs to one running call. It has `this`, its place in the code, and references to records. The record is the list of names and values of a scope. A closure can keep a record alive after the context is gone.'],
+      ['Is there a dead zone in parameters?', 'Yes. In `(a = b, b = 1)` the default value of `a` reads `b` before it is ready. It fails only if `a` is not passed.']
     ],
     quiz: [
       ['Which two steps are there?', 'Prepare the names, then run the lines.'],
@@ -166,14 +182,18 @@
       ['When does the dead zone of a `let` end?', 'When its line has run.'],
       ['Why does `onclick="addToCart()"` fail after the change?', 'The name is private in the module and no longer on `window`.'],
       ['What is `this` at the top of a module?', '`undefined`.'],
-      ['How do you repair a function in an `if` block?', 'One name outside, the condition chooses the value.']
+      ['How do you repair a function in an `if` block?', 'One name outside, the condition chooses the value.'],
+      ['What does a stack trace show?', 'The open execution contexts at this moment, the newest one on top.'],
+      ['Which parameters may a default value use?', 'Only those to its left.']
     ],
     takeaways: [
       'First enter names, then run.',
       'The dead zone is a time.',
       'Scripts share names, modules do not.',
       'Each change has an error message of its own.',
-      'Change over in small steps.'
+      'Change over in small steps.',
+      'Each call puts a context on the call stack. The names live in environment records with a link outwards.',
+      'Default values may look only to the left.'
     ],
     figures: [
       {

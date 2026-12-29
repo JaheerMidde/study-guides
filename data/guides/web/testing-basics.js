@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Testing basics: unit, integration and end-to-end tests',
     concepts: ['testing', 'vitest', 'playwright', 'quality'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write your first automatic tests, choose the right kind of test, and explain what makes a test good.',
     ask: ['What is the difference between **unit**, **integration** and **end-to-end** tests?', 'How do you decide **how many** of each to write?', 'What makes a frontend test **brittle**, and how do you avoid it?', 'What should you **mock**, and what should you not?'],
     plain: 'How can a program check my program, so that I do not have to click through everything by hand?',
@@ -23,7 +23,12 @@
       need: 'The live boxes have a tiny `test` function built in, so that you can try tests here. In a real project you use a tool such as Vitest.'
     },
     words: [
-      ['Test', 'A small program that checks another program.'], ['Assertion', 'The line that compares the result with what you expect.'], ['Unit test', 'Checks one small part alone, for example one function.'], ['Integration test', 'Checks several parts together.'], ['End-to-end test', 'Uses the finished application in a real browser, like a user.'], ['Role', 'What an element is for a user: a button, a heading, a text field.'], ['Mock', 'A replacement for something real, only for the test.'], ['Flaky', 'A test that sometimes passes and sometimes fails, without a change.'], ['Coverage', 'How much of the code ran during the tests.']
+      ['Test', 'A small program that checks another program.'], ['Assertion', 'The line that compares the result with what you expect.'], ['Unit test', 'Checks one small part alone, for example one function.'], ['Integration test', 'Checks several parts together.'], ['End-to-end test', 'Uses the finished application in a real browser, like a user.'], ['Role', 'What an element is for a user: a button, a heading, a text field.'], ['Mock', 'A replacement for something real, only for the test.'], ['Flaky', 'A test that sometimes passes and sometimes fails, without a change.'], ['Coverage', 'How much of the code ran during the tests.'],
+      ['Static check', 'A tool reads the code without running it.'],
+      ['Linter', 'A tool that finds suspicious places in the code, such as ESLint.'],
+      ['Test runner', 'The program that finds and runs all tests, such as Vitest.'],
+      ['Contract test', 'Checks that frontend and server mean the same data.'],
+      ['Fake timers', 'A replaced clock that the test can turn forward.']
     ],
     big: [
       'You change one function. Does everything else still work? You could click through the whole application. After the next change, you would have to do it again. An automatic test does that for you in seconds.',
@@ -46,7 +51,23 @@
           ] } },
           'You put this into a file such as `add.test.js` and start it with `npx vitest`.',
           { play: { id: 'first', title: 'Try it', task: 'One test fails. Is the test wrong, or the function? Repair the right one.', js: "// a tiny test tool, only for this page\nfunction test(name, run) {\n  try { run(); console.log('✓', name); }\n  catch (e) { console.log('✗', name, '->', e.message); }\n}\nfunction expect(value) {\n  return { toBe(wanted) {\n    if (value !== wanted) throw new Error(`got ${value}, expected ${wanted}`);\n  } };\n}\n\n// the function\nfunction isAdult(age) {\n  return age > 18;\n}\n\n// the tests\ntest('25 is an adult', () => expect(isAdult(25)).toBe(true));\ntest('12 is not an adult', () => expect(isAdult(12)).toBe(false));\ntest('18 is an adult', () => expect(isAdult(18)).toBe(true));", solution: "// a tiny test tool, only for this page\nfunction test(name, run) {\n  try { run(); console.log('✓', name); }\n  catch (e) { console.log('✗', name, '->', e.message); }\n}\nfunction expect(value) {\n  return { toBe(wanted) {\n    if (value !== wanted) throw new Error(`got ${value}, expected ${wanted}`);\n  } };\n}\n\n// the function: 18 counts too, so >= and not >\nfunction isAdult(age) {\n  return age >= 18;\n}\n\n// the tests\ntest('25 is an adult', () => expect(isAdult(25)).toBe(true));\ntest('12 is not an adult', () => expect(isAdult(12)).toBe(false));\ntest('18 is an adult', () => expect(isAdult(18)).toBe(true));" } },
-          { think: { q: 'Why was the test with 18 the most useful one?', a: 'Because 18 is exactly at the border. Mistakes such as `>` in place of `>=` show up only there. Always test the borders.' } }
+          { think: { q: 'Why was the test with 18 the most useful one?', a: 'Because 18 is exactly at the border. Mistakes such as `>` in place of `>=` show up only there. Always test the borders.' } },
+          { word: ['Test runner', 'The program that looks for all test files, runs them and reports the result. Vitest and Jest are the best known.'] },
+          'There are several ways to compare. Two of them are often mixed up:',
+          { table: { title: 'The most common comparisons', head: ['Assertion', 'Checks', 'Use it for'], rows: [['`toBe(5)`', 'the same value, like `===`', 'numbers, texts, booleans'], ['`toEqual({ a: 1 })`', 'the same content', 'objects and arrays'], ['`toContain(\'Milk\')`', 'is it in the list or text?', 'lists'], ['`toThrow(\'empty\')`', 'does the function throw this error?', '`expect(() => f()).toThrow()`']] } },
+          'Why does `toBe` fail for two equal objects? You know it from the guide on objects. `===` compares the references, and two separate objects are never the same.'
+        ]
+      },
+      {
+        title: 'The layer below all tests: static checks',
+        body: [
+          'The cheapest test is one that you do not have to write. Some tools read your code without running it, and find mistakes while you type.',
+          { word: ['Static check', 'A tool reads the code but does not run it. It finds mistakes that are visible in the text.'] },
+          { word: ['Linter', 'Such a tool for suspicious places in the code. The usual one for JavaScript is **ESLint**.'] },
+          { table: { title: 'Who finds what?', head: ['Tool', 'Finds, for example'], rows: [['TypeScript', '`user.nmae` does not exist; a text where a number is needed'], ['ESLint', 'A variable that is never used; a forgotten `await`; a hook inside an `if`'], ['Prettier', 'Nothing. It only formats the code, so that nobody argues about spaces.']] } },
+          'These tools check **every** line, also the ones that no test runs. But they do not know what your program should do. `return price + discount` is correct in form, although it should be a minus.',
+          'So static checks are the lowest layer. You do not write a test for something that TypeScript already guarantees, for example that a parameter is a number.',
+          { think: { q: 'A function gets a price and gives back a price. Which mistake does TypeScript not find?', a: 'A wrong calculation. The types fit, but the result is wrong. For that you need a unit test.' } }
         ]
       },
       {
@@ -62,7 +83,20 @@
             ['});', 'The end.']
           ] } },
           'Unit tests are good for **rules and calculations**: prices, dates, filters, checks of input. Think of these cases: a normal value, the border, an empty value, and a wrong value.',
-          { think: { q: 'The function `finalPrice` is tested completely. Does the user see the right price?', a: 'You do not know that yet. Maybe the page shows a different value, or it never calls the function. For that you need a test of the parts together.' } }
+          { think: { q: 'The function `finalPrice` is tested completely. Does the user see the right price?', a: 'You do not know that yet. Maybe the page shows a different value, or it never calls the function. For that you need a test of the parts together.' } },
+          '**Time in tests.** Suppose a function runs something after 5 seconds. Should the test wait 5 seconds? No. The tool can replace the clock:',
+          { word: ['Fake timers', 'The test tool replaces `setTimeout`, `setInterval` and the date. The test decides when time passes.'] },
+          { lines: { title: 'A message that disappears after 5 seconds', lang: 'js', rows: [
+            ['vi.useFakeTimers();', 'From here on, time stands still.'],
+            ['const hide = vi.fn();', 'A function that only remembers whether it was called.'],
+            ['setTimeout(hide, 5000);', 'What the program does.'],
+            ['vi.advanceTimersByTime(4999);', 'Turn the clock forward by almost 5 seconds.'],
+            ['expect(hide).not.toHaveBeenCalled();', 'Not yet.'],
+            ['vi.advanceTimersByTime(1);', 'One more millisecond.'],
+            ['expect(hide).toHaveBeenCalledTimes(1);', 'Now it was called, exactly once.'],
+            ['vi.useRealTimers();', 'Give the real clock back. Otherwise the next test gets into trouble.']
+          ] } },
+          'The whole test takes a few milliseconds, and it checks the border exactly.'
         ]
       },
       {
@@ -80,7 +114,9 @@
           { word: ['Role', 'The test finds elements as a user does: by role and text, not by class.'] },
           'This has a second benefit. If the test does not find the button by its role, a person with a screen reader does not find it either.',
           { demo: 0 },
-          { think: { q: 'A designer changes the class `btn-blue` to `btn-green`. Should a test fail?', a: 'No. The page still does the same thing. A test that fails here is looking at the wrong thing.' } }
+          { think: { q: 'A designer changes the class `btn-blue` to `btn-green`. Should a test fail?', a: 'No. The page still does the same thing. A test that fails here is looking at the wrong thing.' } },
+          '**Where does this page exist?** There is no browser window. The tests run in Node, and Node has no page, as you know. So the tool uses **jsdom**. That is a package that imitates the DOM in JavaScript: elements, events, forms.',
+          'It imitates a lot, but it calculates **no layout**. In jsdom, every element is 0 pixels wide. So you cannot test whether something is covered, whether it fits on a phone, or what a media query does. For such questions you need a real browser.'
         ]
       },
       {
@@ -97,6 +133,17 @@
           'Such a test checks everything together: frontend, server and database. That is its strength. But it is slow, and it can fail for many reasons that have nothing to do with your code.',
           'So write only a few, for the ways that must never break: logging in, ordering, paying.',
           { think: { q: 'An end-to-end test for ordering fails. What do you know, and what do you not know?', a: 'You know that ordering is broken. You do not know where: in the page, on the server or in the network. Smaller tests tell you that.' } }
+        ]
+      },
+      {
+        title: 'Contract tests: do both sides mean the same?',
+        body: [
+          'Your integration test uses a prepared answer of the server: `{ "price": 20 }`. The test passes. Then the people of the server rename the field to `amount`. Their tests pass, and your tests pass too. Only the real page is broken.',
+          'Both sides tested against their **own** idea of the data. Nobody checked whether the two ideas fit.',
+          { word: ['Contract test', 'It checks that the data has the form on which frontend and server agreed. That agreement is the contract.'] },
+          { ordered: ['Both teams write down the form of the data in one file, for example as an **OpenAPI** description. It says for each address which fields exist and which type they have.', 'On the server, a test checks: do our real answers fit this file?', 'In the frontend, a test checks: do our prepared answers fit the same file?'] },
+          'If somebody renames a field now, one of the two tests fails on the same day. The advantage over an end-to-end test: both sides are tested alone, so it is fast, and you know at once which side has changed.',
+          { think: { q: 'The server adds a new field that you do not use. Should your contract test fail?', a: 'No. Additional fields do not harm you. Check only the fields that you really need. Otherwise the test fails for no reason.' } }
         ]
       },
       {
@@ -164,7 +211,10 @@
       { wrong: 'Waiting with a fixed time.', right: 'Wait for what you expect, for example for a text.' },
       { wrong: 'Replacing everything with mocks.', right: 'Replace only what is outside: network, time, payment.' },
       { wrong: '100 percent coverage means no mistakes.', right: 'It only means that every line ran. It does not say that anything was checked.' },
-      { wrong: 'Testing everything end to end, because that is realistic.', right: 'It is slow and fails easily. Check rules with unit tests.' }
+      { wrong: 'Testing everything end to end, because that is realistic.', right: 'It is slow and fails easily. Check rules with unit tests.' },
+      { wrong: '`expect(list).toBe([1, 2])`', right: '`toBe` compares references, so it always fails here. Use `toEqual`.' },
+      { wrong: 'Testing in jsdom whether a menu is covered by something.', right: 'jsdom calculates no layout. Use a test in a real browser.' },
+      { wrong: 'All tests with prepared answers pass, so the page works with the real server.', right: 'The server may have changed its data. A contract test finds that.' }
     ],
     say: [
       'A unit test checks one function alone and is very fast. An integration test checks several parts together, for example a component that I use like a user. An end-to-end test uses the whole application in a real browser.',
@@ -175,7 +225,10 @@
       ['Do you test private functions?', 'Not directly. I test them through the public function that uses them. If that is hard, the function should perhaps be in its own file.'],
       ['Are snapshot tests useful?', 'Small ones can be. Large snapshots of whole pages change all the time, and people accept the new version without reading it.'],
       ['Do you write tests before the code?', 'For a reported mistake, always. For clear rules, often, because it makes me think about the result first.'],
-      ['A test is flaky. What do you do?', 'I look for the reason: a fixed waiting time, data shared between tests, or an animation. I repair it soon, or take it out until it is repaired.']
+      ['A test is flaky. What do you do?', 'I look for the reason: a fixed waiting time, data shared between tests, or an animation. I repair it soon, or take it out until it is repaired.'],
+      ['What do static checks find, and what not?', 'TypeScript and ESLint find typing mistakes, wrong types and suspicious code in every line, without running it. They do not know what the program should do. A wrong calculation needs a test.'],
+      ['How do you test something with a delay?', 'With fake timers. The test replaces the clock and turns it forward itself. So it is fast, and I can check the moment before and after exactly.'],
+      ['What is a contract test?', 'Frontend and server agree on the form of the data in one description. Both sides test against it. So a renamed field is noticed at once, without starting the whole system.']
     ],
     quiz: [
       ['What are the three parts of a test?', 'Arrange, act and assert: prepare, do, check.'],
@@ -183,7 +236,10 @@
       ['How do you find a button in Testing Library?', "`screen.getByRole('button', { name: 'Save' })`."],
       ['What does 80 percent coverage mean?', '80 percent of the code ran during the tests. Whether the results are right is another question.'],
       ['Which of these do you replace in a test: the network, your own function, the current time?', 'The network and the time.'],
-      ['Why should you see a new test fail once?', 'To know that it can fail. A test that always passes protects nothing.']
+      ['Why should you see a new test fail once?', 'To know that it can fail. A test that always passes protects nothing.'],
+      ['What is the difference between `toBe` and `toEqual`?', '`toBe` compares like `===`. `toEqual` compares the content of objects and arrays.'],
+      ['Why can a test in jsdom not check whether a page fits on a phone?', 'jsdom imitates the DOM, but it calculates no sizes and positions.'],
+      ['Which method turns the fake clock forward?', '`vi.advanceTimersByTime(ms)`.']
     ],
     takeaways: [
       'A test does something and compares the result with what you expect.',
@@ -192,7 +248,10 @@
       'Find elements by role and text, like a user.',
       'Wait for a result and never for a fixed time.',
       'Replace only what is outside your program.',
-      'For each reported mistake, write a test that fails first.'
+      'For each reported mistake, write a test that fails first.',
+      'Static checks are the lowest layer: they read every line but do not know your rules.',
+      '`toBe` for simple values, `toEqual` for objects and arrays.',
+      'Contract tests make sure that frontend and server mean the same data.'
     ],
     figures: [
       {
@@ -253,7 +312,10 @@
       ['testing-library.com: Which query should I use?', 'https://testing-library.com/docs/queries/about/'],
       ['playwright.dev: Best practices', 'https://playwright.dev/docs/best-practices'],
       ['playwright.dev: Auto-waiting', 'https://playwright.dev/docs/actionability'],
-      ['playwright.dev: Continuous integration', 'https://playwright.dev/docs/ci']
+      ['playwright.dev: Continuous integration', 'https://playwright.dev/docs/ci'],
+      ['Vitest: Fake timers', 'https://vitest.dev/guide/mocking/timers'],
+      ['Vitest: Expect', 'https://vitest.dev/api/expect'],
+      ['ESLint: Core concepts', 'https://eslint.org/docs/latest/use/core-concepts/']
     ],
     portal: {
       good: ['Unit tests check one piece, integration tests check pieces together, end-to-end tests drive the real application. Use the cheapest test that can catch the risk.', 'Test behaviour through roles and labels, fake only the edges, wait for results, and turn each reported fault into a test.'],

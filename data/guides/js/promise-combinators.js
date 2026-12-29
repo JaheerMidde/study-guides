@@ -14,7 +14,7 @@
     level: 'Medium',
     title: 'Promise.all, allSettled, race and any: pick the right one, then implement promiseAll',
     concepts: ['javascript', 'promises', 'async', 'polyfills'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can wait for several requests at once with the right function, and write `Promise.all` yourself.',
     ask: ['Compare **`Promise.all`**, **`allSettled`**, **`race`** and **`any`**.', 'What happens with an **empty list** and with plain values?', 'Does `Promise.all` **cancel** the other requests if one fails?', 'Write **`promiseAll(iterable)`** yourself.'],
     plain: 'You have started three requests at the same time. How do you wait for all of them, or only for the first one?',
@@ -23,7 +23,8 @@
       need: 'The four functions differ in only two questions: Do I need **all** or only **one**? And: does **one failure** spoil everything?'
     },
     words: [
-      ['Pending', 'The promise is still waiting.'], ['Fulfilled', 'It has succeeded and has a value.'], ['Rejected', 'It has failed and has a reason.'], ['Settled', 'Finished, no matter whether good or bad.'], ['Combinator', 'A function that makes one promise out of several.'], ['Fail fast', 'Stop at the first failure and do not wait for the rest.'], ['Iterable', 'Something you can go through with `for…of`, for example an array.'], ['AggregateError', 'An error that contains several errors.'], ['AbortController', 'The object with which you can cancel requests.']
+      ['Pending', 'The promise is still waiting.'], ['Fulfilled', 'It has succeeded and has a value.'], ['Rejected', 'It has failed and has a reason.'], ['Settled', 'Finished, no matter whether good or bad.'], ['Combinator', 'A function that makes one promise out of several.'], ['Fail fast', 'Stop at the first failure and do not wait for the rest.'], ['Iterable', 'Something you can go through with `for…of`, for example an array.'], ['AggregateError', 'An error that contains several errors.'], ['AbortController', 'The object with which you can cancel requests.'],
+      ['Thenable', 'Any object with a method then. It is treated like a promise.']
     ],
     big: [
       { figure: 'four' },
@@ -69,7 +70,11 @@
           { word: ['Iterable', 'Usually an array, but a `Set` works too.'] },
           'Interviewers like the special cases. An **empty list** behaves differently each time:',
           { table: { title: 'Empty list', head: ['Function', 'Result'], rows: [['`all([])`', '`[]`, at once'], ['`allSettled([])`', '`[]`, at once'], ['`any([])`', 'fails with an `AggregateError`'], ['`race([])`', 'waits **for ever**']] } },
-          { think: { q: 'Why does `race([])` never become finished?', a: 'It waits for the first one that is finished. If nobody takes part, nobody can be first.' } }
+          { think: { q: 'Why does `race([])` never become finished?', a: 'It waits for the first one that is finished. If nobody takes part, nobody can be first.' } },
+          { word: ['Thenable', 'An object with a method `then`. It does not have to be a real promise.'] },
+          { play: { id: 'thenable', title: 'Try it', task: 'Guess the output. The second entry is no promise at all.', js: "const thenable = {\n  then(resolve) {\n    resolve('from a thenable');\n  }\n};\n\nPromise.all([1, thenable]).then(list => console.log(list));\n\nasync function main() {\n  console.log(await thenable);\n}\nmain();" } },
+          'Why does this exist? Before promises were part of the language, there were many libraries with their own versions. So that they all work together, the language only checks: is there a method `then`? This holds for `await`, for `Promise.resolve` and for the return value of a `then`.',
+          'That is why an ordinary object should never have a method named `then`. An `await` would call it by surprise.'
         ]
       },
       {
@@ -96,6 +101,17 @@
           { play: { id: 'own', title: 'Your own promiseAll', wait: 300, js: "function promiseAll(iterable) {\n  return new Promise((resolve, reject) => {\n    const values = [];\n    let waiting = 1;\n    let index = 0;\n\n    const oneDone = () => {\n      waiting--;\n      if (waiting === 0) resolve(values);\n    };\n\n    for (const item of iterable) {\n      const place = index++;\n      waiting++;\n      Promise.resolve(item).then(value => {\n        values[place] = value;\n        oneDone();\n      }, reject);\n    }\n\n    oneDone();\n  });\n}\n\nconst wait = (ms, value) => new Promise(done => setTimeout(() => done(value), ms));\n\npromiseAll([wait(80, 'a'), wait(20, 'b'), 'c']).then(r => console.log(r.join(' ')));\npromiseAll([]).then(r => console.log('empty list:', r.length));\npromiseAll([wait(50, 'a'), Promise.reject(new Error('no'))]).catch(e => console.log(e.message));", task: 'Set `waiting` to 0 at the beginning and delete the last `oneDone()`. Which of the three calls no longer works?' } },
           { think: { q: 'Why do we not check `values.length === items.length`?', a: 'An array becomes long as soon as its **last** place is filled. If the last one arrives first, the length is right and the others are still missing.' } }
         ]
+      },
+      {
+        title: 'The other three in your own words',
+        body: [
+          'If you can write `all`, the others are short. Always ask the two questions: what does a success do, and what does a failure do?',
+          { table: { title: 'What happens with each entry?', head: ['Function', 'A success', 'A failure'], rows: [['`all`', 'store, count down', '`reject` at once'], ['`allSettled`', 'store, count down', 'store, count down'], ['`any`', '`resolve` at once', 'store the error, count down'], ['`race`', '`resolve` at once', '`reject` at once']] } },
+          { play: { id: 'others', title: 'Try it: race, allSettled and any', wait: 300, task: 'Read each function and compare it with the table. Then call `any` with two failing promises and catch the error.', js: "function race(list) {\n  return new Promise((resolve, reject) => {\n    for (const item of list) Promise.resolve(item).then(resolve, reject);\n  });\n}\n\nfunction allSettled(list) {\n  return Promise.all(Array.from(list, item =>\n    Promise.resolve(item).then(\n      value => ({ status: 'fulfilled', value }),\n      reason => ({ status: 'rejected', reason })\n    )\n  ));\n}\n\nfunction any(list) {\n  return new Promise((resolve, reject) => {\n    const errors = [];\n    let waiting = 1;\n    const oneFailed = () => {\n      if (--waiting === 0) reject(new AggregateError(errors, 'all failed'));\n    };\n    Array.from(list).forEach((item, place) => {\n      waiting++;\n      Promise.resolve(item).then(resolve, error => {\n        errors[place] = error;\n        oneFailed();\n      });\n    });\n    oneFailed();\n  });\n}\n\nconst ok = (ms, v) => new Promise(done => setTimeout(() => done(v), ms));\nconst bad = (ms, t) => new Promise((_, no) => setTimeout(() => no(new Error(t)), ms));\n\nrace([ok(50, 'slow'), ok(10, 'fast')]).then(v => console.log('race:', v));\nany([bad(10, 'x'), ok(50, 'good')]).then(v => console.log('any:', v));\nallSettled([ok(10, 'a'), bad(20, 'b')]).then(l => console.log(l.map(r => r.status).join(', ')));" } },
+          '**Why is `race` so short?** A promise can be finished only once. All entries call `resolve` or `reject`, the first call counts, and the others have no effect. You do not need to check anything.',
+          '**Why does `any` begin with 1 again?** For the same reason as in `promiseAll`: so that the empty list works. `any([])` fails at once.',
+          { think: { q: 'In `allSettled` each entry gets two functions in `then`. Why can the `Promise.all` around it never fail?', a: 'The second function turns every failure into a normal value. So all entries succeed, and `all` gets no failure at all.' } }
+        ]
       }
     ],
     deeper: [
@@ -107,6 +123,11 @@
       ] },
       { title: 'Required and optional', body: [
         'Give each optional request a `catch` that returns `null`. Then one `Promise.all` is enough for everything: it fails only if a required one fails.'
+      ] },
+      { title: 'New: Promise.try', body: [
+        { word: ['Promise.try', '`Promise.try(fn)` calls `fn` at once. A result becomes a fulfilled promise, and a thrown error becomes a rejected one.'] },
+        'Imagine a function that sometimes throws directly and sometimes returns a promise. You would need `try` **and** `.catch`. With `Promise.try(load).catch(show)` one place is enough. `Promise.resolve().then(fn)` does something similar, but `fn` then runs later, as a microtask.',
+        'It is in all current browsers since the beginning of 2025. For older ones you need a replacement.'
       ] },
       { title: 'New: withResolvers', body: [
         '`const { promise, resolve, reject } = Promise.withResolvers()` gives you a promise and the two functions separately. That sometimes saves nesting.'
@@ -138,7 +159,10 @@
       ['How would you write `allSettled` with `all`?', 'I turn each promise into one that cannot fail: `p.then(value => ({ status: \'fulfilled\', value }), reason => ({ status: \'rejected\', reason }))`, and give this list to `all`.'],
       ['What happens to a second failure with `all`?', 'It is ignored, but does not cause an "unhandled rejection", because `all` is listening to every one.'],
       ['Can you call `resolve` twice?', 'You can, but the second time has no effect. A promise is finished only once. That is why we may simply pass on `reject`.'],
-      ['Why not `await` one after the other?', 'If the requests are started one after the other, the times are added. With `all` you wait only as long as the slowest one.']
+      ['Why not `await` one after the other?', 'If the requests are started one after the other, the times are added. With `all` you wait only as long as the slowest one.'],
+      ['What is a thenable?', 'An object with a method `then`. `await` and `Promise.resolve` treat it like a promise. So promises from different libraries work together.'],
+      ['How would you write `Promise.race`?', 'I return a new promise and give its `resolve` and `reject` to every entry. The first one decides, because a promise can be finished only once.'],
+      ['What is `Promise.try` for?', 'It starts a function and catches direct errors too. So I handle all errors in one `.catch`.']
     ],
     quiz: [
       ['You need user and orders, and without one of them you show nothing. Which function?', '`Promise.all`.'],
@@ -146,14 +170,18 @@
       ['Three servers with the same data?', '`any`.'],
       ['What does `Promise.all([])` give?', 'An empty array, at once.'],
       ['Which order does the result have?', 'That of the list.'],
-      ['How do you cancel the rest?', 'With an `AbortController`.']
+      ['How do you cancel the rest?', 'With an `AbortController`.'],
+      ['What does `await { then(r) { r(5); } }` give?', '5. The object is a thenable.'],
+      ['What does your own `any` do with a failure?', 'It stores the error and counts down. Only when all have failed does it reject.']
     ],
     takeaways: [
       'All or one? Does one failure spoil everything? These two questions choose.',
       'The result keeps the order of the list.',
       'Combinators start nothing and cancel nothing.',
       'Empty list: `all` gives `[]`, `any` fails, `race` waits for ever.',
-      'Your own version: place, `Promise.resolve`, counter, `reject`.'
+      'Your own version: place, `Promise.resolve`, counter, `reject`.',
+      'All four versions differ only in what a success and what a failure does.',
+      'Every object with a method `then` counts as a promise.'
     ],
     figures: [
       {
@@ -218,7 +246,9 @@
       ['ECMAScript specification: Promise objects', 'https://tc39.es/ecma262/multipage/control-abstraction-objects.html#sec-promise.all'],
       ['MDN: AbortSignal.any()', 'https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static'],
       ['Web platform status: Promise.try()', 'https://webstatus.dev/features/promise-try'],
-      ['TC39 proposal: await dictionary (Promise.allKeyed)', 'https://github.com/tc39/proposal-await-dictionary']
+      ['TC39 proposal: await dictionary (Promise.allKeyed)', 'https://github.com/tc39/proposal-await-dictionary'],
+      ['MDN: Promise.try()', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/try'],
+      ['MDN: Thenables', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise#thenables']
     ],
     portal: { good: ['Two questions: every answer or the first one, and does one failure end it? `all`, `allSettled`, `race` and `any` are the four answers.', 'None of them cancels anything. `promiseAll` needs places, `Promise.resolve`, a counter and the empty list.'], code: { lang: 'js', tags: ['javascript', 'promises', 'async'], src: 'function promiseAll(iterable) {\n  return new Promise((resolve, reject) => {\n    const values = [];\n    let waiting = 1, index = 0;\n    const oneDone = () => { if (--waiting === 0) resolve(values); };\n    for (const item of iterable) {\n      const place = index++;\n      waiting++;\n      Promise.resolve(item).then(v => { values[place] = v; oneDone(); }, reject);\n    }\n    oneDone();\n  });\n}' } },
   });

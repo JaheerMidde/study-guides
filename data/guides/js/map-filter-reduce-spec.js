@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Implement Array.prototype.map, filter and reduce the way the spec does',
     concepts: ['javascript', 'arrays', 'polyfills', 'spec'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write `map`, `filter` and `reduce` yourself, and you know the special cases that interviewers ask about.',
     ask: ['Write `map`, `filter` and `reduce` **without the built-in ones**.', 'What do they do with **holes**, as in `[1, , 3]`?', 'What happens if the callback **changes the list** during the loop?', 'How does `reduce` know whether there was a **start value**, and what if the list is empty?'],
     plain: 'You use `map` every day. Could you write it if it did not exist?',
@@ -25,7 +25,8 @@
       need: 'The simple version is written in two minutes. The interview is about the **special cases**. "The way the spec does" means: exactly like the official description of JavaScript.'
     },
     words: [
-      ['Specification', 'The official text that describes exactly how JavaScript works.'], ['Callback', 'The function that you pass in.'], ['Hole', 'A place in an array in which nothing was ever stored.'], ['Accumulator', 'The intermediate result in `reduce`.'], ['Start value', 'The second argument of `reduce`.'], ['thisArg', 'What `this` should be in the callback.'], ['Polyfill', 'Your own version for browsers in which something is missing.']
+      ['Specification', 'The official text that describes exactly how JavaScript works.'], ['Callback', 'The function that you pass in.'], ['Hole', 'A place in an array in which nothing was ever stored.'], ['Accumulator', 'The intermediate result in `reduce`.'], ['Start value', 'The second argument of `reduce`.'], ['thisArg', 'What `this` should be in the callback.'], ['Polyfill', 'Your own version for browsers in which something is missing.'],
+      ['Array-like', 'Something with a length and numbered keys that is not a real array.']
     ],
     big: [
       { figure: 'three' },
@@ -66,6 +67,28 @@
           'So the specification reads the length **once**, before the loop. New entries are not visited. Entries that are deleted in the meantime become holes, and are skipped by `i in list`.',
           { word: ['Specification', 'It is free to read. For `map` it is only about eight steps long.'] },
           { think: { q: 'What about an entry that is **changed** before the loop gets there?', a: 'The new value is used. Only the length is remembered, not the content.' } }
+        ]
+      },
+      {
+        title: 'Reading the specification',
+        body: [
+          'You can look up all these rules yourself. The text looks difficult at first, but it is only a numbered list of steps. Here are the steps of `map`, in plain words:',
+          { lines: { title: 'Array.prototype.map ( callback, thisArg )', lang: 'text', rows: [
+            ['1. Let O be ToObject(this).', 'Turn the thing before the dot into an object. With `null` there is an error.'],
+            ['2. Let len be LengthOfArrayLike(O).', 'Read `length` once. This is why new entries are not visited.'],
+            ['3. If IsCallable(callback) is false, throw a TypeError.', 'Before the loop. So there is an error even with an empty list.'],
+            ['4. Let A be ArraySpeciesCreate(O, len).', 'Create the result with the right length.'],
+            ['5. Let k be 0. Repeat while k < len:', 'A normal loop.'],
+            ['   If HasProperty(O, k) is true:', 'This is `k in list`. Holes are skipped here.'],
+            ['      Call the callback with value, k, O.', 'The three arguments that you know.'],
+            ['      Store the answer in A at place k.', 'At the same place, so holes stay holes.'],
+            ['6. Return A.', 'Finished.']
+          ] } },
+          'Look at step 1 and 2 again. Nowhere does it say that `this` must be an array.',
+          { word: ['Array-like', 'It is enough to have a `length` and the keys 0, 1, 2. A text has them, and a list of elements from the page too.'] },
+          { play: { id: 'like', title: 'Try it', wait: 100, task: 'Run it. Then write the last line with `Array.from(like, x => x * 2)`. Which form do you find easier to read?', js: "const map = Array.prototype.map;\n\nconsole.log(map.call('abc', c => c.toUpperCase()));\n\nconst like = { length: 3, 0: 1, 2: 3 };\nconst result = map.call(like, x => x * 2);\nconsole.log(result.length, 1 in result);" } },
+          'So the built-in functions can be **borrowed**. In older code you often see `[].slice.call(arguments)`. Today you use the spread or `Array.from`.',
+          { think: { q: 'Which step explains why `[].map(null)` gives an error, although there is nothing to do?', a: 'Step 3. The check stands before the loop, so it does not matter how long the list is.' } }
         ]
       },
       {
@@ -139,7 +162,8 @@
       ['Is a `for` loop faster than `map`?', 'Hardly noticeably. Choose what is easier to read. Only with really large amounts of data do you measure.'],
       ['How do you write `map` with `reduce`?', '`list.reduce((result, x, i) => { result.push(fn(x, i, list)); return result; }, [])`. It works, but loses the holes.'],
       ['Why should you not extend `Array.prototype`?', 'It affects all code on the page. If JavaScript later gets a function with the same name, something breaks.'],
-      ['What is the difference between `map` and `forEach`?', '`map` returns a new array. `forEach` returns nothing. If you do not use the result, do not take `map`.']
+      ['What is the difference between `map` and `forEach`?', '`map` returns a new array. `forEach` returns nothing. If you do not use the result, do not take `map`.'],
+      ['Does `map` work only with arrays?', 'No. The specification only needs `length` and numbered keys. With `call` it works for a text or a list of elements too. Usually I write `Array.from`, because it is easier to read.']
     ],
     quiz: [
       ['Which three arguments does the callback get in `map`?', 'Value, place, list.'],
@@ -147,14 +171,16 @@
       ['Does the result of `filter` contain holes?', 'No.'],
       ['When does `reduce` throw a `TypeError`?', 'With an empty list and no start value.'],
       ['`map` appends something to the list in each round. Is there an endless loop?', 'No, the length is read once.'],
-      ['How often is the function called in `[5].reduce(add)`?', 'Not at all. The result is 5.']
+      ['How often is the function called in `[5].reduce(add)`?', 'Not at all. The result is 5.'],
+      ['Which check comes first: the type of the callback, or the loop?', 'The type of the callback. So `[].map(null)` is an error.']
     ],
     takeaways: [
       'Read the length once, ask `i in list`, pass three arguments.',
       '`map` keeps holes, `filter` closes them.',
       '`filter` keeps the value, not the answer.',
       '`reduce`: count the arguments, and always give a start value.',
-      'Name the test cases: empty, hole, `undefined`, wrong callback.'
+      'Name the test cases: empty, hole, `undefined`, wrong callback.',
+      'The specification is a numbered list. Length once, check the callback, then `k in list` for each place.'
     ],
     figures: [
       {

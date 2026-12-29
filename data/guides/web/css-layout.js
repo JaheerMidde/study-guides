@@ -14,16 +14,21 @@
     level: 'Easy',
     title: 'CSS layout: normal flow, position, Flexbox and Grid',
     concepts: ['css', 'layout', 'responsive'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can put elements next to each other, build a grid, pin an element to the edge, and make a page fit both a phone and a wide screen.',
-    ask: ['What is normal flow?', 'What do the values of `position` do?', 'When do you use Flexbox, and when Grid?', 'How does a layout adapt to the screen?'],
+    ask: ['What is normal flow?', 'What do the values of `position` do?', 'When do you use Flexbox, and when Grid?', 'How does a layout adapt to the screen?', 'Why does `z-index` sometimes do nothing?'],
     plain: 'How do I decide where each part of a page goes?',
     start: {
       know: 'You know CSS rules, classes and the box model.',
       need: 'Layout is best learned by trying. Change the values in the boxes, one at a time.'
     },
     words: [
-      ['Layout', 'The size and position of the elements on a page.'], ['Normal flow', 'The layout that you get without any layout CSS.'], ['Block', 'An element that starts on a new line, such as `<p>`.'], ['Inline', 'An element that stays in the line, such as `<a>`.'], ['Flexbox', 'Layout for elements in one row or one column.'], ['Grid', 'Layout with rows and columns.'], ['Media query', 'CSS that only applies on certain screen sizes.']
+      ['Layout', 'The size and position of the elements on a page.'], ['Normal flow', 'The layout that you get without any layout CSS.'], ['Block', 'An element that starts on a new line, such as `<p>`.'], ['Inline', 'An element that stays in the line, such as `<a>`.'], ['Flexbox', 'Layout for elements in one row or one column.'], ['Grid', 'Layout with rows and columns.'], ['Media query', 'CSS that only applies on certain screen sizes.'],
+      ['Inline-block', 'Stays in the line, but its width and height work.'],
+      ['Main axis', 'The direction in which Flexbox places the children.'],
+      ['Cross axis', 'The direction across the main axis.'],
+      ['Overflow', 'Content that is larger than its box.'],
+      ['Stacking context', 'A group of elements that is stacked together, as if it were one.']
     ],
     big: [
       { word: ['Layout', 'It decides how large each element is and where it goes.'] },
@@ -39,26 +44,35 @@
           'In normal flow there are two kinds of elements:',
           { word: ['Block', 'Starts on a new line and takes the full width. Examples: `<p>`, `<h1>`, `<div>`.'] },
           { word: ['Inline', 'Stays in the line and is only as wide as its content. Examples: `<a>`, `<strong>`, `<span>`.'] },
+          { word: ['Inline-block', 'A mixture of both. It stays in the line, but `width`, `height` and vertical margins work. Example: `<button>`.'] },
+          '**Why does the difference matter?** For an inline element, the browser breaks the text into lines first. One link can be spread over two lines, so it has no single width. That is why `width` and `height` are ignored there.',
+          '**How high is a block?** As high as its content, if you do not write a height. That is a good thing. If the user makes the text larger, the box grows with it. So avoid a fixed `height` on anything that contains text.',
           { play: { id: 'flow', title: 'Try it', task: 'The `<p>` is a block and the `<strong>` is inline. Add `display: block;` to the rule for `strong` and see what changes.', height: 150, html: '<style>\n  p { background: lightblue; }\n  strong { background: gold; }\n</style>\n\n<p>First paragraph with a <strong>strong word</strong> in it.</p>\n<p>Second paragraph.</p>', solution: '<style>\n  p { background: lightblue; }\n  strong { background: gold; display: block; }\n</style>\n\n<p>First paragraph with a <strong>strong word</strong> in it.</p>\n<p>Second paragraph.</p>' } },
           'Normal flow is the right choice for text. It adapts to every screen without any work from you.',
-          { think: { q: 'You write three `<div>` elements without any CSS. Are they next to each other or below each other?', a: 'Below each other. A `<div>` is a block, so each one starts on a new line.' } }
+          { think: { q: 'You write three `<div>` elements without any CSS. Are they next to each other or below each other?', a: 'Below each other. A `<div>` is a block, so each one starts on a new line.' } },
+          { word: ['Overflow', 'Content that is larger than its box, for example because you gave the box a fixed height.'] },
+          { table: { title: 'What to do with too much content', head: ['`overflow`', 'What happens'], rows: [['`visible`', 'The normal value. The content sticks out and covers what comes below.'], ['`hidden`', 'Everything outside is cut off. The user cannot reach it.'], ['`auto`', 'A scrollbar appears, but only if it is needed.'], ['`scroll`', 'A scrollbar is always there.']] } }
         ]
       },
       {
         title: 'Flexbox: elements in one row',
         body: [
           { word: ['Flexbox', 'You switch it on with `display: flex` on the **parent**. Its children then stand in a row.'] },
+          'Flexbox thinks in two directions. You need their names, because all its properties are described with them:',
+          { word: ['Main axis', 'The direction in which the children are placed. Normally it goes from left to right.'] },
+          { word: ['Cross axis', 'The other direction, across the main axis. Normally it goes from top to bottom.'] },
           { lines: { lang: 'css', rows: [
             ['.menu {', 'The parent.'],
             ['  display: flex;', 'The children stand next to each other.'],
             ['  gap: 16px;', 'The space between the children.'],
-            ['  justify-content: space-between;', 'How the children are distributed along the row.'],
-            ['  align-items: center;', 'How they are aligned across the row, here in the middle.'],
+            ['  justify-content: space-between;', 'How the children are distributed along the **main axis**.'],
+            ['  align-items: center;', 'How they are aligned on the **cross axis**, here in the middle.'],
             ['}', 'The end of the rule.']
           ] } },
           { figure: 'axes' },
           { demo: 0 },
-          'With `flex-direction: column` the children stand below each other. Then `justify-content` works from top to bottom, and `align-items` from left to right.',
+          'With `flex-direction: column` the main axis turns and goes from top to bottom. The two properties turn with it. `justify-content` still works along the main axis, so now it moves things up and down.',
+          'That is why it is better to remember "main axis" and "cross axis" than "left to right" and "top to bottom".',
           { think: { q: 'You want a logo at the left and a menu at the right of a header. Which value of `justify-content` do you need?', a: '`space-between`. It puts the first child at the start, the last one at the end, and the free space between them.' } }
         ]
       },
@@ -72,6 +86,10 @@
           ] } },
           { play: { id: 'grow', title: 'Try it', task: 'Add `flex: 1;` to the rule for `input`. The field then fills the free space.', height: 80, html: '<style>\n  .bar { display: flex; gap: 8px; }\n  input { min-width: 0; }\n</style>\n\n<div class="bar">\n  <input aria-label="Search">\n  <button>Go</button>\n</div>', solution: '<style>\n  .bar { display: flex; gap: 8px; }\n  input { min-width: 0; flex: 1; }\n</style>\n\n<div class="bar">\n  <input aria-label="Search">\n  <button>Go</button>\n</div>' } },
           'If there is too little space, the children shrink. With `flex-wrap: wrap` on the parent, they move to the next line instead.',
+          '**How the browser calculates the sizes.** It goes through three steps:',
+          { ordered: ['It gives each child its starting size. Without other instructions, that is the size of the content.', 'It adds all of them, together with the gaps, and compares the sum with the width of the parent.', 'Is there space left? Then it goes to the children with `flex-grow`. Is there too little? Then the children with `flex-shrink` give some away. Normally all of them do.'] },
+          'An example: the parent is 600 pixels wide, and two children start with 100 and 200. So 300 pixels are left. If only the second one may grow, it becomes 500 pixels wide.',
+          '**A useful trick:** `margin-left: auto` on one child takes all free space on its left. So this child and all after it move to the right end. That is a simple way to push one button to the side.',
           { think: { q: 'Where do you write `gap`, and where do you write `flex: 1`?', a: '`gap` goes on the parent. `flex: 1` goes on the child.' } }
         ]
       },
@@ -87,8 +105,30 @@
             ['}', 'The end of the rule.']
           ] } },
           'You do not have to say where each child goes. The grid fills the first row from left to right, then the second one.',
+          '**How `fr` is calculated.** First the browser subtracts everything with a fixed size, and the gaps. The rest is shared. With 1000 pixels, `200px 1fr 3fr` and no gap, 800 are left. That makes four shares of 200, so the columns are 200, 200 and 600 pixels wide.',
           { play: { id: 'grid', title: 'Try it', task: 'Change the columns to `2fr 1fr`. Then try `repeat(3, 1fr)`, which is a short form of `1fr 1fr 1fr`.', height: 130, html: '<style>\n  .cards {\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n    gap: 8px;\n  }\n  .cards div { background: lightblue; padding: 8px; }\n</style>\n\n<div class="cards">\n  <div>1</div> <div>2</div> <div>3</div>\n  <div>4</div> <div>5</div> <div>6</div>\n</div>', solution: '<style>\n  .cards {\n    display: grid;\n    grid-template-columns: repeat(3, 1fr);\n    gap: 8px;\n  }\n  .cards div { background: lightblue; padding: 8px; }\n</style>\n\n<div class="cards">\n  <div>1</div> <div>2</div> <div>3</div>\n  <div>4</div> <div>5</div> <div>6</div>\n</div>' } },
           { think: { q: 'A toolbar with five buttons in one row: Flexbox or Grid?', a: 'Flexbox. There is only one row, and each button should be as wide as its text.' } }
+        ]
+      },
+      {
+        title: 'Grid with named areas',
+        body: [
+          'For the areas of a whole page there is a very readable way. You give each area a name, and then you draw the page with these names:',
+          { lines: { lang: 'css', rows: [
+            ['.page {', 'The parent.'],
+            ['  display: grid;', 'Its children are placed in a grid.'],
+            ['  grid-template-columns: 200px 1fr;', 'A narrow column and a wide one.'],
+            ['  grid-template-areas:', 'Now comes the drawing. Each pair of quotes is one row.'],
+            ['    "head head"', 'The first row: `head` covers both columns.'],
+            ['    "menu main";', 'The second row: the menu at the left, the content at the right.'],
+            ['}', 'The rule ends.'],
+            ['header { grid-area: head; }', 'This element goes into the area `head`.'],
+            ['nav { grid-area: menu; }', 'And the navigation into `menu`.'],
+            ['main { grid-area: main; }', 'And the content into `main`.']
+          ] } },
+          'For a phone you only draw another picture in a media query, for example `"head" "main" "menu"` with one column. The HTML does not change.',
+          { play: { id: 'areas', title: 'Try it', task: 'Change the two rows to `"head head"` and `"main menu"`. Then make the first column `1fr` and the second `100px`.', height: 170, html: '<style>\n  .page {\n    display: grid;\n    gap: 6px;\n    grid-template-columns: 100px 1fr;\n    grid-template-areas:\n      "head head"\n      "menu main";\n  }\n  header { grid-area: head; background: lightblue; }\n  nav { grid-area: menu; background: gold; }\n  main { grid-area: main; background: lightgreen; }\n</style>\n\n<div class="page">\n  <header>head</header>\n  <nav>menu</nav>\n  <main>main<br>content</main>\n</div>', solution: '<style>\n  .page {\n    display: grid;\n    gap: 6px;\n    grid-template-columns: 1fr 100px;\n    grid-template-areas:\n      "head head"\n      "main menu";\n  }\n  header { grid-area: head; background: lightblue; }\n  nav { grid-area: menu; background: gold; }\n  main { grid-area: main; background: lightgreen; }\n</style>\n\n<div class="page">\n  <header>head</header>\n  <nav>menu</nav>\n  <main>main<br>content</main>\n</div>' } },
+          { think: { q: 'You move the menu to the right with areas, but in the HTML it still comes before the content. Which way does the Tab key go?', a: 'Through the menu first. The Tab key follows the HTML and not the picture. If the order matters, change the HTML.' } }
         ]
       },
       {
@@ -102,7 +142,26 @@
             ['.badge { position: absolute; top: 0; right: 0; }', 'The badge goes to the top right corner **of the card**.']
           ] } },
           { play: { id: 'badge', title: 'Try it', task: 'Delete `position: relative;` and see where the badge goes.', height: 130, html: '<style>\n  .card { position: relative; background: lightblue; padding: 16px; margin: 24px; }\n  .badge { position: absolute; top: 0; right: 0; background: gold; }\n</style>\n\n<div class="card">\n  A card <span class="badge">New</span>\n</div>' } },
-          { think: { q: 'Why does the badge jump to the corner of the page when you delete `position: relative`?', a: 'Because no parent has a `position` any more. Then the page is the reference.' } }
+          { think: { q: 'Why does the badge jump to the corner of the page when you delete `position: relative`?', a: 'Because no parent has a `position` any more. Then the page is the reference.' } },
+          '**When `sticky` does not work.** There are three usual reasons. You forgot the edge, such as `top: 0`. Or a parent has `overflow: hidden` or `auto`, so the element sticks to that parent and not to the window. Or the parent is only as high as the element itself, so there is no way to go.'
+        ]
+      },
+      {
+        title: 'z-index: what lies on top',
+        body: [
+          'As soon as elements overlap, somebody has to be in front. Without any instruction, elements with a `position` lie above normal ones. Among equals, the one that comes later in the HTML lies on top.',
+          'With `z-index` you change that. The larger number is in front:',
+          { lines: { lang: 'css', rows: [
+            ['.header { position: sticky; top: 0; z-index: 10; }', 'Stays above the content that scrolls below it.'],
+            ['.dialog { position: fixed; z-index: 100; }', 'Lies above the header.']
+          ] } },
+          '`z-index` works only on elements with a `position` other than `static`, and on children of Flexbox and Grid. On all others it is ignored.',
+          '**Why does `z-index: 9999` sometimes not help?** Because the numbers are not compared across the whole page:',
+          { word: ['Stacking context', 'A group of elements that is stacked as one unit. The numbers inside are compared only with each other.'] },
+          'Think of the numbers as valid only inside their group. If the group as a whole has the number 1, everything in it lies below another group with the number 2. Even a child with 9999 cannot leave its group.',
+          { table: { title: 'What makes a new stacking context?', head: ['Declaration', 'Note'], rows: [['`position` together with a `z-index`', 'The most common case'], ['`position: fixed` or `sticky`', 'Always, also without a `z-index`'], ['`opacity` below 1', 'This surprises many people'], ['`transform`, `filter`', 'Any value except `none`']] } },
+          { play: { id: 'stack', title: 'Try it', task: 'The gold box has 9999 and still lies below. Delete `z-index: 1;` from `.a` and look again.', height: 150, html: '<style>\n  div { position: absolute; padding: 12px; }\n  .a { top: 10px; left: 10px; background: lightblue; z-index: 1; width: 200px; height: 60px; }\n  .child { top: 30px; left: 60px; background: gold; z-index: 9999; }\n  .b { top: 60px; left: 90px; background: lightgreen; z-index: 2; width: 160px; }\n</style>\n\n<div class="a">A: 1\n  <div class="child">child: 9999</div>\n</div>\n<div class="b">B: 2</div>' } },
+          { think: { q: 'A menu lies behind the next card, although it has `z-index: 1000`. Where do you look?', a: 'At its parents. One of them makes a stacking context, for example with `transform` or with its own `z-index`, and this whole group lies below the card.' } }
         ]
       },
       {
@@ -119,11 +178,27 @@
           ] } },
           'For this to work on a phone, the page needs the viewport line in the `<head>`: `<meta name="viewport" content="width=device-width">`.',
           { demo: 1 },
-          { think: { q: 'How many columns does the example have on a window that is 500 pixels wide?', a: 'One. The condition `min-width: 700px` is false, so only the first rule applies.' } }
+          { think: { q: 'How many columns does the example have on a window that is 500 pixels wide?', a: 'One. The condition `min-width: 700px` is false, so only the first rule applies.' } },
+          '**Sizes between two limits.** Often you want a size that grows with the window, but not without end. For that there is `clamp()`:',
+          { lines: { lang: 'css', rows: [
+            ['font-size: clamp(1.5rem, 4vw, 3rem);', 'Smallest value, wished value, largest value. The text is 4 percent of the window wide, but never below 1.5rem and never above 3rem.'],
+            ['width: min(100%, 60rem);', '`min()` takes the smaller of the two. So the box fills a phone and stops at 60rem on a wide screen.']
+          ] } },
+          'With a window of 1000 pixels, `4vw` is 40 pixels. That lies between 24 and 48, so it is used. At 400 pixels it would be 16, so the lower limit of 24 wins.'
         ]
       }
     ],
     deeper: [
+      { title: 'Logical properties: start and end instead of left and right', body: [
+        'Arabic and Hebrew are written from right to left. On such a page, a menu with `margin-left` has its space on the wrong side. **Logical properties** name the side by the direction of the text:',
+        { table: { head: ['Physical', 'Logical', 'Meaning'], rows: [['`margin-left`', '`margin-inline-start`', 'Where a line of text begins'], ['`margin-right`', '`margin-inline-end`', 'Where a line ends'], ['`padding-top` and `padding-bottom`', '`padding-block`', 'Above and below'], ['`width`', '`inline-size`', 'The length along the line']] } },
+        'For English, `margin-inline-start` is the left side. With `<html dir="rtl">` the same line of CSS works on the right side. So one style sheet fits both.'
+      ] },
+      { title: 'float and clear: what you find in old code', body: [
+        '`float: left` puts an element at the left edge, and the text flows around it. It was made for images in a text, and for that it is still right.',
+        'Before Flexbox existed, people built whole pages with it. A floated element leaves the normal flow, so a parent that contains only floats has the height 0. That is why old code has tricks with `clear: both`, which means: start below all floats.',
+        'Today one line solves that: `display: flow-root` on the parent. It then encloses its floats. For columns, use Flexbox or Grid.'
+      ] },
       { title: 'A grid that needs no media query', body: [
         '`grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))` means: make as many columns as fit, and each one is at least 220 pixels wide. On a phone you get one column, on a laptop several.'
       ] },
@@ -149,7 +224,10 @@
       { wrong: 'Placing everything with `position: absolute`.', right: 'Absolute elements leave the flow, and longer text then overlaps them. Use Flexbox or Grid.' },
       { wrong: 'My badge is in the corner of the page and not of the card.', right: 'The card needs `position: relative`.' },
       { wrong: '`position: sticky` does not work.', right: 'It needs an edge, such as `top: 0`. It also stays only as long as its parent is visible.' },
-      { wrong: 'Flexbox is for small things and Grid for whole pages.', right: 'The size does not matter. One row or column: Flexbox. Rows and columns together: Grid.' }
+      { wrong: 'Flexbox is for small things and Grid for whole pages.', right: 'The size does not matter. One row or column: Flexbox. Rows and columns together: Grid.' },
+      { wrong: 'A higher `z-index` always wins.', right: 'Only inside the same stacking context. Look at the parents and at things like `opacity` and `transform`.' },
+      { wrong: 'A fixed `height` on a box with text.', right: 'Longer or larger text then sticks out. Leave the height away, or use `min-height`.' },
+      { wrong: '`justify-content` always works from left to right.', right: 'It works along the main axis. With `flex-direction: column`, that is from top to bottom.' }
     ],
     say: [
       'By default the browser uses normal flow: blocks stand below each other, and inline elements stay in the line. I keep that for text.',
@@ -160,7 +238,10 @@
       ['How do you centre an element in its parent?', 'On the parent: `display: grid; place-items: center`. With Flexbox: `justify-content: center` and `align-items: center`. The parent needs a height to centre from top to bottom.'],
       ['What is the difference between `fixed` and `sticky`?', '`fixed` is always at the same place of the window. `sticky` is first at its normal place and only stays at the edge when you scroll past it.'],
       ['Why does a long word break my flex layout?', 'A flex child does not get smaller than its longest word. I set `min-width: 0` on it and let the text break with `overflow-wrap: anywhere`.'],
-      ['Can you change the order of elements with CSS?', 'Yes, with `order`. But the keyboard and screen readers still follow the HTML. So I change the HTML if the order matters.']
+      ['Can you change the order of elements with CSS?', 'Yes, with `order`. But the keyboard and screen readers still follow the HTML. So I change the HTML if the order matters.'],
+      ['What is a stacking context?', 'A group of elements that is stacked as one unit. A `z-index` inside it counts only there. It is made by `position` with a `z-index`, by `fixed` and `sticky`, by `opacity` below 1, by `transform` and some others.'],
+      ['What is the difference between the main axis and the cross axis?', 'The main axis is the direction in which Flexbox places the children. `justify-content` works on it. The cross axis runs across it, and `align-items` works there. `flex-direction` decides which one is which.'],
+      ['What does `clamp(1rem, 2vw, 2rem)` do?', 'It gives a size that follows the window with `2vw`, but never goes below 1rem or above 2rem. So I need fewer media queries.']
     ],
     quiz: [
       ['Is a `<p>` a block or an inline element?', 'A block. It starts on a new line.'],
@@ -168,7 +249,11 @@
       ['What does `grid-template-columns: 1fr 3fr` mean?', 'Two columns. The second one gets three times the share of the free space.'],
       ['Which `position` keeps a header at the top while you scroll?', '`sticky` with `top: 0`, or `fixed`.'],
       ['When do the rules in `@media (min-width: 600px)` apply?', 'When the window is 600 pixels wide or wider.'],
-      ['Photo gallery with rows and columns: Flexbox or Grid?', 'Grid.']
+      ['Photo gallery with rows and columns: Flexbox or Grid?', 'Grid.'],
+      ['Two children start with 100 and 200 pixels in a parent of 500 pixels. Both have `flex-grow: 1`. How wide do they get?', '200 pixels are free, and each gets 100. So they are 200 and 300 pixels wide.'],
+      ['A child has `z-index: 9999` in a parent with `z-index: 1`. Next to it stands a box with `z-index: 2`. Who is in front?', 'The box with 2. The child is part of the group with the number 1.'],
+      ['Why does `width` work on a button but not on a link?', 'A button is `inline-block`, and there the width works. A link is `inline`, and there it is ignored.'],
+      ['What does `grid-template-areas: "a a" "b c"` describe?', 'Two rows and two columns. `a` covers the whole first row, and below it stand `b` and `c`.']
     ],
     takeaways: [
       'Without layout CSS, blocks stand below each other. That is normal flow.',
@@ -176,7 +261,10 @@
       '`display: flex` and `display: grid` go on the parent.',
       '`justify-content` works along the row, `align-items` across it.',
       '`absolute` needs a parent with `position: relative`.',
-      'Start with the small screen and add media queries for larger ones.'
+      'Start with the small screen and add media queries for larger ones.',
+      '`z-index` counts only inside its stacking context.',
+      '`clamp()` gives a size that follows the window between two limits.',
+      'Avoid fixed heights. Content should decide how high a box is.'
     ],
     figures: [
       {
@@ -246,7 +334,11 @@
       ['MDN: min-width', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/min-width'],
       ['MDN: repeat()', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/repeat'],
       ['MDN: @container', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@container'],
-      ['web.dev: Learn CSS, Layout', 'https://web.dev/learn/css/layout']
+      ['web.dev: Learn CSS, Layout', 'https://web.dev/learn/css/layout'],
+      ['MDN: Stacking context', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Positioned_layout/Stacking_context'],
+      ['MDN: grid-template-areas', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/grid-template-areas'],
+      ['MDN: clamp()', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/clamp'],
+      ['MDN: Logical properties', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values']
     ],
     portal: { good: ['Start from normal flow, use Flexbox for one line and Grid for rows and columns, and use `position` only to overlay or pin things.', 'Explain basis, grow and shrink with numbers, and remember `min-width: auto` on flex and grid items.'], code: { lang: 'css', tags: ['css', 'flexbox', 'grid'], src: '.bar { display: flex; gap: 12px; }\n.search { flex: 2 1 100px; min-width: 0; }\n.board { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }' } },
   });

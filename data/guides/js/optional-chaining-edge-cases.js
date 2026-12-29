@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Optional chaining edge cases: short-circuit scope, this, side effects, and transpiler divergence',
     concepts: ['javascript', 'optional-chaining', 'this', 'edge-cases'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can say exactly what `?.` checks, what it skips, and where it does not help, even with brackets, `this` and old browsers.',
     ask: ['Can the value be `null`, or can it also have a **wrong type**?', 'Is it optional **on purpose**, or is something broken then?', 'Does the code get compiled for old browsers?', 'Is anything done inside the brackets of the call?'],
     plain: 'Everybody uses `user?.address?.city`. Then the interviewer asks: "And what happens with `user?.address.city`? With `(user?.address).city`? Does `count()` run in `user?.save(count())`?" Behind all of these is one simple rule.',
@@ -25,7 +25,8 @@
       need: '`?.` checks **one** thing: what stands directly before it. If that is missing, the **rest of the chain** is skipped. From these two sentences you can work out everything else.'
     },
     words: [
-      ['Optional chaining', 'The operator `?.`.'], ['Nullish', '`null` or `undefined`. Nothing else.'], ['Short-circuit', 'Stop early and skip the rest.'], ['Optional chain', 'Everything from the `?.` up to the end of the chain.'], ['Side effect', 'Code that changes something, such as `count++`.'], ['Receiver', 'The object before the dot. It becomes `this`.'], ['Nullish coalescing', '`a ?? b`: take b if a is missing.'], ['Transpiler', 'Rewrites new code for old browsers.'], ['Boundary validation', 'Checking data once, where they come in.']
+      ['Optional chaining', 'The operator `?.`.'], ['Nullish', '`null` or `undefined`. Nothing else.'], ['Short-circuit', 'Stop early and skip the rest.'], ['Optional chain', 'Everything from the `?.` up to the end of the chain.'], ['Side effect', 'Code that changes something, such as `count++`.'], ['Receiver', 'The object before the dot. It becomes `this`.'], ['Nullish coalescing', '`a ?? b`: take b if a is missing.'], ['Transpiler', 'Rewrites new code for old browsers.'], ['Boundary validation', 'Checking data once, where they come in.'],
+      ['TypeError', 'The error for a value of the wrong type, for example calling something that is no function.']
     ],
     big: [
       { figure: 'chain' },
@@ -40,7 +41,11 @@
           { word: ['Nullish', '"Missing" means `null` or `undefined`. Zero, empty text and `false` are **not** missing.'] },
           { play: { id: 'check', title: 'Try it: what counts as missing?', js: "for (const a of [null, undefined, 0, '', false]) {\n  console.log(JSON.stringify(a) ?? 'undefined', '->', a?.toString());\n}\n\nconst save = 'not a function';\ntry { save?.(); } catch (error) { console.log(error.message); }", task: 'The last line throws, in spite of `?.`. What would you have to check instead?' } },
           'So `f?.()` protects only if `f` is missing. If it is something wrong, for example a text, it throws. For data from outside, `typeof f === \'function\'` is the right check.',
-          { think: { q: 'What is the difference between `a?.b` and `a && a.b`?', a: 'With `a = 0`, `a && a.b` gives 0. `a?.b` reads the property and gives `undefined`. `&&` stops at everything falsy, `?.` only when something is missing.' } }
+          { think: { q: 'What is the difference between `a?.b` and `a && a.b`?', a: 'With `a = 0`, `a && a.b` gives 0. `a?.b` reads the property and gives `undefined`. `&&` stops at everything falsy, `?.` only when something is missing.' } },
+          { word: ['TypeError', 'The value exists, but it cannot do what you want. `save?.()` with a text gives: `save is not a function`.'] },
+          { table: { title: 'What the optional call protects against', head: ['`f` is', '`f?.()` gives'], rows: [['`undefined` or `null`', '`undefined`, no error'], ['a function', 'its result'], ["`'text'`, `5`, `{}` or `false`", '**TypeError**'], ['a function that throws', 'its error. `?.` is not a `try`.']] } },
+          'The last row is often forgotten. `onSave?.()` only asks whether `onSave` is there. If there is an error **inside** it, you get it as usual.',
+          'The same is true one level deeper: `user.save?.()` fails if `user` is missing, because only `save` is checked. And `user?.save()` fails if `save` is missing. If both may be missing, you need two: `user?.save?.()`.'
         ]
       },
       {
@@ -156,7 +161,8 @@
       ['Why are the arguments skipped?', 'They belong to the call, and the call does not take place. The same is true for `a && a.f(x())`.'],
       ['Does `?.` cost speed?', 'Practically nothing. A comparison with `null`.'],
       ['How does the compiled version avoid calculating `f()?.x` twice?', 'It puts the result into a temporary variable first: `(t = f()) === null || t === void 0 ? void 0 : t.x`.'],
-      ['Is there an optional way of writing?', 'No. For this one takes an `if`. There are also `??=` and `&&=`, but they check something else.']
+      ['Is there an optional way of writing?', 'No. For this one takes an `if`. There are also `??=` and `&&=`, but they check something else.'],
+      ['`onSave?.()` throws a `TypeError`. How is that possible?', 'Either `onSave` exists but is no function, or the error happens inside of it. `?.` only checks for `null` and `undefined`.']
     ],
     quiz: [
       ['`a` is null. `a?.b.c.d`?', '`undefined`. Everything is skipped.'],
@@ -164,14 +170,16 @@
       ['`a` is null. `(a?.b).c`?', 'An error: the bracket ends the chain.'],
       ['`a` is null. Does `x()` run in `a?.f(x())`?', 'No.'],
       ['Does `(obj?.fn)()` keep `this`?', 'Yes, if `obj` exists.'],
-      ['`\'text\'?.()`?', 'An error: not missing, but not a function either.']
+      ['`\'text\'?.()`?', 'An error: not missing, but not a function either.'],
+      ['`f` is `false`. What does `f?.()` do?', 'It throws a `TypeError`. `false` is not missing, and it is not a function.']
     ],
     takeaways: [
       'It checks only what stands before it.',
       'Missing means null or undefined.',
       'The whole rest is skipped.',
       'A bracket ends the chain.',
-      'Check data once, at the entrance.'
+      'Check data once, at the entrance.',
+      'An optional call checks only whether something is there, not whether it is a function.'
     ],
     figures: [
       {

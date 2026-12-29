@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Playwright in GitLab CI: sharding, blob-report merging, browser images and trace artifacts',
     concepts: ['testing', 'playwright', 'gitlab-ci', 'devops'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can divide a slow browser test suite among several machines, and put the results together again so that nothing is missing.',
     ask: ['How long do the tests take now, and how long may they take?', 'How many machines may we use at the same time?', 'Are the tests independent of one another? Otherwise that comes first.', 'What should somebody see when a test is red?'],
     plain: 'The browser tests take 24 minutes. Nobody waits that long before a merge. The idea: four machines, each does a quarter. So 6 minutes? Not quite. And how does one report come out of four?',
@@ -105,7 +105,10 @@
           { code: { label: 'playwright.config.js', lang: 'js', src: "import { defineConfig } from '@playwright/test';\n\nexport default defineConfig({\n  fullyParallel: true,\n  forbidOnly: !!process.env.CI,            // a forgotten test.only makes the pipeline red\n  retries: process.env.CI ? 1 : 0,\n  workers: process.env.CI ? 1 : undefined,\n  globalTimeout: process.env.CI ? 12 * 60_000 : undefined,\n  use: {\n    trace: 'on-first-retry',\n    screenshot: 'only-on-failure',\n  },\n});" } },
           { demo: 1 },
           'And ask who looks at it. The best report is useless if nobody finds it. A link in the merge request is worth more than a perfect page five clicks deep.',
-          { think: { q: 'What does `forbidOnly` protect you from?', a: 'Somebody has written `test.only` while searching and forgotten it. Then only this one test runs, and everything looks green.' } }
+          { think: { q: 'What does `forbidOnly` protect you from?', a: 'Somebody has written `test.only` while searching and forgotten it. Then only this one test runs, and everything looks green.' } },
+          '**From the red line to the reason, in four steps:**',
+          { ordered: ['In the merge request, open the failed test in the list and read the **first** line of the message. It mostly says what was expected and what was there.', 'Open the HTML report from the job `report`, and click the test.', 'Open its trace. At the top there is a time line, on the left are the steps. Click the red step.', 'Compare **Before** and **After**, then look at **Network** and **Console**. Was an answer missing? Was there an error in the page?'] },
+          'If the trace shows a page that looks right, but the test was already over, it is a matter of time. If it shows a wrong page, it is a matter of data or a real mistake.'
         ]
       }
     ],

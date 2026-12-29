@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'TypeScript basics: types, interfaces, unions and generics',
     concepts: ['typescript', 'unions', 'generics', 'narrowing'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can add types to variables, functions and objects, describe several possible states, and explain what TypeScript can and cannot check.',
     ask: ['What does TypeScript check, and **when** do types exist?', 'What is the difference between **`type`** and **`interface`**?', 'What is a **discriminated union**, and how does **narrowing** work?', 'What is a **generic**, and why is `unknown` better than `any`?', 'Your types are correct. Why can the **data** still be wrong?'],
     plain: 'Why do so many projects write types next to their JavaScript, and what do these types do?',
@@ -23,7 +23,12 @@
       need: 'You can try every example on the official TypeScript Playground website. You do not have to install anything there.'
     },
     words: [
-      ['TypeScript', 'JavaScript plus types.'], ['Type', 'A description of which values are allowed.'], ['Annotation', 'A type that you write yourself, after a colon.'], ['Inference', 'TypeScript finds out the type by itself.'], ['Interface', 'A name for the shape of an object.'], ['Union', 'One of several types. You write it with `|`.'], ['Narrowing', 'A check in the code makes the possible types fewer.'], ['Generic', 'A placeholder for a type.'], ['unknown', 'The type for a value about which you know nothing yet.']
+      ['TypeScript', 'JavaScript plus types.'], ['Type', 'A description of which values are allowed.'], ['Annotation', 'A type that you write yourself, after a colon.'], ['Inference', 'TypeScript finds out the type by itself.'], ['Interface', 'A name for the shape of an object.'], ['Union', 'One of several types. You write it with `|`.'], ['Narrowing', 'A check in the code makes the possible types fewer.'], ['Generic', 'A placeholder for a type.'], ['unknown', 'The type for a value about which you know nothing yet.'],
+      ['Compiler', 'A program that translates code. For TypeScript it is called `tsc`.'],
+      ['Type alias', 'A name for any type, made with `type`.'],
+      ['Literal type', 'A type that allows exactly one value, such as `\'small\'`.'],
+      ['Tuple', 'An array with a fixed number of places, each with its own type.'],
+      ['Assignable', 'A value fits into a type.']
     ],
     big: [
       'JavaScript finds many mistakes only when the code runs. Often it is the user who finds them. TypeScript finds them while you are typing:',
@@ -33,7 +38,9 @@
       ] } },
       'For this, TypeScript needs to know what kind of value is where. You tell it with types. Before the code runs, all types are removed:',
       { figure: 'way' },
-      'So the browser never sees TypeScript. It gets normal JavaScript.'
+      'So the browser never sees TypeScript. It gets normal JavaScript.',
+      { word: ['Compiler', 'A program that reads code and translates it. The one for TypeScript is called `tsc`. It does two separate jobs: it checks the types, and it removes them.'] },
+      'The two jobs are independent. Even with a type error, the JavaScript can be written. So an error in red does not mean that the code cannot run. It means that the code is probably wrong.'
     ],
     lesson: [
       {
@@ -51,7 +58,40 @@
           ] } },
           { word: ['Inference', 'After `const count = 5`, TypeScript already knows that it is a number. You do not have to write it.'] },
           { play: { id: 'js', title: 'The same mistake in JavaScript', task: 'This is JavaScript, without types. Run it. Nobody warns you, but the result is wrong.', js: "function add(a, b) {\n  return a + b;\n}\n\nconsole.log(add(2, 3));\nconsole.log(add(2, '3'));" } },
-          { think: { q: 'Why do you write types for parameters, but usually not for variables?', a: 'For a variable, TypeScript sees the value at once. For a parameter, the value comes later, from somebody who calls the function. So you must say what is allowed.' } }
+          { think: { q: 'Why do you write types for parameters, but usually not for variables?', a: 'For a variable, TypeScript sees the value at once. For a parameter, the value comes later, from somebody who calls the function. So you must say what is allowed.' } },
+          'Error messages often contain the word **assignable**. You will read it a hundred times, so here is what it means:',
+          { word: ['Assignable', 'A value fits into a type. `5` is assignable to `number`. `\'5\'` is not.'] },
+          'Read such a message like this: "The value that you give has type A. This place wants type B. A does not fit into B." If the message has many lines, start with the **last** one. There stands the exact property that does not fit.'
+        ]
+      },
+      {
+        title: 'Types for functions and lists',
+        body: [
+          'A function has a type too. It says what goes in and what comes out. You can write the result behind the round brackets:',
+          { lines: { lang: 'ts', rows: [
+            ['function double(n: number): number {', 'A number goes in, and a number comes out.'],
+            ['  return n * 2;', 'If you return a text here by mistake, the error appears **here**, and not at some other place.'],
+            ['}', 'The function ends.'],
+            ['function log(text: string): void {', '`void` means: this function gives nothing back.'],
+            ['  console.log(text);', 'It only does something.'],
+            ['}', 'It has no `return`.']
+          ] } },
+          'Often you pass a function to another function, as with `map` or a click listener. Then you need the type of the function itself. It looks like an arrow function:',
+          { lines: { lang: 'ts', rows: [
+            ['type Compare = (a: number, b: number) => number;', 'A function type: two numbers in, one number out. There is no code in it, only the shape.'],
+            ['const byPrice: Compare = (a, b) => a - b;', 'Now `a` and `b` are known to be numbers. You do not write it again.'],
+            ['function onSave(done: () => void) { … }', 'The parameter `done` is a function without parameters that gives nothing back.'],
+            ['function greet(name: string, title?: string) { … }', 'With `?`, a parameter may be left out. Such parameters stand at the end.']
+          ] } },
+          'For lists there are two kinds:',
+          { word: ['Tuple', 'An array with a fixed number of places. Each place has its own type.'] },
+          { lines: { lang: 'ts', rows: [
+            ['const prices: number[] = [20, 900];', 'An **array**: any number of items, all of the same type.'],
+            ["const entry: [string, number] = ['pen', 20];", 'A **tuple**: exactly two places. First a text, then a number.'],
+            ['const [name, price] = entry;', 'TypeScript knows: `name` is a string, and `price` is a number.']
+          ] } },
+          'You will meet tuples often. `Object.entries` gives them to you, and in React, `useState` returns one: the value and the function that changes it.',
+          { think: { q: 'What is the difference between `(string | number)[]` and `[string, number]`?', a: 'The first one is a list of any length, and each item can be a text or a number. The second one has exactly two places in a fixed order.' } }
         ]
       },
       {
@@ -67,7 +107,13 @@
             ["const asha: User = { name: 'Asha', age: 25 };", 'Fine. `email` is missing, but that is allowed.'],
             ["const ravi: User = { name: 'Ravi' };", 'Error: Property `age` is missing.']
           ] } },
-          'You can also write it with `type`: `type User = { name: string; age: number };`. For objects, both do the same. There are two differences. Only `type` can give a name to a union, which is the next step. And only an `interface` can be declared a second time to add properties.',
+          'You can also write it with `type`: `type User = { name: string; age: number };`.',
+          { word: ['Type alias', 'A name for any type, made with the word `type`. It can name an object, a union, a function or a tuple.'] },
+          { table: { title: 'type or interface?', head: ['Question', '`interface`', '`type`'], rows: [['Describe an object?', 'Yes', 'Yes'], ['Name a union, a tuple or a function?', 'No', '**Yes**'], ['Extend another one?', '`interface Admin extends User { … }`', '`type Admin = User & { … }`'], ['Declare it twice?', 'Both are **added together**', 'Error']] } },
+          'The last line is the real difference. If two files declare `interface Window`, TypeScript joins them. That is useful when you want to add something to a type from a library. In your own code it can happen by accident.',
+          'For a normal object, both are fine. Many teams take `interface` for objects and `type` for everything else. More important than the choice is that the whole team does the same.',
+          'The `&` in the table is called an **intersection**: everything from the left **and** everything from the right.',
+          '**TypeScript compares the shape, not the name.** If an object has all the properties that `User` needs, it is a `User`. It does not matter how it was made. This is called **structural typing**.',
           'For a list you write `User[]`: an array of users.',
           { think: { q: 'What is the type of `asha.email`?', a: '`string | undefined`. The property may be missing. So TypeScript wants you to check it before you use it.' } }
         ]
@@ -77,6 +123,7 @@
         body: [
           { word: ['Union', '`string | number` means: a text **or** a number.'] },
           'You can also list exact values. This is one of the most useful things in TypeScript:',
+          { word: ['Literal type', 'A type that allows exactly one value. `\'small\'` is a type here, and only the text `\'small\'` fits.'] },
           { lines: { lang: 'ts', rows: [
             ["type Size = 'small' | 'medium' | 'large';", 'Only these three texts are allowed.'],
             ["let size: Size = 'medium';", 'Fine. The editor even suggests the three values.'],
@@ -92,7 +139,13 @@
             ['}', 'The end.']
           ] } },
           { demo: 0 },
-          { think: { q: 'What happens if you write `id.toUpperCase()` without the check?', a: 'An error. A number has no `toUpperCase`. TypeScript allows only what works for **every** type of the union.' } }
+          { think: { q: 'What happens if you write `id.toUpperCase()` without the check?', a: 'An error. A number has no `toUpperCase`. TypeScript allows only what works for **every** type of the union.' } },
+          'One trap comes from this. `const size = \'small\'` has the literal type `\'small\'`, because it can never change. But `let size = \'small\'` has the type `string`, because it may become any text later. The same happens in objects:',
+          { lines: { lang: 'ts', rows: [
+            ["const options = { size: 'small' };", 'The property `size` has the type `string`, because properties can change.'],
+            ['setSize(options.size);', 'Error: `string` is not assignable to `Size`.'],
+            ["const fixed = { size: 'small' } as const;", 'With `as const`, everything in it stays exactly like this. Now the type is `\'small\'`, and the call works.']
+          ] } }
         ]
       },
       {
@@ -140,7 +193,8 @@
             ['  console.log(data.name);', 'Now it is allowed.'],
             ['}', 'The end.']
           ] } },
-          'If you use `any` often, you have the work of TypeScript without the benefit. So turn on `"strict": true` in the file `tsconfig.json`. Then TypeScript also reports a parameter without a type.',
+          '`any` is also contagious. Everything that you read from it is `any` too, so the checks disappear in places that you did not think of.',
+          'If you use it often, you have the work of TypeScript without the benefit. So turn on `"strict": true` in the file `tsconfig.json`. Then TypeScript also reports a parameter without a type.',
           { think: { q: 'The compiler reports an error, and with `as any` it disappears. Is the problem solved?', a: 'No. You have only switched off the message. The mistake is still in the code.' } }
         ]
       },
@@ -190,7 +244,9 @@
       { wrong: 'Removing an error with `any` or `as`.', right: 'That hides the message. Repair the type or the code.' },
       { wrong: 'Writing a type for every variable.', right: 'Inference does that. Write types for parameters and for data.' },
       { wrong: 'One type with many optional properties for all states.', right: 'Use a union with one type per state. Then impossible combinations cannot happen.' },
-      { wrong: 'It runs, so the types are right.', right: 'The dev server only removes the types. Run `tsc --noEmit`.' }
+      { wrong: 'It runs, so the types are right.', right: 'The dev server only removes the types. Run `tsc --noEmit`.' },
+      { wrong: '`Size` is `\'small\' | \'large\'`, so I can pass any `string` to it.', right: 'A `string` could be any text. Check the value first, or keep the exact type with `as const`.' },
+      { wrong: '`type` and `interface` are completely different things.', right: 'For objects they are nearly the same. Only `type` can name a union, and only an `interface` can be declared twice.' }
     ],
     say: [
       'TypeScript checks my code before it runs, and then the types are removed. I write types for parameters and for objects, and leave the rest to inference.',
@@ -201,7 +257,11 @@
       ['What is the difference between `type` and `interface`?', 'For objects they are nearly the same. Only `type` can name a union. An `interface` can be declared again to add properties. I follow what the project uses.'],
       ['What is the difference between `any` and `unknown`?', 'Both accept every value. With `any` I can do everything without a check. With `unknown` I have to check first.'],
       ['Should you use `enum`?', 'Mostly I use a union of texts. It disappears completely, while an `enum` creates extra JavaScript.'],
-      ['How do you type data from an API?', 'As `unknown` at first. Then I check it where it arrives, by hand or with a library. After that, it has a safe type.']
+      ['How do you type data from an API?', 'As `unknown` at first. Then I check it where it arrives, by hand or with a library. After that, it has a safe type.'],
+      ['`type` or `interface`?', 'For objects, both work. `type` can also name unions, tuples and functions. An `interface` can be declared several times, and the parts are added together. I follow the rule of the team.'],
+      ['What is a literal type?', 'A type that allows exactly one value, such as `\'small\'`. Together in a union, literal types describe a fixed list of allowed values. The editor then suggests them, and a typing mistake is an error.'],
+      ['What is a tuple?', 'An array with a fixed length and a type for each place, for example `[string, number]`. The return value of `useState` in React is one.'],
+      ['What does structural typing mean?', 'TypeScript compares the shape and not the name. An object fits a type if it has all the needed properties with the right types.']
     ],
     quiz: [
       ['What happens to the types when the code runs?', 'They are gone. They are removed before.'],
@@ -209,7 +269,11 @@
       ['How do you say that a value is only `\'on\'` or `\'off\'`?', "`type Mode = 'on' | 'off';`"],
       ['What is narrowing?', 'A check such as `typeof` makes the possible types fewer, and TypeScript understands it.'],
       ['What does `first<T>(list: T[])` mean?', 'It works for every type. `T` is filled in from the list that you pass.'],
-      ['Why is `unknown` safer than `any`?', 'You cannot use the value before you have checked it.']
+      ['Why is `unknown` safer than `any`?', 'You cannot use the value before you have checked it.'],
+      ['How do you write the type of a function that takes a text and gives back a boolean?', '`(text: string) => boolean`.'],
+      ['What does `void` mean as a result?', 'The function gives nothing back that you should use.'],
+      ['`let x = \'a\'` and `const y = \'a\'`. Which types do they have?', '`x` is `string`, because it can change. `y` has the literal type `\'a\'`.'],
+      ['Which one can name a union, `type` or `interface`?', '`type`.']
     ],
     takeaways: [
       'TypeScript is JavaScript plus types. The types exist only before the code runs.',
@@ -217,7 +281,10 @@
       'A union means "one of these". A check narrows it.',
       'Describe states with a discriminated union.',
       'A generic keeps the type, `any` loses it.',
-      'Check data from outside at run time.'
+      'Check data from outside at run time.',
+      'A function type looks like an arrow function: `(a: number) => string`.',
+      'An array has any length. A tuple has fixed places.',
+      '`type` can name everything. `interface` is for objects and can be declared twice.'
     ],
     figures: [
       {
@@ -278,7 +345,9 @@
       ['TypeScript Handbook: generics', 'https://www.typescriptlang.org/docs/handbook/2/generics.html'],
       ['TypeScript: the strict option', 'https://www.typescriptlang.org/tsconfig/#strict'],
       ['TypeScript blog: Announcing TypeScript 7.0', 'https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/'],
-      ['Node.js: running TypeScript', 'https://nodejs.org/api/typescript.html']
+      ['Node.js: running TypeScript', 'https://nodejs.org/api/typescript.html'],
+      ['TypeScript: More on functions', 'https://www.typescriptlang.org/docs/handbook/2/functions.html'],
+      ['TypeScript: Object types and tuples', 'https://www.typescriptlang.org/docs/handbook/2/objects.html']
     ],
     portal: {
       good: ['TypeScript checks code before it runs and is then removed. Use unions and discriminated unions to describe states, narrow with checks, and add a `never` check. Generics keep types; `any` loses them.', 'Data from outside is `unknown` until a run-time check has passed. Keep strict mode on and run the type check in the build.'],

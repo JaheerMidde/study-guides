@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'What a closure is, with three practical uses',
     concepts: ['javascript', 'closures', 'scope', 'functions'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain what a closure is, use it in three practical ways, and avoid its typical traps.',
     ask: ['What is a **closure**, in words a beginner can follow?', 'Does a closure keep a **copy** of a value, or the **variable** itself?', 'Show **three practical uses**: private state, a function prepared with settings, and remembering something between calls.', 'What goes wrong with closures in **loops**, with **old values** and with **memory**?'],
     plain: 'How can a function remember something, although the code around it finished long ago?',
@@ -23,7 +23,12 @@
       need: 'You have used closures already, without knowing the name. Every callback that uses a variable from outside is one.'
     },
     words: [
-      ['Scope', 'The part of the code in which a variable is valid.'], ['Outer function', 'A function in which another function is written.'], ['Inner function', 'The function inside. It can use the variables of the outer one.'], ['Closure', 'A function together with the variables of the place where it was written.'], ['Private', 'Not reachable from outside.'], ['Factory function', 'A function that creates and returns something, for example another function.'], ['Stale closure', 'A closure that still sees an old value.']
+      ['Scope', 'The part of the code in which a variable is valid.'], ['Outer function', 'A function in which another function is written.'], ['Inner function', 'The function inside. It can use the variables of the outer one.'], ['Closure', 'A function together with the variables of the place where it was written.'], ['Private', 'Not reachable from outside.'], ['Factory function', 'A function that creates and returns something, for example another function.'], ['Stale closure', 'A closure that still sees an old value.'],
+      ['Higher-order function', 'A function that takes a function or returns one.'],
+      ['Memoize', 'Storing the result for each input, so it is calculated only once.'],
+      ['Module pattern', 'A function that runs once and returns only what others may use.'],
+      ['IIFE', 'A function that is called directly where it is written.'],
+      ['Garbage collection', 'The engine frees memory that nothing can reach any more.']
     ],
     big: [
       'Normally, the variables of a function are gone when the function ends. But there is an exception. If an inner function still needs them, they stay alive:',
@@ -84,7 +89,20 @@
             ['}', 'The end.']
           ] } },
           { play: { id: 'private', title: 'Try it', task: 'Try to cheat: the line with `account.balance = 1000` runs without an error. Does it help?', js: "function makeAccount() {\n  let balance = 0;\n  return {\n    add(amount) { if (amount > 0) balance += amount; },\n    get() { return balance; }\n  };\n}\n\nconst account = makeAccount();\naccount.add(50);\naccount.add(-500);\naccount.balance = 1000;\n\nconsole.log(account.get());" } },
-          { think: { q: 'What did `account.balance = 1000` really do?', a: 'It created a new property on the object. This has nothing to do with the variable `balance` inside.' } }
+          { think: { q: 'What did `account.balance = 1000` really do?', a: 'It created a new property on the object. This has nothing to do with the variable `balance` inside.' } },
+          { word: ['Module pattern', 'The same idea for a whole file: a function runs once, keeps its helpers inside, and returns only the public functions.'] },
+          { lines: { title: 'How libraries were written before import and export', lang: 'js', rows: [
+            ['const cart = (function () {', 'A function that starts at once. The brackets around it make it a value.'],
+            ['  const items = [];', 'Private.'],
+            ['  function check(item) { return item.price > 0; }', 'A private helper. Nobody outside can call it.'],
+            ['  return {', 'Only this becomes public.'],
+            ['    add(item) { if (check(item)) items.push(item); },', 'Uses the private parts.'],
+            ['    count: () => items.length', 'Reads them.'],
+            ['  };', 'The end of the public part.'],
+            ['})();', 'The last brackets call the function.']
+          ] } },
+          { word: ['IIFE', 'The letters stand for Immediately Invoked Function Expression: a function that is called directly where it is written.'] },
+          'Today a file with `export` does this for you. Everything that you do not export is private. But you still find the old form in built files and older libraries.'
         ]
       },
       {
@@ -119,7 +137,14 @@
             ['}', 'The end.']
           ] } },
           'The well-known helpers **debounce** and **memoize** work in the same way. `debounce` remembers a timer, and `memoize` remembers results. Interviewers like to ask you to write them.',
-          { think: { q: 'Why not use a global variable `done`?', a: 'Then all functions made with `once` would share it. After the first one, none of the others would run. With a closure, each has its own.' } }
+          { think: { q: 'Why not use a global variable `done`?', a: 'Then all functions made with `once` would share it. After the first one, none of the others would run. With a closure, each has its own.' } },
+          { word: ['Higher-order function', 'A function that takes a function as an argument, or returns one. `map`, `once`, `debounce` and `multiplyBy` are all of this kind.'] },
+          { word: ['Memoize', 'The new function keeps the results in a `Map`. For an input that it knows, it returns the stored result.'] },
+          { play: { id: 'memo', title: 'Try it', task: 'Run it. How often does "calculating" appear? Then add a third call with 5 and look again.', js: "function memoize(fn) {\n  const results = new Map();\n  return n => {\n    if (results.has(n)) return results.get(n);\n    const result = fn(n);\n    results.set(n, result);\n    return result;\n  };\n}\n\nconst square = memoize(n => {\n  console.log('calculating', n);\n  return n * n;\n});\n\nconsole.log(square(4));\nconsole.log(square(4));", solution: "function memoize(fn) {\n  const results = new Map();\n  return n => {\n    if (results.has(n)) return results.get(n);\n    const result = fn(n);\n    results.set(n, result);\n    return result;\n  };\n}\n\nconst square = memoize(n => {\n  console.log('calculating', n);\n  return n * n;\n});\n\nconsole.log(square(4));\nconsole.log(square(4));\nconsole.log(square(5));" } },
+          '**Why `has` and not `if (results.get(n))`?** A stored result could be 0 or `false`.',
+          '**Which functions may you memoize?** Only pure ones: the same input must always give the same result.',
+          '**What does it cost?** Memory. The `Map` grows with every new input, so a function with endless different inputs needs a limit.',
+          'This version works for **one** simple argument. With several arguments, you would need a key made of all of them, for example `JSON.stringify(args)`. Objects as arguments are difficult: two equal objects are two different keys in a `Map`.'
         ]
       },
       {
@@ -128,7 +153,10 @@
           '**Trap 1: the loop with `var`.** All functions share one variable and see its last value. With `let`, each round has its own.',
           { play: { id: 'loop', title: 'Try it', task: 'Guess the output, then change `var` to `let`.', js: "const list = [];\n\nfor (var i = 0; i < 3; i++) {\n  list.push(() => i);\n}\n\nconsole.log(list[0](), list[1](), list[2]());", solution: "const list = [];\n\nfor (let i = 0; i < 3; i++) {\n  list.push(() => i);\n}\n\nconsole.log(list[0](), list[1](), list[2]());" } },
           { word: ['Stale closure', '**Trap 2.** In React, every render creates new variables. An old function still sees the old ones. You learn the repair in the guides about React.'] },
-          '**Trap 3: memory.** As long as a function exists, its variables exist too. A listener that is never removed can keep large data alive. So remove listeners and timers that you no longer need.',
+          '**Trap 3: memory.** As long as a function exists, its variables exist too.',
+          { word: ['Garbage collection', 'The engine regularly looks for values that no code can reach any more, and frees their memory. You never do this yourself.'] },
+          '**When is a captured variable freed?** When the last function that uses it is gone. In `const next = makeCounter()`, `count` lives as long as `next`. Set `next = null`, and nothing leads to `count` any more. Then the engine may free it at its next opportunity.',
+          'What counts is whether something can still **reach** the function: a variable, a listener on an element, a running timer, a `Map`. A listener that is never removed can keep large data alive. So remove listeners and timers that you no longer need.',
           { think: { q: 'A function uses only a small number, but next to it there is an array with a million items. Is the array kept?', a: 'Usually not, because the engine keeps only what the inner functions use. But if **another** function from the same place uses the array, it stays for both.' } }
         ]
       }
@@ -163,7 +191,8 @@
       { wrong: 'All counters share the same `count`.', right: 'Every call of the outer function creates a new variable.' },
       { wrong: 'Writing the loop with `var` and wondering about the same number.', right: 'Use `let`. Then each round has its own variable.' },
       { wrong: 'A closure is a special kind of function that you must create.', right: 'Every function that uses variables from outside is one.' },
-      { wrong: 'Forgetting to remove listeners.', right: 'They keep their variables alive. Remove them when you no longer need them.' }
+      { wrong: 'Forgetting to remove listeners.', right: 'They keep their variables alive. Remove them when you no longer need them.' },
+      { wrong: 'Memoizing a function that reads the time or asks a server.', right: 'It would give the old answer for ever. Memoize only pure functions.' }
     ],
     say: [
       'A closure is a function together with the variables of the place where it was written. It can use them even when the outer function has already ended.',
@@ -174,7 +203,10 @@
       ['Why does a React effect sometimes see an old state?', 'Each render creates new variables. An effect that does not run again keeps the function from an old render. I add the value to the dependency list or use `setCount(c => c + 1)`.'],
       ['Closure or class for private data?', 'Both work. A class shares its methods, which saves memory with many objects. A closure needs no `this`.'],
       ['Is a callback always a closure?', 'If it uses variables from outside, yes. That is nearly always the case.'],
-      ['How would you explain it in one sentence?', 'A function remembers the variables from the place where it was written.']
+      ['How would you explain it in one sentence?', 'A function remembers the variables from the place where it was written.'],
+      ['When is a variable in a closure freed from memory?', 'When no function that uses it can be reached any more. A listener that is still registered, or a timer that still runs, keeps the function alive, and with it the variable.'],
+      ['What is a higher-order function?', 'One that takes a function or returns one, such as `map` or `debounce`. The returned function is usually a closure.'],
+      ['What was the module pattern?', 'A function that runs once, keeps its variables private and returns an object with the public functions. Today files with `import` and `export` do this.']
     ],
     quiz: [
       ['What are the two parts of a closure?', 'The function, and the variables of the place where it was written.'],
@@ -182,14 +214,18 @@
       ['The variable changes after the function was created. Which value does the function see?', 'The new one, when it runs.'],
       ['How do you make data private with a closure?', 'Create it in a function, and return only the functions that may use it.'],
       ['Which helper remembers a timer between the calls?', '`debounce`.'],
-      ['Why does the loop with `var` give 3, 3, 3?', 'All functions share the same variable, and at the end it is 3.']
+      ['Why does the loop with `var` give 3, 3, 3?', 'All functions share the same variable, and at the end it is 3.'],
+      ['Why does `memoize` check with `has`?', 'A stored result can be 0, `false` or `undefined`. `has` asks only whether there is an entry.'],
+      ['Which functions may be memoized?', 'Pure ones: the same input always gives the same result, and nothing else happens.']
     ],
     takeaways: [
       'A closure is a function plus the variables around it.',
       'It keeps the variable, not a copy.',
       'Each call of the outer function creates new variables.',
       'Three uses: private data, prepared functions, memory between calls.',
-      'Traps: `var` in loops, old values, and listeners that are never removed.'
+      'Traps: `var` in loops, old values, and listeners that are never removed.',
+      'A captured variable lives as long as a function that uses it can be reached.',
+      '`once`, `debounce` and `memoize` are higher-order functions with a private memory.'
     ],
     figures: [
       {

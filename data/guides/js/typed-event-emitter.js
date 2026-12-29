@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Implement a typed EventEmitter with on, off, once and safe emit',
     concepts: ['javascript', 'typescript', 'patterns', 'events'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build an event emitter step by step, give it exact types, and explain what happens when a listener fails or leaves in the middle.',
     ask: ['Write an emitter with `on`, `off`, `once` and `emit`, and **types** for event names and data.', 'What happens if a listener is added or removed **during** an emit?', 'What happens to the others if **one listener throws**, or if it is `async` and fails later?', 'How do you make sure that no listener is left behind?'],
     plain: 'How can one part of the program say "something happened" without knowing who is interested?',
@@ -25,7 +25,9 @@
       need: 'We build the same thing for our **own** events, such as `cart:added`. First it works, then it gets types, then it becomes safe.'
     },
     words: [
-      ['Event', 'A message: something has happened.'], ['Listener', 'A function that wants to be told about it.'], ['Emitter', 'The object that knows the listeners and calls them.'], ['Emit', 'To send out an event.'], ['Payload', 'The data that travels with an event.'], ['Event map', 'A type that lists all events and their data.'], ['keyof', 'TypeScript: all keys of a type.'], ['Snapshot', 'A copy of the list at one moment.'], ['AbortSignal', 'A signal that says "stop" to everybody at once.']
+      ['Event', 'A message: something has happened.'], ['Listener', 'A function that wants to be told about it.'], ['Emitter', 'The object that knows the listeners and calls them.'], ['Emit', 'To send out an event.'], ['Payload', 'The data that travels with an event.'], ['Event map', 'A type that lists all events and their data.'], ['keyof', 'TypeScript: all keys of a type.'], ['Snapshot', 'A copy of the list at one moment.'], ['AbortSignal', 'A signal that says "stop" to everybody at once.'],
+      ['Wildcard', 'A listener for all events, usually written *.'],
+      ['Priority', 'A number that decides who is called first.']
     ],
     big: [
       { figure: 'idea' },
@@ -90,6 +92,23 @@
         ]
       },
       {
+        title: 'In which order, and who hears everything?',
+        body: [
+          'Our listeners run in the order in which they were added, because a `Set` keeps this order. The browser and Node do the same. But should others **rely** on it?',
+          'Better not. If the message must come after the badge, then the two depend on each other. This rule is then hidden in the order of two lines somewhere in the program. When somebody moves a file, it breaks. Say it openly: one listener does both, or the first one emits a new event `badge:shown`.',
+          { word: ['Priority', 'Some emitters accept a number: the higher one runs first. This solves the problem visibly, but soon there are numbers such as 100, 101 and 9999.'] },
+          { lines: { title: 'If you really need it', lang: 'js', rows: [
+            ["cart.on('added', check, { priority: 10 });", 'Should run before the others.'],
+            ['const sorted = [...list].sort((a, b) => b.priority - a.priority);', 'In `emit`: the higher number first. `sort` keeps the order of equal ones.'],
+            ['for (const entry of sorted) { … }', 'Then the same loop as before.']
+          ] } },
+          { word: ['Wildcard', '`on(\'*\', fn)` hears every event. `fn` gets the name as its first argument, because otherwise it would not know what has happened.'] },
+          { play: { id: 'star', title: 'Try it: a listener for everything', wait: 100, task: 'Add a normal listener for `cleared`. Who is called first, the normal one or the one with the star?', js: "class Emitter {\n  #lists = new Map();\n  on(name, fn) {\n    if (!this.#lists.has(name)) this.#lists.set(name, new Set());\n    this.#lists.get(name).add(fn);\n  }\n  emit(name, ...data) {\n    for (const fn of [...(this.#lists.get(name) ?? [])]) fn(...data);\n    for (const fn of [...(this.#lists.get('*') ?? [])]) fn(name, ...data);\n  }\n}\n\nconst cart = new Emitter();\ncart.on('*', (name, ...data) => console.log('log:', name, data));\ncart.on('added', product => console.log('badge:', product));\n\ncart.emit('added', 'Pen');\ncart.emit('cleared');" } },
+          'It is useful for logging and for finding mistakes. For normal work it is not: a listener for everything gets data of every kind, so the types help much less.',
+          { think: { q: 'What should `emit(\'*\')` do?', a: 'It should be forbidden. The star is not an event but a wish to hear all events. In the event map there is no key `*`, so TypeScript reports it.' } }
+        ]
+      },
+      {
         title: 'When a listener fails',
         body: [
           'With the simple loop, the first error stops everything: the later listeners hear nothing. And the error lands at the **sender**, who cannot help it.',
@@ -110,7 +129,16 @@
           { code: { label: 'with a signal', lang: 'js', src: "const controller = new AbortController();\nconst { signal } = controller;\n\ncart.on('added', showBadge, { signal });\ncart.on('cleared', hideBadge, { signal });\n\ncontroller.abort();   // both are gone" } },
           { word: ['Emitter', 'In React you do not even need this: `useEffect(() => cart.on(\'added\', show), [])`. The function returned by `on` is the cleanup.'] },
           { demo: 0 },
-          { think: { q: 'What must `on` do if the signal is already aborted?', a: 'Nothing: do not subscribe at all. The `abort` event has already happened and will not come again.' } }
+          { think: { q: 'What must `on` do if the signal is already aborted?', a: 'Nothing: do not subscribe at all. The `abort` event has already happened and will not come again.' } },
+          '**How do you notice a forgotten listener?** Node has a simple idea: if more than 10 listeners are added for the same event, it prints a warning, `MaxListenersExceededWarning`. Nothing stops, it is only a hint.',
+          { lines: { title: 'The same for our emitter', lang: 'js', rows: [
+            ['list.add(entry);', 'As before.'],
+            ['if (list.size > 10 && !this.#warned.has(name)) {', 'More than we expect, and not yet reported.'],
+            ['  this.#warned.add(name);', 'Warn once per event and not at each call.'],
+            ['  console.warn(`${list.size} listeners for ${String(name)}. A leak?`);', 'The number and the name help you to find the place.'],
+            ['}', 'The end.']
+          ] } },
+          'Do not simply raise the limit when the warning comes. First look at **who** adds the listeners. A typical picture: each time a dialog opens, one more is added, and none is ever removed.'
         ]
       }
     ],
@@ -142,7 +170,8 @@
       { wrong: '`once` with a wrapper.', right: 'Then `off` does not find it. Store an entry with a mark.' },
       { wrong: 'Looping over the original list.', right: 'Loop over a copy, and check whether the entry is still there.' },
       { wrong: 'An empty `catch {}`.', right: 'Errors disappear. Give them to a handler.' },
-      { wrong: '`try` also catches errors of `async` listeners.', right: 'No. Attach a `catch` to the returned promise.' }
+      { wrong: '`try` also catches errors of `async` listeners.', right: 'No. Attach a `catch` to the returned promise.' },
+      { wrong: 'Raising the limit when a warning about too many listeners comes.', right: 'First find out who adds them and never removes them. It is often a real leak.' }
     ],
     say: [
       'I begin with the types: one interface with all events, and for each one the list of its arguments. With `K extends keyof E` and `E[K]`, name and data always belong together.',
@@ -153,7 +182,9 @@
       ['Why not take `EventTarget`?', 'Often I would. A version of my own is worth it because of the types and my own error handler.'],
       ['How do you test that nothing is left behind?', 'Count the listeners before opening and after closing. The number must be the same.'],
       ['Would you support `*` for all events?', 'Only if somebody really needs it, for example for logging. The types become weaker.'],
-      ['What about the same function twice?', 'With entries it is called twice. With a set of functions only once, like in the browser. Say which rule you choose.']
+      ['What about the same function twice?', 'With entries it is called twice. With a set of functions only once, like in the browser. Say which rule you choose.'],
+      ['May listeners rely on their order?', 'They run in the order in which they were added. But I do not build on it. If one step needs the other, I write them into one listener or emit a second event.'],
+      ['What does `MaxListenersExceededWarning` mean in Node?', 'More than 10 listeners were added for one event. It is only a hint, but often somebody forgets to remove them.']
     ],
     quiz: [
       ['What is stored in the `Map`?', 'For each event name the list of its listeners.'],
@@ -161,14 +192,18 @@
       ['What does `E[K]` mean?', 'The data that belongs to the event name `K`.'],
       ['When is a `once` entry removed?', 'Before its call.'],
       ['Why loop over a copy?', 'So that listeners added during the emit wait for the next event.'],
-      ['Which two kinds of errors can a listener have?', 'A normal one, thrown at once, and a rejected promise later.']
+      ['Which two kinds of errors can a listener have?', 'A normal one, thrown at once, and a rejected promise later.'],
+      ['What does a listener for `*` get as its first argument?', 'The name of the event.'],
+      ['From how many listeners does Node warn?', 'From the eleventh for the same event.']
     ],
     takeaways: [
       'An emitter: a map from names to lists.',
       'One event map gives types to the name and the data.',
       'Store entries, loop over a copy, remove `once` first.',
       'One error must not stop the others, and must not disappear.',
-      'Every `on` needs an end.'
+      'Every `on` needs an end.',
+      'Listeners run in the order in which they were added, but do not build on it.',
+      'A warning about too many listeners is a hint at a leak.'
     ],
     figures: [
       {
@@ -234,7 +269,8 @@
       ['Node.js: Events', 'https://nodejs.org/api/events.html'],
       ['MDN: EventTarget.addEventListener, with once and signal', 'https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener'],
       ['MDN: EventTarget.dispatchEvent and exceptions in listeners', 'https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/dispatchEvent'],
-      ['MDN: AbortSignal', 'https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal']
+      ['MDN: AbortSignal', 'https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal'],
+      ['Node.js: emitter.setMaxListeners', 'https://nodejs.org/api/events.html']
     ],
     portal: {
       good: ['One interface maps each event to a tuple of arguments. `on` and `emit` take `K extends keyof E`, and an empty tuple means no payload.', '`emit` works through a copy, asks whether each entry is still subscribed, removes `once` entries first, and sends every error (also a rejection) to a handler.'],

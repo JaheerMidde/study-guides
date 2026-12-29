@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Web security basics: HTTPS, XSS, CSRF and never trusting the client',
     concepts: ['security', 'https', 'xss', 'csrf'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain the most common attacks on a website, and you know what stops each of them.',
     ask: ['Why can a server **never trust** what the browser sends?', 'What does **HTTPS** protect, and what does it not protect?', 'How do **XSS** and **CSRF** differ, and how do you stop each?', 'What do the cookie settings `HttpOnly`, `Secure` and `SameSite` do, and what do they **not** do?'],
     plain: 'How do websites get attacked, and what must I do as a frontend developer?',
@@ -23,7 +23,14 @@
       need: 'Try the things in this guide only here or on your own pages. Attacking other websites is forbidden, even for practice.'
     },
     words: [
-      ['Client', 'The browser, and everything that runs in it.'], ['Validation', 'Checking whether the data is allowed.'], ['Authentication', 'Who are you?'], ['Authorisation', 'What are you allowed to do?'], ['HTTPS', 'An encrypted connection to the server.'], ['Origin', 'Protocol, domain and port of an address together.'], ['XSS', 'Foreign code runs on your page.'], ['CSRF', 'Another website sends a request in the name of your user.'], ['Session cookie', 'The cookie by which the server recognises a logged-in user.'], ['Secret', 'A password or key that nobody else may know.']
+      ['Client', 'The browser, and everything that runs in it.'], ['Validation', 'Checking whether the data is allowed.'], ['Authentication', 'Who are you?'], ['Authorisation', 'What are you allowed to do?'], ['HTTPS', 'An encrypted connection to the server.'], ['Origin', 'Protocol, domain and port of an address together.'], ['XSS', 'Foreign code runs on your page.'], ['CSRF', 'Another website sends a request in the name of your user.'], ['Session cookie', 'The cookie by which the server recognises a logged-in user.'], ['Secret', 'A password or key that nobody else may know.'],
+      ['Escaping', 'Changing special characters so that they are shown and not run.'],
+      ['Sanitising', 'Removing the dangerous parts from HTML.'],
+      ['Token', 'A long random text that proves something.'],
+      ['CORS', 'The rules by which a server allows other origins to read its answers.'],
+      ['Clickjacking', 'An evil page lays your page invisibly over its own buttons.'],
+      ['SRI', 'A hash with which the browser checks a file from another server.'],
+      ['HSTS', 'A header by which the browser uses only HTTPS for your domain.']
     ],
     big: [
       'There is one sentence behind this whole topic: **the browser belongs to the user, not to you.** The user can read and change everything in it: the HTML, the JavaScript, the requests.',
@@ -67,17 +74,43 @@
           { word: ['HTTPS', 'The data is encrypted between the browser and the server.'] },
           { table: { title: 'What HTTPS does and does not do', head: ['It protects against', 'It does not protect against'], rows: [['Somebody in the same Wi-Fi reads along', 'A wrong or evil website. It can have HTTPS too.'], ['Somebody changes the page on the way', 'Mistakes in your own code'], ['A foreign server pretends to be yours', 'Stolen passwords']] } },
           'Today every website uses HTTPS, also those without a login. Many browser functions, such as the camera and the location, work only with HTTPS.',
-          { think: { q: 'An address begins with `https://` and shows a lock. Can you trust the website?', a: 'You know that the connection is encrypted, and that you are talking to this domain. You do not know whether the people behind it are honest. Read the domain name.' } }
+          { think: { q: 'An address begins with `https://` and shows a lock. Can you trust the website?', a: 'You know that the connection is encrypted, and that you are talking to this domain. You do not know whether the people behind it are honest. Read the domain name.' } },
+          '**The first request is the weak point.** The user types `example.com` without `https://`. The browser may first ask over HTTP, and your server then redirects it to HTTPS. In a public Wi-Fi, somebody could change exactly this first answer.',
+          { word: ['HSTS', 'HTTP Strict Transport Security. A header that tells the browser: for this domain, use only HTTPS from now on.'] },
+          { code: { label: 'Sent by your server', lang: 'http', src: 'Strict-Transport-Security: max-age=31536000; includeSubDomains', notes: ['**`max-age`** is the time in seconds, here one year.', '**`includeSubDomains`** means that it also holds for `shop.example.com`. Every subdomain then needs HTTPS.'] } },
+          'From the second visit on, the browser changes the address to `https://` by itself, before anything is sent. Begin with a short time, because you cannot easily take the rule back.'
         ]
       },
       {
         title: 'The same origin',
         body: [
           { word: ['Origin', 'For `https://example.com:443/about`, the origin is `https://example.com:443`. The path does not belong to it.'] },
+          'You know the **port** from the first guide: the number behind the domain that says which program on the server is meant. For `https` it is 443, even if you do not write it.',
           'The browser has an important rule, the **same-origin policy**: a script from one origin cannot read the data of another origin. So an evil page cannot read your emails in another tab.',
           { table: { title: 'Same origin as https://example.com/a ?', head: ['Address', 'Same?', 'Why'], rows: [['`https://example.com/b`', 'Yes', 'Only the path is different'], ['`http://example.com/a`', 'No', 'Another protocol'], ['`https://shop.example.com/a`', 'No', 'Another domain'], ['`https://example.com:8080/a`', 'No', 'Another port']] } },
-          'But remember: the rule forbids **reading**. **Sending** a request to another website is often allowed. This gap is used in step 6.',
+          'But remember: the rule forbids **reading**. **Sending** a request to another website is often allowed. This gap is used in step 7.',
           { think: { q: 'Your frontend is on `https://app.example.com`, and the API is on `https://api.example.com`. Same origin?', a: 'No, the domains are different. The API must allow the access. That is what CORS is for.' } }
+        ]
+      },
+      {
+        title: 'CORS: how a server allows more',
+        body: [
+          'Your page is on `https://app.example.com` and needs data from `https://api.example.com`. These are two origins. So the browser does not let your script read the answer, unless the server allows it.',
+          { word: ['CORS', 'The letters stand for Cross-Origin Resource Sharing. With certain headers, a server says which other origins may read its answers.'] },
+          '**A simple case, step by step:**',
+          { ordered: ['Your page calls `fetch(\'https://api.example.com/news\')`.', 'The browser sends the request and adds the header `Origin: https://app.example.com`.', 'The server answers with the data and with `Access-Control-Allow-Origin: https://app.example.com`.', 'The browser compares the two. They fit, so your script gets the data.'] },
+          'If the header is missing, the browser throws the answer away and shows "blocked by CORS policy" in the console. The important point: **the request was sent, and the server did its work.** Only the reading was forbidden.',
+          '**With a preflight.** Some requests could do harm on the server. For them, the browser asks **before**. This happens for `PUT`, `PATCH` and `DELETE`, for your own headers, and for `Content-Type: application/json`:',
+          { lines: { title: 'The question before the request', lang: 'http', rows: [
+            ['OPTIONS /orders/5', 'The browser sends this by itself. `OPTIONS` is a method for asking what is allowed.'],
+            ['Origin: https://app.example.com', 'Who wants to ask?'],
+            ['Access-Control-Request-Method: DELETE', 'What does this page want to do?'],
+            ['Access-Control-Allow-Origin: https://app.example.com', 'The answer of the server: this origin may.'],
+            ['Access-Control-Allow-Methods: GET, POST, DELETE', 'And with these methods.']
+          ] } },
+          'Only if the answer fits does the browser send the real `DELETE`. In the Network panel you then see two lines for one request.',
+          { table: { title: 'Three common mistakes', head: ['Mistake', 'Why it does not work'], rows: [['Trying to repair it in the frontend', 'The permission comes from the server. Only its headers count.'], ['`mode: \'no-cors\'` in `fetch`', 'The error disappears, but you may not read the answer. It is empty for you.'], ['`Allow-Origin: *` together with cookies', 'The browser refuses this combination. The server must name the origin exactly.']] } },
+          { think: { q: 'The same request works in the terminal but not in the browser. Why?', a: 'CORS is a rule of the browser. It protects the user who is signed in somewhere. A program in the terminal has no such user and asks nobody.' } }
         ]
       },
       {
@@ -88,7 +121,13 @@
           { play: { id: 'xss', title: 'Try it', run: true, height: 200, task: 'Run it. The code of the "attacker" ran. Then replace `innerHTML` with `textContent` and run it again.', html: "<h3>Comments</h3>\n<p id=\"comment\"></p>\n\n<script>\nconst comment = 'Nice! <img src=\"x\" onerror=\"console.log(\\'The attacker runs code here\\')\">';\n\ndocument.querySelector('#comment').innerHTML = comment;\n</script>", solution: "<h3>Comments</h3>\n<p id=\"comment\"></p>\n\n<script>\nconst comment = 'Nice! <img src=\"x\" onerror=\"console.log(\\'The attacker runs code here\\')\">';\n\ndocument.querySelector('#comment').textContent = comment;\n</script>" } },
           'This code runs for **everybody** who opens the page. It can read the page, send requests as this user, and show a false login form.',
           { ordered: ['**Show texts as texts:** `textContent`, or in React simply `{comment}`.', '**Avoid** `innerHTML` and, in React, `dangerouslySetInnerHTML`. If you really need HTML from users, clean it with a tested library.', '**Second wall:** a Content Security Policy. With this header you tell the browser which scripts may run.'] },
-          { think: { q: 'In React you write `<p>{comment}</p>`. Is that safe?', a: 'Yes. React puts the value in as a text. But a link such as `<a href={url}>` needs a check, because `javascript:` addresses can hold code.' } }
+          { think: { q: 'In React you write `<p>{comment}</p>`. Is that safe?', a: 'Yes. React puts the value in as a text. But a link such as `<a href={url}>` needs a check, because `javascript:` addresses can hold code.' } },
+          'Two words are often mixed up here. Both make foreign text harmless, but in different ways:',
+          { word: ['Escaping', 'Special characters are changed, so that the browser **shows** them: `<` becomes `&lt;`. The text stays complete. React and `textContent` do this for you.'] },
+          { word: ['Sanitising', 'HTML stays HTML, but everything dangerous is **removed**: `<script>`, `onerror`, `javascript:` links. You need it only if users may write formatted text.'] },
+          { table: { title: 'Which one do you need?', head: ['Situation', 'What you do'], rows: [['A name, a comment, a search word', 'Escaping: `textContent` or `{value}` in React'], ['A text with bold words and links from an editor', 'Sanitising, with a tested library such as DOMPurify'], ['A link address from a user', 'Check that it begins with `https:` or `http:`']] } },
+          'Never write a sanitiser yourself. There are hundreds of tricks to hide code in HTML, and you would miss some of them.',
+          'XSS comes in three forms. **Stored:** the code is in the database, for example in a comment, and reaches every visitor. **Reflected:** it is in a link, and the server puts it into the page. **DOM-based:** your own JavaScript takes it from the address and writes it into the page.'
         ]
       },
       {
@@ -111,11 +150,39 @@
         ]
       },
       {
+        title: 'Clickjacking: a click on something else',
+        body: [
+          { word: ['Clickjacking', 'An evil page loads your page in an iframe, makes it invisible, and lays it over its own button.'] },
+          'The user sees "Win a phone" and clicks on it. In truth the click lands on your page, on the button "Delete account". The user is signed in with you, so it works. Your code has no mistake at all.',
+          'The protection is one header. With it you say who may show your page in an iframe:',
+          { lines: { title: 'Sent by your server', lang: 'http', rows: [
+            ["Content-Security-Policy: frame-ancestors 'none'", 'Nobody may put this page into an iframe.'],
+            ["Content-Security-Policy: frame-ancestors 'self'", 'Only pages from your own origin.'],
+            ['X-Frame-Options: DENY', 'The older header for the same thing. Many send both.']
+          ] } },
+          'For especially important steps, a second step helps too. If the user has to type a password again to delete an account, a single stolen click is not enough.',
+          { think: { q: 'Does `SameSite=Lax` in the cookie help against clickjacking?', a: 'Partly. In an iframe on a foreign website, the browser does not send this cookie. So the user does not appear signed in there. But you should set the header anyway, because it stops the attack itself.' } }
+        ]
+      },
+      {
         title: 'Passwords, keys and foreign code',
         body: [
           { word: ['Secret', 'In the frontend there are none. Everything that you send to the browser can be read by everybody.'] },
           { list: ['**API keys** with rights belong on the server. Your page asks your server, and your server asks the other service.', '**Passwords** are never stored as text. The server stores a hash, made with a slow method such as Argon2id. From it, nobody can calculate the password.', '**Packages** from npm run with the same rights as your own code. Install few, and update them.'] },
-          { think: { q: 'You put a secret key into a `.env` file, and your React code uses it. Is it safe?', a: 'No. The build tool writes the value into the JavaScript file. Everybody can find it in the DevTools.' } }
+          { think: { q: 'You put a secret key into a `.env` file, and your React code uses it. Is it safe?', a: 'No. The build tool writes the value into the JavaScript file. Everybody can find it in the DevTools.' } },
+          { word: ['Token', 'A long random text that proves something, for example that you are signed in. Whoever has it counts as you.'] },
+          '**Why a slow method for passwords?** You know hashes from the guide on Git. They are made to be fast. For passwords that is bad. If a database is stolen, an attacker could try billions of passwords per second. Argon2id is slow on purpose, so each attempt costs time.',
+          '**Two steps are better than one.** A password can be guessed, reused or stolen. With a second step, the attacker also needs your phone or a key. Codes by text message are better than nothing, and codes from an app are better than that.',
+          'The strongest way today is a **passkey**. Your device or your password manager keeps a secret key and proves that it has it. The website never gets the key, and it works only on the right domain. So a false website cannot steal it.',
+          '**What makes a good rule for passwords?** Length helps the most. Allow long passwords and pasting, so that password managers work. Check whether a password is on a list of known stolen ones. Do not force people to change it every few months.',
+          '**Files from other servers.** Suppose you load a library from a public CDN. If somebody changes the file there, foreign code runs on your page. A hash protects you:',
+          { word: ['SRI', 'Subresource Integrity. You write the expected hash of the file into the tag. If the file is different, the browser does not run it.'] },
+          { lines: { lang: 'html', rows: [
+            ['<script src="https://cdn.example/lib.js"', 'A file from a foreign server.'],
+            ['  integrity="sha384-oqVuAfXRKap7f…"', 'The expected hash.'],
+            ['  crossorigin="anonymous"></script>', 'Needed so that the browser may check the file.']
+          ] } },
+          'It works only for a file that never changes. The simplest protection is still to keep the file on your own server.'
         ]
       }
     ],
@@ -149,7 +216,10 @@
       { wrong: 'We have HTTPS, so the website is safe.', right: 'HTTPS only protects the way. XSS and missing checks are still possible.' },
       { wrong: 'The user is logged in, so they may see the order.', right: 'Check whether **this** order belongs to **this** user.' },
       { wrong: 'Hiding a button for users without rights is enough.', right: 'It is only nicer to look at. The server decides.' },
-      { wrong: 'A secret key in the frontend, because nobody looks there.', right: 'Everybody can open the DevTools. Keep keys on the server.' }
+      { wrong: 'A secret key in the frontend, because nobody looks there.', right: 'Everybody can open the DevTools. Keep keys on the server.' },
+      { wrong: 'A CORS error means that my `fetch` is wrong.', right: 'The server does not allow your origin. Its headers have to change, not your code.' },
+      { wrong: 'CORS protects my server.', right: 'It protects the user in the browser. The request arrives anyway, so the server must check every request itself.' },
+      { wrong: 'Cleaning HTML with my own regular expression.', right: 'There are too many tricks. Use a tested library, or show the text as text.' }
     ],
     say: [
       'I never trust the client. Checks in the browser are a help for the user, and the server checks everything again: the data, who is asking, and whether the object belongs to that person.',
@@ -160,7 +230,11 @@
       ['Is validation in the browser useless?', 'No. The user gets the answer at once, and that is good. It is only not a protection.'],
       ['Where do you keep the login token?', 'In an `HttpOnly` cookie. In `localStorage`, every script on the page could read it.'],
       ['What would you check first on an old website?', 'Whether each request with an id checks the owner. Then all places with `innerHTML`, then the cookie settings and the packages.'],
-      ['Why 404 and not 403 for an order of somebody else?', 'With 403 you would confirm that this order exists. With 404 you tell nothing.']
+      ['Why 404 and not 403 for an order of somebody else?', 'With 403 you would confirm that this order exists. With 404 you tell nothing.'],
+      ['Explain CORS in a few sentences.', 'By default, a script may not read answers from another origin. With the header `Access-Control-Allow-Origin`, a server allows it for certain origins. For requests that could change something, the browser asks first, with an `OPTIONS` request. This is the preflight.'],
+      ['What is the difference between escaping and sanitising?', 'Escaping changes special characters, so that the text is shown and not run. Sanitising keeps the HTML but removes dangerous parts. I escape by default, and sanitise only when users may write formatted text.'],
+      ['What is clickjacking, and how do you stop it?', 'A foreign page lays my page invisibly over its own buttons, so the user clicks on my page without knowing it. The header `Content-Security-Policy: frame-ancestors \'none\'` forbids putting my page into an iframe.'],
+      ['Why are passkeys safer than passwords?', 'The website never gets the secret, and the key works only on the right domain. So it cannot be guessed, reused or typed into a false website.']
     ],
     quiz: [
       ['Can the server trust a price that the browser sends?', 'No. It must take the price from its own data.'],
@@ -168,7 +242,11 @@
       ['How do you show a comment from a user safely?', 'As a text, with `textContent` or with `{comment}` in React.'],
       ['Which cookie setting prevents JavaScript from reading the cookie?', '`HttpOnly`.'],
       ['Which attack uses the cookie that the browser sends by itself?', 'CSRF.'],
-      ['What is the difference between 401 and 403?', '401: I do not know who you are. 403: I know you, but you may not do this.']
+      ['What is the difference between 401 and 403?', '401: I do not know who you are. 403: I know you, but you may not do this.'],
+      ['Which side has to change something when you see a CORS error?', 'The server. It has to send the right `Access-Control-Allow-Origin` header.'],
+      ['When does the browser send a preflight?', 'Before requests that are not simple: for example with `PUT` or `DELETE`, with your own headers, or with `Content-Type: application/json`.'],
+      ['Which header forbids others to show your page in an iframe?', '`Content-Security-Policy: frame-ancestors \'none\'`.'],
+      ['What does `integrity="sha384-…"` do?', 'The browser compares the hash of the file with this value. If they differ, it does not run the file.']
     ],
     takeaways: [
       'The browser belongs to the user. The server checks everything.',
@@ -176,7 +254,11 @@
       'HTTPS protects the way, not your code.',
       'Against XSS: show texts as texts.',
       'Against CSRF: `SameSite`, a check of the origin, and no changes with GET.',
-      'There are no secrets in the frontend.'
+      'There are no secrets in the frontend.',
+      'CORS is a permission from the server. The browser checks it.',
+      'Escape text by default. Sanitise only when HTML from users is really needed.',
+      '`frame-ancestors` stops clickjacking.',
+      'A second step at sign-in, or a passkey, helps when a password is stolen.'
     ],
     figures: [
       {
@@ -237,7 +319,12 @@
       ['MDN: Same-origin policy', 'https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy'],
       ['OWASP: CSRF Prevention Cheat Sheet', 'https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html'],
       ['OWASP: Password Storage Cheat Sheet', 'https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html'],
-      ['web.dev: SameSite cookies explained', 'https://web.dev/articles/samesite-cookies-explained']
+      ['web.dev: SameSite cookies explained', 'https://web.dev/articles/samesite-cookies-explained'],
+      ['MDN: CORS', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS'],
+      ['MDN: Clickjacking', 'https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Clickjacking'],
+      ['MDN: Subresource Integrity', 'https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity'],
+      ['OWASP: Authentication Cheat Sheet', 'https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html'],
+      ['MDN: Strict-Transport-Security', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security']
     ],
     portal: {
       good: ['Never trust the client: validate on the server, take prices from your own data, and check on every request that the object belongs to the user.', 'Keep user text as text against XSS, with CSP as a second wall. Against CSRF use SameSite cookies plus an Origin or token check, and never change data on GET.'],

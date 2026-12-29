@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'DOM events: capture, target and bubble phases, and event delegation',
     concepts: ['dom', 'events', 'delegation', 'propagation'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can name the exact order in which listeners run, write safe event delegation, and use the methods that stop an event.',
     ask: ['In which **exact order** do capture and bubble listeners run on nested elements, also on the element you clicked?', 'What is the difference between **`event.target`** and **`event.currentTarget`**?', 'How do you write safe **delegation**, and which events does it miss?', 'What do **`preventDefault`**, **`stopPropagation`** and **`stopImmediatePropagation`** each do?'],
     plain: 'You click on a button inside a list. Who hears about it, and in which order?',
@@ -23,7 +23,9 @@
       need: 'This guide goes deeper into the same topic. It is about the details that interviewers ask for.'
     },
     words: [
-      ['Propagation', 'The way of an event through the page.'], ['Capture phase', 'The way down, from the window to the target.'], ['Bubble phase', 'The way back up.'], ['Target', 'The element where the event started.'], ['currentTarget', 'The element whose listener is running now.'], ['Delegation', 'One listener on a parent for many children.'], ['Default action', 'What the browser does by itself, for example follow a link.'], ['Passive', 'A promise that the listener will not stop the default action.']
+      ['Propagation', 'The way of an event through the page.'], ['Capture phase', 'The way down, from the window to the target.'], ['Bubble phase', 'The way back up.'], ['Target', 'The element where the event started.'], ['currentTarget', 'The element whose listener is running now.'], ['Delegation', 'One listener on a parent for many children.'], ['Default action', 'What the browser does by itself, for example follow a link.'], ['Passive', 'A promise that the listener will not stop the default action.'],
+      ['eventPhase', 'A number that says where the event is at the moment: 1 capture, 2 target, 3 bubble.'],
+      ['Path', 'The list of all elements that the event visits. It is fixed before the first listener runs.']
     ],
     big: [
       'A click does not belong to one element alone. The browser first works out the **path**: from the window, through all parents, to the clicked element. Then the event travels along this path, once down and once up.',
@@ -34,13 +36,20 @@
       {
         title: 'The exact order',
         body: [
+          { word: ['Path', 'Before the first listener runs, the browser writes down all elements from the window to the target. This list does not change any more.'] },
+          'This is important: if a listener moves or removes an element, the event still visits all stations of the old list.',
           { word: ['Propagation', 'It has three parts: capture, target, bubble.'] },
           { word: ['Capture phase', 'Your listener takes part when you write `{ capture: true }`.'] },
           { word: ['Bubble phase', 'This is the normal case, without any option.'] },
           { play: { id: 'order', title: 'Try it', run: true, height: 210, task: 'Write down the order first. Then press Run and click the button.', html: "<div id=\"box\" style=\"padding:12px;border:2px solid gray\">\n  <button>Click</button>\n</div>\n\n<script>\nconst box = document.querySelector('#box');\nconst button = document.querySelector('button');\n\nbox.addEventListener('click', () => console.log('box, bubble'));\nbox.addEventListener('click', () => console.log('box, capture'), { capture: true });\nbutton.addEventListener('click', () => console.log('button, bubble'));\nbutton.addEventListener('click', () => console.log('button, capture'), { capture: true });\n</script>" } },
           'The rule: all capture listeners from the outside to the inside, then all bubble listeners from the inside to the outside. On one element and in one phase, the order in which you added them counts.',
           'On the clicked element itself, capture also comes before bubble. This was different in old browsers. That is why you find wrong answers on the internet.',
-          { think: { q: 'The window, a list and a button each have one capture and one bubble listener. Name the order at a click on the button.', a: 'Capture: window, list, button. Then bubble: button, list, window.' } }
+          { think: { q: 'The window, a list and a button each have one capture and one bubble listener. Name the order at a click on the button.', a: 'Capture: window, list, button. Then bubble: button, list, window.' } },
+          '**Where is the event at the moment?** The event object can tell you:',
+          { word: ['eventPhase', '`event.eventPhase` is 1 on the way down, 2 on the target and 3 on the way up. After the end it is 0.'] },
+          { table: { title: 'The values of eventPhase', head: ['Number', 'Name', 'Where'], rows: [['0', '`Event.NONE`', 'Not on the way, for example after an `await`'], ['1', '`Event.CAPTURING_PHASE`', 'Above the target, on the way down'], ['2', '`Event.AT_TARGET`', 'On the target, for capture **and** bubble listeners'], ['3', '`Event.BUBBLING_PHASE`', 'Above the target, on the way up']] } },
+          { play: { id: 'phase', title: 'Try it', run: true, height: 170, task: 'Click the button and compare the numbers. Then click on the box beside the button. Why does the box now show 2?', html: "<div id=\"box\" style=\"padding:20px;border:2px solid gray\">\n  <button>Click</button>\n</div>\n\n<script>\nconst box = document.querySelector('#box');\nconst button = document.querySelector('button');\n\nfunction show(event) {\n  console.log(event.currentTarget.tagName, 'phase', event.eventPhase);\n}\n\nbox.addEventListener('click', show, { capture: true });\nbutton.addEventListener('click', show);\nbox.addEventListener('click', show);\n</script>" } },
+          'A practical use: `if (event.eventPhase === Event.AT_TARGET)` is true only when the element itself was hit and not one of its children. Most people write `event.target === event.currentTarget`, which means the same. You need this to close a dialog only at a click on its dark background.'
         ]
       },
       {
@@ -144,7 +153,9 @@
       ['Why does my menu not close when I click a certain button?', 'Probably this button calls `stopPropagation`, so `document` does not hear the click. I remove it and check with `contains` in the listener of the menu.'],
       ['When do you not use delegation?', 'With a single element, with events that do not bubble, and with very frequent events such as `pointermove`.'],
       ['What does a listener that returns `false` do?', 'With `addEventListener`, nothing. Only in the old form `onclick="return false"` does it stop the default action.'],
-      ['How does React handle events?', 'It registers its listeners at the root of the app and uses delegation itself. `onClick` runs in the bubble phase, and there is also `onClickCapture`.']
+      ['How does React handle events?', 'It registers its listeners at the root of the app and uses delegation itself. `onClick` runs in the bubble phase, and there is also `onClickCapture`.'],
+      ['What does `event.eventPhase` tell you?', 'Where the event is: 1 on the way down, 2 on the target, 3 on the way up. On the target it is 2 for both kinds of listeners.'],
+      ['A capture listener removes the clicked button from the page. Do the bubble listeners of its old parents still run?', 'Yes. The path is fixed before the first listener runs.']
     ],
     quiz: [
       ['Window, list and button each have a capture listener. In which order do they run?', 'Window, list, button.'],
@@ -152,7 +163,9 @@
       ['Why `closest` and not `event.target`?', 'The click can be on an icon or a text inside the element that you want.'],
       ['Which event do you use in place of `focus` for delegation?', '`focusin`.'],
       ['Which method also stops the other listeners on the same element?', '`stopImmediatePropagation()`.'],
-      ['How do you remove several listeners at once?', 'With the `signal` of an `AbortController`.']
+      ['How do you remove several listeners at once?', 'With the `signal` of an `AbortController`.'],
+      ['Which number has `event.eventPhase` on the clicked element?', '2, `Event.AT_TARGET`.'],
+      ['How do you find out whether the background itself was clicked and not something in it?', '`event.target === event.currentTarget`.']
     ],
     takeaways: [
       'Down (capture), target, up (bubble). On the target, capture comes first too.',
@@ -160,7 +173,8 @@
       'Delegation: `closest`, and then the check with `contains`.',
       '`focus`, `blur`, `mouseenter` and `mouseleave` do not bubble.',
       '`preventDefault` stops the browser, `stopPropagation` the way.',
-      'Remove listeners with a signal.'
+      'Remove listeners with a signal.',
+      'The path is fixed before the first listener runs. `eventPhase` says where the event is now.'
     ],
     figures: [
       {
@@ -204,7 +218,8 @@
       ['MDN: EventTarget: addEventListener()', 'https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener'],
       ['MDN: Event bubbling', 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Event_bubbling'],
       ['MDN: Event: composedPath()', 'https://developer.mozilla.org/en-US/docs/Web/API/Event/composedPath'],
-      ['MDN: Element: button, clicking and focus', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button']
+      ['MDN: Element: button, clicking and focus', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button'],
+      ['MDN: Event: eventPhase', 'https://developer.mozilla.org/en-US/docs/Web/API/Event/eventPhase']
     ],
     portal: {
       good: ['Capture listeners run from `window` down, bubble listeners from the target up. On the target, capture runs first. `target` is where it began, `currentTarget` is where your listener is.', 'Delegate with `closest` plus `contains`, use `focusin` or capture for events that do not bubble, and avoid `stopPropagation` because it breaks listeners elsewhere.'],

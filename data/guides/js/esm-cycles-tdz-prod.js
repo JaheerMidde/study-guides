@@ -16,7 +16,7 @@
     level: 'Hard',
     title: '"Cannot access X before initialization" only in the production build: ESM cycles and evaluation order',
     concepts: ['javascript', 'esm', 'bundlers', 'tdz'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain in which order files run, why two files that import each other can crash, and why this sometimes only happens in the finished version.',
     ask: ['Does it crash **only** in the finished version, or also while developing?', 'Do several pages share the code?', 'Are there `index.js` files that pass everything on?', 'Is the message readable, or are the names shortened?'],
     plain: 'While developing everything works. The tests are green. After the release the page is white: `Cannot access \'P\' before initialization`. There is no `P` anywhere in your code. What has happened?',
@@ -25,7 +25,8 @@
       need: 'If file A imports file B, and B imports A, one of the two must run **first**, although it needs the other. Usually it goes well. Which one it is can change through the build.'
     },
     words: [
-      ['Module graph', 'The map of who imports whom.'], ['Import cycle', 'A circle in this map.'], ['Linking', 'First all imports are connected.'], ['Evaluation', 'Then the files run.'], ['Live binding', 'An import is a connection, not a copy.'], ['Dead zone', 'A `const` exists, but its line has not run yet.'], ['Top-level read', 'Reading an import immediately when the file runs.'], ['Entry', 'The file where it begins.'], ['Leaf module', 'A file that imports nothing.'], ['Barrel file', 'An `index.js` that only passes things on.']
+      ['Module graph', 'The map of who imports whom.'], ['Import cycle', 'A circle in this map.'], ['Linking', 'First all imports are connected.'], ['Evaluation', 'Then the files run.'], ['Live binding', 'An import is a connection, not a copy.'], ['Dead zone', 'A `const` exists, but its line has not run yet.'], ['Top-level read', 'Reading an import immediately when the file runs.'], ['Entry', 'The file where it begins.'], ['Leaf module', 'A file that imports nothing.'], ['Barrel file', 'An `index.js` that only passes things on.'],
+      ['Base class', 'The class behind extends. It is read immediately when the file runs.']
     ],
     big: [
       { figure: 'circle' },
@@ -69,7 +70,19 @@
           ] } },
           { play: { id: 'kinds', title: 'Try it: the same in one file', js: "const attempt = f => { try { return f(); } catch (e) { return e.name; } };\n\nconsole.log('const   ', attempt(() => RATE));\nconsole.log('class   ', attempt(() => new Cart()));\nconsole.log('function', attempt(() => tax(100)));\nconsole.log('var     ', attempt(() => old));\n\nconst RATE = 0.18;\nclass Cart {}\nfunction tax(n) { return typeof n; }\nvar old = 1;", task: 'Let `tax` use `RATE`. Does the third line still survive?' } },
           'So "just make a `function` out of it" helps only sometimes. If this function itself reads a `const` that is not ready, it crashes there.',
-          { think: { q: 'In the finished version it says `Cannot read properties of undefined` instead. Can this be the same mistake?', a: 'Yes. Some tools turn `const` into `var` while building. Then there is no clear error, but a silent `undefined`.' } }
+          { think: { q: 'In the finished version it says `Cannot read properties of undefined` instead. Can this be the same mistake?', a: 'Yes. Some tools turn `const` into `var` while building. Then there is no clear error, but a silent `undefined`.' } },
+          '**The most frequent victim is `extends`.** A class line looks as if it only described something. But `class Cart extends Base` has to **read** `Base` at once, when the file runs:',
+          { word: ['Base class', 'It must be finished before the line with `extends`. So `extends` is a top-level read, although you see no call and no brackets.'] },
+          { lines: { title: 'A circle through a base class', lang: 'js', rows: [
+            ["import { Dialog } from './dialog.js';", 'In `base.js`. The base class wants to open a dialog.'],
+            ['export class Base { ask() { return new Dialog(); } }', 'Harmless: `Dialog` is only read when somebody calls `ask`.'],
+            ["import { Base } from './base.js';", 'In `dialog.js`.'],
+            ['export class Dialog extends Base {}', 'Dangerous: reads `Base` at once.']
+          ] } },
+          'If you enter at `dialog.js`, `base.js` runs first, and everything is fine. If you enter at `base.js`, then `dialog.js` runs first, and `Base` is still in the dead zone.',
+          { table: { title: 'Two messages, one cause', head: ['Message', 'When'], rows: [['`Cannot access \'Base\' before initialization`', 'ES modules, or a build that keeps `const` and `class`'], ['`Class extends value undefined is not a constructor or null`', 'CommonJS, or a tool that made `var` out of it']] } },
+          { play: { id: 'ext', title: 'Try it: both messages', task: 'Which of the two tells you more clearly what to do?', js: "const attempt = f => { try { f(); } catch (e) { console.log(e.message); } };\n\nattempt(() => {\n  class Dialog extends Base {}\n  class Base {}\n});\n\nattempt(() => {\n  class Dialog extends OldBase {}\n  var OldBase = class {};\n});" } },
+          'The repair is the same as always: the base class knows nothing about its children. If it needs a dialog, somebody hands it over as an argument.'
         ]
       },
       {
@@ -133,7 +146,8 @@
       { wrong: '"It works while developing, so also in the build."', right: 'The order can be different there.' },
       { wrong: 'Swapping import lines as a repair.', right: 'Remove the circle.' },
       { wrong: '"The build would warn me."', right: 'Often not. Check with madge.' },
-      { wrong: 'Importing from your own `index.js` inside a folder.', right: 'Directly from the file.' }
+      { wrong: 'Importing from your own `index.js` inside a folder.', right: 'Directly from the file.' },
+      { wrong: 'A base class that imports one of its children.', right: '`extends` reads at once, so this circle crashes from one of its two sides. Hand the child over as an argument.' }
     ],
     say: [
       'Modules are first connected and then run: first everything a file needs, then the file itself.',
@@ -145,7 +159,8 @@
       ['How do you recognise it if the message is a different one?', 'By the pattern: only in the build, right at the start, and something is `undefined` that is certainly exported. Then I look for a circle.'],
       ['Can one simply forbid circles?', 'With a lint rule, yes. In old code I first freeze the number: no new ones, and the old ones one by one.'],
       ['Why does `export default function` survive but not `export default {}`?', 'A function declaration is complete when connecting. An object only comes into being when the line runs.'],
-      ['Two classes really need each other. What do you do?', 'Mostly only one of them needs the other when starting. The other one receives it as an argument, or asks for it later in a method.']
+      ['Two classes really need each other. What do you do?', 'Mostly only one of them needs the other when starting. The other one receives it as an argument, or asks for it later in a method.'],
+      ['What does `Class extends value undefined` tell you?', 'The base class was not ready when the line with `extends` ran. Mostly it is a circle of imports in which the base class imports one of its children.']
     ],
     quiz: [
       ['What happens before the first file runs?', 'All imports are connected with their exports.'],
@@ -153,14 +168,16 @@
       ['When is a circle dangerous?', 'If something from it is read immediately while running.'],
       ['Which exports survive reading too early?', 'Function declarations.'],
       ['Why can the build behave differently?', 'Shared code gets one single order for all pages.'],
-      ['What is a leaf module?', 'A file that imports nothing. It is always finished in time.']
+      ['What is a leaf module?', 'A file that imports nothing. It is always finished in time.'],
+      ['Is `class A extends B {}` a read at the top level?', 'Yes. `B` must be finished when this line runs.']
     ],
     takeaways: [
       'First what I need, then I myself.',
       'Dangerous is reading at once, not the circle itself.',
       'The entrance decides who runs first.',
       'What both need goes into a leaf.',
-      'A check prevents the next one.'
+      'A check prevents the next one.',
+      '`extends` reads its base class at once. A base class must not import its children.'
     ],
     figures: [
       {

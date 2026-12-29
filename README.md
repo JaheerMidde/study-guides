@@ -21,3 +21,5 @@ Edit `data/guides/<track>/<id>.js`, then rebuild the index:
 ```bash
 npm run build
 ```
+
+The build stops if a guide has lost a topic. `scripts/topics.json` lists the topics of each guide, and the gaps that are still open (`node scripts/topics.js --gaps`).

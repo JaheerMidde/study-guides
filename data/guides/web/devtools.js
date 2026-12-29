@@ -15,7 +15,7 @@
     level: 'Easy',
     title: 'Browser DevTools: inspect, debug and measure',
     concepts: ['devtools', 'debugging', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can open the DevTools, choose the right panel for a problem, and find out why something looks wrong, does not work or loads slowly.',
     ask: ['How do you find out **why an element looks wrong**?', 'How do you find a mistake in JavaScript with the **Console** and with **breakpoints**?', 'How do you check **requests**, and see what a slow connection does?', 'What do the **Performance**, **Application** and **Lighthouse** panels and **device mode** add?'],
     plain: 'My page does not do what I want. How do I find the reason?',
@@ -24,7 +24,11 @@
       need: 'Use a computer with Chrome or Edge. Phones have no DevTools. Open them now with **F12**, or with **Cmd + Option + I** on a Mac, and try each step on this page.'
     },
     words: [
-      ['DevTools', 'Tools in the browser with which you look inside a page.'], ['Panel', 'One tab in the DevTools, such as Elements or Network.'], ['Console', 'The panel for error messages and your own output.'], ['Breakpoint', 'A mark on a line. The code stops there.'], ['Scope', 'All variables that exist at the place where the code stopped.'], ['Call stack', 'The list of functions that called each other to get here.'], ['Status code', 'A number that says how a request ended.'], ['Throttling', 'Making the connection or the processor slow on purpose.'], ['Cache', 'Files that the browser has saved from an earlier visit.']
+      ['DevTools', 'Tools in the browser with which you look inside a page.'], ['Panel', 'One tab in the DevTools, such as Elements or Network.'], ['Console', 'The panel for error messages and your own output.'], ['Breakpoint', 'A mark on a line. The code stops there.'], ['Scope', 'All variables that exist at the place where the code stopped.'], ['Call stack', 'The list of functions that called each other to get here.'], ['Status code', 'A number that says how a request ended.'], ['Throttling', 'Making the connection or the processor slow on purpose.'], ['Cache', 'Files that the browser has saved from an earlier visit.'],
+      ['Waterfall', 'The bars in the Network panel. They show when each request started and how long it took.'],
+      ['Computed value', 'The final value of a CSS property, after all rules have been applied.'],
+      ['Local override', 'Your own version of a file that the browser uses instead of the one from the server.'],
+      ['Cookie', 'A small text that a website stores in the browser. The browser sends it back with each request.']
     ],
     big: [
       'When something is wrong, beginners often change the code and hope. That takes long. The DevTools show you what the browser really did. Then you only have to compare: what did I expect, and what happened?',
@@ -47,7 +51,11 @@
           'If your rule does not appear at all, its selector does not match the element. If it is crossed out, it lost. So you know at once what to look for.',
           'You can click on a value and change it. The page changes immediately. **But:** the change is gone when you load the page again. Copy it into your file.',
           { play: { id: 'look', title: 'Practise here', task: 'The heading should be blue. Right-click it, choose **Inspect**, and look in Styles for the crossed-out line. Then repair the code.', height: 120, html: '<style>\n#top { color: red; }\n.title { color: blue; }\n</style>\n\n<h2 id="top" class="title">I should be blue</h2>', solution: '<style>\n.title { color: blue; }\n</style>\n\n<h2 id="top" class="title">I should be blue</h2>' } },
-          { think: { q: 'Your rule does not appear in the Styles tab. What is the reason?', a: 'The selector does not match, for example because of a typing mistake in the class name. Or the CSS file was not loaded at all.' } }
+          { think: { q: 'Your rule does not appear in the Styles tab. What is the reason?', a: 'The selector does not match, for example because of a typing mistake in the class name. Or the CSS file was not loaded at all.' } },
+          'Sometimes there are twenty rules for one element, and you only want to know the end result. For that there is the tab **Computed**, next to Styles.',
+          { word: ['Computed value', 'The final value of a property, after the cascade, inheritance and all units have been worked out. `1.5rem` becomes `24px` here.'] },
+          'It answers two questions quickly. **How large is this box really?** At the top you see the box model with the real numbers for content, padding, border and margin. **Where does this value come from?** Open the arrow next to a property, and you see the rule and the file.',
+          'You can also **force a state**. A menu that opens with `:hover` disappears as soon as you move the mouse to the DevTools. Press **:hov** in the Styles tab and tick `:hover`. Now it stays open, and you can look at it in peace.'
         ]
       },
       {
@@ -63,7 +71,10 @@
           'If there are many errors, **always start with the first one**. The others are often only a result of it.',
           'With `console.log` you show values yourself. Give them a name, so that you recognise them: `console.log({ price, count })`.',
           { play: { id: 'error', title: 'Try it', run: true, height: 130, task: 'Run it and read the error. What is wrong? Repair the code.', html: "<h2>Notebook</h2>\n\n<script>\nconst title = document.querySelector('.title');\ntitle.textContent = 'New title';\n</script>", solution: "<h2 class=\"title\">Notebook</h2>\n\n<script>\nconst title = document.querySelector('.title');\ntitle.textContent = 'New title';\n</script>" } },
-          { think: { q: 'The message says "Cannot set properties of null". Which value is null, and why?', a: '`title` is `null`. `querySelector` found no element with the class `title`, because the heading has no class.' } }
+          { think: { q: 'The message says "Cannot set properties of null". Which value is null, and why?', a: '`title` is `null`. `querySelector` found no element with the class `title`, because the heading has no class.' } },
+          '**The most common errors, and what they mean:**',
+          { table: { head: ['Message', 'What it means', 'Where to look'], rows: [['`x is not defined`', 'This name does not exist here.', 'A typing mistake, or the variable is in another scope'], ['`Cannot read properties of undefined`', 'You read something from a value that is not there.', 'The value **before** the dot'], ['`x is not a function`', 'You call something that is no function.', 'Print it with `console.log(typeof x)`'], ['`Unexpected token`', 'The grammar is wrong.', 'A bracket or a quote is missing, often one line above'], ['`Failed to load resource: 404`', 'A file was not found.', 'The path in `src` or `href`'], ['`blocked by CORS policy`', 'The other server does not allow your page to read the answer.', 'The settings of that server, not your code']] } },
+          'An error often shows several lines below it. That is the **stack trace**. The first line is where it happened, and the lines below say who called this function. Look for the first line with a file of your own.'
         ]
       },
       {
@@ -76,7 +87,8 @@
           { table: { title: 'The buttons', head: ['Button', 'What it does'], rows: [['Resume', 'Go on until the next breakpoint'], ['Step over', 'Run this line, and stop at the next one'], ['Step into', 'Go into the function that is called here'], ['Step out', 'Run the function to its end']] } },
           { demo: 0 },
           'You can also write `debugger;` into your code. The browser stops there when the DevTools are open. Remove it again before you save your work.',
-          { think: { q: 'What can a breakpoint do that `console.log` cannot?', a: 'You see **all** variables and not only the ones that you thought of. And you can go on line by line, without changing the code.' } }
+          { think: { q: 'What can a breakpoint do that `console.log` cannot?', a: 'You see **all** variables and not only the ones that you thought of. And you can go on line by line, without changing the code.' } },
+          'Below Scope there is a field called **Watch**. Type an expression there, for example `price * count`. It is calculated again at each stop. So you see at which line the value becomes wrong.'
         ]
       },
       {
@@ -93,17 +105,48 @@
         ]
       },
       {
+        title: 'Reading the waterfall',
+        body: [
+          'At the right of the Network panel, each request has a coloured bar. Together they look like a waterfall, because most requests start a little later than the ones above.',
+          { word: ['Waterfall', 'The bars in the Network panel. Their position shows when a request started, and their length shows how long it took.'] },
+          'Move the mouse over a bar, or open the tab **Timing**. The bar has parts, and you know most of them from the first guide:',
+          { table: { title: 'The parts of a bar', head: ['Part', 'What happens', 'If it is long'], rows: [['Queueing', 'The browser has not started yet', 'Too many requests at once, or others are more important'], ['DNS Lookup, Initial connection, SSL', 'Find the server, TCP and TLS', 'The server is far away. This appears only at the first request to a server.'], ['**Waiting for server response**', 'The request is there, and the server thinks', 'The server is slow: a database, or too much work'], ['**Content Download**', 'The data arrives', 'The file is too big, or the connection is slow']] } },
+          'So one look tells you whether to talk to the people of the server or to make your file smaller.',
+          '**The shape matters too.** Look for stairs: a request starts only when the one before is finished. Then one file discovers the next one, or your code waits with `await` where it does not have to. Requests that start together are faster.',
+          'The blue line is `DOMContentLoaded`, and the red line is `load`. You know both from the guide on events.',
+          { think: { q: 'A bar consists almost only of "Waiting for server response": 1.8 seconds. The file has 2 KB. Would a smaller file help?', a: 'No. The download is not the problem. The server needs 1.8 seconds before it answers. Look there.' } }
+        ]
+      },
+      {
+        title: 'Changing requests to test your page',
+        body: [
+          'What does your page do when the server is down? You do not have to switch off a server for that. The Network panel can pretend it. The names here are from Chrome, and they can differ a little between versions:',
+          { table: { title: 'Playing through problems', head: ['What you want to test', 'How'], rows: [['One file is missing', 'Right-click the request, then **Block request URL**. Reload the page.'], ['No internet', 'Choose **Offline** where you choose the slow connection.'], ['The same request again', 'Right-click, then **Replay XHR**. It works for requests from JavaScript.'], ['Another answer of the server', 'Right-click, then **Override content**. Change the text and save it.']] } },
+          { word: ['Local override', 'Your own version of a file or an answer. The browser uses it instead of the one from the server, as long as the DevTools are open.'] },
+          'Overrides are very useful. You can test an empty list, a very long name or a wrong value without touching the server. You can even try a repair on a live website, and only you see it.',
+          'Do not forget to switch them off. Otherwise you wonder tomorrow why nothing changes. Chrome shows a small sign at the Sources tab while overrides are active.',
+          { think: { q: 'Your page should show "No orders yet" for an empty list. How do you check that without the server?', a: 'Override the answer of the request with `[]` and load the page again.' } }
+        ]
+      },
+      {
         title: 'It is slow: Performance and Lighthouse',
         body: [
           '**Lighthouse** is the quick way. It loads the page, gives points from 0 to 100, and lists what you can improve: speed, accessibility and more. Run it in a private window, so that browser extensions do not change the result.',
           '**Performance** is the exact way. You record a few seconds and see what the browser did in this time. Long yellow blocks are JavaScript that runs too long. In this time, the page does not react.',
           { callout: { kind: 'tip', title: 'Your computer is too fast', paras: ['You probably work with a fast computer and a good network. Many users do not. Set the CPU to **4x slowdown** before you record.'] } },
-          { think: { q: 'Lighthouse gives 95 points on your computer. Is the page fast for everybody?', a: 'You cannot know that. It was one load on one machine. For real users you need measurements from their visits.' } }
+          { think: { q: 'Lighthouse gives 95 points on your computer. Is the page fast for everybody?', a: 'You cannot know that. It was one load on one machine. For real users you need measurements from their visits.' } },
+          '**Reading a recording.** The row **Main** shows what the thread of your page did, from left to right. A wide block took long. Below each block stand the functions that it called. So you go down until you find the function in which the time was really spent.',
+          'The colours help: yellow is JavaScript, purple is style and layout, and green is painting. A block longer than 50 milliseconds is a **long task** and gets a red corner. A click that comes during a long task has to wait.',
+          'There is also the panel **Coverage**. You find it in the menu with the three dots under **More tools**. It shows for each CSS and JavaScript file how many bytes were really used. A bar in each row shows the used and the unused part.',
+          'If a file is 80 percent red, the visitor downloads a lot for nothing. But be careful before you delete it. The code may be needed after a click, or on another page.'
         ]
       },
       {
         title: 'Stored data and small screens',
         body: [
+          'A website can keep data in your browser. You need to know the places, because old data there causes strange problems:',
+          { word: ['Cookie', 'A small text for one website. The browser sends it with **every** request to that website. Typical use: staying signed in.'] },
+          { table: { title: 'Where a website stores things', head: ['Place', 'How long?', 'Sent to the server?'], rows: [['Cookie', 'Until its date, or until the browser is closed', 'Yes, by itself'], ['`localStorage`', 'Until somebody deletes it', 'No'], ['`sessionStorage`', 'Until this tab is closed', 'No'], ['Cache', 'As long as the server allowed', 'No']] } },
           'The **Application** panel shows what the page has saved in the browser: cookies, `localStorage` and the cache. This explains problems that only one user has. You can also delete everything here, to test the page like a new visitor.',
           '**Device mode** is the small icon with a phone and a tablet. It shows the page in the size of a phone and simulates touch.',
           { figure: 'device' },
@@ -122,7 +165,8 @@
         'On a live website the code is shortened: no spaces, and names such as `a` and `b`. A **source map** tells the DevTools which original line belongs to it. So you can debug your real files.'
       ] },
       { title: 'Be careful with exported requests', body: [
-        'You can save the whole network list as a HAR file, or copy a request with **Copy as cURL**. Both can hold cookies and access tokens. Treat them like a password.'
+        'You can save the whole network list as a **HAR file** (HTTP Archive). A colleague can open it and sees every request. You can also copy a request with **Copy as cURL**. cURL is a program for the terminal that sends requests.',
+        'Both contain the cookies and the **access tokens**, which are the texts that prove who you are. Whoever has them can use your account. So treat such a file like a password, and never put it into a public place.'
       ] }
     ],
     walk: [
@@ -136,7 +180,9 @@
       { wrong: 'The console is empty, so the code is right.', right: 'Code can be wrong without an error. Use a breakpoint and look at the values.' },
       { wrong: 'Starting with the last error in the list.', right: 'Start with the first one. The others often follow from it.' },
       { wrong: 'My change does nothing, so it must be wrong.', right: 'Maybe you see an old file. Tick **Disable cache** and load the page again.' },
-      { wrong: 'It is fast on my computer.', right: 'Test with throttling, for the network and for the CPU.' }
+      { wrong: 'It is fast on my computer.', right: 'Test with throttling, for the network and for the CPU.' },
+      { wrong: 'A request is slow, so the file must be too big.', right: 'Look at the parts of its bar first. A long "Waiting for server response" means that the server is slow.' },
+      { wrong: 'Coverage shows 80 percent unused, so I delete that code.', right: 'It only means that this visit did not use it. Click through the page first, and load rarely used code later.' }
     ],
     say: [
       'I start with the symptom and choose the panel. If something looks wrong, I use Elements. The Styles tab shows every matching rule, and a crossed-out line tells me that another rule won.',
@@ -147,7 +193,10 @@
       ['How do you find the code behind a button?', 'I select it in Elements and open the tab **Event Listeners**. It has a link to the code. If that is not clear, I set an event listener breakpoint for `click`.'],
       ['The problem exists only on the live website. What do you do?', 'I open the DevTools there, and look at Console and Network. I check that the source maps work, and compare the data with my local version.'],
       ['How do you find out why a request failed?', 'First the status code. Then I compare what I sent with what the server expects, and read the Response. It often holds a message.'],
-      ['How do you find a memory leak?', 'I take two pictures of the memory in the **Memory** panel, before and after an action that I repeat. Then I compare what has grown.']
+      ['How do you find a memory leak?', 'I take two pictures of the memory in the **Memory** panel, before and after an action that I repeat. Then I compare what has grown.'],
+      ['How do you read the waterfall in the Network panel?', 'Each bar shows when a request started and how long it took. A long waiting part means a slow server, and a long download means a large file. If requests form stairs, they wait for each other and could perhaps start earlier.'],
+      ['How do you test an error of the server without changing the server?', 'I block the request in the Network panel, or I use a local override and change the answer. I also try Offline.'],
+      ['What does the Computed tab show?', 'The final value of each CSS property, after the cascade and inheritance. I also see the box model with real numbers, and from which rule a value comes.']
     ],
     quiz: [
       ['A rule is crossed out in Styles. What does that mean?', 'The rule matches, but another one won. Or the property is not valid, and then there is a warning sign.'],
@@ -155,7 +204,10 @@
       ['A breakpoint is on line 10. Has line 10 already run when the code stops?', 'No. The code stops **before** the line.'],
       ['Why should you tick Disable cache?', 'So that you always see the newest files while you work.'],
       ['Where do you see what a page has stored in the browser?', 'In the Application panel.'],
-      ['There is no error, but the value is wrong. What do you do?', 'Set a breakpoint and look at the variables in Scope.']
+      ['There is no error, but the value is wrong. What do you do?', 'Set a breakpoint and look at the variables in Scope.'],
+      ['Where do you see the real width of a box, including padding and border?', 'In Elements, in the tab **Computed**, in the picture of the box model.'],
+      ['"Waiting for server response" takes 2 seconds. Who has to act?', 'The people of the server. Your file size does not matter here.'],
+      ['How do you keep a `:hover` menu open while you inspect it?', 'Press **:hov** in the Styles tab and tick `:hover`.']
     ],
     takeaways: [
       'Start with the problem, then choose the panel.',
@@ -163,7 +215,10 @@
       'Read the first error first.',
       'A breakpoint stops before the line and shows all values.',
       'Work with the cache disabled, and test with a slow connection.',
-      'Changes in the DevTools are only a test. Write them into your file.'
+      'Changes in the DevTools are only a test. Write them into your file.',
+      'Styles shows all rules, Computed shows the final values.',
+      'The waterfall shows whether a request waits for the server or for the download.',
+      'Block requests or override answers to test errors.'
     ],
     figures: [
       {
@@ -223,7 +278,10 @@
       ['Chrome: Network features reference', 'https://developer.chrome.com/docs/devtools/network/reference'],
       ['Chrome: Performance panel', 'https://developer.chrome.com/docs/devtools/performance/overview'],
       ['Chrome: Lighthouse overview', 'https://developer.chrome.com/docs/lighthouse/overview'],
-      ['web.dev: Web Vitals', 'https://web.dev/articles/vitals']
+      ['web.dev: Web Vitals', 'https://web.dev/articles/vitals'],
+      ['Chrome: Network features reference', 'https://developer.chrome.com/docs/devtools/network/reference'],
+      ['Chrome: Local overrides', 'https://developer.chrome.com/docs/devtools/overrides'],
+      ['Chrome: Coverage', 'https://developer.chrome.com/docs/devtools/coverage']
     ],
     portal: { good: ['Pick the panel from the symptom: Elements for looks, Console and Sources for behaviour, Network for missing or slow files, Performance and Lighthouse for speed, Application for stored data.', 'Test with the cache off and throttling on, fix the source file, and repeat the steps that showed the fault.'], code: { lang: 'js', tags: ['devtools', 'debugging', 'performance'], src: '// In the Console only\n$0;                    // selected element\n$$(\'button\');          // all buttons as an array\ngetEventListeners($0); // listeners on the selected element\ndebugger;              // pause here when DevTools is open' } },
   });

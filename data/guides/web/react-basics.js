@@ -16,16 +16,22 @@
     level: 'Easy',
     title: 'React basics: components, JSX, props, state and effects',
     concepts: ['react', 'state', 'props', 'effects'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a small page with React: components, props, state, lists and a form.',
     ask: ['What is the difference between **props** and **state**?', 'What causes a React component to **render again**?', 'Why do lists need a **`key`**, and why is the array index risky?', 'When do you really need **`useEffect`**, and when not?'],
     plain: 'What is React, and how do I build a page with it?',
     start: {
       know: 'You know functions, objects, arrays with `map`, and what a click event is.',
-      need: 'If you want to try the code, open `react.new` in the browser or create a project with `npm create vite@latest`. The live boxes in this guide show the behaviour without React.'
+      need: 'If you want to try the code, open `react.new` in the browser or create a project with `npm create vite@latest`. The live boxes in this guide show the behaviour without React. This is a long guide, so read it in two parts: first up to the forms, then the rest.'
     },
     words: [
-      ['React', 'A library for building user interfaces.'], ['Component', 'A function that returns a part of the page.'], ['JSX', 'HTML-like code inside JavaScript.'], ['Props', 'Values that a component gets from its parent.'], ['State', 'Values that a component remembers and can change.'], ['Hook', 'A React function whose name begins with `use`.'], ['Render', 'React calls your component to find out what should be on the page.'], ['Key', 'A fixed name for one item in a list.'], ['Effect', 'Code for something outside of React.']
+      ['React', 'A library for building user interfaces.'], ['Component', 'A function that returns a part of the page.'], ['JSX', 'HTML-like code inside JavaScript.'], ['Props', 'Values that a component gets from its parent.'], ['State', 'Values that a component remembers and can change.'], ['Hook', 'A React function whose name begins with `use`.'], ['Render', 'React calls your component to find out what should be on the page.'], ['Key', 'A fixed name for one item in a list.'], ['Effect', 'Code for something outside of React.'],
+      ['Element', 'A small description of one part of the page. JSX creates it.'],
+      ['Commit', 'React writes the differences into the real page.'],
+      ['children', 'What stands between the opening and the closing tag of a component.'],
+      ['Ref', 'A place that keeps a value without causing a render.'],
+      ['Context', 'A way to give a value to many components without passing it through each level.'],
+      ['Error boundary', 'A component that shows a replacement when something inside it crashes.']
     ],
     big: [
       'With plain JavaScript you change the page yourself: find the element, change the text, add a row, remove a class. When a page gets large, it is easy to forget one of these places.',
@@ -40,6 +46,9 @@
           { word: ['React', 'It is a normal package from npm. Your code imports it.'] },
           { word: ['Component', 'A function whose name begins with a capital letter. It returns what should be on the page.'] },
           { word: ['JSX', 'It looks like HTML, but it is JavaScript. The build tool translates it.'] },
+          '**What does the build tool make of it?** `<h1>Hello</h1>` becomes a function call. The result is a small, plain object: the type is `h1`, and the content is `Hello`.',
+          { word: ['Element', 'Such a plain object. It describes what should be on the page. It is not a part of the DOM.'] },
+          'So a component does not draw anything. It gives React a description. This is why React can compare two descriptions quickly, before it touches the page.',
           { lines: { lang: 'jsx', rows: [
             ['function Welcome() {', 'A component with the name `Welcome`.'],
             ["  const name = 'Asha';", 'Normal JavaScript.'],
@@ -65,7 +74,18 @@
           ] } },
           'Data goes only in one direction: from the parent to the child. The child may read its props, but it must **not change** them.',
           { figure: 'down' },
-          { think: { q: 'A child needs to tell its parent that a button was clicked. How, if data only goes down?', a: 'The parent passes a function as a prop, for example `onDelete`. The child calls it. So the message goes up.' } }
+          { think: { q: 'A child needs to tell its parent that a button was clicked. How, if data only goes down?', a: 'The parent passes a function as a prop, for example `onDelete`. The child calls it. So the message goes up.' } },
+          'There is one prop with a special name. Everything that you write **between** the tags of a component arrives as `children`:',
+          { word: ['children', 'The prop that holds what stands between the opening and the closing tag.'] },
+          { lines: { lang: 'jsx', rows: [
+            ['function Card({ title, children }) {', 'Takes a title, and whatever stands between the tags.'],
+            ['  return <section><h2>{title}</h2>{children}</section>;', 'Puts the content in its place.'],
+            ['}', 'The card does not know what is inside.'],
+            ['<Card title="Profile">', 'The opening tag, with a normal prop.'],
+            ['  <p>Asha, Pune</p>', 'This is `children`.'],
+            ['</Card>', 'The closing tag.']
+          ] } },
+          'That is how you build frames that fit everything: cards, dialogs, page layouts. The parent decides about the content, and the component decides about the frame.'
         ]
       },
       {
@@ -85,6 +105,18 @@
           { stepper: 'render' },
           'Why not a normal variable? `let count = 0` would start at 0 again at every render. And React would not notice that you changed it.',
           { think: { q: 'After `setCount(count + 1)`, you write `console.log(count)` in the next line. You see the old value. Why?', a: '`count` keeps its value for the whole render. The new value exists only in the next render.' } }
+        ]
+      },
+      {
+        title: 'What React does after a change',
+        body: [
+          'You call `setCount(1)`. What happens until the user sees the 1? React works in clear phases. If you know them, most surprises disappear.',
+          { ordered: ['**Trigger:** `setCount` tells React that something has changed. React notes it and does not start at once.', '**Render:** React calls your component function. It gets a new description of the page.', '**Compare:** React compares the new description with the one before. This is called **reconciliation**.', '**Commit:** React writes only the differences into the DOM. After that, the browser paints them.'] },
+          { word: ['Commit', 'The phase in which React changes the real DOM. Everything before it was only calculation.'] },
+          '**Rendering is not the same as changing the page.** If the new description is equal to the old one, nothing is written into the DOM. The function ran, but the page stays as it is.',
+          '**Why does React wait before it starts?** Often one click changes several states. React collects them until your click function is finished, and then renders once. This is called **batching**. Without it, the user could see half-finished pages.',
+          'From this follows an important rule. A component must be **pure**. With the same props and state, it returns the same result, and it changes nothing outside. No request, no timer and no `document.title` during the render. React may call your function more often than you think.',
+          { think: { q: 'In one click you call `setName(\'Asha\')`, `setAge(25)` and `setCity(\'Pune\')`. How often does React render the component?', a: 'Once. React collects all changes from the same event and then renders a single time.' } }
         ]
       },
       {
@@ -151,6 +183,58 @@
           { list: ['You can calculate something from the state. Then calculate it directly in the component: `const total = items.length`.', 'Something should happen after a click. Then do it in the function for the click.'] },
           { think: { q: 'You have a list of products and want to show the sum. Do you need a second state and an effect?', a: 'No. Calculate the sum while rendering. Then it can never be different from the list.' } }
         ]
+      },
+      {
+        title: 'Refs: values and elements without a render',
+        body: [
+          'Sometimes you want to keep a value, but the page does not depend on it. For example the id of a timer. A state would cause a render for nothing. A normal variable would be gone after the next render.',
+          { word: ['Ref', 'An object with one property, `current`. React keeps it between the renders. When you change it, React does not render.'] },
+          { table: { title: 'State or ref?', head: ['', '`useState`', '`useRef`'], rows: [['Does it survive a render?', 'Yes', 'Yes'], ['Does a change cause a render?', '**Yes**', '**No**'], ['How do you change it?', 'With the setter', '`ref.current = value`'], ['Use it for', 'Everything that you see on the page', 'Timers, elements, helper values']] } },
+          'The most common use is to reach a real element of the page. React normally does everything for you, but it cannot guess where the cursor should be:',
+          { lines: { lang: 'jsx', rows: [
+            ['const inputRef = useRef(null);', 'An empty ref at the start.'],
+            ['<input ref={inputRef} />', 'After the commit, React puts the real `<input>` into `inputRef.current`.'],
+            ['<button onClick={() => inputRef.current.focus()}>', 'Now you can call a method of the element, as in the guide on the DOM.'],
+            ['  Search', 'A click puts the cursor into the field.'],
+            ['</button>', 'The button ends.']
+          ] } },
+          'Do not read or write `ref.current` during the render. The element is not there yet at the first time. Use it in click functions and in effects.',
+          { think: { q: 'You keep the number of clicks in a ref and show it on the page. What does the user see?', a: 'Always the old number. The ref changes, but React does not render. What is on the page belongs in the state.' } }
+        ]
+      },
+      {
+        title: 'Context: one value for many components',
+        body: [
+          'The name of the signed-in user is needed at the top of the page and also ten levels deeper. You could pass it as a prop through all ten levels. Nine of these components do not need it. This is called **prop drilling**.',
+          { word: ['Context', 'A value that a component offers to everything inside it, no matter how deep.'] },
+          { lines: { lang: 'jsx', rows: [
+            ["const UserContext = createContext(null);", 'Creates the context, once, outside of the components. `null` is used when nobody offers a value.'],
+            ['<UserContext value={user}>', 'Offers the value to everything between the tags. In older code you see `<UserContext.Provider value={user}>`.'],
+            ['  <Page />', 'Knows nothing about it.'],
+            ['</UserContext>', 'Here the offer ends.'],
+            ['const user = useContext(UserContext);', 'Somewhere deep inside: takes the value of the nearest offer above.']
+          ] } },
+          'When the value changes, **every** component that reads it renders again. So a context is good for things that change rarely: the user, the language, light or dark. For a text field that changes with every key, it is a bad place.',
+          'And first ask yourself whether you need it. Often it is enough to use `children`, or to pass the prop two levels down.',
+          { think: { q: 'A component uses `useContext(UserContext)`, but nobody above offers a value. What does it get?', a: 'The value from `createContext(…)`, here `null`. So `user.name` would be an error. Check for it.' } }
+        ]
+      },
+      {
+        title: 'When a component crashes',
+        body: [
+          'If an error happens during a render, React does not know what should be on the page. So it removes **everything**. The user sees a white page because of one broken detail.',
+          { word: ['Error boundary', 'A component that catches errors during the render of everything inside it, and shows a replacement.'] },
+          'React has no hook for this. You need a class component, or the small package `react-error-boundary`, which most teams use:',
+          { lines: { lang: 'jsx', rows: [
+            ["import { ErrorBoundary } from 'react-error-boundary';", 'The ready-made component.'],
+            ['<ErrorBoundary fallback={<p>The news could not be shown.</p>}>', '`fallback` is the replacement.'],
+            ['  <News />', 'If something in here crashes, only this part is replaced.'],
+            ['</ErrorBoundary>', 'The rest of the page stays alive.']
+          ] } },
+          'Put one around the whole page, and one around each part that can stand alone.',
+          'It does **not** catch errors in click functions, in timers or after an `await`. They do not happen during a render, so the page stays. Handle them with `try` and `catch`, as you learned in the guide on asynchronous JavaScript.',
+          { think: { q: 'A click on "Save" throws an error in the click function. Does the error boundary show its replacement?', a: 'No. The error happened in an event and not during the render. Catch it there, and show a message with a state.' } }
+        ]
       }
     ],
     deeper: [
@@ -183,7 +267,10 @@
       { wrong: 'Reading the new value directly after the setter.', right: 'The value changes only in the next render.' },
       { wrong: 'Using the index as the key.', right: 'Use an id from the data. Otherwise React mixes up the rows.' },
       { wrong: 'Keeping calculated values in a state of their own.', right: 'Calculate them while rendering.' },
-      { wrong: '`onClick={save()}`', right: 'This calls the function during the render. Write `onClick={save}` or `onClick={() => save(id)}`.' }
+      { wrong: '`onClick={save()}`', right: 'This calls the function during the render. Write `onClick={save}` or `onClick={() => save(id)}`.' },
+      { wrong: 'A render always changes the page.', right: 'It only calculates a description. React changes the DOM in the commit, and only where something is different.' },
+      { wrong: 'Keeping something in a ref that should be on the page.', right: 'A changed ref causes no render. Use a state.' },
+      { wrong: 'Sending a request in the middle of the component function.', right: 'Rendering must be pure. Do it after a click, or in an effect.' }
     ],
     say: [
       'In React I describe how the page looks for the current state, and React updates the page. Props come from the parent and are read only. State belongs to the component, and I change it with its setter.',
@@ -194,7 +281,11 @@
       ['Does a child render when its props have not changed?', 'Yes, by default, when its parent renders. `memo` or the React Compiler can avoid that. The code must also be correct without them.'],
       ['Can you load data in an effect?', 'Yes, but then you have to handle loading, errors and late answers yourself. A framework or a data library does it better.'],
       ['What is the difference between a render and a change of the page?', 'A render calls the component. After that, React compares the results and changes only the elements that are different.'],
-      ['Why must hooks not be inside an `if`?', 'React recognises them by their order. The order must be the same in every render.']
+      ['Why must hooks not be inside an `if`?', 'React recognises them by their order. The order must be the same in every render.'],
+      ['What is the difference between render and commit?', 'In the render phase, React calls the components and compares the new description with the old one. In the commit phase it writes the differences into the DOM. So a render does not always change the page.'],
+      ['When do you use `useRef` and when `useState`?', '`useState` for everything that is visible, because a change must cause a render. `useRef` for things such as a timer id or a DOM element, where no render is needed.'],
+      ['What problem does context solve?', 'It gives a value to many components without passing it through every level. All readers render when it changes, so I use it for values that change rarely.'],
+      ['What does an error boundary catch, and what not?', 'It catches errors during the render of its children and shows a replacement. It does not catch errors in event handlers, in timers or in asynchronous code.']
     ],
     quiz: [
       ['May a component change its props?', 'No. They belong to the parent. It can call a function that the parent has passed.'],
@@ -202,7 +293,10 @@
       ['How do you add an item to an array in the state?', '`setItems([...items, item])`.'],
       ['What is a good key?', 'An id from the data that never changes.'],
       ['You want to show the number of open tasks. Do you need an effect?', 'No. Calculate it from the list while rendering.'],
-      ['What does the function do that you return from an effect?', 'It cleans up, for example it stops a timer.']
+      ['What does the function do that you return from an effect?', 'It cleans up, for example it stops a timer.'],
+      ['How often does React render after three setters in one click?', 'Once. This is batching.'],
+      ['What is in `ref.current` of an element after the commit?', 'The real DOM element, so you can call for example `focus()`.'],
+      ['How does a component get what stands between its tags?', 'In the prop `children`.']
     ],
     takeaways: [
       'A component is a function that returns JSX.',
@@ -210,7 +304,11 @@
       'Changing the state starts a new render.',
       'Never change objects and arrays in the state. Create new ones.',
       'Give each list item a key from the data.',
-      'Use effects only for things outside React.'
+      'Use effects only for things outside React.',
+      'Render calculates, commit changes the DOM.',
+      '`children` is what stands between the tags of a component.',
+      'A ref keeps a value without a render. A context gives a value to all levels below.',
+      'An error boundary keeps one broken part from removing the whole page.'
     ],
     figures: [
       {
@@ -289,7 +387,11 @@
       ['react.dev: Rendering lists', 'https://react.dev/learn/rendering-lists'],
       ['react.dev: You might not need an effect', 'https://react.dev/learn/you-might-not-need-an-effect'],
       ['react.dev: Synchronizing with effects', 'https://react.dev/learn/synchronizing-with-effects'],
-      ['react.dev: Creating a React app', 'https://react.dev/learn/creating-a-react-app']
+      ['react.dev: Creating a React app', 'https://react.dev/learn/creating-a-react-app'],
+      ['React: Render and commit', 'https://react.dev/learn/render-and-commit'],
+      ['React: useRef', 'https://react.dev/reference/react/useRef'],
+      ['React: useContext', 'https://react.dev/reference/react/useContext'],
+      ['React: Catching rendering errors', 'https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary']
     ],
     portal: {
       good: ['The screen is described from the state. Props are handed down and read only, state is owned and changed with a setter, without editing objects in place.', 'A component renders when its state changes, its parent renders or a context it reads changes. Keys come from the data. Effects are only for things outside React.'],

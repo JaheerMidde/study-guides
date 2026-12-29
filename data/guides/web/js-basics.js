@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'JavaScript basics: values, variables, conditions, loops and functions',
     concepts: ['javascript', 'variables', 'functions', 'equality'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a small JavaScript program: store values, compare them, repeat work, and put code into functions.',
     ask: ['Which types of values does JavaScript have?', 'What is the difference between `let` and `const`?', 'What is the difference between `===` and `==`?', 'How do conditions, loops and functions work?'],
     plain: 'What is JavaScript, and what do I need to know to read and write simple code?',
@@ -23,24 +23,37 @@
       need: 'The boxes run your code when you press **Run**. Guess the output first, then run it. That is the quickest way to learn.'
     },
     words: [
-      ['Value', 'A piece of data, such as a number or a text.'], ['Type', 'The kind of a value: number, string, boolean and so on.'], ['Variable', 'A name for a value.'], ['Condition', 'A question with the answer true or false.'], ['Loop', 'Code that runs several times.'], ['Function', 'A block of code with a name that you can run again and again.'], ['Scope', 'The part of the code in which a variable can be used.']
+      ['Value', 'A piece of data, such as a number or a text.'], ['Type', 'The kind of a value: number, string, boolean and so on.'], ['Variable', 'A name for a value.'], ['Condition', 'A question with the answer true or false.'], ['Loop', 'Code that runs several times.'], ['Function', 'A block of code with a name that you can run again and again.'], ['Scope', 'The part of the code in which a variable can be used.'],
+      ['Statement', 'One complete instruction. It usually ends with a semicolon.'],
+      ['Operator', 'A sign that does something with values, such as `+` or `===`.'],
+      ['Coercion', 'JavaScript changes the type of a value by itself.'],
+      ['Truthy and falsy', 'Values that count as true or as false in a condition.'],
+      ['Hoisting', 'JavaScript knows a name before the line that creates it has run.']
     ],
     big: [
       'HTML gives a page its structure, and CSS its design. JavaScript makes the page **do** something: calculate, react to a click, load new data.',
       'A program is a list of instructions. The computer runs them from top to bottom, one after the other. In every language, a program consists of the same few parts:',
       { figure: 'parts' },
-      'You learn these four parts in this order. Everything that comes later in JavaScript is built from them.'
+      'You learn these four parts in this order. Everything that comes later in JavaScript is built from them.',
+      '**Where does the code run?** Every browser contains a **JavaScript engine**. That is a program that reads your code, checks its grammar and then runs it. If the grammar is wrong, for example because a bracket is missing, nothing runs at all. If an error happens later, everything before it has already run.'
     ],
     lesson: [
       {
         title: 'Your first line, and the types of values',
         body: [
+          { word: ['Statement', 'One complete instruction, such as `console.log(5);`. It usually ends with a semicolon.'] },
           '`console.log(…)` shows something in the console. The console is the output window for programmers. In this guide, the output appears below the code.',
           { word: ['Value', 'What a program works with. `5` is a value, and `\'hello\'` is one too.'] },
           { word: ['Type', 'It says what kind of value it is, and what you can do with it.'] },
+          { word: ['Operator', 'A sign that does something with one or two values: `+`, `-`, `*`, `/`, `===`.'] },
           { table: { title: 'The types you need first', head: ['Type', 'Example', 'Used for'], rows: [['number', '`5` or `2.5`', 'Calculating'], ['string', '`\'hello\'`', 'Text. It always stands in quotes.'], ['boolean', '`true` or `false`', 'Yes or no'], ['undefined', '`undefined`', 'No value has been set yet'], ['null', '`null`', 'You say yourself: there is no value here']] } },
           { play: { id: 'types', title: 'Try it', task: 'Guess the three outputs, then press Run.', js: 'console.log(2 + 3);\nconsole.log(\'2\' + \'3\');\nconsole.log(typeof \'hello\');' } },
-          { think: { q: 'Why does the second line show 23 and not 5?', a: 'Because `\'2\'` and `\'3\'` are strings. With strings, `+` does not calculate. It puts the texts together.' } }
+          { think: { q: 'Why does the second line show 23 and not 5?', a: 'Because `\'2\'` and `\'3\'` are strings. With strings, `+` does not calculate. It puts the texts together.' } },
+          '`typeof` is an operator too. It gives you the name of the type as a text: `typeof 5` is `\'number\'`. Use it when you are not sure what you have.',
+          '**What happens when the types do not fit?** JavaScript does not stop. It changes one of the values by itself. This is called coercion, and it is the reason for many surprises:',
+          { word: ['Coercion', 'JavaScript changes the type of a value by itself, because an operator needs another type.'] },
+          { table: { title: 'What the operators do', head: ['Code', 'Result', 'Why'], rows: [["`'5' + 1`", "`'51'`", 'One side is a string, so `+` puts texts together.'], ["`'5' * 2`", '`10`', '`*` works only with numbers, so the text becomes a number.'], ["`'5' - 1`", '`4`', 'The same for `-`.'], ["`'abc' * 2`", '`NaN`', 'The text is not a number. `NaN` stands for "not a number".'], ['`true + 1`', '`2`', '`true` becomes 1, and `false` becomes 0.']] } },
+          'Do not leave this to chance. Convert it yourself: `Number(\'5\')` gives 5, and `String(5)` gives `\'5\'`. What a user types into a field is always a string, so you need `Number(…)` there.'
         ]
       },
       {
@@ -54,6 +67,7 @@
             ['console.log(name, points);', 'Shows both: `Asha 10`.']
           ] } },
           '**The rule:** use `const`. Only use `let` when you know that the value will change. In old code you also see `var`. Do not use it in new code.',
+          'Names may contain letters, digits, `$` and `_`, but must not start with a digit. Upper and lower case are different: `points` and `Points` are two variables. By habit, a name of several words is written like this: `userName`.',
           'You can put variables into a text with backticks and `${…}`:',
           { play: { id: 'vars', title: 'Try it', task: 'Run the code. Then change `let` to `const` and run it again. Read the error message.', js: 'let points = 5;\npoints = points + 1;\nconsole.log(`You have ${points} points.`);' } },
           { think: { q: 'Why is there an error with `const`?', a: 'Because the second line gives `points` a new value. A `const` variable does not allow that.' } }
@@ -65,6 +79,8 @@
           { word: ['Condition', 'An expression that gives `true` or `false`.'] },
           { table: { title: 'Operators for comparing', head: ['Operator', 'Meaning', 'Example that is true'], rows: [['`===`', 'is equal', '`5 === 5`'], ['`!==`', 'is not equal', '`5 !== 6`'], ['`>` and `<`', 'greater, less', '`5 > 3`'], ['`>=` and `<=`', 'greater or equal, less or equal', '`5 >= 5`'], ['`&&`', 'both must be true', '`5 > 3 && 5 < 9`'], ['`||`', 'at least one must be true', '`5 > 9 || 5 > 3`']] } },
           'There is also `==` with two signs. It changes the types before it compares, so `5 == \'5\'` is true. That leads to surprises. **Always use `===`.**',
+          '**`&&` and `||` stop early.** JavaScript reads from left to right. With `&&`, a false left side already decides the result, so the right side does not run at all. With `||`, it is the same with a true left side. This is called **short-circuiting**.',
+          'Programmers use that on purpose: `user && user.name` reads the name only if there is a user. Otherwise it would be an error.',
           { play: { id: 'compare', title: 'Try it', task: 'Guess first: which lines show `true`?', js: 'console.log(5 === 5);\nconsole.log(5 === \'5\');\nconsole.log(5 == \'5\');\nconsole.log(5 > 3 && 5 > 10);' } },
           { think: { q: 'What is the difference between `=` and `===`?', a: 'One sign **stores** a value in a variable. Three signs **compare** two values.' } }
         ]
@@ -82,8 +98,35 @@
           ] } },
           { figure: 'if' },
           'The condition does not have to be a comparison. JavaScript turns every value into true or false. These values count as **false**: `false`, `0`, `\'\'` (an empty text), `null`, `undefined` and `NaN`. Nearly everything else counts as true.',
+          { word: ['Truthy and falsy', 'A value is falsy when it counts as false in a condition. All others are truthy.'] },
+          'Some truthy values surprise people: the text `\'0\'`, the text `\'false\'`, an empty array `[]` and an empty object `{}`. Only the values in the list above are falsy.',
           { play: { id: 'if', title: 'Try it', task: 'Change the age to 12 and run it again. Then add a case for exactly 18 with `else if (age === 18)`.', js: 'const age = 20;\n\nif (age >= 18) {\n  console.log(\'adult\');\n} else {\n  console.log(\'child\');\n}', solution: 'const age = 18;\n\nif (age > 18) {\n  console.log(\'adult\');\n} else if (age === 18) {\n  console.log(\'just turned 18\');\n} else {\n  console.log(\'child\');\n}' } },
           { think: { q: 'What does `if (name) { … }` check when `name` is a text?', a: 'Whether the text is not empty. An empty text counts as false.' } }
+        ]
+      },
+      {
+        title: 'Many cases: switch and early return',
+        body: [
+          'Sometimes one value has many possible cases. A long chain of `else if` works, but `switch` is easier to read:',
+          { lines: { lang: 'js', rows: [
+            ['switch (status) {', 'Compare `status` with each case. It compares like `===`.'],
+            ["  case 'open':", 'Is it `\'open\'`? Then start here.'],
+            ["    console.log('You can enter');", 'The code for this case.'],
+            ['    break;', 'Leave the switch. Without it, the code of the **next** case runs too.'],
+            ["  case 'closed':", 'Two cases below each other without `break`:'],
+            ["  case 'holiday':", 'both run the same code.'],
+            ["    console.log('Come back tomorrow');", 'For `closed` and for `holiday`.'],
+            ['    break;', 'Leave the switch.'],
+            ['  default:', 'If no case fits.'],
+            ["    console.log('Unknown');", 'Good for values that should never come.'],
+            ['}', 'The switch ends.']
+          ] } },
+          'The forgotten `break` is the classic mistake. It is called **falling through**. Run this and count the lines:',
+          { play: { id: 'switch', title: 'Try it', task: 'Guess the output. Then add the missing `break` and run it again.', js: 'const size = \'S\';\n\nswitch (size) {\n  case \'S\':\n    console.log(\'small\');\n  case \'M\':\n    console.log(\'medium\');\n    break;\n  default:\n    console.log(\'unknown\');\n}', solution: 'const size = \'S\';\n\nswitch (size) {\n  case \'S\':\n    console.log(\'small\');\n    break;\n  case \'M\':\n    console.log(\'medium\');\n    break;\n  default:\n    console.log(\'unknown\');\n}' } },
+          'There is also a short form for exactly two cases, the **ternary operator**. It gives a value: `const text = age >= 18 ? \'adult\' : \'child\';` Read it as: condition, then the value for yes, then the value for no.',
+          'You will also see many conditions at the start of a function. They deal with the special cases first and leave at once. This is called an **early return**:',
+          { code: { label: 'early return', lang: 'js', src: 'function getPrice(product) {\n  if (!product) return 0;\n  if (product.isFree) return 0;\n\n  return product.price * 1.18;\n}', notes: ['**The first two lines** handle the special cases. `!` turns true into false and the other way round, so `!product` means: there is no product.', '**The last line** is the normal case. It stands at the left edge and not deep inside three nested blocks. That is why this style is easier to read.'] } },
+          { think: { q: 'A `switch` compares a number with `case \'1\'`. The value is the number 1. Does the case fit?', a: 'No. `switch` compares like `===`, so the types must be equal too. The number 1 is not the text `\'1\'`.' } }
         ]
       },
       {
@@ -98,7 +141,22 @@
           { demo: 0 },
           'If you have a list, `for…of` is easier. It gives you one item after the other, and you do not have to count:',
           { play: { id: 'forof', title: 'Try it', task: 'Add a third colour to the list.', js: 'const colours = [\'red\', \'green\'];\n\nfor (const colour of colours) {\n  console.log(colour);\n}', solution: 'const colours = [\'red\', \'green\', \'blue\'];\n\nfor (const colour of colours) {\n  console.log(colour);\n}' } },
-          { think: { q: 'How often does `for (let i = 0; i < 3; i++)` run, and which values does `i` have?', a: 'Three times, with 0, 1 and 2. When `i` is 3, the condition `i < 3` is false.' } }
+          { think: { q: 'How often does `for (let i = 0; i < 3; i++)` run, and which values does `i` have?', a: 'Three times, with 0, 1 and 2. When `i` is 3, the condition `i < 3` is false.' } },
+          'Two words change the way through a loop:',
+          { lines: { lang: 'js', rows: [
+            ['break;', 'Leave the loop completely. Good when you have found what you were looking for.'],
+            ['continue;', 'Skip the rest of this round, and go on with the next one.']
+          ] } },
+          { play: { id: 'break', title: 'Try it', task: 'Guess which numbers appear. Then swap `continue` and `break`.', js: 'for (let i = 1; i <= 6; i++) {\n  if (i === 2) continue;\n  if (i === 5) break;\n  console.log(i);\n}' } },
+          'And when you do not know how many rounds you need, use `while`. It has only the condition:',
+          { lines: { lang: 'js', rows: [
+            ['let money = 100;', 'The start.'],
+            ['while (money >= 30) {', 'Check **before** each round.'],
+            ['  money = money - 30;', 'This line must change the condition some day.'],
+            ['}', 'After three rounds, 10 is left, and the loop ends.']
+          ] } },
+          'If the condition never becomes false, the loop never ends. The whole page then freezes, because JavaScript does only one thing at a time. If that happens to you, close the tab.',
+          'There is also `for…in`. It goes through the **names** of the properties of an object. For arrays it is the wrong tool, because it gives you the positions as texts: `\'0\'`, `\'1\'`. For lists, take `for…of`.'
         ]
       },
       {
@@ -113,6 +171,8 @@
           ] } },
           { figure: 'fn' },
           'There is a shorter way to write the same thing, the **arrow function**: `const add = (a, b) => a + b;`',
+          { table: { title: 'Two ways to write a function', head: ['', '`function add(a, b) { … }`', '`const add = (a, b) => …`'], rows: [['Where do you use it?', 'For the main functions of a file', 'For short functions that you pass to others'], ['Can you call it above its line?', 'Yes', 'No'], ['`return`', 'You always write it', 'Not needed if there are no curly brackets'], ['`this`', 'It has its own', 'It takes the one from outside. A later guide explains it.']] } },
+          'A parameter can have a **default value**. It is used when the caller gives nothing: `function greet(name = \'friend\') { … }`. Then `greet()` works too.',
           { play: { id: 'fn', title: 'Try it', task: 'Write a second function `double(n)` that returns `n * 2`. Then show `double(4)`.', js: 'function add(a, b) {\n  return a + b;\n}\n\nconsole.log(add(2, 3));\nconsole.log(add(10, 5));', solution: 'function add(a, b) {\n  return a + b;\n}\n\nfunction double(n) {\n  return n * 2;\n}\n\nconsole.log(add(2, 3));\nconsole.log(double(4));' } },
           { think: { q: 'What do you get if you forget `return`?', a: '`undefined`. The function calculates the sum, but does not give it back.' } }
         ]
@@ -130,7 +190,19 @@
             ['console.log(b);', 'Error: `b is not defined`.']
           ] } },
           'So you can look from the inside to the outside, but not the other way round.',
-          { think: { q: 'A variable is created inside a function. Can you use it after the function?', a: 'No. It only exists inside. If you need the result, give it back with `return`.' } }
+          { think: { q: 'A variable is created inside a function. Can you use it after the function?', a: 'No. It only exists inside. If you need the result, give it back with `return`.' } },
+          '**What if two variables have the same name?** That is allowed when they are in different blocks. JavaScript looks from the inside to the outside and takes the first one that it finds. The inner one hides the outer one. It is legal but confusing, so choose another name.'
+        ]
+      },
+      {
+        title: 'Hoisting: what is known before its line',
+        body: [
+          'Before JavaScript runs a file, it reads it once completely. In this first pass it notes all names that are created. That has a visible effect:',
+          { word: ['Hoisting', 'JavaScript knows a name before the line that creates it has run. The word means "lifting up".'] },
+          { table: { title: 'What can you do above the line?', head: ['Created with', 'Using it above its line'], rows: [['`function add() { … }`', 'Works completely. You can call it.'], ['`let` and `const`', 'Error: `Cannot access \'x\' before initialization`.'], ['`var`', 'No error, but the value is `undefined`.']] } },
+          { play: { id: 'hoist', title: 'Try it', task: 'Guess what happens in each of the two lines. Then run it.', js: 'console.log(double(4));\nconsole.log(price);\n\nfunction double(n) {\n  return n * 2;\n}\n\nconst price = 20;' } },
+          'So you may write the helper functions at the end of the file and the important part at the top. For variables it does not work, and that is good. An error is better than an `undefined` that nobody notices. This is one more reason against `var`.',
+          { think: { q: 'You change `function double(n)` into `const double = n => n * 2`. Does the first line still work?', a: 'No. Now `double` is a `const`, and you use it before its line. You get the error "Cannot access \'double\' before initialization".' } }
         ]
       }
     ],
@@ -164,7 +236,10 @@
       { wrong: '`const` means that nothing can change.', right: 'It means that the **name** gets no new value. The content of an object or an array can still change.' },
       { wrong: 'The value of an input field is a number.', right: 'It is always a string. Convert it with `Number(…)`.' },
       { wrong: 'An empty array counts as false.', right: 'It counts as true. Check `list.length === 0`.' },
-      { wrong: 'Forgetting `return` in a function.', right: 'Without `return`, the function gives back `undefined`.' }
+      { wrong: 'Forgetting `return` in a function.', right: 'Without `return`, the function gives back `undefined`.' },
+      { wrong: 'Forgetting `break` in a `switch`.', right: 'The code of the next case then runs too. End each case with `break` or `return`.' },
+      { wrong: '`for…in` for an array.', right: 'It gives the positions as texts. Use `for…of` for the items.' },
+      { wrong: 'The text `\'false\'` counts as false.', right: 'It is a text that is not empty, so it counts as true.' }
     ],
     say: [
       'JavaScript has simple types such as string, number, boolean, null and undefined, and everything else is an object. I use const by default, let when the value changes, and no var in new code.',
@@ -175,7 +250,10 @@
       ['What is the difference between `null` and `undefined`?', '`undefined` means that no value has been set. JavaScript uses it by itself. `null` is written by the programmer to say that there is no value on purpose.'],
       ['How do arrow functions differ from normal functions?', 'They are shorter, and they have no `this` of their own. That makes them practical for short functions that you pass to another function.'],
       ['When do you use `for…of`, and when `forEach`?', 'Both visit every item. You can stop a `for…of` early with `break`. With `forEach`, you cannot.'],
-      ['What is `NaN`?', 'It stands for "not a number". You get it when a calculation makes no sense, such as `Number(\'abc\')`. Check it with `Number.isNaN(value)`.']
+      ['What is `NaN`?', 'It stands for "not a number". You get it when a calculation makes no sense, such as `Number(\'abc\')`. Check it with `Number.isNaN(value)`.'],
+      ['What is hoisting?', 'JavaScript reads the whole file first and registers all names. A function declaration can be called above its line. `let` and `const` are known too, but using them early is an error. `var` gives `undefined`.'],
+      ['What is short-circuiting?', '`&&` and `||` stop as soon as the result is clear. With `a && b`, `b` does not run if `a` is falsy. I use it to read something only when it exists.'],
+      ['When would you use `switch` and not `if`?', 'When one value is compared with many fixed cases. For ranges, such as greater than 18, `if` fits better. In a `switch` I take care that each case ends with `break` or `return`.']
     ],
     quiz: [
       ['What does `\'5\' + 1` give?', 'The text `51`. One side is a string, so `+` puts them together.'],
@@ -183,7 +261,10 @@
       ['What is the result of `0 === \'0\'`?', '`false`, because the types are different.'],
       ['Which of these count as false: `0`, `\'0\'`, `\'\'`, `[]`?', '`0` and `\'\'`. The text `\'0\'` is not empty, and an array always counts as true.'],
       ['How often does `for (let i = 0; i <= 3; i++)` run?', 'Four times, with 0, 1, 2 and 3.'],
-      ['What does `return` do?', 'It gives a value back and ends the function.']
+      ['What does `return` do?', 'It gives a value back and ends the function.'],
+      ['What is the result of `\'6\' / \'2\'`?', 'The number 3. `/` works only with numbers, so both texts are converted.'],
+      ['What is the difference between `break` and `continue`?', '`break` leaves the loop. `continue` skips the rest of this round only.'],
+      ['Which of these can you call above its line: `function a() {}` or `const b = () => {}`?', '`a`. The name `b` is known, but it may not be used before its line has run.']
     ],
     takeaways: [
       'Values have types: number, string, boolean, undefined, null, and objects.',
@@ -191,7 +272,10 @@
       'Compare with `===`.',
       '`if` decides, and a loop repeats.',
       'A function takes parameters and gives back a result with `return`.',
-      '`let` and `const` are valid only inside their block.'
+      '`let` and `const` are valid only inside their block.',
+      'Convert types yourself with `Number(…)` and `String(…)`. Do not rely on coercion.',
+      'Each case of a `switch` needs a `break` or a `return`.',
+      'A function declaration can be called above its line. `let` and `const` cannot be used there.'
     ],
     figures: [
       {
@@ -250,7 +334,10 @@
       ['MDN: Equality comparisons and sameness', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Equality_comparisons_and_sameness'],
       ['MDN: Falsy', 'https://developer.mozilla.org/en-US/docs/Glossary/Falsy'],
       ['MDN: switch', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/switch'],
-      ['MDN: Closures', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures']
+      ['MDN: Closures', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures'],
+      ['MDN: Hoisting', 'https://developer.mozilla.org/en-US/docs/Glossary/Hoisting'],
+      ['MDN: Loops and iteration', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Loops_and_iteration'],
+      ['MDN: Type coercion', 'https://developer.mozilla.org/en-US/docs/Glossary/Type_coercion']
     ],
     portal: {
       good: [

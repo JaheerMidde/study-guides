@@ -16,16 +16,21 @@
     level: 'Easy',
     title: 'Git and GitHub: commits, branches, merges and pull requests',
     concepts: ['git', 'github', 'branches', 'review'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can save your work with Git, work on a branch, share it on GitHub, and undo a mistake safely.',
     ask: ['What is a **commit**, and what is a **branch**?', 'What is the difference between **`git fetch`** and **`git pull`**?', 'When do you **merge** and when do you **rebase**?', 'How do you undo a commit that is **only on your machine**, and one that is **already pushed**?', 'What makes a good **pull request**, and what do you do if a **secret** was committed?'],
     plain: 'How do I save different versions of my code, and how do several people work on the same code?',
     start: {
       know: 'You can create files in an editor. You need no experience with Git.',
-      need: 'Install Git, open a terminal, and type the commands of steps 1 to 3 yourself, in an empty folder. You cannot break anything there.'
+      need: 'Install Git first. Step 1 shows you the terminal. Then type the commands of steps 1 to 4 yourself, in an empty folder. You cannot break anything there.'
     },
     words: [
-      ['Repository', 'A project folder in which Git saves the history.'], ['Commit', 'One saved version of the whole project.'], ['Staging area', 'The list of changes that go into the next commit.'], ['Branch', 'A name that points to a commit. You work on it separately from others.'], ['Remote', 'A copy of the repository on a server, for example on GitHub.'], ['Merge', 'Bringing two branches together.'], ['Conflict', 'Two people changed the same line in different ways.'], ['Rebase', 'Moving your commits so that they start at a newer point.'], ['Pull request', 'You ask others to check your branch and take it over.']
+      ['Repository', 'A project folder in which Git saves the history.'], ['Commit', 'One saved version of the whole project.'], ['Staging area', 'The list of changes that go into the next commit.'], ['Branch', 'A name that points to a commit. You work on it separately from others.'], ['Remote', 'A copy of the repository on a server, for example on GitHub.'], ['Merge', 'Bringing two branches together.'], ['Conflict', 'Two people changed the same line in different ways.'], ['Rebase', 'Moving your commits so that they start at a newer point.'], ['Pull request', 'You ask others to check your branch and take it over.'],
+      ['Terminal', 'A window in which you type commands as text.'],
+      ['Path', 'The way to a file or folder, such as `projects/shop`.'],
+      ['Hash', 'The id of a commit. It is calculated from its content.'],
+      ['Stash', 'A place for unfinished changes.'],
+      ['Tag', 'A fixed name for one commit, such as `v1.2.0`.']
     ],
     big: [
       '**Git** is a program on your computer. It saves versions of your project. You can go back to each version, and you can see who changed what and when.',
@@ -35,6 +40,25 @@
       'If you understand this picture, you understand most of the commands.'
     ],
     lesson: [
+      {
+        title: 'The terminal',
+        body: [
+          { word: ['Terminal', 'A window in which you type commands instead of clicking. The computer answers with text.'] },
+          'On a Mac, open the program **Terminal**. On Windows, installing Git also gives you **Git Bash**. In the editor VS Code, there is one under **Terminal**, then **New Terminal**.',
+          'The terminal is always in one folder. Every command works there. So the first question is: where am I?',
+          { word: ['Path', 'The way to a file or folder. The names are separated by slashes: `projects/shop/index.html`.'] },
+          { lines: { title: 'Four commands are enough', lang: 'bash', rows: [
+            ['pwd', 'Shows the folder where you are. The letters stand for "print working directory".'],
+            ['ls', 'Lists the files in it. The letters come from "list".'],
+            ['cd projects', 'Goes into the folder `projects`. The letters stand for "change directory".'],
+            ['cd ..', 'Goes one folder up. Two dots mean the folder above.'],
+            ['mkdir shop', 'Creates a new folder.']
+          ] } },
+          'A command often has extra words. In `git commit -m "Add page"`, `git` is the program, `commit` is what it should do, and `-m` is an **option**. Options start with a hyphen. If you type nothing after a command, or something wrong, usually nothing breaks. You only get a message.',
+          'If the terminal shows a long text and does not react any more, press **q**. That leaves the text. With **Ctrl + C** you stop a program that runs.',
+          { think: { q: 'You type `git status` and get "not a git repository". What is the most likely reason?', a: 'You are in the wrong folder. Check with `pwd`, and go into your project with `cd`.' } }
+        ]
+      },
       {
         title: 'Saving the first version',
         body: [
@@ -57,6 +81,9 @@
         title: 'What a commit is',
         body: [
           'Every commit has an id, a long number such as `9f2c1ab…`. The first seven characters are usually enough.',
+          { word: ['Hash', 'The id of a commit. Git calculates it from the content: all files, the message, the author, the date and the parent.'] },
+          '**What does calculated mean?** A **hash function** turns any amount of data into a short number of fixed length. The same data always gives the same number. If only one letter is different, the number is completely different.',
+          'That has two consequences. You cannot change an old commit secretly, because its id would change, and with it the ids of all commits after it. And Git sees at once whether two files are the same: it only compares their hashes.',
           'Every commit also knows the commit before it. This one is called its **parent**. So the commits form a chain, and that is the history:',
           { figure: 'chain' },
           { lines: { title: 'Looking at the history', lang: 'bash', rows: [
@@ -82,6 +109,23 @@
           { figure: 'branch' },
           'Git remembers where you are with the name **HEAD**. Normally HEAD points to your current branch.',
           { think: { q: 'Is a branch a copy of all files?', a: 'No. It is only a name for one commit. That is why you can have a hundred branches without a problem.' } }
+        ]
+      },
+      {
+        title: 'Putting unfinished work aside',
+        body: [
+          'You are in the middle of something, and then a colleague needs a quick repair on `main`. Your changes are not ready for a commit. If you switch now, Git may refuse, because your changes would be overwritten.',
+          { word: ['Stash', 'A place for unfinished changes. Git takes them away and keeps them for you.'] },
+          { lines: { title: 'Away and back', lang: 'bash', rows: [
+            ['git stash push -m "half of the search"', 'Puts your changes aside. The folder looks like after the last commit. The text helps you to recognise them.'],
+            ['git switch main', 'Now you can switch and do the repair.'],
+            ['git switch search', 'Back to your work.'],
+            ['git stash pop', 'Brings the changes back and removes them from the stash.'],
+            ['git stash list', 'Shows everything that you have put aside.']
+          ] } },
+          'New files that Git does not know yet stay in the folder. If they should come along, add `-u`, for "untracked".',
+          'A stash is only for a short time. It belongs to no branch, it is only on your computer, and it is easily forgotten. For a longer break, make a normal commit on your branch with the message "WIP" (work in progress).',
+          { think: { q: 'What can happen when you use `git stash pop` after somebody has changed the same lines?', a: 'A conflict, exactly as with a merge. In this case the stash is not removed, so nothing is lost.' } }
         ]
       },
       {
@@ -113,7 +157,12 @@
           { word: ['Rebase', 'Copies your commits and puts them on top of the newest `main`. The history becomes a straight line.'] },
           { figure: 'merge' },
           '**The rule:** only rebase commits that nobody else has. The copies have new ids. If a colleague already works with the old ones, there is a mess.',
-          { think: { q: 'Your branch exists only on your computer, and `main` has moved on. Merge or rebase?', a: 'Both work. A rebase is fine here, because nobody else has your commits, and the history stays simple.' } }
+          { think: { q: 'Your branch exists only on your computer, and `main` has moved on. Merge or rebase?', a: 'Both work. A rebase is fine here, because nobody else has your commits, and the history stays simple.' } },
+          '**Taking only one commit.** Sometimes you do not want a whole branch, but one single commit from it, for example an urgent repair. For that there is `git cherry-pick`:',
+          { lines: { lang: 'bash', rows: [
+            ['git switch release', 'Go to the branch that needs the repair.'],
+            ['git cherry-pick 9f2c1ab', 'Copies this one commit to here. The copy has a new id.']
+          ] } }
         ]
       },
       {
@@ -140,6 +189,38 @@
           { table: { title: 'Which command?', head: ['Where is it?', 'Command', 'What it does'], rows: [['Changed, not added', '`git restore file`', 'Throws your change away. **It cannot be brought back.**'], ['Added, not committed', '`git restore --staged file`', 'Takes it out of the staging area. The change stays.'], ['Committed, not pushed', '`git reset --soft HEAD~1`', 'Removes the last commit. The changes stay in the staging area.'], ['Already pushed', '`git revert 9f2c1ab`', 'Makes a **new** commit that does the opposite. Safe for everybody.']] } },
           { demo: 1 },
           { think: { q: 'Why `revert` and not `reset` after a push?', a: 'Others already have the commit. `reset` changes the history, and then your history does not fit theirs. `revert` only adds something.' } }
+        ]
+      },
+      {
+        title: 'Finding the commit with the mistake',
+        body: [
+          'Last week it worked, today it does not. There are 60 commits in between. Reading all of them takes hours. Git can search for you, with `git bisect`.',
+          'The idea: take the commit in the **middle** and test it. Does it work? Then the mistake came later. Does it not? Then it was there earlier. Each test throws away half of the commits.',
+          { lines: { title: 'Searching by halves', lang: 'bash', rows: [
+            ['git bisect start', 'Begin the search.'],
+            ['git bisect bad', 'The current commit is broken.'],
+            ['git bisect good 4e1a7c2', 'This old commit still worked. Git now goes to the one in the middle.'],
+            ['git bisect good', 'You test it and answer `good` or `bad`. Git goes to the next one.'],
+            ['git bisect reset', 'At the end Git names the first bad commit. This command brings you back.']
+          ] } },
+          'With 60 commits you need only about 6 tests, because 60 can be halved about six times. This way of searching is called **binary search**. The guide on Big-O explains it.',
+          'It works best with small commits that each run. If the first bad commit has 2,000 changed lines, you know only a little more than before.',
+          { think: { q: 'About how many tests do you need for 1,000 commits?', a: 'About 10. 1,000 halved ten times is about 1.' } }
+        ]
+      },
+      {
+        title: 'Marking a version',
+        body: [
+          'A branch moves on with every commit. Sometimes you need a name that stays, for example for the version that your customers have.',
+          { word: ['Tag', 'A fixed name for one commit. It does not move.'] },
+          { lines: { lang: 'bash', rows: [
+            ['git tag -a v1.2.0 -m "Search added"', 'Gives the current commit the name `v1.2.0`. `-a` also stores who did it, when, and the message.'],
+            ['git push origin v1.2.0', 'Tags are not uploaded by themselves. You have to push them.'],
+            ['git switch --detach v1.2.0', 'Looks at exactly this version again.']
+          ] } },
+          'On GitHub, you can make a **release** from a tag. That is a page with the version, a description of the changes, and files to download.',
+          'The three numbers have a meaning. Take `1.2.0`. The first one grows when something old no longer works. The second one grows when something new is added, and the third one when a mistake is repaired. The next guide, on npm, needs exactly this.',
+          { think: { q: 'What is the difference between a tag and a branch?', a: 'Both are names for a commit. A branch moves on when you make a new commit. A tag stays where it is.' } }
         ]
       }
     ],
@@ -174,7 +255,9 @@
       { wrong: '`git pull` and `git fetch` are the same.', right: '`fetch` only downloads. `pull` also changes your current branch.' },
       { wrong: 'The push was rejected, so I use `--force`.', right: 'Others have pushed something. Pull first, then push.' },
       { wrong: 'I deleted the password in a new commit, so it is gone.', right: 'It is still in the history. Make it invalid at once.' },
-      { wrong: 'One commit with all changes of the week.', right: 'Make small commits, one for each idea. They are easy to read and easy to undo.' }
+      { wrong: 'One commit with all changes of the week.', right: 'Make small commits, one for each idea. They are easy to read and easy to undo.' },
+      { wrong: 'Leaving work in the stash for weeks.', right: 'It is easily forgotten and exists only on your computer. Make a commit on a branch.' },
+      { wrong: '`git push` also uploads my tags.', right: 'It does not. Use `git push origin v1.2.0`, or `git push --tags`.' }
     ],
     say: [
       'A commit is a saved version of the project and knows its parent. A branch is only a name that points to a commit and moves on with each new one. I make small commits and read the staged diff before.',
@@ -185,7 +268,11 @@
       ['What is a squash merge?', 'All commits of the branch become one commit on `main`. That is useful when the branch has many small commits such as "fix typo".'],
       ['What does "detached HEAD" mean?', 'HEAD points directly to a commit and not to a branch. If you want to keep new commits there, create a branch with `git switch -c name`.'],
       ['How do you keep a branch up to date for a long time?', 'I bring `main` into it often. It is even better to keep branches short and merge them after a few days.'],
-      ['What belongs in `.gitignore`?', 'Things that can be created again, such as `node_modules` and the build folder, and files with secrets.']
+      ['What belongs in `.gitignore`?', 'Things that can be created again, such as `node_modules` and the build folder, and files with secrets.'],
+      ['How do you find the commit that introduced a mistake?', 'With `git bisect`. I name one good and one bad commit. Git always gives me the one in the middle, and I say good or bad. So 1,000 commits need only about ten tests.'],
+      ['When do you use `git stash`?', 'When I have to change the branch quickly and my work is not ready for a commit. I get it back with `git stash pop`. For anything longer, I make a commit on my branch.'],
+      ['What is `git cherry-pick`?', 'It copies one single commit to my current branch. I use it for example to bring an urgent repair into an older version. The copy gets a new id.'],
+      ['What is the hash of a commit?', 'Its id. Git calculates it from the files, the message, the author, the date and the parent. If anything changes, the hash changes too. That is why a rebase creates new commits.']
     ],
     quiz: [
       ['Which command shows what has changed, without changing anything?', '`git status`. For the exact lines, `git diff`.'],
@@ -193,7 +280,11 @@
       ['What is the difference between Git and GitHub?', 'Git is the program that saves versions. GitHub is a website where you store and share repositories.'],
       ['A commit is already pushed and has a mistake. What do you use?', '`git revert`.'],
       ['Which commits may you rebase?', 'Only those that nobody else has.'],
-      ['What do you do first when an API key was committed?', 'Make the key invalid.']
+      ['What do you do first when an API key was committed?', 'Make the key invalid.'],
+      ['Which command shows the folder where the terminal is?', '`pwd`.'],
+      ['Why does a rebased commit get a new hash?', 'Because it has another parent, and the parent is part of the calculation.'],
+      ['Which command brings back what you put aside with `git stash`?', '`git stash pop`.'],
+      ['Which name stays at its commit: a branch or a tag?', 'A tag. A branch moves on with each new commit.']
     ],
     takeaways: [
       'A change goes from the folder to the staging area, to a commit, to the remote.',
@@ -201,7 +292,11 @@
       '`fetch` downloads, `pull` downloads and brings the changes into your branch.',
       'Merge keeps the history. Rebase copies commits, so use it only for your own.',
       '`reset` for local commits, `revert` for pushed ones.',
-      'A committed secret must be made invalid.'
+      'A committed secret must be made invalid.',
+      'The hash of a commit is calculated from its content. A changed commit is a new commit.',
+      '`git stash` puts unfinished work aside for a short time.',
+      '`git bisect` finds a bad commit with few tests.',
+      'A tag marks a version and does not move.'
     ],
     figures: [
       {
@@ -293,7 +388,10 @@
       ['Git reference: git push', 'https://git-scm.com/docs/git-push'],
       ['Git reference: git reflog', 'https://git-scm.com/docs/git-reflog'],
       ['GitHub Docs: Pull request merges', 'https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/about-pull-request-merges'],
-      ['GitHub Docs: Removing sensitive data from a repository', 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository']
+      ['GitHub Docs: Removing sensitive data from a repository', 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository'],
+      ['Git: git-bisect', 'https://git-scm.com/docs/git-bisect'],
+      ['Git: git-stash', 'https://git-scm.com/docs/git-stash'],
+      ['Git: git-tag', 'https://git-scm.com/docs/git-tag']
     ],
     portal: { good: ['A commit is a snapshot with a parent, and a branch is a movable name. `fetch` only downloads, `pull` also integrates. Merge joins two lines of history, rebase copies commits and is only for commits nobody else has.', 'Undo shared commits with `revert` and local ones with `reset`. Keep pull requests small. If a secret was committed, revoke it first.'], code: { lang: 'bash', tags: ['git', 'github', 'branches', 'review'], src: 'git switch main\ngit pull --ff-only\ngit switch -c rye-loaf\ngit add rye.txt\ngit commit -m "Add a rye loaf"\ngit push -u origin rye-loaf\n\n# undo a commit that others already have\ngit revert HEAD' } },
   });

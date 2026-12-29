@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Why the E2E suite is 7% flaky: actionability, web-first assertions, isolation and retries that lie',
     concepts: ['testing', 'playwright', 'reliability', 'ci'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can find out why a browser test sometimes fails, repair the cause, and say why "just run it again" is dangerous.',
     ask: ['7 percent **of what**: of the runs, or of the tests?', 'Since when? Did something change then?', 'Does it also happen on one\'s own computer, or only in the pipeline?', 'Are failed tests repeated automatically?'],
     plain: 'The tests are red. Somebody presses "Run again", and they are green. Nobody has changed anything. Such tests are called flaky. How do you find the reason, and why is it worse than it looks?',
@@ -25,7 +25,10 @@
       need: 'If the same code is sometimes green and sometimes red, something is **different** between the two runs: the time, the data, the surroundings, or the page itself has a mistake. There are only these four possibilities.'
     },
     words: [
-      ['Flaky', 'Sometimes green, sometimes red, with the same code.'], ['Locator', 'A description of an element. Is searched for anew each time.'], ['Auto-waiting', 'Playwright waits by itself before it clicks.'], ['Web-first assertion', 'A check that looks again until it is true.'], ['Hydration', 'React makes a finished HTML page usable.'], ['Isolation', 'Tests do not influence each other.'], ['Worker', 'One of several processes that run tests at the same time.'], ['Retry', 'Repeat a failed test automatically.'], ['Trace', 'A recording of the whole test.'], ['Quarantine', 'Set aside a flaky test for a limited time.']
+      ['Flaky', 'Sometimes green, sometimes red, with the same code.'], ['Locator', 'A description of an element. Is searched for anew each time.'], ['Auto-waiting', 'Playwright waits by itself before it clicks.'], ['Web-first assertion', 'A check that looks again until it is true.'], ['Hydration', 'React makes a finished HTML page usable.'], ['Isolation', 'Tests do not influence each other.'], ['Worker', 'One of several processes that run tests at the same time.'], ['Retry', 'Repeat a failed test automatically.'], ['Trace', 'A recording of the whole test.'], ['Quarantine', 'Set aside a flaky test for a limited time.'],
+      ['expect.poll', 'Asks a function again and again until the value is right.'],
+      ['toPass', 'Repeats a whole block of steps until it goes through.'],
+      ['Serial mode', 'Tests of a group run one after the other and depend on each other.']
     ],
     big: [
       { figure: 'four' },
@@ -58,6 +61,30 @@
         ]
       },
       {
+        title: 'Waiting for something that is not on the page',
+        body: [
+          'A check with a locator waits by itself. But sometimes you want to wait for something that is no element: an order in the database, an answer of a server, a number in your own code. Then there are two tools.',
+          { word: ['expect.poll', 'You give a function that fetches a **value**. Playwright calls it again and again, until the check behind it is true.'] },
+          { lines: { title: 'Has the server finished the order?', lang: 'js', rows: [
+            ['await expect.poll(async () => {', 'This function is called several times.'],
+            ["  const answer = await request.get('/api/orders/17');", 'Ask the server.'],
+            ['  return (await answer.json()).status;', 'Return the value that is to be checked.'],
+            ["}, { timeout: 10_000 }).toBe('paid');", 'Until it is `paid`, for ten seconds at most.']
+          ] } },
+          { word: ['toPass', 'Repeats a whole **block**: several steps, and the checks in it. If one of them fails, it starts again from the top.'] },
+          { lines: { title: 'A menu that sometimes does not open the first time', lang: 'js', rows: [
+            ['await expect(async () => {', 'The block that is repeated.'],
+            ["  await page.getByRole('button', { name: 'Menu' }).click();", 'Perhaps React is not ready yet.'],
+            ["  await expect(page.getByRole('menu')).toBeVisible({ timeout: 500 });", 'A **short** limit. Otherwise the first attempt uses up all the time.'],
+            ['}).toPass({ timeout: 10_000 });', '**Always give a limit.** By default `toPass` has none of its own and goes on until the whole test runs out of time.']
+          ] } },
+          { play: { id: 'poll', title: 'Try it: build poll yourself', task: 'How many times was it asked? Then set the limit to 60 and read the message.', js: "async function poll(ask, wanted, limit) {\n  const start = Date.now();\n  let value, asked = 0;\n  for (const pause of [0, 20, 50, 100, 100, 100]) {     // the pauses get longer\n    await new Promise(done => setTimeout(done, pause));\n    if (Date.now() - start > limit) break;\n    value = await ask();\n    asked++;\n    if (value === wanted) return 'right after ' + asked + ' questions';\n  }\n  throw new Error('expected ' + wanted + ', last value was ' + value);\n}\n\nconst start = Date.now();\nconst status = () => Date.now() - start > 120 ? 'paid' : 'open';\n\npoll(status, 'paid', 1000).then(console.log, e => console.log(e.message));" } },
+          '**Careful with `toPass`:** the block runs several times. If "Buy" is in it, it perhaps buys twice. So put in only steps that may be repeated.',
+          { table: { title: 'Which one do I take?', head: ['I wait for', 'Tool'], rows: [['an element on the page', '`await expect(locator)…`'], ['a value from somewhere else', '`expect.poll`'], ['several steps together', '`toPass`, the last choice']] } },
+          { think: { q: 'A test only works with `toPass` around a click. Is it repaired?', a: 'The test is, but perhaps not the page. A visitor has to click twice as well. First ask why the first click does nothing.' } }
+        ]
+      },
+      {
         title: 'What waiting cannot see',
         body: [
           { word: ['Hydration', 'With Next.js the HTML comes finished from the server. The button is visible. But React needs a moment until the click function hangs on it.'] },
@@ -74,7 +101,11 @@
           { word: ['Worker', 'Playwright runs several tests at the same time. That is why it does not show when you run a single one:'] },
           { play: { id: 'shared', title: 'Try it: two tests, one shopping basket', js: "const pause = () => new Promise(done => setTimeout(done, Math.random() * 10));\nconst server = {};\n\nasync function cartTest(user) {\n  server[user] = [];                       // start with an empty basket\n  await pause();\n  server[user].push('pen');\n  await pause();\n  return server[user].length === 1 ? 'green' : 'RED (' + server[user].length + ')';\n}\n\nasync function main() {\n  for (let run = 1; run <= 5; run++) {\n    const same = await Promise.all([cartTest('asha'), cartTest('asha')]);\n    const own = await Promise.all([cartTest('asha-' + run + 'a'), cartTest('asha-' + run + 'b')]);\n    console.log('same user:', same.join(', '), '| own user:', own.join(', '));\n  }\n}\nmain();", task: 'Run it several times. The left column changes, the right one never does.' } },
           'So the rule is: each test makes its **own** data, with a name that occurs only once. And it does not rely on another test having run before.',
-          { think: { q: 'Is it a solution to run the tests one after the other?', a: 'It hides the problem and makes everything slow. As soon as two people start the tests at the same time, it is back.' } }
+          { think: { q: 'Is it a solution to run the tests one after the other?', a: 'It hides the problem and makes everything slow. As soon as two people start the tests at the same time, it is back.' } },
+          '**And if tests build on each other on purpose?** Test 1 creates an order, test 2 changes it, test 3 deletes it. For this there is a special mode:',
+          { word: ['Serial mode', '`test.describe.serial(…)`: these tests run in one process, one after the other. If one fails, the rest are skipped. On a retry **all** start again.'] },
+          { table: { title: 'What serial costs', head: ['Consequence', 'Why it is a problem'], rows: [['Test 3 cannot run alone', 'To look for a mistake you always have to run all of them'], ['One mistake hides the others', 'The skipped tests say nothing'], ['A retry repeats everything', 'Slow, and the data of the first attempt are perhaps still there'], ['No division among workers', 'The whole group is one long block']] } },
+          'Playwright itself advises against it. The better way is almost always: **one** longer test with `test.step(…)` for the parts, or three tests that each create their own order over the API.'
         ]
       },
       {
@@ -131,7 +162,9 @@
       { wrong: '`expect(await x.isVisible()).toBe(true)`', right: '`await expect(x).toBeVisible()`' },
       { wrong: '`waitForTimeout(2000)`', right: 'Wait for something visible.' },
       { wrong: 'One test user for all.', right: 'Each test makes its own data.' },
-      { wrong: '20 green runs as proof.', right: 'Calculate how many you need.' }
+      { wrong: '20 green runs as proof.', right: 'Calculate how many you need.' },
+      { wrong: '`toPass()` without a limit, around a click on "Buy".', right: 'Give a `timeout`, and only repeat steps that may happen twice.' },
+      { wrong: '`test.describe.serial` so that tests can use the data of the one before.', right: 'Each test makes its own data. Or it is one single test with steps.' }
     ],
     say: [
       'First I ask: 7 percent of the runs or of the tests? Then I measure with `--repeat-each`, and count the first try.',
@@ -143,7 +176,9 @@
       ['Would you forbid retries completely?', 'No. A network can really stumble. But each "green on the second try" gets into a list that somebody reads.'],
       ['How do you begin with 40 flaky tests?', 'I count which ones fail most often. Mostly a handful makes up most of it, and often with the same cause.'],
       ['How do you deal with a foreign widget?', 'I replace it in the tests with `page.route`. We do not test other people\'s servers.'],
-      ['How do you convince the team to spend time on it?', 'With numbers: so many red runs a week without a reason, times the waiting time. And one real mistake that got through because of it.']
+      ['How do you convince the team to spend time on it?', 'With numbers: so many red runs a week without a reason, times the waiting time. And one real mistake that got through because of it.'],
+      ['`expect.poll` or `toPass`?', '`poll` for one value that comes from somewhere else, such as an API. `toPass` for a block of several steps. For elements neither, because locator checks wait by themselves.'],
+      ['When would you use serial mode?', 'Hardly ever. One mistake skips the rest, and no test can run alone. I write one test with steps instead.']
     ],
     quiz: [
       ['Which four causes are there?', 'Not waited, shared data, other surroundings, a real mistake.'],
@@ -151,14 +186,19 @@
       ['What does Playwright not see before a click?', 'Whether the click function is attached.'],
       ['Why is it only red with several workers?', 'Tests share data on the server.'],
       ['What do retries hide?', 'Mistakes that occur only sometimes, also real ones.'],
-      ['What belongs to a quarantine?', 'A name and a date.']
+      ['What belongs to a quarantine?', 'A name and a date.'],
+      ['What does `toPass` repeat?', 'The whole block, with all steps in it.'],
+      ['Which limit does `toPass` have by default?', 'None of its own. So always set `timeout`.'],
+      ['What happens in serial mode after a failed test?', 'The following ones are skipped.']
     ],
     takeaways: [
       'First ask: percent of what?',
       'A film instead of a photo.',
       'Own data for each test.',
       'Nail down time and surroundings.',
-      'Count the second try, do not hide it.'
+      'Count the second try, do not hide it.',
+      'Element: locator check. Value: `expect.poll`. Block: `toPass` with a limit.',
+      'Serial mode hides mistakes. Better independent tests.'
     ],
     figures: [
       {
@@ -217,7 +257,8 @@
       ['Playwright: Navigations (hydration)', 'https://playwright.dev/docs/navigations'],
       ['Playwright: TestConfig (failOnFlakyTests, retryStrategy)', 'https://playwright.dev/docs/api/class-testconfig'],
       ['Playwright source: dom.ts, how an action is retried', 'https://github.com/microsoft/playwright/blob/v1.66.1/packages/playwright-core/src/server/dom.ts'],
-      ['eslint-plugin-playwright', 'https://github.com/mskelton/eslint-plugin-playwright']
+      ['eslint-plugin-playwright', 'https://github.com/mskelton/eslint-plugin-playwright'],
+      ['Playwright: Parallelism, serial mode', 'https://playwright.dev/docs/test-parallel']
     ],
     portal: {
       good: ['Ask "percent of what?", measure first tries with `--repeat-each`, then sort: not waited, shared data, surroundings, or a real race in the product. Retries make all four look green.', 'Clicks wait for visible, enabled, still and uncovered, but not for listeners (keep the button `disabled` until hydrated). `await expect(locator)` looks until it is true, `isVisible()` looks once. Own server data per test, fixed clock and time zone, one retry with a trace.'],

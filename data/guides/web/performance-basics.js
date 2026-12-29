@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Web performance basics: what slow means and how to measure it',
     concepts: ['performance', 'vitals', 'lcp', 'measurement'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say in numbers how fast a page is, find the reason when it is slow, and repair the most common causes.',
     ask: ['What does **"slow"** mean for a person, and which numbers measure it?', 'What is the difference between **lab** data and **field** data?', 'Why do teams look at the **75th percentile** and not at the average?', '**Where do you look first** when a page feels slow?'],
     plain: 'Somebody says: "The page is slow." What exactly do I measure, and what do I do then?',
@@ -23,7 +23,12 @@
       need: 'Open any website and the DevTools next to this guide. Then you can look at the numbers for a real page.'
     },
     words: [
-      ['LCP', 'How long until the largest visible part of the page is there.'], ['INP', 'How fast the page reacts to clicks and keys.'], ['CLS', 'How much the content jumps.'], ['Core Web Vitals', 'These three numbers together.'], ['Lab data', 'Measured by you, in a test.'], ['Field data', 'Measured during visits of real users.'], ['Percentile', 'A value below which a certain part of all values lies.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['Budget', 'A limit that your page must not exceed.']
+      ['LCP', 'How long until the largest visible part of the page is there.'], ['INP', 'How fast the page reacts to clicks and keys.'], ['CLS', 'How much the content jumps.'], ['Core Web Vitals', 'These three numbers together.'], ['Lab data', 'Measured by you, in a test.'], ['Field data', 'Measured during visits of real users.'], ['Percentile', 'A value below which a certain part of all values lies.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['Budget', 'A limit that your page must not exceed.'],
+      ['FCP', 'The time until the first text or image appears.'],
+      ['Main thread', 'The one thread that runs your JavaScript, calculates the layout and reacts to clicks.'],
+      ['Long task', 'Work that blocks the main thread for more than 50 ms.'],
+      ['Web font', 'A font that the page brings along as a file.'],
+      ['Third-party script', 'Code from another company on your page.']
     ],
     big: [
       '"Slow" can mean three different things. The page takes long to appear. Or it is there, but does not react. Or it reacts, but everything jumps while you read. These are three problems, with three different causes.',
@@ -40,7 +45,12 @@
           { word: ['CLS', 'Cumulative Layout Shift. Not a time but a score: how much the visible content moves without the user doing anything.'] },
           { table: { title: 'What is good?', head: ['Number', 'Good', 'Poor', 'The user says'], rows: [['LCP', 'up to 2.5 s', 'over 4 s', '"When does it come?"'], ['INP', 'up to 200 ms', 'over 500 ms', '"I clicked, but nothing happens."'], ['CLS', 'up to 0.1', 'over 0.25', '"I clicked on the wrong thing!"']] } },
           { demo: 0 },
-          { think: { q: 'A page is there after one second. But when you open the menu, it takes 700 ms. Which number is poor?', a: 'INP. The loading was fast, so LCP is good. The reaction to a click is slow.' } }
+          { think: { q: 'A page is there after one second. But when you open the menu, it takes 700 ms. Which number is poor?', a: 'INP. The loading was fast, so LCP is good. The reaction to a click is slow.' } },
+          'You will also see a fourth number in every tool. It is not one of the three, but it helps you to find the cause:',
+          { word: ['FCP', 'First Contentful Paint. The time until the first text or image is on the screen. Up to 1.8 seconds is good.'] },
+          '**What is the difference between FCP and LCP?** FCP is the first sign of life, for example the logo. LCP is the moment when the important content is there.',
+          'If both are late, something blocks the whole page: the server, or CSS and scripts in the head. If only LCP is late, it is mostly the main image.',
+          '**How does the browser know the largest element?** It checks while the page loads. First the heading may be the largest, then a photo appears that is larger. Each time it reports a new candidate. When the user clicks, types or scrolls, it stops, and the last candidate counts.'
         ]
       },
       {
@@ -77,6 +87,18 @@
         ]
       },
       {
+        title: 'Why the page does not react',
+        body: [
+          'For LCP you look at files. For INP you look at something else: at the thread.',
+          { word: ['Main thread', 'The one thread that runs your JavaScript, calculates layout, paints and reacts to clicks. It does one thing at a time.'] },
+          { word: ['Long task', 'A piece of work that keeps the main thread busy for more than 50 milliseconds.'] },
+          'If a click comes during a long task, it has to wait until the task is finished. The time from the click to the new picture has three parts:',
+          { table: { title: 'The three parts of an interaction', head: ['Part', 'What happens', 'If it is long'], rows: [['**Input delay**', 'The click waits, because the thread is busy', 'Something else runs: a large script, a timer, a third-party script'], ['**Processing**', 'Your click functions run', 'You do too much in them. Show the change first, and do the rest later.'], ['**Presentation delay**', 'Style, layout and paint', 'Too many elements, or a large part of the page changes']] } },
+          'An example: 150 ms waiting, 60 ms in your function, 90 ms for layout and paint. Together that is 300 ms, so INP needs improvement. The largest part is the waiting. It would not help to make your click function faster.',
+          { think: { q: 'A click function takes only 5 ms, but the INP is 400 ms. Where do you look?', a: 'At the other two parts. Either another long task was running at that moment, or the browser needs long for the layout afterwards.' } }
+        ]
+      },
+      {
         title: 'The common causes',
         body: [
           { table: { title: 'What is usually wrong', head: ['Problem', 'Usual cause', 'What helps'], rows: [['LCP', 'A large image, or one that is found late', 'A smaller file, the right size, `fetchpriority="high"`'], ['LCP', 'The server is slow', 'Caching, a CDN'], ['INP', 'Too much JavaScript at once', 'Load less, divide long work into pieces'], ['CLS', 'Images without a size', 'Write `width` and `height`'], ['CLS', 'A banner that appears later', 'Reserve the space for it']] } },
@@ -89,6 +111,42 @@
           '`loading="lazy"` means: load the image only when the user scrolls near it. This is good for images further down. For the **main image** it is wrong, because it makes the LCP worse.',
           { play: { id: 'size', title: 'Try it', height: 210, task: 'The grey box stands for an image that has not loaded yet. Remove `height: 120px` and see where the text moves. This jump is what CLS measures.', html: '<style>\n.image {\n  height: 120px;\n  background: #ddd;\n}\n</style>\n\n<h3>News</h3>\n<div class="image"></div>\n<p>The text that you are reading.</p>' } },
           { think: { q: 'Why does `width` and `height` in the HTML help, even if CSS changes the size later?', a: 'The browser calculates the ratio from both numbers. So it knows how high the image will be, before it is loaded.' } }
+        ]
+      },
+      {
+        title: 'Fonts: text that is invisible or jumps',
+        body: [
+          { word: ['Web font', 'A font that is not on the device. The page brings it along as a file, usually in the format WOFF2.'] },
+          'The browser notices late that it needs this file. First it reads the HTML, then the CSS, and only when a text uses the font does it start the download. What should it show until then?',
+          { table: { title: 'What font-display decides', head: ['Value', 'What the user sees'], rows: [['`block`', 'Nothing for up to 3 seconds. The text is there but invisible.'], ['`swap`', 'At once a normal font, and later the web font. The text can jump.'], ['`optional`', 'A normal font. The web font is used only if it is there almost at once. Nothing jumps.']] } },
+          { lines: { title: 'A good font', lang: 'css', rows: [
+            ['@font-face {', 'Makes a font known to the page.'],
+            ["  font-family: 'Inter';", 'The name that you use in your CSS.'],
+            ["  src: url('/inter.woff2') format('woff2');", 'The file, from your **own** server. So no second connection is needed.'],
+            ['  font-display: swap;', 'Show the text at once.'],
+            ['}', 'The rule ends.']
+          ] } },
+          'A jump happens because two fonts have different widths. A line breaks at another place, and everything below moves. That counts for CLS. With `size-adjust` you can make the replacement font about as wide as the web font.',
+          'And keep it small. Each weight, such as normal and bold, is a file of its own. Two files are enough for most pages. The most important one can be loaded early with `<link rel="preload">`, as in the first guide.',
+          { think: { q: 'The heading is the largest element of the page and uses a web font with `font-display: block`. Which number suffers?', a: 'LCP, and probably FCP too. The heading stays invisible until the font is there.' } }
+        ]
+      },
+      {
+        title: 'Scripts from other companies',
+        body: [
+          { word: ['Third-party script', 'Code from another company that runs on your page: visitor statistics, advertising, a chat window.'] },
+          'Such a script costs more than its size. It often comes from another domain, so DNS, TCP and TLS are needed again. It runs on **your** main thread. It can load further scripts that you never see in your code. And the other company can change it at any time.',
+          'So go through them one by one, with three questions:',
+          { ordered: ['**Does anybody still need it?** Many scripts belong to a project that ended long ago. Removing is the best optimisation.', '**When is it needed?** A chat window is not needed before the user wants to chat. Show a simple button, and load the script after the click.', '**How is it loaded?** Always with `async` or `defer`, so that it does not stop the parser.'] },
+          { lines: { title: 'Load the chat only when it is needed', lang: 'js', rows: [
+            ["chatButton.addEventListener('click', () => {", 'The user wants to chat.'],
+            ["  const script = document.createElement('script');", 'Create a script element.'],
+            ["  script.src = 'https://chat.example/widget.js';", 'Now the browser knows the address.'],
+            ['  document.head.append(script);', 'With this, the download starts.'],
+            ['}, { once: true });', 'Only at the first click.']
+          ] } },
+          'To see the damage, block such a script in the Network panel, as you learned in the guide on the DevTools. Measure with and without it. Then you can speak about numbers and not about opinions.',
+          { think: { q: 'The marketing team needs a script for statistics. It takes 400 ms of the main thread. Do you delete it?', a: 'Not on your own. Show the numbers, and look for a way together: load it later, use fewer of its functions, or choose a lighter tool.' } }
         ]
       },
       {
@@ -137,7 +195,9 @@
       { wrong: 'The average is good.', right: 'An average hides the slow visits. Look at the 75th percentile.' },
       { wrong: '`loading="lazy"` on every image.', right: 'Not on the main image. It would load later.' },
       { wrong: '100 points in Lighthouse, so we are finished.', right: 'It is one test without clicks. Compare it with real visits.' },
-      { wrong: 'Changing many things at once.', right: 'Change one thing, measure, and decide.' }
+      { wrong: 'Changing many things at once.', right: 'Change one thing, measure, and decide.' },
+      { wrong: 'The INP is poor, so I make my click function faster.', right: 'First look which of the three parts is long. Often the click waits for something else.' },
+      { wrong: 'Four weights of a web font, because the design has them.', right: 'Each one is a file. Take two, and load them from your own server.' }
     ],
     say: [
       'Slow can mean three things, and there is a number for each. LCP says when the main content is visible, good is up to 2.5 seconds. INP says how fast the page reacts, good is up to 200 milliseconds. CLS says how much it jumps, good is up to 0.1.',
@@ -148,7 +208,11 @@
       ['Why the 75th percentile and not the 95th?', 'The p75 covers most visits and is stable, also with fewer visitors. The p95 is closer to the worst cases but changes a lot. For important pages I look at both.'],
       ['How do you measure INP yourself?', 'In the field with the library `web-vitals`. In the DevTools I record in the Performance panel, and click while it is recording.'],
       ['What do you do if there is no field data?', 'I add the collection first, because it is little work. In the meantime I test the most important page on a normal phone.'],
-      ['What helps against a slow TTFB?', 'Caching the HTML, a CDN near the user, and faster work on the server. In the frontend I cannot repair it.']
+      ['What helps against a slow TTFB?', 'Caching the HTML, a CDN near the user, and faster work on the server. In the frontend I cannot repair it.'],
+      ['What is the difference between FCP and LCP?', 'FCP is the first text or image on the screen. LCP is the largest one in the visible part. If both are late, the whole page is blocked. If only LCP is late, it is usually the main image.'],
+      ['What are the three parts of INP?', 'Input delay, processing and presentation delay. The click waits for the thread, then my functions run, then the browser calculates layout and paints. I look for the largest part first.'],
+      ['How do web fonts affect performance?', 'They are found late, so text can stay invisible or jump. I use `font-display: swap` or `optional`, few files from my own server, and preload the most important one.'],
+      ['How do you handle third-party scripts?', 'I ask whether they are still needed, load them with `async` or `defer`, and some only after a click. I measure the page with and without them.']
     ],
     quiz: [
       ['Which number is poor when the text jumps while you read?', 'CLS.'],
@@ -156,7 +220,10 @@
       ['What does field data tell you that lab data does not?', 'How fast the page really is for the users.'],
       ['Why should images have `width` and `height`?', 'So that the browser reserves the space, and nothing jumps.'],
       ['The TTFB is 2 seconds. Where is the problem?', 'Before the frontend: on the server, or on the way to it.'],
-      ['Which number says how fast the page reacts to a click?', 'INP. Good is up to 200 ms.']
+      ['Which number says how fast the page reacts to a click?', 'INP. Good is up to 200 ms.'],
+      ['From how many milliseconds is a task called long?', 'More than 50.'],
+      ['A text stays invisible for two seconds and then appears. What is the likely reason?', 'A web font with `font-display: block`, or without any value. The browser waits for the file.'],
+      ['Why can removing one small third-party script help a lot?', 'It needs its own connection, runs on the main thread, and may load further scripts.']
     ],
     takeaways: [
       'Slow means: appears late (LCP), reacts late (INP) or jumps (CLS).',
@@ -165,7 +232,11 @@
       'Look at the 75th percentile and not at the average.',
       'Repair the largest part first, one change at a time.',
       'Give images a size, and never load the main image lazily.',
-      'A budget keeps the page fast.'
+      'A budget keeps the page fast.',
+      'FCP is the first sign of life, LCP is the main content.',
+      'A click waits while a long task runs. Look at the three parts of INP.',
+      'Load few fonts from your own server, with `font-display`.',
+      'Question every third-party script.'
     ],
     figures: [
       {
@@ -232,7 +303,11 @@
       ['web.dev: Time to First Byte', 'https://web.dev/articles/ttfb'],
       ['web.dev: Lab and field data differences', 'https://web.dev/articles/lab-and-field-data-differences'],
       ['web.dev: Performance budgets 101', 'https://web.dev/articles/performance-budgets-101'],
-      ['Chrome for Developers: CrUX methodology', 'https://developer.chrome.com/docs/crux/methodology']
+      ['Chrome for Developers: CrUX methodology', 'https://developer.chrome.com/docs/crux/methodology'],
+      ['web.dev: First Contentful Paint', 'https://web.dev/articles/fcp'],
+      ['web.dev: INP in detail', 'https://web.dev/articles/optimize-inp'],
+      ['web.dev: Best practices for fonts', 'https://web.dev/articles/font-best-practices'],
+      ['web.dev: Third-party JavaScript', 'https://web.dev/articles/optimizing-content-efficiency-loading-third-party-javascript']
     ],
     portal: {
       good: ['LCP, INP and CLS say whether people can see, use and read the page. Good is 2.5 s, 200 ms and 0.1 or less, at the 75th percentile of real visits.', 'Field data finds the problem, lab tools explain it. Repair the largest part first and keep it with a budget.'],

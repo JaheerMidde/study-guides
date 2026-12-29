@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design a fast, trustworthy GitLab CI pipeline for a micro-frontend repository',
     concepts: ['ci', 'gitlab-ci', 'micro-frontends', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a pipeline for a repository with several small apps: only what is affected is built, each app is released on its own, and going back takes seconds.',
     ask: ['How many apps are in the repository, and how many people work on it?', 'How long does it take now, and what takes longest?', 'Are the apps released together or one by one?', 'How does the page know which version of an app it should load?'],
     plain: 'One repository, five small apps that together form one website. A team changes one word in the shopping basket, and everything is built and tested: 40 minutes. How do you make this quick, without releasing something broken?',
@@ -25,7 +25,11 @@
       need: 'The quickest job is the one that does not run. So the main question is: **what can this change affect at all?** After that come speed, releasing and going back.'
     },
     words: [
-      ['Micro-frontend', 'A part of the website that a team releases on its own.'], ['Shell', 'The frame that loads the parts.'], ['Monorepo', 'Several apps in one repository.'], ['Affected', 'Can behave differently because of this change.'], ['needs', 'This job waits only for these others.'], ['Critical path', 'The longest chain of jobs. It decides about the duration.'], ['Child pipeline', 'A pipeline that another one starts.'], ['Contract', 'What two apps expect of each other.'], ['Pointer file', 'A small file that says: this version is live.'], ['Rollback', 'Go back to the previous version.']
+      ['Micro-frontend', 'A part of the website that a team releases on its own.'], ['Shell', 'The frame that loads the parts.'], ['Monorepo', 'Several apps in one repository.'], ['Affected', 'Can behave differently because of this change.'], ['needs', 'This job waits only for these others.'], ['Critical path', 'The longest chain of jobs. It decides about the duration.'], ['Child pipeline', 'A pipeline that another one starts.'], ['Contract', 'What two apps expect of each other.'], ['Pointer file', 'A small file that says: this version is live.'], ['Rollback', 'Go back to the previous version.'],
+      ['Cache', 'Files that a later pipeline may use again, if they are still there.'],
+      ['Artefact', 'A result that a job hands on. The next job relies on it.'],
+      ['Preview environment', 'The new version under an address of its own, before the merge.'],
+      ['Smoke test', 'A very short test: does it work at all?']
     ],
     big: [
       { figure: 'way' },
@@ -66,6 +70,20 @@
         ]
       },
       {
+        title: 'Do not do the same work twice: caching',
+        body: [
+          'Each job begins on an empty machine. So each one downloads the same 800 packages again. With ten jobs, this happens ten times per push.',
+          { word: ['Cache', 'After the job, GitLab puts a folder aside. The next pipeline gets it back. If it is missing, everything still works, only slower.'] },
+          { word: ['Artefact', 'A **result**, for example `dist`. The following job relies on it. If it is missing, this job fails.'] },
+          'Beginners mix up the two. The question is: is it only for speed, or does somebody **need** it? Speed is the cache, need is the artefact.',
+          { code: { label: '.gitlab-ci.yml', lang: 'yaml', src: "default:\n  cache:\n    key:\n      files: [package-lock.json]\n    paths: [.npm/]\n    policy: pull\n\ninstall:\n  stage: .pre\n  cache:\n    key:\n      files: [package-lock.json]\n    paths: [.npm/]\n    policy: pull-push\n  script: [npm ci --cache .npm --prefer-offline]", notes: ['**`key: files`**: GitLab calculates a name from the content of the lock file. As long as nothing changes there, the same store is used. After a change there is a new one.', '**`policy: pull`**: only fetch. Without it, every job would also pack and upload the folder at the end, which often takes longer than what you save.', '**`policy: pull-push`** in one single job: it fills the store.'] } },
+          '**Why `.npm` and not `node_modules`?** `npm ci` deletes `node_modules` at the beginning. So this store would be thrown away at once. `.npm` contains the downloaded packages, and `npm ci` only has to unpack them.',
+          { table: { title: 'What is worth storing?', head: ['What', 'Name depends on'], rows: [['Downloaded packages', 'the lock file'], ['Browsers for Playwright', 'the version of Playwright (or use the ready image)'], ['Results of Nx or Turborepo', 'the content of the source files. The tool does this itself.']] } },
+          '**The danger:** a store with a wrong name delivers old things. Then something is green or red, and nobody understands why. If it feels like that, clear the cache once and look whether the result changes.',
+          { think: { q: 'Somebody uses the name of the branch as the key. What happens with each new branch?', a: 'It starts with an empty store and downloads everything. The packages depend on the lock file and not on the branch, so that is the right key.' } }
+        ]
+      },
+      {
         title: 'A script writes the pipeline',
         body: [
           { word: ['Child pipeline', 'With five apps you do not want to write twenty jobs by hand. The first job works out what is affected and writes a file with exactly these jobs. The second one starts it:'] },
@@ -84,6 +102,32 @@
         ]
       },
       {
+        title: 'Look for holes before the merge',
+        body: [
+          'A pipeline can also look for security problems. There are three kinds of scans, and each one sees something else:',
+          { table: { title: 'Three scans', head: ['Scan', 'Looks at', 'Finds, for example'], rows: [
+            ['**Dependencies** (`npm audit`)', 'the versions in the lock file', 'a package with a known hole'],
+            ['**Secrets** (Secret Detection, Gitleaks)', 'the changed lines and the history', 'a key for the CDN in the code'],
+            ['**Own code** (SAST, for "static application security testing")', 'your source code, without running it', '`innerHTML` with text from outside']
+          ] } },
+          { code: { label: '.gitlab-ci.yml', lang: 'yaml', src: "include:\n  - template: Jobs/SAST.gitlab-ci.yml\n  - template: Jobs/Secret-Detection.gitlab-ci.yml\n\naudit:\n  needs: []\n  script: [npm audit --omit=dev --audit-level=high]", notes: ['**`include: template`** takes over ready jobs that come with GitLab.', '**`needs: []`**: waits for nobody and starts at once. So it does not make the chain longer.', '**`--omit=dev`**: only packages that reach the visitor. **`--audit-level=high`**: red only from "high" on.'] } },
+          '**What should stop the merge?** Secrets always, because each minute counts there. For packages, only high ones that reach the visitor. Otherwise a new entry in a list on Sunday night blocks everybody on Monday, although nobody has changed anything.',
+          'So run the scan for packages also **every night** on main. A hole becomes known without any change of yours. If you only look at merge requests, you miss it in an app that nobody touches at the moment.',
+          { think: { q: 'The ready GitLab jobs find something, but the pipeline is green. Why?', a: 'They are allowed to fail, and their result is a report. It has to be read, or a rule has to stop the merge. A scan that nobody reads protects nobody.' } }
+        ]
+      },
+      {
+        title: 'Look at it before the merge: preview environments',
+        body: [
+          'A reviewer reads the code, but does not see that the button has slipped. So put each merge request on the network, under an address of its own.',
+          { word: ['Preview environment', 'GitLab calls it a **review app**. For each branch there is a copy of the page, with a link in the merge request. After the merge it disappears.'] },
+          { code: { label: '.gitlab-ci.yml', lang: 'yaml', src: "preview cart:\n  needs: [build cart]\n  script: [node ci/upload.mjs cart preview/$CI_COMMIT_REF_SLUG]\n  environment:\n    name: preview/$CI_COMMIT_REF_SLUG\n    url: https://$CI_COMMIT_REF_SLUG.preview.example.com\n    on_stop: stop preview\n    auto_stop_in: 1 week\n  rules:\n    - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\n\nstop preview:\n  variables: { GIT_STRATEGY: none }\n  script: [aws s3 rm --recursive s3://previews/$CI_COMMIT_REF_SLUG]\n  environment:\n    name: preview/$CI_COMMIT_REF_SLUG\n    action: stop\n  rules:\n    - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\n      when: manual\n      allow_failure: true", notes: ['**`CI_COMMIT_REF_SLUG`** is the name of the branch, made fit for an address: small letters, and hyphens instead of other characters.', '**`environment: url`** puts the button "View app" into the merge request.', '**`on_stop`** and **`auto_stop_in`** clear up: when the branch is deleted, or after a week. Without them you pay for old copies for ever.', '**`GIT_STRATEGY: none`**: do not fetch the code. The branch is perhaps already deleted. So the job may only use commands that need no file from the repository.', '**`allow_failure: true`**: a job that waits for a click must not block the merge.'] } },
+          'With micro-frontends there is a peculiarity: only **one** app is new. The preview takes the live shell and the other live apps, and only `cart` from the branch. So you see exactly the mixture that the visitor gets.',
+          '**Safety:** a preview is unfinished code. So protect it with a sign-in, tell search engines not to list it (`X-Robots-Tag: noindex`), and connect it to test data, never to real customers.',
+          { think: { q: 'The preview works, but the sign-in there fails. What do you suspect?', a: 'The address. The sign-in service has a list of allowed addresses, and the cookie belongs to another domain. A fixed domain for all previews, entered once, helps.' } }
+        ]
+      },
+      {
         title: 'Release and go back',
         body: [
           'Build **once**, and put the result in a folder with a name of its own: `/cart/8f3a1c/`. Old folders stay. Nothing is overwritten.',
@@ -91,7 +135,24 @@
           { word: ['Rollback', 'Going back means: write the old name in it again. That takes seconds, because nothing has to be built.'] },
           { demo: 1 },
           'But this is only half of it: the bad code is still in the main branch. The next release would bring it back. So afterwards undo the commit (`git revert`).',
-          { think: { q: 'Why a file for each app and not one for all?', a: 'If two teams release at the same moment, both read the common file, change their line and write it back. The second one overwrites the first.' } }
+          { think: { q: 'Why a file for each app and not one for all?', a: 'If two teams release at the same moment, both read the common file, change their line and write it back. The second one overwrites the first.' } },
+          '**Which file may the browser keep?** Releasing over a pointer file only works if the storing times are right. There are two kinds of files:',
+          { table: { title: 'Two kinds, two headers', head: ['File', '`Cache-Control`', 'Why'], rows: [
+            ['`/cart/8f3a1c/cart.js`', '`public, max-age=31536000, immutable`', 'The name changes with the content. So one year is no risk.'],
+            ['`/cart/live.json`, `index.html`', '`no-cache`', 'Always the same name. The browser must **ask** each time whether there is something new.']
+          ] } },
+          '`no-cache` does not mean "do not store". It means "ask before you use it". Mostly the server only answers `304 Not Modified`, and that is a few bytes.',
+          'The classic mistake is the reverse: `index.html` is stored for one day. Then visitors still load the old file names after the release. And if somebody has deleted the old folders, they get a white page. So: old folders stay for some weeks.',
+          { word: ['Smoke test', 'After the release, a few seconds of checking on the **real** page. The name comes from electronics: switch it on, and see whether smoke rises.'] },
+          { lines: { title: 'smoke.spec.js, runs after the pointer was changed', lang: 'js', rows: [
+            ["const live = await request.get('/cart/live.json');", 'Ask the pointer.'],
+            ['expect((await live.json()).version).toBe(process.env.VERSION);', 'Is really the **new** version live? Otherwise we would test the old one.'],
+            ["page.on('pageerror', e => errors.push(e.message));", 'Collect errors in the page.'],
+            ["await page.goto('/cart');", 'Open it like a visitor.'],
+            ["await expect(page.getByRole('heading', { name: 'Your cart' })).toBeVisible();", 'The app was loaded and drawn.'],
+            ['expect(errors).toEqual([]);', 'And no error.']
+          ] } },
+          'Keep it to three or four checks that only **read**. No test order on the real page. If it is red, the job writes the old name back by itself. Nobody has to be awake for it.'
         ]
       }
     ],
@@ -126,7 +187,10 @@
       { wrong: '"Belongs to nobody, so nothing to build."', right: 'Unknown means everything.' },
       { wrong: 'Comparing with the previous commit on main.', right: 'With the one that is live.' },
       { wrong: 'More machines as the first idea.', right: 'First less work, then the longest chain.' },
-      { wrong: 'Gone back, so finished.', right: 'Undo the commit as well.' }
+      { wrong: 'Gone back, so finished.', right: 'Undo the commit as well.' },
+      { wrong: 'Storing `node_modules` in the cache.', right: '`npm ci` deletes it first. Store `.npm`.' },
+      { wrong: 'Handing `dist` on in the cache.', right: 'The cache may be empty. A result that is needed is an artefact.' },
+      { wrong: '`index.html` or `live.json` with a long storing time.', right: '`no-cache`. Only files with a hash in the name may stay for a year.' }
     ],
     say: [
       'I begin with what a change can affect: from the changed files through the shared packages to the apps. What I cannot assign counts as "everything".',
@@ -138,7 +202,11 @@
       ['Would you take Nx or Turborepo?', 'With more than a handful of packages yes. Above all because of the common store: what a colleague has already built, nobody builds again.'],
       ['How do you know that the calculation of "affected" is right?', 'Once every night everything is built and tested. If something turns red there that was not affected during the day, there is a hole.'],
       ['How does the pipeline stay quick after a year?', 'With a limit, for example ten minutes, and a chart that everybody sees. Without a number it creeps up again.'],
-      ['Two teams release at the same time. What can go wrong?', 'Each tested with the old version of the other. That is why the contract check happens directly before writing the pointer.']
+      ['Two teams release at the same time. What can go wrong?', 'Each tested with the old version of the other. That is why the contract check happens directly before writing the pointer.'],
+      ['Cache or artefact?', 'The cache is only for speed and may be missing. An artefact is a result on which the next job relies.'],
+      ['Which `Cache-Control` do you give your files?', 'One year and `immutable` for files with a hash in the name, `no-cache` for the HTML and the pointer file.'],
+      ['What do you check after the release?', 'Whether the new version is really live, whether the most important page is drawn, and whether there are errors. Only reading. If it is red, the pointer goes back by itself.'],
+      ['Which security scans belong in the pipeline?', 'Secrets, packages and the own code. Secrets always stop the merge. The packages are checked every night as well, because holes become known without a change of ours.']
     ],
     quiz: [
       ['What is affected if a shared package changes?', 'Everything that uses it, also indirectly.'],
@@ -146,14 +214,21 @@
       ['With what do you compare on main?', 'With the version that is live.'],
       ['What decides how long you wait?', 'The longest chain.'],
       ['What happens when releasing?', 'A tiny file receives the name of the new folder.'],
-      ['What belongs to going back, apart from the file?', 'Undoing the commit.']
+      ['What belongs to going back, apart from the file?', 'Undoing the commit.'],
+      ['Why is `node_modules` in the cache useless with `npm ci`?', '`npm ci` deletes this folder first.'],
+      ['What does `Cache-Control: no-cache` mean?', 'Store it, but ask the server before each use.'],
+      ['What removes a preview environment again?', '`on_stop`, and `auto_stop_in` after a fixed time.'],
+      ['What must a smoke test check first?', 'That the new version is really live.']
     ],
     takeaways: [
       'The quickest job does not run.',
       'Do not know? Then everything.',
       'Compare with live.',
       'Build once, release with one small file.',
-      'Go back, then undo.'
+      'Go back, then undo.',
+      'Cache for speed, artefact for results.',
+      'Hash in the name: one year. Fixed name: always ask.',
+      'After the release, check the real page for a few seconds, and go back by yourself.'
     ],
     figures: [
       {
@@ -214,7 +289,10 @@
       ['GitLab: Deployment safety, outdated deployment jobs', 'https://docs.gitlab.com/ci/environments/deployment_safety/'],
       ['GitLab: Merge trains', 'https://docs.gitlab.com/ci/pipelines/merge_trains/'],
       ['GitLab: Caching, cache key names and protected branches', 'https://docs.gitlab.com/ci/caching/'],
-      ['npm: Workspaces', 'https://docs.npmjs.com/cli/v11/using-npm/workspaces']
+      ['npm: Workspaces', 'https://docs.npmjs.com/cli/v11/using-npm/workspaces'],
+      ['GitLab: Review apps', 'https://docs.gitlab.com/ci/review_apps/'],
+      ['GitLab: Static Application Security Testing', 'https://docs.gitlab.com/user/application_security/sast/'],
+      ['MDN: Cache-Control', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control']
     ],
     portal: {
       good: ['Affected = changed files, through shared packages, to the apps; an unknown file means everything. On main compare with the **live** commit per app. A plan job writes a child pipeline with one `needs` chain per app. Less work first, then the critical path, then more runners.', 'Build once into a content-hashed folder, check the contract against live versions, release by writing one pointer file per app. Roll back by writing the old name, then revert the commit.'],

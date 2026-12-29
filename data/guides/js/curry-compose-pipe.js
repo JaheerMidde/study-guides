@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Implement curry, compose and pipe, and know when they help',
     concepts: ['javascript', 'functional', 'closures', 'helpers'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write `curry`, `pipe` and `compose` in a few lines, and you can say when plain code is better.',
     ask: ['Write **`curry(fn)`**, so that `f(1)(2)(3)`, `f(1, 2)(3)` and `f(1)(2, 3)` all work.', 'Write **`pipe`** and **`compose`**. What about several first arguments, or no functions at all?', 'What is the difference between currying, **partial application** and `bind`?', 'When would you **not** use them?'],
     plain: 'Can you build new functions out of small functions, as you put blocks together?',
@@ -25,7 +25,8 @@
       need: 'Here functions are used as **values**. We pass them on, return them, and join them. The code is short, but read it slowly.'
     },
     words: [
-      ['Currying', 'A function takes its arguments little by little, until it has enough.'], ['Partial application', 'Some arguments are filled in now, the rest come with the next call.'], ['Arity', 'How many arguments a function expects.'], ['fn.length', 'The arity, as JavaScript reports it.'], ['pipe', 'Joins functions from left to right.'], ['compose', 'Joins functions from right to left.'], ['Pure function', 'Same input, same output, and it changes nothing else.'], ['Tap', 'A step that only looks at the value and passes it on.']
+      ['Currying', 'A function takes its arguments little by little, until it has enough.'], ['Partial application', 'Some arguments are filled in now, the rest come with the next call.'], ['Arity', 'How many arguments a function expects.'], ['fn.length', 'The arity, as JavaScript reports it.'], ['pipe', 'Joins functions from left to right.'], ['compose', 'Joins functions from right to left.'], ['Pure function', 'Same input, same output, and it changes nothing else.'], ['Tap', 'A step that only looks at the value and passes it on.'],
+      ['Point-free', 'Writing a function without naming the value that it works on.']
     ],
     big: [
       { figure: 'two' },
@@ -89,6 +90,23 @@
         ]
       },
       {
+        title: 'Point-free: functions without a named value',
+        body: [
+          'Compare two lines that do the same:',
+          { lines: { lang: 'js', rows: [
+            ['names.map(name => trim(name))', 'The value has a name: `name`.'],
+            ['names.map(trim)', 'You only say **what** should happen. The value is not mentioned.']
+          ] } },
+          { word: ['Point-free', 'Such a style. "Point" is an old word from mathematics for the value on which a function works.'] },
+          '`const slug = pipe(trim, lower, dash)` is point-free as well. The text never appears, because `pipe` hands it from step to step. This is what currying is good for: `cut(20)` is a finished step, without an arrow function around it.',
+          '**When is it good?** When the names of the functions say everything. `users.filter(isActive).map(toCard)` reads almost like a sentence.',
+          '**When does it hurt?** In three cases:',
+          { ordered: ['**Additional arguments.** You know this trap: `list.map(parseInt)`.', '**A lost `this`.** `names.forEach(console.log)` works today, but `ids.map(cache.get)` is an error, because `get` has lost its object.', '**Puzzles.** Somebody writes `pipe(flip(concat)("!"), prop("name"))` only to avoid the word `user`. Nobody can read this.'] },
+          { play: { id: 'pf', title: 'Try it', wait: 100, task: 'The first line works. Why does the second one fail? Repair it with an arrow function.', js: "const cache = new Map([[1, 'Pen'], [2, 'Bag']]);\nconst upper = text => text.toUpperCase();\n\nconsole.log(['pen', 'bag'].map(upper));\n\ntry {\n  console.log([1, 2].map(cache.get));\n} catch (error) {\n  console.log(error.name);\n}", solution: "const cache = new Map([[1, 'Pen'], [2, 'Bag']]);\nconst upper = text => text.toUpperCase();\n\nconsole.log(['pen', 'bag'].map(upper));\n\ntry {\n  console.log([1, 2].map(id => cache.get(id)));\n} catch (error) {\n  console.log(error.name);\n}" } },
+          { think: { q: 'Is `button.addEventListener(\'click\', save)` point-free too?', a: 'Yes. And here the same question comes up: `save` gets the event as its first argument. If `save` expects something else, write `() => save()`.' } }
+        ]
+      },
+      {
         title: 'Look inside, and decide',
         body: [
           { word: ['Tap', 'Between two steps you cannot set a variable. So you put in a step that prints the value and passes it on unchanged.'] },
@@ -125,7 +143,8 @@
       { wrong: 'Pushing new arguments into the same list.', right: 'Then the function can be used only once. Make a new list each time.' },
       { wrong: '`fn.length` always gives the number of parameters.', right: 'Not with default values and not with `...rest`.' },
       { wrong: '`pipe` with an `async` step.', right: 'You need a version with `await`.' },
-      { wrong: 'A chain is always more elegant.', right: 'As soon as there is an `if`, normal lines are clearer.' }
+      { wrong: 'A chain is always more elegant.', right: 'As soon as there is an `if`, normal lines are clearer.' },
+      { wrong: 'Point-free is always shorter and therefore better.', right: 'It is good when the names explain everything. Otherwise a named value helps the reader.' }
     ],
     say: [
       'Curry collects arguments until there are as many as the function expects. I make a new list in each call, so that a half-filled function can be used again, and I allow the number to be passed, because `fn.length` does not count defaults and rest parameters.',
@@ -136,7 +155,8 @@
       ['How would you build in placeholders, such as `f(_, 2)`?', 'With a special object `_` that marks a free place. The next values fill these places first. In a product I would write an arrow function instead.'],
       ['Is `pipe` slower?', 'One additional call per step. This does not matter in normal code.'],
       ['Where do you meet this in everyday life?', 'Redux middleware is curried: `store => next => action => …`. And event handlers such as `onClick={select(id)}`.'],
-      ['How do you test it?', 'Each step on its own, then the chain with two or three examples, because the order can be wrong.']
+      ['How do you test it?', 'Each step on its own, then the chain with two or three examples, because the order can be wrong.'],
+      ['What does point-free mean?', 'I write a function without naming its value, for example `map(trim)` or `pipe(trim, lower)`. It is readable with good names, but it brings traps with additional arguments and with `this`.']
     ],
     quiz: [
       ['What does `add(1)` give with `const add = a => b => a + b`?', 'A function that waits for `b`.'],
@@ -144,14 +164,16 @@
       ['In which direction does `compose` run?', 'From right to left.'],
       ['What should `pipe()` without functions do?', 'Return the value unchanged.'],
       ['Why is `map(p => price(p))` safer than `map(price)`?', 'Because `map` also passes the place and the list.'],
-      ['What does a tap return?', 'The unchanged value.']
+      ['What does a tap return?', 'The unchanged value.'],
+      ['Why does `ids.map(cache.get)` fail for a `Map`?', '`get` is passed without its object, so its `this` is lost.']
     ],
     takeaways: [
       '`curry`: collect until there are enough, with a new list each time.',
       '`fn.length` stops at the first default value.',
       '`pipe` from left to right, `compose` from right to left.',
       'Only the first step can take several arguments.',
-      'With conditions or `async`, think twice before using a chain.'
+      'With conditions or `async`, think twice before using a chain.',
+      'Point-free leaves out the name of the value. Use it only where the function names say everything.'
     ],
     figures: [
       {

@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Shallow vs deep copy: spread, Object.assign, JSON and structuredClone',
     concepts: ['javascript', 'immutability', 'copying', 'structuredclone'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say which parts two objects share, choose the right way to copy, and change nested data without breaking the original.',
     ask: ['What is the difference between a **reference**, a **shallow copy** and a **deep copy**?', 'Which level do **spread**, `Object.assign`, `slice` and `Array.from` share?', 'What does **`structuredClone`** keep, and what does it refuse or lose?', 'What exactly does the **JSON** round trip change, and when is **no copy** needed?'],
     plain: 'I copied an object and changed the copy. Why did the original change too?',
@@ -23,7 +23,10 @@
       need: 'For each example, draw a small picture: which name points to which object? With the picture, this topic is easy.'
     },
     words: [
-      ['Reference', 'The connection from a variable to an object.'], ['Shallow copy', 'A new object, but the objects inside it are shared.'], ['Deep copy', 'A new object in which everything inside is new too.'], ['Nested', 'An object inside an object.'], ['structuredClone', 'The built-in function for a deep copy.'], ['Mutate', 'To change an existing object.'], ['Immutable update', 'Making a new object with the change, and leaving the old one alone.']
+      ['Reference', 'The connection from a variable to an object.'], ['Shallow copy', 'A new object, but the objects inside it are shared.'], ['Deep copy', 'A new object in which everything inside is new too.'], ['Nested', 'An object inside an object.'], ['structuredClone', 'The built-in function for a deep copy.'], ['Mutate', 'To change an existing object.'], ['Immutable update', 'Making a new object with the change, and leaving the old one alone.'],
+      ['Transfer', 'Handing large data over in place of copying it. The old owner loses it.'],
+      ['Recursion', 'A function that calls itself for the inner parts.'],
+      ['WeakMap', 'A Map whose keys do not keep their objects alive.']
     ],
     big: [
       'There are three answers to the question "are these two objects separate?"',
@@ -66,7 +69,13 @@
           { word: ['structuredClone', 'It is built into all modern browsers and into Node.'] },
           { play: { id: 'deep', title: 'Try it', task: 'Compare with the box before. Which line is different?', js: "const plan = { title: 'Trip', hotel: { name: 'Sea' }, start: new Date(2027, 0, 5) };\nconst copy = structuredClone(plan);\n\ncopy.hotel.name = 'Hill';\n\nconsole.log(plan.hotel.name);\nconsole.log(plan.hotel === copy.hotel);\nconsole.log(copy.start instanceof Date);" } },
           { table: { title: 'What does structuredClone do with …?', head: ['Content', 'Result'], rows: [['Objects, arrays, texts, numbers', 'Copied'], ['`Date`, `Map`, `Set`', 'Copied, and the type stays'], ['Functions, DOM elements', '**Error:** `DataCloneError`'], ['An instance of your own class', 'Only the data. The class and its methods are lost.'], ['A circle (an object that contains itself)', 'Works']] } },
-          { think: { q: 'Your object has a function `onClick` in it. Can you use `structuredClone`?', a: 'No, it gives an error. Keep data and functions apart, or copy only the part with the data.' } }
+          { think: { q: 'Your object has a function `onClick` in it. Can you use `structuredClone`?', a: 'No, it gives an error. Keep data and functions apart, or copy only the part with the data.' } },
+          '**What else is lost?** Three things surprise people, because there is no error:',
+          { table: { title: 'Lost without a message', head: ['In the original', 'In the copy'], rows: [['A getter, `get total() { … }`', 'A normal property with the value of now'], ['A key that is a symbol', 'Missing'], ['A read-only or hidden setting of a property', 'Normal again: it can be changed'], ['The prototype of your class', 'A plain object, so `copy.method()` is an error']] } },
+          { play: { id: 'lost', title: 'Try it', task: 'Guess each line. Which one would be the worst surprise in a real project?', js: "class Cart {\n  items = [10, 20];\n  sum() { return this.items[0] + this.items[1]; }\n}\n\nconst cart = new Cart();\nconst copy = structuredClone(cart);\n\nconsole.log(copy.items);\nconsole.log(typeof copy.sum);\nconsole.log(copy instanceof Cart);\n\nconst withGetter = { n: 2, get double() { return this.n * 2; } };\nconst second = structuredClone(withGetter);\nsecond.n = 10;\nconsole.log(second.double);" } },
+          'The last line shows 4 and not 20. The getter was read once during the copying, and its result was stored as a number.',
+          { word: ['Transfer', '`structuredClone(data, { transfer: [data.buffer] })` does not copy the memory. It moves it to the new object.'] },
+          'Why would you want that? A picture or a sound can have 100 MB. Copying takes time and doubles the memory. After a transfer the old object is empty: its `byteLength` is 0. You need this mostly when you send data to a web worker. Only certain objects can be moved, such as an `ArrayBuffer`.'
         ]
       },
       {
@@ -77,6 +86,28 @@
           { table: { title: 'What JSON does', head: ['Before', 'After'], rows: [['A date', 'A text'], ['`undefined`, a function', 'The property is missing'], ['`NaN`, `Infinity`', '`null`'], ['`Map`, `Set`', 'An empty object `{}`'], ['A circle', 'An error']] } },
           'So use `structuredClone`. JSON is right when you really want to send or store a text.',
           { think: { q: 'After the JSON copy, `copy.start.getFullYear()` gives an error. Why?', a: '`start` is a text now and not a date. A text has no method `getFullYear`.' } }
+        ]
+      },
+      {
+        title: 'Writing a deep copy yourself',
+        body: [
+          'This is a frequent interview task. Do it in small steps. First the idea in one sentence: **copy the outside, and call the same function for everything inside.**',
+          { word: ['Recursion', 'The function calls itself for each inner value. It stops at simple values, because there is nothing inside them.'] },
+          { lines: { title: 'Version 1: arrays and objects', lang: 'js', rows: [
+            ['function deepCopy(value) {', 'Gets anything.'],
+            ["  if (value === null || typeof value !== 'object') return value;", 'Simple values and functions need no copy. `null` is checked, because its `typeof` is `object`.'],
+            ['  if (Array.isArray(value)) return value.map(deepCopy);', 'A new array, and each item is copied too.'],
+            ['  const copy = {};', 'A new, empty object.'],
+            ['  for (const key of Object.keys(value)) copy[key] = deepCopy(value[key]);', 'Each property, copied in the same way.'],
+            ['  return copy;', 'Finished.'],
+            ['}', 'The end.']
+          ] } },
+          'The interviewer will now ask two questions. **What about a date?** `Object.keys(date)` is empty, so you would get `{}`. You need a special case for each such type: `if (value instanceof Date) return new Date(value)`.',
+          '**What about a circle?** If `a.self = a`, the function calls itself for ever, until the error `Maximum call stack size exceeded` comes. So it must remember what it has copied already:',
+          { word: ['WeakMap', 'A `Map` with objects as keys. If nobody else uses such an object any more, the entry may disappear. Here it connects each original with its copy.'] },
+          { play: { id: 'circle', title: 'Try it', task: 'Run it. Then delete the line with `seen.set` and run it again. Why must this line come before the loop and not after it?', js: "function deepCopy(value, seen = new WeakMap()) {\n  if (value === null || typeof value !== 'object') return value;\n  if (seen.has(value)) return seen.get(value);\n  if (value instanceof Date) return new Date(value);\n\n  const copy = Array.isArray(value) ? [] : {};\n  seen.set(value, copy);\n  for (const key of Object.keys(value)) {\n    copy[key] = deepCopy(value[key], seen);\n  }\n  return copy;\n}\n\nconst trip = { title: 'Trip', start: new Date(Date.UTC(2027, 0, 5)) };\ntrip.self = trip;\n\nconst copy = deepCopy(trip);\nconsole.log(copy.start.toISOString());\nconsole.log(copy.self === copy);\nconsole.log(copy.self === trip);" } },
+          'In a project you do not write this. `structuredClone` can do all of it. But whoever can write it has understood references.',
+          { think: { q: 'Why does this function not need a special case for texts?', a: '`typeof` of a text is `string`, so it is returned in the first line. Texts cannot be changed, so sharing them is safe.' } }
         ]
       },
       {
@@ -135,7 +166,8 @@
       { wrong: 'Spread copies everything.', right: 'Only the first level. Nested objects are shared.' },
       { wrong: '`JSON.parse(JSON.stringify(x))` is a perfect copy.', right: 'It changes dates, `undefined`, `NaN`, `Map` and `Set`. Use `structuredClone`.' },
       { wrong: '`structuredClone` for every update in React.', right: 'Copy only the way to the change. The rest should stay the same object.' },
-      { wrong: '`list.filter(…)` gives new objects.', right: 'The array is new. The objects in it are the same.' }
+      { wrong: '`list.filter(…)` gives new objects.', right: 'The array is new. The objects in it are the same.' },
+      { wrong: '`structuredClone` keeps the methods of my class.', right: 'It copies only the data. The copy is a plain object without your methods.' }
     ],
     say: [
       'Assignment only gives me a second name for the same object. A shallow copy, for example with spread, creates a new outer object, but nested objects are shared. A deep copy shares nothing.',
@@ -146,7 +178,9 @@
       ['How do you change one object in an array safely?', 'With `map`: a new object for the one item, and the same object for all others.'],
       ['Is a deep copy slow?', 'With small data you do not notice it. With large data or many calls you do, and then I copy only the way to the change.'],
       ['How do you copy an instance of your own class?', 'With a method of the class, for example `clone()`, which calls the constructor with the same values.'],
-      ['What does `Object.assign` do that spread does not?', 'It writes into an existing object. Spread always creates a new one.']
+      ['What does `Object.assign` do that spread does not?', 'It writes into an existing object. Spread always creates a new one.'],
+      ['How do you write a deep copy that can handle circles?', 'I keep a `WeakMap` from each original to its copy. Before I copy an object, I look there. The new copy is stored before I go into its properties.'],
+      ['What does `transfer` do in `structuredClone`?', 'It moves the memory of for example an `ArrayBuffer` to the copy. That is quick for large data, but the original is empty afterwards.']
     ],
     quiz: [
       ['`const b = { ...a }; b.x = 1;` Does `a.x` change?', 'No. `x` is on the first level.'],
@@ -154,14 +188,18 @@
       ['What does `structuredClone` do with a function?', 'It gives an error.'],
       ['What does a date become in the JSON way?', 'A text.'],
       ['Is `list.slice()` shallow or deep?', 'Shallow.'],
-      ['You only read an object. Which copy do you need?', 'None.']
+      ['You only read an object. Which copy do you need?', 'None.'],
+      ['What does a getter become with `structuredClone`?', 'A normal property with the value that the getter had at this moment.'],
+      ['What happens in a simple recursive copy when an object contains itself?', 'It calls itself without end, until the call stack is full.']
     ],
     takeaways: [
       '`=` does not copy. There are only two names for one object.',
       'Spread, `slice`, `map` and `filter` copy one level.',
       '`structuredClone` copies all levels, but no functions.',
       'JSON changes dates, `undefined`, `Map` and `Set`.',
-      'For updates, copy only the way to the change.'
+      'For updates, copy only the way to the change.',
+      'Your own deep copy: simple values back, arrays and objects by recursion, a `WeakMap` against circles.',
+      '`structuredClone` loses getters, symbol keys and the class without a message.'
     ],
     figures: [
       {

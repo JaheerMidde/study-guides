@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Implement deepEqual: objects, arrays, Dates, Maps, Sets, NaN and cycles',
     concepts: ['javascript', 'algorithms', 'recursion', 'equality'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a function that compares two objects by their content, and you know its traps: NaN, dates, sets and circles.',
     ask: ['Write `deepEqual(a, b)` for objects, arrays, `Date`, `RegExp`, `Map`, `Set`, `NaN` and **cycles**.', 'Why is comparing the output of `JSON.stringify` **not** a test for equality?', 'How do you stop an endless loop if an object contains itself?', 'What does it cost, and what would you use **in practice**?'],
     plain: 'Two objects look the same. Why does `===` say no, and how do you compare them properly?',
@@ -25,7 +25,10 @@
       need: 'We build the function in small steps. Each step repairs one case in which the version before it was wrong.'
     },
     words: [
-      ['Identity', 'It is the same object, not only one that looks the same.'], ['Deep equality', 'The contents are the same, on all levels.'], ['Recursion', 'A function calls itself, for the smaller parts.'], ['Own key', 'A key that is stored in the object itself.'], ['Prototype', 'The object from which another one takes its methods.'], ['Cycle', 'An object that leads back to itself.'], ['Matcher', 'The comparing function of a test tool, such as `toEqual`.']
+      ['Identity', 'It is the same object, not only one that looks the same.'], ['Deep equality', 'The contents are the same, on all levels.'], ['Recursion', 'A function calls itself, for the smaller parts.'], ['Own key', 'A key that is stored in the object itself.'], ['Prototype', 'The object from which another one takes its methods.'], ['Cycle', 'An object that leads back to itself.'], ['Matcher', 'The comparing function of a test tool, such as `toEqual`.'],
+      ['Shallow equality', 'Compares only the first level, each value with ===.'],
+      ['Typed array', 'An array for numbers of one fixed kind, such as Uint8Array.'],
+      ['ArrayBuffer', 'A piece of memory. You read it through a typed array.']
     ],
     big: [
       { figure: 'tree' },
@@ -68,6 +71,18 @@
         ]
       },
       {
+        title: 'The small sister: shallow equality',
+        body: [
+          'Often you do not need all levels. React asks only: are the props the same as before? For that, one level is enough:',
+          { word: ['Shallow equality', 'Same number of keys, and each value is the same with `Object.is`. Inner objects are compared by identity.'] },
+          { play: { id: 'shallow', title: 'Try it', wait: 100, task: 'Guess the three results. Which one is different from `deepEqual`, and why?', js: "function shallowEqual(a, b) {\n  if (Object.is(a, b)) return true;\n  if (typeof a !== 'object' || typeof b !== 'object') return false;\n  if (a === null || b === null) return false;\n\n  const keys = Object.keys(a);\n  if (keys.length !== Object.keys(b).length) return false;\n  return keys.every(key => Object.hasOwn(b, key) && Object.is(a[key], b[key]));\n}\n\nconst address = { city: 'Pune' };\n\nconsole.log(shallowEqual({ id: 1, name: 'Asha' }, { id: 1, name: 'Asha' }));\nconsole.log(shallowEqual({ id: 1, address }, { id: 1, address }));\nconsole.log(shallowEqual({ address: { city: 'Pune' } }, { address: { city: 'Pune' } }));" } },
+          'The function looks nearly the same as `deepEqual`. There is one difference: in the last line stands `Object.is` and not a call of the function itself. No recursion, so no cycles and no deep data to worry about.',
+          { table: { title: 'Which one, when?', head: ['', 'Shallow', 'Deep'], rows: [['Work', 'One round over the keys', 'Everything, on all levels'], ['An equal inner object that is new', 'different', 'equal'], ['Used by', '`React.memo`, many stores', 'Tests, comparing two versions of data']] } },
+          'Shallow equality can say "different" too often, but never "equal" by mistake, as long as nobody changes objects in place. For React, a wrong "different" costs one render more. A wrong "equal" would show old data.',
+          { think: { q: 'A component with `React.memo` gets `style={{ color: \'red\' }}`. Why does `memo` not help?', a: 'At every render of the parent, a new object is created. The shallow comparison sees another identity and says "different". Create the object once, outside.' } }
+        ]
+      },
+      {
         title: 'Dates, maps and sets',
         body: [
           'With our version, **all dates are equal**. A `Date` keeps its value inside, and `Object.keys(date)` is empty. So such types need their own question:',
@@ -83,7 +98,11 @@
           'A `Set` with **objects** is harder. `has` compares by identity, so you must look for a partner for each entry. And each partner may be used only once:',
           { figure: 'partner' },
           { demo: 0 },
-          { think: { q: 'What do you do with a kind that you do not know, for example a `WeakMap`?', a: 'Answer `false`. You cannot look inside, and a wrong "no" is less bad than a wrong "yes".' } }
+          { think: { q: 'What do you do with a kind that you do not know, for example a `WeakMap`?', a: 'Answer `false`. You cannot look inside, and a wrong "no" is less bad than a wrong "yes".' } },
+          '**Binary data.** For pictures, sound and files there are special arrays:',
+          { word: ['Typed array', '`Uint8Array`, `Float32Array` and others. Each holds only numbers of one kind. `Object.keys` works, so our version is right, but slow for millions of numbers.'] },
+          { word: ['ArrayBuffer', 'The memory itself. It has no keys. So without a special case, **all** buffers of any content would be equal.'] },
+          { code: { label: 'comparing binary data', lang: 'js', src: "function sameBytes(a, b) {\n  const x = new Uint8Array(a);\n  const y = new Uint8Array(b);\n  return x.length === y.length && x.every((byte, i) => byte === y[i]);\n}\n\nif (a instanceof ArrayBuffer) return sameBytes(a, b);\nif (ArrayBuffer.isView(a)) {\n  return a.length === b.length && a.every((n, i) => Object.is(n, b[i]));\n}", notes: ['**`new Uint8Array(buffer)`** does not copy. It is a window through which you read the memory byte by byte.', '**`ArrayBuffer.isView`** is true for every typed array. It is also true for a `DataView`, which has no `length` and would need its own line.', '**`Object.is`** because a `Float32Array` can contain `NaN`.'] } }
         ]
       },
       {
@@ -136,7 +155,8 @@
       { wrong: 'Not checking whether the key exists.', right: 'A missing key also gives `undefined`. So ask `Object.hasOwn`.' },
       { wrong: 'Comparing dates by their keys.', right: 'They have none. Compare `getTime()`.' },
       { wrong: 'Remembering only visited objects.', right: 'Remember **pairs**. Otherwise differences are overlooked.' },
-      { wrong: 'Deep comparison at each render in React.', right: 'Make new objects at changes, and compare with `===`.' }
+      { wrong: 'Deep comparison at each render in React.', right: 'Make new objects at changes, and compare with `===`.' },
+      { wrong: 'Two `ArrayBuffer` objects without keys are equal.', right: 'Look inside with a `Uint8Array` and compare the bytes.' }
     ],
     say: [
       'First I ask what "equal" should mean: which types, whether there can be cycles, and whether 0 and -0 are equal. Then I begin with the cheap questions: identity, NaN, null, prototype.',
@@ -147,7 +167,8 @@
       ['How would you show **where** the difference is?', 'Pass the path along, for example `user.address.city`, and return it together with both values.'],
       ['Why not compare hashes?', 'To calculate one, you must walk through everything as well. It is worth it only if the server already sends one, such as an `ETag`.'],
       ['`toEqual` or `toStrictEqual`?', 'I prefer the strict one. It notices a key with `undefined` and a wrong class.'],
-      ['Can a deep comparison be faster than rendering?', 'Yes, if the data is small and the drawing is expensive. But measure it.']
+      ['Can a deep comparison be faster than rendering?', 'Yes, if the data is small and the drawing is expensive. But measure it.'],
+      ['What is the difference between shallow and deep equality?', 'Shallow compares one level with `Object.is`, so inner objects must be the same object. Deep goes into every level. React uses shallow, because it is quick and enough when changes always create new objects.']
     ],
     quiz: [
       ['Why is `{} === {}` false?', 'They are two different objects.'],
@@ -155,14 +176,18 @@
       ['Which keys does a `Date` have?', 'None. So compare `getTime()`.'],
       ['When do you remember the pair: before or after going inside?', 'Before. Otherwise the cycle does not stop.'],
       ['What does a set of objects cost in the worst case?', 'O(n²).'],
-      ['What do you use in Node?', '`isDeepStrictEqual` from `node:util`.']
+      ['What do you use in Node?', '`isDeepStrictEqual` from `node:util`.'],
+      ['Is `{ a: [] }` shallowly equal to `{ a: [] }`?', 'No. The two inner arrays are different objects.'],
+      ['How do you read the content of an `ArrayBuffer`?', 'Through a typed array such as `new Uint8Array(buffer)`.']
     ],
     takeaways: [
       'First decide what equal means.',
       'Cheap questions first: identity, `NaN`, `null`, prototype.',
       'Number of keys, existence of the key, then the value.',
       'Dates, maps and sets need their own branches.',
-      'Against cycles: remember pairs.'
+      'Against cycles: remember pairs.',
+      'Shallow equality compares one level. It is what React uses for props.',
+      'Binary data has no keys: compare byte by byte.'
     ],
     figures: [
       {

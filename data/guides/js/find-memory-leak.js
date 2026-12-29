@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Find and fix a memory leak: listeners, detached DOM nodes and caches',
     concepts: ['performance', 'memory', 'devtools', 'debugging'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you know the usual causes of memory leaks, can prove one in Chrome, and know how to repair it.',
     ask: ['What are the **usual causes** of memory leaks in frontend apps?', 'How do you **prove** a leak in Chrome DevTools, and how do you find the line that causes it?', 'What is a **detached DOM node**, and why does it stay in memory?', 'When do `WeakMap` or a cache **with a limit** help?'],
     plain: 'JavaScript tidies up the memory by itself. So how can a page still get bigger and slower the longer it stays open?',
@@ -25,7 +25,9 @@
       need: 'JavaScript throws away everything that nobody can **reach** any more. A leak arises if you no longer need something, but there is still a path to it.'
     },
     words: [
-      ['Memory leak', 'Memory that is no longer needed but is never freed.'], ['Heap', 'The part of the memory in which objects lie.'], ['Garbage collector', 'The part of the browser that frees memory.'], ['Reference', 'A path to an object, for example a variable.'], ['Root', 'A place from which the search begins, for example `window`.'], ['Detached node', 'An element that is no longer in the page, but still in the memory.'], ['Heap snapshot', 'A picture of all objects at one moment.'], ['Retainer', 'Whoever holds an object.'], ['WeakMap', 'A map that does not hold its keys.']
+      ['Memory leak', 'Memory that is no longer needed but is never freed.'], ['Heap', 'The part of the memory in which objects lie.'], ['Garbage collector', 'The part of the browser that frees memory.'], ['Reference', 'A path to an object, for example a variable.'], ['Root', 'A place from which the search begins, for example `window`.'], ['Detached node', 'An element that is no longer in the page, but still in the memory.'], ['Heap snapshot', 'A picture of all objects at one moment.'], ['Retainer', 'Whoever holds an object.'], ['WeakMap', 'A map that does not hold its keys.'],
+      ['Sawtooth', 'The normal curve of the memory: up slowly, down suddenly, again and again.'],
+      ['Allocation timeline', 'A recording that shows when new objects were created and whether they are still there.']
     ],
     big: [
       { figure: 'reach' },
@@ -74,9 +76,13 @@
         title: 'Prove it: does the number climb?',
         body: [
           'A lot of memory alone is not a leak. A leak is memory that climbs **with each repetition**. So look for an action that ends where it began, such as opening and closing a window.',
-          { ordered: ['Open the DevTools, then "Performance monitor" (in the menu under "More tools").', 'Watch three values: **JS heap size**, **DOM Nodes**, **JS event listeners**.', 'Carry out the action ten times.', 'Press the dustbin symbol in the Memory panel: this runs the garbage collector.', 'Compare. Has something risen by ten, or by a multiple of ten?'] },
+          { ordered: ['Open the DevTools, then "Performance monitor" (in the menu under "More tools").', 'Watch three values: **JS heap size**, **DOM Nodes**, **JS event listeners**.', 'Carry out the action ten times.', 'Press the button **Collect garbage** in the Memory panel. It is a small mop, in older versions a dustbin.', 'Compare. Has something risen by ten, or by a multiple of ten?'] },
           { figure: 'curve' },
-          { think: { q: 'The heap rises during the action, and falls back to the old value after the dustbin. Is that a leak?', a: 'No. That is ordinary rubbish, which was simply not collected yet. Only what remains **afterwards** counts.' } }
+          { think: { q: 'The heap rises during the action, and falls back to the old value after collecting. Is that a leak?', a: 'No. That is ordinary rubbish, which was simply not collected yet. Only what remains **afterwards** counts.' } },
+          '**How does the curve of a healthy page look?** Not flat. It looks like the teeth of a saw:',
+          { word: ['Sawtooth', 'Your code creates objects, so the line goes up. Then the garbage collector runs, and the line falls suddenly. This repeats all the time.'] },
+          { table: { title: 'Reading the curve', head: ['What you see', 'What it means'], rows: [['Teeth, and the **low points** stay at the same height', 'Healthy'], ['Teeth, and the low points climb', 'A leak'], ['Very many small teeth close together', 'No leak, but much rubbish. The collector runs too often and costs time.'], ['One jump, then flat', 'Something was loaded once, for example a library']] } },
+          'So always compare the **low** points. The high points only say how long ago the collector ran. You see the curve in the Performance panel when you tick **Memory** before the recording.'
         ]
       },
       {
@@ -92,6 +98,17 @@
             ['Window', 'And it is attached to `window`. Found.']
           ] } },
           { think: { q: 'You repair the listener, but the memory still climbs. Was the listener innocent?', a: 'Not necessarily. An object can have **several** owners. Only when the last one lets go is it freed. So look at the retainers again.' } }
+        ]
+      },
+      {
+        title: 'When did it arise? The allocation timeline',
+        body: [
+          'Two snapshots tell you **what** is new. They do not tell you **when** it was created. If a page does many things at once, you need the time too.',
+          { word: ['Allocation timeline', 'Panel "Memory" → "Allocations on timeline" → "Record". Then use the page, and stop the recording.'] },
+          { ordered: ['Start the recording and wait for two seconds.', 'Carry out the action once. Wait a little, and carry it out again.', 'Stop. At the top you see blue bars. Each bar stands for new memory at this moment.', 'Look at the bars of your actions. What was freed in the meantime becomes grey.', 'A bar that stays **blue** is still in the memory. Select only this piece of the time with the mouse.', 'Below, you now see only the objects from this moment. Click on one and read its retainers, as before.'] },
+          'After opening and closing a window, nearly everything should be grey. If one blue bar remains for **each** opening, you have found the leak, and you also know which action causes it.',
+          { table: { title: 'Which tool for which question?', head: ['Question', 'Tool'], rows: [['Is there a leak at all?', 'Performance monitor, or the curve in Performance'], ['What is left over?', 'Two heap snapshots and "Comparison"'], ['Which action creates it?', 'Allocations on timeline'], ['Which function creates the most?', 'Allocation sampling. It costs little, so it is good for long recordings.']] } },
+          { think: { q: 'In the timeline, a blue bar remains only after the **first** opening, and not after the others. Is it a leak?', a: 'Probably not. Something was loaded once and is kept on purpose, for example a library or a cache. A leak would add something each time.' } }
         ]
       },
       {
@@ -141,22 +158,28 @@
       ['How do you notice a leak at the users?', 'The app becomes slower the longer it is open. You can measure the memory and send it along, together with the time since opening.'],
       ['What is the difference between shallow and retained size?', 'Shallow: the object itself. Retained: everything that would be freed together with it.'],
       ['What is `WeakRef`?', 'A weak path to an object. It can be gone at any time. You hardly ever need it in apps.'],
-      ['Is a single-page app more at risk?', 'Yes. It is never loaded anew, so everything that was forgotten adds up. A normal page change empties everything.']
+      ['Is a single-page app more at risk?', 'Yes. It is never loaded anew, so everything that was forgotten adds up. A normal page change empties everything.'],
+      ['What does a healthy memory curve look like?', 'Like a saw: up slowly, and down when the garbage collector runs. The low points stay at the same height. If they climb, there is a leak.'],
+      ['When do you use the allocation timeline and not two snapshots?', 'When I want to know which action creates the objects. Blue bars that never become grey are still in the memory.']
     ],
     quiz: [
       ['When is an object freed?', 'When it can no longer be reached from a root.'],
       ['Which is dangerous: a listener on `window` or on the element itself?', 'On `window`, because it lives longer.'],
       ['What is a detached node?', 'An element that is no longer in the page but still in the memory.'],
-      ['What do you press before comparing?', 'The dustbin symbol, so that ordinary rubbish is gone.'],
+      ['What do you press before comparing?', '**Collect garbage** in the Memory panel, so that ordinary rubbish is gone.'],
       ['Where do you see who holds an object?', 'In the snapshot under "Retainers".'],
-      ['What may be a key in a `WeakMap`?', 'Objects, not texts.']
+      ['What may be a key in a `WeakMap`?', 'Objects, not texts.'],
+      ['Which points of the curve do you compare?', 'The low points, directly after the garbage collector ran.'],
+      ['What does a bar mean that stays blue in the allocation timeline?', 'Objects from this moment are still in the memory.']
     ],
     takeaways: [
       'What is reachable stays.',
       'Every beginning needs an end: listener, timer, observer.',
       'A leak climbs with each repetition.',
       'Compare snapshots, filter for `detached`, follow the retainers.',
-      'Caches need a limit.'
+      'Caches need a limit.',
+      'A healthy curve is a sawtooth with low points at the same height.',
+      'Snapshots show what is left. The allocation timeline shows when it was created.'
     ],
     figures: [
       {
