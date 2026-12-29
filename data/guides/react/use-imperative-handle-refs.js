@@ -123,7 +123,7 @@
     ],
     figures: [
       { id: 'levels', viewBox: '0 0 360 190', title: 'What the parent can reach', desc: 'Without ref: nothing. With ref to the node: everything. With a handle: focus and clear.', caption: 'The handle is the middle way: enough for the parent, and the inside stays private.',
-        svg: `${[['props only', 'no access to the inside', 'f-grey'], ['ref to the node', 'everything: value, style, remove()', 'f-red'], ['handle', 'only focus() and clear()', 'f-green']].map(([a, b, c], i) => B(4, 8 + i * 60, 110, 48, 'f-blue', a) + A(`M116 ${32 + i * 60} H136`) + B(140, 8 + i * 60, 216, 48, c, b)).join('')}` }
+        svg: `${[['props only', 'no access to the inside', 'f-grey'], ['ref to the node', 'all: value, style, remove()', 'f-red'], ['handle', 'only focus() and clear()', 'f-green']].map(([a, b, c], i) => B(4, 8 + i * 60, 110, 48, 'f-blue', a) + A(`M116 ${32 + i * 60} H136`) + B(140, 8 + i * 60, 216, 48, c, b)).join('')}` }
     ],
     steppers: [
       { id: 'handle', viewBox: '0 0 360 130', title: 'From the button to the input', desc: 'Render, commit writes the handle, click calls clear, the child changes its state and focuses.',

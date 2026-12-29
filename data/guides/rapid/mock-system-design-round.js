@@ -125,7 +125,7 @@
     ],
     figures: [
       { id: 'plan', viewBox: '0 0 360 110', title: 'The 45 minutes', desc: 'Questions 6, page and data 8, two deep dives 20, quality 7, summary 4.', caption: 'Nearly half of the time belongs to two parts. This is where depth becomes visible.',
-        svg: `${[[4, 46, 'f-yellow', 'ask'], [52, 62, 'f-blue', 'data'], [116, 76, 'f-green', 'saving'], [194, 76, 'f-green', 'clock'], [272, 52, 'f-purple', 'quality'], [326, 30, 'f-grey', 'end']].map(([x, w, c, s]) => B(x, 26, w, 46, c, s)).join('')}${[[6, '0'], [52, '6'], [116, '14'], [272, '34'], [326, '41'], [354, '45']].map(([x, s]) => T(x, 94, s, 'd-dim d-small d-mid')).join('')}` }
+        svg: `${[[4, 46, 'f-yellow', 'ask'], [52, 62, 'f-blue', 'data'], [116, 76, 'f-green', 'saving'], [194, 76, 'f-green', 'clock'], [272, 52, 'f-purple', 'quality'], [326, 30, 'f-grey', 'end']].map(([x, w, c, s]) => B(x, 26, w, 46, c, s)).join('')}${[[6, '0'], [52, '6'], [116, '14'], [272, '34'], [326, '41'], [350, '45']].map(([x, s]) => T(x, 94, s, 'd-dim d-small d-mid')).join('')}` }
     ],
     steppers: [
       { id: 'outbox', viewBox: '0 0 360 130', title: 'The way of one answer', desc: 'Choose, store locally, send, confirmed, offline case.',
