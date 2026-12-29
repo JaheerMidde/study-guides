@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Progressive web apps: manifest, install, offline and push notifications · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/pwa-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/platform">Platform APIs</a></li><li aria-current="page">pwa-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 290 of 374</span><span class="tag chip id-chip">pwa-basics</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/browser-apis">browser-apis</a><a class="tag chip concept-chip" href="../../index.html#/tag/offline">offline</a><a class="tag chip concept-chip" href="../../index.html#/tag/service-workers">service-workers</a><a class="tag chip concept-chip" href="../../index.html#/tag/pwa">pwa</a></p>
+  <h1>Progressive web apps: manifest, install, offline and push notifications</h1>
+  <p class="lede">After this guide you can explain what makes a website installable, write a web app manifest, add a simple offline fallback with a service worker, and describe how web push notifications work and where their limits are.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is a <b>progressive web app</b>, and what does it add to a website?</li><li>What goes into a <b>web app manifest</b>?</li><li>What does the service worker do for offline use?</li><li>How do <b>push notifications</b> reach a closed web app?</li></ol></div>
+    <p>In everyday words: <em>“Our shop wants an &quot;app&quot; on the phone home screen, offline pages and order updates, but not two native apps. Can the website do that?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know HTTPS, caching and what a service worker is in general.</p><p>A PWA is not a new technology. It is a <b>normal website plus three additions</b>: a manifest file that describes the app, a service worker that can answer requests, and permission-based features such as push.</p><p>It helps to read <a href="../design/service-worker-caching-strategies.html">Add offline support with a service worker: which caching strategy for which request</a> and <a href="../design/http-caching-etag.html">HTTP caching: Cache-Control, ETag and content-hashed assets</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Progressive web app</dt><dd>A website that can be installed, opens in its own window, can work offline and can use features such as push.</dd></div><div><dt>Web app manifest</dt><dd>A JSON file that tells the browser the app's name, icons, start page, colours and window style.</dd></div><div><dt>Installable</dt><dd>The browser offers to put the site on the home screen or in the app list.</dd></div><div><dt>Service worker</dt><dd>A script that runs apart from the page and can answer the page's network requests, even offline.</dd></div><div><dt>Web push</dt><dd>Messages that a server sends through the browser's push service, shown as notifications even when the app is closed.</dd></div><div><dt>Subscription</dt><dd>The address and keys a browser gives you, so your server can send pushes to that one browser.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-pwa-basics-layers"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: A website plus three additions"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="pwa-basics-layers-t pwa-basics-layers-d" preserveAspectRatio="xMidYMid meet">
+  <title id="pwa-basics-layers-t">A website plus three additions</title><desc id="pwa-basics-layers-d">The base is a normal website over HTTPS. On top: a manifest for install, a service worker for offline, and push for notifications.</desc><rect class="f-grey" x="10" y="110" width="340" height="40" rx="8"/><text class="d-bold d-mid" x="180" y="135">website over HTTPS</text><rect class="f-blue" x="10" y="20" width="105" height="80" rx="8"/><text class="d-bold d-mid" x="62.5" y="56">manifest</text><text class="d-dim d-small d-mid" x="62.5" y="74">install, icons</text><rect class="f-green" x="127" y="20" width="105" height="80" rx="8"/><text class="d-bold d-mid" x="179.5" y="56">service worker</text><text class="d-dim d-small d-mid" x="179.5" y="74">offline</text><rect class="f-yellow" x="244" y="20" width="106" height="80" rx="8"/><text class="d-bold d-mid" x="297" y="56">push</text><text class="d-dim d-small d-mid" x="297" y="74">notifications</text></svg></div>
+  <figcaption>Each layer is optional. The website works without them.</figcaption></figure><div class="new-word"><p><b>Progressive web app:</b> <b>Progressive</b> means each part is an extra. Browsers that cannot install or push still get a working website.</p></div></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: The manifest</h3><div class="new-word"><p><b>Web app manifest:</b> Link it in the <code>&lt;head&gt;</code> with <code>&lt;link rel=&quot;manifest&quot; href=&quot;/manifest.webmanifest&quot;&gt;</code>. It describes how the installed app looks and starts.</p></div><div class="codewalk"><div class="codebar"><span>JSON</span><span class="what">manifest.webmanifest</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="manifest.webmanifest"><code>{
+  <span class="a">&quot;name&quot;</span>: <span class="s">&quot;Shop Pro&quot;</span>,
+  <span class="a">&quot;short_name&quot;</span>: <span class="s">&quot;Shop&quot;</span>,
+  <span class="a">&quot;start_url&quot;</span>: <span class="s">&quot;/?source=pwa&quot;</span>,
+  <span class="a">&quot;display&quot;</span>: <span class="s">&quot;standalone&quot;</span>,
+  <span class="a">&quot;background_color&quot;</span>: <span class="s">&quot;#ffffff&quot;</span>,
+  <span class="a">&quot;theme_color&quot;</span>: <span class="s">&quot;#1f6feb&quot;</span>,
+  <span class="a">&quot;icons&quot;</span>: [
+    { <span class="a">&quot;src&quot;</span>: <span class="s">&quot;/icons/192.png&quot;</span>, <span class="a">&quot;sizes&quot;</span>: <span class="s">&quot;192x192&quot;</span>, <span class="a">&quot;type&quot;</span>: <span class="s">&quot;image/png&quot;</span> },
+    { <span class="a">&quot;src&quot;</span>: <span class="s">&quot;/icons/512.png&quot;</span>, <span class="a">&quot;sizes&quot;</span>: <span class="s">&quot;512x512&quot;</span>, <span class="a">&quot;type&quot;</span>: <span class="s">&quot;image/png&quot;</span> },
+    { <span class="a">&quot;src&quot;</span>: <span class="s">&quot;/icons/maskable.png&quot;</span>, <span class="a">&quot;sizes&quot;</span>: <span class="s">&quot;512x512&quot;</span>, <span class="a">&quot;type&quot;</span>: <span class="s">&quot;image/png&quot;</span>, <span class="a">&quot;purpose&quot;</span>: <span class="s">&quot;maskable&quot;</span> }
+  ]
+}</code></pre>
+  <div class="walk-note"><p><b><code>short_name</code></b> is shown under the icon, where space is small.</p><p><b><code>display: standalone</code></b> opens the app in its own window, without the address bar.</p><p>A <b>maskable</b> icon has extra space around the logo, so phones can crop it into a circle or a square safely.</p></div></div><div class="think"><p><b>Stop and think.</b> Why does <code>start_url</code> have <code>?source=pwa</code>?</p><details class="qa"><summary>Show the answer</summary><p>So analytics can tell how many visits come from the installed app. The page itself ignores it.</p></details></div><h3>Step 2: When a site can be installed</h3><div class="new-word"><p><b>Installable:</b> Each browser has its own rules. In Chrome, the site needs HTTPS, a manifest with a name, a 192px and a 512px icon, a <code>start_url</code> and a <code>display</code> mode such as <code>standalone</code>, and the user must have used the page for a short time.</p></div><p>Chrome then fires <code>beforeinstallprompt</code>. You can keep that event and show your own &quot;Install app&quot; button at a good moment, instead of the browser's banner.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">install-button.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="install-button.js"><code><span class="k">let</span> deferred;
+window.<span class="f">addEventListener</span>(<span class="s">'beforeinstallprompt'</span>, e =&gt; {
+  e.<span class="f">preventDefault</span>();          <span class="c">// keep it for later</span>
+  deferred = e;
+  installButton.hidden = <span class="n">false</span>;
+});
+
+installButton.<span class="f">addEventListener</span>(<span class="s">'click'</span>, <span class="k">async</span> () =&gt; {
+  installButton.hidden = <span class="n">true</span>;
+  deferred.<span class="f">prompt</span>();
+  <span class="k">const</span> { outcome } = <span class="k">await</span> deferred.userChoice;   <span class="c">// 'accepted' or 'dismissed'</span>
+  deferred = <span class="n">null</span>;
+});</code></pre>
+  <div class="walk-note"><p>The event can be used once. After the user answers, wait for the next one.</p><p>Safari does not fire this event. On iPhone, people install with Share, then &quot;Add to Home Screen&quot;, so explain that in your own text.</p></div></div><div class="think"><p><b>Stop and think.</b> When is a good moment to show the install button?</p><details class="qa"><summary>Show the answer</summary><p>After the user has done something useful, such as finishing an order, not on the first page view.</p></details></div><h3>Step 3: Offline with a service worker</h3><div class="new-word"><p><b>Service worker:</b> It sits between the page and the network. In its <code>fetch</code> event it can answer from a cache, from the network, or with a fallback page.</p></div><p>Chrome no longer needs a service worker just to install. You need one for offline pages and for push.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">sw.js: a simple offline fallback</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="sw.js: a simple offline fallback"><code><span class="k">const</span> CACHE = <span class="s">'shell-v3'</span>;
+
+self.<span class="f">addEventListener</span>(<span class="s">'install'</span>, e =&gt; {
+  e.<span class="f">waitUntil</span>(caches.<span class="f">open</span>(CACHE).<span class="f">then</span>(c =&gt; c.<span class="f">addAll</span>([<span class="s">'/offline.html'</span>, <span class="s">'/styles.css'</span>, <span class="s">'/icons/192.png'</span>])));
+});
+
+self.<span class="f">addEventListener</span>(<span class="s">'activate'</span>, e =&gt; {
+  e.<span class="f">waitUntil</span>(caches.<span class="f">keys</span>().<span class="f">then</span>(keys =&gt; Promise.<span class="f">all</span>(keys.<span class="f">filter</span>(k =&gt; k !== CACHE).<span class="f">map</span>(k =&gt; caches.<span class="k">delete</span>(k)))));
+});
+
+self.<span class="f">addEventListener</span>(<span class="s">'fetch'</span>, e =&gt; {
+  <span class="k">if</span> (e.request.mode !== <span class="s">'navigate'</span>) <span class="k">return</span>;               <span class="c">// only pages</span>
+  e.<span class="f">respondWith</span>(<span class="f">fetch</span>(e.request).<span class="k">catch</span>(() =&gt; caches.<span class="f">match</span>(<span class="s">'/offline.html'</span>)));
+});</code></pre>
+  <div class="walk-note"><p><b><code>install</code></b> stores the offline page. <b><code>activate</code></b> deletes caches of old versions.</p><p>For pages, try the network first, and show the offline page only when that fails. Other requests go on as normal.</p></div></div><div class="play" data-play="js" id="play-pwa-basics-strategy">
+  <h3>Try it: network first with a fallback</h3><p>Set <code>online</code> to false. Then remove <code>/offline.html</code> from the cache. What does the user see?</p>
+  <label for="play-pwa-basics-strategy-code">Your code</label>
+  <textarea id="play-pwa-basics-strategy-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">const cache = new Map([['/offline.html', 'You are offline. Your cart is saved.']]);
+let online = true;
+
+async function network(url) {
+  if (!online) throw new Error('no connection');
+  return 'fresh page for ' + url;
+}
+
+async function handle(url) {
+  try { return await network(url); }
+  catch { return cache.get('/offline.html') ?? 'browser error page'; }
+}
+
+handle('/orders').then(console.log);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-pwa-basics-strategy-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-pwa-basics-strategy-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> You change <code>sw.js</code>. Why do some users keep the old version for a while?</p><details class="qa"><summary>Show the answer</summary><p>A new worker waits until every tab of the old one is closed. Bump the cache name, and consider showing a &quot;new version, reload&quot; message.</p></details></div><h3>Step 4: Push notifications</h3><div class="new-word"><p><b>Web push:</b> Your server does not talk to the phone directly. It sends an encrypted message to the push service of the browser's maker, which delivers it to the device. The service worker wakes up and shows the notification.</p></div><div class="new-word"><p><b>Subscription:</b> After the user allows notifications, <code>registration.pushManager.subscribe()</code> returns an endpoint URL and keys. Store it on your server for this user.</p></div><div class="svg-stepper" data-stepper id="stepper-pwa-basics-push">
+  <div class="stepper-head"><b>How a push reaches a closed app</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: How a push reaches a closed app"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="pwa-basics-push-t pwa-basics-push-d" preserveAspectRatio="xMidYMid meet">
+  <title id="pwa-basics-push-t">How a push reaches a closed app</title><desc id="pwa-basics-push-d">The browser subscribes and gives an endpoint to your server. Your server sends a message to the push service. The push service wakes the service worker on the device, which shows a notification.</desc><g class="step-frame" data-caption="The user taps &quot;Notify me&quot;. The browser subscribes, and your page sends the endpoint to your server."><rect class="f-blue" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">browser</text><text class="d-dim d-small d-mid" x="90" y="76">subscribe()</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-grey" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">your server</text><text class="d-dim d-small d-mid" x="270" y="76">stores endpoint</text></g><g class="step-frame" data-caption="The order ships. Your server sends an encrypted message to the endpoint, which belongs to the push service."><rect class="f-grey" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">your server</text><text class="d-dim d-small d-mid" x="90" y="76">send</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-yellow" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">push service</text><text class="d-dim d-small d-mid" x="270" y="76">of the browser</text></g><g class="step-frame is-last" data-caption="The push service delivers it to the device. The service worker wakes up, even if no tab is open, and shows a notification."><rect class="f-yellow" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="67">push service</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-green" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">service worker</text><text class="d-dim d-small d-mid" x="270" y="76">showNotification</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The user taps &quot;Notify me&quot;. The browser subscribes, and your page sends the endpoint to your server.</li><li>The order ships. Your server sends an encrypted message to the endpoint, which belongs to the push service.</li><li>The push service delivers it to the device. The service worker wakes up, even if no tab is open, and shows a notification.</li></ol>
+  <div class="stepper-controls"></div></div><ul><li>Ask for permission <b>after</b> the user wants something, such as &quot;tell me when my order ships&quot;. A prompt on page load is usually blocked or refused.</li><li>On iPhone and iPad, web push works only for a web app that was added to the Home Screen.</li><li>Every push must show a notification. Silent tracking pushes are not allowed.</li></ul><div class="think"><p><b>Stop and think.</b> A user turns notifications off in the browser settings. What happens to your stored subscription?</p><details class="qa"><summary>Show the answer</summary><p>It stops working. The push service answers your server with an error such as 410 Gone, and you should delete that subscription.</p></details></div><h3>Step 5: PWA or native app?</h3><h4>A rough guide</h4><div class="scroll" tabindex="0" role="region" aria-label="A rough guide"><table>
+  <thead><tr><th scope="col">Need</th><th scope="col">PWA</th><th scope="col">Native</th></tr></thead>
+  <tbody><tr><th scope="row">one code base for web and phone</th><td>yes</td><td>no</td></tr><tr><th scope="row">update without app store review</th><td>yes</td><td>no</td></tr><tr><th scope="row">offline pages and caching</th><td>yes</td><td>yes</td></tr><tr><th scope="row">push notifications</th><td>yes, with limits on iOS</td><td>yes</td></tr><tr><th scope="row">deep device access, such as Bluetooth on iPhone</th><td>often not</td><td>yes</td></tr><tr><th scope="row">found in app stores</th><td>possible with wrappers</td><td>yes</td></tr></tbody></table></div>
+  <div class="play" data-play="js" id="play-pwa-basics-check">
+  <h3>Try it: check a manifest</h3><p>Remove the 512px icon. Then change <code>display</code> to &quot;browser&quot;. What is missing?</p>
+  <label for="play-pwa-basics-check-code">Your code</label>
+  <textarea id="play-pwa-basics-check-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const manifest = {
+  name: 'Shop Pro', short_name: 'Shop', start_url: '/', display: 'standalone',
+  icons: [{ sizes: '192x192' }, { sizes: '512x512' }]
+};
+
+const problems = [];
+if (!manifest.name &amp;&amp; !manifest.short_name) problems.push('a name');
+if (!manifest.start_url) problems.push('start_url');
+if (!['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].includes(manifest.display)) problems.push('an app display mode');
+for (const size of ['192x192', '512x512']) if (!manifest.icons.some(i =&gt; i.sizes === size)) problems.push('an icon of ' + size);
+console.log(problems.length ? 'missing: ' + problems.join(', ') : 'looks installable in Chrome');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-pwa-basics-check-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-pwa-basics-check-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> A team wants &quot;an app&quot; mainly for push about orders. Is a PWA enough?</p><details class="qa"><summary>Show the answer</summary><p>Often yes on Android and desktop. On iPhone it only works after the user adds the app to the Home Screen, so many teams also keep email or SMS for important updates.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Workbox</h3><p>Workbox is a library that writes common service worker strategies for you, such as &quot;cache first for images&quot; and &quot;network first for pages&quot;, and handles cache versions.</p><h3>App-like details</h3><p>Check <code>matchMedia('(display-mode: standalone)')</code> to style the installed app, add <code>shortcuts</code> to the manifest for long-press menus, and use the Badging API to show an unread count on the icon where it is supported.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The client side of push, step by step:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">subscribe.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="subscribe.js"><code><span class="k">async</span> <span class="k">function</span> <span class="f">enableOrderUpdates</span>() {
+  <span class="k">const</span> permission = <span class="k">await</span> Notification.<span class="f">requestPermission</span>();
+  <span class="k">if</span> (permission !== <span class="s">'granted'</span>) <span class="k">return</span>;
+  <span class="k">const</span> reg = <span class="k">await</span> navigator.serviceWorker.ready;
+  <span class="k">const</span> sub = <span class="k">await</span> reg.pushManager.<span class="f">subscribe</span>({
+    userVisibleOnly: <span class="n">true</span>,
+    applicationServerKey: PUBLIC_VAPID_KEY,
+  });
+  <span class="k">await</span> <span class="f">fetch</span>(<span class="s">'/api/push-subscriptions'</span>, { method: <span class="s">'POST'</span>, body: JSON.<span class="f">stringify</span>(sub) });
+}
+
+<span class="c">// in sw.js</span>
+self.<span class="f">addEventListener</span>(<span class="s">'push'</span>, e =&gt; {
+  <span class="k">const</span> data = e.data.<span class="f">json</span>();
+  e.<span class="f">waitUntil</span>(self.registration.<span class="f">showNotification</span>(data.title, { body: data.body, data: { url: data.url } }));
+});
+self.<span class="f">addEventListener</span>(<span class="s">'notificationclick'</span>, e =&gt; {
+  e.notification.<span class="f">close</span>();
+  e.<span class="f">waitUntil</span>(clients.<span class="f">openWindow</span>(e.notification.data.url));
+});</code></pre>
+  <div class="walk-note"><p>Call <code>enableOrderUpdates</code> from a button click, so the permission prompt has a clear reason.</p><p><b><code>applicationServerKey</code></b> is your public VAPID key. The matching private key signs pushes on your server.</p><p><b><code>notificationclick</code></b> opens the page the message is about.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Asking for notification permission on page load.</p><p><span class="right">Right</span> Ask after the user asks for updates, from a button.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Only one icon size in the manifest.</p><p><span class="right">Right</span> Give 192px and 512px icons, plus a maskable one.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Caching every page forever in the service worker.</p><p><span class="right">Right</span> Network first for pages, versioned caches, and delete old ones in activate.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Expecting push on iPhone from the normal Safari tab.</p><p><span class="right">Right</span> It works only after the user adds the app to the Home Screen.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Keeping dead subscriptions.</p><p><span class="right">Right</span> Delete them when the push service answers 404 or 410.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>“A PWA is a normal website plus a web app manifest, a service worker and optional features like push. The manifest gives the name, icons, start_url and display mode, which, with HTTPS, make it installable. In Chrome I can catch beforeinstallprompt and show my own install button.”</p><p>“The service worker answers requests: I precache an offline page on install, delete old caches on activate, and for navigations try the network first and fall back to the offline page.”</p><p>“For push, the user grants permission, pushManager.subscribe gives an endpoint and keys that my server stores, and the server sends through the browser's push service, which wakes the service worker to show a notification. On iOS that only works for apps added to the Home Screen.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Does Chrome still need a service worker to install a PWA?</summary><p>Not just to install. It is still needed for offline support and push.</p></details><details class="qa"><summary>What is a VAPID key?</summary><p>A key pair that identifies your server to the push service. The public key goes into subscribe, the private key signs your messages.</p></details><details class="qa"><summary>How do you detect that the app runs installed?</summary><p><code>matchMedia('(display-mode: standalone)').matches</code>.</p></details><details class="qa"><summary>How do you update a PWA?</summary><p>Deploy new files and a changed service worker. The new worker takes over when old tabs close, or earlier with skipWaiting if that is safe.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What file describes name and icons?</summary><h4>Answer</h4><p>The web app manifest.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which icon sizes does Chrome want?</summary><h4>Answer</h4><p>192px and 512px.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which display value opens the app without an address bar?</summary><h4>Answer</h4><p><code>standalone</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which event lets you show your own install button?</summary><h4>Answer</h4><p><code>beforeinstallprompt</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Who delivers a push message to the device?</summary><h4>Answer</h4><p>The browser maker's push service.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When does web push work on iPhone?</summary><h4>Answer</h4><p>Only for apps added to the Home Screen.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>A PWA is a website plus manifest, service worker and optional push.</li><li>The manifest needs a name, start_url, display and 192px and 512px icons.</li><li>Network first for pages, with an offline fallback from the cache.</li><li>Ask for push permission only when the user wants updates.</li><li>On iOS, push needs the app on the Home Screen.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://web.dev/articles/install-criteria" target="_blank" rel="noopener noreferrer">web.dev: Install criteria</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest" target="_blank" rel="noopener noreferrer">MDN: Web app manifests</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Push_API" target="_blank" rel="noopener noreferrer">MDN: Push API</a></li><li><a href="https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/" target="_blank" rel="noopener noreferrer">WebKit: Web Push for Web Apps on iOS and iPadOS</a></li><li><a href="https://developer.chrome.com/docs/workbox" target="_blank" rel="noopener noreferrer">Chrome for Developers: Workbox</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> <span class="tag Hard">Hard</span></li><li><a href="../design/notification-bell-realtime-tabs.html">Design a notification bell: unread count, live updates and multiple tabs</a> <span class="tag Medium">Medium</span></li><li><a href="../design/browser-storage-options.html">Cookies, localStorage, sessionStorage and IndexedDB: what goes where</a> <span class="tag Easy">Easy</span></li><li><a href="../platform/canvas-svg-basics.html">Canvas and SVG: two ways to draw in the browser, and how to choose</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a><a class="tag" href="../../index.html#/concepts/browser-platform-apis">Browser platform APIs</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/pwa-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../platform/canvas-svg-basics.html"><small>Previous</small>Canvas and SVG: two ways to draw in the browser, and how to choose</a><a class="next" href="../platform/web-workers-offscreencanvas.html"><small>Next</small>Web Workers: moving work off the main thread (and OffscreenCanvas)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>pwa-basics</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

@@ -4544,5 +4544,35 @@
    "OffscreenCanvas": "OffscreenCanvas",
    "Pointer events for drawing": "setPointerCapture"
   }
+ },
+ "pwa-basics": {
+  "topics": {
+   "What makes a PWA: manifest, service worker, push": "manifest",
+   "Web app manifest fields and maskable icons": [
+    "short_name",
+    "maskable",
+    "start_url"
+   ],
+   "Install criteria": [
+    "192",
+    "512",
+    "Installable"
+   ],
+   "beforeinstallprompt custom install button": "beforeinstallprompt",
+   "iOS Add to Home Screen": "Add to Home Screen",
+   "Offline fallback with network first": [
+    "offline\\.html",
+    "respondWith"
+   ],
+   "Versioned caches cleaned in activate": "activate",
+   "Web push flow and subscriptions": [
+    "pushManager",
+    "Subscription"
+   ],
+   "VAPID keys": "VAPID",
+   "Permission timing": "requestPermission",
+   "Expired subscriptions 410": "410",
+   "PWA or native": "native"
+  }
  }
 }
