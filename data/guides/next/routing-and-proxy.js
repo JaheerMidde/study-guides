@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Routing in depth and proxy.ts: dynamic, parallel and intercepting routes, redirects, rewrites and what a proxy should do',
     concepts: ['nextjs', 'routing', 'proxy', 'redirects', 'parallel routes', 'intercepting routes'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can read the folder names of a Next.js app, build a picture that opens above a list, and use redirects and `proxy.ts` correctly.',
     ask: ['What is the difference between **`[id]`**, **`[...slug]`** and **`[[...slug]]`**?', 'How do you build a picture that opens **above a list** and has its **own address**?', 'What is the difference between a **redirect** and a **rewrite**?', 'What should **`proxy.ts`** do, and why is it not enough as a **security check**?'],
     plain: 'In Next.js, folders make the addresses. What do all the brackets, the @ and the dots in the folder names mean?',
@@ -45,6 +45,32 @@
         ]
       },
       {
+        title: 'How does Next.js find the right folder?',
+        body: [
+          'Imagine all folders as a tree. The address is cut at each `/`, and Next.js goes down one level for each piece. At each level the order is: exact name, then `[id]`, then `[...slug]`.',
+          { play: { id: 'router', title: 'Try it: a small router', task: 'Add `/products/new/print`. Which folder wins?', js: "const routes = ['/products', '/products/new', '/products/[id]', '/products/[id]/reviews', '/[...slug]'];\n\nconst rank = piece => piece.startsWith('[...') ? 2 : piece.startsWith('[') ? 1 : 0;\nconst cut = path => path.split('/').filter(Boolean);\n\nfunction fits(route, path) {\n  const r = cut(route), p = cut(path), params = {};\n  for (let i = 0; i < r.length; i++) {\n    if (r[i].startsWith('[...')) { params[r[i].slice(4, -1)] = p.slice(i); return p.length > i ? params : null; }\n    if (p[i] === undefined) return null;\n    if (r[i].startsWith('[')) params[r[i].slice(1, -1)] = p[i];\n    else if (r[i] !== p[i]) return null;\n  }\n  return r.length === p.length ? params : null;\n}\nconst sorted = [...routes].sort((a, b) => cut(a).map(rank).join('') < cut(b).map(rank).join('') ? -1 : 1);\n\nfor (const path of ['/products/new', '/products/7', '/products/7/reviews', '/a/b/c']) {\n  const hit = sorted.find(route => fits(route, path));\n  console.log(path.padEnd(21), '->', hit.padEnd(23), JSON.stringify(fits(hit, path)));\n}" } },
+          "Everything in `params` is **text**. `/products/7` gives `'7'` and not the number 7. So convert it and check: `Number(id)` can also be `NaN`. Special characters arrive encoded, for example a space as `%20`. Read them with `decodeURIComponent`.",
+          'The values after the `?` are not part of the folders. They come as `searchParams`, also a promise. And watch out: `?tag=a&tag=b` gives a list, and `?tag=a` a single text. Your code must handle both.',
+          { think: { q: 'In a client component you need the id from the address. How do you get it?', a: 'With `useParams()`. For the whole path there is `usePathname()`, and for the part after the `?` `useSearchParams()`. All three come from `next/navigation`.' } }
+        ]
+      },
+      {
+        title: 'What happens at a click on a Link?',
+        body: [
+          'A normal `<a>` throws the page away and loads a new one. `<Link>` does something else, in three steps:',
+          { ordered: ['**Before the click:** as soon as the link becomes visible, Next.js already fetches the static part of the target (prefetch). This only happens in the finished build, not in `next dev`.', '**At the click:** it compares the old and the new address. Layouts that both have in common **stay**, with their state. Only the part below is fetched and exchanged.', '**Afterwards:** it changes the address, scrolls up, and tells screen readers the title of the new page.'] },
+          { table: { title: 'What stays from /shop/pens to /shop/bags?', head: ['Part', 'What happens?'], rows: [
+            ['`app/layout.jsx`', 'stays, also a playing video in it'],
+            ['`app/shop/layout.jsx`', 'stays, a filled search field keeps its text'],
+            ['`app/shop/[kind]/page.jsx`', 'is exchanged'],
+            ['`template.jsx`', 'is built anew']
+          ] } },
+          'This is quick, but it has consequences. A layout does **not** run again at a click. So a check for the login in it would not run either. And a layout does not get `searchParams`, because they could be outdated.',
+          'For very long lists with hundreds of links, the prefetching can cause many requests. Switch it off there with `prefetch={false}`.',
+          { think: { q: 'When do you use `router.push` and not `<Link>`?', a: 'When the way goes on **after** an action, for example after saving. For everything that people click, take `<Link>`. It is a real link: right click, new tab and keyboard work.' } }
+        ]
+      },
+      {
         title: 'Groups for order',
         body: [
           { word: ['Route group', '`app/(shop)/cart/page.jsx` has the address `/cart`. The round brackets are only for you.'] },
@@ -70,7 +96,7 @@
           { lines: { title: 'app/photos/layout.jsx', lang: 'jsx', rows: [
             ['export default function Layout({ children, modal }) {', 'The second place arrives as a prop.'],
             ['  return <>{children}{modal}</>;', 'List and window stand next to each other.'],
-            ['}', '']
+            ['}', 'The end of the layout.']
           ] } },
           { think: { q: 'What is `default.jsx` with `return null` for?', a: 'After a reload, Next.js does not know what stood in `@modal`. `default` says: nothing. Without it you would get an error page.' } }
         ]
@@ -135,7 +161,9 @@
       { wrong: 'Closing with a link to the list.', right: 'Go back with `router.back()`.' },
       { wrong: '`(..)` goes one folder up.', right: 'One segment of the address up. Groups and slots do not count.' },
       { wrong: 'The proxy protects the account page.', right: 'It only directs. Check the session again beside the data.' },
-      { wrong: 'An address that begins with `/` is one of ours.', right: '`//evil.example` does too. Compare the `origin`.' }
+      { wrong: 'An address that begins with `/` is one of ours.', right: '`//evil.example` does too. Compare the `origin`.' },
+      { wrong: 'Treating `params.id` as a number.', right: 'It is always text. Convert it and check for `NaN`.' },
+      { wrong: 'A button with `router.push` where a link would do.', right: 'Use `<Link>`. Then "open in a new tab" works, and the target is loaded in advance.' }
     ],
     say: [
       'One pair of brackets is one segment, three dots take several, and double brackets also allow none. The most exact folder wins, and params is a promise.',
@@ -146,7 +174,9 @@
       ['How do you navigate by code?', '`useRouter()` from `next/navigation` in the browser, `redirect()` on the server.'],
       ['What is the difference between `push` and `replace`?', '`push` adds an entry to the history, `replace` replaces the current one. For filters, `replace` is often better.'],
       ['Where does a page for "not found" belong?', 'In `not-found.jsx`. Call `notFound()` if the data does not exist.'],
-      ['Why was middleware renamed?', 'Because many confused it with the middleware of Express. "Proxy" says better that it stands in front of the app.']
+      ['Why was middleware renamed?', 'Because many confused it with the middleware of Express. "Proxy" says better that it stands in front of the app.'],
+      ['What stays when you click on a `<Link>`?', 'All layouts that both addresses share, with their state. Only the different part is fetched and exchanged.'],
+      ['In which order does Next.js choose a folder?', 'At each level: the exact name, then `[id]`, then `[...slug]`.']
     ],
     quiz: [
       ['Which folder fits `/docs/a/b`?', '`docs/[...slug]`'],
@@ -154,7 +184,8 @@
       ['What does `@modal` create?', 'A second place in the layout, as a prop.'],
       ['Which page appears for `/photos/7` after a reload?', 'The full page, `[id]/page.jsx`.'],
       ['Which status code means "moved for good"?', '308.'],
-      ['Where is the real check of the session?', 'In the function that reads the data.']
+      ['Where is the real check of the session?', 'In the function that reads the data.'],
+      ['Does a layout run again when you go from one page below it to another?', 'No, it stays.']
     ],
     takeaways: [
       'Folders make addresses, brackets make them variable.',

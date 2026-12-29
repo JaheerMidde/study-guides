@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'React 19 forms: Actions, useActionState, useFormStatus and useOptimistic',
     concepts: ['react', 'forms', 'actions', 'useActionState', 'useFormStatus', 'useOptimistic'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a React 19 form with `action`, show loading and errors, and know what the three new hooks are for.',
     ask: ['What does React do if you pass a **function** to `<form action>`?', 'What does `useActionState` give you, and why does the action get the **previous state** first?', 'Why must `useFormStatus` stand in a **child** of the form?', 'When does the value of `useOptimistic` **disappear**?'],
     plain: 'A form needs a state per field, a loading state, an error state and `preventDefault`. Is there less work today?',
@@ -25,7 +25,8 @@
       need: 'We begin with the shortest form and add one thing after the other. Each hook solves exactly one problem.'
     },
     words: [
-      ['Action', 'A function that React calls when a form is sent.'], ['FormData', 'An object with all fields of the form.'], ['Uncontrolled field', 'The browser keeps the text, not React.'], ['useActionState', 'Keeps the answer of the action, and tells you whether it is running.'], ['Previous state', 'The last answer. The action gets it as its first argument.'], ['useFormStatus', 'Tells a child whether its form is being sent.'], ['useOptimistic', 'Shows a guess until the real answer comes.'], ['Server function', 'A function on the server that the browser can call.']
+      ['Action', 'A function that React calls when a form is sent.'], ['FormData', 'An object with all fields of the form.'], ['Uncontrolled field', 'The browser keeps the text, not React.'], ['useActionState', 'Keeps the answer of the action, and tells you whether it is running.'], ['Previous state', 'The last answer. The action gets it as its first argument.'], ['useFormStatus', 'Tells a child whether its form is being sent.'], ['useOptimistic', 'Shows a guess until the real answer comes.'], ['Server function', 'A function on the server that the browser can call.'],
+      ['Permalink', 'An address to which the form goes if no JavaScript is there yet.']
     ],
     big: [
       { figure: 'flow' },
@@ -53,10 +54,50 @@
             ['<form action={send}>', 'Pass the **new** function, not your own.'],
             ['async function subscribe(previous, formData) {', '**Two** arguments: first the last state, then the fields.'],
             ['  return { message: \'Thank you!\' };', 'This becomes the new `state`.'],
-            ['}', '']
+            ['}', 'The end of the action.']
           ] } },
           { word: ['Previous state', 'The most frequent mistake: writing only `formData` as the parameter. Then you get the previous state and wonder why `.get` does not exist.'] },
           { think: { q: 'What could you need the previous state for?', a: 'For counting attempts, or for adding to a list: `return [...previous, newEntry]`. It works like a reducer.' } }
+        ]
+      },
+      {
+        title: 'What happens inside?',
+        body: [
+          'You can put `useActionState` together from things you already know. That helps when something behaves strangely:',
+          { lines: { title: 'A simplified version', lang: 'jsx', rows: [
+            ['function useMyActionState(action, first) {', 'Your function and the first state.'],
+            ['  const [state, setState] = useState(first);', 'The last answer.'],
+            ['  const [isPending, startTransition] = useTransition();', 'Is something running?'],
+            ['  const send = input => startTransition(async () => {', 'Everything happens in a transition.'],
+            ['    const next = await action(state, input);', 'Call your function: the previous state first.'],
+            ['    startTransition(() => setState(next));', 'What it returns becomes the state.'],
+            ['  });', 'The end of `send`.'],
+            ['  return [state, send, isPending];', 'The three values you know.'],
+            ['}', 'The end.']
+          ] } },
+          'One important thing is missing in this copy: the **queue**. If somebody presses twice, the real one waits until the first call is finished. Then it hands its result to the second one as "previous". So the answers cannot get mixed up.',
+          { play: { id: 'queue', title: 'Try it: one after the other', task: 'Let the second call be quicker than the first. Does the order change?', js: "function createActionState(action, state) {\n  let last = Promise.resolve();\n  return input => (last = last.then(async () => {\n    state = await action(state, input);\n    console.log('state:', JSON.stringify(state));\n  }));\n}\nconst pause = ms => new Promise(done => setTimeout(done, ms));\n\nconst send = createActionState(async (previous, item) => {\n  await pause(item === 'Pen' ? 30 : 5);          // the first one is slow\n  return [...previous, item];\n}, []);\n\nsend('Pen');\nsend('Bag');" } },
+          'The other side: with five clicks, the user waits for five requests one after the other. So lock the button while `isPending` is true. And for a search field, `useActionState` is the wrong tool: there only the **newest** answer counts.',
+          { think: { q: 'Your action throws an error. What happens to the calls that are still waiting?', a: 'React cancels them and shows the nearest error boundary. So return expected errors, and throw only when nothing can go on.' } }
+        ]
+      },
+      {
+        title: 'The third argument: a permalink',
+        body: [
+          '`useActionState` takes one more value that hardly anybody knows. It is about people who press "Send" **before** the JavaScript has arrived.',
+          'In this case the browser sends the form as in the old days: it goes to an address and gets a new page.',
+          'The state from the action, for example your error message, must appear on this new page. But on **which** one? The same form may stand on many pages, for example the newsletter in every footer.',
+          { word: ['Permalink', 'A fixed address. You say: "If the form is sent without JavaScript, show the answer on this page."'] },
+          { lines: { title: 'With all three arguments', lang: 'jsx', rows: [
+            ['const [state, send, isPending] = useActionState(', 'As before.'],
+            ['  subscribe,', 'The server function.'],
+            ["  { message: '' },", 'The first state.'],
+            ["  '/newsletter'", 'The permalink. On this page the same form must stand, with the same function.'],
+            [');', 'As soon as the JavaScript is there, React ignores the permalink.']
+          ] } },
+          'You need this only with a server function in a framework such as Next.js. In a pure browser app nothing works without JavaScript anyway.',
+          { play: { id: 'nojs', title: 'Try it: the same form, with and without JavaScript', task: 'Remove the permalink. Where does the answer appear then?', js: "function submit({ jsLoaded, page, permalink }) {\n  if (jsLoaded) return 'stays on ' + page + ', only the message changes';\n  return 'new page: ' + (permalink ?? page) + ', the message stands in its HTML';\n}\nconsole.log(submit({ jsLoaded: true, page: '/blog/42', permalink: '/newsletter' }));\nconsole.log(submit({ jsLoaded: false, page: '/blog/42', permalink: '/newsletter' }));" } },
+          { think: { q: 'How do you test a form without JavaScript?', a: 'In the DevTools: Ctrl + Shift + P, then "Disable JavaScript". Load the page again and send the form. The error message must still appear.' } }
         ]
       },
       {
@@ -135,7 +176,8 @@
       { wrong: 'After a returned error, the text is still there.', right: 'React empties the fields. Return the values and use `defaultValue`.' },
       { wrong: '`useFormStatus` in the component that contains the form.', right: 'It must be a child inside the form.' },
       { wrong: '`useOptimistic` takes care of errors.', right: 'It only takes the guess back. You show the message.' },
-      { wrong: '`disabled` prevents double orders.', right: 'Only the server can guarantee this.' }
+      { wrong: '`disabled` prevents double orders.', right: 'Only the server can guarantee this.' },
+      { wrong: 'Using `useActionState` for a search while typing.', right: 'The calls run one after the other. For a search only the newest one counts, so cancel old ones.' }
     ],
     say: [
       'If I pass a function to action, React collects the fields in a FormData, calls it in a transition and empties the fields afterwards. I need neither preventDefault nor a state per field.',
@@ -146,7 +188,9 @@
       ['`isPending` or `useFormStatus`?', 'In the component with the form: `isPending`. In a shared button that knows nothing about the form: `useFormStatus`.'],
       ['How do you check fields while typing?', 'With the attributes of the browser, or with `onBlur`. For more: a form library.'],
       ['How do you know which of two buttons was pressed?', 'Give the buttons a `name` and a `value`. The pressed one is in the `FormData`. Or use `formAction` on the button.'],
-      ['How do you test it?', 'Type, click, wait for the message. Test a refusal, and then a second attempt without reloading.']
+      ['How do you test it?', 'Type, click, wait for the message. Test a refusal, and then a second attempt without reloading.'],
+      ['What is the third argument of `useActionState`?', 'A permalink. If the form is sent before the JavaScript has loaded, the browser goes to this page and shows the answer there.'],
+      ['Two quick clicks: in which order do the actions run?', 'One after the other. The second one gets the result of the first as its previous state.']
     ],
     quiz: [
       ['What does an action in `<form action={fn}>` get?', 'The `FormData`.'],
@@ -154,7 +198,8 @@
       ['What happens to the fields after the action?', 'React empties them, also after a returned error.'],
       ['Where must `useFormStatus` be called?', 'In a component inside the form.'],
       ['When does an optimistic value disappear?', 'When the action has ended.'],
-      ['Which errors do you return, which do you throw?', 'Return expected ones, throw unexpected ones.']
+      ['Which errors do you return, which do you throw?', 'Return expected ones, throw unexpected ones.'],
+      ['When does React ignore the permalink?', 'As soon as the JavaScript of the page is running.']
     ],
     takeaways: [
       '`action={fn}`: no `preventDefault`, no state per field.',
@@ -227,7 +272,8 @@
       ['React Docs: useOptimistic', 'https://react.dev/reference/react/useOptimistic'],
       ['React Docs: requestFormReset', 'https://react.dev/reference/react-dom/requestFormReset'],
       ['MDN: the FormData constructor and its submitter', 'https://developer.mozilla.org/en-US/docs/Web/API/FormData/FormData'],
-      ['MDN: the alert role', 'https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/alert_role']
+      ['MDN: the alert role', 'https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/alert_role'],
+      ['React Docs: useActionState', 'https://react.dev/reference/react/useActionState']
     ],
     portal: {
       good: ['`<form action={fn}>` calls your function with a FormData inside a transition and resets the fields afterwards, also after a returned error: return the typed values and use them as `defaultValue`.', '`useActionState` calls the action with (previous, formData) and queues submits; `useFormStatus` works only in a child of the form; `useOptimistic` shows a guess until the transition ends.'],

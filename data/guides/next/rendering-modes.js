@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'CSR, SSR, SSG and ISR: which and when?',
     concepts: ['nextjs', 'rendering', 'ssr', 'ssg', 'isr', 'performance', 'seo'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain the four ways in which a page gets its HTML, and choose the right one for each page.',
     ask: ['**When and where** is the HTML made in CSR, SSR, SSG and ISR?', 'How do you **prove** which one a running page uses?', 'In ISR: who starts the renewal, and who still gets the old page?', 'Which would you choose for an article, a price and a private account?'],
     plain: 'Somebody has to turn your components into HTML. When does that happen, and who does it?',
@@ -25,7 +25,10 @@
       need: 'The four abbreviations sound difficult. But they answer only two questions: **where** is the HTML made, and **when**?'
     },
     words: [
-      ['CSR', 'Client-side rendering: the browser makes the content.'], ['SSR', 'Server-side rendering: the server makes it for each visit.'], ['SSG', 'Static site generation: made once in the build.'], ['ISR', 'Incremental static regeneration: stored, and renewed from time to time.'], ['Build', 'The step in which your app is prepared for the release.'], ['Stale', 'Outdated, but still usable.'], ['Tag', 'A name under which stored data can be thrown away.'], ['Shared cache', 'A store that gives the same copy to all visitors.']
+      ['CSR', 'Client-side rendering: the browser makes the content.'], ['SSR', 'Server-side rendering: the server makes it for each visit.'], ['SSG', 'Static site generation: made once in the build.'], ['ISR', 'Incremental static regeneration: stored, and renewed from time to time.'], ['Build', 'The step in which your app is prepared for the release.'], ['Stale', 'Outdated, but still usable.'], ['Tag', 'A name under which stored data can be thrown away.'], ['Shared cache', 'A store that gives the same copy to all visitors.'],
+      ['Partial prerendering', 'One page consists of a stored frame and of holes that are filled at the visit.'],
+      ['Edge runtime', 'A small, reduced environment for server code near the visitor.'],
+      ['Draft mode', 'A switch with which editors see unpublished content.']
     ],
     big: [
       { figure: 'when' },
@@ -97,6 +100,73 @@
           { demo: 1 },
           { think: { q: 'Why test the **built** app and not `next dev`?', a: 'In development every page is created anew at each visit. The decision is made only in the build.' } }
         ]
+      },
+      {
+        title: 'What the visitor feels: TTFB and LCP',
+        body: [
+          'The four names describe the server. The visitor notices two moments: when does the first byte come (TTFB), and when is the main content visible (LCP)? Follow the time line of each mode:',
+          { play: { id: 'timeline', title: 'Try it: which mode is visible first?', task: 'Make the database fast: 20 ms. Which mode profits most?', js: "const net = 80, db = 400, html = 30, script = 300, run = 150;         // milliseconds on a normal phone\n\nconst modes = {\n  'CSR': { ttfb: net,             lcp: net + script + run + net + db },    // page, script, then the data\n  'SSR': { ttfb: net + db + html, lcp: net + db + html + 50 },             // wait first, then all at once\n  'SSG': { ttfb: net / 4,         lcp: net / 4 + 50 },                     // a file from the nearest CDN\n  'ISR': { ttfb: net / 4,         lcp: net / 4 + 50 },                     // the same, a little older\n  'SSR + stream': { ttfb: net,    lcp: net + 50 },                         // frame at once, slow part later\n};\nfor (const [name, t] of Object.entries(modes)) console.log(name.padEnd(13), 'first byte', String(t.ttfb).padStart(4), ' content', String(t.lcp).padStart(4));" } },
+          { table: { title: 'Read the lines', head: ['Mode', 'What holds the visitor up?'], rows: [
+            ['CSR', 'first byte quick, content late: three trips one after the other'],
+            ['SSR', 'both wait for the database'],
+            ['SSG, ISR', 'hardly anything'],
+            ['SSR with streaming', 'the frame is there at once. Only the slow part waits.']
+          ] } },
+          'In the last row the LCP is only good if the **largest** element belongs to the frame. If the big picture is in the slow part, streaming does not help this number.',
+          'And one thing is the same for all: the buttons work only after hydration. Less JavaScript in the browser helps every mode.',
+          { think: { q: 'A page has a TTFB of 900 ms. Where do you look first?', a: 'On the server: a slow query, several queries one after the other, or a page that could have been stored but is made anew each time.' } }
+        ]
+      },
+      {
+        title: 'One page, two modes: partial prerendering',
+        body: [
+          'A product page has a description that is the same for all, and a cart that is personal. With the four modes you had to decide: all static or all dynamic. One personal word made the whole page slow.',
+          { word: ['Partial prerendering', 'Often written **PPR**. The build stores everything that is the same for all, as a frame with **holes**. At the visit, the frame goes out at once, and the server fills the holes in the same answer.'] },
+          { lines: { title: 'Where is the hole?', lang: 'jsx', rows: [
+            ['<h1>{product.name}</h1>', 'Stored. Part of the frame.'],
+            ['<Suspense fallback={<span>Cart</span>}>', 'The edge of the hole. The fallback is stored too.'],
+            ['  <CartCount />', 'Reads a cookie. Is made at each visit and sent afterwards.'],
+            ['</Suspense>', 'The end.']
+          ] } },
+          'In Next.js 16 you switch this on with `cacheComponents: true`. Then the question is no longer "Which mode does this **page** have?" but "Which mode does this **part** have?" The old names still apply, only to smaller pieces.',
+          { think: { q: 'A page has no `Suspense` but reads a cookie at the top. What is stored?', a: 'Nothing useful. The whole page would be a hole. In the new model the build stops with an error so that you notice it.' } }
+        ]
+      },
+      {
+        title: 'Node or edge?',
+        body: [
+          'Your server code can run in two environments. In Next.js, the normal one is **Node.js**. The other one is small and starts quickly:',
+          { word: ['Edge runtime', 'It knows only functions of the web, such as `fetch`, `Request` and `crypto`. There is no file system, and many npm packages do not run in it.'] },
+          { table: { title: 'Compared', head: ['', 'Node.js', 'Edge'], rows: [
+            ['Where?', 'in one or a few regions', 'in many cities'],
+            ['Start after a pause', 'some hundred milliseconds', 'a few milliseconds'],
+            ['npm packages, database drivers', 'all', 'only some'],
+            ['Long calculations', 'yes', 'strictly limited']
+          ] } },
+          'Today Node.js is the right choice for nearly every page. The reason you know already: rendering near the visitor does not help if the database is far away. Besides, `cacheComponents` needs Node.js. And since Next.js 16 `proxy.ts` runs in Node.js too.',
+          "You will still find the line `export const runtime = 'edge'` in older projects. Look at whether it still has a reason.",
+          { think: { q: 'An image that is drawn from a title (for previews in chats): Node or edge?', a: 'Both work. It needs no database, so edge was often recommended for it. But store the picture afterwards, and the question hardly matters.' } }
+        ]
+      },
+      {
+        title: 'Show editors what is not published yet',
+        body: [
+          'Your blog is static. An editor writes a new article and wants to see it **before** it is published. But the page was built, and the article is not in it.',
+          { word: ['Draft mode', 'A secret cookie. Whoever has it gets each page made anew, with the unpublished content. All others still get the stored page.'] },
+          { lines: { title: 'app/api/draft/route.js', lang: 'js', rows: [
+            ['export async function GET(request) {', 'The editing system opens this address.'],
+            ['  const { searchParams } = new URL(request.url);', 'Read the values after the `?`.'],
+            ["  if (searchParams.get('secret') !== process.env.DRAFT_SECRET) {", 'Only somebody with the secret word.'],
+            ["    return new Response('No', { status: 401 });", 'All others are refused.'],
+            ['  }', 'The end of the check.'],
+            ['  (await draftMode()).enable();', 'Sets the cookie. The function comes from `next/headers`.'],
+            ["  redirect('/blog/' + encodeURIComponent(searchParams.get('slug') ?? ''));", 'Go to the article. Only within your own site.'],
+            ['}', 'The end.']
+          ] } },
+          'In the page you ask `const { isEnabled } = await draftMode()` and load either the draft or the published version. Reading this does **not** make the page dynamic for normal visitors.',
+          'Show the editor a bar: "You see a draft. End preview." Otherwise they send colleagues a link and wonder why nobody sees the article.',
+          { think: { q: 'Why does the address need a secret word?', a: 'Without it, everybody could switch on the draft mode and read unpublished texts. Besides, each such visit is made anew, so somebody could slow down your server.' } }
+        ]
       }
     ],
     deeper: [
@@ -128,7 +198,8 @@
       { wrong: 'With `revalidate = 60` the page is at most a minute old.', right: 'After a minute the next visit starts the renewal, and still gets the old page.' },
       { wrong: 'SSR is needed for search engines.', right: 'SSG and ISR also have the content in the first answer.' },
       { wrong: 'A private page may be cached for a minute.', right: 'In a shared cache, all visitors get the same copy.' },
-      { wrong: 'It is dynamic in `next dev`, so also in production.', right: 'Only the build shows the decision.' }
+      { wrong: 'It is dynamic in `next dev`, so also in production.', right: 'Only the build shows the decision.' },
+      { wrong: 'Making a whole page dynamic because of one personal word.', right: 'Put this part behind `Suspense`, or let the browser fetch it.' }
     ],
     say: [
       'The four differ in when and where the HTML is made. CSR: in the browser. SSR: on the server at each visit. SSG: once in the build. ISR: stored, and renewed after a while or on a signal.',
@@ -139,7 +210,11 @@
       ['A colleague wants `revalidate = 1`. What do you say?', 'Then you practically have SSR, with a page that is always one visit too old. Better: a longer time and a signal at each change.'],
       ['What is faster for the visitor: SSG or ISR?', 'The same. Both deliver a finished page. Only the visitor who starts a first creation has to wait.'],
       ['What does hydration have to do with it?', 'In all four, React makes the page interactive in the browser afterwards. The HTML alone cannot react to clicks.'],
-      ['Which one do you begin with?', 'With static, and only as much dynamic as necessary.']
+      ['Which one do you begin with?', 'With static, and only as much dynamic as necessary.'],
+      ['How do the modes affect TTFB and LCP?', 'SSG and ISR are good for both. SSR waits for the database before the first byte. CSR has a quick first byte but a late content. Streaming sends the frame at once.'],
+      ['What is partial prerendering?', 'The frame of a page is stored, and personal parts behind `Suspense` are filled in at the visit, in the same answer.'],
+      ['When would you take the edge runtime?', 'Rarely, for small tasks without a database. Node.js is the default, runs all packages, and stands near the data.'],
+      ['How can an editor see an unpublished article on a static site?', 'With the draft mode. A secret cookie makes the pages for this person anew, with the draft.']
     ],
     quiz: [
       ['Who makes the content in CSR?', 'The browser.'],
@@ -147,7 +222,8 @@
       ['Who gets the old page in ISR after the time is over?', 'The next visitor, who starts the renewal.'],
       ['Which mode for "My orders"?', 'SSR, without a shared cache.'],
       ['The database is down. Which modes keep working?', 'SSG and the stored pages of ISR.'],
-      ['How do you test the mode?', 'Two visits to the built app, and the headers.']
+      ['How do you test the mode?', 'Two visits to the built app, and the headers.'],
+      ['Which mode has a quick first byte but late content?', 'CSR.']
     ],
     takeaways: [
       'Two questions: where and when is the HTML made?',
@@ -222,7 +298,8 @@
       ['Next.js Docs: revalidateTag', 'https://nextjs.org/docs/app/api-reference/functions/revalidateTag'],
       ['web.dev: Rendering on the Web', 'https://web.dev/articles/rendering-on-the-web'],
       ['Google: JavaScript SEO basics', 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics'],
-      ['MDN: Cache-Control', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control']
+      ['MDN: Cache-Control', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control'],
+      ['Next.js Docs: Draft Mode', 'https://nextjs.org/docs/app/guides/draft-mode']
     ],
     portal: {
       good: ['SSG: HTML from the build. ISR: a stored page, renewed by a visit after its limit or a signal. SSR: made per request. CSR: the browser fetches the content. Prove it with two visits and the headers.', 'Choose for each part by who sees it and how old it may be. Stored pages survive when the data source is down.'],

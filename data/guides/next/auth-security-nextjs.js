@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Authentication and security in Next.js: where to check, sessions, server-only code and secrets',
     concepts: ['nextjs', 'authentication', 'authorisation', 'sessions', 'security', 'server-only'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can say where in a Next.js app you check who may see what, and why the obvious places are not enough.',
     ask: ['How do people sign in: ourselves, or through a service?', 'Which roles are there, and what may each one see?', 'Can one person own things that others must not see?', 'Through which ways can one get at the data: pages, actions, API?'],
     plain: 'Asha is signed in and opens her order: `/orders/41`. Out of curiosity she types `/orders/42` in the address. She sees the order of Ravi, with address and phone number. She **was** signed in, so where is the mistake?',
@@ -25,7 +25,9 @@
       need: 'There are **three** questions, and most apps ask only the first: **Who** are you? May **you** see **this thing**? And **which fields** of it? They must be asked where the data are fetched, because there every way passes.'
     },
     words: [
-      ['Authentication', 'Who are you?'], ['Authorisation', 'May you do this?'], ['Session', 'The memory of the server that you are signed in.'], ['Token', 'A long random text as proof.'], ['HttpOnly', 'JavaScript cannot read this cookie.'], ['Data access layer', 'The only files that ask the database.'], ['DTO', 'A small object with only the fields that are shown.'], ['server-only', 'Prevents a file from getting into the browser.'], ['Proxy', 'Code that runs before the page.'], ['IDOR', 'Changing a number in the address and seeing foreign things.']
+      ['Authentication', 'Who are you?'], ['Authorisation', 'May you do this?'], ['Session', 'The memory of the server that you are signed in.'], ['Token', 'A long random text as proof.'], ['HttpOnly', 'JavaScript cannot read this cookie.'], ['Data access layer', 'The only files that ask the database.'], ['DTO', 'A small object with only the fields that are shown.'], ['server-only', 'Prevents a file from getting into the browser.'], ['Proxy', 'Code that runs before the page.'], ['IDOR', 'Changing a number in the address and seeing foreign things.'],
+      ['OAuth', 'A way to sign in through another service, without giving your page the password.'],
+      ['Brute force', 'Trying very many passwords one after the other.']
     ],
     big: [
       { figure: 'doors' },
@@ -55,6 +57,42 @@
             ['stored on the server', 'One can end it at once: when signing out, or if a phone is stolen.']
           ] } },
           { think: { q: 'Is it enough to delete the cookie when signing out?', a: 'No. If somebody has copied it, it still works. Delete the entry on the server as well.' } }
+        ]
+      },
+      {
+        title: '"Sign in with …": how does OAuth work?',
+        body: [
+          'Many pages have a button "Sign in with Google". Your page never sees the password. What happens in between is a favourite question in interviews.',
+          { word: ['OAuth', 'An agreement between three: the person, your page, and the sign-in service. The part that says **who** the person is, is called OpenID Connect.'] },
+          { ordered: ['Your server sends the browser to the service, with a random value (`state`) and a fingerprint of a second secret.', 'The person signs in **there** and agrees.', 'The service sends the browser back to your address, with a short-lived **code**.', 'Your server exchanges the code for the data of the person, directly from server to server, with its secret key.', 'It creates its **own** session, exactly as in the last step.'] },
+          'Why the detour with a code? The address in step 3 stands in the history of the browser and in logs. A code alone is worthless: it works once, for a few minutes, and only together with the secret of your server.',
+          { lines: { title: 'Coming back: app/api/callback/route.js', lang: 'js', rows: [
+            ['const { searchParams } = new URL(request.url);', 'The address contains `code` and `state`.'],
+            ["if (searchParams.get('state') !== savedState) return refuse();", 'Is it **our** attempt? Otherwise somebody could slip their own account to the person.'],
+            ["const tokens = await exchange(searchParams.get('code'), verifier);", 'Exchange the code. `verifier` is the second secret (this is called PKCE).'],
+            ['const person = readIdToken(tokens.id_token);', 'Who is it? A checked, signed text.'],
+            ['await createSession(person.sub);', '`sub` is the fixed number of the person at the service. **Not** the email, because it can change.']
+          ] } },
+          'Afterwards you usually no longer need the token of the service. Your own session counts.',
+          { play: { id: 'state', title: 'Try it: whose attempt is it?', task: 'What happens without the comparison?', js: "let counter = 0;\nconst browser = { cookie: {} };\nconst begin = () => { const state = 'r' + ++counter + 'x9'; browser.cookie.state = state; return state; };\nconst comeBack = address => {\n  const { state, code } = address;\n  if (!state || state !== browser.cookie.state) return 'refused: not our attempt';\n  delete browser.cookie.state;                       // only once\n  return 'exchange the code ' + code;\n};\n\nconst mine = begin();\nconsole.log(comeBack({ state: mine, code: 'A1' }));\nconsole.log(comeBack({ state: 'from-a-foreign-link', code: 'B2' }));\nconsole.log(comeBack({ state: mine, code: 'A1' }));" } },
+          { think: { q: 'Somebody has an account with email and password, and now signs in with Google and the same email. Do you join both?', a: 'Only if the service says that the email is checked (`email_verified`) and your own one was confirmed as well. Otherwise somebody could take over a foreign account with a made-up email. The safest way: let them join it while they are signed in.' } }
+        ]
+      },
+      {
+        title: 'Slow down people who try passwords',
+        body: [
+          'A sign-in form is public. A program can try a thousand passwords per minute. Often it uses lists of real passwords that were stolen elsewhere.',
+          { word: ['Brute force', 'Trying until it fits. The remedy is a limit, and it must count **two** things: the attempts per account and the attempts per address.'] },
+          { table: { title: 'Why two counters?', head: ['Only this one', 'How does the attacker get around it?'], rows: [
+            ['per account', 'they try one common password with 10,000 accounts'],
+            ['per IP address', 'they use thousands of computers']
+          ] } },
+          { play: { id: 'limit', title: 'Try it: a limit with a window', task: 'Set the clock forward by 15 minutes. May the person try again?', js: "const attempts = new Map();\nconst LIMIT = 5, WINDOW = 15 * 60;                   // five attempts in 15 minutes\n\nfunction allowed(key, now) {\n  const recent = (attempts.get(key) ?? []).filter(t => now - t < WINDOW);\n  if (recent.length >= LIMIT) return 'wait ' + Math.ceil((WINDOW - (now - recent[0])) / 60) + ' minutes';\n  attempts.set(key, [...recent, now]);\n  return 'try';\n}\nfor (let i = 1; i <= 6; i++) console.log('attempt', i, '->', allowed('asha@example.com', i * 10));" } },
+          'In real life the counters lie in a common store such as Redis, not in the memory of one server. Otherwise ten servers would allow ten times as many attempts.',
+          'Three details show that you have thought about it:',
+          { list: ['**Do not lock an account completely.** Otherwise anybody can lock out Asha by typing wrong passwords for her. Slow down, and ask for a second factor.', '**Say the same for both errors:** "Email or password is wrong." With "This email does not exist" you give away who has an account.', '**Answer with 429** and `Retry-After`, so that your own page can show the time.'] },
+          'Limit other expensive or sensitive actions too: "Forgot password", sending codes, orders.',
+          { think: { q: 'The password check itself takes 200 ms on purpose. Why?', a: 'Slow procedures such as Argon2 or bcrypt make trying expensive, also for somebody who has stolen the database. For one person signing in, 200 ms do not matter.' } }
         ]
       },
       {
@@ -100,6 +138,24 @@
           { demo: 1 },
           { think: { q: 'Why does the test look into the source code and not at the screen?', a: 'Because the mistake with the layout looks right on the screen. An attacker reads the answer, not the picture.' } }
         ]
+      },
+      {
+        title: 'A net below everything: the headers',
+        body: [
+          'All checks so far prevent foreign access. But what if foreign **code** gets into your page, for example through a comment? Then it acts as Asha. For this case there are headers that limit the damage.',
+          { code: { label: 'next.config.js: the easy ones', lang: 'js', src: "export default {\n  async headers() {\n    return [{\n      source: '/:path*',\n      headers: [\n        { key: 'X-Content-Type-Options', value: 'nosniff' },\n        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },\n        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },\n        { key: 'Strict-Transport-Security', value: 'max-age=31536000' }\n      ]\n    }];\n  }\n};", notes: ['Do not begin with a full year for the last one. Start with some minutes, as the guide about security headers explains.'] } },
+          'The strongest one is the **CSP** (Content Security Policy). It tells the browser which scripts may run. For a strict one, each answer needs a new random number, the nonce. You create it in `proxy.ts`:',
+          { lines: { title: 'proxy.ts: a nonce for each answer', lang: 'ts', rows: [
+            ["const nonce = Buffer.from(crypto.randomUUID()).toString('base64');", 'New at **every** request.'],
+            ["const csp = `script-src 'nonce-${nonce}' 'strict-dynamic'; object-src 'none'; base-uri 'none'`;", 'Only scripts with this number, and what they load.'],
+            ['const headers = new Headers(request.headers);', 'A copy of the headers of the request.'],
+            ["headers.set('content-security-policy', csp);", 'Next.js reads the number here and puts it on its own scripts.'],
+            ['const response = NextResponse.next({ request: { headers } });', 'Go on to the page.'],
+            ["response.headers.set('content-security-policy', csp);", 'And tell the browser.']
+          ] } },
+          'The price: a page with a nonce cannot be stored in advance, because the number changes. So use the strict version where it counts, for example in the account area, and a simpler one for the public pages.',
+          { think: { q: 'Is a CSP a replacement for the checks at the data?', a: 'No. It limits foreign code **in** the page. Somebody who calls your addresses directly with their own program never sees the CSP.' } }
+        ]
       }
     ],
     deeper: [
@@ -131,7 +187,9 @@
       { wrong: 'Checking only in the layout.', right: 'The page runs nevertheless. Check at the data.' },
       { wrong: '"The proxy protects everything under /orders."', right: 'It does not know whom an order belongs to.' },
       { wrong: '"The button is hidden, so nobody calls the action."', right: 'An action is a public address.' },
-      { wrong: 'Handing the whole row to a client component.', right: 'A new object with the shown fields.' }
+      { wrong: 'Handing the whole row to a client component.', right: 'A new object with the shown fields.' },
+      { wrong: 'Joining accounts by an email that nobody has checked.', right: 'Only with `email_verified`, or let the person join them while signed in.' },
+      { wrong: 'Counting sign-in attempts only per IP address.', right: 'Count per account too, in a common store.' }
     ],
     say: [
       'I keep three questions apart. Authentication: who is it? Authorisation: may they do this with this record? And which fields do they get? The second one is the one most often missing.',
@@ -143,7 +201,10 @@
       ['Where do roles belong?', 'In the database, and they are read anew with each request. If they stand in a token, a removed admin remains an admin until it runs out.'],
       ['How do you check an existing app?', 'I list all doors: pages, actions, route handlers, files. For each one I look for the second question. Then the test with two accounts.'],
       ['404 or 403 for foreign things?', '404. A 403 confirms that this order exists. For missing roles within a company, 403 is all right and more helpful.'],
-      ['What about caching?', 'Personal answers must not get into a shared cache. A function with `use cache` therefore never reads the session.']
+      ['What about caching?', 'Personal answers must not get into a shared cache. A function with `use cache` therefore never reads the session.'],
+      ['How does "Sign in with Google" work?', 'My server sends the browser there with a random `state`. The service sends it back with a code. My server exchanges the code directly with its secret, checks who it is, and creates its own session.'],
+      ['How do you protect the sign-in against trying?', 'With limits per account and per address in a common store, the same message for all errors, slow password hashes, and a second factor.'],
+      ['Where do you set a CSP in Next.js?', 'With a nonce in `proxy.ts`, new at each request. The simple headers go into `next.config.js`.']
     ],
     quiz: [
       ['What are the three questions?', 'Who? May they do this with this thing? Which fields?'],
@@ -151,7 +212,8 @@
       ['Why is the layout not enough?', 'The page is drawn independently of it.'],
       ['What is a server action, seen from outside?', 'A public address.'],
       ['Why store the hash and not the token?', 'A stolen table is then useless.'],
-      ['Which test finds IDOR?', 'Two accounts, each one tries the things of the other.']
+      ['Which test finds IDOR?', 'Two accounts, each one tries the things of the other.'],
+      ['What is `state` for in OAuth?', 'To check that the answer belongs to an attempt that this browser has begun.']
     ],
     takeaways: [
       'Signed in does not mean allowed.',
@@ -218,7 +280,9 @@
       ['Next.js: taint', 'https://nextjs.org/docs/app/api-reference/config/next-config-js/taint'],
       ['Advisory for CVE-2025-29927', 'https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw'],
       ['OWASP: Session Management Cheat Sheet', 'https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html'],
-      ['MDN: Set-Cookie', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie']
+      ['MDN: Set-Cookie', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie'],
+      ['Next.js Docs: Content Security Policy', 'https://nextjs.org/docs/app/guides/content-security-policy'],
+      ['OWASP: Authentication', 'https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html']
     ],
     portal: {
       good: ['Three questions at the data: who, may they touch this thing, which fields. Pages, server actions and route handlers share one data layer (`server-only`). Proxy and layout are comfort: a page under a guarding layout still runs, and its data can be in the answer.', 'Session: a random token in a `__Host-` cookie (HttpOnly, Secure, SameSite=Lax), only its hash on the server, deleted when signing out. Every action is a public address: check user, thing and input there. Test with two accounts.'],

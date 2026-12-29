@@ -1195,9 +1195,7 @@
    "Suspense and transitions": "suspense",
    "Priorities (lanes)": "lane|urgent",
    "Time slicing": "slice|piece|5 ms",
-   "Lists and memo": "memo"
-  },
-  "gaps": {
+   "Lists and memo": "memo",
    "useOptimistic": "useOptimistic"
   }
  },
@@ -1215,9 +1213,7 @@
    "useOptimistic rollback": "back|failed",
    "Server validation": "server|valid",
    "requestFormReset": "requestFormReset|reset",
-   "action on button (formAction)": "formAction"
-  },
-  "gaps": {
+   "action on button (formAction)": "formAction",
    "permalink argument": "permalink"
   }
  },
@@ -1227,9 +1223,7 @@
    "Shared components": "both",
    "Async components": "async",
    "Third-party widgets": "library|package",
-   "Environment variables": "environment|secret|key"
-  },
-  "gaps": {
+   "Environment variables": "environment|secret|key",
    "client-only": "client-only"
   }
  },
@@ -1275,9 +1269,7 @@
   "topics": {
    "Cost comparison": "cost|money",
    "Cache headers behind it": "s-maxage|cache-control",
-   "Hydration cost": "hydrat"
-  },
-  "gaps": {
+   "Hydration cost": "hydrat",
    "TTFB and LCP effects": "TTFB|LCP",
    "Partial Prerendering": "partial|parts|PPR",
    "Edge or Node runtime": "edge",
@@ -1289,9 +1281,7 @@
    "draftMode and headers()": "headers\\(|cookies\\(",
    "unstable_noStore/connection": "connection",
    "Route segment config": "revalidate|dynamic =",
-   "Error files": "error"
-  },
-  "gaps": {
+   "Error files": "error",
    "generateStaticParams": "generateStaticParams"
   }
  },
@@ -1311,9 +1301,7 @@
    "Streaming a response": "stream",
    "Caching of GET handlers": "cache",
    "Revalidate": "revalidate",
-   "Zod validation": "zod|safeParse"
-  },
-  "gaps": {
+   "Zod validation": "zod|safeParse",
    "after()": "after\\("
   }
  },
@@ -1324,9 +1312,7 @@
    "next/font": "next/font",
    "next/script strategies": "afterInteractive|strategy|beforeInteractive",
    "Image sizes": "sizes",
-   "Pagination and canonical": "canonical"
-  },
-  "gaps": {
+   "Pagination and canonical": "canonical",
    "Core Web Vitals link": "vitals|LCP"
   }
  },
@@ -1337,9 +1323,7 @@
    "Router cache on the client": "router|browser",
    "Cache key parts": "key|argument",
    "Cache handlers (Redis)": "redis|common|shared",
-   "Debugging hits": "log|header|debug"
-  },
-  "gaps": {
+   "Debugging hits": "log|header|debug",
    "unstable_cache": "unstable_cache"
   }
  },
@@ -1348,9 +1332,7 @@
    "CSRF for route handlers": "csrf|origin",
    "Rotation and expiry": "expire|renew|rotat",
    "Passwords hashing": "hash",
-   "Role checks": "role"
-  },
-  "gaps": {
+   "Role checks": "role",
    "OAuth flow": "oauth|sign-in service|google",
    "CSP and headers": "CSP|content security",
    "Rate limit logins": "limit|attempt"
@@ -1362,9 +1344,7 @@
    "Health checks": "health",
    "Static export limits": "export",
    "Zero-downtime steps": "two versions|rolling",
-   "Docker image steps": "docker|container"
-  },
-  "gaps": {
+   "Docker image steps": "docker|container",
    "Env variables at run time": "environment|run time",
    "Logging and tracing (OpenTelemetry)": "opentelemetry|trace"
   }

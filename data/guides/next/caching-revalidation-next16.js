@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Caching and revalidation in Next.js 16: what is cached, where, for how long and how to invalidate',
     concepts: ['nextjs', 'caching', 'revalidation', 'use cache', 'cache components', 'performance'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can say for each piece of data where Next.js keeps it, how long, and who sees the new value when after a change.',
     ask: ['Which data are the same for all, and which belong to one person?', 'How old may each of them be?', 'Who changes them: our own page, or another system?', 'How many servers are running?'],
     plain: 'Asha changes the price of a pen from 20 to 25 in the admin page. She goes to the shop and sees: 20. She reloads: 20. Ravi, on another computer, sees 25. Where does the old price come from, and how do you throw it away at the right moment?',
@@ -25,7 +25,8 @@
       need: 'A cache **remembers** results, so that the work is not done anew each time. There is more than one of them, and each has its own rules. With each change you must say **which** entry has become wrong.'
     },
     words: [
-      ['Cache', 'A place that remembers finished results.'], ['use cache', 'The line that says: remember the result of this function.'], ['cacheLife', 'How long an entry counts.'], ['cacheTag', 'A label on an entry.'], ['Stale', 'Out of date.'], ['Invalidate', 'Declare an entry wrong.'], ['Revalidate', 'Calculate an entry anew.'], ['Static shell', 'The part of the page that is the same for all.'], ['Read your own writes', 'Whoever changes something sees the change at once.'], ['Instance', 'One of several servers that run at the same time.']
+      ['Cache', 'A place that remembers finished results.'], ['use cache', 'The line that says: remember the result of this function.'], ['cacheLife', 'How long an entry counts.'], ['cacheTag', 'A label on an entry.'], ['Stale', 'Out of date.'], ['Invalidate', 'Declare an entry wrong.'], ['Revalidate', 'Calculate an entry anew.'], ['Static shell', 'The part of the page that is the same for all.'], ['Read your own writes', 'Whoever changes something sees the change at once.'], ['Instance', 'One of several servers that run at the same time.'],
+      ['unstable_cache', 'The older function for remembering a result, from before `use cache`.']
     ],
     big: [
       { figure: 'places' },
@@ -57,6 +58,29 @@
           'How does Next.js know which result belongs to which call? The **arguments** are the key:',
           { play: { id: 'key', title: 'Try it: the arguments are the key', js: "// a small `use cache`\nconst cached = f => {\n  const entries = new Map();\n  return (...args) => {\n    const key = JSON.stringify(args);\n    const hit = entries.has(key);\n    if (!hit) entries.set(key, f(...args));\n    console.log(f.name, key, hit ? 'from the cache' : 'calculated');\n    return entries.get(key);\n  };\n};\n\nconst getProduct = cached(function getProduct(id, language) { return id + '/' + language; });\ngetProduct(7, 'en');\ngetProduct(7, 'en');\ngetProduct(7, 'hi');\ngetProduct(8, 'en');", task: 'What happens if you add `Date.now()` as a third argument?' } },
           { think: { q: 'Inside the function somebody reads the cookie to greet the person. Why does Next.js report an error?', a: 'The cookie is not part of the key. Everybody would get the greeting of the first one. Read it outside, and hand over what you need as an argument.' } }
+        ]
+      },
+      {
+        title: 'The older spelling: unstable_cache',
+        body: [
+          'In projects from before Next.js 16 you find another way to remember a function. You should be able to read it, because interviewers ask how you would modernise it:',
+          { word: ['unstable_cache', 'It wraps a function. In place of `cacheLife` and `cacheTag` it takes an object with settings. In Next.js 16 `use cache` takes its place.'] },
+          { lines: { title: 'Old and new', lang: 'js', rows: [
+            ['const getProduct = unstable_cache(', 'Wraps the function.'],
+            ['  async id => db.product.find(id),', 'The work itself.'],
+            ["  ['product'],", 'Parts of the key. The arguments are added by themselves.'],
+            ["  { tags: ['products'], revalidate: 3600 }", 'Label and time.'],
+            [');', 'The end of the old version.'],
+            ['async function getProductNew(id) {', 'The new version: a normal function.'],
+            ["  'use cache';", 'Remember it.'],
+            ["  cacheLife('hours'); cacheTag('products');", 'Time and label.'],
+            ['  return db.product.find(id);', 'The same work.'],
+            ['}', 'The end of the new version.']
+          ] } },
+          'The dangerous place in the old version is the second argument. If the function uses a variable **from outside**, for example the language, it is not in the key by itself. You have to write it into the list. If somebody forgets it, everybody gets the language of the first visitor.',
+          'With `use cache` the compiler finds such variables and puts them into the key.',
+          { play: { id: 'closure', title: 'Try it: the forgotten variable', task: 'Put `language` into the key. What is printed now?', js: "const store = new Map();\nconst remember = (work, keyParts) => (...args) => {\n  const key = JSON.stringify([keyParts, args]);\n  if (!store.has(key)) store.set(key, work(...args));\n  return store.get(key);\n};\n\nfunction page(language) {\n  const getTitle = remember(id => (language === 'hi' ? 'Kalam ' : 'Pen ') + id, ['title']);\n  return getTitle(7);\n}\nconsole.log('first visitor, English:', page('en'));\nconsole.log('second visitor, Hindi: ', page('hi'));" } },
+          { think: { q: 'Do both spellings give the same types back?', a: "No. `unstable_cache` stores JSON, so a `Date` comes back as text. `use cache` can keep more, for example `Date` and `Map`, because it uses React's own format." } }
         ]
       },
       {
@@ -139,7 +163,8 @@
       { wrong: '"After one hour the new price is there."', right: 'Only if somebody has asked in the meantime.' },
       { wrong: 'Throwing away first, then saving.', right: 'Save first.' },
       { wrong: '`updateTag` in a webhook.', right: 'It only works in server actions. There use `revalidateTag`.' },
-      { wrong: '"It works on my computer."', right: 'You have one server. Test with two.' }
+      { wrong: '"It works on my computer."', right: 'You have one server. Test with two.' },
+      { wrong: 'A variable from outside in `unstable_cache` that is not in the key list.', right: 'Write it into the list, or change to `use cache`, which finds it by itself.' }
     ],
     say: [
       'I name four caches: request memoisation during one render, the server cache, the static shell, and the router cache in the browser. The two in the middle are shared by all, so nothing personal goes in there.',
@@ -151,7 +176,8 @@
       ['Would you remember the stock?', 'For the display briefly, a minute perhaps. Whether something can really be bought is checked at the moment of buying.'],
       ['Is a cache the right answer to a slow query?', 'Not the first. An index often makes it quick enough. A cache hides the slowness until it is empty.'],
       ['How do you find out whether something comes from the cache?', 'In development Next.js writes it in the terminal. In live operation I look at the headers and measure the share of hits.'],
-      ['What if somebody has the old page open?', 'They see the old price until the next click or reload. Therefore the comparison when buying.']
+      ['What if somebody has the old page open?', 'They see the old price until the next click or reload. Therefore the comparison when buying.'],
+      ['How do you move from `unstable_cache` to `use cache`?', 'Function by function: the time becomes `cacheLife`, the labels become `cacheTag`, and the key list disappears, because arguments and captured variables are the key.']
     ],
     quiz: [
       ['Which caches are shared by all visitors?', 'The server cache and the static shell.'],
@@ -159,7 +185,8 @@
       ['Who gets the old value after `revalidate`?', 'The first visitor afterwards. They cause the renewal.'],
       ['Which call for your own change?', '`updateTag`.'],
       ['Save or throw away first?', 'Save first.'],
-      ['Why does the price jump on reloading?', 'Two servers, each with its own memory.']
+      ['Why does the price jump on reloading?', 'Two servers, each with its own memory.'],
+      ['What does the second argument of `unstable_cache` contain?', 'Additional parts of the key.']
     ],
     takeaways: [
       'First ask: which cache?',
@@ -227,7 +254,8 @@
       ['Next.js: updateTag', 'https://nextjs.org/docs/app/api-reference/functions/updateTag'],
       ['Next.js: revalidatePath', 'https://nextjs.org/docs/app/api-reference/functions/revalidatePath'],
       ['Next.js: cacheHandlers', 'https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheHandlers'],
-      ['Next.js: Caching', 'https://nextjs.org/docs/app/getting-started/caching']
+      ['Next.js: Caching', 'https://nextjs.org/docs/app/getting-started/caching'],
+      ['Next.js Docs: unstable_cache', 'https://nextjs.org/docs/app/api-reference/functions/unstable_cache']
     ],
     portal: {
       good: ['With Cache Components nothing is remembered unless a function says `use cache`, with `cacheLife` for the time and `cacheTag` for labels. The arguments are the key. Server cache and static shell are shared by everybody, so personal parts lie in `Suspense`.', 'Save first, then throw away. `updateTag` in a server action: the next request waits and sees the new value. `revalidateTag(tag, "max")` from a webhook: the next one still gets the old value. Several servers need a common store.'],

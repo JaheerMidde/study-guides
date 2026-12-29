@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Running Next.js in production: deployment targets, self-hosting, observability and migrating from the Pages Router',
     concepts: ['nextjs', 'deployment', 'self-hosting', 'docker', 'observability', 'migration'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can choose a way to run a Next.js app, name what breaks with several servers, and move an old app step by step.',
     ask: ['Which features does the app use: server actions, images, caching?', 'Who looks after servers with us, and do they want to?', 'How many visitors are there, and how much does an outage cost?', 'Where must the data lie?'],
     plain: 'The app runs on your computer. Now it should go to where visitors can reach it, on two servers in case one fails. After the first release strange things happen: a form reports "not found", an old price appears every second time, and open tabs show errors. Why?',
@@ -25,7 +25,9 @@
       need: 'With **one** server and **one** version everything is simple. In live operation there are several servers and, for some time after each release, **two versions at once**: the old one in open tabs and the new one on the server. Almost all surprises come from this.'
     },
     words: [
-      ['Self-hosting', 'You run the servers yourself.'], ['Instance', 'One of several running copies of the app.'], ['Load balancer', 'Spreads visitors over the instances.'], ['Container', 'The app packed together with everything it needs.'], ['standalone', 'Next.js puts only the needed files into one folder.'], ['Static export', 'Only finished files, no server.'], ['Version skew', 'An old tab speaks with a new server.'], ['deploymentId', 'The name of a version.'], ['Graceful shutdown', 'Finish the running requests, then stop.'], ['Digest', 'A number in place of the error text.']
+      ['Self-hosting', 'You run the servers yourself.'], ['Instance', 'One of several running copies of the app.'], ['Load balancer', 'Spreads visitors over the instances.'], ['Container', 'The app packed together with everything it needs.'], ['standalone', 'Next.js puts only the needed files into one folder.'], ['Static export', 'Only finished files, no server.'], ['Version skew', 'An old tab speaks with a new server.'], ['deploymentId', 'The name of a version.'], ['Graceful shutdown', 'Finish the running requests, then stop.'], ['Digest', 'A number in place of the error text.'],
+      ['Trace', 'The way of one request through all parts, with the time of each step.'],
+      ['OpenTelemetry', 'A common standard in which programs report traces and numbers.']
     ],
     big: [
       { figure: 'two' },
@@ -56,6 +58,29 @@
           'And watch out with variables. `NEXT_PUBLIC_…` is written into the JavaScript **while building**. Setting it later in the container has no effect. All others are read on the server while running.',
           { play: { id: 'env', title: 'Try it: when is the value read?', js: "// building: NEXT_PUBLIC_ is replaced in the text\nconst source = 'fetch(process.env.NEXT_PUBLIC_API + \"/products\")';\nconst atBuild = { NEXT_PUBLIC_API: 'https://test.example.com' };\nconst built = source.replace(/process\\.env\\.(NEXT_PUBLIC_\\w+)/g, (_, name) => JSON.stringify(atBuild[name]));\n\nconsole.log('in the finished file:', built);\nconsole.log('container starts with NEXT_PUBLIC_API=https://live.example.com');\nconsole.log('in the finished file:', built);", task: 'How do you get a value into the browser that differs from server to server?' } },
           { think: { q: 'So how do you use the same package for test and live?', a: 'Read an ordinary variable on the server and hand the value to the client component as a prop. Then building once is enough.' } }
+        ]
+      },
+      {
+        title: 'Values that belong to the server and not to the build',
+        body: [
+          'The same package should run for testing and for the real visitors. So it must read its settings when it **runs**. But Next.js prepares many pages while building. Then it also reads the settings at that moment:',
+          { table: { title: 'When is it read?', head: ['Where?', 'At which time?'], rows: [
+            ['`process.env.NEXT_PUBLIC_API` anywhere', 'while building, fixed for ever'],
+            ['`process.env.API` in a **static** page', 'also while building, because the page is made then'],
+            ['`process.env.API` in a dynamic page, an action or a route', 'while running']
+          ] } },
+          'The second row costs people hours. The variable has no `NEXT_PUBLIC_`, and still the old value stands on the page. The cure: say that this part should be made at the visit.',
+          { lines: { title: 'Read at run time', lang: 'jsx', rows: [
+            ["import { connection } from 'next/server';", 'Built into Next.js.'],
+            ['export default async function Banner() {', 'A server component.'],
+            ['  await connection();', '"Wait for a real visit." So it is not prepared while building.'],
+            ['  return <p>{process.env.BANNER_TEXT}</p>;', 'Now the value of this server counts.'],
+            ['}', 'The end.']
+          ] } },
+          'And check the settings at the start, not at the first visitor who needs them:',
+          { play: { id: 'envcheck', title: 'Try it: fail early', task: 'Remove `PAY_SECRET`. When would you notice the mistake without this check?', js: "const env = { DATABASE_URL: 'postgres://db/shop', PAY_SECRET: 'abc', PORT: '30x0' };\n\nconst rules = {\n  DATABASE_URL: v => /^postgres:/.test(v ?? ''),\n  PAY_SECRET: v => (v ?? '').length >= 16,\n  PORT: v => Number.isInteger(Number(v)),\n};\nconst wrong = Object.entries(rules).filter(([name, ok]) => !ok(env[name])).map(([name]) => name);\nconsole.log(wrong.length ? 'STOP, wrong settings: ' + wrong.join(', ') : 'start');" } },
+          'Print only the **names**. The values of secrets never belong in a log.',
+          { think: { q: 'Where do you put this check in Next.js?', a: 'In `register()` of `instrumentation.js`. It runs once when the server starts. If it fails, the new version never gets visitors, and the old one goes on.' } }
         ]
       },
       {
@@ -91,10 +116,29 @@
           'Beware: with streaming, the status 200 has long been sent when something fails at the bottom. So "all answers are 200" does not mean that everything is well.',
           { word: ['Graceful shutdown', 'With a release the old server receives the signal `SIGTERM`. It should finish the running requests, take no new ones, and only then stop.'] },
           { lines: { title: 'And an address for the load balancer', lang: 'js', rows: [
-            ["// app/api/health/route.js", ''],
+            ["// app/api/health/route.js", 'The file. The address is `/api/health`.'],
             ["export const GET = () => new Response('ok');", 'If no answer comes, this server gets no more visitors.']
           ] } },
           { think: { q: 'Should the health address also ask the database?', a: 'Careful. If the database is slow for a moment, all servers are taken out at the same time, and everything is dark. Better observe the database separately.' } }
+        ]
+      },
+      {
+        title: 'One slow request: where was the time?',
+        body: [
+          '"The page took three seconds" does not help. Was it the database, a foreign service, or your own code? For this you need a time line of the **one** request.',
+          { word: ['Trace', 'It consists of pieces with a beginning, an end and a parent. Such a piece is called a **span**.'] },
+          { word: ['OpenTelemetry', 'Short **OTel**. Next.js already reports its own spans in this format: the request, the rendering, each `fetch`. You only have to switch on the collecting.'] },
+          { code: { label: 'instrumentation.js', lang: 'js', src: "import { registerOTel } from '@vercel/otel';\n\nexport function register() {\n  registerOTel({ serviceName: 'shop' });\n}", notes: ['The package works on any server, not only on Vercel. The spans go to the tool that you enter, for example Grafana, Datadog or Honeycomb.'] } },
+          { play: { id: 'trace', title: 'Try it: read a trace', task: 'Start both requests at the same time (`start: 20`). How long does the page take then?', js: "const spans = [\n  { name: 'GET /products/7', start: 0, end: 940, depth: 0 },\n  { name: 'read product (database)', start: 20, end: 60, depth: 1 },\n  { name: 'fetch prices', start: 60, end: 480, depth: 1 },\n  { name: 'fetch reviews', start: 480, end: 900, depth: 1 },\n  { name: 'render', start: 900, end: 940, depth: 1 },\n];\nfor (const s of spans) {\n  const bar = ' '.repeat(s.start / 40) + '#'.repeat(Math.max(1, (s.end - s.start) / 40));\n  console.log(('  '.repeat(s.depth) + s.name).padEnd(28), bar.padEnd(25), s.end - s.start, 'ms');\n}" } },
+          'You see at a glance: the two `fetch` calls stand like stairs. They do not need each other, so they can run at the same time.',
+          'In addition to traces there are two older tools. All three answer different questions:',
+          { table: { title: 'Three tools', head: ['Tool', 'Question'], rows: [
+            ['**Numbers** (metrics)', 'Is something wrong? "2 percent errors since 14:05"'],
+            ['**Traces**', 'Where is it? "The price service is slow"'],
+            ['**Logs**', 'What exactly? "Timeout for product 7"']
+          ] } },
+          'Write the number of the trace into each log line. Then you can jump from one to the other. And write logs as JSON, one object per line, so that they can be searched. No passwords, no tokens, no full addresses of people.',
+          { think: { q: 'Do you store a trace for every request?', a: 'Usually not, that would be too much. Take for example 5 percent of the normal ones, and **all** that were slow or failed.' } }
         ]
       },
       {
@@ -147,7 +191,9 @@
       { wrong: 'Each server builds for itself when starting.', right: 'Build once, start everywhere.' },
       { wrong: 'Setting `NEXT_PUBLIC_…` in the container.', right: 'It was fixed while building.' },
       { wrong: 'Deleting old files right after the release.', right: 'Open tabs still need them.' },
-      { wrong: '"All answers are 200."', right: 'With streaming a part can fail later. Use `onRequestError`.' }
+      { wrong: '"All answers are 200."', right: 'With streaming a part can fail later. Use `onRequestError`.' },
+      { wrong: 'Expecting that a static page reads the variables of the running server.', right: 'It was made while building. Use `await connection()` for the part that needs the value.' },
+      { wrong: 'Logging a complete request, with cookies and headers.', right: 'Log only what you need, and never tokens or passwords.' }
     ],
     say: [
       'I choose by features: without a server a static export, otherwise a platform or a container of our own. The question is who takes on the work.',
@@ -159,7 +205,9 @@
       ['How do you test version skew?', 'Open a tab, release a new version, click in the old tab. As a Playwright test with two builds this can also be automated.'],
       ['Edge or Node.js?', 'Node.js as a rule. It can do everything and is close to the database. Edge brings something only for tiny decisions in front of the page.'],
       ['How do you go back after a bad release?', 'Start the previous package again, it still exists. Changes to the database must therefore always fit the old version as well.'],
-      ['What costs the most when hosting yourself?', 'Not the servers but the attention: updates, alarms at night, scaling. I calculate this in hours.']
+      ['What costs the most when hosting yourself?', 'Not the servers but the attention: updates, alarms at night, scaling. I calculate this in hours.'],
+      ['How do you use one build for test and production?', 'I read normal variables on the server at run time, in a dynamic part. `NEXT_PUBLIC_` values are fixed while building, so I avoid them for such things.'],
+      ['How do you find out why one request was slow?', 'With a trace. Next.js reports spans through OpenTelemetry. I see which step took the time, and whether requests ran one after the other.']
     ],
     quiz: [
       ['What is missing in the standalone folder?', '`.next/static` and `public`.'],
@@ -167,7 +215,8 @@
       ['What must several servers share?', 'Cache, build and the key for server actions.'],
       ['What is version skew?', 'An old tab speaks with a new server.'],
       ['What does the visitor see of an error?', 'Only the digest, a number.'],
-      ['How do you move from the Pages Router?', 'Route by route, both side by side.']
+      ['How do you move from the Pages Router?', 'Route by route, both side by side.'],
+      ['Metrics, traces, logs: which one shows the way of one request?', 'Traces.']
     ],
     takeaways: [
       'Features first, then the way.',
@@ -232,7 +281,8 @@
       ['Next.js: deploymentId', 'https://nextjs.org/docs/app/api-reference/config/next-config-js/deploymentId'],
       ['Next.js: instrumentation.js', 'https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation'],
       ['Next.js: Static Exports', 'https://nextjs.org/docs/app/guides/static-exports'],
-      ['Next.js: Migrating to the App Router', 'https://nextjs.org/docs/app/guides/migrating/app-router-migration']
+      ['Next.js: Migrating to the App Router', 'https://nextjs.org/docs/app/guides/migrating/app-router-migration'],
+      ['Next.js Docs: OpenTelemetry', 'https://nextjs.org/docs/app/guides/open-telemetry']
     ],
     portal: {
       good: ['Several servers must share the cache (`cacheHandlers`), one build, and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`. Otherwise prices jump and forms fail every second time. `standalone` lacks `.next/static` and `public`; `NEXT_PUBLIC_` is fixed while building.', 'After a release old tabs meet a new server: keep the static files of past versions and set `deploymentId`. Errors go through `onRequestError`, the visitor sees only the digest. Stop with a graceful shutdown, and move from the Pages Router one route at a time.'],

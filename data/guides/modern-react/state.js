@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Why did my state not update immediately?',
     concepts: ['react', 'state management', 'rendering', 'useState'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can predict what `useState` does, and you never again wonder why the old value is in the console.',
     ask: ['Why does `console.log(count)` right after `setCount(count + 1)` show the **old** number?', 'Why does calling `setCount(count + 1)` twice add only **one**?', 'When do you need an **updater function**, and when is it not enough?', 'Why does the page not change after `items.push(...)`?'],
     plain: 'I have called `setCount`, but the variable `count` is still the same. Why?',
@@ -105,6 +105,26 @@
         ]
       },
       {
+        title: 'Changing something deep inside',
+        body: [
+          'Often the state is an object with more objects in it: a person with an address, a cart with lines. You want to change only the city. Each level **on the way** to the city needs a copy:',
+          { lines: { title: 'One field, three levels', lang: 'jsx', rows: [
+            ['setUser({', 'A new outer object, so that React notices something.'],
+            ['  ...user,', 'Take over everything else: name, age.'],
+            ['  address: {', 'A new address as well. It is on the way.'],
+            ['    ...user.address,', 'Take over street and pin code.'],
+            ["    city: 'Pune'", 'Only this is really new.'],
+            ['  }', 'The end of the address.'],
+            ['});', 'The end.']
+          ] } },
+          "What if you forget the inner copy and write `user.address.city = 'Pune'`? Then the old and the new user share the **same** address. A part of the page that compares the address sees no change and stays old.",
+          { play: { id: 'share', title: 'Try it: what is shared?', task: 'Which of the three comparisons would a `memo` component use for `address`?', js: "const user = { name: 'Asha', address: { city: 'Goa', street: 'MG Road' } };\n\nconst wrong = { ...user };\nwrong.address.city = 'Pune';                       // the inner object is still the old one\nconsole.log('old user now says:', user.address.city);\n\nuser.address.city = 'Goa';                         // put it back\nconst right = { ...user, address: { ...user.address, city: 'Pune' } };\nconsole.log('old:', user.address.city, ' new:', right.address.city);\nconsole.log('address is new:', user.address !== right.address);" } },
+          'With four levels this becomes hard to read. Two ways out:',
+          { list: ['**Flatten the state.** Store lines in one object by id, `{ 7: {…}, 8: {…} }`. Then there is only one level on the way.', "**Take the library Immer.** You write `draft.address.city = 'Pune'` in a function, and it makes the necessary copies by itself."] },
+          { think: { q: 'You copy with `structuredClone(user)` and then change the city. Does it work?', a: 'Yes, but it copies **everything**, also what has not changed. All parts look new, so every `memo` component renders again. For large states this is slow.' } }
+        ]
+      },
+      {
         title: 'The first value',
         body: [
           'The value in `useState(…)` counts only at the first render. After that, React ignores it.',
@@ -114,6 +134,42 @@
             ['useState(props.name)', 'Only the first name. Later changes of the prop do not arrive.']
           ] } },
           { think: { q: 'Why is `useState(loadFromStorage)` without brackets also right?', a: 'You pass the function itself, and React calls it once.' } }
+        ]
+      },
+      {
+        title: 'How long does a state live?',
+        body: [
+          'React does not store the state under the name of your variable. It stores it under the **place** of the component in the tree. As long as the same component stands at the same place, the state stays.',
+          { table: { title: 'Kept or lost?', head: ['What happens', 'The state'], rows: [
+            ['the component renders again, with other props', 'stays'],
+            ['it is removed: `{open && <Form />}` with `open` = false', 'is gone for ever'],
+            ['at the same place there is now another component', 'is gone'],
+            ['the `key` changes', 'is gone, the component begins anew']
+          ] } },
+          'The first row surprises people. A form shows `<Editor person={person} />`. You choose another person, but the text field still contains the name of the first one. React says: same component, same place, so I keep the state.',
+          'The cure is one word: `<Editor key={person.id} person={person} />`. Another key means another component for React. It starts from the beginning, with the first value of the new person.',
+          { think: { q: 'You want to keep the text of a form although it is hidden for a moment. What do you do?', a: 'Do not remove it but hide it, for example with `hidden`. Or keep the state one level higher, in a component that stays.' } }
+        ]
+      },
+      {
+        title: 'What does not belong into the state?',
+        body: [
+          'Beginners put everything into the state. Then two values can say different things. Ask of each value: **can I calculate it from something that is already there?**',
+          { lines: { title: 'Too much state', lang: 'jsx', rows: [
+            ['const [items, setItems] = useState([]);', 'Right: nobody else knows the list.'],
+            ['const [count, setCount] = useState(0);', 'Too much: it is always `items.length`.'],
+            ['const [total, setTotal] = useState(0);', 'Too much: it can be calculated from `items`.']
+          ] } },
+          'With three states you must change three things at every place. If one is forgotten, the page shows "3 items" above a list of four. Write `const count = items.length` in the component. It is calculated anew at each render and can never be wrong.',
+          'Is that not slow? For a few thousand entries it takes less than a millisecond. Only for really expensive calculations take `useMemo`.',
+          { table: { title: 'Where does it belong?', head: ['The value', 'Place'], rows: [
+            ['the user has typed it or chosen it', 'state'],
+            ['can be calculated from state or props', 'a normal variable'],
+            ['changes, but the page need not show it (a timer id)', '`useRef`'],
+            ['should be in a shared link (filter, page number)', 'the address'],
+            ['comes from the server', 'a query library or the server component']
+          ] } },
+          { think: { q: 'A list and the selected entry: do you store the entry or its id?', a: 'The id. If you stored the whole entry, there would be two copies of it. After a change in the list, the selected one would still show the old text.' } }
         ]
       }
     ],
@@ -145,7 +201,9 @@
       { wrong: '`setCount(count + 1)` in a loop or after an `await`.', right: 'Use `setCount(c => c + 1)`.' },
       { wrong: '`items.push(x); setItems(items);`', right: 'The same list, so no render. Make a new one.' },
       { wrong: '`onClick={add()}`', right: 'This calls the function during the render. Write `onClick={add}`.' },
-      { wrong: '`useState(expensive())`', right: 'It runs at each render. Write `useState(() => expensive())`.' }
+      { wrong: '`useState(expensive())`', right: 'It runs at each render. Write `useState(() => expensive())`.' },
+      { wrong: 'Storing a sum or a filtered list as a state of its own.', right: 'Calculate it while rendering. Then it can never contradict the list.' },
+      { wrong: 'Copying only the outer object when something inside changes.', right: 'Copy each level on the way to the change.' }
     ],
     say: [
       'State is a snapshot. Each render has its own constants. The setter does not change my variable. It queues an update and triggers a new render, and only there do I see the new value.',
@@ -156,7 +214,9 @@
       ['Is `setState` asynchronous?', 'It notes the task at once, and React renders a little later. You cannot wait for it, and the variable of the current render never changes.'],
       ['How do you do something after the page has changed?', 'If it follows from a click, I do it in the click function with the calculated value. If I need the finished page, in an effect.'],
       ['What happens if I set the same value again?', 'Normally nothing. React may call the component once more, but skips the children.'],
-      ['When do you use `useReducer`?', 'When there are many kinds of changes, or when the next state depends on several values.']
+      ['When do you use `useReducer`?', 'When there are many kinds of changes, or when the next state depends on several values.'],
+      ['When is the state of a component lost?', 'When it is removed, when another component stands at its place, or when its `key` changes. New props alone do not reset it.'],
+      ['What should not be state?', 'Everything that I can calculate from props or other state. Two sources for one fact will differ at some time.']
     ],
     quiz: [
       ['`count` is 3. `setCount(4); console.log(count);` What is shown?', '3.'],
@@ -164,7 +224,8 @@
       ['And three times `setCount(c => c + 1)`?', '3.'],
       ['How often does React render after three setters in one function?', 'Once.'],
       ['How do you add an item to a list in the state?', '`setItems([...items, item])`.'],
-      ['Why does `user.name = \'Ravi\'; setUser(user)` do nothing?', 'It is the same object, so React sees no change.']
+      ['Why does `user.name = \'Ravi\'; setUser(user)` do nothing?', 'It is the same object, so React sees no change.'],
+      ['How do you reset a component from outside?', 'Give it a new `key`.']
     ],
     takeaways: [
       'The setter does not change your variable. It asks for a new render.',

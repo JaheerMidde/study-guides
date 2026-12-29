@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Server Components vs Client Components: the mental model',
     concepts: ['react', 'server-components', 'client-components', 'nextjs', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you know which component runs where, where the border goes, and what may cross it.',
     ask: ['Which code runs **where**?', 'What does the line **`\'use client\'`** mark: a component, a file, or something else?', 'What **travels** from the server to the browser, and what may be a prop?', 'Why can a client component **show** a server component, but not import it?'],
     plain: 'Some components run only on the server, others also in the browser. How do you decide, and how do they work together?',
@@ -25,7 +25,8 @@
       need: 'Think of **two programs** that work together. One runs on the server, the other in the browser. We draw the border between them.'
     },
     words: [
-      ['Server component', 'Runs only on the server. Its code never reaches the browser.'], ['Client component', 'Also runs in the browser. It can have state and clicks.'], ['use client', 'The line at the top of a file that marks the border.'], ['Hydration', 'React brings the finished HTML in the browser to life.'], ['RSC payload', 'The description of the finished page that the server sends.'], ['Serialisable', 'Can be written as text and sent.'], ['Slot', 'A place that somebody else fills, for example through `children`.'], ['server-only', 'A package that prevents a file from getting into the browser.']
+      ['Server component', 'Runs only on the server. Its code never reaches the browser.'], ['Client component', 'Also runs in the browser. It can have state and clicks.'], ['use client', 'The line at the top of a file that marks the border.'], ['Hydration', 'React brings the finished HTML in the browser to life.'], ['RSC payload', 'The description of the finished page that the server sends.'], ['Serialisable', 'Can be written as text and sent.'], ['Slot', 'A place that somebody else fills, for example through `children`.'], ['server-only', 'A package that prevents a file from getting into the browser.'],
+      ['client-only', 'An import that stops the build if a server file uses this file.']
     ],
     big: [
       { figure: 'border' },
@@ -65,6 +66,18 @@
         ]
       },
       {
+        title: 'Look at what is really sent',
+        body: [
+          'Many explanations stay vague here. So let us build a small version. The server calls its own components until only tags are left. At a client component it stops and leaves a note:',
+          { play: { id: 'payload2', title: 'Try it: from components to a description', task: 'Pass a function as a prop to `AddButton`. What is missing in the text?', js: "const el = (type, props = {}, ...children) => ({ type, props, children });\nconst AddButton = Object.assign(() => {}, { client: './AddButton.js' });        // marked with 'use client'\n\nasync function render(node) {\n  if (typeof node !== 'object') return node;                                    // text\n  if (node.type.client) return { client: node.type.client, props: node.props }; // only a note\n  if (typeof node.type === 'function') return render(await node.type(node.props));   // run it here\n  return [node.type, node.props, await Promise.all(node.children.map(render))];\n}\n\nconst loadProduct = async id => ({ id, name: 'Pen', cost: 3 });\nasync function Page({ id }) {\n  const product = await loadProduct(id);\n  return el('main', {}, el('h1', {}, product.name), el(AddButton, { productId: product.id }));\n}\n\nrender(el(Page, { id: 7 })).then(result => console.log(JSON.stringify(result, null, 1)));" } },
+          'Read the result: no `Page`, no `loadProduct`, and no `cost`. The browser never learns that they exist. For `AddButton` there is an address and the props. The browser loads this file and calls it with these props.',
+          'Two things are sent at the first visit: the **HTML**, so that something is visible at once, and this **description**, so that React knows the tree.',
+          'When you click on a `<Link>`, only the description comes. This is why the state of a menu in the layout survives: React compares descriptions and does not replace the page.',
+          'In the Network tab you find such requests with `_rsc` in the address. Look at one, and you see your page as text.',
+          { think: { q: 'The same long text stands in the HTML and once more in the description. Is that waste?', a: 'Partly, yes. It is the price for being able to update the page later. Compression makes it smaller, because the text is repeated. So do not pass on large data that nobody shows.' } }
+        ]
+      },
+      {
         title: 'Props are public',
         body: [
           'Everything that crosses the border stands readable in the page source. Even if you display only the name:',
@@ -72,6 +85,21 @@
           { word: ['server-only', '`import \'server-only\'` at the top of a file makes the build fail if somebody imports it into the browser. This protects secret keys. But it does not protect against props that are too large.'] },
           { play: { id: 'payload', title: 'Try it: what does the browser see?', wait: 100, js: "const user = { name: 'Asha', email: 'asha@example.com', passwordHash: 'x9f…' };\n\nconst send = props => JSON.stringify(['Avatar', props]);\n\nconsole.log('wrong:', send({ user }));\nconsole.log('right:', send({ name: user.name }));", task: 'How would you find such a leak in a finished page? (Right click, "View page source", then search.)' } },
           { think: { q: 'A text is hidden with CSS. Is it secret?', a: 'No. It is in the page source. Do not send what nobody may see.' } }
+        ]
+      },
+      {
+        title: 'The other direction: client-only',
+        body: [
+          '`server-only` protects files that must not go into the browser. There is also the opposite: a file that makes no sense on the server, because it uses `window` or `localStorage`.',
+          { word: ['client-only', "`import 'client-only'` at the top of the file. If a server component imports it, the build stops with a clear message. Without it you get \"window is not defined\" somewhere at run time."] },
+          { lines: { title: 'Two locks', lang: 'js', rows: [
+            ["import 'server-only';", 'In `lib/db.js`: keys and database. Never into the browser.'],
+            ["import 'client-only';", 'In `lib/theme.js`: works with `localStorage`. Not from a server component.']
+          ] } },
+          'But be careful: a **client component** may import the file, and client components also run on the server once, for the first HTML. So `client-only` does not help against `window` in the body of a component. That still belongs in an effect or an event.',
+          'What if a library cannot run on the server at all, for example a map? Then load it only in the browser:',
+          { code: { label: 'Map without server HTML', lang: 'jsx', src: "'use client';\nimport dynamic from 'next/dynamic';\n\nexport const Map = dynamic(() => import('./RealMap'), {\n  ssr: false,\n  loading: () => <div style={{ height: 300 }}>Loading the map…</div>\n});", notes: ['**`ssr: false`** says: leave this part out of the first HTML. This is allowed only in a client file. **`loading`** keeps the space free.'] } },
+          { think: { q: "Is `'use client'` the same as `import 'client-only'`?", a: "No. `'use client'` **opens** a door: server files may import this one, and its code goes to the browser. `client-only` **closes** the door for server files." } }
         ]
       },
       {
@@ -125,7 +153,8 @@
       { wrong: 'Every interactive component needs `\'use client\'`.', right: 'Only the door. What it imports comes along.' },
       { wrong: 'A client component cannot contain server content.', right: 'It cannot import it, but it can show it as `children`.' },
       { wrong: 'What is not displayed is secret.', right: 'Props are in the page source. Send only the fields you need.' },
-      { wrong: '`\'use client\'` at the top of the page, then everything works.', right: 'Then everything lands in the browser. Put it as far down as possible.' }
+      { wrong: '`\'use client\'` at the top of the page, then everything works.', right: 'Then everything lands in the browser. Put it as far down as possible.' },
+      { wrong: "Expecting that `import 'client-only'` makes `window` safe in a component.", right: 'The component also runs on the server for the first HTML. Use `window` only in effects and events.' }
     ],
     say: [
       'I think of two programs. Server components run only on the server, read data, and send their finished result. Client components run on the server for the first HTML and then again in the browser.',
@@ -136,7 +165,9 @@
       ['Why does a server component have no state?', 'It runs once and is finished. There is nothing left that could change when somebody clicks.'],
       ['How does a client component get new data?', 'From props after a refresh, with a server action, or with TanStack Query through an API.'],
       ['How do you find out what is in the browser?', 'With the bundle analyser, and with a search in the page source.'],
-      ['Which errors do you see most often?', '"You\'re importing a component that needs useState": the line `\'use client\'` is missing. And "Functions cannot be passed directly to Client Components".']
+      ['Which errors do you see most often?', '"You\'re importing a component that needs useState": the line `\'use client\'` is missing. And "Functions cannot be passed directly to Client Components".'],
+      ['What is `client-only` for?', 'It stops the build if a server component imports a file that needs the browser. It is the counterpart to `server-only`.'],
+      ['What does the browser receive from a server component?', 'Its result: a description of tags, and for client components the address of their file and the props. The code of the server component is never sent.']
     ],
     quiz: [
       ['Where does a client component run?', 'On the server for the first HTML, then in the browser.'],
@@ -144,7 +175,8 @@
       ['May you pass a `Date` as a prop over the border?', 'Yes.'],
       ['And an `onClick` function from a server component?', 'No.'],
       ['How does server content get into a client component?', 'Through `children` or another prop.'],
-      ['What does `server-only` do?', 'The build fails if the file would get into the browser.']
+      ['What does `server-only` do?', 'The build fails if the file would get into the browser.'],
+      ['Where may `ssr: false` be used?', 'Only in a client file.']
     ],
     takeaways: [
       'Server by default, client only if needed.',

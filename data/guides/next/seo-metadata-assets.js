@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'SEO, metadata and assets in Next.js: metadata API, images, fonts and scripts',
     concepts: ['nextjs', 'seo', 'metadata', 'next/image', 'next/font', 'next/script', 'core web vitals'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can give every page a good title and description, control what search engines may show, and load pictures, fonts and scripts properly.',
     ask: ['How does Next.js **merge** the metadata of a layout and a page?', 'What is the difference between **`noindex`** and **`Disallow`** in `robots.txt`?', 'How do you give an unknown product a **real 404**?', 'What do **`next/image`**, **`next/font`** and **`next/script`** do for you?'],
     plain: 'Your page is finished. How do Google and a preview in a chat find out what it is about, and why does the picture jump while loading?',
@@ -25,7 +25,8 @@
       need: 'Every HTML page has a part that nobody sees: the `<head>`. Search engines and chat programs read it. This guide fills it, and then takes care of the heavy files.'
     },
     words: [
-      ['SEO', 'Search engine optimisation: helping search engines to find and understand a page.'], ['Metadata', 'Information **about** the page: title, description, preview picture.'], ['Crawler', 'A program that visits pages for a search engine.'], ['Index', 'The list of pages that a search engine can show.'], ['Canonical address', 'The one official address if a page can be reached by several.'], ['Open Graph', 'The tags for the preview in chats and social networks.'], ['Sitemap', 'A file with a list of all your pages.'], ['Structured data', 'Facts for machines, for example price and rating, as JSON.'], ['Layout shift', 'Something jumps because space was not reserved.']
+      ['SEO', 'Search engine optimisation: helping search engines to find and understand a page.'], ['Metadata', 'Information **about** the page: title, description, preview picture.'], ['Crawler', 'A program that visits pages for a search engine.'], ['Index', 'The list of pages that a search engine can show.'], ['Canonical address', 'The one official address if a page can be reached by several.'], ['Open Graph', 'The tags for the preview in chats and social networks.'], ['Sitemap', 'A file with a list of all your pages.'], ['Structured data', 'Facts for machines, for example price and rating, as JSON.'], ['Layout shift', 'Something jumps because space was not reserved.'],
+      ['Core Web Vitals', 'Three measured numbers for loading, reacting and jumping: LCP, INP and CLS.']
     ],
     big: [
       { figure: 'readers' },
@@ -74,6 +75,21 @@
         ]
       },
       {
+        title: 'What does a search result consist of?',
+        body: [
+          'It helps to know the way backwards: from the line in the results to your code.',
+          { table: { title: 'From the result to the code', head: ['What people see', 'Where does it come from?', 'Good length'], rows: [
+            ['the blue line', '`title`', 'about 50 to 60 characters'],
+            ['the grey text below', '`description`, or a passage that fits the search', 'about 150 characters'],
+            ['the path above', 'the address, or `BreadcrumbList` in the JSON', 'short words'],
+            ['stars, price', 'the structured data', 'only if they are also visible on the page']
+          ] } },
+          'Search engines may replace your title and your text if they think that another passage fits better. This often happens if all pages have the same title. So write for each page **what makes it different**: "Blue ballpoint pen, refillable" and not "Product | Shop".',
+          'Each page needs exactly **one** clear `<h1>`, and links with real words. "Our blue pens" tells the crawler something about the target. "Click here" tells it nothing.',
+          { think: { q: 'A shop has a filter: `/pens?colour=blue&sort=price`. Should each combination be in the results?', a: 'Hardly any of them. Give the important ones an address of their own, such as `/pens/blue`. For all others the canonical address points to `/pens`.' } }
+        ]
+      },
+      {
         title: 'Fetch and list: two different things',
         body: [
           { word: ['Crawler', 'It works in two steps. First it **fetches** the page.'] },
@@ -108,6 +124,29 @@
           { demo: 1 },
           { think: { q: 'Does `next/script` make a slow script fast?', a: 'No. It only chooses **when** it runs. The work remains the same. The best script is the one you leave out.' } }
         ]
+      },
+      {
+        title: 'What does speed have to do with the ranking?',
+        body: [
+          'Search engines want to send people to pages that do not annoy them. Google measures this on real devices, in the browsers of real visitors:',
+          { word: ['Core Web Vitals', 'Three numbers. They are taken at the **75th percentile**: 75 of 100 visits must be at least this good.'] },
+          { table: { title: 'The three numbers', head: ['Name', 'Question', 'Good'], rows: [
+            ['**LCP**', 'When is the largest element visible?', 'up to 2.5 s'],
+            ['**INP**', 'How long until the page reacts to a click?', 'up to 200 ms'],
+            ['**CLS**', 'How much does the page jump?', 'up to 0.1']
+          ] } },
+          'Each tool from this guide helps one of them:',
+          { table: { title: 'Which tool helps where?', head: ['Tool', 'Number'], rows: [
+            ['`next/image` with `fetchPriority="high"` for the main picture', 'LCP'],
+            ['`sizes` right, so that no picture is too large', 'LCP'],
+            ['`width` and `height`, `next/font` with a matching replacement font', 'CLS'],
+            ['`next/script` with `lazyOnload`, small client components', 'INP']
+          ] } },
+          'How important is it? Content comes first. A quick page with nothing on it does not rank. But between two equally good pages, speed can decide. And quite apart from Google: people leave slow pages.',
+          { play: { id: 'p75', title: 'Try it: the 75th percentile', task: 'Two slow visits become quick. Does the number change?', js: "const lcp = [1.2, 1.4, 1.5, 1.8, 2.0, 2.1, 2.3, 2.6, 4.8, 7.0];       // seconds, ten visits\nconst p75 = list => [...list].sort((a, b) => a - b)[Math.ceil(list.length * 0.75) - 1];\nconst average = list => list.reduce((a, b) => a + b, 0) / list.length;\n\nconsole.log('average:', average(lcp).toFixed(2), 's');\nconsole.log('p75:    ', p75(lcp), 's', p75(lcp) <= 2.5 ? 'good' : 'too slow');" } },
+          "Do not confuse the measurement on your computer (Lighthouse) with this one. Lighthouse simulates **one** visit and is good for finding causes. What counts for the search are the real visits of the last 28 days. You find them in Google's Search Console and in PageSpeed Insights.",
+          { think: { q: 'You make the page faster today. When does Google see it?', a: 'Slowly, over the next 28 days, because old visits are still in the calculation. So measure real visits yourself as well, for example with `useReportWebVitals`.' } }
+        ]
       }
     ],
     deeper: [
@@ -139,7 +178,8 @@
       { wrong: '`Disallow` keeps a page out of Google.', right: 'It only forbids fetching. For not showing: `noindex`.' },
       { wrong: 'One canonical address in the root layout.', right: 'Every page needs its own.' },
       { wrong: 'All pictures with high priority.', right: 'Only the one large picture at the top.' },
-      { wrong: 'The preview works on my computer.', right: 'Without `metadataBase` it points to `localhost`.' }
+      { wrong: 'The preview works on my computer.', right: 'Without `metadataBase` it points to `localhost`.' },
+      { wrong: 'Looking only at the Lighthouse number on your own computer.', right: 'What counts are real visits. Look at the 75th percentile in the Search Console.' }
     ],
     say: [
       'I put the common metadata into the layout with a title template and metadataBase. Pages set their own, and generateMetadata uses the same cached function as the page. The merge is shallow, so I spread openGraph.',
@@ -150,7 +190,8 @@
       ['A product is sold out for ever. Do you delete the page?', 'If there is a successor, redirect with 308. If people still look for it, keep it with a note. Otherwise 404.'],
       ['How do you keep a PDF out of the index?', 'It has no `<head>`. Send the header `X-Robots-Tag: noindex`.'],
       ['How do you see what Google knows?', 'In the Google Search Console: which pages are in the index, and which errors there are.'],
-      ['Does `keywords` help?', 'No, search engines have ignored this tag for years.']
+      ['Does `keywords` help?', 'No, search engines have ignored this tag for years.'],
+      ['What do the Core Web Vitals have to do with SEO?', 'They are one of the signals. Content counts more, but between similar pages speed can decide. Google takes the 75th percentile of real visits.']
     ],
     quiz: [
       ['What does `%s | Example Shop` do?', 'It is the template: `%s` is replaced by the title of the page.'],
@@ -158,7 +199,8 @@
       ['How do you prevent a page from being shown in the results?', 'With `noindex`, and fetching must be allowed.'],
       ['What is a canonical address?', 'The official one, if a page can be reached by several.'],
       ['Why does `<Image>` need width and height?', 'To reserve the space, so that nothing jumps.'],
-      ['Which picture gets high priority?', 'Only the large one at the top.']
+      ['Which picture gets high priority?', 'Only the large one at the top.'],
+      ['Which of the three numbers does `width` and `height` on a picture help?', 'CLS.']
     ],
     takeaways: [
       'Every page: its own title, description and canonical address.',
@@ -230,7 +272,8 @@
       ['Google Search Central: Block indexing with noindex', 'https://developers.google.com/search/docs/crawling-indexing/block-indexing'],
       ['Google Search Central: Specify a canonical URL', 'https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls'],
       ['Google Search Central: Understanding page experience', 'https://developers.google.com/search/docs/appearance/page-experience'],
-      ['Google Search Central: SEO starter guide', 'https://developers.google.com/search/docs/fundamentals/seo-starter-guide']
+      ['Google Search Central: SEO starter guide', 'https://developers.google.com/search/docs/fundamentals/seo-starter-guide'],
+      ['web.dev: Web Vitals', 'https://web.dev/articles/vitals']
     ],
     portal: {
       good: ['Metadata from layout to page is merged shallowly, so spread a shared `openGraph` object. `metadataBase` completes addresses, and the canonical belongs in each page.', '`Disallow` stops fetching, `noindex` stops listing. Check status, title and canonical of every page in the sitemap against a production build.'],

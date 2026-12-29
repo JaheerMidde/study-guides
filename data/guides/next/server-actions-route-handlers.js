@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Server Actions and Route Handlers: mutations, forms, validation and when to use which',
     concepts: ['nextjs', 'server actions', 'route handlers', 'forms', 'validation', 'security'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can save data from a form with a Server Action, protect it, and say when you need a Route Handler instead.',
     ask: ['What **is** a Server Action when you look at the network?', 'How do you show **errors** without losing what somebody has typed?', 'Why must an action check the **login and the input** again?', 'When do you write a **Route Handler** instead?'],
     plain: 'A form in the browser should change something in the database. How does the click get there, and who makes sure that nobody abuses it?',
@@ -25,7 +25,8 @@
       need: 'There are two doors into your server: **Server Actions** for your own pages, and **Route Handlers** for everybody else. Both need the same check.'
     },
     words: [
-      ['Mutation', 'A request that changes something: create, change, delete.'], ['Server Action', 'A function on the server that your form can call directly.'], ['Route Handler', 'A file `route.js` that answers requests with an address of its own.'], ['Validation', 'Checking whether the input is allowed.'], ['Authorisation', 'Checking whether this person **may** do it.'], ['Idempotent', 'Doing it twice has the same effect as once.'], ['Webhook', 'Another service calls **you** when something happens.'], ['Signature', 'A proof that a message really comes from the right sender.']
+      ['Mutation', 'A request that changes something: create, change, delete.'], ['Server Action', 'A function on the server that your form can call directly.'], ['Route Handler', 'A file `route.js` that answers requests with an address of its own.'], ['Validation', 'Checking whether the input is allowed.'], ['Authorisation', 'Checking whether this person **may** do it.'], ['Idempotent', 'Doing it twice has the same effect as once.'], ['Webhook', 'Another service calls **you** when something happens.'], ['Signature', 'A proof that a message really comes from the right sender.'],
+      ['after()', 'Work that runs when the answer has already been sent.']
     ],
     big: [
       { figure: 'doors' },
@@ -73,6 +74,33 @@
           { word: ['Idempotent', 'And the double click? Two requests, two notes. `disabled` helps, but does not guarantee anything. Send a unique key with the form and store it as unique in the database. Then the second request creates nothing.'] },
           { demo: 0 },
           { think: { q: 'Is deleting idempotent?', a: 'Yes: after the first time it is gone, and after the second time it is still gone. Creating is not.' } }
+        ]
+      },
+      {
+        title: 'Work that nobody should wait for: after()',
+        body: [
+          'After the order is saved, you also want to send a mail and write a line into the statistics. The mail takes 800 ms. Should the user look at "Sending…" for this time? No. But if you simply leave out the `await`, something bad can happen.',
+          'On many platforms the server is **paused** as soon as the answer has been sent. Your unfinished mail is then paused as well, and perhaps never goes out. It works on your computer and fails now and then in production.',
+          { word: ['after()', 'You hand over a function. Next.js sends the answer first, and keeps the server awake until the function is finished.'] },
+          { lines: { title: 'In an action', lang: 'js', rows: [
+            ["import { after } from 'next/server';", 'Built into Next.js since version 15.1.'],
+            ['export async function order(formData) {', 'The Server Action.'],
+            ['  const user = await getUser();', 'Who is it?'],
+            ['  const id = await saveOrder(user, formData);', 'The user **must** wait for this.'],
+            ['  after(async () => {', 'The user need not wait for this.'],
+            ['    await sendMail(user.email, id);', 'Runs when the answer has gone out.'],
+            ['  });', 'The end of the later part.'],
+            ["  redirect('/orders/' + id);", 'Works in spite of it. `after` also runs after a redirect.'],
+            ['}', 'The end.']
+          ] } },
+          { play: { id: 'after', title: 'Try it: who waits for what?', task: 'Put the mail before the answer. How long does the user wait then?', js: "const pause = ms => new Promise(done => setTimeout(done, ms));\nconst start = performance.now();\nconst log = text => console.log(String(Math.round((performance.now() - start) / 10) * 10).padStart(4), 'ms', text);\n\nconst later = [];\nconst after = work => later.push(work);\n\nasync function order() {\n  await pause(30);\n  log('order saved');\n  after(async () => { await pause(80); log('mail sent'); });\n  return 'done';\n}\norder().then(async answer => {\n  log('answer reaches the user: ' + answer);\n  for (const work of later) await work();\n});" } },
+          '`after` is no guarantee. If the mail service is down, nobody tries again. For everything that must not get lost, store a task in the database first and let a **queue** work it off, with retries.',
+          { table: { title: 'Which tool?', head: ['Work', 'Tool'], rows: [
+            ['statistics, writing a log, clearing up', '`after()`'],
+            ['mail with an invoice, payment, export', 'a queue'],
+            ['the user needs the result now', '`await`']
+          ] } },
+          { think: { q: 'The mail in `after()` fails. What does the user see?', a: 'The normal success page, because the answer has long been sent. So write the error into your log, and give them a button "Send again".' } }
         ]
       },
       {
@@ -130,7 +158,8 @@
       { wrong: 'The user id comes from a hidden field.', right: 'Everybody can change it. Take it from the session.' },
       { wrong: 'Throwing "Text too long".', right: 'Return it. In production, thrown messages are hidden.' },
       { wrong: '`redirect()` inside `try`.', right: 'It works by throwing. Put it after the block.' },
-      { wrong: 'Checking the signature after `request.json()`.', right: 'Every character counts. Read `request.text()`.' }
+      { wrong: 'Checking the signature after `request.json()`.', right: 'Every character counts. Read `request.text()`.' },
+      { wrong: 'Leaving out `await` so that the user need not wait for the mail.', right: 'The server may be paused after the answer. Use `after()`, or a queue for important things.' }
     ],
     say: [
       'A Server Action is a POST to the address of the page with the id of a function. So I treat it as a public address, and ask three things: who is it, is the input valid, and may they do it.',
@@ -141,7 +170,8 @@
       ['Would you check the form in the browser too?', 'Yes, for quick hints. But the check on the server is the one that counts.'],
       ['How do you test an action?', 'The rules in `createNote` as a normal function with examples. And the whole form once in a real browser.'],
       ['Why not only Route Handlers and `fetch`?', 'Possible. With actions you save the address, the request, and the form works without JavaScript.'],
-      ['How do you limit too many attempts?', 'Count per user or IP address in a fast store, and answer with 429 or an error message.']
+      ['How do you limit too many attempts?', 'Count per user or IP address in a fast store, and answer with 429 or an error message.'],
+      ['What is `after()` for?', 'For work after the answer, such as logs or statistics. The server stays awake for it. For things that must not get lost I take a queue with retries.']
     ],
     quiz: [
       ['What is a Server Action in the network?', 'A POST request to the address of the page.'],
@@ -149,7 +179,8 @@
       ['Where does the user id come from?', 'From the session.'],
       ['What does `updateTag` do?', 'It throws away the stored data of this name, so that the change is visible at once.'],
       ['Who needs a Route Handler?', 'Phone apps, webhooks, downloads.'],
-      ['Why `request.text()` with a signature?', 'Because the raw text is signed, character by character.']
+      ['Why `request.text()` with a signature?', 'Because the raw text is signed, character by character.'],
+      ['Does `after()` still run if the action ends with `redirect`?', 'Yes.']
     ],
     takeaways: [
       'An action is a public address.',
@@ -224,7 +255,8 @@
       ['Next.js Docs: serverActions', 'https://nextjs.org/docs/app/api-reference/config/next-config-js/serverActions'],
       ['React: \'use server\'', 'https://react.dev/reference/rsc/use-server'],
       ['MDN: aria-describedby', 'https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-describedby'],
-      ['Node.js: crypto.timingSafeEqual', 'https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b']
+      ['Node.js: crypto.timingSafeEqual', 'https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b'],
+      ['Next.js Docs: after', 'https://nextjs.org/docs/app/api-reference/functions/after']
     ],
     portal: {
       good: ['A Server Action is a public POST address: check session, input and permission inside it, return expected errors with the typed text, then `updateTag` and `redirect` outside of `try`.', 'Route Handlers are for phone apps, webhooks, files and streams. Sign the raw body with the time, compare in constant time, store by id.'],

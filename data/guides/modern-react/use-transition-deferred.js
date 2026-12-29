@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'useTransition and useDeferredValue: keeping typing responsive',
     concepts: ['react', 'concurrent rendering', 'useTransition', 'useDeferredValue', 'performance'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you know how a field stays fast although a large list behind it renders slowly, and which of the two hooks fits.',
     ask: ['What is the difference between an **urgent** update and a **transition**?', 'What happens to a **half-finished** render when the next letter comes?', 'When `useTransition`, when `useDeferredValue`? Why do both need `memo`?', 'How does this differ from a **debounce**?'],
     plain: 'You type into a search field, and each letter appears late, because the list below has to be rebuilt. How do you give the letter priority?',
@@ -66,6 +66,16 @@
         ]
       },
       {
+        title: 'Build it yourself: work in small portions',
+        body: [
+          'What React does inside is no magic. Work that can be paused looks like this: do a little, look at the clock, give the browser its turn, go on.',
+          { play: { id: 'slices', title: 'Try it: a long calculation with breaks', task: 'Set `portion` to 1000. What happens to the letter?', js: "const portion = 5;                                       // milliseconds\nconst pause = () => new Promise(done => setTimeout(done, 0));\nconst busy = ms => { const end = performance.now() + ms; while (performance.now() < end); };\n\nasync function renderList(rows, isOutdated) {\n  let since = performance.now();\n  for (let i = 0; i < rows; i++) {\n    busy(1);                                             // draw one row\n    if (performance.now() - since > portion) {\n      await pause();                                     // the browser may do something else\n      if (isOutdated()) return 'thrown away after ' + (i + 1) + ' rows';\n      since = performance.now();\n    }\n  }\n  return 'finished';\n}\n\nlet word = 'p';\nsetTimeout(() => { word = 'pe'; console.log('letter arrived'); }, 20);\nrenderList(60, () => word !== 'p').then(result => console.log('list for \"p\":', result));" } },
+          'React does the same with **components** in place of rows. After each one it can pause. That is why a single component with a loop of 200 ms cannot be interrupted: there is no gap in it at which React could look at the clock.',
+          'For such a component you have the same two remedies as here: divide the work into small components, or move the calculation into a web worker.',
+          { think: { q: 'Why may React throw away a half-finished render without any harm?', a: 'Rendering only calculates. Nothing has been changed on the page yet. This is why a component must not change anything outside while rendering: it could run and then be thrown away.' } }
+        ]
+      },
+      {
         title: 'Without memo it does not work',
         body: [
           'This is the part that is most often forgotten. In the urgent render, `Search` runs from the beginning. And with it all its children, also the slow list!',
@@ -98,6 +108,30 @@
           { demo: 1 },
           { think: { q: 'After an `await` inside `startTransition` you call another setter. Is it still a transition?', a: 'No, the mark is lost after the first `await`. Write `startTransition(() => …)` around it again.' } }
         ]
+      },
+      {
+        title: 'The third one: useOptimistic',
+        body: [
+          'There is one more hook that belongs to transitions. Think of a "like". The request runs in a transition, so the page would only change when the answer has come. But the user wants to see something at once.',
+          { word: ['useOptimistic', 'You show a **guess** while the transition is running. When it is finished, React throws the guess away and shows the real state.'] },
+          { lines: { title: 'A guess in three lines', lang: 'jsx', rows: [
+            ['const [shown, setShown] = useOptimistic(liked);', 'Shows `liked`, as long as nothing is running.'],
+            ['startTransition(async () => {', 'The work begins. The transition lasts until the function is finished.'],
+            ['  setShown(true);', 'The guess. It is visible **at once**, although we are in a transition.'],
+            ['  await sendLike();', 'Wait for the server.'],
+            ['  startTransition(() => setLiked(true));', 'The real state. After an `await`, the mark is needed again.'],
+            ['});', 'Now the guess disappears, and `liked` counts.']
+          ] } },
+          'Notice how the three hooks fit together:',
+          { table: { title: 'Three hooks around one transition', head: ['Hook', 'What does it show in the meantime?'], rows: [
+            ['`useTransition`', 'the **old** state, and `isPending`'],
+            ['`useDeferredValue`', 'the **old** value, until the new one is ready'],
+            ['`useOptimistic`', 'already the **expected** new state']
+          ] } },
+          'If the request fails, you never call `setLiked`. The guess disappears, and the heart is empty again. You only have to show the message yourself.',
+          { play: { id: 'guess', title: 'Try it: a guess that is taken back', task: 'Let the first request fail as well. What does the last line show?', js: "let real = { likes: 10 };\nconst show = (text, value) => console.log(text.padEnd(16), value);\n\nasync function like(send) {\n  const guess = real.likes + 1;\n  show('at once:', guess);                       // the guess\n  try {\n    real = { likes: await send() };              // the truth from the server\n  } catch {\n    show('message:', 'could not be saved');\n  }\n  show('afterwards:', real.likes);               // the guess is gone in any case\n}\n\nlike(async () => 11).then(() => like(async () => { throw new Error('offline'); }));" } },
+          { think: { q: 'Why must `setShown` be called inside a transition or an action?', a: 'React needs to know when the guess ends. It ends together with the transition. Without one, it would have no end, and React warns.' } }
+        ]
       }
     ],
     deeper: [
@@ -128,7 +162,8 @@
       { wrong: 'Putting the text of the field into the transition too.', right: 'The field needs an urgent state, otherwise letters get lost.' },
       { wrong: 'Forgetting `memo`.', right: 'Then the slow list renders in the urgent render too.' },
       { wrong: 'Now we send fewer requests.', right: 'No. For this you need a debounce.' },
-      { wrong: '`useDeferredValue` waits for a fixed time.', right: 'It begins at once, and can be interrupted.' }
+      { wrong: '`useDeferredValue` waits for a fixed time.', right: 'It begins at once, and can be interrupted.' },
+      { wrong: 'Calling the function of `useOptimistic` outside of an action or a transition.', right: 'Put it into `startTransition` or the `action` of a form. Otherwise the guess has no end.' }
     ],
     say: [
       'If one letter changes the field and a slow list, both render together, and the letter has to wait. I separate the two: the input is an urgent update, the query for the list becomes a transition.',
@@ -139,7 +174,8 @@
       ['The field still stutters. Where do you look?', 'Is `memo` missing? Is there a new prop each time? Is one single component slow? And is it really React, or the layout of thousands of elements?'],
       ['Can you use both at once?', 'For the same value it makes no sense. One of them is enough.'],
       ['Why does the old list stay, and not a spinner?', 'React shows a transition only when it is ready. Until then the last finished picture stays.'],
-      ['Since which version?', 'Since React 18, with `createRoot`.']
+      ['Since which version?', 'Since React 18, with `createRoot`.'],
+      ['What does `useOptimistic` have to do with transitions?', 'The guess is shown exactly as long as the transition runs. Then the real state counts again, whether it has changed or not.']
     ],
     quiz: [
       ['Which state must never be in a transition?', 'That of a controlled field.'],
@@ -147,7 +183,8 @@
       ['Why does the slow list need `memo`?', 'So that it is skipped in the urgent render.'],
       ['When `useDeferredValue`?', 'If you only receive the value and do not set it yourself.'],
       ['Does a transition save requests?', 'No.'],
-      ['Where can React pause?', 'Between two components, not in the middle of one.']
+      ['Where can React pause?', 'Between two components, not in the middle of one.'],
+      ['Can React interrupt one component that calculates for 200 ms?', 'No, it only pauses **between** components.']
     ],
     takeaways: [
       'First the letter, then the list.',
@@ -219,7 +256,8 @@
       ['React Docs: useDeferredValue', 'https://react.dev/reference/react/useDeferredValue'],
       ['React Docs: startTransition', 'https://react.dev/reference/react/startTransition'],
       ['React Docs: Suspense', 'https://react.dev/reference/react/Suspense'],
-      ['web.dev: Interaction to Next Paint (INP)', 'https://web.dev/articles/inp']
+      ['web.dev: Interaction to Next Paint (INP)', 'https://web.dev/articles/inp'],
+      ['React Docs: useOptimistic', 'https://react.dev/reference/react/useOptimistic']
     ],
     portal: {
       good: ['Keep the text of the field urgent and set the word for the slow part in `startTransition`, or defer a received value with `useDeferredValue`. React renders it in pieces and restarts when a new letter comes.', 'Both hooks need `memo` around the slow part. They change the order, not the amount of work or the number of requests.'],

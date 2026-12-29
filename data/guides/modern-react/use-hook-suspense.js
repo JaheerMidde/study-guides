@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'The use() hook, Suspense data fetching and streaming',
     concepts: ['react', 'use', 'suspense', 'streaming', 'data fetching'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can load data with `use` and Suspense, avoid the endless spinner, and explain how a server sends a page in pieces.',
     ask: ['What happens if a component calls **`use(promise)`** and the promise is not ready?', 'Why does a promise that is **created while rendering** load for ever?', 'Where do errors go, and how do you build a **retry**?', 'How does a server **stream** a page in pieces?'],
     plain: 'How can a component simply write "give me the reviews", without `useEffect`, without `isLoading` and without `if`?',
@@ -46,6 +46,17 @@
           { stepper: 'again' },
           'Unlike other hooks, `use` may stand in an `if`. It has no slot of its own.',
           { think: { q: 'The component is called twice. So what must be the same both times?', a: 'The promise. At the second call, `use` must find the one that is already finished.' } }
+        ]
+      },
+      {
+        title: 'How does React stop a component in the middle?',
+        body: [
+          'A JavaScript function cannot be paused from outside. So how does React do it? With a trick that you know from errors: `throw` leaves a function at once, no matter how deep you are.',
+          '`use` looks at a note that React has attached to the promise. If it is still waiting, `use` throws a special signal. The nearest `<Suspense>` above catches it, shows the fallback, and calls the component again later.',
+          { play: { id: 'suspend', title: 'Try it: build it yourself', task: 'Give the promise 100 ms and then 0 ms. How often does the component run?', js: "function use(promise) {\n  if (promise.status === 'fulfilled') return promise.value;\n  if (promise.status === 'rejected') throw promise.reason;\n  if (!promise.status) {                                   // seen for the first time\n    promise.status = 'pending';\n    promise.then(v => { promise.status = 'fulfilled'; promise.value = v; },\n                 e => { promise.status = 'rejected'; promise.reason = e; });\n  }\n  throw promise;                                           // the signal: \"not yet\"\n}\n\nasync function suspense(component, fallback) {\n  while (true) {\n    try { console.log(component()); return; }\n    catch (signal) {\n      if (!(signal instanceof Promise)) throw signal;      // a real error: pass it on\n      console.log(fallback);\n      await signal;\n    }\n  }\n}\n\nconst reviews = new Promise(done => setTimeout(() => done(['Good', 'Fine']), 30));\nlet runs = 0;\nsuspense(() => { runs++; const list = use(reviews); return list.length + ' reviews, run ' + runs; }, 'Loading…');" } },
+          'Three things that seemed strange before are now clear:',
+          { list: ['`try … catch` around `use` would catch the signal. So it is forbidden.', 'Everything **before** `use` runs twice. So nothing expensive should stand there.', 'A new promise has no note yet. So it always begins with "not yet", which gives the endless spinner.'] },
+          { think: { q: 'Two components inside the same `<Suspense>` each use a slow promise. How long is the fallback visible?', a: 'Until **both** are ready. The boundary shows its content only as a whole. If one should appear earlier, it needs a boundary of its own.' } }
         ]
       },
       {
@@ -91,16 +102,37 @@
         ]
       },
       {
+        title: 'Boundaries inside boundaries',
+        body: [
+          'You may put one `<Suspense>` into another. The inner one is only looked at when the outer one has been revealed. So you decide the **order** in which things appear:',
+          { lines: { title: 'A deliberate order', lang: 'jsx', rows: [
+            ['<Suspense fallback={<PageSkeleton />}>', 'Waits only for the product.'],
+            ['  <Product id={id} />', 'The most important part: name, picture, price.'],
+            ['  <Suspense fallback={<p>Loading reviews…</p>}>', 'Everything below may come later.'],
+            ['    <Reviews id={id} />', 'If they are ready earlier, they still wait for the product.'],
+            ['  </Suspense>', 'The end of the inner one.'],
+            ['</Suspense>', 'The end.']
+          ] } },
+          'Why would you want this? Without an order, the reviews could appear first, and then the product pushes them down. The user has just begun to read and loses the place.',
+          'And how many boundaries are right? Think of what people would **call one thing**. The price and the button "Buy" belong together. Nobody needs a button without a price. The recommendations are another thing.',
+          { table: { title: 'Too few, too many', head: ['One boundary', 'Good boundaries', 'One for each word'], rows: [
+            ['the slowest part holds up everything', 'each area appears when it is complete', 'ten spinners jump about']
+          ] } },
+          'Reserve the space as well: the fallback should be about as high as the content. Otherwise the page jumps, and the value CLS gets worse.',
+          { think: { q: 'The product is slow and the reviews are quick. Both have a boundary next to each other, not inside each other. What does the user see?', a: 'First the reviews below a grey area, then the product above them. If the grey area is as high as the product, nothing jumps.' } }
+        ]
+      },
+      {
         title: 'New data and errors',
         body: [
           { word: ['Fallback', 'When changing the page of the reviews, you do not want grey bars again, but the **old** reviews until the new ones are there. For this, set the state in `startTransition`.'] },
           { table: { title: 'What should the visitor see?', head: ['Case', 'How'], rows: [['the same thing, new data (page 2)', '`startTransition`: the old one stays'], ['a different thing (another product)', '`<Suspense key={id}>`: show bars again']] } },
           'And for "Try again" after an error: a failed promise stays failed. So **first** remove it from the cache, **then** reset the error boundary.',
           { lines: { title: 'A working retry', lang: 'jsx', rows: [
-            ['function retry() {', ''],
+            ['function retry() {', 'Runs at a click on "Try again".'],
             ['  forgetReviews(id);', 'Throw away the failed promise.'],
             ['  resetBoundary();', 'Now the component asks again and gets a new one.'],
-            ['}', '']
+            ['}', 'The end.']
           ] } },
           { demo: 1 },
           { think: { q: 'Why no `try … catch` around `use`?', a: 'You would also catch the signal for "not ready yet", and Suspense would never learn about it. React does not allow it.' } }
@@ -134,7 +166,8 @@
       { wrong: 'Putting the promise into `useMemo`.', right: 'A component that has never been finished has no memory.' },
       { wrong: '`try … catch` around `use`.', right: 'Use an error boundary.' },
       { wrong: 'Awaiting everything in the page.', right: 'Then the whole page waits. Start it there, and wait further down.' },
-      { wrong: '"Try again" resets only the boundary.', right: 'The failed promise is still in the cache. Remove it first.' }
+      { wrong: '"Try again" resets only the boundary.', right: 'The failed promise is still in the cache. Remove it first.' },
+      { wrong: '`try … catch` around `use(promise)`.', right: 'It would catch the signal "not yet". Put an error boundary around the component.' }
     ],
     say: [
       'use reads a promise while rendering. If it is still pending, the component suspends, and the nearest Suspense shows its fallback. If it fails, the error goes to the error boundary.',
@@ -145,7 +178,9 @@
       ['Does React show the fallback if the promise is already finished?', 'If it is already known to React as finished, no. Otherwise possibly for a very short moment.'],
       ['What about search engines?', 'The pieces belong to the same HTML response. The big search engines see the finished page. Titles and meta data belong in the first piece.'],
       ['Can the visitor click before everything is there?', 'Yes. Parts that have arrived are made interactive one after the other. What the visitor clicks on gets priority.'],
-      ['Does `use` replace TanStack Query?', 'No. `use` only reads. Caching, refreshing and retries are done by the library.']
+      ['Does `use` replace TanStack Query?', 'No. `use` only reads. Caching, refreshing and retries are done by the library.'],
+      ['How does `use` stop a component?', 'It throws a special signal. The nearest Suspense catches it, waits for the promise and calls the component again from the beginning.'],
+      ['In which order do nested boundaries appear?', 'From the outside to the inside. An inner one is never shown before the outer one.']
     ],
     quiz: [
       ['What does `use` do with an unfinished promise?', 'The component suspends, and Suspense shows its fallback.'],
@@ -153,7 +188,8 @@
       ['Where does an error go?', 'To the nearest error boundary.'],
       ['What does the shell contain?', 'Everything that is ready at once.'],
       ['How does the old content stay visible for new data?', 'With `startTransition`.'],
-      ['What must a retry do first?', 'Throw away the failed promise.']
+      ['What must a retry do first?', 'Throw away the failed promise.'],
+      ['Two slow parts are in one Suspense. When does its content appear?', 'When both are ready.']
     ],
     takeaways: [
       '`use` waits, returns or throws.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Rendering in the App Router: static, dynamic and streaming, and what decides which',
     concepts: ['nextjs', 'app router', 'rendering', 'streaming', 'suspense', 'partial prerendering'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can say why a Next.js page became static or dynamic, repair an accident in the layout, and stream slow parts.',
     ask: ['How does Next.js **decide** whether a page is static or dynamic?', 'We added a greeting to the **layout**, and the whole site became dynamic. Why, and how do you repair it?', 'What is the difference between **`loading.js`** and your own `<Suspense>`?', 'How do you make sure that a page **stays** static?'],
     plain: 'You did not write anywhere "make this page fresh at each visit". So who decided it?',
@@ -46,6 +46,25 @@
           { word: ['Dynamic', 'One of them is enough.'] },
           { word: ['Static', 'If none of them appears, the page is finished in the build. Even if it loads data! Then the data is that of the **build**.'] },
           { think: { q: 'A page shows the number of visitors with a normal `fetch(url)`. In production the number never changes. Why?', a: 'The page is static. The number is from the build. Add `cache: \'no-store\'` or a `revalidate`.' } }
+        ]
+      },
+      {
+        title: 'Folders with an id: generateStaticParams',
+        body: [
+          'In the table of the build there was a `●` in front of `/product/[id]`. How does a page with an unknown id get into the build?',
+          { word: ['generateStaticParams', 'You export a function with this name from the page. It runs in the build and returns the ids that should be prepared.'] },
+          { code: { label: 'app/product/[id]/page.jsx', lang: 'jsx', src: "export async function generateStaticParams() {\n  const popular = await db.products.mostVisited(200);\n  return popular.map(p => ({ id: String(p.id) }));\n}" } },
+          'And the other 9,800 products? That depends on what you say:',
+          { table: { title: 'An id that is not in the list', head: ['Setting', 'What happens?'], rows: [
+            ['nothing (the normal case)', 'the page is made at the first visit and then stored'],
+            ['`export const dynamicParams = false`', '404. Only without Cache Components.'],
+            ['no function at all', 'in the older model the page is dynamic at each visit']
+          ] } },
+          'The last row is a frequent trap. The page contains no cookie, and still it is made at every visit. The only reason: nobody has told Next.js that the ids may be stored.',
+          'An empty list `[]` is enough in the older model to change this: nothing in the build, but everything stored after the first visit.',
+          'With Cache Components the list needs **at least one** entry. Next.js uses it to test in the build whether the page reads something that only a visitor has.',
+          { play: { id: 'params', title: 'Try it: what is made when?', task: 'Set `list` to an empty array. How many pages are made in the build, and how many later?', js: "const list = ['7', '8'];                                  // from generateStaticParams\nconst store = new Map();\nconst make = (id, when) => { store.set(id, 'page ' + id); return when; };\n\nfor (const id of list) console.log('build:', id, make(id, 'made in the build'));\nfor (const id of ['7', '99', '99']) {\n  console.log('visit:', id, store.has(id) ? 'from the store' : make(id, 'made now, then stored'));\n}" } },
+          { think: { q: 'You release a new version. What happens to the pages that were stored at a first visit?', a: 'They belong to the old build and are made anew. After a release, the first visitors of rare pages wait once more.' } }
         ]
       },
       {
@@ -92,6 +111,21 @@
         ]
       },
       {
+        title: 'What does a slow part block?',
+        body: [
+          'Where you write `await` decides who waits. Look at three versions of the same page. The product takes 100 ms, the reviews take 1,000 ms:',
+          { play: { id: 'where', title: 'Try it: the position of await', task: 'Add a third request of 300 ms to each version.', js: "const product = 100, reviews = 1000;\n\nconst versions = {\n  'one after the other at the top':  { heading: product + reviews, reviews: product + reviews },\n  'together at the top (Promise.all)': { heading: Math.max(product, reviews), reviews: Math.max(product, reviews) },\n  'reviews in a part with Suspense': { heading: product, reviews: Math.max(product, reviews) },\n};\nfor (const [name, t] of Object.entries(versions)) console.log(name.padEnd(35), 'heading', t.heading, ' reviews', t.reviews);" } },
+          'The second version is quicker than the first, but the heading still waits for the slowest part. Only the third one separates them.',
+          'To get 1,000 and not 1,100 in the third version, the request for the reviews must begin **before** the `await` for the product. Start it without `await`, and hand the promise down:',
+          { lines: { title: 'Start early, wait late', lang: 'jsx', rows: [
+            ['const reviewsPromise = getReviews(id);', 'Start. No `await`, so nobody waits here.'],
+            ['const product = await getProduct(id);', 'The heading needs this.'],
+            ['return <Suspense fallback={<Bars />}><Reviews promise={reviewsPromise} /></Suspense>;', 'The part waits for the promise itself.']
+          ] } },
+          { think: { q: 'The reviews fail before anybody waits for the promise. What can happen?', a: 'Node.js may report an "unhandled rejection". Attach an empty `reviewsPromise.catch(() => {})`. The error still arrives where the promise is awaited.' } }
+        ]
+      },
+      {
         title: 'Make sure it stays that way',
         body: [
           { word: ['CI', 'Somebody will add a `cookies()` to a layout again. So let a computer watch.'] },
@@ -130,7 +164,8 @@
       { wrong: 'I load with `fetch`, so the number is live.', right: 'Without `no-store` or `revalidate` it comes from the build.' },
       { wrong: 'There is a `<Suspense>`, so it streams.', right: 'Only if the waiting component stands **inside** it.' },
       { wrong: '`notFound()` always gives a 404.', right: 'After the first piece the status is already 200.' },
-      { wrong: 'I tested it in `next dev`.', right: 'There everything is fresh. Only the build shows the truth.' }
+      { wrong: 'I tested it in `next dev`.', right: 'There everything is fresh. Only the build shows the truth.' },
+      { wrong: 'A page with `[id]` but without `generateStaticParams`, and nobody knows why it is dynamic.', right: 'Export the function. Then Next.js prepares the ids and stores the others after their first visit.' }
     ],
     say: [
       'Next.js runs each page in the build, without a visitor. If it gets to the end, it is static. Cookies, headers, searchParams or a no-store fetch make it dynamic, and in the older model this applies to the whole route including the layouts.',
@@ -141,7 +176,8 @@
       ['How do you find the culprit when a page has become dynamic?', 'Set `dynamic = \'error\'`. The build then names the place. Then look at the layouts too.'],
       ['Would you always switch on Cache Components?', 'For a new project, gladly. In an old one it changes the basic rules, so step by step and with tests.'],
       ['Do search engines see the late parts?', 'Yes, they belong to the same HTML answer.'],
-      ['Where does ISR fit in?', 'It is static with an expiry date: `revalidate` or, in the newer model, `cacheLife`.']
+      ['Where does ISR fit in?', 'It is static with an expiry date: `revalidate` or, in the newer model, `cacheLife`.'],
+      ['What does `generateStaticParams` change?', 'The page with an id becomes static for the ids in the list. The others are made at their first visit and then stored.']
     ],
     quiz: [
       ['When is a page static?', 'If it can be finished in the build without a visitor.'],
@@ -149,7 +185,8 @@
       ['Why does a cookie in the root layout hit all pages?', 'The layout belongs to every route.'],
       ['Where must the slow `await` stand so that Suspense helps?', 'In a component inside the boundary.'],
       ['What does `ƒ` mean in the build table?', 'Dynamic at each visit.'],
-      ['Which status does a page have after the first streamed piece?', '200, and it can no longer be changed.']
+      ['Which status does a page have after the first streamed piece?', '200, and it can no longer be changed.'],
+      ['What does the `●` in the build table mean?', 'Created in advance for a list of ids.']
     ],
     takeaways: [
       'Your code decides, not a switch.',
