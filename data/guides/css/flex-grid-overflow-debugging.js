@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Debugging Flexbox overflow and responsive Grid tracks',
     concepts: ['css', 'flexbox', 'grid', 'overflow', 'debugging', 'min-width'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can find the element that is too wide, explain why it does not shrink, and repair it without hiding anything.',
     ask: ['The page can be scrolled sideways on a phone. How do you **find the culprit**?', 'Why does a flex item **not shrink**, although it has `flex: 1`?', 'Why is **`1fr`** not the same as **`minmax(0, 1fr)`**?', 'Why is **`overflow: hidden`** on the page a bad solution?'],
     plain: 'On the phone, the page wobbles to the left and right. Somewhere something is wider than the screen. But where?',
@@ -55,6 +55,17 @@
           { word: ['Automatic minimum', 'Flex items have `min-width: auto`. That means: not narrower than this width.'] },
           { play: { id: 'min', title: 'Try it: the missing line', html: "<div class=\"card\">\n  <div class=\"picture\">Pen</div>\n  <div class=\"text\">\n    <p>BluePenWithAVeryLongNameWithoutSpaces</p>\n  </div>\n</div>\n\n<style>\n  .card { display: flex; gap: 8px; width: 240px; border: 2px solid; padding: 8px; }\n  .picture { width: 48px; flex: none; }\n  .text { flex: 1; }\n  .text p { margin: 0; overflow-wrap: break-word; }\n</style>", task: 'The text sticks out. Give `.text` the line `min-width: 0`.', solution: "<div class=\"card\">\n  <div class=\"picture\">Pen</div>\n  <div class=\"text\">\n    <p>BluePenWithAVeryLongNameWithoutSpaces</p>\n  </div>\n</div>\n\n<style>\n  .card { display: flex; gap: 8px; width: 240px; border: 2px solid; padding: 8px; }\n  .picture { width: 48px; flex: none; }\n  .text { flex: 1; min-width: 0; }\n  .text p { margin: 0; overflow-wrap: break-word; }\n</style>", height: 130 } },
           { think: { q: '`overflow-wrap: break-word` was already there. Why did it not help alone?', a: 'It breaks a word only if the box is too narrow. But the box was as wide as the word. Only `min-width: 0` makes the box narrow.' } }
+        ]
+      },
+      {
+        title: 'Look at the calculation in DevTools',
+        body: [
+          'You do not have to guess which limit is at work. The browser shows it to you:',
+          { ordered: ['Select the flex container. In the "Elements" panel there is a small badge `flex` beside it. Click on it, and lines appear around all items.', 'Select the item that is too wide. In Firefox, the tab "Layout" shows the whole calculation: basis, growth, shrinking, and **"Clamped to its minimum size"**.', 'In Chrome, look at `min-width` in the tab "Computed". If `auto` stands there, you have found the hidden limit.'] },
+          'In your code you can ask for the smallest possible width as well. Set `width: min-content` for a moment and measure:',
+          { play: { id: 'smallest', title: 'Try it: how narrow can it get?', task: 'Put a space into the long number. What is the smallest width now?', html: "<style> .item { border: 1px solid grey; padding: 4px; font-family: monospace; } </style>\n<div class=\"item\">Order A7F3-99120-PUNE-000417</div>\n<script>\n  const el = document.querySelector('.item');\n  const was = el.style.width;\n  el.style.width = 'min-content';\n  console.log('smallest width:', el.offsetWidth, 'px');\n  el.style.width = 'max-content';\n  console.log('all in one line:', el.offsetWidth, 'px');\n  el.style.width = was;\n</script>" } },
+          'If the smallest width is already larger than the place on the phone, no `flex-shrink` can help. Then only two things do: allow the word to break, or let the box become narrower than its content with `min-width: 0`.',
+          { think: { q: 'Which width would you like to know before you choose the 200 in `minmax(200px, 1fr)`?', a: 'The smallest width of the card with its longest realistic word. The number should be a little larger than this.' } }
         ]
       },
       {
@@ -97,6 +108,25 @@
           { demo: 1 },
           { think: { q: 'You have to cut off something, for example a decoration. Which value is better?', a: '`overflow: clip`. It cuts off, but creates no scroll container. So sticky continues to work.' } }
         ]
+      },
+      {
+        title: 'Cut text off, but properly',
+        body: [
+          'Sometimes there is no space for the whole name, and scrolling makes no sense. Then the text should end with three dots. For **one** line three properties must work together:',
+          { lines: { title: 'One line with dots', lang: 'css', rows: [
+            ['.name {', 'The element with the text.'],
+            ['  overflow: hidden;', '1. What sticks out is cut off.'],
+            ['  white-space: nowrap;', '2. No line break. Otherwise nothing sticks out to the right.'],
+            ['  text-overflow: ellipsis;', '3. Dots in place of the cut-off text.'],
+            ['  min-width: 0;', '4. If it is a flex item: permission to become narrower.'],
+            ['}', 'The end.']
+          ] } },
+          'If one of the first three is missing, there are no dots. In a flex row the fourth one is the one that is forgotten.',
+          'For **several** lines there is `line-clamp`. All browsers know it with the old spelling:',
+          { code: { label: 'at most two lines', lang: 'css', src: ".title {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n}", notes: ['It looks old-fashioned, but it is the official way that all browsers support.'] } },
+          'And think of the people: whoever cannot see the end must be able to reach it. A link to the full page is enough. A `title` attribute is not, because it does not appear on a phone or with the keyboard.',
+          { think: { q: 'The dots do not appear, although all three properties are there. The element is a `<span>`. Why?', a: '`overflow` has no effect on inline elements. Make it `display: block` or `inline-block`, or put it into a flex row.' } }
+        ]
       }
     ],
     deeper: [
@@ -129,7 +159,8 @@
       { wrong: '`1fr 1fr` means equal columns.', right: 'Only with `minmax(0, 1fr)`.' },
       { wrong: 'I set `min-width: 0`, it does not help, so I take it out again.', right: 'It is perhaps right, but a parent needs it too.' },
       { wrong: '`body { overflow-x: hidden }` and finished.', right: 'It hides content and breaks sticky.' },
-      { wrong: '`width: 100vw` for full width.', right: 'Take `100%`. 100vw counts the scroll bar.' }
+      { wrong: '`width: 100vw` for full width.', right: 'Take `100%`. 100vw counts the scroll bar.' },
+      { wrong: '`text-overflow: ellipsis` alone.', right: 'It also needs `overflow: hidden` and `white-space: nowrap`, and in a flex row `min-width: 0`.' }
     ],
     say: [
       'First I look for the element: I compare the right edge of all elements with the width of the window. The first one outside is usually the culprit.',
@@ -148,7 +179,8 @@
       ['What does `1fr` mean in full?', '`minmax(auto, 1fr)`'],
       ['How do you repair a picture that is too wide?', '`max-width: 100%; height: auto`'],
       ['What does a wide table need?', 'An area of its own with `overflow-x: auto`, reachable with the keyboard.'],
-      ['What does `overflow: hidden` on a parent break?', '`position: sticky`']
+      ['What does `overflow: hidden` on a parent break?', '`position: sticky`'],
+      ['Which property limits a text to two lines?', '`-webkit-line-clamp: 2`, together with `display: -webkit-box` and `overflow: hidden`.']
     ],
     takeaways: [
       'First find, then repair.',

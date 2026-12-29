@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Semantic HTML5 landmarks, and button vs clickable div',
     concepts: ['html', 'semantics', 'accessibility', 'landmarks', 'buttons'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you choose the right HTML element for each part of a page, and you can explain why a button is better than a div.',
     ask: ['What does **semantic** HTML mean, and which elements create which **landmarks**?', 'When is a `<header>`, `<section>` or `<form>` **not** a landmark?', 'What does a `<button>` give you that a `<div>` with a click does **not**?', 'How do you **check** what a screen reader will be told?'],
     plain: 'With div elements and CSS, I can build any page. Why should I use other elements?',
@@ -82,6 +82,23 @@
         ]
       },
       {
+        title: 'More elements with a meaning',
+        body: [
+          'Besides the large areas there are small ones that beginners replace with `<div>`. Each of them brings something with it:',
+          { table: { title: 'Small elements, large help', head: ['Element', 'For', 'What do you get for it?'], rows: [
+            ['`<figure>` with `<figcaption>`', 'a picture, table or code with a caption', 'the caption belongs to the picture, also for screen readers'],
+            ['`<time datetime="2026-12-29">`', 'a date or time', 'people read "tomorrow", machines read the exact date'],
+            ['`<address>`', 'contact data of the author or the company', '**not** for every postal address'],
+            ['`<blockquote>`, `<cite>`', 'a longer quotation, the title of a work', 'the reader hears where the quotation begins and ends'],
+            ['`<mark>`, `<abbr title="…">`', 'a found word, an abbreviation', 'a meaning, and not only a colour']
+          ] } },
+          'Then there are two elements that even **do** something, without a line of JavaScript:',
+          { play: { id: 'native', title: 'Try it: open and close without JavaScript', task: 'Open all three. Then give all `<details>` the same `name="faq"`. What changes?', html: "<style>\n  body { font-family: sans-serif; }\n  details { border: 1px solid grey; padding: 8px; margin-bottom: 4px; }\n</style>\n<details>\n  <summary>How long does it take?</summary>\n  Two to three days.\n</details>\n<details>\n  <summary>Can I return it?</summary>\n  Yes, within 30 days.\n</details>\n<dialog id=\"box\">\n  <p>I am a real dialog. Press Escape.</p>\n  <form method=\"dialog\"><button>Close</button></form>\n</dialog>\n<button onclick=\"box.showModal()\">Open the dialog</button>" } },
+          '`<details>` is right for questions and answers, or for "Show more". Keyboard, screen reader and even the search in the page (Ctrl + F opens the right one in most browsers) work by themselves. `<dialog>` has a guide of its own.',
+          { think: { q: 'You write `<time>next Tuesday</time>`. What is missing?', a: '`datetime`. Without it, no machine knows which day is meant: `<time datetime="2027-01-05">next Tuesday</time>`.' } }
+        ]
+      },
+      {
         title: 'Link or button?',
         body: [
           'One sentence is enough: **a link goes somewhere, a button does something.**',
@@ -144,7 +161,8 @@
       { wrong: 'Choosing a heading by its size.', right: 'The number is the level. You change the size with CSS.' },
       { wrong: 'Every `<section>` is a landmark.', right: 'Only with a name.' },
       { wrong: '`<a href="#">` for an action.', right: 'It does something, so it is a button.' },
-      { wrong: '`role="button"` makes a button out of a div.', right: 'It only changes what is announced. The keyboard is still missing.' }
+      { wrong: '`role="button"` makes a button out of a div.', right: 'It only changes what is announced. The keyboard is still missing.' },
+      { wrong: 'A `<div>` with a click function for "Show more".', right: '`<details>` and `<summary>`. The keyboard and the state "expanded" come for free.' }
     ],
     say: [
       'Semantic HTML means that I choose the element by its meaning. The browser turns this into roles, and screen readers, the keyboard and search engines can use them.',
@@ -155,7 +173,8 @@
       ['Can a page have several `<main>` elements?', 'Only one that is visible.'],
       ['How do you make a whole card clickable?', 'With a real link in the title, whose area I make as large as the card with CSS.'],
       ['Does semantic HTML help with SEO?', 'It helps search engines to understand the structure, above all headings and links. It is no guarantee for a better place.'],
-      ['When is `role="button"` right?', 'Hardly ever, for example if you cannot change the element in old code. Then you must also build focus and keyboard.']
+      ['When is `role="button"` right?', 'Hardly ever, for example if you cannot change the element in old code. Then you must also build focus and keyboard.'],
+      ['Which elements open and close without JavaScript?', '`<details>` with `<summary>`. A `<dialog>` closes with Escape and with a form of `method="dialog"`. For opening it, one call of `showModal()` is needed, or a button with `command`.']
     ],
     quiz: [
       ['Which element is for the main content?', '`<main>`, once per page.'],
@@ -163,7 +182,8 @@
       ['"Open the menu": link or button?', 'Button. It does something on this page.'],
       ['Which keys activate a real button?', 'Enter and the space bar.'],
       ['Which `type` does a button in a form have if you write nothing?', '`submit`.'],
-      ['Where do you see the role of an element?', 'In DevTools, in the tab "Accessibility".']
+      ['Where do you see the role of an element?', 'In DevTools, in the tab "Accessibility".'],
+      ['What is `<figcaption>` for?', 'The caption of a `<figure>`, for example under a picture.']
     ],
     takeaways: [
       'Choose the element by its meaning, and the look with CSS.',

@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'How CSS specificity is calculated',
     concepts: ['css', 'specificity', 'selectors', 'cascade'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can calculate the strength of every CSS selector in your head and say which rule wins.',
     ask: ['How do you calculate the specificity of `#nav .item a:hover`?', 'Can ten or eleven classes beat one id?', 'What do `:where()`, `:is()`, `:not()` and `:has()` count?', 'Where do inline styles, `!important` and cascade layers fit in?'],
     plain: 'Two CSS rules want to give the same element a different colour. How do I calculate which one wins?',
@@ -54,6 +54,20 @@
         ]
       },
       {
+        title: 'Let a program count',
+        body: [
+          'You really understand a rule when you can write it down as code. This small function counts most selectors. It takes one piece after the other away from the text:',
+          { play: { id: 'count', title: 'Try it: a specificity calculator', task: 'Add `nav:hover > a[href]::after`. Count it yourself first.', js: "function count(selector) {\n  let ids = 0, classes = 0, elements = 0, s = selector;\n  const take = (pattern, add) => { s = s.replace(pattern, () => { add(); return ' '; }); };\n\n  take(/::[\\w-]+/g, () => elements++);            // ::before, first, because of the two colons\n  take(/\\[[^\\]]*\\]/g, () => classes++);           // [type=\"email\"]\n  take(/#[\\w-]+/g, () => ids++);                  // #menu\n  take(/\\.[\\w-]+/g, () => classes++);             // .active\n  take(/:[\\w-]+/g, () => classes++);              // :hover\n  take(/[a-z][\\w-]*/gi, () => elements++);        // what is left: li, a\n  return [ids, classes, elements];\n}\nfor (const s of ['p', '.card p', '#nav .item a:hover', 'input[type=\"email\"]', 'p::before', '* > .a']) {\n  console.log(count(s).join(', '), '  ', s);\n}" } },
+          { lines: { title: 'Why this order?', lang: 'js', rows: [
+            ['take(/::[\\w-]+/g, …)', 'Two colons must go first. Otherwise the rule for one colon would find them.'],
+            ['take(/\\[[^\\]]*\\]/g, …)', 'Then the brackets, because a dot or a `#` can stand in them: `[href="#top"]`.'],
+            ['take(/[a-z][\\w-]*/gi, …)', 'At the end only names of elements are left. `*`, `>` and spaces do not fit any pattern, so they count nothing.']
+          ] } },
+          'It cannot do `:is()`, `:not()`, `:has()` and `:where()`. For those one would have to count the inside as well and take the strongest. That is the next step of this guide.',
+          { think: { q: 'Why does the function give three numbers and not one sum?', a: 'Because the columns are never added. For comparing, look at the first number, then at the second, then at the third.' } }
+        ]
+      },
+      {
         title: 'Comparing from left to right',
         body: [
           'You compare the ids first. Only if they are equal do you look at the classes. Only if these are equal too do you look at the elements.',
@@ -61,6 +75,17 @@
           'So the famous question has a clear answer: **eleven classes never beat one id.** 0, 11, 0 loses against 1, 0, 0. The columns are not added, and there is no carrying over as with normal numbers.',
           { play: { id: 'eleven', title: 'Try it: eleven classes against one id', height: 100, task: 'The text is green. Remove the rule with the id, and see what happens.', html: "<style>\n  #x { color: green; }\n  .a.a.a.a.a.a.a.a.a.a.a { color: red; }\n</style>\n\n<p id=\"x\" class=\"a\">Which colour do I have?</p>" } },
           { think: { q: 'Some people calculate 100 for an id, 10 for a class and 1 for an element. Why is this dangerous?', a: 'With 11 classes this gives 110, so more than an id. That is wrong. The three numbers must stay separate.' } }
+        ]
+      },
+      {
+        title: 'The same element, two files',
+        body: [
+          'Exactly equal numbers are more frequent than one thinks, above all with one class per rule. Then the **order** decides. But which order, if there are several files?',
+          'The order in which the browser reads them: the `<link>` elements from the top to the bottom, and `@import` at its place. It does **not** matter which file arrives first over the network. And the order in the `class` attribute does not matter either.',
+          { play: { id: 'order', title: 'Try it: who is later?', task: 'Change `class="b a"` to `class="a b"`. Then exchange the two rules in the CSS.', html: "<style>\n  .a { color: green; }\n  .b { color: red; }\n</style>\n<p class=\"b a\">Which colour?</p>" } },
+          'With code splitting this becomes a trap: the CSS of a page that is loaded later comes to the end, so it is "later". Rules that were equal can then suddenly win on some ways through the app and not on others.',
+          'There are two remedies. Two components never set the same property on the same element. Or a `@layer` order decides, which does not depend on the loading.',
+          { think: { q: 'A button is blue when you open the page directly, and grey when you come from the start page. What do you suspect?', a: 'Two equally strong rules in two CSS files that are loaded in another order, depending on the way. Put both into layers with a fixed order.' } }
         ]
       },
       {
@@ -136,7 +161,8 @@
       { wrong: 'The later rule wins.', right: 'Only when all three numbers are equal.' },
       { wrong: '`:where(#a)` is as strong as `#a`.', right: '`:where()` is always zero. `:is(#a)` has the strength.' },
       { wrong: '`!important` is part of the specificity.', right: 'It is a question of its own, and it is asked earlier.' },
-      { wrong: '`::before` counts like a class.', right: 'It counts like an element. One colon: class column. Two colons: element column.' }
+      { wrong: '`::before` counts like a class.', right: 'It counts like an element. One colon: class column. Two colons: element column.' },
+      { wrong: 'Believing that the order in the `class` attribute decides.', right: 'The order of the rules in the CSS decides.' }
     ],
     say: [
       'I count three numbers: ids, then classes with attributes and pseudo-classes, then elements with pseudo-elements. #nav .item a:hover has one id, two in the middle and one element, so 1, 2, 1.',
@@ -155,7 +181,8 @@
       ['`button:not(.big)`', '0, 1, 1. The content of `:not` counts.'],
       ['`:where(.menu) a`', '0, 0, 1.'],
       ['`.a .b` stands in the file before `.c.d`. Both fit. Which one wins?', '`.c.d`. Both have 0, 2, 0, so the later one.'],
-      ['Which is stronger: `[type="text"]` or `input`?', '`[type="text"]`: 0, 1, 0 against 0, 0, 1.']
+      ['Which is stronger: `[type="text"]` or `input`?', '`[type="text"]`: 0, 1, 0 against 0, 0, 1.'],
+      ['`class="b a"` with `.a { color: green }` and later `.b { color: red }`. Which colour?', 'Red. `.b` stands later in the CSS.']
     ],
     takeaways: [
       'Three numbers: ids, classes, elements.',

@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Zoom-safe fluid typography with clamp()',
     concepts: ['css', 'typography', 'clamp', 'responsive design', 'accessibility', 'zoom'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can calculate a text size that grows with the window and still becomes larger when somebody zooms.',
     ask: ['How large should the heading be on a phone, and how large on a desktop?', 'Between which two widths should it grow?', 'Is it about the window, or about the box in which the text stands?'],
     plain: 'The designer wants the heading 28 pixels on a phone and 48 on a large screen, and softly growing in between. You write `font-size: 4vw`. It looks good. Then somebody who does not see well zooms to 200 %, and the heading does not become larger. Why, and how is it done properly?',
@@ -83,12 +83,38 @@
         ]
       },
       {
+        title: 'Where does the 2.5 come from?',
+        body: [
+          'Do not just believe the rule. Let us zoom step by step and see how large the text really becomes. Zooming makes two things: the window counts fewer pixels, and each pixel is drawn larger.',
+          { play: { id: 'proof', title: 'Try it: zoom in steps', task: 'Change `max` to 72 (72 / 28 = 2.57). Does any step still reach double?', js: "const min = 28, max = 48, px = 16;\nconst wish = width => 1.26 * px + 0.0217 * width;              // 1.26rem + 2.17vw\nconst size = width => Math.min(max, Math.max(min, wish(width)));\n\nconst window = 1280, before = size(window);\nfor (const zoom of [1, 1.5, 2, 3, 4, 5]) {\n  const seen = size(window / zoom) * zoom;\n  console.log(String(zoom * 100).padStart(3) + ' %', 'seen as', Math.round(seen), 'px =', (seen / before).toFixed(2), 'times');\n}" } },
+          'At 200 % the text is not yet twice as large, because the formula has given back a part of it. At 300 % it is still a little below, and at 400 % it is more than double. This is allowed: the rule says that double must be **reachable**.',
+          'The most unfavourable case is the jump from the largest value to the smallest. At 500 % the text is `min * 5` large on the screen. Compared with `max` this must be at least 2: `min * 5 / max >= 2`. Turned round: `max / min <= 2.5`.',
+          { think: { q: 'The user does not zoom but sets the text size of the browser to 32 instead of 16. What happens with `clamp(1.75rem, 1.26rem + 2.17vw, 3rem)`?', a: 'All parts in `rem` double. The part in `vw` stays. Both limits double as well, so the text becomes clearly larger, and this is what the person wants.' } }
+        ]
+      },
+      {
         title: 'A small scale',
         body: [
           { word: ['Type scale', 'Not one size but a series: body, h3, h2, h1. They are linked by a factor, for example 1.2 on the phone and 1.25 on the desktop:'] },
           { play: { id: 'scale', title: 'Try it: the whole scale at once', js: "const r = n => Number(n.toFixed(3));\nfunction fluid(a, b, from = 360, to = 1280) {\n  const slope = (b - a) / (to - from);\n  return `clamp(${r(a / 16)}rem, ${r((a - slope * from) / 16)}rem + ${r(slope * 100)}vw, ${r(b / 16)}rem)`;\n}\n['text', 'h3', 'h2', 'h1'].forEach((name, step) => {\n  const small = 16 * 1.2 ** step, large = 18 * 1.25 ** step;\n  console.log('--' + name + ': ' + fluid(small, large) + ';   /* ' + r(small) + ' to ' + r(large) + ', ratio ' + (large / small).toFixed(2) + ' */');\n});", task: 'Raise the second factor to 1.5. Does h1 remain safe?' } },
           'Put these four lines into `:root` as variables, and write only `font-size: var(--h1)` everywhere.',
           { think: { q: 'Why is the factor smaller on the phone?', a: 'There a heading has little space. With a large factor it would break into five lines.' } }
+        ]
+      },
+      {
+        title: 'Not everything has to be fluid',
+        body: [
+          'A formula for everything looks modern, but it costs something: nobody knows any more how large a text is at a certain width. The designer sees 31.7 pixels. So decide deliberately:',
+          { table: { title: 'Fluid or fixed?', head: ['What', 'Recommendation', 'Why'], rows: [
+            ['large headings, hero text', 'fluid', 'here the difference between phone and desktop is large'],
+            ['h3, h4', 'fixed or hardly fluid', '20 to 22 pixels: nobody sees it'],
+            ['body text', 'fixed, 1rem to 1.125rem', 'reading comfort depends on the eye, not on the window'],
+            ['buttons, labels, small text', 'fixed', 'they must not get smaller'],
+            ['gaps between sections', 'fluid', 'looks calm at all widths']
+          ] } },
+          'With body text there is a trap. If the largest value is `1.25rem` and the smallest `0.875rem`, the text on the phone is **14 pixels**. This is small, and iPhones zoom in by themselves when somebody touches an input field with less than 16 pixels.',
+          'Write a comment beside each formula with the two points: `/* 28px at 360, 48px at 1280 */`. In half a year nobody can read them out of `1.26rem + 2.17vw`.',
+          { think: { q: 'The designer wants all twelve text sizes fluid. What do you suggest?', a: 'Only the three largest ones. For the others I show both widths side by side: nobody notices the difference, but the CSS stays simple.' } }
         ]
       },
       {
@@ -133,7 +159,8 @@
       { wrong: '`clamp(1rem, 4vw, 3rem)`, "there is rem in it".', right: 'The middle value itself needs a rem part.' },
       { wrong: 'Limits in `px`.', right: 'In `rem`, so that the setting of the browser counts.' },
       { wrong: 'From 32 to 120 px.', right: 'More than 2.5 times. Not safe.' },
-      { wrong: '`line-height: 28px`.', right: '`1.5` without a unit.' }
+      { wrong: '`line-height: 28px`.', right: '`1.5` without a unit.' },
+      { wrong: 'A fluid body text that falls to 14 pixels on the phone.', right: 'Keep body text at 1rem or more, and make only large headings fluid.' }
     ],
     say: [
       '`clamp` has three values: smallest, wish, largest. The wish is a straight line through two points, and I calculate it: slope in `vw`, the beginning in `rem`.',
@@ -153,7 +180,8 @@
       ['Why does `4vw` not grow when zooming?', 'The window becomes narrower by the same factor.'],
       ['What makes it grow?', 'The part in `rem`.'],
       ['How large may the ratio be?', 'At most 2.5.'],
-      ['When `cqi` instead of `vw`?', 'If the box and not the window decides.']
+      ['When `cqi` instead of `vw`?', 'If the box and not the window decides.'],
+      ['Why should an input field have at least 16 pixels of text?', 'Otherwise iPhones zoom into the page when somebody touches it.']
     ],
     takeaways: [
       'Smallest, wish, largest.',

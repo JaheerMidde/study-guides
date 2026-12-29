@@ -1399,9 +1399,7 @@
    "Lists, tables, forms": "<ul|list|table",
    "disabled buttons": "disabled",
    "aria-label on nav": "aria-label",
-   "aside, footer, header rules": "<aside|<header"
-  },
-  "gaps": {
+   "aside, footer, header rules": "<aside|<header",
    "details and dialog": "<details|<dialog",
    "figure, time, address": "<figure|<time|<address"
   }
@@ -1415,9 +1413,7 @@
    "aspect-ratio": "aspect-ratio",
    "getBoundingClientRect": "getBoundingClientRect",
    "min and max width": "max-width",
-   "Block formatting context": "formatting context|flow-root"
-  },
-  "gaps": {
+   "Block formatting context": "formatting context|flow-root",
    "Negative margins": "negative"
   }
  },
@@ -1448,9 +1444,7 @@
    "Inline centring (text-align)": "text-align",
    "Absolute centring": "absolute",
    "flex-wrap": "wrap",
-   "order property": "order"
-  },
-  "gaps": {
+   "order property": "order",
    "align-content": "align-content"
   }
  },
@@ -1462,9 +1456,7 @@
    "dvh, svh": "dvh|svh",
    "Breakpoint numbers": "48rem|breakpoint",
    "User zoom": "zoom",
-   "resolution/DPR": "srcset|pixel"
-  },
-  "gaps": {
+   "resolution/DPR": "srcset|pixel",
    "Print styles": "print"
   }
  },
@@ -1507,9 +1499,7 @@
    "Read list of properties": "offsetHeight|offsetWidth",
    "FLIP": "FLIP",
    "Style recalculation": "style",
-   "INP link": "INP"
-  },
-  "gaps": {
+   "INP link": "INP",
    "contain": "contain",
    "Virtualising": "visible|fewer"
   }
@@ -1520,9 +1510,7 @@
    "Focus after route change": "route|page change|new page",
    "Focus size and contrast (WCAG)": "WCAG|contrast|2 pixel|2px",
    "scroll-padding for sticky headers": "scroll-margin|scroll-padding|cover",
-   "Hidden and inert content": "inert|hidden"
-  },
-  "gaps": {
+   "Hidden and inert content": "inert|hidden",
    "accesskey and shortcuts": "shortcut|accesskey"
   }
  },
@@ -1543,9 +1531,7 @@
    "aspect-ratio and images": "image|picture",
    "Percent sizes": "percent|%",
    "gap in the sum": "gap",
-   "Step by step sum": "="
-  },
-  "gaps": {
+   "Step by step sum": "=",
    "minmax(0, 1fr)": "minmax\\(0"
   }
  },
@@ -1567,9 +1553,7 @@
    "Texture memory sum": "MB|bytes",
    "isolation": "isolation",
    "Animations that never end": "always|endless|finish",
-   "Hit testing / events": "event|click"
-  },
-  "gaps": {
+   "Hit testing / events": "event|click",
    "View transitions": "view transition"
   }
  },
@@ -1581,9 +1565,7 @@
    "form method=\"dialog\"": "method=\"dialog\"",
    "Autofocus": "autofocus",
    "Nested dialogs": "several|second|two",
-   "Top layer order": "top layer"
-  },
-  "gaps": {
+   "Top layer order": "top layer",
    "Alertdialog role": "alertdialog"
   }
  },

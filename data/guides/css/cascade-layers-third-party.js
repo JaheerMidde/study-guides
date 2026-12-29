@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Taming third-party CSS with cascade layers (@layer)',
     concepts: ['css', 'cascade layers', '@layer', 'third-party css', 'architecture', 'specificity'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can use foreign CSS without fighting against it with ever longer selectors and `!important`.',
     ask: ['Which foreign CSS is there, and how does it get into the page?', 'Are there already `!important` rules against it?', 'Do we want to change its look, or keep it out altogether?'],
     plain: 'You use a finished dialog from a library. Its title should be red, so you write `.my-title { color: red }`. Nothing happens. The library has `.dialog .dialog-header h2.title { … }`, which weighs more. So you write a longer selector, and at the next update the game begins again. How do you end it?',
@@ -87,6 +87,28 @@
         ]
       },
       {
+        title: 'When layers are not enough: @scope',
+        body: [
+          'Layers order who wins. They do not limit **where** a rule applies. If a library writes `button { border-radius: 0 }`, all your buttons lose their corners, at every place where you have not set anything.',
+          'For this there is a second tool. It says: "These rules apply only below this element."',
+          { lines: { title: 'Fence off a library', lang: 'css', rows: [
+            ['@scope (.vendor-dialog) to (.my-content) {', 'From `.vendor-dialog` downwards, but not inside of `.my-content`.'],
+            ['  button { border-radius: 0; }', 'Only buttons in this ring.'],
+            ['  :scope { padding: 8px; }', '`:scope` is the starting element itself.'],
+            ['}', 'The end.']
+          ] } },
+          'The second part, `to (…)`, is new for many people. It makes a **hole**: your own content in the foreign dialog is spared. With normal selectors this is hardly possible.',
+          'You can even fetch a whole file into it:',
+          { code: { label: 'all of the library only inside the dialog', lang: 'css', src: "@layer vendor, components;\n@import url(\"library.css\") layer(vendor) scope((.vendor-dialog));", notes: ['The part `scope(…)` at `@import` is very new. If your browsers do not know it, let the build tool wrap the file, for example with nesting: `.vendor-dialog { … }`.'] } },
+          { table: { title: 'Three tools, three questions', head: ['Tool', 'It answers'], rows: [
+            ['`@layer`', '**Who wins** if two rules contradict each other?'],
+            ['`@scope`', '**Where** does a rule apply at all?'],
+            ['Shadow DOM', 'Nothing gets in and nothing gets out']
+          ] } },
+          { think: { q: 'In `@scope`, two rules have the same specificity. Is there something that decides before the order?', a: 'Yes, the distance. The rule whose starting element is **nearer** wins. So a light card in a dark card stays light, no matter which rule was written later.' } }
+        ]
+      },
+      {
         title: '!important turns it round',
         body: [
           { word: ['!important', 'With it the order of the layers is **reversed**: the lowest layer wins, and CSS without a layer is the weakest.'] },
@@ -138,7 +160,8 @@
       { wrong: 'A longer selector against another layer.', right: 'Weight counts only within the same layer.' },
       { wrong: '"`!important` in the topmost layer is the strongest."', right: 'It is reversed: the lowest one is.' },
       { wrong: '`import \'lib.css\'` in the JavaScript.', right: 'It gets no layer. Import it in the CSS.' },
-      { wrong: 'A second `@layer` line with a better order.', right: 'The first mention counts.' }
+      { wrong: 'A second `@layer` line with a better order.', right: 'The first mention counts.' },
+      { wrong: 'Expecting that a layer keeps foreign rules away from your page.', right: 'It only orders conflicts. `@scope` or a prefix limits where they apply.' }
     ],
     say: [
       'The browser first asks for importance, then for the layer, and only then for the weight of the selector. So I put the library into a lower layer, and my simple class wins.',
@@ -150,7 +173,8 @@
       ['Why is CSS without a layer the strongest?', 'So that one can begin gradually. If one puts a library into a layer, all existing CSS still wins over it.'],
       ['How does this go together with CSS Modules?', 'Well. One writes `@layer components { .title { … } }` in the module. The names stay local, the layers are global.'],
       ['And with Tailwind?', 'From version 4 it uses real layers itself: theme, base, components, utilities. Foreign CSS then goes into a layer of its own before them.'],
-      ['When would you use Shadow DOM instead?', 'If the foreign CSS must not touch my page at all, for example with an embedded widget. That is a fence, layers are only a ranking.']
+      ['When would you use Shadow DOM instead?', 'If the foreign CSS must not touch my page at all, for example with an embedded widget. That is a fence, layers are only a ranking.'],
+      ['What is the difference between `@layer` and `@scope`?', '`@layer` decides who wins. `@scope` decides where a rule applies, with an upper and a lower border.']
     ],
     quiz: [
       ['What does the browser check before specificity?', 'Importance and layer.'],
@@ -158,7 +182,8 @@
       ['How strong is CSS without a layer?', 'Stronger than all layers.'],
       ['How do you put a library into a layer?', '`@import "…" layer(vendor)`.'],
       ['What does `!important` do with the order?', 'It reverses it.'],
-      ['What do you move first in an old project?', 'The library.']
+      ['What do you move first in an old project?', 'The library.'],
+      ['What does `to (.my-content)` mean in `@scope`?', 'The rules stop there. Inside of `.my-content` they do not apply.']
     ],
     takeaways: [
       'First the layer, then the selector.',

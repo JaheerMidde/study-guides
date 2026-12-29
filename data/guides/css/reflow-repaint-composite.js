@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Reflow vs repaint vs composite, and fixing layout thrashing',
     concepts: ['css', 'rendering pipeline', 'performance', 'layout thrashing', 'animation'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you know which changes on a page are expensive, and can repair code that makes the browser calculate again and again.',
     ask: ['What is the difference between **reflow**, **repaint** and **composite**?', 'Which properties can be **animated cheaply**?', 'What is **layout thrashing**, and how do you repair it?', 'How do you **find** it?'],
     plain: 'You move a box, and it jerks. You move it in another way, and it is smooth. Why?',
@@ -26,7 +26,8 @@
     },
     words: [
       ['Frame', 'One picture on the screen. Usually 60 per second.'], ['Layout', 'Calculate size and position of all elements. Also called reflow.'], ['Paint', 'Draw colours, text and borders. Also called repaint.'], ['Layer', 'A picture of its own that can be moved.'], ['Composite', 'Put the finished layers together.'], ['Main thread', 'The one thread on which your JavaScript and the layout run.'], ['Forced layout', 'A calculation in the middle of your script, because you ask for a size.'], ['Layout thrashing', 'Many forced layouts in a loop.'],
-      ['Compositor thread', 'A thread of the browser beside the main thread. It moves finished layers, so `transform` stays smooth even while JavaScript is running.']
+      ['Compositor thread', 'A thread of the browser beside the main thread. It moves finished layers, so `transform` stays smooth even while JavaScript is running.'],
+      ['contain', 'A promise to the browser: what happens in here has no effect outside.']
     ],
     big: [
       { stepper: 'pipe' },
@@ -88,6 +89,24 @@
         ]
       },
       {
+        title: 'Make the area smaller',
+        body: [
+          'So far we have reduced **how often** the browser calculates. There is a second screw: **how much** it has to look at.',
+          'If a number changes in a live counter, the browser asks: does the box become larger? Then does its neighbour move? And the one below? In the worst case it checks the whole page with 5,000 elements.',
+          { word: ['contain', 'With `contain: content` you promise: "Nothing in here moves anything outside." The browser then only calculates inside this box.'] },
+          { play: { id: 'area', title: 'Try it: how many elements must be checked?', task: 'Put `contain` on the list as well. Which numbers change?', js: "const node = (name, contain, ...children) => ({ name, contain, children });\nconst fill = n => Array.from({ length: n }, (_, i) => node('p' + i));\nconst counter = node('counter', false, node('number'));\nconst page = node('page', false, node('list', false, ...fill(5000)), node('side', false, counter));\n\nconst size = n => 1 + n.children.reduce((sum, c) => sum + size(c), 0);\nfunction checked(target, n = page, fence = page) {\n  if (n.contain) fence = n;\n  if (n === target) return size(fence);\n  for (const c of n.children) { const r = checked(target, c, fence); if (r) return r; }\n}\nconst number = counter.children[0];\nconsole.log('without a fence:', checked(number), 'elements');\ncounter.contain = true;\nconsole.log('with contain:   ', checked(number), 'elements');" } },
+          'The model exaggerates: real browsers are cleverer and often stop earlier. But the principle is right, and with chats, tickers and maps you can measure it.',
+          'Beware of one thing: with `contain: content`, everything that sticks out is cut off, for example an opened menu.',
+          '**Fewer elements** is the most effective screw of all. A list with 5,000 rows costs time at every layout, even if only 20 rows are visible. Three ways, from simple to difficult:',
+          { table: { title: 'Make less of it', head: ['Way', 'What does it save?'], rows: [
+            ['pages, or "Show more"', 'elements, layout, paint. The simplest'],
+            ['`content-visibility: auto`', 'layout and paint for invisible parts. Elements remain'],
+            ['virtual list', 'elements too: only the visible rows exist']
+          ] } },
+          { think: { q: 'Does it help to put `contain: content` on every element?', a: 'No. A fence only helps around something that changes often by itself. On every element it is work without a gain, and things are cut off.' } }
+        ]
+      },
+      {
         title: 'Find it',
         body: [
           { ordered: ['Open DevTools, tab **Performance**.', 'Set the CPU to "4x slowdown". Your computer is much faster than most phones.', 'Record while you scroll or click.', 'Purple means layout, green means paint. Look for many purple bars below **one** function.', 'Click on one: "Forced reflow" shows the line in your code.'] },
@@ -128,7 +147,8 @@
       { wrong: 'Reading and writing alternately in a loop.', right: 'First read everything, then write everything.' },
       { wrong: '`requestAnimationFrame` prevents thrashing.', right: 'It only decides when the code runs.' },
       { wrong: '`will-change` on every element.', right: 'Each layer costs memory. Only for a few.' },
-      { wrong: 'It is smooth on my laptop.', right: 'Test with a slowed CPU.' }
+      { wrong: 'It is smooth on my laptop.', right: 'Test with a slowed CPU.' },
+      { wrong: 'Optimising the loop although the page has 20,000 elements.', right: 'First make fewer elements. Then each single layout is cheap.' }
     ],
     say: [
       'After a change the browser does layout, paint and compositing. Width or top need all three steps, a colour starts at paint, and transform and opacity on their own layer only need the last one.',
@@ -139,7 +159,8 @@
       ['Is a forced layout always bad?', 'No. One is often necessary, for example to place a tooltip. Only many in a loop are the problem.'],
       ['What does this have to do with INP?', 'INP measures how fast the page reacts to a click. A long layout after the click makes it worse.'],
       ['How does it look in React?', 'Do not measure while rendering. Measure in `useLayoutEffect`, first all, then set the state once.'],
-      ['Which parts affect the layout the most?', 'A very large DOM. The more elements there are, the longer every calculation takes.']
+      ['Which parts affect the layout the most?', 'A very large DOM. The more elements there are, the longer every calculation takes.'],
+      ['What does `contain: content` do?', 'It promises that nothing inside has an effect outside. So a change inside does not make the browser check the whole page.']
     ],
     quiz: [
       ['What is another word for layout?', 'Reflow.'],
@@ -147,7 +168,8 @@
       ['Which step does `background` start with?', 'Paint.'],
       ['What forces a layout?', 'Reading a size after a change.'],
       ['How do you repair layout thrashing?', 'First read everything, then write everything.'],
-      ['How long does the browser have for one picture at 60 per second?', 'About 16 milliseconds.']
+      ['How long does the browser have for one picture at 60 per second?', 'About 16 milliseconds.'],
+      ['Which way also saves elements: `content-visibility` or a virtual list?', 'The virtual list.']
     ],
     takeaways: [
       'Layout is expensive, paint is medium, composite is cheap.',

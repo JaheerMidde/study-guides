@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Why is my CSS rule not applying?',
     concepts: ['css', 'cascade', 'specificity', 'debugging', 'devtools'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you have a fixed list of questions with which you find every CSS rule that does not work.',
     ask: ['Which **questions** do you ask, and in which order?', 'How does the browser decide which of two declarations **wins**?', 'Which mistakes make the browser **drop** a rule without any message?', 'How can a rule be correct, and matching, and still have **no effect**?'],
     plain: 'I have written a CSS rule, and nothing changes. How do I find out why?',
@@ -81,6 +81,23 @@
           { demo: 0 },
           'So one class beats ten elements, and one id beats ten classes. The next guide is only about counting.',
           { think: { q: '`.list td { color: black }` and later `.active { color: red }`. Which colour does an active cell have?', a: 'Black. 0,1,1 is more than 0,1,0. Being later does not help, because the order counts only if both are equal.' } }
+        ]
+      },
+      {
+        title: 'The whole order at a glance',
+        body: [
+          'The four points above are the short version. The complete order has more steps, and each one explains a puzzle that you will meet:',
+          { table: { title: 'From strong to weak', head: ['Who?', 'The puzzle that it explains'], rows: [
+            ['1. A running transition', 'while it runs, not even `!important` helps'],
+            ['2. `!important` rules, first those of the browser and of the user, then yours', 'a person can force large text or contrast'],
+            ['3. A running animation (`@keyframes`)', 'your class has no effect as long as the animation holds its last state'],
+            ['4. Your normal rules: `style`, then layers, specificity, order', 'the everyday case'],
+            ['5. Rules of the user', 'settings and extensions'],
+            ['6. Rules of the browser', 'why a heading is bold without any CSS']
+          ] } },
+          'The browser goes through this list **for each property separately**. So one rule can win with `color` and lose with `margin`. In the Styles tab you see this: in the same rule, one line is crossed out and the next one is not.',
+          { play: { id: 'steps', title: 'Try it: look for the first difference', task: 'Give the second rule `important: true`. At which question is it decided now?', js: "const rules = [\n  { from: '.list td',  color: 'black', important: false, inline: false, spec: [0, 1, 1], order: 1 },\n  { from: '.active',   color: 'red',   important: false, inline: false, spec: [0, 1, 0], order: 2 },\n];\nconst questions = [\n  ['!important', r => [+r.important]],\n  ['style attribute', r => [+r.inline]],\n  ['specificity', r => r.spec],\n  ['order', r => [r.order]],\n];\nconst [a, b] = rules;\nfor (const [name, value] of questions) {\n  const va = value(a), vb = value(b);\n  const i = va.findIndex((v, k) => v !== vb[k]);\n  if (i === -1) { console.log(name + ': equal, next question'); continue; }\n  const winner = va[i] > vb[i] ? a : b;\n  console.log(name + ': decided. ' + winner.from + ' wins, colour ' + winner.color);\n  break;\n}" } },
+          { think: { q: 'After a fade-in animation with `forwards`, `opacity: 0.5` in a class does nothing. Why?', a: 'The animation holds its last value, and animations stand above your normal rules. Take `forwards` away, or end the animation, and write the final value into the class.' } }
         ]
       },
       {
@@ -152,7 +169,8 @@
       ['A line is crossed out without a sign. What does this mean?', 'Another rule has won.'],
       ['Which is stronger: `.a .b` or `.a p`?', '`.a .b`: 0,2,0 against 0,1,1.'],
       ['Why does `width: 200px` on a `<span>` do nothing?', 'Inline elements ignore the width.'],
-      ['What is the difference between `.a .b` and `.a.b`?', 'With a space: `.b` inside `.a`. Without: one element with both classes.']
+      ['What is the difference between `.a .b` and `.a.b`?', 'With a space: `.b` inside `.a`. Without: one element with both classes.'],
+      ['Can a rule win with one property and lose with another?', 'Yes. The cascade decides for each property by itself.']
     ],
     takeaways: [
       'Loaded? Fits? Valid? Winner? Possible here?',

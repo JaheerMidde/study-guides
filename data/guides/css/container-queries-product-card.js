@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Container queries for a reusable product card',
     concepts: ['css', 'container queries', 'responsive components', 'design systems'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a card that adapts to the space it gets, wherever it is placed.',
     ask: ['Why are **media queries** not enough for a card that appears in several places?', 'How do you make an element a **container**, and why does the card need a **wrapper**?', 'What are units such as **`cqi`**?', 'What can **go wrong**?'],
     plain: 'The same product card stands in a wide list and in a narrow column at the side. How does it know how much space it has?',
@@ -33,7 +33,7 @@
         ['.slot { container-type: inline-size; }', 'This element may be asked for its width.'],
         ['@container (width >= 400px) {', 'If it is at least 400px wide …'],
         ['  .card { display: flex; }', '… picture and text stand next to each other.'],
-        ['}', '']
+        ['}', 'The end of the condition.']
       ] } }
     ],
     lesson: [
@@ -74,6 +74,16 @@
           'In most cases you do not notice this, because a block or a grid cell gets its width from outside. But in a flex row the width often comes from the content, and then the container becomes 0 wide:',
           { play: { id: 'zero', title: 'Try it: the vanished card', html: "<div class=\"row\">\n  <div class=\"slot\"><div class=\"card\">Pen</div></div>\n  <button>Buy</button>\n</div>\n\n<style>\n  .row { display: flex; gap: 8px; }\n  .slot { container-type: inline-size; }\n  .card { border: 2px solid; padding: 8px; }\n</style>", task: 'The card is squeezed to nothing. Give `.slot` the line `flex: 1`.', solution: "<div class=\"row\">\n  <div class=\"slot\"><div class=\"card\">Pen</div></div>\n  <button>Buy</button>\n</div>\n\n<style>\n  .row { display: flex; gap: 8px; }\n  .slot { container-type: inline-size; flex: 1; }\n  .card { border: 2px solid; padding: 8px; }\n</style>", height: 90 } },
           { think: { q: 'There is also `container-type: size` (width and height). Why is it rarely right?', a: 'Then the height is calculated as if it were empty, too. Without a fixed height, the container is 0 high.' } }
+        ]
+      },
+      {
+        title: 'Four questions if nothing happens',
+        body: [
+          'A container query fails **silently**. No red line, no message. Go through these four questions in this order:',
+          { ordered: ['**Is there a container above?** Select the card in DevTools. An element with `container-type` has a small badge "container". If you do not see one above it, the rule can never apply.', '**Is it the right one?** Move the mouse over `@container` in the Styles tab. Chrome shows the container that was asked, with its present width.', '**Is it wide enough?** Perhaps the container is 0 or 380 pixels wide, and you ask for 400.', '**Do I ask about the element itself?** `.slot { container-type: inline-size }` and `@container (width >= 400px) { .slot { … } }` never works for `.slot`. It looks for a container **further up**.'] },
+          { play: { id: 'nearest', title: 'Try it: which container answers?', task: 'Give the inner container no name and ask without a name. Who answers then?', js: "const above = [                                       // from the card upwards\n  { name: 'image', width: 120 },\n  { name: 'card', width: 420 },\n  { name: 'page', width: 1200 },\n];\nfunction ask(minWidth, name) {\n  const c = above.find(x => !name || x.name === name);\n  if (!c) return 'no container: the rule does not apply';\n  return c.name + ' is ' + c.width + ' wide -> ' + (c.width >= minWidth ? 'applies' : 'does not apply');\n}\nconsole.log('without a name:', ask(400));\nconsole.log('with \"card\":   ', ask(400, 'card'));\nconsole.log('with \"crad\":   ', ask(400, 'crad'));" } },
+          'The third line shows the price of names: a typing mistake is silent as well.',
+          { think: { q: 'In the DevTools the container is 0 pixels wide. What do you check?', a: 'Whether it stands in a flex row or is `inline-block`. There its width would come from the content, and a container ignores its content. Give it `flex: 1` or a width.' } }
         ]
       },
       {
@@ -127,7 +137,8 @@
       { wrong: 'My rule does nothing, so the browser does not know it.', right: 'Usually the container is missing. There is no error message.' },
       { wrong: 'The container in a flex row is 0 wide. That is a bug.', right: 'It is calculated as if it were empty. Give it `flex: 1`.' },
       { wrong: '`font-size: 5cqi`', right: 'Use `clamp` with a part in `rem`, so that zoom and settings work.' },
-      { wrong: 'From now on only container queries.', right: 'Page layout, printing and user settings remain with `@media`.' }
+      { wrong: 'From now on only container queries.', right: 'Page layout, printing and user settings remain with `@media`.' },
+      { wrong: 'Asking `@container` for the element that is itself the container.', right: 'It asks only elements above it. Put a wrapper around it.' }
     ],
     say: [
       'A media query asks for the window, but my card stands in places of different widths. So it has to ask for its own place.',
@@ -146,7 +157,8 @@
       ['Why is a wrapper needed?', 'Because an element cannot ask itself.'],
       ['What happens without a container?', 'The rule does not apply, without a message.'],
       ['How large is `10cqi` in a container of 300 pixels?', '30 pixels.'],
-      ['For what do you still use `@media`?', 'Page layout, printing, settings of the user.']
+      ['For what do you still use `@media`?', 'Page layout, printing, settings of the user.'],
+      ['A name in `@container` is misspelt. What happens?', 'Nothing at all. The rule never applies, without a message.']
     ],
     takeaways: [
       'The card asks for its place, not for the window.',

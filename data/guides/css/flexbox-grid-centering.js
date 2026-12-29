@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Flexbox vs Grid, and how to centre anything',
     concepts: ['css', 'flexbox', 'grid', 'layout', 'centring'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can choose between flexbox and grid, and centre anything in two lines.',
     ask: ['What is the main difference between **Flexbox** and **Grid**?', 'What do `justify`, `align` and `place` mean, and on which axis do they act?', 'How do `flex-grow`, `flex-shrink` and `flex-basis` share out space?', 'How do you centre something, and what happens when it is **larger** than its box?'],
     plain: 'There are two modern ways to arrange things in CSS. Which one do I take when, and how do I put something in the middle?',
@@ -23,7 +23,8 @@
       need: 'Try every example. Layout is something that you understand with your eyes and not by reading.'
     },
     words: [
-      ['Flexbox', 'Arranges things in **one** direction: a row or a column.'], ['Grid', 'Arranges things in rows **and** columns.'], ['Container', 'The parent with `display: flex` or `grid`.'], ['Item', 'A direct child of the container.'], ['Main axis', 'The direction in which flexbox arranges.'], ['Cross axis', 'The direction across it.'], ['gap', 'The distance between the items.'], ['fr', 'A share of the free space in the grid.']
+      ['Flexbox', 'Arranges things in **one** direction: a row or a column.'], ['Grid', 'Arranges things in rows **and** columns.'], ['Container', 'The parent with `display: flex` or `grid`.'], ['Item', 'A direct child of the container.'], ['Main axis', 'The direction in which flexbox arranges.'], ['Cross axis', 'The direction across it.'], ['gap', 'The distance between the items.'], ['fr', 'A share of the free space in the grid.'],
+      ['align-content', 'Shares the free space between **lines**, not inside a line.']
     ],
     big: [
       { figure: 'both' },
@@ -58,6 +59,22 @@
           { demo: 0 },
           'In a grid, the directions are fixed: `justify` is always left and right, `align` always up and down. `place-items` sets both at once.',
           { think: { q: '`align-items: center` does nothing in your row. Why?', a: 'The container is probably only as high as its content. Then there is no free space to share. Give it a height, for example `min-height: 200px`.' } }
+        ]
+      },
+      {
+        title: 'align-items or align-content?',
+        body: [
+          'These two names look nearly the same, and with one single line you see no difference at first. As soon as there are several lines, they do different things:',
+          { word: ['align-content', 'It moves **all lines together** in the free height. `align-items` moves each item within **its own** line.'] },
+          { play: { id: 'content', title: 'Try it: several lines', task: 'Change `align-content` to `space-between`, and then `align-items` to `start`. Which one moves whole lines?', html: "<style>\n  .box { display: flex; flex-wrap: wrap; gap: 6px; width: 180px; height: 170px; border: 1px solid grey;\n         align-content: center; align-items: center; }\n  .box div { background: lightblue; color: black; width: 50px; padding: 4px; }\n  .tall { height: 40px; }\n</style>\n<div class=\"box\">\n  <div>1</div><div class=\"tall\">2</div><div>3</div>\n  <div>4</div><div>5</div>\n</div>" } },
+          { table: { title: 'All six words in one table', head: ['', 'the whole content (lines, columns)', 'each item in its place', 'one single item'], rows: [
+            ['main axis, or left and right', '`justify-content`', '`justify-items` (only grid)', '`justify-self` (only grid)'],
+            ['cross axis, or up and down', '`align-content`', '`align-items`', '`align-self`']
+          ] } },
+          'So the second word says **what** is moved: `content` everything together, `items` each one in its place, `self` only this one.',
+          'In flexbox, `align-content` has an effect only with `flex-wrap: wrap`. Without it, there is one line, and it is always as high as the container.',
+          'And something new: in current browsers `align-content: center` also works in a **normal block**, without flex and grid. It is the shortest way to centre something vertically: `height: 200px; align-content: center`.',
+          { think: { q: 'Your grid has three columns of 100 pixels and is 500 pixels wide. How do you get the columns into the middle?', a: '`justify-content: center`. The columns together are the content. `justify-items` would only move the things inside each column.' } }
         ]
       },
       {
@@ -150,7 +167,8 @@
       { wrong: '`justify-content` is always left and right.', right: 'In flexbox it follows the main axis. With `column` it is up and down.' },
       { wrong: 'Grid replaces flexbox.', right: 'Grid for two directions, flexbox for one. Most pages use both.' },
       { wrong: 'Centring from top to bottom without a height.', right: 'Without free space nothing moves. Give the parent a `min-height`.' },
-      { wrong: '`margin` on each item in place of `gap`.', right: '`gap` leaves the edges free and is one line.' }
+      { wrong: '`margin` on each item in place of `gap`.', right: '`gap` leaves the edges free and is one line.' },
+      { wrong: '`align-content` in a flex row without `flex-wrap`.', right: 'It has no effect with a single line. Use `align-items`.' }
     ],
     say: [
       'Flexbox arranges things in one direction, and the content decides the sizes. Grid arranges things in rows and columns, and I define the columns first. For a menu I take flexbox, for a gallery or the page layout grid.',
@@ -161,7 +179,8 @@
       ['What does `flex: 1` mean exactly?', 'Grow 1, shrink 1, basis 0%. So all items share the space evenly, no matter how long their content is.'],
       ['What is the difference between `auto-fit` and `auto-fill`?', 'With few items, `auto-fit` stretches them over the whole width. `auto-fill` keeps empty columns free.'],
       ['Why does centring with `height: 100%` often fail?', 'The parent has no fixed height, so 100% of it is nothing. `min-height: 100svh` on the outer element helps.'],
-      ['Does `gap` work in flexbox?', 'Yes, in all browsers since 2021.']
+      ['Does `gap` work in flexbox?', 'Yes, in all browsers since 2021.'],
+      ['What is the difference between `align-items` and `align-content`?', '`align-items` places each item in its line. `align-content` shares the free space between the lines.']
     ],
     quiz: [
       ['A row of five buttons. Flexbox or grid?', 'Flexbox.'],
@@ -169,7 +188,8 @@
       ['How do you make three equal columns in a grid?', '`grid-template-columns: repeat(3, 1fr)`.'],
       ['Centre in both directions with two lines.', '`display: grid; place-items: center;`'],
       ['How do you push one item in a row to the right edge?', '`margin-left: auto`.'],
-      ['What does `flex-shrink: 0` do?', 'The item never gets smaller than its basis.']
+      ['What does `flex-shrink: 0` do?', 'The item never gets smaller than its basis.'],
+      ['Does `justify-items` do anything in flexbox?', 'No, only in a grid.']
     ],
     takeaways: [
       'One direction: flexbox. Rows and columns: grid.',

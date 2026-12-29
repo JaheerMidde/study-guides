@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Accessible modal: <dialog>, inert, focus trap and focus return',
     concepts: ['accessibility', 'dialog', 'inert', 'focus management', 'html', 'css'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can open a dialog that works for everybody, and say what the browser does for you and what is left for you.',
     ask: ['Must the person answer first, or may they go on using the page?', 'Which answer is the harmless one?', 'What happens to typed text if somebody presses Escape?'],
     plain: 'You press "Delete", and a window asks: "Really?" With the mouse it works. But somebody with a keyboard presses Tab and lands **behind** the window. Somebody with a screen reader does not notice at all that something has opened. What is missing?',
@@ -25,7 +25,8 @@
       need: 'A modal window means: **first this, then the rest**. For the eyes a dark background is enough. For the keyboard and the screen reader the page behind must really be **closed**. HTML has an element that does almost all of it: `<dialog>`.'
     },
     words: [
-      ['Modal', 'The rest of the page is closed until there is an answer.'], ['dialog', 'The HTML element for a window.'], ['showModal', 'Opens it as a modal.'], ['Top layer', 'A level above everything, without `z-index`.'], ['Backdrop', 'The surface behind it: `::backdrop`.'], ['inert', 'Not usable: no focus, no click, not read out.'], ['Focus trap', 'Code that keeps Tab inside a window.'], ['Focus return', 'Afterwards the focus is where it was before.'], ['returnValue', 'Which button was pressed.'], ['Accessible name', 'What the screen reader calls the window.']
+      ['Modal', 'The rest of the page is closed until there is an answer.'], ['dialog', 'The HTML element for a window.'], ['showModal', 'Opens it as a modal.'], ['Top layer', 'A level above everything, without `z-index`.'], ['Backdrop', 'The surface behind it: `::backdrop`.'], ['inert', 'Not usable: no focus, no click, not read out.'], ['Focus trap', 'Code that keeps Tab inside a window.'], ['Focus return', 'Afterwards the focus is where it was before.'], ['returnValue', 'Which button was pressed.'], ['Accessible name', 'What the screen reader calls the window.'],
+      ['alertdialog', 'The role for a dialog that interrupts and demands an answer.']
     ],
     big: [
       { figure: 'layers' },
@@ -72,6 +73,31 @@
             ['  <button>Keep</button> <button>Delete</button>', 'The buttons say what they do. Not "Yes" and "No".']
           ] } },
           { think: { q: 'Why is "OK / Cancel" bad for the question "Cancel the order?"', a: 'Does "Cancel" cancel the order or the question? With "Keep the order" and "Cancel the order" nobody has to think.' } }
+        ]
+      },
+      {
+        title: 'A question that must be answered: alertdialog',
+        body: [
+          'There are two kinds of windows. One offers something: a form, details, a picture. The other one **interrupts**: "Delete the order?", "You will be logged out in one minute". For the second one there is a role of its own:',
+          { word: ['alertdialog', '`<dialog role="alertdialog">`. The screen reader then announces it as urgent, and it reads the **description** at once, not only the name.'] },
+          { lines: { title: 'With name and description', lang: 'html', rows: [
+            ['<dialog role="alertdialog"', 'Something that interrupts and needs an answer.'],
+            ['  aria-labelledby="q" aria-describedby="why">', 'The name **and** the explanation. With this role both are expected.'],
+            ['  <h2 id="q">Delete the order?</h2>', 'The question.'],
+            ['  <p id="why">This cannot be undone.</p>', 'The consequence. Is read out immediately.'],
+            ['  <button autofocus>Keep it</button>', 'The harmless answer gets the focus.'],
+            ['  <button>Delete</button>', 'The dangerous one, named by its action.'],
+            ['</dialog>', 'The end.']
+          ] } },
+          { table: { title: 'Which role?', head: ['Window', 'Role'], rows: [
+            ['edit a profile, look at a picture', '`dialog` (comes by itself)'],
+            ['"Delete?", "Unsaved changes"', '`alertdialog`'],
+            ['"Saved", a small message', 'no dialog at all: `role="status"`'],
+            ['"Connection lost"', '`role="alert"`, also without a dialog']
+          ] } },
+          'A click beside an `alertdialog` should **not** close it. The person might not even have noticed the question. Escape stays allowed and means the harmless answer.',
+          'And do not use it too often. If every small thing asks "Are you sure?", people press "Yes" without reading. For things that can be undone, "Deleted. Undo" is better than a question.',
+          { think: { q: 'You want to ask before somebody leaves a form that is not saved. Which role, and which first focus?', a: '`alertdialog`, because it interrupts, and "Keep editing" gets the focus. Name the other one "Leave without saving".' } }
         ]
       },
       {
@@ -136,7 +162,8 @@
       { wrong: '`aria-modal="true"` keeps the focus inside.', right: 'It is only information. `showModal()` or `inert` do it.' },
       { wrong: 'Relying on `returnValue` being empty after Escape.', right: 'It keeps the last answer. Reset it before opening.' },
       { wrong: 'After deleting, the focus is nowhere.', right: 'Set it to the next row.' },
-      { wrong: '"Are you sure?" with "Yes" and "No".', right: 'The whole question, and buttons that say what they do.' }
+      { wrong: '"Are you sure?" with "Yes" and "No".', right: 'The whole question, and buttons that say what they do.' },
+      { wrong: '`role="alertdialog"` for an ordinary form.', right: 'It announces something urgent. Forms and details are a normal `dialog`.' }
     ],
     say: [
       'A modal has five duties: the focus goes in, the name is read out, the page behind is closed, Escape works, and afterwards the focus is where it was.',
@@ -148,7 +175,8 @@
       ['Should a click beside it close the window?', 'With information yes. With a question that needs an answer, or with a form, rather not: a wrong click loses the work.'],
       ['How do you test it?', 'With the keyboard only, then with a screen reader. Automatically with Playwright: open, press Tab ten times, the focus must always be in the dialog.'],
       ['May a dialog open another one?', 'Yes, the last one lies on top, and the first one becomes inert as well. But mostly it is a sign that the first one wants too much.'],
-      ['When do you not use a modal at all?', 'If one can undo it. "Deleted. Undo" is quicker for everybody than a question each time.']
+      ['When do you not use a modal at all?', 'If one can undo it. "Deleted. Undo" is quicker for everybody than a question each time.'],
+      ['What is the difference between `dialog` and `alertdialog`?', '`alertdialog` interrupts and demands an answer, for example before deleting. The screen reader also reads the description at once. It needs a name and a description.']
     ],
     quiz: [
       ['Which of the three ways is modal?', 'Only `showModal()`.'],
@@ -156,7 +184,8 @@
       ['Which button gets the first focus with a dangerous question?', 'The harmless one.'],
       ['Why reset `returnValue`?', 'After Escape the old answer is still in it.'],
       ['Where does the focus go if the button is gone?', 'To the next row, chosen by you.'],
-      ['What must you still prevent yourself?', 'Scrolling of the page behind.']
+      ['What must you still prevent yourself?', 'Scrolling of the page behind.'],
+      ['Which attribute points to the explanation in an `alertdialog`?', '`aria-describedby`.']
     ],
     takeaways: [
       '`showModal()`, not `open`.',
@@ -221,7 +250,8 @@
       ['MDN: dialog', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog'],
       ['MDN: the event cancel', 'https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/cancel_event'],
       ['MDN: inert', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert'],
-      ['web-platform-tests: tests for returnValue', 'https://github.com/web-platform-tests/wpt/blob/master/html/semantics/interactive-elements/the-dialog-element/dialog-return-value.html']
+      ['web-platform-tests: tests for returnValue', 'https://github.com/web-platform-tests/wpt/blob/master/html/semantics/interactive-elements/the-dialog-element/dialog-return-value.html'],
+      ['W3C APG: Alert and Message Dialogs', 'https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/']
     ],
     portal: {
       good: ['`showModal()` gives you the top layer, an inert page, focus in, Escape and focus back. `show()` and the attribute `open` are not modal. You add a name (`aria-labelledby`), a harmless first focus, and no scrolling behind it.', '`returnValue` survives Escape, so reset it before opening. If the button that opened it was deleted, set the focus to the next row. All ways out end in the event `close`.'],

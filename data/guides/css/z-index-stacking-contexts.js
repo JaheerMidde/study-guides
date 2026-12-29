@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Debugging "z-index: 9999 does not work" (stacking contexts)',
     concepts: ['css', 'z-index', 'stacking context', 'layering', 'modals', 'top layer'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why a menu lies behind another element, find the element that is to blame, and repair it.',
     ask: ['Why does an element with **`z-index: 9999`** lie behind one with `z-index: 1`?', 'What is a **stacking context**, and what creates one?', 'How do you **find** the culprit?', 'Why do **`<dialog>`** and **popovers** not have this problem?'],
     plain: 'Your menu opens behind the next card. You write `z-index: 9999`. Nothing changes. What is going on?',
@@ -73,6 +73,16 @@
         ]
       },
       {
+        title: 'Let a program compare the chains',
+        body: [
+          'The rule "compare the first ones that differ" can be written as code. Then it is clear why 9999 loses:',
+          { play: { id: 'chains', title: 'Try it: who lies in front?', task: 'Give `card 1` the level 1. Then take the group away from card 1 (delete its entry).', js: "// each step: [name, level, place in the HTML]\nconst menu = [['page', 0, 0], ['card 1', 0, 1], ['menu', 9999, 2]];\nconst card2 = [['page', 0, 0], ['card 2', 0, 3]];\n\nfunction inFront(a, b) {\n  for (let i = 0; ; i++) {\n    if (!a[i]) return [b, 'lies inside the other one'];\n    if (!b[i]) return [a, 'lies inside the other one'];\n    const [nameA, levelA, placeA] = a[i], [nameB, levelB, placeB] = b[i];\n    if (nameA === nameB) continue;                                   // still the same group\n    if (levelA !== levelB) return [levelA > levelB ? a : b, 'level ' + levelA + ' against ' + levelB + ' (' + nameA + ', ' + nameB + ')'];\n    return [placeA > placeB ? a : b, 'same level, later in the HTML (' + nameA + ', ' + nameB + ')'];\n  }\n}\nconst [winner, why] = inFront(menu, card2);\nconsole.log(winner.at(-1)[0], 'is in front:', why);" } },
+          'Read the output: the comparison ends at the second step, with `card 1` against `card 2`. The function never gets to the 9999. This is exactly what the browser does.',
+          'In Chrome, the panel "Layers" shows the painted pieces. The extension "z-index context" names the reason for a group.',
+          { think: { q: 'Card 1 now has `z-index: 1`. Is its menu above card 2?', a: 'Yes. At the second step it is 1 against 0. The whole of card 1 lies in front, with everything in it.' } }
+        ]
+      },
+      {
         title: 'It looks similar, but it is something else',
         body: [
           { word: ['Clipping', 'If the menu is **cut off** at the edge of the card, `z-index` is not the reason. A parent has `overflow: hidden`.'] },
@@ -91,6 +101,21 @@
           { word: ['Isolation', 'For your own components, `isolation: isolate` is useful. The numbers inside then stay private, and cannot disturb anybody outside.'] },
           { word: ['Portal', 'Before popovers existed, React moved a menu to the end of `<body>` with `createPortal`. This also gets it out of all groups. It is still common.'] },
           { think: { q: 'Why is `z-index: 99999` not a repair?', a: 'If the number does not count, a larger one does not either. And if it does count by chance, the next person writes 999999.' } }
+        ]
+      },
+      {
+        title: 'Few levels, with names',
+        body: [
+          'The race of numbers arises because nobody knows which numbers exist already. So decide them once, in one place:',
+          { code: { label: 'levels.css', lang: 'css', src: ":root {\n  --z-sticky: 10;      /* headers that stay at the top */\n  --z-drawer: 20;      /* side menu on the phone */\n  --z-toast: 30;       /* small messages */\n}\n.header { position: sticky; top: 0; z-index: var(--z-sticky); }\n.toast  { position: fixed; bottom: 16px; z-index: var(--z-toast); }", notes: ['There are steps of ten, so that something can come in between later.'] } },
+          'Dialogs, menus and tooltips are missing in the list on purpose. They belong in the top layer (`<dialog>`, `popover`), where no number counts.',
+          'And **inside** a component? There you may use 1 and 2, as long as the component is a group itself. Write `isolation: isolate` on its outer element. Then its 2 can never lie above your header.',
+          { table: { title: 'Which way?', head: ['You want', 'Take'], rows: [
+            ['a dialog, menu or tooltip', 'top layer'],
+            ['a fixed part of the page', 'a named level'],
+            ['something inside a component', 'small numbers and `isolation: isolate`']
+          ] } },
+          { think: { q: 'A toast message lies behind an open `<dialog>`. Which number helps?', a: 'None. The dialog is in the top layer. Make the toast a popover as well (`popover="manual"`) and show it after the dialog was opened.' } }
         ]
       }
     ],
@@ -124,7 +149,8 @@
       { wrong: 'Only `z-index` creates a stacking context.', right: 'Also `opacity`, `transform`, `filter`, `fixed` and `sticky`.' },
       { wrong: 'The menu is cut off, so I need more `z-index`.', right: 'That is `overflow`. A number does not help there.' },
       { wrong: '`z-index` without `position`.', right: 'It has no effect, except in flex and grid.' },
-      { wrong: 'Menus and dialogs with `z-index: 99999`.', right: 'Use popover and `<dialog>`: the top layer.' }
+      { wrong: 'Menus and dialogs with `z-index: 99999`.', right: 'Use popover and `<dialog>`: the top layer.' },
+      { wrong: 'A larger number for a toast that lies behind a modal dialog.', right: 'Put the toast into the top layer too, for example with `popover="manual"`.' }
     ],
     say: [
       'A z-index is only compared within one stacking context. Such a group is painted as one piece. So a menu with 9999 in a card on level 0 lies behind the next card on level 0.',
@@ -143,7 +169,8 @@
       ['Name three properties that create one by accident.', '`opacity`, `transform`, `filter`.'],
       ['Same level: who lies on top?', 'Whoever comes later in the HTML.'],
       ['The menu ends exactly at the edge of the card. Reason?', '`overflow: hidden` on a parent.'],
-      ['What lies above every `z-index`?', 'The top layer: `<dialog>` and popovers.']
+      ['What lies above every `z-index`?', 'The top layer: `<dialog>` and popovers.'],
+      ['What does `isolation: isolate` do?', 'It makes the element a group. The numbers inside can no longer disturb anybody outside.']
     ],
     takeaways: [
       'Numbers count only within their group.',

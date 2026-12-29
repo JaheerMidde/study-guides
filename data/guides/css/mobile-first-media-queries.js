@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Mobile-first media queries and the viewport meta tag',
     concepts: ['css', 'responsive design', 'media queries', 'viewport', 'mobile first'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a page that looks right on a phone and on a large screen, and explain why you begin with the phone.',
     ask: ['What does `<meta name="viewport" content="width=device-width, initial-scale=1">` do, and what happens **without** it?', 'What does **mobile-first** mean in CSS, and why use `min-width`?', 'How do you pick **breakpoints**?', 'What else should a page respect: **zoom**, touch, motion, colour scheme?'],
     plain: 'How do I write one page that fits on every screen?',
@@ -23,7 +23,8 @@
       need: 'While you read, make your browser window narrow now and then, on any website. Watch at which width something changes. That is a media query at work.'
     },
     words: [
-      ['Viewport', 'The visible part of the page.'], ['CSS pixel', 'The pixel in which you write. It can contain several real ones.'], ['Media query', 'CSS that applies only under a condition, such as a certain width.'], ['Breakpoint', 'The width at which the layout changes.'], ['Mobile-first', 'First write the narrow layout, then add things for wider screens.'], ['Responsive', 'The page adapts to the screen.'], ['Container query', 'Asks for the width of a parent and not of the window.'], ['clamp()', 'A size with a smallest and a largest value.']
+      ['Viewport', 'The visible part of the page.'], ['CSS pixel', 'The pixel in which you write. It can contain several real ones.'], ['Media query', 'CSS that applies only under a condition, such as a certain width.'], ['Breakpoint', 'The width at which the layout changes.'], ['Mobile-first', 'First write the narrow layout, then add things for wider screens.'], ['Responsive', 'The page adapts to the screen.'], ['Container query', 'Asks for the width of a parent and not of the window.'], ['clamp()', 'A size with a smallest and a largest value.'],
+      ['Print styles', 'CSS that applies only when the page is printed or saved as a PDF.']
     ],
     big: [
       'You need two things. One line in the HTML, so that the phone tells the truth about its width:',
@@ -118,6 +119,27 @@
           ] } },
           { think: { q: 'A tooltip appears only with `:hover`. What happens on a phone?', a: 'There is no real hover there. The user never sees the content, or it stays open after a tap. Important things must be reachable without hover.' } }
         ]
+      },
+      {
+        title: 'On paper: print styles',
+        body: [
+          'People still print pages: a ticket, an invoice, a recipe. Or they choose "Save as PDF", which is the same for the browser. Without a line of CSS, they get menus, cookie banners and white text on white paper.',
+          { word: ['Print styles', 'Everything in `@media print` applies only for printing. The screen does not notice it.'] },
+          { lines: { title: 'What belongs in it', lang: 'css', rows: [
+            ['@media print {', 'Only on paper.'],
+            ['  nav, .banner, .chat, video { display: none; }', 'Nobody can click on paper.'],
+            ['  body { color: black; background: white; font-size: 11pt; }', 'Browsers leave out background colours. White text would then be invisible.'],
+            ['  a[href^="http"]::after { content: " (" attr(href) ")"; }', 'Write the address behind the link. On paper one cannot click.'],
+            ['  .invoice-row { break-inside: avoid; }', 'Do not cut this row in the middle at the end of a page.'],
+            ['  h2 { break-after: avoid; }', 'A heading must not stand alone at the bottom.'],
+            ['  thead { display: table-header-group; }', 'Repeat the head of a table on every page.'],
+            ['}', 'The end.'],
+            ['@page { margin: 2cm; }', 'The edge of the paper. Stands outside of the media query.']
+          ] } },
+          'You do not need any paper for testing. Open DevTools, then "Rendering", and choose "print" under "Emulate CSS media type". Or press Ctrl + P and look at the preview.',
+          'If a colour is really important, for example in a chart, write `print-color-adjust: exact` on this element. Otherwise the browser saves ink and leaves it out.',
+          { think: { q: 'A page is printed, and the second half of the list is missing. What is the reason?', a: 'The list lies in a box with a fixed height and `overflow: auto`. Paper cannot scroll. Set `height: auto; overflow: visible` for printing. A virtual list needs a page of its own for printing.' } }
+        ]
       }
     ],
     deeper: [
@@ -149,7 +171,8 @@
       { wrong: 'A breakpoint for each device.', right: 'Set it where your content looks bad.' },
       { wrong: '`user-scalable=no`, so that the layout does not break.', right: 'You lock people out. Let everybody zoom.' },
       { wrong: 'Media queries at the top of the file.', right: 'The normal rules after them would overwrite them. Put them below.' },
-      { wrong: 'Fixed widths such as `width: 600px`.', right: 'Use `max-width: 600px`. Then the box can get narrower.' }
+      { wrong: 'Fixed widths such as `width: 600px`.', right: 'Use `max-width: 600px`. Then the box can get narrower.' },
+      { wrong: 'Never testing an invoice in the print preview.', right: 'Hide the menu, black on white, and avoid breaks inside rows.' }
     ],
     say: [
       'The viewport line tells the phone to use its real width. Without it, it lays the page out about 980 pixels wide and makes everything small, and my queries for narrow screens never apply.',
@@ -160,7 +183,8 @@
       ['When do you use a container query and not a media query?', 'When a component is used in places of different width. For the layout of the whole page I use media queries.'],
       ['Why `em` in media queries?', 'It follows the font size that the user has set in the browser. So large text gets enough space.'],
       ['Why is `100vh` a problem on phones?', 'It counts the area without the address bar. As long as the bar is there, the lower part is covered. `100svh` or `100dvh` helps.'],
-      ['Do you have to load less on a phone?', 'CSS does not change what is loaded: a hidden picture is often still loaded. Use `srcset` and `loading="lazy"`.']
+      ['Do you have to load less on a phone?', 'CSS does not change what is loaded: a hidden picture is often still loaded. Use `srcset` and `loading="lazy"`.'],
+      ['What do you change for printing?', 'I hide everything one can click, take black on white, write out the addresses of links, avoid breaks in rows, and let boxes with their own scrolling show everything.']
     ],
     quiz: [
       ['How wide does a phone pretend to be without the viewport line?', 'About 980 pixels.'],
@@ -168,7 +192,8 @@
       ['How do you prevent a picture from sticking out?', '`max-width: 100%; height: auto;`'],
       ['Where do you set a breakpoint?', 'Where the content begins to look bad.'],
       ['What does `clamp(1rem, 4vw, 2rem)` mean?', 'It grows with the window, but stays between 1rem and 2rem.'],
-      ['How do you ask whether somebody wants less animation?', '`@media (prefers-reduced-motion: reduce)`.']
+      ['How do you ask whether somebody wants less animation?', '`@media (prefers-reduced-motion: reduce)`.'],
+      ['Which rule prevents a page break in the middle of a row?', '`break-inside: avoid`.']
     ],
     takeaways: [
       'Never forget the viewport line.',

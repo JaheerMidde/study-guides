@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'GPU layers, will-change misuse, and CSS containment',
     concepts: ['css', 'performance', 'compositing', 'will-change', 'contain', 'content-visibility'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can say why some animations are smooth, what a layer costs, and how you tell the browser which work it may save itself.',
     ask: ['What jerks: an animation, scrolling, or typing?', 'On which device? A weak phone, or everywhere?', 'Which property is being animated?', 'How long is the page?'],
     plain: 'A side menu slides in and jerks. On the internet you read: "Write `will-change: transform`, then it is quick." You write it on all elements. Now the phone gets hot, and everything has become **slower**. What does this line really do?',
@@ -25,7 +25,8 @@
       need: 'Some parts get a **picture of their own**, a layer. The graphics chip can move such a picture without anything being drawn anew. That is quick. But each picture costs **memory**. So a few layers help, and hundreds harm.'
     },
     words: [
-      ['Layout', 'Calculate where everything is and how large.'], ['Paint', 'Fill in the pixels.'], ['Composite', 'Put the finished layers together.'], ['Layer', 'A picture of its own for a part of the page.'], ['Compositor', 'The part of the browser that moves layers, beside your JavaScript.'], ['will-change', 'Tells the browser: this will change soon.'], ['Device pixel ratio', 'How many real pixels per CSS pixel.'], ['Containment', 'The promise: nothing in here has an effect outside.'], ['content-visibility', 'Skip what nobody sees.'], ['Jank', 'Visible jerking.']
+      ['Layout', 'Calculate where everything is and how large.'], ['Paint', 'Fill in the pixels.'], ['Composite', 'Put the finished layers together.'], ['Layer', 'A picture of its own for a part of the page.'], ['Compositor', 'The part of the browser that moves layers, beside your JavaScript.'], ['will-change', 'Tells the browser: this will change soon.'], ['Device pixel ratio', 'How many real pixels per CSS pixel.'], ['Containment', 'The promise: nothing in here has an effect outside.'], ['content-visibility', 'Skip what nobody sees.'], ['Jank', 'Visible jerking.'],
+      ['View transition', 'The browser makes a picture of before and after and moves one into the other.']
     ],
     big: [
       { figure: 'work' },
@@ -86,6 +87,24 @@
         ]
       },
       {
+        title: 'View transitions: layers for free',
+        body: [
+          'A list becomes a detail page, and the small picture should grow into the large one. In the past this meant: measure both places, calculate the difference, move with `transform`, clear up. Now the browser does it.',
+          { word: ['View transition', 'You say: "I am going to change something." The browser takes a **picture** of the old state, lets you change the page, takes a picture of the new one, and fades between both. These pictures are layers, so the movement needs neither layout nor paint.'] },
+          { lines: { title: 'Three lines', lang: 'js', rows: [
+            ['document.startViewTransition(() => {', '1. Picture of the old page. Then this function runs.'],
+            ['  list.replaceWith(detail);', '2. Change the page as always. Nobody sees this moment.'],
+            ['});', '3. Picture of the new page, then a soft change between both.']
+          ] } },
+          'So that the photo **moves** and does not only fade, both photos get the same name:',
+          { code: { label: 'which one belongs to which?', lang: 'css', src: ".small.chosen, .large { view-transition-name: photo; }\n\n::view-transition-old(root),\n::view-transition-new(root) { animation-duration: 200ms; }\n\n@media (prefers-reduced-motion: reduce) {\n  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }\n}", notes: ['Each name may exist **only once** on the page at a time. If ten small pictures have the name `photo`, the browser skips the whole transition.'] } },
+          { play: { id: 'vt', title: 'Try it: a soft change', task: 'Press the button. Then remove the two lines with `view-transition-name`. What is different?', html: "<style>\n  .box { background: steelblue; color: white; width: 60px; height: 60px; display: grid; place-items: center; view-transition-name: box; }\n  .big { width: 200px; height: 120px; margin-left: 60px; }\n</style>\n<button>Change</button>\n<div class=\"box\">Pen</div>\n<script>\n  document.querySelector('button').onclick = () => {\n    const change = () => document.querySelector('.box').classList.toggle('big');\n    if (document.startViewTransition) document.startViewTransition(change); else change();\n  };\n</script>" } },
+          'What does it cost? While it runs, there are two pictures for each name, and one of the whole page. On a phone these are some megabytes for a quarter of a second. So do not give fifty cards a name.',
+          'And during the pictures the page **stands still**. If your function takes 500 ms because it loads data, the page looks frozen for this time. So load first, and then start the transition.',
+          { think: { q: 'In a browser that does not know this function, what does your page do?', a: 'It changes at once, without a movement. That is why the line `if (document.startViewTransition)` stands there.' } }
+        ]
+      },
+      {
         title: 'Skip what nobody sees',
         body: [
           'A long page with twenty sections. The visitor sees the first one. Nevertheless the browser calculates and draws all twenty.',
@@ -139,7 +158,8 @@
       { wrong: '`* { will-change: transform }`.', right: 'Hundreds of layers. On phones the tab may be closed.' },
       { wrong: '"My animation of `left` jerks, so it needs a hint."', right: 'It needs another property: `transform`.' },
       { wrong: '`content-visibility: auto` without an estimated height.', right: 'The scroll bar jumps. Add `contain-intrinsic-size`.' },
-      { wrong: '"It is smooth on my computer."', right: 'On a phone a layer weighs up to nine times as much.' }
+      { wrong: '"It is smooth on my computer."', right: 'On a phone a layer weighs up to nine times as much.' },
+      { wrong: 'The same `view-transition-name` on all cards of a list.', right: 'Each name only once. Give it to the clicked card shortly before, or use a name with the id.' }
     ],
     say: [
       'A layer is a picture of its own. The compositor can move it without layout and paint, and even while JavaScript is running. That is why `transform` and `opacity` are smooth.',
@@ -151,7 +171,8 @@
       ['How do you see how many layers there are?', 'In Chrome in the "Layers" panel, with size, memory and reason. I look for many layers with the reason "overlap" and for large ones that never move.'],
       ['Does containment help with React?', 'React decides **what** is changed in the DOM, containment **how far** the browser has to look afterwards. Both are independent of each other.'],
       ['Why does the browser not do this by itself?', 'It does much by itself. But it may not guess whether something sticks out of your box. That is what the promise is for.'],
-      ['When is animating `height` all right?', 'With a small, rare change, such as opening an accordion with a little text. Measure it, and leave it if it is smooth.']
+      ['When is animating `height` all right?', 'With a small, rare change, such as opening an accordion with a little text. Measure it, and leave it if it is smooth.'],
+      ['How do view transitions work?', 'The browser takes a picture before and after the change and moves one into the other as layers. Elements with the same `view-transition-name` are connected with each other.']
     ],
     quiz: [
       ['Which two properties need only composite?', '`transform` and `opacity`.'],
@@ -159,7 +180,8 @@
       ['How much memory does a pixel need?', '4 bytes.'],
       ['When does one set `will-change`?', 'Shortly before the movement, and takes it away afterwards.'],
       ['What does `contain: content` promise?', 'Nothing inside has an effect outside.'],
-      ['What belongs to `content-visibility: auto`?', '`contain-intrinsic-size` as an estimated height.']
+      ['What belongs to `content-visibility: auto`?', '`contain-intrinsic-size` as an estimated height.'],
+      ['What must you not do inside `startViewTransition`?', 'Load for a long time. The page stands still until the function is finished.']
     ],
     takeaways: [
       'Move with transform and opacity.',
@@ -225,7 +247,8 @@
       ['MDN: Using CSS containment', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Using'],
       ['web.dev: content-visibility', 'https://web.dev/articles/content-visibility'],
       ['Chromium: the list of compositing reasons', 'https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/platform/graphics/compositing_reasons.h'],
-      ['Chrome DevTools: Layers panel', 'https://developer.chrome.com/docs/devtools/layers']
+      ['Chrome DevTools: Layers panel', 'https://developer.chrome.com/docs/devtools/layers'],
+      ['MDN: View Transition API', 'https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API']
     ],
     portal: {
       good: ['A layer is a stored picture that the compositor moves without layout or paint, even while JavaScript runs. That is why `transform` and `opacity` are smooth. Cost: width x height x 4 bytes x ratio squared. `will-change` only prepares the first picture: set it shortly before, on few elements, and remove it.', '`contain: content` promises that a part has no effect outside, and cuts off what sticks out. `content-visibility: auto` skips sections far from the window, always with `contain-intrinsic-size`, otherwise the scroll bar jumps.'],

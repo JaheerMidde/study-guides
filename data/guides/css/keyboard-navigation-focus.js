@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Keyboard navigation: skip links, focus order and :focus-visible',
     concepts: ['accessibility', 'keyboard', 'focus', 'skip links', 'focus-visible', 'css'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a page that works completely with the keyboard: right order, visible focus, and no lost focus.',
     ask: ['What decides the **order** of the Tab key?', 'How do you build a **skip link**?', 'What is the difference between **`:focus`** and **`:focus-visible`**?', 'Where does the focus go when its element **disappears**?'],
     plain: 'Put your mouse away and try to use your page with the keyboard only. Does it work?',
@@ -25,7 +25,8 @@
       need: 'Many people do not use a mouse: because of an illness, because they are blind, or because the keyboard is faster. For all of them the browser has the **focus**. It shows where the next key press goes.'
     },
     words: [
-      ['Focus', 'The element that receives the keys at the moment.'], ['Tab stop', 'An element that Tab stops at.'], ['Focus ring', 'The frame around the element with the focus.'], ['DOM order', 'The order of the elements in the HTML.'], ['tabindex', 'Decides whether an element can receive the focus.'], ['Skip link', 'A link at the beginning that jumps over the menu.'], ['Roving tabindex', 'A group has only one tab stop. The arrow keys move inside it.'], ['Keyboard trap', 'You get in, but not out again.']
+      ['Focus', 'The element that receives the keys at the moment.'], ['Tab stop', 'An element that Tab stops at.'], ['Focus ring', 'The frame around the element with the focus.'], ['DOM order', 'The order of the elements in the HTML.'], ['tabindex', 'Decides whether an element can receive the focus.'], ['Skip link', 'A link at the beginning that jumps over the menu.'], ['Roving tabindex', 'A group has only one tab stop. The arrow keys move inside it.'], ['Keyboard trap', 'You get in, but not out again.'],
+      ['Shortcut', 'A key that triggers something directly, for example `/` for the search.']
     ],
     big: [
       { figure: 'keys' },
@@ -87,6 +88,27 @@
         ]
       },
       {
+        title: 'Shortcuts: useful and dangerous',
+        body: [
+          'Large apps have keys of their own: `/` jumps into the search, `?` shows a help, `Ctrl + K` opens a list of commands. For people who use the keyboard this saves a lot. But one can do a lot of damage with it.',
+          'HTML has an attribute for it: `accesskey="s"`. Better **do not use** it. Each browser needs other additional keys, it collides with keys of the screen reader, and nobody sees that it exists.',
+          { word: ['Shortcut', 'Better write a listener of your own. It needs three checks:'] },
+          { lines: { title: 'A careful shortcut', lang: 'js', rows: [
+            ["document.addEventListener('keydown', event => {", 'Listens on the whole page.'],
+            ["  if (event.target.closest('input, textarea, select, [contenteditable]')) return;", '**1.** Somebody is typing. Then "/" is simply a letter.'],
+            ['  if (event.ctrlKey || event.metaKey || event.altKey) return;', '**2.** Leave combinations to the browser, for example Ctrl + F.'],
+            ["  if (event.key !== '/') return;", '**3.** Only our key. `key` is the character, no matter where it lies on the keyboard.'],
+            ['  event.preventDefault();', 'Otherwise the "/" would land in the field.'],
+            ["  document.querySelector('#search').focus();", 'Do it.'],
+            ['});', 'The end.']
+          ] } },
+          { play: { id: 'keys', title: 'Try it: a shortcut that does not disturb', task: 'Press "/" outside of the field. Then type "1/2" in the field: does the shortcut disturb you?', html: "<label>Search <input id=\"search\"></label>\n<p id=\"info\">Click here and press \"/\"</p>\n<script>\n  document.addEventListener('keydown', event => {\n    if (event.target.closest('input, textarea')) return;\n    if (event.ctrlKey || event.metaKey || event.altKey || event.key !== '/') return;\n    event.preventDefault();\n    document.querySelector('#search').focus();\n  });\n</script>" } },
+          'The accessibility rules (WCAG 2.1.4) demand one more thing. If a shortcut is only a **single letter**, people must be able to switch it off or change it. The reason: whoever controls the computer by voice says "send mail", and the page understands s, e, n, d.',
+          'And show your shortcuts: a list under `?`, and small labels in the menu. A key that nobody knows helps nobody.',
+          { think: { q: 'Your app uses "Ctrl + S" for saving. Is that all right?', a: 'Yes, if it really saves, because people expect exactly this. Never take a browser key for something else, for example Ctrl + W or Ctrl + F.' } }
+        ]
+      },
+      {
         title: 'Never lose the focus',
         body: [
           'If the element with the focus is removed, the focus falls to `<body>`. The next Tab begins at the top of the page again. For somebody with a screen reader, everything suddenly goes silent.',
@@ -127,7 +149,9 @@
       { wrong: '`tabindex="1"` for something important.', right: 'It destroys the order of the page. Only 0 and -1.' },
       { wrong: '`outline: none`, because the ring is ugly.', right: 'Design a ring of your own with `:focus-visible`.' },
       { wrong: 'Changing the order with CSS.', right: 'Tab follows the HTML. Change it there.' },
-      { wrong: 'Removing an element that has the focus.', right: 'First move the focus, then remove.' }
+      { wrong: 'Removing an element that has the focus.', right: 'First move the focus, then remove.' },
+      { wrong: 'A shortcut with a single letter that also fires while somebody is typing.', right: 'Check first whether the focus is in a field, and let people switch it off.' },
+      { wrong: 'Using `accesskey`.', right: 'It collides with the browser and the screen reader. Use a careful listener and a visible list.' }
     ],
     say: [
       'I check three things: can I reach everything, do I see where I am, and does the order make sense? The order comes from the HTML, so I do not rearrange buttons with CSS, and use no positive tabindex.',
@@ -138,7 +162,8 @@
       ['The designer does not want a ring. What do you say?', 'With `:focus-visible` mouse users do not see it on buttons. For keyboard users it is indispensable, and the rules demand it.'],
       ['Does this matter on phones?', 'Yes. Many connect a keyboard, or use switches and screen readers that rely on the same order.'],
       ['When do you set the focus with JavaScript?', 'Only if something has happened that the user started: open a dialog, delete a row, show an error. Never for no reason.'],
-      ['How do you test it quickly?', 'Put the mouse away, and use the page once completely with Tab, Shift+Tab, Enter and Escape.']
+      ['How do you test it quickly?', 'Put the mouse away, and use the page once completely with Tab, Shift+Tab, Enter and Escape.'],
+      ['What do you look out for with keyboard shortcuts?', 'Not while typing in a field, no keys of the browser, single letters must be switched off if wanted, and there is a visible list of them.']
     ],
     quiz: [
       ['What decides the Tab order?', 'The order in the HTML.'],
@@ -146,7 +171,8 @@
       ['Which selector shows the ring only when it is useful?', '`:focus-visible`'],
       ['Why must a skip link not have `display: none`?', 'Then it could not receive the focus.'],
       ['How many tab stops does a toolbar need?', 'One.'],
-      ['Where does the focus go after a dialog is closed?', 'Back to the button that opened it.']
+      ['Where does the focus go after a dialog is closed?', 'Back to the button that opened it.'],
+      ['Why is `accesskey` hardly used?', 'Every browser needs other additional keys, and it collides with screen readers.']
     ],
     takeaways: [
       'Real buttons and links do almost everything by themselves.',

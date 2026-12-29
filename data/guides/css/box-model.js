@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Box model: content-box vs border-box',
     concepts: ['css', 'box model', 'box-sizing', 'layout', 'margins'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can calculate how wide a box really is, and explain why nearly every project uses `border-box`.',
     ask: ['What are the four **areas** of a box, from the inside out?', 'What does `width` measure with `content-box`, and with `border-box`?', 'Why do many projects set `border-box` on **everything**, and why include `::before` and `::after`?', 'When do two vertical margins **collapse**, and when do they not?'],
     plain: 'I write width: 200px, but the box is wider on the page. Why?',
@@ -23,7 +23,8 @@
       need: 'For the browser, **every** element is a rectangle, also a round button or a single word. This guide is about this rectangle.'
     },
     words: [
-      ['Content', 'The text or the picture in the middle.'], ['Padding', 'The space between the content and the border.'], ['Border', 'The line around it.'], ['Margin', 'The distance to other boxes.'], ['content-box', '`width` measures only the content. This is the default.'], ['border-box', '`width` measures everything up to the border.'], ['Margin collapse', 'Two vertical margins become one.'], ['Outline', 'A line outside that takes no space.']
+      ['Content', 'The text or the picture in the middle.'], ['Padding', 'The space between the content and the border.'], ['Border', 'The line around it.'], ['Margin', 'The distance to other boxes.'], ['content-box', '`width` measures only the content. This is the default.'], ['border-box', '`width` measures everything up to the border.'], ['Margin collapse', 'Two vertical margins become one.'], ['Outline', 'A line outside that takes no space.'],
+      ['Negative margin', 'A margin below zero. It pulls the box or its neighbour closer.']
     ],
     big: [
       'Each box has four areas:',
@@ -86,6 +87,25 @@
         ]
       },
       {
+        title: 'Margins below zero',
+        body: [
+          'Padding and width can never be negative, but a margin can. This looks like a mistake at first, but you meet it in many real layouts.',
+          { word: ['Negative margin', 'It pulls. What happens depends on the side: at the **top** and **left**, the box itself moves there. At the **bottom** and **right**, the neighbours come closer.'] },
+          { table: { title: 'Which side does what?', head: ['You write', 'Effect'], rows: [
+            ['`margin-top: -20px`', 'the box moves up and lies over the one before'],
+            ['`margin-left: -20px`', 'the box moves to the left'],
+            ['`margin-bottom: -20px`', 'the box stays, the **next** one moves up'],
+            ['`margin-inline: -16px`, without a width', 'the box becomes **wider**: 16 pixels on each side']
+          ] } },
+          'The last row is the most useful one. A page has a padding of 16 pixels, but one picture should go right up to the edge:',
+          { play: { id: 'bleed', title: 'Try it: a picture from edge to edge', task: 'Remove the negative margin. Then use `-32px`: what sticks out now?', html: "<style>\n  body { margin: 0; font-family: sans-serif; }\n  .page { padding: 16px; border: 1px solid grey; width: 240px; }\n  .wide { margin-inline: -16px; background: lightblue; color: black; padding: 12px 16px; }\n</style>\n<div class=\"page\">\n  <p>Normal text</p>\n  <div class=\"wide\">From edge to edge</div>\n  <p>Normal text</p>\n</div>" } },
+          'Why does it get wider? A block without a width fills its place: width of the parent minus both margins. Minus a negative number is plus.',
+          'With vertical collapsing there is an extra rule: a positive and a negative margin are **added**. 30 and -10 give 20.',
+          'In the past, people built whole column layouts with negative margins. Today `gap`, grid and `position: relative` do this more clearly. Keep them for the picture from edge to edge and for boxes that overlap on purpose.',
+          { think: { q: 'Two avatars in a row should overlap by 8 pixels. What do you write?', a: '`margin-left: -8px` on every avatar except the first one: `.avatar + .avatar { margin-left: -8px }`.' } }
+        ]
+      },
+      {
         title: 'Percent, and centring',
         body: [
           'A percentage in `width` means: of the width of the parent. That is what you expect. But for `padding` and `margin`, **top and bottom** are also calculated from the **width**. This surprises nearly everybody.',
@@ -139,7 +159,8 @@
       { wrong: '`* { box-sizing: border-box }` also covers `::before`.', right: 'No. Write `*::before, *::after` too.' },
       { wrong: 'Margins of 20 and 30 give 50.', right: 'Vertically in normal flow, they give 30.' },
       { wrong: '`width` on a `<span>`.', right: 'It has no effect. Use `inline-block` or `block`.' },
-      { wrong: '`padding-top: 50%` is half of the height.', right: 'It is half of the width of the parent.' }
+      { wrong: '`padding-top: 50%` is half of the height.', right: 'It is half of the width of the parent.' },
+      { wrong: '`width: calc(100% + 32px)` and a shift to the left for a full-width picture.', right: '`margin-inline: -16px` without a width does both.' }
     ],
     say: [
       'A box has four areas: content, padding, border and margin. With content-box, the default, width measures only the content, and padding and border come on top. With border-box, width measures everything up to the border.',
@@ -150,7 +171,8 @@
       ['The top margin of a child moves the whole parent. Why?', 'The two margins touch and collapse. Padding on the parent or `display: flow-root` prevents this.'],
       ['How do you make a square that adapts to the width?', '`aspect-ratio: 1`.'],
       ['What is the difference between `outline` and `border`?', 'A border takes space and belongs to the box. An outline is only drawn, and nothing moves.'],
-      ['Does `box-sizing` also change `max-width`?', 'Yes. `min-width`, `max-width` and the heights measure the same area as `width`.']
+      ['Does `box-sizing` also change `max-width`?', 'Yes. `min-width`, `max-width` and the heights measure the same area as `width`.'],
+      ['What does a negative margin do?', 'At the top and left it pulls the box itself, at the bottom and right it pulls the neighbours closer. A block without a width becomes wider with negative side margins.']
     ],
     quiz: [
       ['Name the four areas from the inside to the outside.', 'Content, padding, border, margin.'],
@@ -158,7 +180,8 @@
       ['The same with `border-box`?', '100.'],
       ['Margins of 40 below and 10 above meet in normal flow. How large is the gap?', '40.'],
       ['And in a flex column?', '50.'],
-      ['Which one does the background colour fill: padding or margin?', 'Padding.']
+      ['Which one does the background colour fill: padding or margin?', 'Padding.'],
+      ['Margins of 30px and -10px touch vertically. How large is the gap?', '20px. Positive and negative ones are added.']
     ],
     takeaways: [
       'Content, padding, border, margin.',

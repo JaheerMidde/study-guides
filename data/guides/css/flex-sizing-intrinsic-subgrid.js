@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'How Flexbox resolves sizes, intrinsic sizing, and subgrid',
     concepts: ['css', 'flexbox', 'flex-basis', 'intrinsic sizing', 'subgrid', 'layout algorithms'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can calculate by hand how wide a flex item becomes, say why one refuses to shrink, and line up the insides of cards with subgrid.',
     ask: ['Should all be **equally** wide, or as wide as their content?', 'What may shrink, and what never?', 'Should things in different boxes stand in one line?'],
     plain: 'Three columns with `flex: 1`, and nevertheless one is wider than the others. An icon is squashed although it has `width: 24px`. And in a row of cards the buttons stand at different heights. Flexbox seems to do what it likes. In truth it calculates, always in the same steps.',
@@ -90,6 +90,22 @@
         ]
       },
       {
+        title: 'The same hidden limit in a grid',
+        body: [
+          'You know the limit from flexbox: `min-width: auto`. Grid has it as well, only better hidden. It sits in the unit `fr`:',
+          { word: ['min-content', '`1fr` is short for `minmax(auto, 1fr)`. The first value is the lower limit, and `auto` means here: not narrower than the smallest size of the content.'] },
+          { play: { id: 'fr', title: 'Try it: two columns that are not equal', task: 'Replace both `1fr` with `minmax(0, 1fr)`. What must you add so that the long word does not stick out?', html: "<style>\n  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 260px; font-family: sans-serif; }\n  .grid div { background: lightblue; color: black; padding: 4px; }\n</style>\n<div class=\"grid\">\n  <div>Pneumonoultramicroscopicsilico</div>\n  <div>Short</div>\n</div>\n<script>\n  const show = [...document.querySelectorAll('.grid div')].map(d => Math.round(d.offsetWidth));\n  console.log('widths:', show.join(' and '));\n</script>" } },
+          'With `minmax(0, 1fr)` you say: the lower limit is zero. Now the columns are really equal. The word sticks out until you allow it to break with `overflow-wrap: anywhere`.',
+          { table: { title: 'Three ways to write a column', head: ['You write', 'Lower limit', 'Use it for'], rows: [
+            ['`1fr`', 'the longest word', 'texts that must not be cut off'],
+            ['`minmax(0, 1fr)`', '0', 'really equal columns, tables, code'],
+            ['`minmax(200px, 1fr)`', '200 pixels', 'cards with `auto-fit`']
+          ] } },
+          'The same applies in the other direction. A chat fills the window, and the list of messages should scroll. The row must be `minmax(0, 1fr)`. Otherwise it grows with the content, and the whole page scrolls instead of the list.',
+          { think: { q: 'A `<pre>` with long lines of code destroys your page grid, although it has `overflow: auto`. Why, and what helps?', a: 'The column `1fr` grows up to the longest line, so nothing is left to scroll. With `minmax(0, 1fr)` the column stays narrow, and the `<pre>` scrolls inside.' } }
+        ]
+      },
+      {
         title: 'Subgrid: line up the insides',
         body: [
           'Three cards side by side, each with title, text and button. If one title has two lines, everything below it moves down. The buttons are no longer in line. Flexbox cannot help, because each card only knows **itself**.',
@@ -131,7 +147,8 @@
       { wrong: '"`flex: 1` always gives equal columns."', right: 'Only with `min-width: 0`.' },
       { wrong: '`width: 24px` on an icon, and done.', right: 'Plus `flex: none`, otherwise it shrinks.' },
       { wrong: 'A fixed height for titles, so that the buttons are in line.', right: 'Breaks with the next long title. Subgrid.' },
-      { wrong: 'Subgrid without `grid-row: span`.', right: 'Then everything lies in one row.' }
+      { wrong: 'Subgrid without `grid-row: span`.', right: 'Then everything lies in one row.' },
+      { wrong: '`grid-template-columns: 1fr 1fr` for columns that must be exactly equal.', right: '`repeat(2, minmax(0, 1fr))`. Plain `1fr` cannot get narrower than its content.' }
     ],
     say: [
       'Flexbox calculates in four steps: starting size, free space, hand out or take away, check the limits. Whoever meets a limit is fixed, and the rest is calculated again.',
@@ -143,7 +160,8 @@
       ['Why do large ones give more when shrinking?', 'So that small ones do not disappear. If all gave the same number of pixels, an icon of 24 pixels would be gone first.'],
       ['How do you make a text with three dots in a flex item?', '`min-width: 0` on the item, and on the text `overflow: hidden; text-overflow: ellipsis; white-space: nowrap`.'],
       ['Can subgrid also take over columns?', 'Yes, `grid-template-columns: subgrid`. Useful for forms or lists whose columns should be the same in each line.'],
-      ['What about a header with logo, search and icons?', 'Logo and icons `flex: none`, the search `flex: 1` with `min-width: 0` and perhaps a `max-width`.']
+      ['What about a header with logo, search and icons?', 'Logo and icons `flex: none`, the search `flex: 1` with `min-width: 0` and perhaps a `max-width`.'],
+      ['Why are two `1fr` columns sometimes not equally wide?', '`1fr` means `minmax(auto, 1fr)`. The content sets the lower limit. With `minmax(0, 1fr)` this limit is gone.']
     ],
     quiz: [
       ['What is `flex: 1` written out in full?', '`flex: 1 1 0%`.'],
@@ -151,7 +169,8 @@
       ['By what is it weighted when shrinking?', '`flex-shrink` times starting size.'],
       ['Why does an item not become narrower?', '`min-width: auto`: the longest word.'],
       ['What is `fit-content`?', 'As the content, but at most the space there is.'],
-      ['Which two lines make a card a subgrid?', '`grid-row: span n` and `grid-template-rows: subgrid`.']
+      ['Which two lines make a card a subgrid?', '`grid-row: span n` and `grid-template-rows: subgrid`.'],
+      ['What is `1fr` short for?', '`minmax(auto, 1fr)`.']
     ],
     takeaways: [
       'Starting size, rest, share, limits.',
