@@ -94,7 +94,7 @@
             ['"I am still analysing."', "\"We now know: 4 of 10 searches find nothing. We still do not know why people type 'grey'.\""],
             ['"It is complicated."', '"There are two possible causes. By Thursday I will know which."']
           ] } },
-          'In the interview, exactly this is the core of the question. They do not want to hear that you found the brilliant solution. They want to hear that you **do not freeze** when nobody tells you what to do, and that others always knew where you stood.',
+          'In the interview, this is exactly the core of the question. They do not want to hear that you found the brilliant solution. They want to hear that you **do not freeze** when nobody tells you what to do, and that others always knew where you stood.',
           { think: { q: 'After the first stretch you know less than before. What do you report?', a: 'That is a result as well: "We thought it was the design. It is not. That saves us six weeks." Then name the next question and the next date.' } }
         ]
       },

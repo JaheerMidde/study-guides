@@ -50,7 +50,7 @@
         body: [
           { word: ['Inject', 'Make a parameter out of the hidden thing, with the normal case as the default value:'] },
           { play: { id: 'greet', title: 'Try it: test each hour', js: "function greet(now = new Date()) {\n  return now.getHours() < 12 ? 'Good morning' : 'Good evening';\n}\n\nconsole.log('now:', greet());\nfor (const time of ['08:00', '11:59', '12:00', '23:00']) {\n  console.log(time, greet(new Date('2027-03-01T' + time)));\n}", task: 'Add "Good afternoon" for 12 to 17 o\'clock, and test the exact borders.' } },
-          'In normal use nothing changes: `greet()`. In a test you hand in the time that you need. This is already dependency injection. No framework, no new file.',
+          'In normal use nothing changes: `greet()`. In a test you hand in the time that you need. That is already dependency injection. No framework, no new file.',
           { think: { q: 'Why is this better than changing the clock of the computer in the test?', a: 'Because it is visible and does not disturb other tests. A parameter belongs to this one call only.' } }
         ]
       },

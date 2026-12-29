@@ -102,7 +102,7 @@
           'Such a table shows in the interview that you do not mix up the tasks. "Which part would you change for a drawing program?" Only the first two.',
           'And after a break? Both sides say **what they already have**: "from Asha up to 41, from Ravi up to 17". Then each sends what the other lacks. No comparison of whole texts is necessary:',
           { play: { id: 'missing', title: 'Try it: only what is missing', task: 'Let the server know nothing at all, `{}`. What is sent then?', js: "const device = [['asha', 40], ['asha', 41], ['asha', 42], ['ravi', 17]];           // changes that lie on the device\nconst server = [['asha', 40], ['ravi', 17], ['ravi', 18], ['ravi', 19]];\n\nconst known = list => list.reduce((have, [who, n]) => ({ ...have, [who]: Math.max(have[who] ?? 0, n) }), {});\nconst lacking = (list, have) => list.filter(([who, n]) => n > (have[who] ?? 0));\n\nconsole.log('the device has:', known(device));\nconsole.log('the server has:', known(server));\nconsole.log('device sends:  ', lacking(device, known(server)).map(x => x.join(':')));\nconsole.log('server sends:  ', lacking(server, known(device)).map(x => x.join(':')));" } },
-          'This small list of numbers is called a **state vector**. In Yjs, exactly this is sent first after each connection.',
+          'This small list of numbers is called a **state vector**. In Yjs, this is exactly what is sent first after each connection.',
           { think: { q: 'Why may you conclude "up to 42" from the highest number?', a: 'Because each person numbers their own changes without a gap and sends them in order. If 41 were missing, 42 would have to wait until it arrives.' } }
         ]
       },

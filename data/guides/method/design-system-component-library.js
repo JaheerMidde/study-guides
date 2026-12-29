@@ -203,7 +203,7 @@
     takeaways: [
       'The teams are the customers.',
       'Cut parts, not switches.',
-      'Names say what for.',
+      'Names say what something is for.',
       'One button costs one button.',
       'Break only what nobody uses.'
     ],

@@ -22,7 +22,7 @@
     plain: 'You know chats with an AI: a field at the bottom, question and answer above. It looks simple. What do you have to think of so that nothing gets mixed up and nothing jumps?',
     start: {
       know: 'You know React with a reducer, and that an answer arrives in pieces (streaming). You know a chat between people. New here is a partner that answers in pieces, and can be stopped or asked again.',
-      need: 'Most difficulties disappear if the data have the right shape. So we start with this question: what does a conversation look like as an object?'
+      need: 'Most difficulties disappear if the data has the right shape. So we start with this question: what does a conversation look like as an object?'
     },
     words: [
       ['Turn', 'One question with all its answers.'], ['Status', 'What an answer is doing: waiting, writing, done, stopped, failed.'], ['Reducer', 'A function: old state + action = new state.'], ['Race', 'Two things run at the same time, and the order is not certain.'], ['Follow', 'The page scrolls along while text is being added.'], ['Input method', 'A program for typing Japanese, Chinese or Hindi. In it, Enter chooses a word.'], ['memo', 'A component is only rendered again if its props have changed.'], ['Live region', 'Text that is read out when it changes.'],
@@ -105,7 +105,7 @@
       {
         title: 'Was this helpful? Feedback',
         body: [
-          'Two small thumbs below each answer. They cost little and are useful, if you know what for.',
+          'Two small thumbs below each answer. They cost little and are useful, if you know what they are for.',
           { word: ['Feedback', 'One press, and it is stored **together with everything that led to the answer**: question, answer, version of the instructions, documents used. A thumb without this is worthless.'] },
           { lines: { title: 'one report', lang: 'json', rows: [
             ['{ "answer": "a2", "turn": "t1",', 'Which answer was it? With two answers to one question this is important.'],

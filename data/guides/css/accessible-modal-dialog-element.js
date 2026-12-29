@@ -64,7 +64,7 @@
       {
         title: 'Give it a name',
         body: [
-          { word: ['Accessible name', 'When it opens, the screen reader says: "Dialog", and then the name. Without a name you hear only "Dialog", and does not know what for.'] },
+          { word: ['Accessible name', 'When it opens, the screen reader says: "Dialog", and then the name. Without a name you hear only "Dialog", and do not know what it is for.'] },
           'So connect it with its heading:',
           { lines: { title: 'A good question', lang: 'html', rows: [
             ['<dialog aria-labelledby="question">', 'The name is in the element with this id.'],

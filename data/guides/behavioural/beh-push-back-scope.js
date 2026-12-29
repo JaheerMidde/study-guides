@@ -182,7 +182,7 @@
       ['Why is "I will try" dangerous?', 'The other person hears a yes and plans with it. Say what will be ready for certain, and what only if everything goes well.']
     ],
     takeaways: [
-      'First ask what for.',
+      'First ask what it is for.',
       'Numbers instead of a feeling.',
       'A choice instead of a no.',
       'Say what is not included.',
