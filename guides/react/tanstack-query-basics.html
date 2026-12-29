@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>TanStack Query basics: fetch, cache and update server data in React · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/tanstack-query-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">tanstack-query-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 92 of 367</span><span class="tag chip id-chip">tanstack-query-basics</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-fetching">data-fetching</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a></p>
+  <h1>TanStack Query basics: fetch, cache and update server data in React</h1>
+  <p class="lede">After this guide you can load data with useQuery, explain query keys, stale data and background refetching, and update the screen after a change with useMutation and invalidation.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What problem does TanStack Query solve that <code>useEffect</code> plus <code>fetch</code> does not?</li><li>What is a <b>query key</b>, and why must it contain every input?</li><li>What do <b>stale</b> and <b>fresh</b> mean, and when does it fetch again?</li><li>How do you refresh a list after you saved something?</li></ol></div>
+    <p>In everyday words: <em>“I fetch data in <code>useEffect</code> and keep it in <code>useState</code>. Then I need loading flags, errors, retries, a cache, and a refresh after saving. Is there a simpler way?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know components, props, state and <code>useEffect</code>, and how <code>fetch</code> returns a promise.</p><p>Think of TanStack Query as a <b>shared memory for server data</b>. You say what you want with a key and how to get it with a function. The library decides when to fetch, keeps the answer, and tells every component that uses it.</p><p>It helps to read <a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> and <a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Server state</dt><dd>Data that lives on a server, such as orders or products. Your app only holds a copy, which can be out of date.</dd></div><div><dt>Query key</dt><dd>An array that names the data, such as <code>['orders', userId]</code>. Same key, same cached data.</dd></div><div><dt>Query function</dt><dd>The function that actually fetches the data and returns a promise.</dd></div><div><dt>Stale</dt><dd>Data that may be out of date. Stale data is still shown, but it is fetched again at certain moments.</dd></div><div><dt>Mutation</dt><dd>A change on the server, such as saving or deleting. Run with <code>useMutation</code>.</dd></div><div><dt>Invalidate</dt><dd>Mark cached data as stale, so that it is fetched again.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-tanstack-query-basics-cache"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One cache for many components"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="tanstack-query-basics-cache-t tanstack-query-basics-cache-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tanstack-query-basics-cache-t">One cache for many components</title><desc id="tanstack-query-basics-cache-d">Two components ask for the key orders 17. The cache makes one request to the server and gives both the same answer.</desc><rect class="f-blue" x="10" y="20" width="120" height="46" rx="8"/><text class="d-bold d-mid" x="70" y="48">Orders list</text><rect class="f-blue" x="10" y="100" width="120" height="46" rx="8"/><text class="d-bold d-mid" x="70" y="128">Order count</text><path class="d-arrow" d="M134 43 H170"/><path class="d-arrow" d="M134 123 H170"/><rect class="f-yellow" x="174" y="50" width="90" height="66" rx="8"/><text class="d-bold d-mid" x="219" y="79">cache</text><text class="d-dim d-small d-mid" x="219" y="97">['orders', 17]</text><path class="d-arrow" d="M268 83 H290"/><rect class="f-green" x="294" y="58" width="56" height="50" rx="8"/><text class="d-bold d-mid" x="322" y="88">API</text></svg></div>
+  <figcaption>Same key, one request, one shared copy.</figcaption></figure><p>Two components that ask for the same key share one request and one copy. The first one starts the fetch, the second one waits for the same answer.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: What goes wrong with useEffect and fetch</h3><div class="new-word"><p><b>Server state:</b> It is not yours. Someone else can change it at any time. So your copy needs loading, errors, retries, caching and refreshing. Writing that by hand in every component is a lot of code, and easy to get wrong.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">the hand-written way</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="the hand-written way"><code><span class="k">function</span> <span class="f">Orders</span>({ userId }) {
+  <span class="k">const</span> [data, setData] = <span class="f">useState</span>(<span class="n">null</span>);
+  <span class="k">const</span> [error, setError] = <span class="f">useState</span>(<span class="n">null</span>);
+  <span class="k">const</span> [loading, setLoading] = <span class="f">useState</span>(<span class="n">true</span>);
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">let</span> ignore = <span class="n">false</span>;
+    <span class="f">setLoading</span>(<span class="n">true</span>);
+    <span class="f">fetch</span>(<span class="s">`/api/orders?user=${userId}`</span>)
+      .<span class="f">then</span>(r =&gt; { <span class="k">if</span> (!r.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(r.status); <span class="k">return</span> r.<span class="f">json</span>(); })
+      .<span class="f">then</span>(d =&gt; { <span class="k">if</span> (!ignore) <span class="f">setData</span>(d); })
+      .<span class="k">catch</span>(e =&gt; { <span class="k">if</span> (!ignore) <span class="f">setError</span>(e); })
+      .<span class="k">finally</span>(() =&gt; { <span class="k">if</span> (!ignore) <span class="f">setLoading</span>(<span class="n">false</span>); });
+    <span class="k">return</span> () =&gt; { ignore = <span class="n">true</span>; };
+  }, [userId]);
+  <span class="c">// and still: no cache, no retry, no refresh after saving</span>
+}</code></pre>
+  <div class="walk-note"><p>Every component that needs orders repeats this.</p><p>Two components on one page make two identical requests.</p></div></div><div class="think"><p><b>Stop and think.</b> The user switches to another tab for ten minutes and comes back. What does this component show?</p><details class="qa"><summary>Show the answer</summary><p>The old orders from ten minutes ago. Nothing tells it to fetch again.</p></details></div><h3>Step 2: useQuery: say what and how</h3><div class="new-word"><p><b>Query key:</b> The name of the data. Put <b>every</b> input of the fetch in it, such as the user id or the page number. A new key means new data.</p></div><div class="new-word"><p><b>Query function:</b> Any function that returns a promise. It must throw on errors, because <code>fetch</code> does not throw for a 404 or 500 by itself.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">orders.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="orders.jsx"><code><span class="k">import</span> { useQuery } <span class="k">from</span> <span class="s">'@tanstack/react-query'</span>;
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">getOrders</span>(userId) {
+  <span class="k">const</span> r = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api/orders?user=${userId}`</span>);
+  <span class="k">if</span> (!r.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Request failed: '</span> + r.status);
+  <span class="k">return</span> r.<span class="f">json</span>();
+}
+
+<span class="k">function</span> <span class="f">Orders</span>({ userId }) {
+  <span class="k">const</span> { data, isPending, isError, error } = <span class="f">useQuery</span>({
+    queryKey: [<span class="s">'orders'</span>, userId],
+    queryFn: () =&gt; <span class="f">getOrders</span>(userId),
+  });
+  <span class="k">if</span> (isPending) <span class="k">return</span> &lt;p&gt;Loading…<span class="t">&lt;/p</span>&gt;;
+  <span class="k">if</span> (isError) <span class="k">return</span> &lt;p&gt;Could not load: {error.message}<span class="t">&lt;/p</span>&gt;;
+  <span class="k">return</span> &lt;ul&gt;{data.<span class="f">map</span>(o =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={o.id}&gt;{o.total}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;;
+}</code></pre>
+  <div class="walk-note"><p><b><code>isPending</code></b> is true while there is no data yet.</p><p>When <code>userId</code> changes, the key changes, and the right orders load. An old answer can never overwrite a new one.</p></div></div><div class="think"><p><b>Stop and think.</b> A teammate writes <code>queryKey: ['orders']</code> and uses <code>userId</code> inside <code>queryFn</code>. What goes wrong when the user changes?</p><details class="qa"><summary>Show the answer</summary><p>The key is the same for every user, so the cached orders of the first user are shown for the second. Every input belongs in the key.</p></details></div><h3>Step 3: Stale and fresh, and when it fetches again</h3><div class="new-word"><p><b>Stale:</b> By default, cached data counts as stale at once. It is still shown immediately, and fetched again in the background when a component using it appears, when the window gets focus again, or when the network comes back.</p></div><div class="svg-stepper" data-stepper id="stepper-tanstack-query-basics-swr">
+  <div class="stepper-head"><b>Show the cache, fetch in the background</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Show the cache, fetch in the background"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="tanstack-query-basics-swr-t tanstack-query-basics-swr-d" preserveAspectRatio="xMidYMid meet">
+  <title id="tanstack-query-basics-swr-t">Show the cache, fetch in the background</title><desc id="tanstack-query-basics-swr-d">First visit: loading, then data. Later visit: cached data at once, a background request, then new data replaces it quietly.</desc><g class="step-frame" data-caption="First time: nothing in the cache. The list shows Loading while the request runs."><rect class="f-grey" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">list</text><text class="d-dim d-small d-mid" x="90" y="76">Loading…</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-yellow" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">request</text><text class="d-dim d-small d-mid" x="270" y="76">running</text></g><g class="step-frame" data-caption="The answer arrives, goes into the cache, and the list shows it."><rect class="f-green" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">list</text><text class="d-dim d-small d-mid" x="90" y="76">3 orders</text><rect class="f-blue" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">cache</text><text class="d-dim d-small d-mid" x="270" y="76">3 orders</text></g><g class="step-frame" data-caption="The user comes back to the tab. The stale copy is shown at once, and a request starts in the background."><rect class="f-green" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">list</text><text class="d-dim d-small d-mid" x="90" y="76">3 orders</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-yellow" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">background</text><text class="d-dim d-small d-mid" x="270" y="76">refetch</text></g><g class="step-frame is-last" data-caption="The new answer has 4 orders. The cache and the list update without any loading spinner."><rect class="f-green" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">list</text><text class="d-dim d-small d-mid" x="90" y="76">4 orders</text><rect class="f-blue" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">cache</text><text class="d-dim d-small d-mid" x="270" y="76">4 orders</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>First time: nothing in the cache. The list shows Loading while the request runs.</li><li>The answer arrives, goes into the cache, and the list shows it.</li><li>The user comes back to the tab. The stale copy is shown at once, and a request starts in the background.</li><li>The new answer has 4 orders. The cache and the list update without any loading spinner.</li></ol>
+  <div class="stepper-controls"></div></div><h4>Settings you will meet first</h4><div class="scroll" tabindex="0" role="region" aria-label="Settings you will meet first"><table>
+  <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">Means</th></tr></thead>
+  <tbody><tr><th scope="row"><code>staleTime</code></th><td>0</td><td>how long data counts as fresh, with no refetch</td></tr><tr><th scope="row"><code>gcTime</code></th><td>5 minutes</td><td>how long unused data stays in the cache</td></tr><tr><th scope="row"><code>retry</code></th><td>3 tries</td><td>failed requests are tried again with growing pauses</td></tr><tr><th scope="row"><code>refetchOnWindowFocus</code></th><td>on</td><td>fetch stale data again when the tab is used again</td></tr></tbody></table></div>
+  <div class="play" data-play="js" id="play-tanstack-query-basics-fresh">
+  <h3>Try it: when does it fetch again?</h3><p>Set <code>staleTime</code> to 60000 and run again. Which visits fetch now?</p>
+  <label for="play-tanstack-query-basics-fresh-code">Your code</label>
+  <textarea id="play-tanstack-query-basics-fresh-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">// A small model of the rule. Times are in milliseconds.
+const staleTime = 0;
+let fetchedAt = null, fetches = 0;
+
+function visit(now, reason) {
+  const fresh = fetchedAt !== null &amp;&amp; now - fetchedAt &lt; staleTime;
+  if (fetchedAt === null || !fresh) { fetches++; fetchedAt = now; console.log(now, reason, '-&gt; fetch'); }
+  else console.log(now, reason, '-&gt; use cache only');
+}
+
+visit(0, 'list mounts');
+visit(5000, 'second component mounts');
+visit(30000, 'window focus');
+console.log('fetches:', fetches);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-tanstack-query-basics-fresh-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-tanstack-query-basics-fresh-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> A list of countries never changes. Which setting do you change?</p><details class="qa"><summary>Show the answer</summary><p><code>staleTime: Infinity</code>. Then the data stays fresh, and it is not fetched again while it is in the cache.</p></details></div><h3>Step 4: Change data with useMutation</h3><div class="new-word"><p><b>Mutation:</b> A change on the server. <code>useMutation</code> gives you <code>mutate</code> to start it, and flags such as <code>isPending</code> and <code>isError</code> to show its state.</p></div><div class="new-word"><p><b>Invalidate:</b> After the change, the cached list is out of date. <code>queryClient.invalidateQueries({ queryKey: ['orders'] })</code> marks every query whose key starts with <code>'orders'</code> as stale, and refetches the ones on screen.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">add-order.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="add-order.jsx"><code><span class="k">import</span> { useMutation, useQueryClient } <span class="k">from</span> <span class="s">'@tanstack/react-query'</span>;
+
+<span class="k">function</span> <span class="f">AddOrder</span>({ userId }) {
+  <span class="k">const</span> queryClient = <span class="f">useQueryClient</span>();
+  <span class="k">const</span> add = <span class="f">useMutation</span>({
+    mutationFn: order =&gt; <span class="f">fetch</span>(<span class="s">'/api/orders'</span>, { method: <span class="s">'POST'</span>, body: JSON.<span class="f">stringify</span>(order) }),
+    onSuccess: () =&gt; queryClient.<span class="f">invalidateQueries</span>({ queryKey: [<span class="s">'orders'</span>] }),
+  });
+  <span class="k">return</span> (
+    <span class="t">&lt;button</span> <span class="a">disabled</span>={add.isPending} <span class="a">onClick</span>={() =&gt; add.<span class="f">mutate</span>({ userId, item: <span class="s">'phone'</span> })}&gt;
+      {add.isPending ? <span class="s">'Saving…'</span> : <span class="s">'Add order'</span>}
+    <span class="t">&lt;/button</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><b><code>onSuccess</code></b> runs after the server said yes. Then the list is fetched again.</p><p><b><code>disabled={add.isPending}</code></b> stops a double click from saving twice.</p></div></div><div class="play" data-play="js" id="play-tanstack-query-basics-prefix">
+  <h3>Try it: which queries does an invalidate touch?</h3><p>Invalidate <code>['orders', 17]</code> instead. Which keys are marked now?</p>
+  <label for="play-tanstack-query-basics-prefix-code">Your code</label>
+  <textarea id="play-tanstack-query-basics-prefix-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">const cached = [['orders', 17], ['orders', 23, { page: 2 }], ['products'], ['orders']];
+
+// A key matches when it starts with the same parts.
+const startsWith = (key, prefix) =&gt; prefix.every((p, i) =&gt; JSON.stringify(key[i]) === JSON.stringify(p));
+
+const target = ['orders'];
+for (const key of cached) {
+  console.log(JSON.stringify(key), startsWith(key, target) ? 'stale, refetch if on screen' : 'untouched');
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-tanstack-query-basics-prefix-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-tanstack-query-basics-prefix-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why invalidate <code>['orders']</code> and not <code>['orders', userId]</code>?</p><details class="qa"><summary>Show the answer</summary><p>Keys match by their start. <code>['orders']</code> refreshes every orders list, for any user or page. A narrower key is fine when you know exactly which list changed.</p></details></div><h3>Step 5: Set it up once</h3><p>The cache lives in a <code>QueryClient</code>. Create it once, outside of components, and give it to the app with a provider:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">main.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="main.jsx"><code><span class="k">import</span> { QueryClient, QueryClientProvider } <span class="k">from</span> <span class="s">'@tanstack/react-query'</span>;
+
+<span class="k">const</span> queryClient = <span class="k">new</span> <span class="f">QueryClient</span>();
+
+<span class="f">createRoot</span>(document.<span class="f">getElementById</span>(<span class="s">'root'</span>)).<span class="f">render</span>(
+  <span class="t">&lt;QueryClientProvider</span> <span class="a">client</span>={queryClient}&gt;
+    <span class="t">&lt;App</span> /&gt;
+  <span class="t">&lt;/QueryClientProvider</span>&gt;
+);</code></pre>
+  <div class="walk-note"><p>Creating the client inside a component would make a new, empty cache on every render.</p><p>In server-rendered apps, create one client <b>per request</b> on the server, so users never share a cache.</p></div></div><div class="think"><p><b>Stop and think.</b> Is TanStack Query a replacement for Redux or Zustand?</p><details class="qa"><summary>Show the answer</summary><p>Only for server data. Things like an open menu or a form draft are client state, and still belong in <code>useState</code> or a store.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Loading more pages</h3><p><code>useInfiniteQuery</code> keeps a list of pages and gives you <code>fetchNextPage</code>. It fits infinite scroll and &quot;load more&quot; buttons.</p><h3>Optimistic updates</h3><p>A mutation can change the cache before the server answers, so the screen updates at once, and roll back with <code>onError</code> if it fails.</p><h3>Suspense</h3><p><code>useSuspenseQuery</code> lets a <code>&lt;Suspense&gt;</code> boundary show the loading state, so the component itself always has data.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A product page with a search box. The key holds the search text, so each search is cached on its own.</p><div class="lines-box"><p class="lines-title">search.jsx, line by line</p><dl class="by-line"><div><dt><code><span class="k">const</span> [q, setQ] = <span class="f">useState</span>(<span class="s">''</span>);</code></dt><dd>The search text is client state.</dd></div><div><dt><code><span class="k">const</span> query = <span class="f">useQuery</span>({</code></dt><dd>Ask the cache for the results.</dd></div><div><dt><code>  queryKey: [<span class="s">'products'</span>, { q }],</code></dt><dd>The text is part of the key. Typing &quot;pen&quot; again later shows the cached answer at once.</dd></div><div><dt><code>  queryFn: () =&gt; <span class="f">searchProducts</span>(q),</code></dt><dd>How to fetch when the cache has nothing usable.</dd></div><div><dt><code>  enabled: q.length &gt;= <span class="n">2</span>,</code></dt><dd>Do not search for one letter.</dd></div><div><dt><code>  placeholderData: keepPreviousData,</code></dt><dd>Keep showing the last results while the new ones load, so the list does not flash empty.</dd></div><div><dt><code>});</code></dt><dd>Read <code>query.data</code>, <code>query.isPending</code> and <code>query.isFetching</code> below.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Leaving an input of the fetch out of the query key.</p><p><span class="right">Right</span> Put every input in the key, or users see each other's cached data.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A query function that does not throw on HTTP errors.</p><p><span class="right">Right</span> Check <code>response.ok</code> and throw, or a 500 counts as success.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Creating the QueryClient inside a component.</p><p><span class="right">Right</span> Create it once outside, or the cache is lost on every render.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Copying query data into <code>useState</code>.</p><p><span class="right">Right</span> Read <code>data</code> directly. A copy goes out of date when the query refetches.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Forgetting to invalidate after a mutation.</p><p><span class="right">Right</span> Invalidate the affected keys in <code>onSuccess</code>, so lists show the change.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“TanStack Query manages server state: data that lives on a server and can change without us. I describe it with a query key and a query function, and the library fetches, caches, dedupes and retries.”</p><p>“Every input of the fetch goes in the key. Data is stale right away by default, so it is shown from the cache and refetched in the background when a component mounts, the window regains focus, or the network reconnects. staleTime makes data fresh for longer, and gcTime decides when unused data is removed.”</p><p>“Changes go through useMutation, and in onSuccess I invalidate the related keys so the lists refetch. Client state like an open dialog stays in React state.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What is the difference between <code>isPending</code> and <code>isFetching</code>?</summary><p><code>isPending</code> means no data yet. <code>isFetching</code> is true during any request, also a background refetch while old data is shown.</p></details><details class="qa"><summary>How do you share the cache between server and client in Next.js?</summary><p>Prefetch on the server, dehydrate the cache into the page, and hydrate it on the client.</p></details><details class="qa"><summary>How do you stop a query from running until you have an id?</summary><p>Set <code>enabled: Boolean(id)</code>.</p></details><details class="qa"><summary>What does structural sharing do?</summary><p>If the new answer has the same content, the old objects are kept, so memoised components do not render again.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What must every query key contain?</summary><h4>Answer</h4><p>Every input of the fetch.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is the default <code>staleTime</code>?</summary><h4>Answer</h4><p>0, so data is stale right away.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How long does unused data stay in the cache by default?</summary><h4>Answer</h4><p>5 minutes.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you refresh a list after saving?</summary><h4>Answer</h4><p>Invalidate its query key in <code>onSuccess</code> of the mutation.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does <code>fetch</code> throw on a 404?</summary><h4>Answer</h4><p>No. The query function must check <code>ok</code> and throw.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Is an open dialog server state?</summary><h4>Answer</h4><p>No. It is client state.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Server state is a copy that can go out of date. Let a library manage it.</li><li>useQuery needs a query key with every input, and a query function that throws on errors.</li><li>Stale data is shown at once and refetched in the background.</li><li>useMutation plus invalidateQueries keeps lists up to date after changes.</li><li>Create one QueryClient and keep client state in React.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults" target="_blank" rel="noopener noreferrer">TanStack Query: Important defaults</a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/query-keys" target="_blank" rel="noopener noreferrer">TanStack Query: Query keys</a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations" target="_blank" rel="noopener noreferrer">TanStack Query: Invalidations from mutations</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../redux/rtk-query-vs-tanstack-query.html">RTK Query versus TanStack Query: server state versus client state</a> <span class="tag Medium">Medium</span></li><li><a href="../react/tanstack-query-mfe.html">Share TanStack Query state across micro-frontends without refetch storms or cache bloat</a> <span class="tag Hard">Hard</span></li><li><a href="../react/custom-hooks-debounce-fetch.html">Write custom hooks: useDebouncedValue and a small, correct useFetch</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tanstack-query-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/custom-hooks-debounce-fetch.html"><small>Previous</small>Write custom hooks: useDebouncedValue and a small, correct useFetch</a><a class="next" href="../react/refactor-form-usereducer.html"><small>Next</small>Refactor a form with 9 useState calls into a useReducer</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>tanstack-query-basics</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

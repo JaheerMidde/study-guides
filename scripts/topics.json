@@ -4319,5 +4319,36 @@
    "Hash routing": "hashchange",
    "Navigation API": "Navigation API"
   }
+ },
+ "tanstack-query-basics": {
+  "topics": {
+   "Server state versus client state": [
+    "Server state",
+    "client state"
+   ],
+   "useQuery with queryKey and queryFn": [
+    "useQuery",
+    "queryKey",
+    "queryFn"
+   ],
+   "Every input in the key": "Every input|every input",
+   "Query function must throw on HTTP errors": "throw",
+   "Stale by default and background refetch": [
+    "Stale",
+    "background"
+   ],
+   "staleTime and gcTime defaults": [
+    "staleTime",
+    "gcTime",
+    "5 minutes"
+   ],
+   "Retries": "retry",
+   "useMutation and invalidateQueries": [
+    "useMutation",
+    "invalidateQueries"
+   ],
+   "QueryClient created once": "QueryClientProvider",
+   "isPending versus isFetching": "isFetching"
+  }
  }
 }

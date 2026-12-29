@@ -200,11 +200,12 @@ const TRACK_ROADMAPS = {
   react: {
     code: 'rp',
     headline: 'React & Performance, explained from zero',
-    intro: '41 guides from props vs state and why components re-render to profiling 5,000-row catalogs, Core Web Vitals, hydration bugs, Zustand leaks and Lighthouse CI. Assumes basic JavaScript and JSX.',
+    intro: '42 guides from props vs state and why components re-render to profiling 5,000-row catalogs, Core Web Vitals, hydration bugs, Zustand leaks and Lighthouse CI. Assumes basic JavaScript and JSX.',
     cols: { Easy: 'Easy: mental model', Medium: 'Medium: hooks and debug', Hard: 'Hard: prod scale & CWV' },
     sections: { Easy: 'Easy: how React thinks and renders', Medium: 'Medium: real hooks, bugs and profiling', Hard: 'Hard: production performance, Next.js and state' },
     caption: 'Each arrow means "read this one first". Understanding re-renders, Context and Core Web Vitals unlocks the Profiler guide, stale-closure fixes, INP/LCP/CLS investigations and production Zustand/TanStack architecture.',
     labels: {
+      'tanstack-query-basics': "TanStack Query basics",
       'props-vs-state': 'Props vs state',
       'virtual-dom-reconciliation-keys': 'VDOM & list keys',
       'usestate-vs-useref': 'useState vs useRef',
@@ -248,6 +249,9 @@ const TRACK_ROADMAPS = {
       'fiber-concurrent-rendering': 'Fiber, concurrency'
     },
     edges: [
+      ['fix-fetch-race', 'tanstack-query-basics'],
+      ['tanstack-query-basics', 'tanstack-query-mfe'],
+
       ['props-vs-state', 'refactor-form-usereducer'],
       ['virtual-dom-reconciliation-keys', 'virtualisation'],
       ['usestate-vs-useref', 'stale-closure-countdown'],
