@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Build a small client-side router with the History API · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/history-api-router">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">history-api-router</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 76 of 366</span><span class="tag chip id-chip">history-api-router</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/routing">routing</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser-apis">browser-apis</a></p>
+  <h1>Build a small client-side router with the History API</h1>
+  <p class="lede">After this guide you can explain how a single-page app changes the address without reloading, and build a small router with links, back and forward, and route parameters.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How does a single-page app change the URL without loading a new page?</li><li>What do <code>pushState</code> and the <code>popstate</code> event do?</li><li>How do you match <code>/product/42</code> to a route with a parameter?</li><li>What must the <b>server</b> do so that a reload on <code>/product/42</code> still works?</li></ol></div>
+    <p>In everyday words: <em>“In React Router or Next.js, I click a link, the address changes and the page updates, but nothing reloads. How does that work underneath?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know DOM events, event delegation and <code>URL</code>.</p><p>A router does three small jobs: <b>change the address</b> without loading, <b>draw the right view</b> for the address, and <b>react</b> when the user presses back or forward. The browser gives you one tool for each.</p><p>It helps to read <a href="../vanilla/event-delegation-helper.html">Event Delegation Helper</a> and <a href="../web/page-load.html">How does a browser load a page?</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Single-page app</dt><dd>A site that loads one HTML page once, then swaps views with JavaScript.</dd></div><div><dt>History stack</dt><dd>The list of addresses behind the back and forward buttons of one tab.</dd></div><div><dt>pushState</dt><dd><code>history.pushState(state, '', url)</code> adds a new entry to the history stack and changes the address bar, without loading anything.</dd></div><div><dt>popstate</dt><dd>An event on <code>window</code> that fires when the user moves through the history stack, for example with the back button.</dd></div><div><dt>Route</dt><dd>A rule that connects an address pattern, such as <code>/product/:id</code>, with a view.</dd></div><div><dt>Fallback</dt><dd>A server rule that sends <code>index.html</code> for every unknown path, so that the app can draw the route itself.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-history-api-router-jobs"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The three jobs of a router"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="history-api-router-jobs-t history-api-router-jobs-d" preserveAspectRatio="xMidYMid meet">
+  <title id="history-api-router-jobs-t">The three jobs of a router</title><desc id="history-api-router-jobs-d">A click on a link calls pushState and render. Back or forward fires popstate, which calls render. render reads the address and draws the matching view.</desc><rect class="f-blue" x="10" y="20" width="150" height="50" rx="8"/><text class="d-bold d-mid" x="85" y="41">link click</text><text class="d-dim d-small d-mid" x="85" y="59">pushState</text><rect class="f-yellow" x="10" y="100" width="150" height="50" rx="8"/><text class="d-bold d-mid" x="85" y="121">back / forward</text><text class="d-dim d-small d-mid" x="85" y="139">popstate</text><path class="d-arrow" d="M164 45 H196"/><path class="d-arrow" d="M164 125 H196"/><rect class="f-green" x="200" y="50" width="150" height="70" rx="8"/><text class="d-bold d-mid" x="275" y="72">render()</text><text class="d-dim d-small d-mid" x="275" y="90">reads location</text><text class="d-dim d-small d-mid" x="275" y="108">draws the view</text></svg></div>
+  <figcaption>Both ways end in the same render function.</figcaption></figure><p>Libraries such as React Router add nice features, but underneath they do these three jobs with the same browser tools.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Change the address without loading</h3><div class="new-word"><p><b>Single-page app:</b> A normal link makes the browser fetch a new HTML page. An app that wants to stay loaded must stop that and draw the new view itself.</p></div><div class="new-word"><p><b>History stack:</b> Every tab keeps a list of the addresses you visited. Back moves one step down, forward one step up.</p></div><div class="new-word"><p><b>pushState:</b> Adds an entry and shows the new address. It does <b>not</b> load the page and does <b>not</b> fire any event. Your code must draw the view itself.</p></div><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">navigate.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="navigate.js"><code><span class="k">function</span> <span class="f">navigate</span>(path) {
+  history.<span class="f">pushState</span>({}, <span class="s">''</span>, path);
+  <span class="f">render</span>(location.pathname);
+}</code></pre>
+  <div class="walk-note"><p>The address bar now shows <code>path</code>, and the back button will return to the old address.</p><p>The new address must have the same origin. Another domain throws a <code>SecurityError</code>.</p></div></div><div class="think"><p><b>Stop and think.</b> You call <code>pushState</code> and forget to call <code>render</code>. What does the user see?</p><details class="qa"><summary>Show the answer</summary><p>A new address in the bar, but the old view on the page. <code>pushState</code> only changes the history and the address.</p></details></div><h3>Step 2: React to back and forward</h3><div class="new-word"><p><b>popstate:</b> Fires on <code>window</code> when the active history entry changes because the user pressed back or forward, or code called <code>history.back()</code>. Calling <code>pushState</code> yourself does not fire it.</p></div><div class="svg-stepper" data-stepper id="stepper-history-api-router-back">
+  <div class="stepper-head"><b>The history stack</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The history stack"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="history-api-router-back-t history-api-router-back-d" preserveAspectRatio="xMidYMid meet">
+  <title id="history-api-router-back-t">The history stack</title><desc id="history-api-router-back-d">Two pushes add shop and product 42. Back moves to shop and fires popstate. A new push to cart removes the forward entry.</desc><g class="step-frame" data-caption="Start: the stack holds /. No event."><rect class="f-green" x="20" y="40" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="65" y="70">/</text></g><g class="step-frame" data-caption="Two pushState calls add /shop and /product/42. Still no event."><rect class="f-grey" x="20" y="40" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="65" y="70">/</text><rect class="f-grey" x="130" y="40" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="175" y="70">/shop</text><rect class="f-green" x="240" y="40" width="100" height="50" rx="8"/><text class="d-bold d-mid" x="290" y="70">/product/42</text></g><g class="step-frame" data-caption="Back: the active entry moves to /shop, and popstate fires. The app draws /shop."><rect class="f-grey" x="20" y="40" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="65" y="70">/</text><rect class="f-green" x="130" y="40" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="175" y="61">/shop</text><text class="d-dim d-small d-mid" x="175" y="79">popstate</text><rect class="f-grey" x="240" y="40" width="100" height="50" rx="8"/><text class="d-bold d-mid" x="290" y="70">/product/42</text></g><g class="step-frame is-last" data-caption="A link to /cart: pushState replaces everything after /shop. Forward now leads nowhere."><rect class="f-grey" x="20" y="40" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="65" y="70">/</text><rect class="f-grey" x="130" y="40" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="175" y="70">/shop</text><rect class="f-green" x="240" y="40" width="100" height="50" rx="8"/><text class="d-bold d-mid" x="290" y="70">/cart</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Start: the stack holds /. No event.</li><li>Two pushState calls add /shop and /product/42. Still no event.</li><li>Back: the active entry moves to /shop, and popstate fires. The app draws /shop.</li><li>A link to /cart: pushState replaces everything after /shop. Forward now leads nowhere.</li></ol>
+  <div class="stepper-controls"></div></div><div class="play" data-play="js" id="play-history-api-router-stack">
+  <h3>Try it: a pretend history stack</h3><p>Call <code>back()</code> twice more. What happens when there is nothing left?</p>
+  <label for="play-history-api-router-stack-code">Your code</label>
+  <textarea id="play-history-api-router-stack-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">// A small model of one tab's history.
+const stack = ['/'];
+let at = 0;
+const onPop = path =&gt; console.log('popstate, draw', path);
+
+function push(path) { stack.length = at + 1; stack.push(path); at++; console.log('push', path, '(no event)'); }
+function back() { if (at &gt; 0) { at--; onPop(stack[at]); } else console.log('nothing to go back to'); }
+function forward() { if (at &lt; stack.length - 1) { at++; onPop(stack[at]); } }
+
+push('/shop');
+push('/product/42');
+back();
+forward();
+back();
+push('/cart');      // forward history is gone now
+console.log(stack, 'at', at);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-history-api-router-stack-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-history-api-router-stack-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> After going back from <code>/product/42</code> to <code>/shop</code>, the user clicks a link to <code>/cart</code>. Where does forward lead now?</p><details class="qa"><summary>Show the answer</summary><p>Nowhere. A new push removes every entry after the current one, exactly like in the model.</p></details></div><h3>Step 3: Catch link clicks</h3><p>Use one listener on the document. When a click hits a link inside your app, stop the normal load and navigate yourself. Leave every other click alone.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">links.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="links.js"><code>document.<span class="f">addEventListener</span>(<span class="s">'click'</span>, e =&gt; {
+  <span class="k">const</span> a = e.target.<span class="f">closest</span>(<span class="s">'a'</span>);
+  <span class="k">if</span> (!a || a.target || a.<span class="f">hasAttribute</span>(<span class="s">'download'</span>)) <span class="k">return</span>;
+  <span class="k">if</span> (e.button !== <span class="n">0</span> || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) <span class="k">return</span>;
+  <span class="k">const</span> url = <span class="k">new</span> <span class="f">URL</span>(a.href);
+  <span class="k">if</span> (url.origin !== location.origin) <span class="k">return</span>;
+  e.<span class="f">preventDefault</span>();
+  <span class="f">navigate</span>(url.pathname + url.search + url.hash);
+});</code></pre>
+  <div class="walk-note"><p><b><code>closest('a')</code></b> finds the link even when the click lands on an icon inside it.</p><p>Clicks with Ctrl or Cmd, or the middle button, open a new tab. Do not break that.</p><p>Links to other sites, and links with <code>target</code> or <code>download</code>, keep their normal behaviour.</p></div></div><p>Keep using real <code>&lt;a href&gt;</code> elements. Then right-click &quot;open in new tab&quot;, copy link and screen readers all keep working.</p><div class="think"><p><b>Stop and think.</b> Why not use <code>&lt;span onclick=&quot;navigate('/cart')&quot;&gt;</code> instead of a link?</p><details class="qa"><summary>Show the answer</summary><p>A span cannot be reached with Tab, is not announced as a link, and cannot be opened in a new tab. The router must stay invisible to the user.</p></details></div><h3>Step 4: Match routes with parameters</h3><div class="new-word"><p><b>Route:</b> A pattern such as <code>/product/:id</code>. The part with a colon is a parameter. For <code>/product/42</code>, <code>id</code> is &quot;42&quot;.</p></div><div class="play" data-play="js" id="play-history-api-router-match">
+  <h3>Try it: a route matcher</h3><p>Add the route <code>/user/:name/orders</code> and match <code>/user/asha/orders</code>.</p>
+  <label for="play-history-api-router-match-code">Your code</label>
+  <textarea id="play-history-api-router-match-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20">const routes = [
+  { path: '/', view: () =&gt; 'Home' },
+  { path: '/product/:id', view: p =&gt; 'Product ' + p.id },
+  { path: '/shop/:category/:page', view: p =&gt; p.category + ', page ' + p.page }
+];
+
+function match(pathname) {
+  const parts = pathname.split('/').filter(Boolean);
+  for (const r of routes) {
+    const want = r.path.split('/').filter(Boolean);
+    if (want.length !== parts.length) continue;
+    const params = {};
+    const ok = want.every((w, i) =&gt; w.startsWith(':') ? (params[w.slice(1)] = decodeURIComponent(parts[i]), true) : w === parts[i]);
+    if (ok) return r.view(params);
+  }
+  return 'Not found';
+}
+
+for (const p of ['/', '/product/42', '/shop/shoes/2', '/nope']) console.log(p, '-&gt;', match(p));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-history-api-router-match-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-history-api-router-match-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Order matters when routes overlap. Put fixed routes such as <code>/product/new</code> before <code>/product/:id</code>, or <code>new</code> is read as an id.</p><div class="think"><p><b>Stop and think.</b> Why does the matcher call <code>decodeURIComponent</code>?</p><details class="qa"><summary>Show the answer</summary><p>Addresses encode spaces and special letters, so &quot;/user/ravi%20k&quot; should give the name &quot;ravi k&quot;.</p></details></div><h3>Step 5: The server and the first load</h3><div class="new-word"><p><b>Fallback:</b> The user reloads <code>/product/42</code>. The browser asks the <b>server</b> for that path. If the server has no such file, it answers 404 and your app never starts. So the server must answer every app path with <code>index.html</code>.</p></div><h4>Common places to set the fallback</h4><div class="scroll" tabindex="0" role="region" aria-label="Common places to set the fallback"><table>
+  <thead><tr><th scope="col">Host</th><th scope="col">How</th></tr></thead>
+  <tbody><tr><th scope="row">Vite dev server</th><td>built in for apps</td></tr><tr><th scope="row">Netlify</th><td>a <code>_redirects</code> rule to <code>/index.html 200</code></td></tr><tr><th scope="row">Vercel</th><td>a rewrite to <code>/index.html</code></td></tr><tr><th scope="row">nginx</th><td><code>try_files $uri /index.html;</code></td></tr></tbody></table></div>
+  <p>On start, the app reads <code>location.pathname</code> and draws that route. That is the same <code>render</code> function that <code>navigate</code> and <code>popstate</code> use.</p><div class="think"><p><b>Stop and think.</b> Images and scripts are also paths, such as <code>/assets/app.js</code>. Should they get <code>index.html</code> too?</p><details class="qa"><summary>Show the answer</summary><p>No. The fallback only applies when no real file exists. Otherwise a missing script would come back as HTML and fail with a confusing error.</p></details></div><h3>Step 6: Details that users notice</h3><ul><li><b>Scroll:</b> after <code>navigate</code>, scroll to the top yourself. On back, the browser can restore the old position if you keep <code>history.scrollRestoration</code> at &quot;auto&quot;.</li><li><b>Focus and title:</b> move focus to the new main heading and update <code>document.title</code>, so screen reader users hear that the page changed.</li><li><b>Replace, not push:</b> for filters that change with each key press, use <code>replaceState</code>, or the back button needs fifty presses.</li><li><b>State:</b> the first argument of <code>pushState</code> is saved with the entry and comes back in <code>event.state</code> on <code>popstate</code>.</li></ul><div class="think"><p><b>Stop and think.</b> A search box updates <code>?q=</code> on every key press with <code>pushState</code>. What does the back button do?</p><details class="qa"><summary>Show the answer</summary><p>It goes back one letter at a time. Use <code>replaceState</code> while typing, and <code>pushState</code> only when the user submits.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Hash routing</h3><p>Older apps use addresses like <code>/#/product/42</code>. The part after <code>#</code> never reaches the server, so no fallback is needed, and <code>hashchange</code> tells you when it changes. The addresses look worse and search engines treat them as one page.</p><h3>The Navigation API</h3><p>A newer browser API, <code>navigation</code>, has one <code>navigate</code> event for links, forms and back or forward. It removes much of the click handling above. Check browser support before relying on it.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>All three jobs together, as a router of about 30 lines:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">router.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="router.js"><code><span class="k">const</span> routes = [];
+<span class="k">export</span> <span class="k">function</span> <span class="f">route</span>(path, view) { routes.<span class="f">push</span>({ parts: path.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">filter</span>(Boolean), view }); }
+
+<span class="k">function</span> <span class="f">find</span>(pathname) {
+  <span class="k">const</span> parts = pathname.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">filter</span>(Boolean);
+  <span class="k">for</span> (<span class="k">const</span> r <span class="k">of</span> routes) {
+    <span class="k">if</span> (r.parts.length !== parts.length) <span class="k">continue</span>;
+    <span class="k">const</span> params = {};
+    <span class="k">if</span> (r.parts.<span class="f">every</span>((w, i) =&gt; w[<span class="n">0</span>] === <span class="s">':'</span> ? (params[w.<span class="f">slice</span>(<span class="n">1</span>)] = <span class="f">decodeURIComponent</span>(parts[i]), <span class="n">true</span>) : w === parts[i])) <span class="k">return</span> () =&gt; r.<span class="f">view</span>(params);
+  }
+  <span class="k">return</span> () =&gt; <span class="f">heading</span>(<span class="s">'Not found'</span>);
+}
+
+<span class="k">function</span> <span class="f">heading</span>(text) {
+  <span class="k">const</span> h = document.<span class="f">createElement</span>(<span class="s">'h1'</span>);
+  h.textContent = text;
+  h.tabIndex = -<span class="n">1</span>;
+  <span class="k">return</span> h;
+}
+
+<span class="k">function</span> <span class="f">render</span>() {
+  <span class="k">const</span> main = document.<span class="f">querySelector</span>(<span class="s">'main'</span>);
+  main.<span class="f">replaceChildren</span>(<span class="f">find</span>(location.pathname)());
+  main.<span class="f">querySelector</span>(<span class="s">'h1'</span>)?.<span class="f">focus</span>();
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">navigate</span>(path) {
+  history.<span class="f">pushState</span>({}, <span class="s">''</span>, path);
+  <span class="f">render</span>();
+  window.<span class="f">scrollTo</span>(<span class="n">0</span>, <span class="n">0</span>);
+}
+
+window.<span class="f">addEventListener</span>(<span class="s">'popstate'</span>, render);
+<span class="f">render</span>();</code></pre>
+  <div class="walk-note"><p>One <b><code>render</code></b> is used for the first load, for <code>navigate</code> and for <code>popstate</code>. That keeps the three paths in step.</p><p>Each view returns a DOM node, such as one made by <code>heading</code>. In a real app it would render a component. <code>tabIndex = -1</code> lets the heading take focus.</p><p>The link listener from step 3 calls <code>navigate</code>.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Expecting <code>pushState</code> to fire <code>popstate</code>.</p><p><span class="right">Right</span> It fires nothing. Call your render function yourself after pushing.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Using clickable divs instead of links.</p><p><span class="right">Right</span> Keep <code>&lt;a href&gt;</code> and intercept clicks, so new tabs, copying and screen readers work.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Forgetting the server fallback.</p><p><span class="right">Right</span> A reload on a deep path then gives 404. Serve <code>index.html</code> for app paths.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Pushing a history entry on every key press.</p><p><span class="right">Right</span> Use <code>replaceState</code> while typing.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Catching clicks with Ctrl or Cmd held.</p><p><span class="right">Right</span> Let them through, so the link opens in a new tab.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“A client-side router does three jobs. It changes the address with history.pushState, which adds a history entry without loading and fires no event. It draws the view that matches location.pathname. And it listens to popstate, which fires on back and forward, to draw again.”</p><p>“I catch clicks on real links with one delegated listener, skip modified clicks and other origins, and call navigate. Routes are patterns with parameters like /product/:id.”</p><p>“The server needs a fallback that sends index.html for app paths, otherwise a reload on a deep link is a 404. I also handle scroll, focus and the page title, and use replaceState for filters.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What is the difference between <code>pushState</code> and <code>replaceState</code>?</summary><p><code>pushState</code> adds a new entry. <code>replaceState</code> changes the current one, so back skips it.</p></details><details class="qa"><summary>Why does hash routing need no server fallback?</summary><p>The part after <code>#</code> is never sent to the server, so the server always sends the same page.</p></details><details class="qa"><summary>How do you pass data to a route without putting it in the URL?</summary><p>The <code>state</code> argument of <code>pushState</code>, read back from <code>history.state</code> or <code>event.state</code>.</p></details><details class="qa"><summary>How would you protect a route that needs a login?</summary><p>Check before drawing the view and redirect with <code>replaceState</code>. The real check still happens on the server.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does <code>pushState</code> reload the page?</summary><h4>Answer</h4><p>No.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which event fires when the user presses back?</summary><h4>Answer</h4><p><code>popstate</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Does <code>pushState</code> fire <code>popstate</code>?</summary><h4>Answer</h4><p>No.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is <code>id</code> for <code>/product/42</code> and the route <code>/product/:id</code>?</summary><h4>Answer</h4><p>&quot;42&quot;.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why must the server send <code>index.html</code> for app paths?</summary><h4>Answer</h4><p>So that a reload on a deep link still starts the app.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which method fits a search box that updates on every key?</summary><h4>Answer</h4><p><code>replaceState</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>pushState changes the address and history, but loads and fires nothing.</li><li>popstate fires on back and forward. Draw again there.</li><li>Catch clicks on real links, and let modified clicks and other sites through.</li><li>Routes with parameters are patterns, matched segment by segment.</li><li>The server must serve index.html for app paths.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/History/pushState" target="_blank" rel="noopener noreferrer">MDN: History.pushState</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event" target="_blank" rel="noopener noreferrer">MDN: popstate event</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/History_API/Working_with_the_History_API" target="_blank" rel="noopener noreferrer">MDN: Working with the History API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Navigation_API" target="_blank" rel="noopener noreferrer">MDN: Navigation API</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../redux/react-router-v6.html">React Router v6: nested routes, loaders and actions, protected routes and lazy routes</a> <span class="tag Medium">Medium</span></li><li><a href="../next/routing-and-proxy.html">Routing in depth and proxy.ts: dynamic, parallel and intercepting routes, redirects, rewrites and what a proxy should do</a> <span class="tag Medium">Medium</span></li><li><a href="../design/url-driven-search-filters.html">Design a search results page whose filters live in the URL</a> <span class="tag Medium">Medium</span></li><li><a href="../react/instant-back-forward.html">Make back/forward instant: router cache, prefetching and bfcache eligibility</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/history-api-router">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/retry-backoff-jitter.html"><small>Previous</small>retry with exponential backoff, jitter and abort</a><a class="next" href="../react/props-vs-state.html"><small>Next</small>Props vs state, lifting state up, and keeping state where it belongs</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>history-api-router</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

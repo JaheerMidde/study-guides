@@ -4293,5 +4293,31 @@
     "type=\"email\""
    ]
   }
+ },
+ "history-api-router": {
+  "topics": {
+   "pushState changes the address without loading": [
+    "pushState",
+    "does \\*\\*not\\*\\* load"
+   ],
+   "popstate on back and forward": "popstate",
+   "pushState fires no event": "fires nothing|does \\*\\*not\\*\\* fire",
+   "Intercepting link clicks": [
+    "closest\\('a'\\)",
+    "metaKey"
+   ],
+   "Route parameters like /product/:id": ":id",
+   "Server fallback to index.html": [
+    "Fallback",
+    "index\\.html"
+   ],
+   "replaceState for filters": "replaceState",
+   "Scroll, focus and title": [
+    "scrollRestoration",
+    "document\\.title"
+   ],
+   "Hash routing": "hashchange",
+   "Navigation API": "Navigation API"
+  }
  }
 }

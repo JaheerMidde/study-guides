@@ -31,7 +31,7 @@ const STUDY_ORDER = [
     'throttle-leading-trailing', 'event-delegation-helper', 'classnames-helper', 'get-elements-by-class-name',
     'call-apply-bind-polyfills', 'new-instanceof-polyfills', 'custom-event-emitter',
     'promise-all-allsettled-polyfills', 'promise-any-race-polyfills', 'promisify-callbacks', 'custom-modal-overlay',
-    'deep-clone-full', 'json-stringify-polyfill', 'pubsub-broker', 'retry-backoff-jitter'
+    'deep-clone-full', 'json-stringify-polyfill', 'pubsub-broker', 'retry-backoff-jitter', 'history-api-router'
   ]],
   ['React', [
     'props-vs-state', 'virtual-dom-reconciliation-keys', 'usestate-vs-useref', 'what-causes-rerender',

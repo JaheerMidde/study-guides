@@ -152,11 +152,12 @@ const TRACK_ROADMAPS = {
   vanilla: {
     code: 'vj',
     headline: 'Vanilla JS Coding, explained from zero',
-    intro: '18 hands-on coding exercises in plain JavaScript and the DOM, with no framework allowed. Assumes basic closures, promises, arrays and event listeners.',
+    intro: '19 hands-on coding exercises in plain JavaScript and the DOM, with no framework allowed. Assumes basic closures, promises, arrays and event listeners.',
     cols: { Easy: 'Easy: core helpers', Medium: 'Medium: async and UI', Hard: 'Hard: full engines' },
     sections: { Easy: 'Easy: build the building blocks', Medium: 'Medium: async utilities and DOM widgets', Hard: 'Hard: deep clone, pub/sub and virtual DOM' },
     caption: 'Each arrow means "read this one first". Debounce leads directly into throttle, EventEmitter builds into the full Pub/Sub broker, and event delegation carries straight into accessible modals and a keyed virtual DOM.',
     labels: {
+      'history-api-router': "History API router",
       'debounce': 'Implement debounce',
       'array-flat-polyfill': 'Array.flat polyfill',
       'event-delegation-helper': 'Event delegation',
@@ -177,6 +178,8 @@ const TRACK_ROADMAPS = {
       'flatten-object-omit': 'Flatten, deepOmit'
     },
     edges: [
+      ['event-delegation-helper', 'history-api-router'],
+
       ['debounce', 'throttle-leading-trailing'],
       ['array-flat-polyfill', 'deep-clone-full'],
       ['event-delegation-helper', 'custom-modal-overlay'],
