@@ -26,7 +26,7 @@
       need: 'Each element is in the same situation: it can match, and it has children. So one function is enough, which does two things: check this element, then call itself for each child.'
     },
     words: [
-      ['DOM tree', 'The page as objects in memory. Each element has one parent and any number of children.'], ['Node', 'Everything in the tree: elements, texts and comments.'], ['Traversal', 'Visiting all nodes of a tree in a fixed order.'], ['Depth-first', 'Go down to the first child, and finish its whole branch before you go to the next sibling.'], ['Breadth-first', 'Visit level by level: first all children, then all grandchildren.'], ['Document order', 'The order in which the opening tags stand in the HTML. It is the same as depth-first.'], ['Stack', 'A list in which you take the entry that was added last.'], ['Live collection', 'A list that changes by itself when the page changes.'],
+      ['DOM tree', 'The page as objects in memory. Each element has one parent and any number of children.'], ['Node', 'Everything in the tree: elements, texts and comments.'], ['Traversal', 'Visiting all nodes of a tree in a fixed order.'], ['Depth-first', 'Go down to the first child, and finish its whole branch before you go to the next sibling.'], ['Breadth-first', 'Visit level by level: first all children, then all grandchildren.'], ['Document order', 'The order in which the opening tags appear in the HTML. It is the same as depth-first.'], ['Stack', 'A list in which you take the entry that was added last.'], ['Live collection', 'A list that changes by itself when the page changes.'],
       ['Lowest common ancestor', 'The deepest element that contains both given elements.']
     ],
     big: [
@@ -114,7 +114,7 @@
           '`closest` is the one that beginners know least, and it is the most useful. With a click anywhere inside a card, it finds the card:',
           { play: { id: 'closest', title: 'Try it: from the click to the card', task: 'Click on the bold word, then beside a card. What does `closest` return in the second case?', html: "<ul id=\"list\">\n  <li data-id=\"7\">Pen <b>new</b></li>\n  <li data-id=\"8\">Bag</li>\n</ul>\n<p id=\"out\">Click somewhere.</p>\n<script>\n  document.addEventListener('click', event => {\n    const card = event.target.closest('[data-id]');\n    document.querySelector('#out').textContent = `clicked: ${event.target.tagName}, card: ${card ? card.dataset.id : 'none'}`;\n  });\n</script>" } },
           'One listener is enough for the whole list, even for entries that are added later. This is called event delegation, and `closest` is its best friend.',
-          "A small trap: `querySelectorAll('#a .b')` called on an element checks the **whole** selector against the page. The `#a` may lie outside your root. If you mean \"below this element\", write `root.querySelectorAll(':scope .b')`.",
+          "A small trap: `querySelectorAll('#a .b')` called on an element checks the **whole** selector against the page. The `#a` may be outside your root. If you mean \"below this element\", write `root.querySelectorAll(':scope .b')`.",
           { think: { q: "A class name comes from a user, for example \"5-stars\". Why does `querySelector('.' + name)` throw an error?", a: 'In a selector, a class must not begin with a digit. Use `CSS.escape(name)`. Our own version with `classList.contains` does not have this problem.' } }
         ]
       },

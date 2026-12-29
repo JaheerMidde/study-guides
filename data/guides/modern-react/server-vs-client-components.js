@@ -80,7 +80,7 @@
       {
         title: 'Props are public',
         body: [
-          'Everything that crosses the border stands readable in the page source. Even if you display only the name:',
+          'Everything that crosses the border can be read in the page source. Even if you display only the name:',
           { code: { label: 'a leak', lang: 'jsx', src: "const user = await db.getUser(id);      // contains email and passwordHash\nreturn <Avatar user={user} />;          // everything is in the page source!\n\nreturn <Avatar name={user.name} />;     // right: only what is needed" } },
           { word: ['server-only', '`import \'server-only\'` at the top of a file makes the build fail if someone imports it into the browser. This protects secret keys. But it does not protect against props that are too large.'] },
           { play: { id: 'payload', title: 'Try it: what does the browser see?', wait: 100, js: "const user = { name: 'Asha', email: 'asha@example.com', passwordHash: 'x9f…' };\n\nconst send = props => JSON.stringify(['Avatar', props]);\n\nconsole.log('wrong:', send({ user }));\nconsole.log('right:', send({ name: user.name }));", task: 'How would you find such a leak in a finished page? (Right click, "View page source", then search.)' } },

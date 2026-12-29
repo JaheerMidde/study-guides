@@ -110,7 +110,7 @@
           { word: ['Accumulator', 'It is handed on from round to round. What your function returns is the new intermediate result.'] },
           { stepper: 'sum' },
           { word: ['Start value', 'If it is missing, `reduce` takes the **first entry** as the beginning, and starts with the second.'] },
-          'And if the list is empty **and** there is no start value? Then there is nothing with which it could begin: `TypeError`. So always give a start value.',
+          'And if the list is empty **and** there is no start value? Then there is nothing it could begin with: `TypeError`. So always give a start value.',
           { play: { id: 'red', title: 'Your own reduce', wait: 100, js: "function reduce(list, fn, ...rest) {\n  if (typeof fn !== 'function') throw new TypeError(String(fn) + ' is not a function');\n  const length = list.length;\n  let i = 0;\n  let total;\n\n  if (rest.length > 0) {\n    total = rest[0];\n  } else {\n    while (i < length && !(i in list)) i++;\n    if (i === length) throw new TypeError('Reduce of empty array with no initial value');\n    total = list[i++];\n  }\n\n  for (; i < length; i++) {\n    if (i in list) total = fn(total, list[i], i, list);\n  }\n  return total;\n}\n\nconst add = (a, b) => a + b;\nconsole.log(reduce([1, 2, 3], add));\nconsole.log(reduce([1, 2, 3], add, 10));\nconsole.log(reduce([], add, 0));\ntry { reduce([], add); } catch (e) { console.log(e.message); }", task: 'What gives `reduce([5], add)`? How often is `add` called?' } },
           { think: { q: 'Why `...rest` and `rest.length`, and not simply `start === undefined`?', a: 'Someone can pass `undefined` on purpose as the start value. Then it counts. So you must count the arguments.' } }
         ]

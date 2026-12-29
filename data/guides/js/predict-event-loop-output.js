@@ -76,7 +76,7 @@
       {
         title: 'What is not fixed',
         body: [
-          'Now the part with which you show that you are honest. Not every order is certain.',
+          'Now the part where you show that you are honest. Not every order is certain.',
           { word: ['Task source', 'Two timers of the same length run in their order. But a timer and a message come from different sources, and there the browser may choose.'] },
           { word: ['MessageChannel', 'A way to send yourself an ordinary job without the waiting time of timers. (Nested timers wait at least 4 ms from the fifth level on.) React uses it for this reason.'] },
           { word: ['requestAnimationFrame', 'Runs before the next drawing. When this is depends on the screen: about every 16 ms with 60 pictures per second, in a hidden tab not at all.'] },

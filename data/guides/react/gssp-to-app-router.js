@@ -25,7 +25,7 @@
       need: 'Moving is not translating. Three questions decide: **what waits for what**, **how old may each thing be**, and **what happens if a hundred people come at once**. The new syntax is the easy part.'
     },
     words: [
-      ['getServerSideProps', 'Old function: runs on each request and gives data to the page.'], ['Waterfall', 'One request waits for another for no reason.'], ['Streaming', 'The page is sent in pieces, finished ones first.'], ['Suspense', 'A border with a placeholder for something slow.'], ['use cache', 'Keep the result of this function.'], ['cacheLife', 'How long it may be kept.'], ['Tag', 'A label with which you can declare results out of date.'], ['Stale', 'Out of date, but still shown.'], ['Cache stampede', 'Many people ask for the same missing thing at once.'], ['Jitter', 'A little chance in the time, so that not everything expires at once.'],
+      ['getServerSideProps', 'Old function: runs on each request and gives data to the page.'], ['Waterfall', 'One request waits for another for no reason.'], ['Streaming', 'The page is sent in pieces, finished ones first.'], ['Suspense', 'A border with a placeholder for something slow.'], ['use cache', 'Keep the result of this function.'], ['cacheLife', 'How long it may be kept.'], ['Tag', 'A label that lets you mark results as out of date.'], ['Stale', 'Out of date, but still shown.'], ['Cache stampede', 'Many people ask for the same missing thing at once.'], ['Jitter', 'A little chance in the time, so that not everything expires at once.'],
       ['Deduplicate', 'Equal requests at the same time share one answer, so only one of them is really sent.']
     ],
     big: [
@@ -94,7 +94,7 @@
             ['res.status(201).json(order)', '`return Response.json(order, { status: 201 })`']
           ] } },
           'And now the good news: you do not have to move most of these addresses at all. Many existed only because the page itself needed data. A server component reads them directly. Forms use a Server Action. What remains are addresses that **others** call: the phone app, a payment service.',
-          { think: { q: 'A page used `getStaticProps` without `revalidate`. You change it to a plain `await fetch(…)` in the page. What is different now?', a: "In the older model the page is still made while building. With Cache Components it is fetched at each visit, and without `Suspense` the build stops. Say `'use cache'`, then it is as before." } }
+          { think: { q: 'A page used `getStaticProps` without `revalidate`. You change it to a plain `await fetch(…)` in the page. What is different now?', a: "In the older model the page is still made while building. With Cache Components it is fetched on each visit, and without `Suspense` the build stops. Say `'use cache'`, then it is as before." } }
         ]
       },
       {
@@ -128,7 +128,7 @@
       {
         title: 'The price when buying',
         body: [
-          'The price is fetched fresh. So is it always right? No. It was right **when the page was drawn**. Afterwards the tab lies open for an hour.',
+          'The price is fetched fresh. So is it always right? No. It was right **when the page was drawn**. Afterwards the tab stays open for an hour.',
           'So the browser sends along which price the person has **seen**, and the server compares:',
           { play: { id: 'buy', title: 'Try it: the seen price', js: "const prices = { pen: 20 };\n\nfunction buy({ id, seenPrice }) {\n  const price = prices[id];                         // the truth, now\n  if (price !== seenPrice) {\n    return { ok: false, message: 'The price is now ₹' + price + '. Buy anyway?', price };\n  }\n  return { ok: true, paid: price };\n}\n\nconst tab = { id: 'pen', seenPrice: 20 };           // opened an hour ago\nconsole.log(buy(tab));\nprices.pen = 25;\nconst answer = buy(tab);\nconsole.log(answer);\nconsole.log(buy({ ...tab, seenPrice: answer.price }));     // the person has agreed", task: 'Leave out the comparison. Which amount would be charged, and what would the person think?' } },
           { think: { q: 'Why not simply charge `seenPrice`?', a: 'It comes from the browser, and anybody can change it there. It serves only for comparing, never as the price.' } }

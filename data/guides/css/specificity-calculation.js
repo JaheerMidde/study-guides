@@ -147,7 +147,7 @@
       ] }
     ],
     walk: [
-      'Four rules, one element: `<a id="home" class="link" href="/">`. It lies in `<nav class="menu">`. Work out the numbers before you read on.',
+      'Four rules, one element: `<a id="home" class="link" href="/">`. It is in `<nav class="menu">`. Work out the numbers before you read on.',
       { code: { label: 'four rules', lang: 'css', src: "a { color: gray; }                /* A */\n.link { color: blue; }            /* B */\n.menu a.link { color: green; }    /* C */\n.menu .link { color: red; }       /* D */", notes: [
         '**A:** 0, 0, 1. **B:** 0, 1, 0. **C:** 0, 2, 1. **D:** 0, 2, 0.',
         '**First column:** all 0. Continue.',

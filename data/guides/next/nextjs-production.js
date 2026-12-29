@@ -84,7 +84,7 @@
             ['`process.env.API` in a **static** page', 'also while building, because the page is made then'],
             ['`process.env.API` in a dynamic page, an action or a route', 'while running']
           ] } },
-          'The second row costs people hours. The variable has no `NEXT_PUBLIC_`, and the old value still stands on the page. The cure: say that this part should be made at the visit.',
+          'The second row costs people hours. The variable has no `NEXT_PUBLIC_`, and the old value is still on the page. The cure: say that this part should be made at the visit.',
           { lines: { title: 'Read at run time', lang: 'jsx', rows: [
             ["import { connection } from 'next/server';", 'Built into Next.js.'],
             ['export default async function Banner() {', 'A server component.'],
@@ -102,7 +102,7 @@
         title: 'What servers must share',
         body: [
           { word: ['Instance', 'Two copies of the app run at the same time, so that one may fail.'] },
-          { word: ['Load balancer', 'Sends each request to one of them. The next one may land somewhere else. So nobody may rely on something that lies only in the memory of **one** copy.'] },
+          { word: ['Load balancer', 'Sends each request to one of them. The next one may land somewhere else. So nobody may rely on something that exists only in the memory of **one** copy.'] },
           'Three things must therefore be the same everywhere:',
           { ordered: ['**The cache:** a common store (`cacheHandlers`, for example Redis), otherwise the price jumps.', '**The build:** build once and start the same package everywhere. Two builds have different names for files.', '**The key for server actions:** `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, fixed while building. Otherwise server B does not understand the form from server A.'] },
           { play: { id: 'build', title: 'Try it: built twice', js: "let counter = 0;\nconst build = key => ({ key: key ?? 'random-' + ++counter });          // without a fixed key: random\nconst drawForm = server => ({ action: 'saveOrder', sealedWith: server.key });\nconst send = (form, server) => form.sealedWith === server.key ? 'saved' : 'error: action not found';\n\nconst a = build(), b = build();\nconsole.log('each server builds itself: ', send(drawForm(a), a), '|', send(drawForm(a), b));\n\nconst one = build();\nconsole.log('one build, started twice:  ', send(drawForm(one), one), '|', send(drawForm(one), one));\nconsole.log('fixed key, two builds:     ', send(drawForm(build('K')), build('K')));", task: 'Why does nobody notice this mistake with a single server?' } },
@@ -157,7 +157,7 @@
           { word: ['OpenTelemetry', 'Short **OTel**. Next.js already reports its own spans in this format: the request, the rendering, each `fetch`. You only have to switch on the collecting.'] },
           { code: { label: 'instrumentation.js', lang: 'js', src: "import { registerOTel } from '@vercel/otel';\n\nexport function register() {\n  registerOTel({ serviceName: 'shop' });\n}", notes: ['The package works on any server, not only on Vercel. The spans go to the tool that you enter, for example Grafana, Datadog or Honeycomb.'] } },
           { play: { id: 'trace', title: 'Try it: read a trace', task: 'Start both requests at the same time (`start: 20`). How long does the page take then?', js: "const spans = [\n  { name: 'GET /products/7', start: 0, end: 940, depth: 0 },\n  { name: 'read product (database)', start: 20, end: 60, depth: 1 },\n  { name: 'fetch prices', start: 60, end: 480, depth: 1 },\n  { name: 'fetch reviews', start: 480, end: 900, depth: 1 },\n  { name: 'render', start: 900, end: 940, depth: 1 },\n];\nfor (const s of spans) {\n  const bar = ' '.repeat(s.start / 40) + '#'.repeat(Math.max(1, (s.end - s.start) / 40));\n  console.log(('  '.repeat(s.depth) + s.name).padEnd(28), bar.padEnd(25), s.end - s.start, 'ms');\n}" } },
-          'You see at a glance: the two `fetch` calls stand like stairs. They do not need each other, so they can run at the same time.',
+          'You see at a glance: the two `fetch` calls form a staircase. They do not need each other, so they can run at the same time.',
           'In addition to traces there are two older tools. All three answer different questions:',
           { table: { title: 'Three tools', head: ['Tool', 'Question'], rows: [
             ['**Numbers** (metrics)', 'Is something wrong? "2 percent errors since 14:05"'],

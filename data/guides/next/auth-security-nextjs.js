@@ -42,7 +42,7 @@
           'And the third: **which fields** may you see? A colleague from the warehouse needs the address but not the payment data.',
           { word: ['IDOR', 'If the second question is missing, a changed number in the address is enough to see foreign things. The abbreviation stands for "insecure direct object reference". It is one of the most frequent holes there are.'] },
           { play: { id: 'idor', title: 'Try it: signed in is not enough', js: "const orders = [{ id: 41, owner: 'asha', city: 'Pune' }, { id: 42, owner: 'ravi', city: 'Delhi' }];\n\nfunction careless(user, id) {\n  if (!user) return 'please sign in';\n  return orders.find(o => o.id === id);\n}\nfunction careful(user, id) {\n  if (!user) return 'please sign in';\n  const order = orders.find(o => o.id === id);\n  if (!order || order.owner !== user) return 'not found';\n  return order;\n}\n\nfor (const get of [careless, careful]) console.log(get.name, get('asha', 41), get('asha', 42));", task: 'Why "not found" and not "forbidden"? Think of what the second answer reveals.' } },
-          { think: { q: 'Would it help to use random ids such as `a8f3…` instead of 42?', a: 'It makes guessing harder but replaces no check. Ids stand in mails, links and logs.' } }
+          { think: { q: 'Would it help to use random ids such as `a8f3…` instead of 42?', a: 'It makes guessing harder but replaces no check. Ids appear in mails, links and logs.' } }
         ]
       },
       {
@@ -88,7 +88,7 @@
             ['per IP address', 'they use thousands of computers']
           ] } },
           { play: { id: 'limit', title: 'Try it: a limit with a window', task: 'Set the clock forward by 15 minutes. May the person try again?', js: "const attempts = new Map();\nconst LIMIT = 5, WINDOW = 15 * 60;                   // five attempts in 15 minutes\n\nfunction allowed(key, now) {\n  const recent = (attempts.get(key) ?? []).filter(t => now - t < WINDOW);\n  if (recent.length >= LIMIT) return 'wait ' + Math.ceil((WINDOW - (now - recent[0])) / 60) + ' minutes';\n  attempts.set(key, [...recent, now]);\n  return 'try';\n}\nfor (let i = 1; i <= 6; i++) console.log('attempt', i, '->', allowed('asha@example.com', i * 10));" } },
-          'In real life the counters lie in a common store such as Redis, not in the memory of one server. Otherwise ten servers would allow ten times as many attempts.',
+          'In real life the counters live in a shared store such as Redis, not in the memory of one server. Otherwise ten servers would allow ten times as many attempts.',
           'Three details show that you have thought about it:',
           { list: ['**Do not lock an account completely.** Otherwise anybody can lock out Asha by typing wrong passwords for her. Slow down, and ask for a second factor.', '**Say the same for both errors:** "Email or password is wrong." With "This email does not exist" you give away who has an account.', '**Answer with 429** and `Retry-After`, so that your own page can show the time.'] },
           'Limit other expensive or sensitive actions too: "Forgot password", sending codes, orders.',
@@ -98,7 +98,7 @@
       {
         title: 'Check at the data',
         body: [
-          { word: ['Data access layer', 'All questions to the database stand in a few files. Each function asks the three questions **itself**. Nobody else speaks with the database.'] },
+          { word: ['Data access layer', 'All queries to the database are in a few files. Each function asks the three questions **itself**. Nobody else speaks with the database.'] },
           { word: ['server-only', 'With this line the build stops if someone imports the file in the browser.'] },
           { word: ['DTO', 'And it does not return the row from the database but a new, small object:'] },
           { lines: { title: 'data/orders.js', lang: 'js', rows: [
@@ -217,11 +217,11 @@
     say: [
       'I keep three questions apart. Authentication: who is it? Authorisation: may they do this with this record? And which fields do they get? The second one is the one most often missing.',
       'I check at the data, in a small layer that pages, actions and API share. Proxy and layout are only for comfort. A page runs even if the layout shows something else.',
-      'The session is a random token in a cookie with HttpOnly, Secure and SameSite. On the server lies only its fingerprint, and I can end it at once.',
+      'The session is a random token in a cookie with HttpOnly, Secure and SameSite. The server keeps only its fingerprint, and I can end it at once.',
       'I test with two accounts: each one tries to get at the things of the other, in every way.'
     ],
     follow: [
-      ['Where do roles belong?', 'In the database, and they are read again with each request. If they stand in a token, a removed admin remains an admin until it runs out.'],
+      ['Where do roles belong?', 'In the database, and they are read again with each request. If they are in a token, a removed admin remains an admin until it runs out.'],
       ['How do you check an existing app?', 'I list all doors: pages, actions, route handlers, files. For each one I look for the second question. Then the test with two accounts.'],
       ['404 or 403 for foreign things?', '404. A 403 confirms that this order exists. For missing roles within a company, 403 is all right and more helpful.'],
       ['What about caching?', 'Personal answers must not get into a shared cache. A function with `use cache` therefore never reads the session.'],

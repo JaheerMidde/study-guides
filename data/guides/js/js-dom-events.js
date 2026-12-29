@@ -30,7 +30,7 @@
     big: [
       'A click does not belong to one element alone. The browser first works out the **path**: from the window, through all parents, to the clicked element. Then the event travels along this path, once down and once up.',
       { figure: 'path' },
-      'Each listener stands somewhere on this path. If you know the path and the phase, you know the order. And if you know the order, you understand delegation and every "why does my menu not close?" problem.'
+      'Each listener sits somewhere on this path. If you know the path and the phase, you know the order. And if you know the order, you understand delegation and every "why does my menu not close?" problem.'
     ],
     lesson: [
       {

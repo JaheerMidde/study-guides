@@ -22,7 +22,7 @@
     plain: 'JavaScript can do only one thing at a time. How can it then wait for timers, clicks and servers all at once?',
     start: {
       know: 'You know functions, `setTimeout`, promises and `await`.',
-      need: 'Think of a list of things to do, and one worker. The worker takes one thing, finishes it completely, and takes the next one. This is already the event loop. The rest of the guide is about the **order**.'
+      need: 'Think of a list of things to do, and one worker. The worker takes one thing, finishes it completely, and takes the next one. That is the event loop already. The rest of the guide is about the **order**.'
     },
     words: [
       ['Main thread', 'The one worker in the browser. It runs your code and also draws the page.'], ['Call stack', 'The list of functions that are running at the moment.'], ['Task', 'One piece of work: a click, a timer, a script.'], ['Task queue', 'Where the tasks wait.'], ['Microtask', 'Small work that must be done directly afterwards, for example `.then`.'], ['Event loop', 'The rule by which the next piece of work is chosen.'], ['Frame', 'One picture on the screen. Usually 60 per second.'], ['Long task', 'A task that takes longer than 50 ms.'],
@@ -45,7 +45,7 @@
           { word: ['Call stack', 'If `a` calls `b`, then `b` is on top of `a`. When `b` is finished, it is taken away.'] },
           'A function that has started always runs **to its end**. Nothing can come in between, no click and no timer.',
           { play: { id: 'block', title: 'Try it: the timer has to wait', wait: 400, js: "const start = performance.now();\nconst since = () => Math.floor((performance.now() - start) / 50) * 50;\n\nsetTimeout(() => console.log('timer after about', since(), 'ms'), 50);\n\nwhile (performance.now() - start < 200) {\n  // work without a pause for 200 ms\n}\nconsole.log('loop finished after about', since(), 'ms');", task: 'The timer was set to 50 ms. Why does it come only after 200 ms?' } },
-          'During these 200 ms, the page does not react to anything. Exactly this is meant by "the page freezes".',
+          'During these 200 ms, the page does not react to anything. This is what people mean by "the page freezes".',
           { think: { q: 'Is it good or bad that nothing can come in between?', a: 'Both. Good: nobody changes your variables between two lines. Bad: you are responsible for not working for too long.' } },
           '**If there is only one worker, who counts the 50 ms?** Not JavaScript. The language itself has no timers, no network and no DOM. All of this comes from the program around it, the browser or Node:',
           { word: ['Web API', 'What the browser offers to your code: `setTimeout`, `fetch`, `addEventListener`, the DOM. The browser works on it outside of your thread.'] },
@@ -77,7 +77,7 @@
       {
         title: 'await cuts a function in two',
         body: [
-          'Up to the first `await`, an `async` function runs quite normally. Everything **after** it becomes a microtask.',
+          'Up to the first `await`, an `async` function runs like any other function. Everything **after** it becomes a microtask.',
           { play: { id: 'await', title: 'Try it: what runs when?', wait: 100, js: "async function load() {\n  console.log('B');\n  await null;\n  console.log('D');\n}\n\nconsole.log('A');\nload();\nconsole.log('C');", task: 'Delete the word `await`. What changes in the order?' } },
           'So `async` does **not** mean "in the background". A heavy loop in an `async` function freezes the page exactly like any other one.',
           { demo: 0 },
@@ -234,7 +234,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s), K = ['It runs now', 'Microtask', 'Task'];
-          const Q = [['setTimeout(fn, 0)', 2, 'A timer always makes a new task.'], ['promise.then(fn)', 1, 'Promise callbacks are microtasks.'], ['the code after await', 1, 'await is a then in disguise.'], ['the code before the first await', 0, 'Up to there, an async function runs quite normally.'], ["button.addEventListener('click', fn), and someone clicks", 2, 'A click is a task.'], ['queueMicrotask(fn)', 1, 'The name says it.'], ['new Promise(fn)', 0, 'Attention: this function runs immediately. Only then comes later.']];
+          const Q = [['setTimeout(fn, 0)', 2, 'A timer always makes a new task.'], ['promise.then(fn)', 1, 'Promise callbacks are microtasks.'], ['the code after await', 1, 'await is a then in disguise.'], ['the code before the first await', 0, 'Up to there, an async function runs as usual.'], ["button.addEventListener('click', fn), and someone clicks", 2, 'A click is a task.'], ['queueMicrotask(fn)', 1, 'The name says it.'], ['new Promise(fn)', 0, 'Attention: this function runs immediately. Only then comes later.']];
           let at = 0;
           function draw() { G.put($('.tm-q'), Q[at][0]); G.put($('.tm-r'), 'Question ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.tm-r'), (+b.dataset.a === a ? 'Right. ' : K[a] + '. ') + w); });

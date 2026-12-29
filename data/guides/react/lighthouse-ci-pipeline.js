@@ -67,7 +67,7 @@
           { lines: { title: 'lighthouserc.js', lang: 'js', rows: [
             ['const median = (level, max) => [level, { maxNumericValue: max, aggregationMethod: \'median\' }];', 'A small helper. It builds a rule: how strict, how much is allowed, and "take the middle value".'],
             ['module.exports = {', 'The configuration for the tool.'],
-            ['  ci: {', 'All settings of the tool stand under `ci`.'],
+            ['  ci: {', 'All settings of the tool go under `ci`.'],
             ['    collect: {', 'First part: measuring.'],
             ['      startServerCommand: \'npm start\',', 'Start the finished app.'],
             ['      url: [\'http://localhost:3000/\', \'http://localhost:3000/products/7\'],', 'Measure these two pages.'],

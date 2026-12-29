@@ -25,7 +25,7 @@
       need: 'The trick is a small calculation with division. We do it once by hand, then it becomes code.'
     },
     words: [
-      ['Virtual list', 'A list in which only the visible rows really exist.'], ['DOM', 'All elements of the page in the memory of the browser.'], ['scrollTop', 'How many pixels a box is scrolled down.'], ['Spacer', 'An empty element with the height of the whole list.'], ['Overscan', 'A few extra rows above and below as a reserve.'], ['Estimate', 'A guessed height, until the real one has been measured.'], ['content-visibility', 'A line of CSS with which the browser skips what cannot be seen.'],
+      ['Virtual list', 'A list in which only the visible rows really exist.'], ['DOM', 'All elements of the page in the memory of the browser.'], ['scrollTop', 'How many pixels a box is scrolled down.'], ['Spacer', 'An empty element with the height of the whole list.'], ['Overscan', 'A few extra rows above and below as a reserve.'], ['Estimate', 'A guessed height, until the real one has been measured.'], ['content-visibility', 'A line of CSS that lets the browser skip what cannot be seen.'],
       ['Sticky header', 'A heading that stays at the top as long as its group is visible.']
     ],
     big: [
@@ -68,7 +68,7 @@
           { lines: { title: 'Three layers', lang: 'jsx', rows: [
             ['<div style={{ height: 400, overflow: \'auto\' }} onScroll={…}>', 'The box with the scrollbar.'],
             ['  <div style={{ height: count * ROW, position: \'relative\' }}>', 'The spacer.'],
-            ['    <Row style={{ position: \'absolute\', top: index * ROW }} />', 'Each row stands at its own place: number times height.']
+            ['    <Row style={{ position: \'absolute\', top: index * ROW }} />', 'Each row sits at its own place: number times height.']
           ] } },
           { stepper: 'scroll' },
           'One detail matters: do not store `scrollTop`, but the **number of the first row**. It changes only every 40 pixels. If the state gets the same number again, React does not render.',
@@ -85,9 +85,9 @@
           { lines: { title: 'In the list', lang: 'jsx', rows: [
             ['const heading = activeHeading(first);', 'The last heading that is not behind the first visible row.'],
             ['const wanted = new Set([heading, ...visible]);', 'Always create it as well, even if it is far away.'],
-            ["style={i === heading ? { position: 'sticky', top: 0, zIndex: 1 } : { position: 'absolute', top: i * ROW }}", 'The active one sticks. All others lie at their calculated place.']
+            ["style={i === heading ? { position: 'sticky', top: 0, zIndex: 1 } : { position: 'absolute', top: i * ROW }}", 'The active one sticks. All others sit at their calculated place.']
           ] } },
-          'It must also stand **first** in the page, before the absolute rows. Otherwise `sticky` calculates its place from the wrong position. And it needs a background colour, or the names shine through.',
+          'It must also come **first** in the page, before the absolute rows. Otherwise `sticky` calculates its place from the wrong position. And it needs a background colour, or the names shine through.',
           'TanStack Virtual has an option for exactly this: `rangeExtractor`. You get the visible range and return the numbers that you want to have, so with the heading added.',
           'For a **table** the head is simpler. It is outside of the virtual rows, at the beginning of the scroll box, and is always there. There `position: sticky` works as usual.',
           { think: { q: 'With many headings (10,000 groups), what do you improve in `findLast`?', a: 'It goes through all of them each time. The list is sorted, so a binary search needs only about 14 steps.' } }

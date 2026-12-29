@@ -22,7 +22,7 @@
     plain: 'Yesterday the catalogue was quiet: CLS 0.04. Today it is 0.31, and visitors tap on the wrong product because everything jumps down. Nobody has released anything. How do you find the reason?',
     start: {
       know: 'You know that CLS measures how much a page jumps, and that Next.js sends finished HTML first.',
-      need: 'Something jumps because something **else** arrived late or became larger. The report names the thing that was pushed. The culprit stands **above** it.'
+      need: 'Something jumps because something **else** arrived late or became larger. The report names the thing that was pushed. The culprit is **above** it.'
     },
     words: [
       ['CLS', 'How much the page jumps. Good is up to 0.1.'], ['Layout shift', 'One single jump.'], ['Impact', 'Which share of the screen has moved.'], ['Distance', 'How far, as a share of the screen height.'], ['Hydration', 'React takes over the finished HTML.'], ['Skeleton', 'Grey placeholders while loading.'], ['Fallback font', 'The font that is shown until the real one is there.'], ['aspect-ratio', 'CSS: keep space in this shape.'], ['CMS', 'The program in which editors maintain content.'], ['Regression', 'Something that was good has become bad.']
@@ -56,14 +56,14 @@
           { word: ['Impact', 'The share of the screen that has moved.'] },
           { word: ['Distance', 'And how far, as a share of the height. Multiplied, this is the value:'] },
           { play: { id: 'calc', title: 'Try it: calculate the jump', js: "const jump = ({ screen, top, added }) => {\n  // everything from \"top\" down moves by \"added\"\n  const impact = (screen - top) / screen;\n  const distance = added / screen;\n  return { impact: impact.toFixed(2), distance: distance.toFixed(2), value: (impact * distance).toFixed(3) };\n};\n\nconsole.log('phone   ', jump({ screen: 844, top: 60, added: 245 }));\nconsole.log('computer', jump({ screen: 1000, top: 60, added: 56 }));", task: 'How high may the banner be on the phone so that the jump stays below 0.1?' } },
-          { think: { q: 'The banner itself does not appear in the report. Why?', a: 'It was not there before. Something new does not count as moved. Only what was already visible and stands somewhere else now counts.' } }
+          { think: { q: 'The banner itself does not appear in the report. Why?', a: 'It was not there before. Something new does not count as moved. Only what was already visible and is somewhere else now counts.' } }
         ]
       },
       {
         title: 'Which jumps count together?',
         body: [
           'A visit has many jumps. CLS is not the sum of all of them. Otherwise a page that someone keeps open for an hour would always be bad. The browser forms **groups**:',
-          { list: ['Two jumps belong together if less than one second lies between them.', 'A group lasts five seconds at most.', 'The number of the page is the **worst group**.', 'Jumps within half a second after a click or a key do not count. The person has caused them.'] },
+          { list: ['Two jumps belong together if less than one second passes between them.', 'A group lasts five seconds at most.', 'The number of the page is the **worst group**.', 'Jumps within half a second after a click or a key do not count. The person has caused them.'] },
           { play: { id: 'groups', title: 'Try it: calculate CLS like the browser', task: 'Move the third jump to 2,300 ms. Which group is the worst now?', js: "const jumps = [\n  { at: 1400, value: 0.27 }, { at: 1900, value: 0.04 },        // banner, then a font\n  { at: 9000, value: 0.12 },                                    // an advert further down\n  { at: 12000, value: 0.30, afterClick: true },                 // \"Show more\"\n];\n\nlet worst = 0, group = null;\nfor (const j of jumps) {\n  if (j.afterClick) continue;\n  if (group && j.at - group.last < 1000 && j.at - group.first < 5000) { group.sum += j.value; group.last = j.at; }\n  else group = { first: j.at, last: j.at, sum: j.value };\n  console.log('at', j.at, 'group is now', group.sum.toFixed(2));\n  worst = Math.max(worst, group.sum);\n}\nconsole.log('CLS', worst.toFixed(2));" } },
           'For your work this means: look for the worst group and leave the rest alone at first. If the advert at 9 seconds is repaired, the number of this page does not change at all.',
           'And beware of the click rule. Half a second is short. If "Show more" loads for 800 ms and only then pushes the page, it **does** count. So show the space immediately after the click, with grey cards of the right height.',
@@ -128,9 +128,9 @@
             ['</script>', 'The end.'],
             ['<style>.no-banner .banner { display: none }</style>', 'The banner takes no space from the beginning.']
           ] } },
-          'The HTML stays the same for everybody, so it can lie on the CDN. And there is no jump, because the decision falls before the first painting.',
+          'The HTML stays the same for everybody, so it can be stored on the CDN. And there is no jump, because the decision falls before the first painting.',
           'When someone presses "Close", the list moves up. This does not count, because it happens directly after a click.',
-          { think: { q: 'Why does the class stand at `<html>` and not at the banner?', a: 'At this moment the banner does not exist yet. The parser is still in the head. `<html>` is the only element that is certainly there.' } }
+          { think: { q: 'Why is the class on `<html>` and not on the banner?', a: 'At this moment the banner does not exist yet. The parser is still in the head. `<html>` is the only element that is certainly there.' } }
         ]
       },
       {

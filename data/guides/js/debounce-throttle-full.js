@@ -38,7 +38,7 @@
           { word: ['Debounce', 'Out of these three calls becomes one, with the last text.'] },
           { play: { id: 'base', title: 'Try it: the basic version', wait: 300, js: "function debounce(fn, wait) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), wait);\n  };\n}\n\nconst search = debounce(text => console.log('searching for', text), 100);\nsearch('p');\nsearch('pe');\nsearch('pen');", task: 'Which values would you see without debounce?' } },
           'For the options we change one thing: we keep `args` **outside** of the timer. Then other functions such as `flush` can reach them too.',
-          { think: { q: 'Why `fn.apply(this, args)` and not simply `fn(args)`?', a: '`args` is a list, so it must be spread again. And `this` should be the one with which the function was called, for example if it is a method.' } }
+          { think: { q: 'Why `fn.apply(this, args)` and not simply `fn(args)`?', a: '`args` is a list, so it must be spread again. And `this` should be the one that the function was called with, for example if it is a method.' } }
         ]
       },
       {

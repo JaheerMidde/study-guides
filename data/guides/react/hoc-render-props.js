@@ -50,7 +50,7 @@
           'The parent knows nothing about `width`. The page knows nothing about where `width` comes from. The wrapper in the middle knows both. This is the whole idea.',
           'In the DevTools you see two components, one inside the other: `WithWidth(Page)` and `Page`. They are two real components with their own state. This also means that the wrapper can **decide not to render** the page at all. A hook cannot do that. Remember this for the last step.',
           { word: ['Composition', 'You combine small parts: `withUser(withWidth(Page))`. It is read from the inside to the outside, `Page` gets the width first. In the finished tree `WithUser` is the outermost.'] },
-          { think: { q: 'Why must `withWidth(Page)` never stand inside another component?', a: 'Each render would make a **new** component. React sees another type, removes the old page with all its state, and builds a new one. Inputs lose their text and focus.' } }
+          { think: { q: 'Why must `withWidth(Page)` never be called inside another component?', a: 'Each render would make a **new** component. React sees another type, removes the old page with all its state, and builds a new one. Inputs lose their text and focus.' } }
         ]
       },
       {
@@ -59,7 +59,7 @@
         { word: ['Props collision', 'If `withWidth` and `withImage` both set the prop `width`, the inner one wins, and nobody reports it.'] },
         { word: ['Wrapper hell', '`withRouter(withTheme(withUser(withWidth(Page))))`: where does the prop `user` come from? You have to open four files.'] },
         { play: { id: 'collide', title: 'Try it: who wins?', task: 'Here components are plain functions that return their props. Swap the order of the two HOCs.', js: 'const withWidth = C => props => C({ ...props, width: 900 });\nconst withImage = C => props => C({ ...props, width: 120, src: \'a.png\' });\nconst Page = props => props;\n\nconsole.log(withWidth(withImage(Page))({ title: \'x\' }));\nconsole.log(withImage(withWidth(Page))({ title: \'x\' }));' } },
-        { think: { q: 'Why does the inner HOC win?', a: 'The outer one runs first and passes its props to the inner one. The inner one spreads them and then sets its own value over it. The call that stands closest to the component is the last to write.' } }
+        { think: { q: 'Why does the inner HOC win?', a: 'The outer one runs first and passes its props to the inner one. The inner one spreads them and then sets its own value over it. The call that is closest to the component is the last to write.' } }
         ]
       },
       {
@@ -129,7 +129,7 @@
     walk: [
       'A HOC that still makes sense: protect a page. The check is the same for many pages, and it decides whether the page is rendered at all:',
       { code: { label: 'withUser.jsx', lang: 'jsx', src: 'const UserContext = createContext(null);\nconst useUser = () => useContext(UserContext);\n\nfunction withUser(Component, { role } = {}) {\n  function WithUser(props) {\n    const user = useUser();\n    if (!user) return <p>Please sign in.</p>;\n    if (role && user.role !== role) return <p>You have no access to this page.</p>;\n    return <Component {...props} user={user} />;\n  }\n  WithUser.displayName = `withUser(${Component.displayName || Component.name})`;\n  return WithUser;\n}\n\nconst Reports = withUser(function Reports({ user }) {\n  return <h1>Reports for {user.name}</h1>;\n}, { role: \'admin\' });', notes: ['**The HOC uses a hook.** The patterns do not exclude each other.', '**`Reports` can rely on `user`**: it is never rendered without one.', '**It is not security.** The code is in the browser of everybody. The server must check each request again.'] } },
-      'As a component it would be `<RequireUser role="admin"><Reports /></RequireUser>`. Both are fine. With the HOC, the protection stands where the page is defined, so nobody can forget it.'
+      'As a component it would be `<RequireUser role="admin"><Reports /></RequireUser>`. Both are fine. With the HOC, the protection sits where the page is defined, so nobody can forget it.'
     ],
     mistakes: [
       { wrong: 'Calling a HOC inside a component.', right: 'At the top level of the file, once.' },
@@ -154,7 +154,7 @@
     ],
     quiz: [
       ['What does a higher-order component return?', 'A new component.'],
-      ['Which prop wins if two HOCs set the same one?', 'That of the inner HOC, which stands closest to the component.'],
+      ['Which prop wins if two HOCs set the same one?', 'That of the inner HOC, which is closest to the component.'],
       ['Why must a HOC not be called while rendering?', 'It creates a new type each time, so React mounts the component again and loses its state.'],
       ['What does a hook share, logic or data?', 'Logic. Each component has its own state.'],
       ['When is a render prop better than a hook?', 'When the component decides how often and when something is rendered.'],

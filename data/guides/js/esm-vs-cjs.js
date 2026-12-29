@@ -79,7 +79,7 @@
           { figure: 'order' },
           'CommonJS does everything at once: at the line with `require`, the file is loaded and run, and then your code goes on. A wrong name gives no error. You simply get `undefined`.',
           'If you want to load an ES module only when it is needed, there is a function for it: `const math = await import(\'./math.js\')`. It returns a promise.',
-          { think: { q: 'An `import` line is at line 50, after a `console.log`. What comes first?', a: 'The import. All imports are done before the first line of the file runs, no matter where they stand.' } }
+          { think: { q: 'An `import` line is at line 50, after a `console.log`. What comes first?', a: 'The import. All imports are done before the first line of the file runs, no matter where they are written.' } }
         ]
       },
       {
@@ -213,7 +213,7 @@
       ['How do you import the default export of `./math.js`?', "`import anyName from './math.js'`, without curly brackets."],
       ['A counter changes in the other file. Which system shows the new value?', 'ES modules, because of the live binding.'],
       ['Which field in the `package.json` turns `.js` files into ES modules?', '`"type": "module"`.'],
-      ['Can `import … from` stand inside a function?', 'No. For that there is `await import(…)`.'],
+      ['Can `import … from` go inside a function?', 'No. For that there is `await import(…)`.'],
       ['How often does a module run when five files import it?', 'Once.'],
       ['Why does tree shaking work better with ES modules?', 'The imports are known before the code runs.'],
       ["What is a bare specifier?", "A name without a path in an import, such as `'react'`."],
@@ -245,7 +245,7 @@
     demos: [
       {
         title: 'Which system does Node choose?',
-        intro: 'Choose the ending of the file and the field `type`.',
+        intro: 'Choose the file extension and the field `type`.',
         markup: `<div class="demo-controls"><label>File <select class="no-f"><option>app.js</option><option>app.mjs</option><option>app.cjs</option></select></label><label>package.json <select class="no-t"><option value="">no type</option><option value="module">"type": "module"</option><option value="commonjs">"type": "commonjs"</option></select></label></div><div class="demo-stage"><b class="no-o"></b></div><p class="demo-readout no-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

@@ -151,10 +151,10 @@
             ['  loading="eager" fetchPriority="high" />', 'Only for the **one** large picture at the top. All others load late.']
           ] } },
           { lines: { title: 'next/font and next/script', lang: 'jsx', rows: [
-            ['import { Inter } from \'next/font/google\';', 'A Google font. It is downloaded at the build, not when someone visits.'],
+            ['import { Inter } from \'next/font/google\';', 'A Google font. It is downloaded during the build, not when someone visits.'],
             ['import Script from \'next/script\';', 'The component for scripts from elsewhere.'],
             ['const inter = Inter({ subsets: [\'latin\'] });', 'Take only the characters for Latin writing. This keeps the file small.'],
-            ['// the font file lies on your own server, with a matching replacement font', 'So the browser of the visitor never talks to Google. The replacement font has almost the same width, so nothing jumps.'],
+            ['// the font file is on your own server, with a matching replacement font', 'So the browser of the visitor never talks to Google. The replacement font has almost the same width, so nothing jumps.'],
             ['<html lang="en" className={inter.className}>', '`className` switches the font on for the whole page.'],
             ['  <body>', ''],
             ['    {children}', 'The page.'],

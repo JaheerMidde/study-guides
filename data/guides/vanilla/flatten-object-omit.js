@@ -76,7 +76,7 @@
         'For each path, walk down from the root. Create every missing level, and write the value at the last key.',
         { lines: { title: 'One path', lang: 'js', rows: [
           ["const keys = path.split('.');", '`"user.tags.0"` becomes `["user", "tags", "0"]`.'],
-          ['let at = root;', 'We stand at the root.'],
+          ['let at = root;', 'We are at the root.'],
           ['keys.forEach((key, i) => {', 'One step for each key.'],
           ['  if (i === keys.length - 1) { at[key] = value; return; }', 'The last key: write the value.'],
           ['  at[key] ??= /^\\d+$/.test(keys[i + 1]) ? [] : {};', 'Is there no level yet? If the **next** key is a number, we need an array, otherwise an object.'],

@@ -18,7 +18,7 @@
     concepts: ['typescript', 'react', 'props', 'generics', 'polymorphic components', 'hooks'],
     verified: '2026-12-29',
     goal: 'After this guide you can type props, a list for any kind of item, and hooks, so that TypeScript finds mistakes before you see the page.',
-    ask: ['Is this a component for one app, or for a library that many use?', 'Which native element lies underneath?', 'Are there props that must not come together?', 'Where do the data come from, and who has checked them?'],
+    ask: ['Is this a component for one app, or for a library that many use?', 'Which native element is underneath?', 'Are there props that must not come together?', 'Where do the data come from, and who has checked them?'],
     plain: 'You write a component for a button. Someone uses it with `onclick` instead of `onClick`, another one forgets the text, a third one wants to pass `disabled`. How do you tell TypeScript what is allowed, without listing a hundred properties by hand?',
     start: {
       know: 'You know React components and simple types such as `string`, `number` and `{ name: string }`.',
@@ -55,10 +55,10 @@
             ['}', '']
           ] } },
           { word: ['ReactNode', 'The type for `children`: text, numbers, elements, lists, nothing. Not `ReactElement`, because that would forbid simple text.'] },
-          { word: ['Infer', 'You need no type for the return value and none for `event`. TypeScript knows it from the place where it stands.'] },
+          { word: ['Infer', 'You need no type for the return value and none for `event`. TypeScript knows it from the place where it is used.'] },
           { lines: { title: 'When do you need the event type?', lang: 'tsx', rows: [
             ['onClick={e => …}', 'Not here. It is inferred.'],
-            ['function save(e: React.FormEvent<HTMLFormElement>) { … }', 'Here, because the function stands alone.']
+            ['function save(e: React.FormEvent<HTMLFormElement>) { … }', 'Here, because the function is on its own.']
           ] } },
           { think: { q: 'Why does nobody write `React.FC<CardProps>` any more?', a: 'It brings nothing that the plain argument does not have, and it makes generic components impossible. The shorter form is the better one.' } }
         ]

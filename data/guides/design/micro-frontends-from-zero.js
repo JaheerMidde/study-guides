@@ -76,9 +76,9 @@
       {
         title: 'Five ways to put the parts together',
         body: [
-          { word: ['Composition', 'Putting the parts into one page. It can happen on the server, at the build, or in the browser.'] },
+          { word: ['Composition', 'Putting the parts into one page. It can happen on the server, during the build, or in the browser.'] },
           { table: { title: 'Ways of composition', head: ['Way', 'Where', 'Good', 'Bad'], rows: [
-            ['npm packages', 'at the build', 'simple', 'the host must be built again for each change'],
+            ['npm packages', 'during the build', 'simple', 'the host must be built again for each change'],
             ['Server composition', 'on the server', 'fast first page', 'the server must know all parts'],
             ['iframes', 'in the browser', 'strong walls between parts', 'hard to size, route and style'],
             ['Web Components', 'in the browser', 'any framework inside', 'more work for shared styles'],

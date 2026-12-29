@@ -19,13 +19,13 @@
     concepts: ['performance', 'core web vitals', 'revision'],
     goal: 'After this guide you can answer 15 short questions about performance with the right words, numbers and one measure each.',
     ask: ['**Values:** What are LCP, INP and CLS, and which numbers are good?', '**Loading:** What do `preload`, `async`, `defer` and code splitting do?', '**Rendering:** What is a long task? Reflow, repaint, composite?', '**React:** When does `memo` help?', '**Method:** How do you find a slow place?'],
-    plain: '"The page is slow. What do you do?" This question comes in nearly every interview. Behind it stand fifteen small questions, and each one has a number or a word that they want to hear.',
+    plain: '"The page is slow. What do you do?" This question comes in nearly every interview. Behind it are fifteen small questions, and each one has a number or a word that they want to hear.',
     start: {
       know: 'You know Core Web Vitals, the rendering pipeline, caching and the DevTools.',
       need: 'Each good answer follows one line: **measure, find the cause, change one thing, measure again.** Name a number whenever you can.'
     },
     words: [
-      ['Core Web Vitals', 'Three values with which Google describes the experience of a page: LCP, INP and CLS.'], ['TTFB', 'Time to First Byte: from the request until the first byte of the answer.'], ['Long task', 'Work on the main thread that takes longer than 50 milliseconds.'], ['Main thread', 'The one thread on which JavaScript, style, layout and most events run.'], ['Reflow', 'The browser calculates sizes and positions again. Also called layout.'], ['Tree shaking', 'The bundler leaves out exports that nobody uses.'], ['Field data', 'Measured values of real visitors, in contrast to a test in the laboratory.'], ['75th percentile', 'The value that 75 per cent of the visits reach or beat.']
+      ['Core Web Vitals', 'Three values that Google uses to describe the experience of a page: LCP, INP and CLS.'], ['TTFB', 'Time to First Byte: from the request until the first byte of the answer.'], ['Long task', 'Work on the main thread that takes longer than 50 milliseconds.'], ['Main thread', 'The one thread on which JavaScript, style, layout and most events run.'], ['Reflow', 'The browser calculates sizes and positions again. Also called layout.'], ['Tree shaking', 'The bundler leaves out exports that nobody uses.'], ['Field data', 'Measured values of real visitors, in contrast to a test in the laboratory.'], ['75th percentile', 'The value that 75 per cent of the visits reach or beat.']
     ],
     big: [
       { figure: 'vitals' },

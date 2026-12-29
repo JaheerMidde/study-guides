@@ -25,7 +25,7 @@
       need: 'New code uses functions. But many companies have hundreds of class components, and interviewers ask about them. You need to read them well, and write one rarely.'
     },
     words: [
-      ['Class component', 'A component written as a class with a method `render`. Props and state lie on `this`.'], ['Lifecycle', 'The three stages of a component: it appears, it changes, it is removed.'], ['Mounting', 'React creates the component and puts its elements on the page.'], ['Updating', 'The component renders again because its props or its state have changed.'], ['Unmounting', 'React removes the component.'], ['componentDidMount', 'Runs once, after the first commit.'], ['componentDidUpdate', 'Runs after every later commit, and gets the old props and the old state.'], ['componentWillUnmount', 'Runs directly before the component is removed. The place for cleaning up.'], ['Pure component', 'A class that extends `React.PureComponent`: it renders only if props or state have changed on the first level.'],
+      ['Class component', 'A component written as a class with a method `render`. Props and state are on `this`.'], ['Lifecycle', 'The three stages of a component: it appears, it changes, it is removed.'], ['Mounting', 'React creates the component and puts its elements on the page.'], ['Updating', 'The component renders again because its props or its state have changed.'], ['Unmounting', 'React removes the component.'], ['componentDidMount', 'Runs once, after the first commit.'], ['componentDidUpdate', 'Runs after every later commit, and gets the old props and the old state.'], ['componentWillUnmount', 'Runs directly before the component is removed. The place for cleaning up.'], ['Pure component', 'A class that extends `React.PureComponent`: it renders only if props or state have changed on the first level.'],
       ['Render phase', 'React calls the components and calculates what should be there. This may happen several times.'],
       ['Commit phase', 'React changes the page. This happens once.']
     ],
@@ -131,7 +131,7 @@
         'Classes and functions work together, so nothing has to be changed at once. Change a class when you have to work on it anyway. First write a test for its behaviour, then translate. Begin with the leaves of the tree. Error boundaries stay classes.'
       ] },
       { title: 'forceUpdate and this.state', body: [
-        '`this.forceUpdate()` renders although nothing has changed. It is needed only if data lie outside of React, and `useSyncExternalStore` is the clean way for that today. Writing `this.state.count = 5` directly changes the object, but React does not know about it and does not render.'
+        '`this.forceUpdate()` renders although nothing has changed. It is needed only if data lives outside of React, and `useSyncExternalStore` is the clean way for that today. Writing `this.state.count = 5` directly changes the object, but React does not know about it and does not render.'
       ] }
     ],
     walk: [

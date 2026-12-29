@@ -168,7 +168,7 @@
     follow: [
       ['What if the model names the wrong one of two orders?', 'Show both to choose from if the question was not clear. And on the card stands which one it is, before anything happens.'],
       ['How do you describe a tool well?', 'What it does, when to use it, when not, and one example. For the model, the description is what a good label is for a person.'],
-      ['How do you test this?', 'The server part quite normally, with written JSON: right, wrong, foreign order, twice. Whether the model chooses the right part is shown by a collection of real questions.'],
+      ['How do you test this?', 'The server part as usual, with written JSON: right, wrong, foreign order, twice. Whether the model chooses the right part is shown by a collection of real questions.'],
       ['Is it not slower than plain text?', 'The first words can appear at once, and the card comes afterwards. The fetching of facts takes a few milliseconds, the model takes seconds.'],
       ['What is MCP?', 'A standard with which a program offers its tools once, and many assistants can use them. The server names the tools with a schema, the host lets the model choose and calls them.'],
       ['What do you watch out for with foreign MCP servers?', 'Their descriptions are foreign text and go into the prompt. I ask before the first call, show the values, and do not believe the claim that a tool changes nothing.']

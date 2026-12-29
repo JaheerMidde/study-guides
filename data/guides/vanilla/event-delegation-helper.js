@@ -17,7 +17,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can write a small helper that handles events for a whole list, and explain every check in it.',
     ask: ['Write `delegate(root, type, selector, handler)` that returns a function to **remove** it.', 'Why is `event.target.matches(selector)` not enough?', 'Why must the match be checked to be **inside** `root`?', 'Which events **do not bubble**, and what other limits does delegation have?'],
-    plain: 'How do I write a function with which one listener handles all buttons in a list, also the ones that come later?',
+    plain: 'How do I write a function so that one listener handles all buttons in a list, also the ones that come later?',
     start: {
       know: 'You know `addEventListener`, and you know that a click bubbles up from the button to its parents.',
       need: 'We begin with a version that has mistakes, and repair one after the other. That is also a good way to work in an interview.'

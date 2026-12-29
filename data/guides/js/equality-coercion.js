@@ -107,7 +107,7 @@
       {
         title: 'Truthy and falsy',
         body: [
-          'In an `if`, any value can stand. JavaScript turns it into true or false:',
+          'Any value can go in an `if`. JavaScript turns it into true or false:',
           { word: ['Falsy', 'There are only a few: `false`, `0`, `\'\'`, `null`, `undefined`, `NaN` (and the rare `-0` and `0n`).'] },
           { word: ['Truthy', 'Everything else. Also `\'0\'`, `\'false\'`, `[]` and `{}`.'] },
           { play: { id: 'truthy', title: 'Try it', task: 'Which of these count as true?', js: "for (const value of [0, '0', '', ' ', [], null, NaN]) {\n  console.log([value], value ? 'truthy' : 'falsy');\n}" } },

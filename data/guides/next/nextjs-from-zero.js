@@ -24,7 +24,7 @@
     },
     words: [
       ['Framework', 'A finished structure in which you put your own code.'], ['Route', 'An address in your app, such as `/products`.'], ['page.tsx', 'The file that makes a page out of a folder.'], ['layout.tsx', 'The frame around pages, for example with the menu.'], ['Dynamic segment', 'A part of the address that can change, such as `[id]`.'], ['Server Component', 'A component that runs only on the server.'], ['Client Component', 'A component that also runs in the browser.'], ['Hydration', 'The browser loads the code and makes finished HTML clickable.'], ['Server Action', 'A function on the server that a form can call directly.'],
-      ['generateStaticParams', 'Tells Next.js at the build which pages of a dynamic folder it should prepare.'],
+      ['generateStaticParams', 'Tells Next.js during the build which pages of a dynamic folder it should prepare.'],
       ['Proxy', 'A function that runs before a request reaches a page. Its older name is middleware.']
     ],
     big: [
@@ -56,9 +56,9 @@
         body: [
           { word: ['layout.tsx', 'It gets `children` and puts something around them. It stays when the user goes from one page to the next one, with its state.'] },
           { table: { title: 'File names that Next.js knows', head: ['File', 'Task'], rows: [['`page.tsx`', 'The content of an address'], ['`layout.tsx`', 'The frame around it'], ['`loading.tsx`', 'Is shown while the page is waiting'], ['`error.tsx`', 'Is shown when something goes wrong'], ['`not-found.tsx`', 'Is shown when you call `notFound()`'], ['`route.ts`', 'Answers with data, not with a page']] } },
-          'The layout directly in `app/` is required. It contains `<html>` and `<body>`. Layouts in subfolders lie inside it.',
+          'The layout directly in `app/` is required. It contains `<html>` and `<body>`. Layouts in subfolders sit inside it.',
           'For going from page to page, use `<Link href="/about">`. It changes only the part that is different, and does not load the whole page again.',
-          { think: { q: 'The menu should be on every page. In which file do you put it?', a: 'In `app/layout.tsx`. Every page lies inside it.' } }
+          { think: { q: 'The menu should be on every page. In which file do you put it?', a: 'In `app/layout.tsx`. Every page sits inside it.' } }
         ]
       },
       {
@@ -132,17 +132,17 @@
             ['}', 'The end.']
           ] } },
           'Older projects without this setting have other rules. So look into the file `next.config.ts` first.',
-          { think: { q: 'A page shows the logged-in user\'s name. Can it be prepared at the build?', a: 'The frame of the page can. The name cannot, because nobody is logged in at the build. Put this part into `Suspense`.' } }
+          { think: { q: 'A page shows the logged-in user\'s name. Can it be prepared during the build?', a: 'The frame of the page can. The name cannot, because nobody is logged in during the build. Put this part into `Suspense`.' } }
         ]
       },
       {
         title: 'Preparing pages with an id',
         body: [
-          '`/about` is one page, so Next.js can prepare it at the build. But `/products/[id]`? Next.js does not know which ids exist. You have to tell it.',
-          { word: ['generateStaticParams', 'A function with exactly this name in the file of the page. Next.js calls it **at the build**. It returns a list, and one page is prepared for each entry.'] },
+          '`/about` is one page, so Next.js can prepare it during the build. But `/products/[id]`? Next.js does not know which ids exist. You have to tell it.',
+          { word: ['generateStaticParams', 'A function with exactly this name in the file of the page. Next.js calls it **during the build**. It returns a list, and one page is prepared for each entry.'] },
           { lines: { title: 'app/products/[id]/page.tsx', lang: 'tsx', rows: [
             ['export async function generateStaticParams() {', 'The name is fixed. Next.js looks for it.'],
-            ['  const products = await getPopularProducts();', 'Ask the database, now at the build.'],
+            ['  const products = await getPopularProducts();', 'Ask the database, now while the build runs.'],
             ['  return products.map(p => ({ id: p.id }));', "`[{ id: '1' }, { id: '2' }]`. The key `id` is the name in the brackets, and the value must be text."],
             ['}', 'The end.']
           ] } },
@@ -188,7 +188,7 @@
             ['}', 'The end.'],
             ["export const config = { matcher: '/account/:path*' };", 'Only for addresses that begin with `/account`. Otherwise it would run for every picture too.']
           ] } },
-          'It only looks whether a cookie **exists**, not whether it is valid. So this is comfort for the visitor and no protection. The real check stands where the data is read: in the page and in each Server Action.',
+          'It only looks whether a cookie **exists**, not whether it is valid. So this is comfort for the visitor and no protection. The real check goes where the data is read: in the page and in each Server Action.',
           'And keep it quick. Whatever it does is added to **every** request that fits.',
           { think: { q: 'Someone writes a cookie `session=abc` by hand and opens `/account`. What do they see?', a: 'The proxy lets them through. Then the page asks for the session, finds none, and leads to the login. If the page did not check, it would be a hole.' } }
         ]
@@ -205,7 +205,7 @@
         'A client component cannot import a server component. But it can receive one as `children`. For example, a menu that opens and closes is a client component, and its content comes from the server.'
       ] },
       { title: 'dev and build are different', body: [
-        '`npm run dev` is for working. `npm run build` and `npm start` show what users get. Test the second one too, because some mistakes appear only at the build.'
+        '`npm run dev` is for working. `npm run build` and `npm start` show what users get. Test the second one too, because some mistakes appear only during the build.'
       ] }
     ],
     walk: [
@@ -227,7 +227,7 @@
       { wrong: 'Trusting a Server Action, because only my form calls it.', right: 'Anybody can call it. Check the user and the data.' },
       { wrong: 'A normal `<a>` for links inside the app.', right: 'It loads the whole page again. Use `<Link>`.' },
       { wrong: 'Protecting a page only in `proxy.ts`.', right: 'Check the login again where the data is read. The proxy only sees that a cookie exists.' },
-      { wrong: 'Preparing all 100,000 products at the build.', right: 'Only the popular ones in `generateStaticParams`. The others are made at the first visit.' }
+      { wrong: 'Preparing all 100,000 products during the build.', right: 'Only the popular ones in `generateStaticParams`. The others are made at the first visit.' }
     ],
     say: [
       'Next.js is a framework around React. It brings routing, server rendering, data fetching, Server Actions, and help with images and fonts. The folders in app become the addresses, and page, layout, loading and error are special files.',
@@ -236,11 +236,11 @@
     ],
     follow: [
       ['When do you use a route handler and not a Server Action?', 'When something outside of my own pages calls: another app or a webhook. For my own forms, the action is simpler.'],
-      ['What is the difference between a layout and a page?', 'The page is the content of one address. The layout lies around several pages and stays when the user changes between them.'],
+      ['What is the difference between a layout and a page?', 'The page is the content of one address. The layout wraps several pages and stays when the user changes between them.'],
       ['Do you always need Next.js for React?', 'No. For an app behind a login that does not need search engines, Vite and React are often simpler.'],
       ['How can a server component be inside a client component?', 'As `children`. The page puts both together, and the client component only shows what it has got.'],
       ['What is the difference between a layout and a template?', 'A layout stays with its state when the page changes. A template is built again at each page, so its effects run again.'],
-      ['What is `generateStaticParams` for?', 'It tells Next.js at the build which values a dynamic folder has, so that these pages are prepared in advance.']
+      ['What is `generateStaticParams` for?', 'It tells Next.js during the build which values a dynamic folder has, so that these pages are prepared in advance.']
     ],
     quiz: [
       ['Which file makes the address `/about`?', '`app/about/page.tsx`.'],

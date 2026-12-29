@@ -28,7 +28,7 @@
       ['Local state', 'Only one component needs it.'], ['Lifting up', 'Move state to the common parent.'], ['Server state', 'A copy of data whose original is on the server.'], ['URL state', 'Stands in the address.'], ['Client state', 'Belongs to the browser and is shared by several.'], ['Derived value', 'Can be calculated, so it is not stored.'], ['Context', 'Hands a value down to all below it.'], ['Store', 'An object outside of React that holds state.'], ['Selector', 'Picks a small part out of the store.'], ['State machine', 'A list of states and of the steps that are allowed.'], ['Signal', 'A value that itself knows who reads it.'],
       ['Derived state', 'A value that can be calculated from other state, such as a sum. It is not stored.'], ['Stale', 'A copy that may be out of date. A query cache marks data as stale and fetches them again.'],
       ['Atom', 'A tiny store with one value, for example in Jotai.'],
-      ['useSyncExternalStore', 'The hook with which React listens to a source outside of React.']
+      ['useSyncExternalStore', 'The hook that lets React listen to a source outside of React.']
     ],
     big: [
       { figure: 'sort' },
@@ -60,7 +60,7 @@
           'So you must ask: how old is it? When do I fetch it again? What if two components want it? What if it fails? A normal store does not know any of this. You would have to build everything yourself.',
           'A server cache can do it, for example TanStack Query, or in Next.js the server itself:',
           { code: { label: 'with TanStack Query', lang: 'jsx', src: "const { data, isPending, error } = useQuery({\n  queryKey: ['products'],\n  queryFn: loadProducts,\n  staleTime: 60_000,          // counts as fresh for one minute\n});" } },
-          'In many apps this is **the largest part** of everything that used to lie in Redux. Take it out, and often only a cart and a theme are left.',
+          'In many apps this is **the largest part** of everything that used to live in Redux. Take it out, and often only a cart and a theme are left.',
           { think: { q: 'Someone copies `data` into a store, "so that everybody can get at it". What is wrong?', a: 'Then there are two copies. The cache renews one of them, the other one stays old. Everybody can simply call the same `useQuery`, it only fetches once.' } }
         ]
       },
@@ -97,7 +97,7 @@
           'As soon as you save something, you have a new problem: next month your app has another shape, but the old data are still in the browsers.',
           { play: { id: 'migrate', title: 'Try it: load an old state', task: 'Load a text that is broken, `{"version":1,`. What should happen?', js: "const VERSION = 3;\nconst steps = {\n  1: s => ({ ...s, items: s.cart }),                                      // 1 -> 2: renamed\n  2: s => ({ ...s, items: s.items.map(name => ({ name, amount: 1 })) }),  // 2 -> 3: objects instead of texts\n};\nfunction load(text) {\n  let { version, state } = JSON.parse(text);\n  while (version < VERSION) { state = steps[version](state); version++; }\n  return state.items;\n}\nconsole.log(JSON.stringify(load('{\"version\":1,\"state\":{\"cart\":[\"Pen\"]}}')));\nconsole.log(JSON.stringify(load('{\"version\":3,\"state\":{\"items\":[{\"name\":\"Bag\",\"amount\":2}]}}')));" } },
           'Three rules for everything that you save: a **version number**, `try` and `catch` around the reading with a sensible start value, and **nothing private**. And delete it when someone signs out.',
-          { think: { q: 'Should the cart of a person who is signed in lie in `localStorage`?', a: 'Better on the server. Then it is on the phone too, and nobody else at this computer sees it. `localStorage` is right for the cart before the sign-in, which you join afterwards.' } }
+          { think: { q: 'Should the cart of a person who is signed in be kept in `localStorage`?', a: 'Better on the server. Then it is on the phone too, and nobody else at this computer sees it. `localStorage` is right for the cart before the sign-in, which you join afterwards.' } }
         ]
       },
       {
@@ -110,7 +110,7 @@
           { play: { id: 'renders', title: 'Try it: who is drawn again?', js: "const cards = Array.from({ length: 200 }, (_, id) => id);\nlet state = { chosen: 5, theme: 'dark' };\nconst next = { ...state, chosen: 6 };\n\n// Context: anyone who reads is drawn as soon as the value is another one\nconst context = cards.filter(() => state !== next).length;\n\n// store with selector: only if the own answer is another one\nconst select = id => s => s.chosen === id;\nconst store = cards.filter(id => !Object.is(select(id)(state), select(id)(next))).length;\n\nconsole.log('Context:', context, 'of 200 | selector:', store, 'of 200');", task: 'Change only `theme` in `next`. How many does the selector then draw?' } },
           'And which store? Both do the same thing technically. **Zustand**: small, few rules, quickly learned. **Redux Toolkit**: more structure, and a log of every action. This helps with many people and complicated processes.',
           { word: ['Signal', 'In Preact, Solid or Angular a value itself knows who reads it, so selectors are not needed. In React there are none built in.'] },
-          { think: { q: 'Is Context a kind of state management?', a: 'No, it only **transports**. The state lies in a `useState` further up. That is why it has no selectors.' } }
+          { think: { q: 'Is Context a kind of state management?', a: 'No, it only **transports**. The state is in a `useState` further up. That is why it has no selectors.' } }
         ]
       },
       {
@@ -129,7 +129,7 @@
         title: 'Many small pieces: atoms',
         body: [
           'Between "one store for everything" and "`useState` everywhere" there is a third way:',
-          { word: ['Atom', 'One value that lies outside of components. Any component can use it like a `useState`. The best-known library is Jotai. Recoil began with this idea, but it is no longer developed.'] },
+          { word: ['Atom', 'One value that lives outside of components. Any component can use it like a `useState`. The best-known library is Jotai. Recoil began with this idea, but it is no longer developed.'] },
           { lines: { title: 'Jotai in four lines', lang: 'jsx', rows: [
             ['const cartAtom = atom([]);', 'A piece with a start value.'],
             ['const countAtom = atom(get => get(cartAtom).length);', 'A calculated piece. It knows what it depends on.'],
@@ -176,7 +176,7 @@
       ] }
     ],
     walk: [
-      'A product list in which each thing lies in its place:',
+      'A product list in which each thing is in its place:',
       { code: { label: 'ProductList.jsx', lang: 'jsx', src: "import { create } from 'zustand';\n\nconst useCart = create(set => ({                                   // shared client state\n  ids: [],\n  toggle: id => set(s => ({ ids: s.ids.includes(id) ? s.ids.filter(i => i !== id) : [...s.ids, id] })),\n}));\n\nexport function ProductList({ products }) {                        // comes from the server cache\n  const [color, setColor] = useParam('color', 'all');              // address\n  const [open, setOpen] = useState(false);                         // local\n  const visible = products.filter(p => color === 'all' || p.color === color);    // calculated\n\n  return (\n    <>\n      <button aria-expanded={open} onClick={() => setOpen(!open)}>Filter</button>\n      {open && (\n        <label>Color\n          <select value={color} onChange={e => setColor(e.target.value)}>\n            <option>all</option><option>red</option><option>blue</option>\n          </select>\n        </label>\n      )}\n      <ul>{visible.map(p => <Card key={p.id} product={p} />)}</ul>\n    </>\n  );\n}\n\nfunction Card({ product }) {\n  const inCart = useCart(s => s.ids.includes(product.id));         // the smallest answer: yes or no\n  const toggle = useCart(s => s.toggle);\n  return <li><button aria-pressed={inCart} onClick={() => toggle(product.id)}>{product.name}</button></li>;\n}" } },
       { lines: { title: 'Five kinds in one component', lang: 'jsx', rows: [
         ['products', 'A copy from the server. Someone else takes care that it stays fresh.'],
@@ -204,7 +204,7 @@
     follow: [
       ['Is Context slow?', 'No. But each change concerns all readers. With ten that does not matter, with two hundred cards it does. Splitting into several contexts helps up to a point.'],
       ['When Redux Toolkit rather than Zustand?', 'If many teams work on the same state, if you need the log of actions for finding mistakes, or if it is already there.'],
-      ['How do you notice that something lies in the wrong place?', 'Synchronising is the sign: an effect that copies one state into another. Then one of the two is superfluous.'],
+      ['How do you notice that something is in the wrong place?', 'Synchronising is the sign: an effect that copies one state into another. Then one of the two is superfluous.'],
       ['What do you do if two people in the team insist on different libraries?', 'We sort together first. Then mostly so little is left that both agree. The rest I decide by what the team already knows.'],
       ['What does `useSyncExternalStore` do?', 'It connects a component with a source outside of React. I give it a function for listening and one for reading. All store libraries use it, and it prevents tearing.'],
       ['What are atoms?', 'Small shared values, for example in Jotai. Components listen to single atoms, and calculated atoms know what they depend on.'],

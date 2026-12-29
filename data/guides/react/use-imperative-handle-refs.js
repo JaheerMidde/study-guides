@@ -19,13 +19,13 @@
     concepts: ['react', 'refs', 'useImperativeHandle', 'component api'],
     goal: 'After this guide you can give a parent controlled access to a child component, know which version of React needs which code, and say when a ref is the wrong tool.',
     ask: ['How does a parent get the **DOM node** of a child component?', 'What did **`forwardRef`** do, and why is it no longer needed in React 19?', 'What does **`useImperativeHandle`** change?', 'When should you use a **prop** instead of a ref?'],
-    plain: 'A form wants to put the cursor into a field that lies inside its own component. Or a page wants to say to a dialog: "open". Normally, a parent only hands down props. How can it call something in a child?',
+    plain: 'A form wants to put the cursor into a field that is inside its own component. Or a page wants to say to a dialog: "open". Normally, a parent only hands down props. How can it call something in a child?',
     start: {
       know: 'You know `useRef`, `useEffect`, props and components.',
       need: 'React wants data to flow down as props, and messages to flow up as callbacks. A ref is the exception for a few **actions** that are not state: focus, scroll, play, select. Keep this list in mind.'
     },
     words: [
-      ['Ref', 'An object `{ current: … }` that keeps the same identity in all renders. Changing it causes no render.'], ['DOM node', 'The real element on the page, with methods such as `focus()`.'], ['Declarative', 'You describe the result: `open={true}`. React does the steps.'], ['Imperative', 'You give a command: `dialog.open()`.'], ['forwardRef', 'A function that lets a component receive a `ref` in React 18 and earlier.'], ['useImperativeHandle', 'A hook with which a component decides what its ref contains.'], ['Handle', 'The object with a few methods that the parent gets.'], ['Ref callback', 'A function given as `ref`. React calls it with the node, and calls its cleanup when the node is removed.'],
+      ['Ref', 'An object `{ current: … }` that keeps the same identity in all renders. Changing it causes no render.'], ['DOM node', 'The real element on the page, with methods such as `focus()`.'], ['Declarative', 'You describe the result: `open={true}`. React does the steps.'], ['Imperative', 'You give a command: `dialog.open()`.'], ['forwardRef', 'A function that lets a component receive a `ref` in React 18 and earlier.'], ['useImperativeHandle', 'A hook that lets a component decide what its ref contains.'], ['Handle', 'The object with a few methods that the parent gets.'], ['Ref callback', 'A function given as `ref`. React calls it with the node, and calls its cleanup when the node is removed.'],
       ['Focus management', 'Deciding on purpose where the keyboard focus goes after something has happened.']
     ],
     big: [
@@ -60,7 +60,7 @@
       {
         title: 'A ref through a component',
         body: [
-        'Now the `<input>` lies in a component of its own, `<TextField>`. The parent writes `<TextField ref={input} />`.',
+        'Now the `<input>` is in a component of its own, `<TextField>`. The parent writes `<TextField ref={input} />`.',
         { word: ['forwardRef', 'Until React 18, `ref` was not a normal prop. A function component did not receive it, and React warned. So the component had to be wrapped.'] },
         { code: { label: 'TextField in both versions', lang: 'jsx', src: '// React 19: ref is a normal prop\nfunction TextField({ label, ref, ...rest }) {\n  const id = useId();\n  return (\n    <p>\n      <label htmlFor={id}>{label}</label>\n      <input id={id} ref={ref} {...rest} />\n    </p>\n  );\n}\n\n// React 18 and earlier\nconst TextFieldOld = forwardRef(function TextField({ label, ...rest }, ref) {\n  const id = useId();\n  return (\n    <p>\n      <label htmlFor={id}>{label}</label>\n      <input id={id} ref={ref} {...rest} />\n    </p>\n  );\n});', notes: ['**React 19:** take `ref` from the props and pass it to the element.', '**`forwardRef`** gives the ref as a second argument. It still works in React 19, but new code does not need it.', '**The name inside `forwardRef`** appears in the DevTools and in warnings.'] } },
         { think: { q: 'Can the parent now do anything with the input?', a: 'Yes, and that is the problem. It has the whole DOM node: it can change the value, the classes, even remove it. React does not know about such changes. For a component of a design system, this is too much freedom.' } }

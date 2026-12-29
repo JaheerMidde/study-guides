@@ -119,7 +119,7 @@
           'In older code you see a name with an underscore, such as `_balance`. That is only a request: please do not touch. Nothing prevents it.',
           { think: { q: 'Why did nothing at all run after you added the line?', a: 'It is a syntax error. The browser finds it while reading the code, before the first line runs.' } },
           { word: ['Setter', '`set balance(value) { … }` runs at `account.balance = 5`. There you can check the value first.'] },
-          'Getters and setters are methods too, so they stand in the prototype. A getter without a setter makes a property read-only: in strict mode, assigning to it is a `TypeError`.'
+          'Getters and setters are methods too, so they live on the prototype. A getter without a setter makes a property read-only: in strict mode, assigning to it is a `TypeError`.'
         ]
       },
       {

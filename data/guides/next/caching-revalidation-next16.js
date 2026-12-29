@@ -194,7 +194,7 @@
     ],
     say: [
       'I name four caches: request memoisation during one render, the server cache, the static shell, and the router cache in the browser. The two in the middle are shared by all, so nothing personal goes in there.',
-      'In Next.js 16 I say it at the function: `use cache`, a time with `cacheLife`, labels with `cacheTag`. The personal part lies in `Suspense`.',
+      'In Next.js 16 I say it at the function: `use cache`, a time with `cacheLife`, labels with `cacheTag`. The personal part is in `Suspense`.',
       'After a mutation I invalidate, and I ask who made the change. In a server action `updateTag`, so that the person sees their own change. From a webhook `revalidateTag` with `max`.',
       'With several servers I need a common store, otherwise the price jumps. And when buying, the database always decides.'
     ],
@@ -284,7 +284,7 @@
       ['Next.js Docs: unstable_cache', 'https://nextjs.org/docs/app/api-reference/functions/unstable_cache']
     ],
     portal: {
-      good: ['With Cache Components nothing is remembered unless a function says `use cache`, with `cacheLife` for the time and `cacheTag` for labels. The arguments are the key. Server cache and static shell are shared by everybody, so personal parts lie in `Suspense`.', 'Save first, then throw away. `updateTag` in a server action: the next request waits and sees the new value. `revalidateTag(tag, "max")` from a webhook: the next one still gets the old value. Several servers need a common store.'],
+      good: ['With Cache Components nothing is remembered unless a function says `use cache`, with `cacheLife` for the time and `cacheTag` for labels. The arguments are the key. Server cache and static shell are shared by everybody, so personal parts are in `Suspense`.', 'Save first, then throw away. `updateTag` in a server action: the next request waits and sees the new value. `revalidateTag(tag, "max")` from a webhook: the next one still gets the old value. Several servers need a common store.'],
       code: { lang: 'js', tags: ['nextjs', 'caching', 'revalidation', 'use cache'], src: "export async function getProduct(id) {\n  'use cache';\n  cacheLife('hours');\n  cacheTag('products', 'product-' + id);\n  return db.product.find(id);\n}\n// server action: the person must see their own change\nawait db.product.update(id, { price });\nupdateTag('product-' + id);\n// webhook: old value at once, renewed behind it\nrevalidateTag('product-' + id, 'max');" }
     }
   });

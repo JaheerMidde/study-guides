@@ -49,7 +49,7 @@
             ['`<Activity>`', 'kept', 'stopped']
           ] } },
           { demo: 0 },
-          { think: { q: 'A live chart lies in a hidden Activity. Does it go on fetching data?', a: 'No. When hiding, the cleanup function of the effect runs, and the connection is closed. When it becomes visible, the effect starts again.' } }
+          { think: { q: 'A live chart sits in a hidden Activity. Does it go on fetching data?', a: 'No. When hiding, the cleanup function of the effect runs, and the connection is closed. When it becomes visible, the effect starts again.' } }
         ]
       },
       {

@@ -37,7 +37,7 @@
         ["  name: 'Asha',", 'A value in it.'],
         ['  hello() { console.log(this.name); }', '`this` should be the object `user`.'],
         ['};', 'The end.'],
-        ['user.hello();', 'Shows `Asha`. The object stands **before the dot**.']
+        ['user.hello();', 'Shows `Asha`. The object comes **before the dot**.']
       ] } },
       'The important point: `this` is not fixed when you write the function. It is decided **again at every call**. So the same function can have a different `this` each time.',
       { figure: 'rules' }
@@ -70,7 +70,7 @@
           ] } },
           { figure: 'lost' },
           { play: { id: 'lost', title: 'Try it', task: 'Run it and read the error. Then repair the last line: put `() => user.hello()` in place of `user.hello`.', wait: 200, js: "'use strict';\n\nconst user = {\n  name: 'Asha',\n  hello() {\n    console.log('I am ' + this.name);\n  }\n};\n\nfunction run(callback) {\n  callback();\n}\n\nuser.hello();\nrun(user.hello);", solution: "'use strict';\n\nconst user = {\n  name: 'Asha',\n  hello() {\n    console.log('I am ' + this.name);\n  }\n};\n\nfunction run(callback) {\n  callback();\n}\n\nuser.hello();\nrun(() => user.hello());" } },
-          { think: { q: 'Why does the arrow function repair it?', a: 'Now `run` calls the arrow function, and inside it stands `user.hello()`. There is the dot again, with the object before it.' } }
+          { think: { q: 'Why does the arrow function repair it?', a: 'Now `run` calls the arrow function, and inside it is `user.hello()`. There is the dot again, with the object before it.' } }
         ]
       },
       {
@@ -170,7 +170,7 @@
       'A counter that is connected to a button. The first version has the typical mistake:',
       { code: { label: 'counter.js', lang: 'js', src: "class Counter {\n  constructor(button) {\n    this.count = 0;\n    button.addEventListener('click', this.add); // wrong\n  }\n  add() {\n    this.count++;\n    console.log(this.count);\n  }\n}\n\n// three ways to repair the marked line\nbutton.addEventListener('click', () => this.add());\nbutton.addEventListener('click', this.add.bind(this));\n// or write the method as a field: add = () => { … }", notes: [
         '**The mistake:** only the function `add` is passed. At the click, the browser sets `this` to the button. The button has no `count`, so the result is `NaN`.',
-        '**Way 1:** an arrow function around it. In it stands `this.add()`, with a dot.',
+        '**Way 1:** an arrow function around it. Inside it is `this.add()`, with a dot.',
         '**Way 2:** `bind` fixes `this`.',
         '**Way 3:** a field with an arrow function. It takes `this` from the constructor.'
       ] } },

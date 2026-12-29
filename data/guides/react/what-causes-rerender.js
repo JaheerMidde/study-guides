@@ -23,7 +23,7 @@
       need: 'Many people learn "a component renders when its props change". This is **not right**. After step 2 you will know why.'
     },
     words: [
-      ['Render', 'React calls your component function and gets a description.'], ['Commit', 'React changes the real page.'], ['Object.is', 'The comparison with which React checks for a new value.'], ['Mutate', 'To change an existing object instead of making a new one.'], ['Context', 'A value that a component gets without props from far above.'], ['memo', 'A wrapper that skips a render when the props are the same.'], ['Profiler', 'The part of React DevTools that shows why something rendered.']
+      ['Render', 'React calls your component function and gets a description.'], ['Commit', 'React changes the real page.'], ['Object.is', 'The comparison that React uses to check for a new value.'], ['Mutate', 'To change an existing object instead of making a new one.'], ['Context', 'A value that a component gets without props from far above.'], ['memo', 'A wrapper that skips a render when the props are the same.'], ['Profiler', 'The part of React DevTools that shows why something rendered.']
     ],
     big: [
       'A component renders for the first time when it appears. After that, there are only these reasons:',
@@ -125,7 +125,7 @@
             ['`useMemo`', 'keeps an object the same, or saves a long calculation', 'saves no render, but perhaps computing time']
           ] } },
           'So the way is: **first** find a slow child with the Profiler, **then** wrap it in `memo`, and **then** keep exactly those props the same that would otherwise be new. One forgotten prop is enough, and everything was for nothing.',
-          { think: { q: 'A component has 30 `useCallback`, but no `memo` anywhere. What do you do?', a: 'Take them out, except those that stand in the dependencies of an effect. They cost a little time and a lot of reading, and prevent nothing.' } }
+          { think: { q: 'A component has 30 `useCallback`, but no `memo` anywhere. What do you do?', a: 'Take them out, except those that are in the dependencies of an effect. They cost a little time and a lot of reading, and prevent nothing.' } }
         ]
       }
     ],

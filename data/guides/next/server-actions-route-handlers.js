@@ -62,7 +62,7 @@
             ['  updateTag(\'notes\');', 'Throw away the stored list, so that the page shows the new state.'],
             ['}', '']
           ] } },
-          { think: { q: 'Why does `userId: user.id` stand directly in the database command?', a: 'Then it is impossible to delete someone else\'s note, even if you forget a check. And between checking and deleting nothing can change.' } }
+          { think: { q: 'Why does `userId: user.id` go directly into the database command?', a: 'Then it is impossible to delete someone else\'s note, even if you forget a check. And between checking and deleting nothing can change.' } }
         ]
       },
       {
@@ -171,7 +171,7 @@
         'Largely. Next.js accepts only POST and compares the `Origin` header with the host. Together with `SameSite` cookies this is a good protection. For Route Handlers you must take care of it yourself.'
       ] },
       { title: 'bind and hidden fields', body: [
-        '`deleteNote.bind(null, id)` passes a value along. It stands readable in the HTML and can be changed. That is fine for an id, as long as you check on the server.'
+        '`deleteNote.bind(null, id)` passes a value along. Anyone can read it in the HTML and change it. That is fine for an id, as long as you check on the server.'
       ] },
       { title: 'Not for loading', body: [
         'Server Actions run one after the other and are always POST. So they are not suitable for reading data. For this take server components, or a Route Handler with GET.'
@@ -181,10 +181,10 @@
       ] }
     ],
     walk: [
-      'Form and action together. The rules stand in a function of their own that both doors can use:',
+      'Form and action together. The rules live in a function of their own that both doors can use:',
       { code: { label: 'lib/notes.js', lang: 'js', src: "import 'server-only';\n\nexport async function createNote(user, input) {\n  const text = String(input?.text ?? '').trim();\n  if (text === '') return { error: 'Please write something.', text };\n  if (text.length > 200) return { error: 'At most 200 characters.', text };\n\n  await db.notes.upsert({ key: input.key, text, userId: user.id });\n  return { error: '', text: '' };\n}", notes: ['**`upsert` with `key`:** if the same key comes twice, only one note is created.'] } },
       { code: { label: 'app/notes/actions.js', lang: 'js', src: "'use server';\n\nexport async function addNote(previous, formData) {\n  const user = await getUser();\n  if (!user) return { error: 'Please log in.', text: '' };\n  const result = await createNote(user, Object.fromEntries(formData));\n  if (!result.error) updateTag('notes');\n  return result;\n}" } },
-      { code: { label: 'NoteForm.jsx', lang: 'jsx', src: "function NoteForm({ addNote }) {\n  const [state, action, isPending] = useActionState(addNote, { error: '', text: '' });\n  const id = useId();\n\n  return (\n    <form action={action}>\n      <label>\n        Note\n        <input\n          name=\"text\"\n          defaultValue={state.text}\n          aria-invalid={state.error !== ''}\n          aria-describedby={id}\n        />\n      </label>\n      <p id={id} role=\"alert\">{state.error}</p>\n      <button disabled={isPending}>{isPending ? 'Saving…' : 'Add'}</button>\n    </form>\n  );\n}", notes: ['**`role="alert"`** stands there from the beginning, empty. When a text appears, a screen reader reads it out.'] } }
+      { code: { label: 'NoteForm.jsx', lang: 'jsx', src: "function NoteForm({ addNote }) {\n  const [state, action, isPending] = useActionState(addNote, { error: '', text: '' });\n  const id = useId();\n\n  return (\n    <form action={action}>\n      <label>\n        Note\n        <input\n          name=\"text\"\n          defaultValue={state.text}\n          aria-invalid={state.error !== ''}\n          aria-describedby={id}\n        />\n      </label>\n      <p id={id} role=\"alert\">{state.error}</p>\n      <button disabled={isPending}>{isPending ? 'Saving…' : 'Add'}</button>\n    </form>\n  );\n}", notes: ['**`role="alert"`** is there from the start, empty. When a text appears, a screen reader reads it out.'] } }
     ],
     mistakes: [
       { wrong: 'Only logged-in people see the form, so the action is safe.', right: 'It is a public address. Check inside it.' },
@@ -226,7 +226,7 @@
       {
         id: 'doors', viewBox: '0 0 360 210', title: 'Two doors, one function',
         desc: 'Your page uses the Server Action. Phone app and payment service use the Route Handler. Both call createNote, which writes to the database.',
-        caption: 'The rules stand only once, behind both doors.',
+        caption: 'The rules are written only once, behind both doors.',
         svg: `${B(6, 14, 92, 44, 'f-grey', 'your page')}${B(6, 88, 92, 44, 'f-grey', 'phone app')}${B(6, 144, 92, 44, 'f-grey', 'webhook')}${A('M98 36 H120')}${A('M98 110 H120')}${A('M98 166 L122 138')}${B(124, 14, 86, 44, 'f-yellow', 'Action')}${B(124, 92, 86, 44, 'f-yellow', 'route.js')}${A('M210 36 L244 64')}${A('M210 114 L244 90')}${B(248, 54, 106, 46, 'f-green', 'createNote', 'the rules')}${A('M301 100 V126')}${B(248, 130, 106, 44, 'f-blue', 'database')}`
       }
     ],

@@ -97,7 +97,7 @@
         title: 'Where it does not fit',
         body: [
         { word: ['Event', 'A promise is settled once. `setInterval`, a click listener or a WebSocket report many times, so only the first report would arrive.'] },
-        { table: { title: 'What does not follow the convention?', head: ['Function', 'Problem', 'Solution'], rows: [['`setTimeout(fn, ms)`', 'the callback stands first', 'write `wait(ms)` by hand'], ['`navigator.geolocation.getCurrentPosition(ok, no)`', 'two callbacks', 'by hand: `new Promise((ok, no) => …)`'], ['a callback with several values', 'a promise holds one value', 'resolve with an array or an object'], ['`addEventListener`', 'many calls', 'keep events, or an async iterator']] } },
+        { table: { title: 'What does not follow the convention?', head: ['Function', 'Problem', 'Solution'], rows: [['`setTimeout(fn, ms)`', 'the callback comes first', 'write `wait(ms)` by hand'], ['`navigator.geolocation.getCurrentPosition(ok, no)`', 'two callbacks', 'by hand: `new Promise((ok, no) => …)`'], ['a callback with several values', 'a promise holds one value', 'resolve with an array or an object'], ['`addEventListener`', 'many calls', 'keep events, or an async iterator']] } },
         { stepper: 'once' },
         { think: { q: 'How do you write `wait(ms)`?', a: '`const wait = ms => new Promise(resolve => setTimeout(resolve, ms));`. It cannot fail, so `reject` is not needed. You use it in nearly every coding round.' } }
         ]

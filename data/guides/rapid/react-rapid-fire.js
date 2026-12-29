@@ -109,7 +109,7 @@
             ['  <Chart data={data} />', 'Is drawn as soon as the file is there.'],
             ['</Suspense>', 'The end.']
           ] } },
-          { word: ['Portal', '`createPortal(children, document.body)`. The dialog lies in another place in the **page**, so that no `overflow: hidden` cuts it off. In the **React tree** it stays where it is: context and events work as before.'] },
+          { word: ['Portal', '`createPortal(children, document.body)`. The dialog sits in another place in the **page**, so that no `overflow: hidden` cuts it off. In the **React tree** it stays where it is: context and events work as before.'] },
           { word: ['Hydration', 'The server has sent finished HTML. React goes through it, builds its own picture of it and attaches the events. If both do not match, you get a warning, for example with `Date.now()` in the output.'] },
           { word: ['Server Component', "Runs only on the server, may read the database directly, and sends its result. No `useState`, no `onClick`. With `'use client'` at the top of a file, the part for the browser begins."] },
           { table: { title: 'Which one do you use?', head: ['Need', 'Server or client?'], rows: [
@@ -119,7 +119,7 @@
             ['`localStorage`, size of the window', 'client']
           ] } },
           'A frequent mistake in the answer: "Client Components run only in the browser." No. They are **also** drawn on the server for the first HTML, and then become alive in the browser.',
-          { think: { q: 'A click in a portal: does it reach the `onClick` of the React parent, although the element lies in the `body`?', a: 'Yes. Events rise along the React tree and not along the page. Sometimes this is a surprise: the click in the dialog also triggers the card in which it is written.' } }
+          { think: { q: 'A click in a portal: does it reach the `onClick` of the React parent, although the element is in the `body`?', a: 'Yes. Events rise along the React tree and not along the page. Sometimes this is a surprise: the click in the dialog also triggers the card in which it is written.' } }
         ]
       },
       {
@@ -184,7 +184,7 @@
       ['Is an index as a key always wrong?', 'No. If the list never moves and the rows have no state, it is fine. As soon as one sorts, filters or deletes, it is wrong.'],
       ['How would you explain to a junior why the effect runs endlessly?', '"Look at the list of dependencies. Which of these is new with each drawing? Mostly it is an object or a function."'],
       ['What is the difference between SSR and Server Components?', 'SSR makes the first HTML out of all components, and afterwards the browser needs their code. Server Components stay on the server for good, their code is never sent. Both are often used together.'],
-      ['When `useReducer`?', 'When several values change together or the steps follow rules. The rules then stand in one pure function that I can test without React.'],
+      ['When `useReducer`?', 'When several values change together or the steps follow rules. The rules then live in one pure function that I can test without React.'],
       ['What is hydration?', 'React takes over HTML from the server: it connects the existing elements with components and attaches the events. The output has to be the same on both sides.']
     ],
     quiz: [

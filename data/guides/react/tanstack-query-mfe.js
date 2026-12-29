@@ -137,7 +137,7 @@
       {
         title: 'Keep it over a reload: persisting',
         body: [
-          'Someone loads the page again, in the underground, without a network. Everything empty. The cache lies only in the memory of the page. It can also be stored:',
+          'Someone loads the page again, in the underground, without a network. Everything empty. The cache lives only in the memory of the page. It can also be stored:',
           { word: ['Persist', 'At each change the cache is written as text into a store, `localStorage` or IndexedDB. When starting it is read, before the first request.'] },
           { lines: { title: 'In the shell, once for all', lang: 'jsx', rows: [
             ['const persister = createAsyncStoragePersister({ storage: window.localStorage });', 'From `@tanstack/query-async-storage-persister`. For more than a few hundred kB take IndexedDB.'],

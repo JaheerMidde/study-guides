@@ -123,7 +123,7 @@
           { lines: { title: 'throttle.test.js', lang: 'js', rows: [
             ['test(\'first, middle and last value\', () => {', 'One test for the three important moments.'],
             ['  vi.useFakeTimers();', 'Use a clock that we turn ourselves.'],
-            ['  const runs = [];', 'Here we collect when it ran, and with which value.'],
+            ['  const runs = [];', 'Here we collect when it ran, and with what value.'],
             ['  const start = performance.now();', 'The time at the beginning.'],
             ['  const move = throttle(x => runs.push([performance.now() - start, x]), 100);', 'The function under test. It notes the elapsed time and the value.'],
             ['  for (let x = 0; x < 9; x++) {', 'Nine calls, with the values 0 to 8.'],

@@ -168,7 +168,7 @@
       ['Write a middleware that delays an action.', 'If `action.meta.delay` is set, start a timer that calls `next(action)` later, and return a function that clears the timer. Otherwise simply `return next(action)`.']
     ],
     quiz: [
-      ['Where does a middleware stand?', 'Between `dispatch` and the reducer.'],
+      ['Where does a middleware sit?', 'Between `dispatch` and the reducer.'],
       ['How often does `next =>` run?', 'Once, when the chain is put together.'],
       ['What happens without `return`?', 'Anyone who waits for `dispatch` waits for nothing.'],
       ['What is the difference between `next` and `dispatch`?', '`next` goes on, `dispatch` begins from the front.'],

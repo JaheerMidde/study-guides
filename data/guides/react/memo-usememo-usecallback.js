@@ -94,7 +94,7 @@
           { play: { id: 'own', title: 'Try it: build useMemo yourself', task: 'Call `render` with a new list that has the same content. Is it calculated again?', js: "let note = null;                               // React keeps one per hook\n\nfunction useMemo(calculate, deps) {\n  const same = note && deps.every((d, i) => Object.is(d, note.deps[i]));\n  if (same) return note.value;                  // take the old result\n  note = { value: calculate(), deps };          // calculate, and remember\n  return note.value;\n}\nconst useCallback = (fn, deps) => useMemo(() => fn, deps);\n\nfunction render(list, max) {\n  return useMemo(() => {\n    console.log('  calculating …');\n    return list.filter(n => n <= max);\n  }, [list, max]);\n}\n\nconst list = [3, 9, 5];\nconst a = render(list, 5);\nconst b = render(list, 5);\nconsole.log('same object?', a === b);\nrender(list, 9);" } },
           'From this you can read three things that otherwise look arbitrary:',
           { list: ['It remembers only the **last** result. If you switch between two filters, it calculates each time.', 'It compares with `Object.is`, only one level deep. A new list with the same content counts as different.', 'The function that you pass is created at each render in any case. `useCallback` does not save this. It only **gives back** the old one.'] },
-          { think: { q: 'React has one note per hook. How does it know which note belongs to which hook?', a: 'By the order of the calls: first hook, second hook, and so on. That is why hooks must not stand in an `if`. One missing call, and all later ones would get the wrong note.' } }
+          { think: { q: 'React has one note per hook. How does it know which note belongs to which hook?', a: 'By the order of the calls: first hook, second hook, and so on. That is why hooks must not be called in an `if`. One missing call, and all later ones would get the wrong note.' } }
         ]
       },
       {
@@ -118,7 +118,7 @@
           'Remembering is not free. React must store the old values and compare them at every render. If the props are different anyway each time, you pay for the comparison **and** for the render. Then the app gets slower and not faster.',
           'So go in this order:',
           { ordered: ['Measure. Is there a noticeable problem at all?', 'Move the state down, or pass content as `children`.', 'Then use `memo`, with stable props.'] },
-          { word: ['React Compiler', 'It reads your code at the build and adds the remembering itself. Then you hardly ever write the three tools by hand.'] },
+          { word: ['React Compiler', 'It reads your code during the build and adds the remembering itself. Then you hardly ever write the three tools by hand.'] },
           'The compiler needs components that keep the rules, for example that do not change props. And it does not make a slow calculation fast. The first time still takes just as long.',
           { think: { q: 'If the compiler does this, why learn it at all?', a: 'Many projects do not use it yet, you read a lot of old code, and in the interview you are asked how it works.' } }
         ]

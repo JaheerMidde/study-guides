@@ -19,13 +19,13 @@
     verified: '2026-12-29',
     goal: 'After this guide you can say why a Next.js page became static or dynamic, repair an accident in the layout, and stream slow parts.',
     ask: ['How does Next.js **decide** whether a page is static or dynamic?', 'We added a greeting to the **layout**, and the whole site became dynamic. Why, and how do you repair it?', 'What is the difference between **`loading.js`** and your own `<Suspense>`?', 'How do you make sure that a page **stays** static?'],
-    plain: 'You did not write anywhere "make this page fresh at each visit". So who decided it?',
+    plain: 'You did not write anywhere "make this page fresh on each visit". So who decided it?',
     start: {
       know: 'You know the four words SSG, ISR, SSR and CSR, and `<Suspense>`.',
       need: 'In the App Router you do not choose a mode from a list. Next.js looks at your **code** and concludes it from that. So you must know what it looks at.'
     },
     words: [
-      ['Static', 'Finished in the build. The same for everybody.'], ['Dynamic', 'Made at each visit.'], ['Request API', 'A function that needs the visitor: `cookies()`, `headers()`, `searchParams`.'], ['Route', 'One address with its page and layouts.'], ['Shell', 'The part of the page that can be sent at once.'], ['Streaming', 'Late parts follow in the same answer.'], ['Cache Components', 'The newer model: each part decides for itself.'], ['CI', 'The computer that checks your code before a release.']
+      ['Static', 'Finished in the build. The same for everybody.'], ['Dynamic', 'Made on each visit.'], ['Request API', 'A function that needs the visitor: `cookies()`, `headers()`, `searchParams`.'], ['Route', 'One address with its page and layouts.'], ['Shell', 'The part of the page that can be sent at once.'], ['Streaming', 'Late parts follow in the same answer.'], ['Cache Components', 'The newer model: each part decides for itself.'], ['CI', 'The computer that checks your code before a release.']
     ],
     big: [
       { figure: 'question' },
@@ -33,7 +33,7 @@
       { lines: { title: 'The table at the end of the build', lang: 'text', rows: [
         ['○  /about', 'Static: finished.'],
         ['●  /product/[id]', 'Static, created in advance for a list of ids.'],
-        ['ƒ  /account', 'Dynamic: at each visit.'],
+        ['ƒ  /account', 'Dynamic: on each visit.'],
         ['◐  /shop', 'A stored shell with dynamic parts in it.']
       ] } }
     ],
@@ -58,9 +58,9 @@
           { table: { title: 'An id that is not in the list', head: ['Setting', 'What happens?'], rows: [
             ['nothing (the normal case)', 'the page is made at the first visit and then stored'],
             ['`export const dynamicParams = false`', '404. Only without Cache Components.'],
-            ['no function at all', 'in the older model the page is dynamic at each visit']
+            ['no function at all', 'in the older model the page is dynamic on each visit']
           ] } },
-          'The last row is a frequent trap. The page contains no cookie, and still it is made at every visit. The only reason: nobody has told Next.js that the ids may be stored.',
+          'The last row is a frequent trap. The page contains no cookie, and still it is made on every visit. The only reason: nobody has told Next.js that the ids may be stored.',
           'An empty list `[]` is enough in the older model to change this: nothing in the build, but everything stored after the first visit.',
           'With Cache Components the list needs **at least one** entry. Next.js uses it to test in the build whether the page reads something that only a visitor has.',
           { play: { id: 'params', title: 'Try it: what is made when?', task: 'Set `list` to an empty array. How many pages are made in the build, and how many later?', js: "const list = ['7', '8'];                                  // from generateStaticParams\nconst store = new Map();\nconst make = (id, when) => { store.set(id, 'page ' + id); return when; };\n\nfor (const id of list) console.log('build:', id, make(id, 'made in the build'));\nfor (const id of ['7', '99', '99']) {\n  console.log('visit:', id, store.has(id) ? 'from the store' : make(id, 'made now, then stored'));\n}" } },
@@ -126,7 +126,7 @@
             ['  return (', ''],
             ['    <main>', ''],
             ['      <Suspense fallback={<p>Hello</p>}><Greeting /></Suspense>', 'The boundary round the personal part. The prepared page contains "Hello", and the rest is sent later.'],
-            ['      <h1>{product.name}</h1>', 'The third kind: normal content that is fixed at the build.'],
+            ['      <h1>{product.name}</h1>', 'The third kind: normal content that is fixed during the build.'],
             ['    </main>', ''],
             ['  );', ''],
             ['}', '']
@@ -172,7 +172,7 @@
             ['for (const path of [\'/\', \'/about\', \'/blog\']) {', 'The pages that must remain static.'],
             ['  const response = await fetch(\'http://localhost:3000\' + path);', 'Fetch each one from the finished app, which is running on this computer.'],
             ['  const cache = response.headers.get(\'cache-control\') ?? \'\';', 'This header says whether the answer may be stored. If it is missing, take an empty text.'],
-            ['  if (cache.includes(\'no-store\')) {', '`no-store` is the sign that the page is made at each visit.'],
+            ['  if (cache.includes(\'no-store\')) {', '`no-store` is the sign that the page is made on each visit.'],
             ['    console.error(path + \' has become dynamic\');', 'Say which page it is.'],
             ['    process.exitCode = 1;', 'The script ends with an error at the end, but checks the other pages first. The pipeline becomes red.'],
             ['  }', ''],
@@ -194,13 +194,13 @@
         '`<Suspense>` around the entire page satisfies the build, but then the shell contains nothing useful. The visitor stares at "Loading…" just as long as before.'
       ] },
       { title: 'connection()', body: [
-        'If a part should be made at each visit although it reads nothing from the request (for example a random number), write `await connection()` before it.'
+        'If a part should be made on each visit although it reads nothing from the request (for example a random number), write `await connection()` before it.'
       ] }
     ],
     walk: [
       'A page with a heading at once, reviews later, and a correct 404:',
       { code: { label: 'app/product/[id]/page.jsx', lang: 'jsx', src: "import { Suspense } from 'react';\nimport { notFound } from 'next/navigation';\n\nasync function Reviews({ id }) {\n  const reviews = await getReviews(id);        // slow: 1 second\n  return <p>{reviews.length} reviews</p>;\n}\n\nexport default async function ProductPage({ params }) {\n  const { id } = await params;\n  const product = await getProduct(id);        // fast and stored\n  if (!product) notFound();                    // before the first boundary\n\n  return (\n    <main>\n      <h1>{product.name}</h1>\n      <Suspense fallback={<p>Loading reviews…</p>}>\n        <Reviews id={id} />\n      </Suspense>\n    </main>\n  );\n}", notes: [
-        '**The `await` for the reviews** stands in `Reviews`, so **below** the boundary.',
+        '**The `await` for the reviews** is in `Reviews`, so **below** the boundary.',
         '**`notFound()`** comes before anything is sent. So the status is a real 404. For this there must be no `loading.js` above it.',
         '**The heading** does not wait for the reviews.'
       ] } }
@@ -208,7 +208,7 @@
     mistakes: [
       { wrong: 'The page is dynamic because of `\'use client\'`.', right: 'Look for `cookies`, `headers`, `searchParams` or `no-store`.' },
       { wrong: 'I load with `fetch`, so the number is live.', right: 'Without `no-store` or `revalidate` it comes from the build.' },
-      { wrong: 'There is a `<Suspense>`, so it streams.', right: 'Only if the waiting component stands **inside** it.' },
+      { wrong: 'There is a `<Suspense>`, so it streams.', right: 'Only if the waiting component is **inside** it.' },
       { wrong: '`notFound()` always gives a 404.', right: 'After the first piece the status is already 200.' },
       { wrong: 'I tested it in `next dev`.', right: 'There everything is fresh. Only the build shows the truth.' },
       { wrong: 'A page with `[id]` but without `generateStaticParams`, and nobody knows why it is dynamic.', right: 'Export the function. Then Next.js prepares the ids and stores the others after their first visit.' }
@@ -229,8 +229,8 @@
       ['When is a page static?', 'If it can be finished in the build without a visitor.'],
       ['Name two things that make it dynamic.', '`cookies()` and `cache: \'no-store\'`. Also `headers()` and `searchParams`.'],
       ['Why does a cookie in the root layout hit all pages?', 'The layout belongs to every route.'],
-      ['Where must the slow `await` stand so that Suspense helps?', 'In a component inside the boundary.'],
-      ['What does `ƒ` mean in the build table?', 'Dynamic at each visit.'],
+      ['Where must the slow `await` go so that Suspense helps?', 'In a component inside the boundary.'],
+      ['What does `ƒ` mean in the build table?', 'Dynamic on each visit.'],
       ['Which status does a page have after the first streamed piece?', '200, and it can no longer be changed.'],
       ['What does the `●` in the build table mean?', 'Created in advance for a list of ids.']
     ],
@@ -244,9 +244,9 @@
     figures: [
       {
         id: 'question', viewBox: '0 0 360 210', title: 'How the build decides',
-        desc: 'Next.js runs the page. Does it need the visitor? No: static, finished HTML. Yes: dynamic, at each visit.',
+        desc: 'Next.js runs the page. Does it need the visitor? No: static, finished HTML. Yes: dynamic, on each visit.',
         caption: 'One single question.',
-        svg: `${B(90, 8, 180, 44, 'f-blue', 'next build', 'runs the page')}${A('M180 52 V72')}${B(60, 76, 240, 44, 'f-yellow', 'Does it need the visitor?', 'cookies, headers, no-store …')}${A('M120 120 L92 150')}${A('M240 120 L268 150')}${T(76, 140, 'no', 'd-bold d-mid')}${T(286, 140, 'yes', 'd-bold d-mid')}${B(8, 154, 164, 48, 'f-green', '○ static', 'finished HTML')}${B(188, 154, 164, 48, 'f-red', 'ƒ dynamic', 'at each visit')}`
+        svg: `${B(90, 8, 180, 44, 'f-blue', 'next build', 'runs the page')}${A('M180 52 V72')}${B(60, 76, 240, 44, 'f-yellow', 'Does it need the visitor?', 'cookies, headers, no-store …')}${A('M120 120 L92 150')}${A('M240 120 L268 150')}${T(76, 140, 'no', 'd-bold d-mid')}${T(286, 140, 'yes', 'd-bold d-mid')}${B(8, 154, 164, 48, 'f-green', '○ static', 'finished HTML')}${B(188, 154, 164, 48, 'f-red', 'ƒ dynamic', 'on each visit')}`
       }
     ],
     steppers: [
@@ -281,7 +281,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const c = $('.ly-c').checked; $('.ly-s').textContent = c ? 0 : 195; $('.ly-d').textContent = c ? 200 : 5; $('.ly-t').textContent = c ? 240 : 30; G.put($('.ly-r'), c ? 'All 200 pages are now created at each visit. There was no error message.' : 'Only the five private pages are dynamic.'); }
+          function draw() { const c = $('.ly-c').checked; $('.ly-s').textContent = c ? 0 : 195; $('.ly-d').textContent = c ? 200 : 5; $('.ly-t').textContent = c ? 240 : 30; G.put($('.ly-r'), c ? 'All 200 pages are now created on each visit. There was no error message.' : 'Only the five private pages are dynamic.'); }
           $('.ly-c').addEventListener('change', draw); draw();
         },
         read: 'The numbers are an example. The effect is real, and it is quiet.'

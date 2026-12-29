@@ -23,7 +23,7 @@
       need: 'Before each `await`, ask one question: **does the next line need this value?** If not, you are waiting for nothing.'
     },
     words: [
-      ['Waterfall', 'Requests that run one after the other, like steps.'], ['Dependent', 'Needs the result of another request.'], ['Independent', 'Needs nothing from the others.'], ['Chain', 'Several dependent steps in a function of their own.'], ['Floating promise', 'A promise that nobody waits for.'], ['Swallow', 'To catch an error and tell nobody about it.'], ['Rethrow', 'To pass a caught error on.'], ['cause', 'The place in an error where the original error stands.'],
+      ['Waterfall', 'Requests that run one after the other, like steps.'], ['Dependent', 'Needs the result of another request.'], ['Independent', 'Needs nothing from the others.'], ['Chain', 'Several dependent steps in a function of their own.'], ['Floating promise', 'A promise that nobody waits for.'], ['Swallow', 'To catch an error and tell nobody about it.'], ['Rethrow', 'To pass a caught error on.'], ['cause', 'The place in an error that holds the original error.'],
       ['for await', 'A loop that waits for each value before it takes the next one.'],
       ['Async iterable', 'Something that hands out its values one by one, each a little later.']
     ],
@@ -94,7 +94,7 @@
           { word: ['Rethrow', 'If you cannot do any of this here, pass it on: `throw error`. Or do not catch it at all.'] },
           { word: ['cause', 'So the original error is not lost when you translate it:'] },
           { lines: { title: 'Translate an error', lang: 'js', rows: [
-            ["throw new Error('Order 42 could not be loaded', { cause: error })", 'The new text says what it was about. In `cause` stands why.']
+            ["throw new Error('Order 42 could not be loaded', { cause: error })", 'The new text says what it was about. `cause` holds the reason.']
           ] } },
           { think: { q: 'Where does the `catch` belong: in `getJson`, or in the page?', a: 'Where someone can **decide**. `getJson` does not know whether the news are important. The page knows.' } }
         ]

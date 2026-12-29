@@ -38,7 +38,7 @@
         body: [
           { word: ['Custom hook', 'If two components contain the same hooks and the same logic, take them out into a function.'] },
           { lines: { title: 'before and after', lang: 'jsx', rows: [
-            ['// in every component again', 'The old way: these lines stand in each component.'],
+            ['// in every component again', 'The old way: these lines are repeated in each component.'],
             ['const [width, setWidth] = useState(window.innerWidth);', 'The width of the window as a state.'],
             ['useEffect(() => {', 'Listening to the window is something outside React, so it needs an effect.'],
             ['  const update = () => setWidth(window.innerWidth);', 'Read the new width and store it. This starts a render.'],

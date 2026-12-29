@@ -81,7 +81,7 @@
           'So derive a value, and react in an effect:',
           { code: { label: 'stop at zero', lang: 'jsx', src: "const running = count > 0;\n\nuseEffect(() => {\n  if (!running) return;\n  const id = setInterval(() => setCount(c => c - 1), 1000);\n  return () => clearInterval(id);\n}, [running]);" } },
           '`running` changes only **once**, from true to false. So the interval is cleared exactly once.',
-          { word: ['Effect Event', 'And `onFinish`? It comes from the parent and is mostly new at every render. If it stood in the list, the effect would always restart. `useEffectEvent` solves this:'] },
+          { word: ['Effect Event', 'And `onFinish`? It comes from the parent and is mostly new at every render. If it were in the list, the effect would always restart. `useEffectEvent` solves this:'] },
           { lines: { title: 'useEffectEvent', lang: 'jsx', rows: [
             ['const finish = useEffectEvent(() => onFinish());', 'Always sees the newest `onFinish`.'],
             ['useEffect(() => { … finish(); }, [running]);', '`finish` does **not** belong in the list.']

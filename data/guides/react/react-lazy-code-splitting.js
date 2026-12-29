@@ -18,7 +18,7 @@
     concepts: ['react', 'performance', 'bundlers', 'routing'],
     verified: '2026-12-29',
     goal: 'After this guide you can split an app into parts that are loaded only when needed, without spinners flashing and without errors after a release.',
-    ask: ['Why do you first split by **pages**?', 'Why must `lazy()` stand at the **top of the file** and never in a component?', 'What do you do if a file no longer exists after a **new release**?', 'How do pages open **at once** all the same?'],
+    ask: ['Why do you first split by **pages**?', 'Why must `lazy()` be called at the **top of the file** and never in a component?', 'What do you do if a file no longer exists after a **new release**?', 'How do pages open **at once** all the same?'],
     plain: 'Why should someone who only wants to log in download the code of the whole app?',
     start: {
       know: 'You know `import`, and that a bundler joins all files into one. You have seen `<Suspense>`.',
@@ -40,7 +40,7 @@
           { word: ['Dynamic import', '`import(\'./x.js\')` with brackets is a call. It gives a promise and loads only now.'] },
           { word: ['Chunk', 'When the bundler sees such a call, it automatically creates a separate file.'] },
           { play: { id: 'dyn', title: 'Try it: load only once, and only when needed', wait: 300, js: "const loadStatistics = (() => {\n  let promise;\n  return () => promise ??= new Promise(done => {\n    console.log('…the file is being downloaded');\n    setTimeout(() => done({ default: () => 'Statistics page' }), 50);\n  });\n})();\n\nasync function main() {\n  console.log('app started');\n  const first = await loadStatistics();\n  console.log(first.default());\n  const second = await loadStatistics();\n  console.log('second time:', second.default());\n}\nmain();", task: 'The real `import()` behaves exactly like this: how often is the file downloaded?' } },
-          { think: { q: 'Why does the component stand under `default`?', a: '`import()` gives all exports of the file. `export default` is found under `default`. `lazy` expects exactly this.' } }
+          { think: { q: 'Why is the component under `default`?', a: '`import()` gives all exports of the file. `export default` is found under `default`. `lazy` expects exactly this.' } }
         ]
       },
       {

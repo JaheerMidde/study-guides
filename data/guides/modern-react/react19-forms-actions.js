@@ -18,7 +18,7 @@
     concepts: ['react', 'forms', 'actions', 'useActionState', 'useFormStatus', 'useOptimistic'],
     verified: '2026-12-29',
     goal: 'After this guide you can build a React 19 form with `action`, show loading and errors, and know what the three new hooks are for.',
-    ask: ['What does React do if you pass a **function** to `<form action>`?', 'What does `useActionState` give you, and why does the action get the **previous state** first?', 'Why must `useFormStatus` stand in a **child** of the form?', 'When does the value of `useOptimistic` **disappear**?'],
+    ask: ['What does React do if you pass a **function** to `<form action>`?', 'What does `useActionState` give you, and why does the action get the **previous state** first?', 'Why must `useFormStatus` be used in a **child** of the form?', 'When does the value of `useOptimistic` **disappear**?'],
     plain: 'A form needs a state per field, a loading state, an error state and `preventDefault`. Is there less work today?',
     start: {
       know: 'You know a form with `onSubmit` and `useState`, and what `FormData` is.',
@@ -98,13 +98,13 @@
         body: [
           '`useActionState` takes one more value that hardly anybody knows. It is about people who press "Send" **before** the JavaScript has arrived.',
           'In this case the browser sends the form as in the old days: it goes to an address and gets a new page.',
-          'The state from the action, for example your error message, must appear on this new page. But on **which** one? The same form may stand on many pages, for example the newsletter in every footer.',
+          'The state from the action, for example your error message, must appear on this new page. But on **which** one? The same form may appear on many pages, for example the newsletter in every footer.',
           { word: ['Permalink', 'A fixed address. You say: "If the form is sent without JavaScript, show the answer on this page."'] },
           { lines: { title: 'With all three arguments', lang: 'jsx', rows: [
             ['const [state, send, isPending] = useActionState(', 'As before.'],
             ['  subscribe,', 'The server function.'],
             ["  { message: '' },", 'The first state.'],
-            ["  '/newsletter'", 'The permalink. On this page the same form must stand, with the same function.'],
+            ["  '/newsletter'", 'The permalink. The same form must be on this page, with the same function.'],
             [');', 'As soon as the JavaScript is there, React ignores the permalink.']
           ] } },
           'You need this only with a server function in a framework such as Next.js. In a pure browser app nothing works without JavaScript anyway.',

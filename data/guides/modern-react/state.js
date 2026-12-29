@@ -215,7 +215,7 @@
       ['How do you do something after the page has changed?', 'If it follows from a click, I do it in the click function with the calculated value. If I need the finished page, in an effect.'],
       ['What happens if I set the same value again?', 'Normally nothing. React may call the component once more, but skips the children.'],
       ['When do you use `useReducer`?', 'When there are many kinds of changes, or when the next state depends on several values.'],
-      ['When is the state of a component lost?', 'When it is removed, when another component stands at its place, or when its `key` changes. New props alone do not reset it.'],
+      ['When is the state of a component lost?', 'When it is removed, when another component takes its place, or when its `key` changes. New props alone do not reset it.'],
       ['What should not be state?', 'Everything that I can calculate from props or other state. Two sources for one fact will differ at some time.']
     ],
     quiz: [

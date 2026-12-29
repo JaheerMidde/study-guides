@@ -77,7 +77,7 @@
             ['User, cart, functions', '`null`, and an error in the hook', 'Without a provider, everything here would be wrong. Better a clear message.']
           ] } },
           'In the second case, do not take `createContext({})`. Then `const { user } = useContext(…)` gives `undefined`, and the error appears somewhere else, much later, as "Cannot read properties of undefined". With `null` and a check in your own hook, the message says at once what is missing.',
-          { think: { q: 'All tests are green, but on the page every button is light, although "dark" is chosen. What do you suspect?', a: 'The buttons stand outside of the provider, for example in a second root. So they silently get the default value. Here a sensible default has hidden the mistake.' } }
+          { think: { q: 'All tests are green, but on the page every button is light, although "dark" is chosen. What do you suspect?', a: 'The buttons are outside of the provider, for example in a second root. So they silently get the default value. Here a sensible default has hidden the mistake.' } }
         ]
       },
       {

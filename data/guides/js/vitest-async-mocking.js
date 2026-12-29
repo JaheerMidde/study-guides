@@ -32,7 +32,7 @@
     big: [
       { figure: 'edges' },
       { table: { title: 'What do you replace, and with what?', head: ['Real', 'Replacement'], rows: [['the clock', '`vi.useFakeTimers()`'], ['the network', 'a mocked `fetch`'], ['a single function', '`vi.fn()`'], ['a method of an object', '`vi.spyOn(object, \'name\')`'], ['an imported file', '`vi.mock(\'./file.js\')`']] } },
-      'Replace only what lies at the **edge** of your program. The code that you want to test always stays real.'
+      'Replace only what sits at the **edge** of your program. The code that you want to test always stays real.'
     ],
     lesson: [
       {

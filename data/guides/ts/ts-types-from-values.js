@@ -122,8 +122,8 @@
         title: 'More types out of one table',
         body: [
           'From the table `products` you can derive still more. Two tools build **new** types out of the names:',
-          { word: ['Mapped type', 'You go through all names, as with a loop, and say for each one what should stand there. It reads like `for (const Name in …)`.'] },
-          { word: ['Template literal type', 'Backticks in a type. If a union stands in it, every combination arises.'] },
+          { word: ['Mapped type', 'You go through all names, as with a loop, and say for each one what should go there. It reads like `for (const Name in …)`.'] },
+          { word: ['Template literal type', 'Backticks in a type. If a union is in it, you get every combination.'] },
           { lines: { title: 'Two tools, one table', lang: 'ts', rows: [
             ['type Stock = { [Name in keyof typeof products]: number };', '`{ pen: number; bag: number }`. Each product must have an entry.'],
             ['type Visible = { [Name in keyof typeof products]?: boolean };', 'The same names, but optional.'],
@@ -150,7 +150,7 @@
             ['  return Object.hasOwn(products, text);', 'Does the object have this name itself?'],
             ['}', ''],
             ['const fromUrl = new URLSearchParams(location.search).get(\'product\') ?? \'\';', 'Read the name from the address. If it is missing, take an empty text.'],
-            ['if (isProductName(fromUrl)) {', 'Any text could stand there, so check it first.'],
+            ['if (isProductName(fromUrl)) {', 'Any text could be there, so check it first.'],
             ['  products[fromUrl].label;', 'Now the access is certain.'],
             ['}', '']
           ] } },
@@ -198,7 +198,7 @@
     ],
     follow: [
       ['What is `readonly` in an array type?', 'The compiler forbids `push`, `sort` and assigning. `toSorted` and `map` are allowed, because they create a new array.'],
-      ['Can `as const` be used for a function call?', 'No, only for values that stand there directly: texts, numbers, arrays and objects.'],
+      ['Can `as const` be used for a function call?', 'No, only for values that are written there directly: texts, numbers, arrays and objects.'],
       ['Why does `products.pen.price = 30` give an error?', '`as const` makes all fields `readonly`, on every level.'],
       ['How do you share these types with the server?', 'Put the table into a common file that both import. It is normal JavaScript.'],
       ['How do you get the type of what an async function gives back?', '`Awaited<ReturnType<typeof loadUser>>`. `ReturnType` alone gives the promise.'],

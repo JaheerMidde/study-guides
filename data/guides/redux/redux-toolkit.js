@@ -79,7 +79,7 @@
             ['});', 'The end.'],
             ['const slice = createSlice({', 'An ordinary slice.'],
             ["  name: 'products',", 'The name.'],
-            ["  initialState: adapter.getInitialState({ status: 'idle' }),", "`{ ids: [], entities: {}, status: 'idle' }`. Your own fields stand next to it."],
+            ["  initialState: adapter.getInitialState({ status: 'idle' }),", "`{ ids: [], entities: {}, status: 'idle' }`. Your own fields sit next to it."],
             ['  reducers: {', 'The changes. Each of these functions already is a complete reducer.'],
             ['    productsReceived: adapter.setAll,', 'Replace everything.'],
             ['    productAdded: adapter.addOne,', 'Add one. If the id is already there, it does nothing.'],

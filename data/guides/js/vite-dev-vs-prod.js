@@ -169,7 +169,7 @@
       { code: { label: 'vite.config.js', lang: 'js', src: "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({\n  plugins: [react()],\n  base: '/shop/',\n  build: {\n    sourcemap: true\n  }\n});", notes: [
         '**`plugins`** adds what React needs: JSX and the exchange of changed components.',
         '**`base`** is put in front of all addresses: `/shop/assets/app-B3x9.js`.',
-        '**`sourcemap`** creates files with which the DevTools can show your original code.'
+        '**`sourcemap`** creates files that let the DevTools show your original code.'
       ] } },
       { code: { label: 'before you publish', lang: 'bash', src: 'npx tsc --noEmit\nnpm run build\nnpm run preview', notes: ['First the types, then the build, then look at the result. These three commands find most of the mistakes from this guide.'] } }
     ],

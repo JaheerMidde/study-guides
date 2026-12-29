@@ -18,7 +18,7 @@
     concepts: ['react', 'errors', 'suspense', 'resilience'],
     verified: '2026-12-29',
     goal: 'After this guide you can protect a page so that one broken part does not take everything with it, and offer a proper "Try again".',
-    ask: ['Why does **one** error in a component make the **whole** page white?', 'What does an **error boundary** not catch?', 'Does `<ErrorBoundary>` stand around `<Suspense>`, or the other way round?', 'How do you build a "Try again" that really works?'],
+    ask: ['Why does **one** error in a component make the **whole** page white?', 'What does an **error boundary** not catch?', 'Does `<ErrorBoundary>` go around `<Suspense>`, or the other way round?', 'How do you build a "Try again" that really works?'],
     plain: 'One box on the page has an error. Why is the whole page gone, and how do you prevent it?',
     start: {
       know: 'You know components, `try … catch`, and that loading data can fail.',

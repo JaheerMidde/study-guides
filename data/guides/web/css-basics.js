@@ -116,7 +116,7 @@
         title: 'Which rule wins?',
         body: [
           'Two rules can want something different for the same element. Then the browser must decide.',
-          { word: ['Cascade', 'The fixed order of questions with which the browser finds the winner.'] },
+          { word: ['Cascade', 'The fixed order of questions that the browser uses to find the winner.'] },
           { word: ['Specificity', 'The strength of a selector. The more exact selector is stronger.'] },
           'For your daily work, these two questions are enough:',
           { ordered: ['**Which selector is stronger?** An id is stronger than any number of classes. A class is stronger than any number of element names.', '**Are both equally strong?** Then the rule that comes later wins.'] },

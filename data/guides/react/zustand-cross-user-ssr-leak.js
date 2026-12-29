@@ -22,7 +22,7 @@
     plain: 'Asha opens the shop and sees a cart with things she never chose. They belong to Ravi. On your own computer everything is always right. How can the data of one person get into the page of another?',
     start: {
       know: 'You know a store such as Zustand, and that Next.js draws pages on the server first.',
-      need: 'In the browser each visitor has a computer of their own. On the server **all visitors share one program**. A variable that lies at the top of a file exists only once there, for everybody.'
+      need: 'In the browser each visitor has a computer of their own. On the server **all visitors share one program**. A variable at the top of a file exists only once there, for everybody.'
     },
     words: [
       ['SSR', 'The server draws the page and sends finished HTML.'], ['Process', 'A running program on the server. It answers many people.'], ['Request', 'One visitor asks for one page.'], ['Module scope', 'Everything at the top of a file, outside functions.'], ['Singleton', 'Exists exactly once.'], ['Factory', 'A function that makes a new one each time.'], ['Provider', 'Hands something down to all components below it.'], ['Hydration', 'React takes over the finished HTML in the browser.'], ['Personal data', 'Everything that belongs to one person.'],
@@ -48,7 +48,7 @@
           { word: ['SSR', 'The server runs your components to make HTML out of them. Client components too! `"use client"` means "**also** in the browser", not "only".'] },
           { word: ['Process', 'The server program starts once and then runs for days. It answers thousands of visitors.'] },
           { word: ['Request', 'One question from one visitor. Everything that belongs to it should disappear afterwards.'] },
-          { word: ['Module scope', 'A file is run **once per process**. What lies at the top of it remains, for all requests:'] },
+          { word: ['Module scope', 'A file is run **once per process**. What is at the top of it remains, for all requests:'] },
           { play: { id: 'process', title: 'Try it: two visitors, one variable', js: "// top of the file: exists once in the whole process\nlet cart = null;\n\nfunction renderPage(visitor) {\n  cart ??= { items: visitor.items };          // \"make it, if there is none yet\"\n  return '<h1>' + visitor.name + '</h1> ' + cart.items.join(', ');\n}\n\nconsole.log(renderPage({ name: 'Ravi', items: ['Pen', 'Bag'] }));\nconsole.log(renderPage({ name: 'Asha', items: ['Book'] }));", task: 'Move `let cart` into the function. What does Asha see then?' } },
           { word: ['Singleton', 'In the browser such a single variable is fine: there is only one visitor. On the server it is the mistake.'] },
           { think: { q: 'Why did nobody notice it while developing?', a: 'There you were the only visitor. The cart in the variable was always your own.' } }
@@ -57,7 +57,7 @@
       {
         title: 'Find the line',
         body: [
-          'Search for everything that lies at the top of a file **and** receives data of a visitor:',
+          'Search for everything at the top of a file that **also** receives data of a visitor:',
           { lines: { title: 'store.js', lang: 'js', rows: [
             ["'use client';", 'Does not protect. Runs on the server as well.'],
             ['let store;', 'One for everybody.'],
@@ -69,7 +69,7 @@
           { stepper: 'two' },
           'It is insidious that it does not always happen: only if the process has already served someone. After each start of the server the first visitor sees the right cart.',
           { demo: 0 },
-          { think: { q: 'A usual `export const useCart = create(() => ({ items: [] }))` lies at the top as well. Is this also dangerous?', a: 'Only if someone writes visitor data into it on the server, for example with `useCart.setState({ items })` while drawing. As long as it stays empty there, all receive the same empty cart.' } }
+          { think: { q: 'A usual `export const useCart = create(() => ({ items: [] }))` is at the top as well. Is this also dangerous?', a: 'Only if someone writes visitor data into it on the server, for example with `useCart.setState({ items })` while drawing. As long as it stays empty there, all receive the same empty cart.' } }
         ]
       },
       {
@@ -213,7 +213,7 @@
       'Then I look for relatives, such as query clients and caches without a user in the key, and write a test with two people that looks at the HTML.'
     ],
     follow: [
-      ['Does everything render with each change if the store is in the context?', 'No. In the context lies the store itself, and it never changes. The components listen through their selector.'],
+      ['Does everything render with each change if the store is in the context?', 'No. The context holds the store itself, and it never changes. The components listen through their selector.'],
       ['How do you find out who was affected?', 'From the logs: which process answered which requests after its start, until the version was taken back. Better say too many than too few.'],
       ['How do you prevent it in the team?', 'A lint rule that forbids `create(…)` from Zustand at the top of a file, except in a list of harmless stores. And the test with two people in the pipeline.'],
       ['Would it help not to draw the cart on the server at all?', 'Yes, then the data never lie there. The price is a cart that appears a moment later. For a small number in the header that can be acceptable.'],
@@ -267,7 +267,7 @@
       },
       {
         title: 'Dangerous or harmless?',
-        intro: 'This lies at the top of a file that also runs on the server.',
+        intro: 'This sits at the top of a file that also runs on the server.',
         markup: `<div class="demo-stage"><code class="dh-q"></code></div><div class="demo-controls"><button type="button" data-a="0">Harmless</button><button type="button" data-a="1">Dangerous</button><button type="button" class="dh-n">Next</button></div><p class="demo-readout dh-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

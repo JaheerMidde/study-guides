@@ -25,7 +25,7 @@
       need: 'There are only **five questions** behind almost all such puzzles. They are listed above. Answer them line by line, aloud, and you will get there.'
     },
     words: [
-      ['Hoisting', 'Names are known in the whole scope before the first line runs.'], ['Temporal dead zone', 'The time in which `let` and `const` are known but locked.'], ['Shadowing', 'An inner variable covers an outer one with the same name.'], ['Closure', 'A function remembers the variables around it.'], ['this', 'The object with which a function was called.'], ['Strict mode', 'Stricter rules. In modules and classes they are always on.'], ['Reference', 'The way to an object. Copying it does not copy the object.'], ['Coercion', 'JavaScript turns one type into another by itself.'], ['Microtask', 'Runs right after the present code: `then`, and what comes after `await`.'], ['Task', 'Runs later: for example `setTimeout`.'],
+      ['Hoisting', 'Names are known in the whole scope before the first line runs.'], ['Temporal dead zone', 'The time in which `let` and `const` are known but locked.'], ['Shadowing', 'An inner variable covers an outer one with the same name.'], ['Closure', 'A function remembers the variables around it.'], ['this', 'The object that a function was called on.'], ['Strict mode', 'Stricter rules. In modules and classes they are always on.'], ['Reference', 'The way to an object. Copying it does not copy the object.'], ['Coercion', 'JavaScript turns one type into another by itself.'], ['Microtask', 'Runs right after the present code: `then`, and what comes after `await`.'], ['Task', 'Runs later: for example `setTimeout`.'],
       ['Default parameter', 'A value that a parameter gets if nothing or `undefined` is handed over.']
     ],
     big: [
@@ -57,7 +57,7 @@
       {
         title: 'this: snippets 7 to 9',
         body: [
-          { word: ['this', 'Do not look at where the function **stands**. Look at the call: what is to the left of the dot?'] },
+          { word: ['this', 'Do not look at where the function is **written**. Look at the call: what is to the left of the dot?'] },
           { word: ['Strict mode', 'If nothing is to the left of the dot, `this` is `undefined` in strict mode. In old scripts it is the window. Say beforehand which one you assume.'] },
           { play: { id: 's7', title: 'Snippets 7 to 9', js: "'use strict';\n// 7\nconst shop = {\n  name: 'Pen shop',\n  hello() { return this?.name; },\n};\nconst hello = shop.hello;\nconsole.log(shop.hello(), hello());\n\n// 8\nconst team = {\n  name: 'Blue',\n  members: ['Asha', 'Ravi'],\n  list() { return this.members.map(m => m + ' in ' + this.name); },\n};\nconsole.log(team.list());\n\n// 9\nconst bound = shop.hello.bind({ name: 'first' });\nconsole.log(bound.call({ name: 'second' }));", task: 'In snippet 8 replace the arrow function by `function (m) { … }`. What happens?' } },
           { list: ['**7:** `hello()` has nothing in front of the dot. The connection to `shop` is lost.', '**8:** an arrow function has no `this` of its own. It takes that of `list`.', '**9:** what `bind` has fixed cannot be changed again by `call`.'] },
@@ -67,7 +67,7 @@
       {
         title: 'Values: snippets 10 to 12',
         body: [
-          { word: ['Reference', 'With objects and lists, `=` copies only the way to it. `{ ...x }` copies one level, and what lies deeper is still shared.'] },
+          { word: ['Reference', 'With objects and lists, `=` copies only the way to it. `{ ...x }` copies one level, and anything deeper is still shared.'] },
           { word: ['Coercion', 'With `+`, one text is enough and everything becomes text. With `-` everything becomes a number.'] },
           { play: { id: 's10', title: 'Snippets 10 to 12', js: "// 10\nconst one = { name: 'Asha', tags: ['new'] };\nconst two = { ...one };\ntwo.name = 'Ravi';\ntwo.tags.push('vip');\nconsole.log(one.name, one.tags);\n\n// 11\nconsole.log('5' + 2, '5' - 2, null + 1, undefined + 1, [] + 1);\n\n// 12\nconsole.log([10, 9, 1].sort());\nconsole.log([10, 9, 1].sort((a, b) => a - b));\nconsole.log([1, 2, 3].map(parseInt));", task: 'Which arguments does `parseInt` get in the last line? Write the three calls down.' } },
           { list: ['**10:** `name` was copied, but `tags` is one list for both.', '**11:** text wins with `+`. `null` counts as 0, `undefined` becomes `NaN`, an empty list becomes an empty text.', '**12:** without a function, `sort` compares **as text**. And `map` also gives the position: `parseInt(\'2\', 1)` is `NaN`.'] },
@@ -157,7 +157,7 @@
       { wrong: 'Guessing the result at a glance.', right: 'Line by line, and say each step aloud.' },
       { wrong: '"async, so it comes later."', right: 'Up to the first `await` it runs at once.' },
       { wrong: '"A closure saves the value."', right: 'It keeps the variable.' },
-      { wrong: '"this is the object in which the function stands."', right: 'It is what is to the left of the dot at the call.' },
+      { wrong: '"this is the object where the function is written."', right: 'It is what is to the left of the dot at the call.' },
       { wrong: '"let is not hoisted."', right: 'It is, but it is locked until its line.' }
     ],
     say: [

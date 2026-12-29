@@ -25,7 +25,7 @@
       need: 'The same component runs **twice**: once on the server, once in the browser. Both times the same must come out. If a component uses something that is **different** there, such as the time zone, the results differ.'
     },
     words: [
-      ['SSR', 'The server draws the page as HTML.'], ['Hydration', 'React connects itself with this HTML in the browser.'], ['Mismatch', 'Server and browser have drawn something different.'], ['First client render', 'The first drawing in the browser. It is the one that is compared.'], ['Suspense', 'A border. An error only affects what lies inside.'], ['Time zone', 'Decides which hour and which day it is.'], ['UTC', 'The time zone in which servers usually run.'], ['Locale', 'Language and country, such as `en-IN`.'], ['CDN', 'Keeps finished pages near the visitors.'], ['suppressHydrationWarning', 'Says: a difference is all right here.']
+      ['SSR', 'The server draws the page as HTML.'], ['Hydration', 'React connects itself with this HTML in the browser.'], ['Mismatch', 'Server and browser have drawn something different.'], ['First client render', 'The first drawing in the browser. It is the one that is compared.'], ['Suspense', 'A border. An error only affects what is inside.'], ['Time zone', 'Decides which hour and which day it is.'], ['UTC', 'The time zone in which servers usually run.'], ['Locale', 'Language and country, such as `en-IN`.'], ['CDN', 'Keeps finished pages near the visitors.'], ['suppressHydrationWarning', 'Says: a difference is all right here.']
     ],
     big: [
       { figure: 'twice' },
@@ -63,7 +63,7 @@
         title: 'Why do you not see it yourself?',
         body: [
           'On your computer server and browser are **the same machine**: the same clock, the same time zone, the same language. So the same always comes out.',
-          { word: ['UTC', 'In live operation the server stands somewhere else and mostly runs in UTC. That is world time, 5½ hours behind India.'] },
+          { word: ['UTC', 'In production the server is somewhere else and usually runs in UTC. That is world time, 5½ hours behind India.'] },
           { word: ['Time zone', 'So for an order in the late evening, two different days come out:'] },
           { play: { id: 'zone', title: 'Try it: which day is it?', js: "const show = (time, timeZone) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(time));\n\nfor (const time of ['2027-03-05T10:00:00Z', '2027-03-05T20:00:00Z']) {\n  const server = show(time, 'UTC'), browser = show(time, 'Asia/Kolkata');\n  console.log('server: ', server, '| browser:', browser);\n}", task: 'Show only the day, without the time. For which of the two do server and browser then agree?' } },
           'If only the day is shown, there is a difference only for orders after 18:30 UTC. That is why it concerns few people and only at certain hours.',
@@ -141,7 +141,7 @@
           { code: { label: 'OrderDate.jsx', lang: 'jsx', src: "'use client';\nimport { useSyncExternalStore } from 'react';\n\nconst nothing = () => () => {};\nexport const useHydrated = () => useSyncExternalStore(nothing, () => true, () => false);\n\nexport function OrderDate({ time }) {\n  const hydrated = useHydrated();\n  const timeZone = hydrated ? undefined : 'UTC';          // undefined: the zone of the visitor\n  const text = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone }).format(new Date(time));\n  return <time dateTime={time}>{text}</time>;\n}" } },
           { lines: { title: 'What does useSyncExternalStore do here?', lang: 'jsx', rows: [
             ['() => false', 'The value on the server, **and** for the first drawing in the browser. So both fit.'],
-            ['() => true', 'The value afterwards. React draws once more, quite normally.']
+            ['() => true', 'The value afterwards. React draws once more, as usual.']
           ] } },
           { stepper: 'repair' },
           { demo: 0 },
@@ -168,7 +168,7 @@
         'They add attributes or elements, for example password managers. React 19 ignores unknown things in `<head>` and `<body>`. The rest you cannot repair, only sort out of the reports.'
       ] },
       { title: 'The dark theme', body: [
-        'It lies in `localStorage`, and the server does not know it. Remember it in a cookie, or set the class with a tiny script in the head, before anything is drawn.'
+        'It is in `localStorage`, and the server does not know it. Remember it in a cookie, or set the class with a tiny script in the head, before anything is drawn.'
       ] },
       { title: '`Math.random()` and ids', body: [
         'Both sides roll different numbers. For ids there is `useId`, which gives the same on both sides.'

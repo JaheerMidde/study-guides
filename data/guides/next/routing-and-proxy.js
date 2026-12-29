@@ -95,10 +95,10 @@
           { stepper: 'photo' },
           { lines: { title: 'app/photos/layout.jsx', lang: 'jsx', rows: [
             ['export default function Layout({ children, modal }) {', 'The second place arrives as a prop.'],
-            ['  return <>{children}{modal}</>;', 'List and window stand next to each other.'],
+            ['  return <>{children}{modal}</>;', 'List and window sit next to each other.'],
             ['}', 'The end of the layout.']
           ] } },
-          { think: { q: 'What is `default.jsx` with `return null` for?', a: 'After a reload, Next.js does not know what stood in `@modal`. `default` says: nothing. Without it you would get an error page.' } }
+          { think: { q: 'What is `default.jsx` with `return null` for?', a: 'After a reload, Next.js does not know what was in `@modal`. `default` says: nothing. Without it you would get an error page.' } }
         ]
       },
       {
@@ -148,7 +148,7 @@
         body: [
           { word: ['Proxy', 'One file next to `app/`. It runs **before** the page, for every address that fits the `matcher`. Up to version 15 it was called `middleware.ts`.'] },
           { lines: { title: 'proxy.ts', lang: 'ts', rows: [
-            ['import { NextResponse, type NextRequest } from \'next/server\';', '`NextResponse` builds answers. `type` in front of the second name means: only a type, it disappears at the build.'],
+            ['import { NextResponse, type NextRequest } from \'next/server\';', '`NextResponse` builds answers. `type` in front of the second name means: only a type, it disappears during the build.'],
             ['export function proxy(request: NextRequest) {', 'This function runs before the page.'],
             ['  if (!request.cookies.has(\'session\')) {', 'It only asks whether there **is** a session cookie. It does not check whether it is valid.'],
             ['    const login = new URL(\'/login\', request.url);', 'The address of the login page on the same website.'],
@@ -159,7 +159,7 @@
             ['export const config = { matcher: [\'/account/:path*\'] };', 'Run only for addresses under `/account`. All others are not slowed down.']
           ] } },
           'Good for: sending visitors without a session to the login, choosing a language, an A/B test. **Not** for: loading data or long calculations, because every request waits for it.',
-          '**It is a sign, not a lock.** It only checks whether a cookie is there, not whether it is valid. And in 2025 there was a security hole with which you could skip the middleware completely. So check the session **again, where the data is read**.',
+          '**It is a sign, not a lock.** It only checks whether a cookie is there, not whether it is valid. And in 2025 there was a security hole that let you skip the middleware completely. So check the session **again, where the data is read**.',
           { demo: 1 },
           { think: { q: 'After the login you send the user to `next` from the address. What can go wrong?', a: 'Someone sends a link with `next=//evil.example`. After the login your site leads to a false one. Allow only addresses of your own: compare the `origin`.' } }
         ]

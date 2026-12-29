@@ -65,7 +65,7 @@
         body: [
           'Measure them separately, because they have different reasons:',
           { word: ['Bundle', '**The JavaScript** grows through **imports**: the code that goes through the door.'] },
-          { word: ['Payload', '**The HTML** grows through **props**: so that React can go on in the browser, the data must go along. They stand as text at the end of the HTML.'] },
+          { word: ['Payload', '**The HTML** grows through **props**: so that React can go on in the browser, the data must go along. They are sent as text at the end of the HTML.'] },
           { word: ['Serialise', 'Everything you hand over to a client component is turned into text for this, also what you never show:'] },
           { play: { id: 'props', title: 'Try it: what is in the HTML?', js: "const article = {\n  title: 'Notebooks', likes: 12, text: 'Lorem ipsum '.repeat(300),\n  author: { name: 'Asha', email: 'asha@example.com', passwordHash: 'x9f…' },\n};\nconst size = props => (JSON.stringify(props).length / 1000).toFixed(1) + ' KB';\n\nconsole.log('<LikeButton article={article} />   ', size({ article }));\nconsole.log('<LikeButton likes={article.likes} />', size({ likes: article.likes }));\nconsole.log('contains the mail address:', JSON.stringify({ article }).includes('asha@'));", task: 'Nothing on the page shows the mail address. Can a visitor still read it?' } },
           'So this is not only about size. **Whatever is a prop of a client component can be read by everybody**, in the source code of the page.',
@@ -106,7 +106,7 @@
       {
         title: 'A slot for server things',
         body: [
-          'Now the more difficult case: the **wrapping** is interactive, the content is not. The comments should open and close. The box needs `useState`, and it lies **around** the comments.',
+          'Now the more difficult case: the **wrapping** is interactive, the content is not. The comments should open and close. The box needs `useState`, and it wraps **around** the comments.',
           'If the box imports the comments, they go through the door. But it does not have to import them. It can **receive** them:',
           { word: ['Slot', '`children` is a place into which someone else puts something. The server file puts both together:'] },
           { lines: { title: 'three files', lang: 'jsx', rows: [
@@ -200,7 +200,7 @@
       ['What does `"use client"` mark?', 'A door: this file and everything it imports.'],
       ['What makes the HTML larger?', 'Props of client components.'],
       ['Can visitors read props that are not shown?', 'Yes, in the source code of the page.'],
-      ['Where should the line stand?', 'At the smallest part that reacts.'],
+      ['Where should the line go?', 'At the smallest part that reacts.'],
       ['How does server content get into a client component?', 'As `children` or another prop.'],
       ['What does `server-only` do?', 'The build stops if the file is imported in the browser.'],
       ['What does `import type` add to the bundle?', 'Nothing. It disappears while building.']

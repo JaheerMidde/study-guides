@@ -22,7 +22,7 @@
     plain: 'A small hint appears for a blink at the top left, and then jumps to the right place. Where does the blink come from?',
     start: {
       know: 'You know `useEffect`, and `useRef` for reaching an element.',
-      need: 'We look at what the browser does between "React has changed something" and "the user sees it". There lies a tiny gap that we need.'
+      need: 'We look at what the browser does between "React has changed something" and "the user sees it". There is a tiny gap there that we need.'
     },
     words: [
       ['Render', 'React calls your component and calculates what the page should look like.'], ['Commit', 'React writes the result into the page (the DOM).'], ['Layout', 'The browser calculates sizes and positions.'], ['Paint', 'The browser draws. Only now does the user see something.'], ['useEffect', 'Usually runs after the painting.'], ['useLayoutEffect', 'Runs after the commit, but before the painting.'], ['getBoundingClientRect', 'Gives position and size of an element.'], ['Flicker', 'The user briefly sees a wrong intermediate state.'],
@@ -36,7 +36,7 @@
       {
         title: 'Why do we have to measure at all?',
         body: [
-          'The tooltip should stand above the button, in the middle. For this you need the width and the height of the tooltip. But these depend on its text. So you know them only when it is **already in the page**.',
+          'The tooltip should sit above the button, in the middle. For this you need the width and the height of the tooltip. But these depend on its text. So you know them only when it is **already in the page**.',
           { word: ['getBoundingClientRect', '`element.getBoundingClientRect()` gives `left`, `top`, `width` and `height`, measured from the visible area.'] },
           { lines: { title: 'The calculation', lang: 'js', rows: [
             ['const b = button.getBoundingClientRect();', 'Where is the button?'],

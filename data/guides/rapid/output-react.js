@@ -73,7 +73,7 @@
         { think: { q: 'Your answer?', a: 'A and C. `A` has `memo`, but gets a new function in each render, so its props differ. `B` gets the same number and is skipped. `C` has no `memo`, so it always renders with its parent. The React Compiler would keep the function and the elements stable by itself.' } },
         { word: ['Bail out', 'React compares the new state with the old one by `Object.is`. If they are the same, it does not render the children.'] },
         { code: { label: 'Question 10: does the list on the page get longer?', lang: 'jsx', src: 'function Names() {\n  const [names, setNames] = useState([\'Asha\']);\n  function add() {\n    names.push(\'Ravi\');\n    setNames(names);\n  }\n  return <button onClick={add}>{names.join(\', \')}</button>;\n}', notes: ['Is the value that the setter gets a new one?'] } },
-        { think: { q: 'Your answer?', a: 'No. `push` changes the array in place, and `setNames` gets the same reference. React sees no change and bails out. The new name lies in memory and appears only if something else causes a render. Write `setNames([...names, "Ravi"])`.' } }
+        { think: { q: 'Your answer?', a: 'No. `push` changes the array in place, and `setNames` gets the same reference. React sees no change and bails out. The new name sits in memory and appears only if something else causes a render. Write `setNames([...names, "Ravi"])`.' } }
       ] },
       { title: 'Identity: position and key', body: [
         'React keeps the state of a component as long as the same component type is at the same **position** in the tree, with the same `key`.',

@@ -15,7 +15,7 @@
     title: 'Core Web Vitals: what LCP, INP and CLS measure, and how to collect them',
     concepts: ['performance', 'web-vitals', 'rum', 'browser'],
     verified: '2026-12-29',
-    goal: 'After this guide you know the three numbers with which Google measures a page, and you know where to begin when one of them is bad.',
+    goal: 'After this guide you know the three numbers that Google uses to measure a page, and you know where to begin when one of them is bad.',
     ask: ['What do LCP, INP, and CLS measure, and what are the "Good" thresholds for each?', 'Why did **INP** replace **FID**?', 'Why does **lab data** (Lighthouse) often disagree with **field data** (CrUX / RUM)?', 'How do you collect Core Web Vitals reliably in production using JS?'],
     plain: 'How do you measure whether a page feels fast?',
     start: {
@@ -31,7 +31,7 @@
     big: [
       { figure: 'three' },
       { table: { title: 'The limits', head: ['Number', 'Good', 'Poor'], rows: [['**LCP**', 'up to 2.5 seconds', 'more than 4 seconds'], ['**INP**', 'up to 200 milliseconds', 'more than 500 milliseconds'], ['**CLS**', 'up to 0.1', 'more than 0.25']] } },
-      'Between them lies "needs improvement". A page passes when all three are good for at least 75 of 100 visits.'
+      'In between is "needs improvement". A page passes when all three are good for at least 75 of 100 visits.'
     ],
     lesson: [
       {

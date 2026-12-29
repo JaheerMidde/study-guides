@@ -125,7 +125,7 @@
       {
         title: 'Waiting outside: Suspense',
         body: [
-          'In every component stands the same: `if (isPending) return <Spinner />; if (error) return …`. With Suspense the component no longer cares. It is only drawn when the data is there:',
+          'Every component has the same code: `if (isPending) return <Spinner />; if (error) return …`. With Suspense the component no longer cares. It is only drawn when the data is there:',
           { lines: { title: 'with useSuspenseQuery', lang: 'jsx', rows: [
             ['function Products() {', 'Knows only the good case.'],
             ["  const { data } = useSuspenseQuery({ queryKey: ['products'], queryFn: getProducts });", '`data` is **always** there. With TypeScript, too: no `undefined`.'],

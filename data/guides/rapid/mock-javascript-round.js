@@ -35,7 +35,7 @@
     ],
     lesson: [
       { title: 'Four concept questions (10 minutes)', body: [
-        { word: ['Follow-up', 'Behind each model answer stands one. Answer it too, before you go on.'] },
+        { word: ['Follow-up', 'Each model answer is built on one. Answer it too, before you go on.'] },
         { think: { q: '1. What is a closure, and where have you used one?', a: 'A function together with the variables from the place where it was written. I use it in `debounce`: the returned function keeps its own `timer`. **Follow-up: can it cause a memory leak?** Yes, if a long-lived function, for example a listener, keeps a large object alive.' } },
         { word: ['Lexical scope', 'If you use this word in the first answer, the second question becomes easier.'] },
         { think: { q: '2. How is `this` decided?', a: 'By the call: with `new` it is the new object, with `call`, `apply` or `bind` the given one, with `obj.f()` the object before the dot, otherwise `undefined` in strict mode. Arrow functions have none and take it from outside. **Follow-up: why does `setTimeout(user.greet)` lose it?** Only the function is handed over, without the object.' } },

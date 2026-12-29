@@ -57,7 +57,7 @@
         body: [
           { word: ['Default value', 'You write it where the props are taken apart: `function Button({ size = \'medium\' })`. It is used if the parent leaves out the prop or passes `undefined`.'] },
           { lines: { title: 'When is the default used?', lang: 'jsx', rows: [
-            ["function Button({ size = 'medium', children }) {", 'The default stands behind the equals sign.'],
+            ["function Button({ size = 'medium', children }) {", 'The default goes after the equals sign.'],
             ['  return <button className={size}>{children}</button>;', '`children` is what is between the tags.'],
             ['}', 'The end.'],
             ['<Button>Save</Button>', '`size` is missing: "medium".'],

@@ -25,7 +25,7 @@
       need: 'A page uses memory in **four** places: elements, pictures, layers and data. Anyone who knows only one of them repairs the wrong thing. For pictures there is a simple formula that surprises almost everybody.'
     },
     words: [
-      ['DOM', 'The elements of the page.'], ['Decoding', 'Unpacking a picture into its single dots.'], ['Bitmap', 'The unpacked picture in memory.'], ['GPU', 'The graphics chip that puts the page together.'], ['Layer', 'A part of the page that lies on the GPU as a picture of its own.'], ['Heap', 'The memory for the data of JavaScript.'], ['Virtual list', 'Only what is visible exists as an element.'], ['Overscan', 'A few rows in reserve above and below.'], ['srcset', 'Several sizes of the same picture to choose from.'], ['content-visibility', 'CSS: skip drawing what is not visible.'],
+      ['DOM', 'The elements of the page.'], ['Decoding', 'Unpacking a picture into its single dots.'], ['Bitmap', 'The unpacked picture in memory.'], ['GPU', 'The graphics chip that puts the page together.'], ['Layer', 'A part of the page that the GPU keeps as a picture of its own.'], ['Heap', 'The memory for the data of JavaScript.'], ['Virtual list', 'Only what is visible exists as an element.'], ['Overscan', 'A few rows in reserve above and below.'], ['srcset', 'Several sizes of the same picture to choose from.'], ['content-visibility', 'CSS: skip drawing what is not visible.'],
       ['LRU cache', 'A store with a limit. What was not used for the longest time is thrown out first.']
     ],
     big: [

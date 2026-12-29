@@ -64,7 +64,7 @@
       {
         title: 'When you do not need T',
         body: [
-          'A simple test: a type parameter must appear at least **twice**. Its job is to connect two places. If it stands only once, it connects nothing.',
+          'A simple test: a type parameter must appear at least **twice**. Its job is to connect two places. If it appears only once, it connects nothing.',
           { code: { label: 'needed or not?', lang: 'ts', src: "// T appears once: not needed\nfunction show<T>(list: T[]): void { … }\nfunction show(list: unknown[]): void { … }     // better\n\n// T only in the result: dangerous\nfunction load<T>(url: string): Promise<T> { … }\nconst p = await load<Product>('/api/products/7');   // just a wish" } },
           'The second example is found in many projects. It looks safe, but nobody checks anything. `T` is only an `as` in disguise.',
           { demo: 0 },

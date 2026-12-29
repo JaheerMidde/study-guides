@@ -83,7 +83,7 @@
         title: 'Children, and why they need a key',
         body: [
           'Now the difficult part. Old: Pen, Bag, Book. New: Book, Pen, Bag. Which old one belongs to which new one?',
-          { word: ['Key', 'Without a key you can only compare **by place**: the first with the first. Then all three are "changed". With a key one recognises each row again, wherever it now stands.'] },
+          { word: ['Key', 'Without a key you can only compare **by place**: the first with the first. Then all three are "changed". With a key one recognises each row again, wherever it now is.'] },
           { play: { id: 'keys', title: 'Try it: place or key?', js: "const before = [{ key: 'pen', el: 'row 1 (note: urgent)' }, { key: 'bag', el: 'row 2' }, { key: 'book', el: 'row 3' }];\nconst after = ['book', 'pen', 'bag'];\n\nconsole.log('by place:');\nafter.forEach((key, i) => console.log('  ', key, 'receives', before[i].el));\n\nconst byKey = new Map(before.map(row => [row.key, row]));\nconsole.log('by key:');\nafter.forEach(key => console.log('  ', key, 'keeps   ', byKey.get(key).el));", task: 'Someone had written "urgent" in the field of the pen. Which product has the note afterwards, by place?' } },
           'So it is not only about speed but about **mistakes**: typed text ends up with the wrong row. That is why the index is not a good key either. It **is** the place.',
           { demo: 0 },
@@ -107,7 +107,7 @@
         body: [
           'Our `patch` has a weakness that you do not see with ten rows. It calls itself for the children, and for their children. Once it has started, it runs **to the end**. With a very large tree this can take 200 ms, and in this time no click and no key gets an answer.',
           'You cannot stop a recursion in the middle and go on later: the place where we are is on the call stack. So React has rebuilt this part. Since version 16 it is called **Fiber**.',
-          { word: ['Fiber', 'One object per element or component, with three pointers: first **child**, next **sibling**, and **parent**. With them, a simple loop can walk through the tree. Where it stands is one variable, and so it can stop at any time.'] },
+          { word: ['Fiber', 'One object per element or component, with three pointers: first **child**, next **sibling**, and **parent**. With them, a simple loop can walk through the tree. Where it is now is one variable, and so it can stop at any time.'] },
           { play: { id: 'fiber', title: 'Try it: a walk that can pause', wait: 300, task: 'When does the click get its turn? Then set the number of steps per piece to 100.', js: "const tree = { name: 'app', children: [\n  { name: 'header' },\n  { name: 'list', children: [{ name: 'pen' }, { name: 'bag' }, { name: 'book' }] },\n  { name: 'footer' },\n] };\n\nfunction toFiber(node, parent = null) {              // set the three pointers\n  const fiber = { name: node.name, parent, child: null, sibling: null };\n  let last = null;\n  for (const c of node.children ?? []) {\n    const f = toFiber(c, fiber);\n    if (last) last.sibling = f; else fiber.child = f;\n    last = f;\n  }\n  return fiber;\n}\n\nfunction next(fiber) {                               // where does it go on?\n  if (fiber.child) return fiber.child;               // first down\n  while (fiber && !fiber.sibling) fiber = fiber.parent;   // otherwise up …\n  return fiber?.sibling ?? null;                     // … and to the neighbour\n}\n\nconst STEPS = 3;\nlet current = toFiber(tree);\nfunction work() {\n  const done = [];\n  for (let i = 0; i < STEPS && current; i++) { done.push(current.name); current = next(current); }\n  console.log('piece:', done.join(', '));\n  if (current) setTimeout(work);                     // let others in, then go on\n  else console.log('commit: now everything goes onto the page');\n}\n\nsetTimeout(() => console.log('   (a click gets its turn)'));\nwork();" } },
           'React does not count steps but looks at the clock. After about 5 milliseconds it gives the browser a turn and then goes on.',
           { word: ['Commit', 'While React is calculating, it changes **nothing** on the page. It only notes what is to be done. At the end, all changes are carried out in one go, and this part cannot be interrupted.'] },
@@ -155,7 +155,7 @@
         ['patch', 'Keeps the element, changes what is different.'],
         ['patchChildren', 'Matches, removes, builds, puts in order.']
       ] } },
-      'The order here uses the simple rule: move anyone who does not stand in front of the right neighbour. In the interview say that `longestRun` would find the smallest number of moves.'
+      'The order here uses the simple rule: move anyone who is not in front of the right neighbour. In the interview say that `longestRun` would find the smallest number of moves.'
     ],
     mistakes: [
       { wrong: 'The index as a key.', right: 'Something that belongs to the row, for example its id.' },

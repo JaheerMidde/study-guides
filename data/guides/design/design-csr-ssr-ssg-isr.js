@@ -25,13 +25,13 @@
       need: 'All four abbreviations answer the same two questions: **where** is the HTML made, and **when**? Keep these two questions in mind.'
     },
     words: [
-      ['CSR', 'Client-side rendering: the browser makes the HTML.'], ['SSR', 'Server-side rendering: the server makes it at every visit.'], ['SSG', 'Static site generation: it is made once, at the build.'], ['ISR', 'Incremental static regeneration: made in advance and renewed now and then.'], ['Hydration', 'The browser connects finished HTML with the JavaScript.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['CDN', 'Servers all over the world that keep copies.'], ['Revalidate', 'To check or renew a stored copy.'],
+      ['CSR', 'Client-side rendering: the browser makes the HTML.'], ['SSR', 'Server-side rendering: the server makes it on every visit.'], ['SSG', 'Static site generation: it is made once, during the build.'], ['ISR', 'Incremental static regeneration: made in advance and renewed now and then.'], ['Hydration', 'The browser connects finished HTML with the JavaScript.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['CDN', 'Servers all over the world that keep copies.'], ['Revalidate', 'To check or renew a stored copy.'],
       ['Stale-while-revalidate', 'Serve the old copy at once, and fetch a new one in the background for the next visitor. ISR works in this way.'],
       ['Edge rendering', 'Making the HTML on small servers near the visitor and not in one place.']
     ],
     big: [
       { figure: 'where' },
-      { table: { title: 'Where and when?', head: ['', 'Where?', 'When?', 'Data is from'], rows: [['**CSR**', 'Browser', 'At each visit', 'now'], ['**SSR**', 'Server', 'At each visit', 'now'], ['**SSG**', 'Server, at the build', 'Once', 'the last build'], ['**ISR**', 'Server', 'Once, then renewed', 'a little earlier']] } },
+      { table: { title: 'Where and when?', head: ['', 'Where?', 'When?', 'Data is from'], rows: [['**CSR**', 'Browser', 'On each visit', 'now'], ['**SSR**', 'Server', 'On each visit', 'now'], ['**SSG**', 'Server, during the build', 'Once', 'the last build'], ['**ISR**', 'Server', 'Once, then renewed', 'a little earlier']] } },
       'There is no best way. A website can use a different one for **each page**. This is the most important sentence for the interview.'
     ],
     lesson: [
@@ -47,11 +47,11 @@
         ]
       },
       {
-        title: 'SSR: the server, at every visit',
+        title: 'SSR: the server, on every visit',
         body: [
           { word: ['SSR', 'The server gets the data, builds the HTML and sends it.'] },
           { word: ['TTFB', 'It is longer here, because the server must work first. But when the answer comes, there is already something to see in it.'] },
-          { table: { title: 'SSR', head: ['Good', 'Bad'], rows: [['Content is visible early', 'The server works at each visit'], ['Always new, and personal content is possible', 'A slow database makes every page slow'], ['Search engines see everything', 'You need a running server']] } },
+          { table: { title: 'SSR', head: ['Good', 'Bad'], rows: [['Content is visible early', 'The server works on each visit'], ['Always new, and personal content is possible', 'A slow database makes every page slow'], ['Search engines see everything', 'You need a running server']] } },
           { think: { q: 'The database needs 2 seconds. What does the user see during this time with SSR?', a: 'Nothing at all, the old page stays. With streaming you can improve this: send the frame at once, and the slow part later.' } }
         ]
       },
@@ -137,7 +137,7 @@
     ],
     deeper: [
       { title: 'Everything in one page', body: [
-        'Today a page does not have to be only one kind. In Next.js with Cache Components, the frame is prepared at the build, and personal parts in `Suspense` arrive at the visit. This is called partial prerendering.'
+        'Today a page does not have to be only one kind. In Next.js with Cache Components, the frame is prepared during the build, and personal parts in `Suspense` arrive at the visit. This is called partial prerendering.'
       ] },
       { title: 'Streaming', body: [
         'The server sends the page in pieces: first the header and a placeholder, then the slow part. So a slow query no longer holds up the whole page.'
@@ -151,9 +151,9 @@
     ],
     walk: [
       'The four ways as code, in Next.js with Cache Components. The difference is only a few lines:',
-      { code: { label: 'SSG: nothing special', lang: 'tsx', src: "export default function About() {\n  return <h1>About us</h1>;\n}", notes: ['Nothing changes here, so Next.js makes the page at the build.'] } },
+      { code: { label: 'SSG: nothing special', lang: 'tsx', src: "export default function About() {\n  return <h1>About us</h1>;\n}", notes: ['Nothing changes here, so Next.js makes the page during the build.'] } },
       { code: { label: 'ISR: stored, with a lifetime', lang: 'tsx', src: "async function getProducts() {\n  'use cache';\n  cacheLife('hours');\n  const res = await fetch('https://api.example.com/products');\n  return res.json();\n}\n\nexport default async function Products() {\n  const products = await getProducts();\n  return <ul>{products.map(p => <li key={p.id}>{p.name}</li>)}</ul>;\n}", notes: ["**`'use cache'`** stores the result, and **`cacheLife('hours')`** says how long."] } },
-      { code: { label: 'SSR: at every visit', lang: 'tsx', src: "async function Orders() {\n  const user = (await cookies()).get('user');\n  const orders = await getOrders(user?.value);\n  return <ul>{orders.map(o => <li key={o.id}>{o.date}</li>)}</ul>;\n}\n\nexport default function Account() {\n  return (\n    <Suspense fallback={<p>Loading…</p>}>\n      <Orders />\n    </Suspense>\n  );\n}", notes: ['**`cookies()`** exists only at a visit. So this part cannot be made in advance.'] } },
+      { code: { label: 'SSR: on every visit', lang: 'tsx', src: "async function Orders() {\n  const user = (await cookies()).get('user');\n  const orders = await getOrders(user?.value);\n  return <ul>{orders.map(o => <li key={o.id}>{o.date}</li>)}</ul>;\n}\n\nexport default function Account() {\n  return (\n    <Suspense fallback={<p>Loading…</p>}>\n      <Orders />\n    </Suspense>\n  );\n}", notes: ['**`cookies()`** exists only on a visit. So this part cannot be made in advance.'] } },
       { code: { label: 'CSR: in the browser', lang: 'tsx', src: "'use client';\n\nexport function Suggestions({ query }) {\n  const { data } = useQuery({\n    queryKey: ['suggest', query],\n    queryFn: () => fetch('/api/suggest?q=' + encodeURIComponent(query)).then(r => r.json())\n  });\n  return <ul>{data?.map(s => <li key={s}>{s}</li>)}</ul>;\n}", notes: ['Good for something that changes while the user is typing.'] } }
     ],
     mistakes: [
@@ -165,7 +165,7 @@
       { wrong: 'Moving the rendering to the edge while the database is in one place.', right: 'Then each query travels the long way. Render near the data, and send only the stored frame from the edge.' }
     ],
     say: [
-      'The question is where and when the HTML is made. CSR: in the browser. SSR: on the server at every visit. SSG: once at the build. ISR: stored, and renewed after some time.',
+      'The question is where and when the HTML is made. CSR: in the browser. SSR: on the server on every visit. SSG: once during the build. ISR: stored, and renewed after some time.',
       'ISR is stale-while-revalidate: the first visitor after the time limit still gets the stale page and starts the regeneration. The next one gets the new one. With finished HTML the page is visible early, but usable only after hydration.',
       'I decide for each page. About us is SSG, a product page ISR, search results SSR, and an account is personal, so SSR or CSR and never in a shared cache.'
     ],
@@ -175,11 +175,11 @@
       ['When would you choose CSR on purpose?', 'For an app behind a login with many interactions, when I do not want to run a server.'],
       ['What is the difference between ISR and a CDN with `stale-while-revalidate`?', 'The idea is the same: show the old one and renew it behind the scenes. ISR does it in the framework, the CDN with a header.'],
       ['When does edge rendering make a page slower?', 'When the page needs several queries to a database in one region. Each one makes the long trip. Then I render beside the database.'],
-      ['Which way is the cheapest to run?', 'SSG, only files. ISR works at most once per page and period. SSR and the data calls of CSR work at each visit.']
+      ['Which way is the cheapest to run?', 'SSG, only files. ISR works at most once per page and period. SSR and the data calls of CSR work on each visit.']
     ],
     quiz: [
       ['Where is the HTML made in CSR?', 'In the browser.'],
-      ['Which way needs no server that calculates at a visit?', 'SSG. CSR too, if only files are served.'],
+      ['Which way needs no server that calculates on a visit?', 'SSG. CSR too, if only files are served.'],
       ['ISR with one hour. A visitor comes after 70 minutes. What do they see?', 'The old page. The renewal starts now.'],
       ['Which way fits a personal account page?', 'SSR or CSR.'],
       ['What does hydration do?', 'It connects the finished HTML with the JavaScript.'],
@@ -188,7 +188,7 @@
     ],
     takeaways: [
       'Two questions: where and when is the HTML made?',
-      'CSR browser, SSR each visit, SSG at the build, ISR stored and renewed.',
+      'CSR browser, SSR each visit, SSG during the build, ISR stored and renewed.',
       'ISR: the visitor after the limit still gets the old page.',
       'Visible is not usable. Less JavaScript helps.',
       'Choose for each page: personal? search engine? how old? how many?'
@@ -196,7 +196,7 @@
     figures: [
       {
         id: 'where', viewBox: '0 0 360 220', title: 'Where and when is the HTML made?',
-        desc: 'A time line with build, visit on the server, and browser. SSG and ISR at the build, SSR at the visit on the server, CSR in the browser.',
+        desc: 'A time line with build, visit on the server, and browser. SSG and ISR during the build, SSR at the visit on the server, CSR in the browser.',
         caption: 'The green box shows where the HTML is made.',
         svg: `${T(120, 18, 'build', 'd-dim d-small d-mid')}${T(210, 18, 'visit: server', 'd-dim d-small d-mid')}${T(306, 18, 'visit: browser', 'd-dim d-small d-mid')}${[['SSG', 0], ['ISR', 0], ['SSR', 1], ['CSR', 2]].map(([n, k], i) => T(10, 52 + i * 48, n, 'd-bold') + [0, 1, 2].map(j => B(72 + j * 96, 28 + i * 48, 88, 38, j === k ? 'f-green' : 'f-grey', j === k ? 'HTML' : (n === 'ISR' && j === 1 ? 'renew' : ''))).join('')).join('')}`
       },

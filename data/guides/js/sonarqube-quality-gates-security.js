@@ -72,7 +72,7 @@
         body: [
           'The tool gives a severity. But it does not know your program. More important than the colour is a question:',
           { word: ['Reach', '**Can someone from outside bring data to this place, and what can they do with it?**'] },
-          { play: { id: 'reach', title: 'Try it: which one first?', js: "const findings = [\n  { what: 'innerHTML with the search word', severity: 2, outside: true,  damage: 3 },\n  { what: 'weak hash in a build script',    severity: 3, outside: false, damage: 1 },\n  { what: 'key in the code of the page',    severity: 3, outside: true,  damage: 3 },\n  { what: 'Math.random for a list colour',  severity: 2, outside: false, damage: 0 },\n];\n\nconst list = (title, order) => {\n  console.log(title);\n  findings.toSorted(order).forEach((f, i) => console.log('  ' + (i + 1) + '.', f.what));\n};\nlist('by severity:', (a, b) => b.severity - a.severity);\nlist('by reach and damage:', (a, b) => b.outside * b.damage - a.outside * a.damage);", task: 'The first in the second list is only "medium" for the tool. Why does it still stand at the top?' } },
+          { play: { id: 'reach', title: 'Try it: which one first?', js: "const findings = [\n  { what: 'innerHTML with the search word', severity: 2, outside: true,  damage: 3 },\n  { what: 'weak hash in a build script',    severity: 3, outside: false, damage: 1 },\n  { what: 'key in the code of the page',    severity: 3, outside: true,  damage: 3 },\n  { what: 'Math.random for a list colour',  severity: 2, outside: false, damage: 0 },\n];\n\nconst list = (title, order) => {\n  console.log(title);\n  findings.toSorted(order).forEach((f, i) => console.log('  ' + (i + 1) + '.', f.what));\n};\nlist('by severity:', (a, b) => b.severity - a.severity);\nlist('by reach and damage:', (a, b) => b.outside * b.damage - a.outside * a.damage);", task: 'The first in the second list is only "medium" for the tool. Why is it still at the top?' } },
           'Afterwards each finding has one of three outcomes:',
           { word: ['Accepted', 'Real, but we live with it, for example because the page is switched off in two months.'] },
           { word: ['False positive', 'The tool is wrong: the text never comes from outside.'] },
@@ -84,7 +84,7 @@
       {
         title: 'How does the tool find a hole?',
         body: [
-          '"Text from outside in `innerHTML`" is reported even if five lines lie in between. How does the tool see that? It follows the way of the data:',
+          '"Text from outside in `innerHTML`" is reported even if five lines are in between. How does the tool see that? It follows the way of the data:',
           { table: { title: 'Three words', head: ['Word', 'Meaning', 'Examples'], rows: [
             ['source', 'here something foreign comes in', '`location.search`, an input, an answer of the API'],
             ['way', 'through which variables does it go?', 'assignments, calls of functions'],
@@ -141,13 +141,13 @@
         title: 'Two more numbers: complexity and duplicates',
         body: [
           'Besides security, SonarQube shows two numbers about the quality of the code. Both are often misunderstood.',
-          { word: ['Cognitive complexity', 'How much must you keep in your head to understand the function? Each `if`, each loop and each `catch` adds 1. If it lies **inside** another one, it costs 1 more for each level.'] },
+          { word: ['Cognitive complexity', 'How much must you keep in your head to understand the function? Each `if`, each loop and each `catch` adds 1. If it is **inside** another one, it costs 1 more for each level.'] },
           { lines: { title: 'Counting: 6 points', lang: 'js', rows: [
             ['function total(order) {', 'Nothing yet.'],
             ['  let sum = 0;', 'Straight on costs nothing.'],
             ['  if (order) {', '**+1**'],
-            ['    for (const item of order.items) {', '**+2**: 1 for the loop, 1 because it lies in the `if`'],
-            ['      if (!item.gift) {', '**+3**: 1, and 2 because it lies two levels deep'],
+            ['    for (const item of order.items) {', '**+2**: 1 for the loop, 1 because it is in the `if`'],
+            ['      if (!item.gift) {', '**+3**: 1, and 2 because it is two levels deep'],
             ['        sum += item.price;', 'Nothing.'],
             ['      }', 'End of the inner `if`.'],
             ['    }', 'End of the loop.'],

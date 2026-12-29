@@ -49,7 +49,7 @@
             ['});', 'The end of the test. The tab is closed, and all rules of this page are gone.']
           ] } },
           { word: ['fulfill', 'With this you decide about status, content and headers. So errors, empty lists or very long names are easy to produce.'] },
-          { think: { q: 'Why must `route` stand before `goto`?', a: 'The page asks immediately while loading. A rule that is set up only afterwards comes too late for this request.' } }
+          { think: { q: 'Why must `route` come before `goto`?', a: 'The page asks immediately while loading. A rule that is set up only afterwards comes too late for this request.' } }
         ]
       },
       {
@@ -106,7 +106,7 @@
             ["await page.route('**/graphql', async route => {", 'One rule for all questions.'],
             ['  const { operationName, variables } = route.request().postDataJSON();', '`postDataJSON` reads the content of the request as an object.'],
             ["  if (operationName !== 'GetOrder') return route.fallback();", 'Not my question: ask the next rule.'],
-            ["  await route.fulfill({ json: { data: { order: { id: variables.id, total: 90 } } } });", 'The answer lies in the field `data`, in the shape that the question asked for.'],
+            ["  await route.fulfill({ json: { data: { order: { id: variables.id, total: 90 } } } });", 'The answer is in the field `data`, in the shape that the question asked for.'],
             ['});', 'The end.']
           ] } },
           '**A trap with errors.** GraphQL mostly answers with status **200**, even if something went wrong. The error is in the content: `{ "errors": [{ "message": "Not found" }] }`. If you mock a 500, you test the wrong case.',

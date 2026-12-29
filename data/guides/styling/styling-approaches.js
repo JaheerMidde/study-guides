@@ -96,7 +96,7 @@
           { play: { id: 'order', title: 'Try it: the order in the HTML does not matter', task: 'Write `p-2 p-4` and then `p-4 p-2` in `className`. Does the result change?', js: "const file = ['.p-2 { padding: 0.5rem }', '.p-4 { padding: 1rem }'];     // order in the CSS file\nfunction winner(className) {\n  const classes = className.split(' ');\n  return file.filter(rule => classes.includes(rule.slice(1, 4))).at(-1);  // the later RULE wins\n}\nconsole.log('class=\"p-4 p-2\" ->', winner('p-4 p-2'));\nconsole.log('class=\"p-2 p-4\" ->', winner('p-2 p-4'));" } },
           'Twice the same result! For the browser the order **in the class attribute** means nothing. Only the order of the rules in the file counts. Many people do not know this, and look for the mistake for hours.',
           'The solutions, from good to makeshift:',
-          { ordered: ['**Offer a variant**: `<Tag size="small">`. Then the component decides, and nobody has to know its inside.', '**Remove the loser**: `tailwind-merge` knows which classes contradict each other, and deletes the earlier one. It costs a few kilobytes and work at each render.', '**Layers**: the basic rules of the library lie in `@layer components`, those from outside in a later layer. This works with plain CSS.', '`!important`: works once. The next person needs it too, and then nothing helps any more.'] },
+          { ordered: ['**Offer a variant**: `<Tag size="small">`. Then the component decides, and nobody has to know its inside.', '**Remove the loser**: `tailwind-merge` knows which classes contradict each other, and deletes the earlier one. It costs a few kilobytes and work at each render.', '**Layers**: the basic rules of the library are in `@layer components`, those from outside in a later layer. This works with plain CSS.', '`!important`: works once. The next person needs it too, and then nothing helps any more.'] },
           { think: { q: 'With CSS Modules someone passes `className` as well. Same problem?', a: 'Yes. Two files, and the order in the finished CSS decides. It depends on which file is imported first. So offer variants here too.' } }
         ]
       },
@@ -117,7 +117,7 @@
           { word: ['Zero-runtime', 'The attempt to combine both: you write styles in TypeScript, but while **building** a normal CSS file is made from it. For example with vanilla-extract or Panda CSS.'] },
           { word: ['Variant', 'Versions are described in a table, and TypeScript knows them:'] },
           { lines: { title: 'tag.css.ts', lang: 'ts', rows: [
-            ['export const tag = recipe({', '`recipe` describes a component with its variants. It is calculated at the build.'],
+            ['export const tag = recipe({', '`recipe` describes a component with its variants. It is calculated during the build.'],
             ['  base: { padding: \'0.25rem 0.75rem\', borderRadius: \'1rem\' },', 'These styles always apply.'],
             ['  variants: {', 'What can be chosen.'],
             ['    tone: {', 'The option is called `tone`.'],

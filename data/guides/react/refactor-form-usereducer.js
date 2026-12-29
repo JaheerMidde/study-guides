@@ -25,7 +25,7 @@
       need: '`useReducer` is a second way of keeping state. The idea: the component only says **what happened**. One function in one place decides **what follows from it**.'
     },
     words: [
-      ['Reducer', 'A function: old state and action in, new state out.'], ['Action', 'An object that says what happened: `{ type: \'submit_started\' }`.'], ['dispatch', 'The function with which you send an action.'], ['Status', 'One word for the phase: editing, sending, failed, done.'], ['Pure function', 'It only calculates. Same input, same output.'], ['Impossible state', 'A combination that must never exist, such as "sending" and "done".'], ['Derived value', 'Something that you calculate instead of storing it.']
+      ['Reducer', 'A function: old state and action in, new state out.'], ['Action', 'An object that says what happened: `{ type: \'submit_started\' }`.'], ['dispatch', 'The function that you use to send an action.'], ['Status', 'One word for the phase: editing, sending, failed, done.'], ['Pure function', 'It only calculates. Same input, same output.'], ['Impossible state', 'A combination that must never exist, such as "sending" and "done".'], ['Derived value', 'Something that you calculate instead of storing it.']
     ],
     big: [
       { figure: 'loop' },
@@ -112,7 +112,7 @@
             ['  event.preventDefault();', 'Stop the browser from loading the page again.'],
             ['  dispatch({ type: \'submit_started\' });', 'Report that sending has begun. The reducer changes all the states that belong to it.'],
             ['  try {', 'Saving can fail.'],
-            ['    await save(state.values);', 'The request. It must stand here and not in the reducer.'],
+            ['    await save(state.values);', 'The request. It must go here and not in the reducer.'],
             ['    dispatch({ type: \'submit_succeeded\' });', 'Report success.'],
             ['  } catch (error) {', 'We get here if it did.'],
             ['    dispatch({ type: \'submit_failed\', error: error.message });', 'Report the failure, with its message.'],

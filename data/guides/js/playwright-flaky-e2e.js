@@ -48,7 +48,7 @@
       {
         title: 'Cause 1: looked only once',
         body: [
-          { word: ['Auto-waiting', 'Before a click Playwright checks: is the element visible, does it stand still, is it enabled, is nothing on top of it? It waits until all this is true.'] },
+          { word: ['Auto-waiting', 'Before a click Playwright checks: is the element visible, has it stopped moving, is it enabled, is nothing on top of it? It waits until all this is true.'] },
           { word: ['Web-first assertion', 'Checks with `await expect(locator)…` also wait. But there are others that look only **once**:'] },
           { lines: { title: 'Photo or film?', lang: 'js', rows: [
             ['expect(await page.locator(\'.done\').isVisible()).toBe(true)', 'A photo. If the element comes 50 ms later: red.'],
@@ -57,7 +57,7 @@
           ] } },
           { word: ['Locator', 'Is not a found element, but the **description** of one. It is searched for again at each step. So it does not matter if React replaces the element in between.'] },
           { demo: 0 },
-          { think: { q: 'Where must the `await` stand so that the check waits?', a: 'In front of `expect`, and the locator without `await` goes in. If `await` stands **inside** the brackets, it has already been looked at.' } }
+          { think: { q: 'Where must the `await` go so that the check waits?', a: 'In front of `expect`, and the locator without `await` goes in. If `await` is **inside** the brackets, it has already been looked at.' } }
         ]
       },
       {

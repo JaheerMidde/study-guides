@@ -37,7 +37,7 @@
         title: 'No part sees a token',
         body: [
           { word: ['Access token', 'After signing in one gets this key. Anyone who has it **is** the person for the services, from any computer in the world.'] },
-          { word: ['XSS', 'If it lies in `localStorage`, one line of a foreign script is enough to take it away.'] },
+          { word: ['XSS', 'If it is in `localStorage`, one line of a foreign script is enough to take it away.'] },
           { word: ['BFF', 'So a small server of your own does the signing in. It keeps the tokens. The parts send their requests to it, and it adds the token and passes them on.'] },
           { word: ['Session', 'The browser only gets a cookie with a long random number, under which the server finds the session:'] },
           { lines: { title: 'The cookie', lang: 'text', rows: [

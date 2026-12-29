@@ -84,7 +84,7 @@
           { word: ['Subgrid', '`grid-template-rows: subgrid`. A child does not make lines of its own but uses those of the parent. So things in **different** cards stand at the same height.'] },
           { play: { id: 'subgrid', title: 'Try it: prices at one height', task: 'Delete the line with `subgrid`. What happens to the prices?', html: "<style>\n  .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n  .card { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 4px; border: 1px solid #888; padding: 6px; }\n  h4, p { margin: 0; }\n</style>\n<div class=\"list\">\n  <div class=\"card\"><h4>Pen</h4><p>Blue.</p><b>₹20</b></div>\n  <div class=\"card\"><h4>A very long name for a notebook</h4><p>120 pages.</p><b>₹90</b></div>\n  <div class=\"card\"><h4>Bag</h4><p>With two pockets and a long strap for the shoulder.</p><b>₹900</b></div>\n</div>" } },
           'Without `subgrid` each card calculates for itself, and the prices jump. Formerly one measured the heights with JavaScript.',
-          { think: { q: 'A library has written its CSS without layers, and yours lies in `@layer app`. Who wins?', a: 'The library, always. Rules without a layer beat all layers. So import it with `layer(library)`.' } }
+          { think: { q: 'A library has written its CSS without layers, and yours is in `@layer app`. Who wins?', a: 'The library, always. Rules without a layer beat all layers. So import it with `layer(library)`.' } }
         ]
       },
       {

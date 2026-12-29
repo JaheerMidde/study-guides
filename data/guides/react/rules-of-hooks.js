@@ -18,7 +18,7 @@
     concepts: ['react', 'hooks', 'internals', 'fiber'],
     verified: '2026-12-29',
     goal: 'After this guide you know the two rules of hooks, can explain the reason with a small picture, and repair each typical mistake.',
-    ask: ['What are the **two rules** of hooks?', '**Why** may a hook not stand inside an `if`, in a loop or after an early `return`?', 'How do you **repair** code that does it anyway?', 'Why may **`use`** be called in conditions?'],
+    ask: ['What are the **two rules** of hooks?', '**Why** may a hook not be called inside an `if`, in a loop or after an early `return`?', 'How do you **repair** code that does it anyway?', 'Why may **`use`** be called in conditions?'],
     plain: 'Why does React complain if you write `useState` inside an `if`?',
     start: {
       know: 'You use `useState` and `useEffect` in components.',
@@ -48,7 +48,7 @@
         title: 'And how does an effect use its slot?',
         body: [
           'A slot holds more than the value of `useState`. Each kind of hook puts down what it needs the next time:',
-          { table: { title: 'What lies in the slot?', head: ['Hook', 'Contents'], rows: [
+          { table: { title: 'What is in the slot?', head: ['Hook', 'Contents'], rows: [
             ['`useState`', 'the value, and changes that are still waiting'],
             ['`useRef`', 'the object `{ current: … }`'],
             ['`useMemo`, `useCallback`', 'the last result and its dependencies'],
@@ -197,7 +197,7 @@
     ],
     quiz: [
       ['How does React recognise which state belongs to which `useState`?', 'By the order of the calls.'],
-      ['Where must an early `return` stand?', 'After the last hook.'],
+      ['Where must an early `return` go?', 'After the last hook.'],
       ['How do you give each row of a list its own state?', 'With a component of its own per row.'],
       ['May a hook be called in `onClick`?', 'No, only at the top level of the component.'],
       ['Which function may be in an `if`?', '`use`, because it has no slot.'],

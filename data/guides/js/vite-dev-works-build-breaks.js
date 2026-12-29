@@ -115,12 +115,12 @@
         body: [
           'The page works, but a button is grey and no longer blue. There is no error message, because for CSS nothing is ever an error.',
           'You know the rule: if two selectors are equally strong, **the later one wins**. So the result depends on the order of the files. And this order is one of the things that the build changes.',
-          { table: { title: 'Why the order changes', head: ['Development', 'Finished version'], rows: [['Each CSS file becomes a `<style>` of its own, in the order in which the files run', 'All CSS is collected in a few files'], ['A part that is loaded later adds its CSS at the end', 'The CSS of this part is a file of its own, and may be loaded earlier or later'], ['A rule that nobody uses still stands there', 'Tools such as Tailwind only include the classes that they **find** in the code']] } },
+          { table: { title: 'Why the order changes', head: ['Development', 'Finished version'], rows: [['Each CSS file becomes a `<style>` of its own, in the order in which the files run', 'All CSS is collected in a few files'], ['A part that is loaded later adds its CSS at the end', 'The CSS of this part is a file of its own, and may be loaded earlier or later'], ['A rule that nobody uses is still there', 'Tools such as Tailwind only include the classes that they **find** in the code']] } },
           { word: ['CSS chunk', 'For each part with `import()` there is a separate CSS file. Vite loads it before the part runs, so that nothing flickers.'] },
           'The last row of the table is a classic. This works in no finished version:',
           { lines: { title: 'A class name that no tool can find', lang: 'jsx', rows: [
             ['<b className={`text-${colour}-600`}>', '**Wrong.** Nowhere in the code does it say `text-red-600`, so the class is missing.'],
-            ["const styles = { red: 'text-red-600', green: 'text-green-600' };", '**Right.** The complete names stand in the code.'],
+            ["const styles = { red: 'text-red-600', green: 'text-green-600' };", '**Right.** The complete names are in the code.'],
             ['<b className={styles[colour]}>', 'Choose from the list.']
           ] } },
           '**What helps against the order?** Do not rely on it. With CSS modules, each component has its own class names. With `@layer`, you say once which group is stronger, no matter in which order the files arrive. And two components should not style the same element.',

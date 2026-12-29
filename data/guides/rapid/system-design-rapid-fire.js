@@ -25,7 +25,7 @@
       need: 'The form of each answer is: **"I take X, because Y. The price is Z. I would change my mind if W."** This last half sentence separates experience from learning by heart.'
     },
     words: [
-      ['Trade-off', 'A decision with which you gain one thing and pay with another.'], ['Server state', 'Data that belong to the server. The browser only has a copy that ages.'], ['Client state', 'Data that exist only in this browser, such as an open menu.'], ['Optimistic update', 'Show the result before the server has confirmed it, and take it back after an error.'], ['Idempotent', 'Doing it twice has the same effect as doing it once.'], ['Backoff', 'Waiting longer after each failed try, with some chance in it.'], ['Micro-frontend', 'A page put together from parts that several teams release independently.'], ['BFF', 'Backend for frontend: a small server that belongs to exactly one frontend.']
+      ['Trade-off', 'A decision where you gain one thing and pay with another.'], ['Server state', 'Data that belong to the server. The browser only has a copy that ages.'], ['Client state', 'Data that exist only in this browser, such as an open menu.'], ['Optimistic update', 'Show the result before the server has confirmed it, and take it back after an error.'], ['Idempotent', 'Doing it twice has the same effect as doing it once.'], ['Backoff', 'Waiting longer after each failed try, with some chance in it.'], ['Micro-frontend', 'A page put together from parts that several teams release independently.'], ['BFF', 'Backend for frontend: a small server that belongs to exactly one frontend.']
     ],
     big: [
       { figure: 'form' },

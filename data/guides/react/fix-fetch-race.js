@@ -25,7 +25,7 @@
       need: 'The code contains no wrong line. The mistake is in the **order in time**: an old answer comes too late and overwrites the new one.'
     },
     words: [
-      ['Race condition', 'The result depends on who is faster.'], ['Response', 'The answer of the server.'], ['Stale', 'Outdated: nobody is waiting for it any more.'], ['Cleanup', 'The function that an effect returns. It runs before the next effect.'], ['AbortController', 'An object with which you can cancel a request.'], ['Signal', 'It connects the controller with the request.'], ['AbortError', 'The error of a cancelled request.'], ['Query key', 'The name under which a library stores an answer.'],
+      ['Race condition', 'The result depends on who is faster.'], ['Response', 'The answer of the server.'], ['Stale', 'Outdated: nobody is waiting for it any more.'], ['Cleanup', 'The function that an effect returns. It runs before the next effect.'], ['AbortController', 'An object that lets you cancel a request.'], ['Signal', 'It connects the controller with the request.'], ['AbortError', 'The error of a cancelled request.'], ['Query key', 'The name under which a library stores an answer.'],
       ['In flight', 'A request that was sent and has no answer yet.']
     ],
     big: [

@@ -78,7 +78,7 @@
         body: [
           'A frequent mistake: the number jumps to 3, then **back** to 2, although everything was saved. Why?',
           'The guess ends with the action. If the page does not know the new real number at this moment, the old one is shown.',
-          'So the action must bring along the new number, before it ends: `updateTag(…)` or `refresh()`. Next.js then sends the freshly drawn page with the answer. The guess disappears, and beneath it stands the real 3.',
+          'So the action must bring along the new number, before it ends: `updateTag(…)` or `refresh()`. Next.js then sends the freshly drawn page with the answer. The guess disappears, and beneath it is the real 3.',
           { demo: 0 },
           { think: { q: 'After success the number is suddenly 5 instead of 3. Is this a mistake?', a: 'No. Perhaps the person added two things on their phone. The real number always wins, and that is right.' } }
         ]
@@ -146,7 +146,7 @@
           'A Server Action is a public address. A program can call it a hundred times per second. With a rare bag, this is a real case: bots put the whole stock into carts, and real people see "Sold out".',
           'So limit how often **one** person may do it:',
           { play: { id: 'bucket', title: 'Try it: a bucket with tokens', task: 'Let three seconds pass between the clicks. Is anybody refused then?', js: "const buckets = new Map();\nconst SIZE = 5, PER_SECOND = 1;                       // five at once, then one per second\n\nfunction allowed(user, now) {\n  const b = buckets.get(user) ?? { tokens: SIZE, at: now };\n  b.tokens = Math.min(SIZE, b.tokens + (now - b.at) * PER_SECOND);     // it fills up slowly\n  b.at = now;\n  buckets.set(user, b);\n  if (b.tokens < 1) return false;\n  b.tokens--;\n  return true;\n}\nconst result = [];\nfor (let i = 0; i < 12; i++) result.push(allowed('asha', i * 0.25) ? 'ok' : 'NO');\nconsole.log(result.join(' '));" } },
-          'This is called a **token bucket**. It allows a short burst, for example three quick clicks, but no endless fire. In real life it lies in Redis, because several servers must count together.',
+          'This is called a **token bucket**. It allows a short burst, for example three quick clicks, but no endless fire. In real life it lives in Redis, because several servers must count together.',
           "At a refusal answer in a friendly way: `return { error: 'That was very quick. Please try again in a moment.' }`. The guess disappears by itself, and the real number is still there.",
           'And put a limit on the thing itself, too: at most two of this bag per person, and a line in the cart keeps the stock only for ten minutes.',
           { think: { q: 'Why per person and not only per IP address?', a: 'In a company or a dormitory hundreds of people share one address. For people who are not signed in, take the address together with the session cookie.' } }
@@ -165,7 +165,7 @@
         'React then warns, and the guess disappears at once. It must be in an action or in `startTransition`.'
       ] },
       { title: 'Without JavaScript', body: [
-        'The form is sent quite normally, the action runs, and the page arrives again. The key was drawn on the server as a hidden field, so it works here, too.'
+        'The form is sent as usual, the action runs, and the page arrives again. The key was drawn on the server as a hidden field, so it works here, too.'
       ] },
       { title: 'How long do you keep the keys?', body: [
         'As long as a repetition is possible: a day is mostly enough. For payments, longer.'

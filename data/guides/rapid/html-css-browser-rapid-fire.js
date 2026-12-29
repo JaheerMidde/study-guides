@@ -27,7 +27,7 @@
       ['Event loop', 'The order in which the browser does its work: one task after the other.'],
       ['Pseudo-class', 'A state of an element, for example `:hover`. One colon.'],
       ['Pseudo-element', 'A part of an element that is not in the HTML, for example `::before`. Two colons.'],
-      ['Status code', 'The three digits with which a server says how it went.']
+      ['Status code', 'The three digits that a server uses to say how it went.']
     ],
     big: [
       { figure: 'form' },
@@ -72,7 +72,7 @@
           { figure: 'stack' },
           { table: { title: 'Short answers', head: ['Question', 'Answer'], rows: [
             ['**8.** What is specificity?', 'ids before classes before elements. If equal, the later rule wins.'],
-            ['**9.** Why does `z-index: 9999` not help?', 'It counts only inside its stacking context. If the parent lies below, so does the child.'],
+            ['**9.** Why does `z-index: 9999` not help?', 'It counts only inside its stacking context. If the parent is below, so is the child.'],
             ['**10.** `px`, `em`, `rem`?', '`px` is fixed. `rem` depends on the font size of the page, `em` on that of the element. `rem` for fonts, because it follows the setting of the user.']
           ] } },
           { think: { q: 'How do you solve the problem with `z-index` cleanly?', a: 'Do not use larger numbers. Look at the parents, or take a `<dialog>` with `showModal()`: it always is on top.' } }

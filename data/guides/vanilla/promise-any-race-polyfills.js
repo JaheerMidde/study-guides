@@ -26,7 +26,7 @@
       need: 'Everything rests on one property: a promise is settled **once**. All later calls of `resolve` or `reject` are ignored. So nobody has to check who was first.'
     },
     words: [
-      ['Combinator', 'A function that makes one promise out of several.'], ['Settled', 'Fulfilled or rejected. It is final.'], ['Iterable', 'Something that `for...of` can walk through: an array, a `Set`, a generator.'], ['Promise.resolve', 'Turns any value into a promise. A promise is returned as it is.'], ['AggregateError', 'An error that holds a list of errors in its property `errors`.'], ['Timeout', 'A limit in time, after which we stop waiting.'], ['AbortController', 'An object with which you can cancel a request that is running.'],
+      ['Combinator', 'A function that makes one promise out of several.'], ['Settled', 'Fulfilled or rejected. It is final.'], ['Iterable', 'Something that `for...of` can walk through: an array, a `Set`, a generator.'], ['Promise.resolve', 'Turns any value into a promise. A promise is returned as it is.'], ['AggregateError', 'An error that holds a list of errors in its property `errors`.'], ['Timeout', 'A limit in time, after which we stop waiting.'], ['AbortController', 'An object that lets you cancel a request that is running.'],
       ['Unhandled rejection', 'A promise fails, and nobody has registered a handler for it.']
     ],
     big: [
@@ -93,7 +93,7 @@
         '`any` ignores failures as long as there is hope. Only when **all** have failed does it reject. So we have to count.',
         { word: ['AggregateError', 'It carries all reasons: `error.errors` is an array in the order of the **list**, not in the order in which they failed.'] },
         { play: { id: 'any', title: 'Try it: any', wait: 500, task: 'Why does the third call reject at once?', js: 'function any(iterable) {\n  return new Promise((resolve, reject) => {\n    const items = [...iterable];\n    const errors = new Array(items.length);\n    let left = items.length;\n    const giveUp = () => reject(new AggregateError(errors, \'All promises were rejected\'));\n    if (left === 0) return giveUp();\n    items.forEach((item, i) => {\n      Promise.resolve(item).then(resolve, error => {\n        errors[i] = error;\n        if (--left === 0) giveUp();\n      });\n    });\n  });\n}\nconst wait = (ms, value) => new Promise(r => setTimeout(r, ms, value));\nconst fail = (ms, text) => wait(ms).then(() => { throw text; });\n\nany([fail(10, \'x\'), wait(40, \'good\'), wait(80, \'late\')]).then(v => console.log(v));\nany([fail(60, \'first\'), fail(20, \'second\')]).catch(e => console.log(e.name, e.errors));\nany([]).catch(e => console.log(e.errors.length));' } },
-        { think: { q: 'Why store with `errors[i]` and not with `errors.push`?', a: '`push` would sort the reasons by time. With the index, each reason stands at the place of its promise. So the caller can say which server gave which error. `Promise.all` does the same with its values.' } }
+        { think: { q: 'Why store with `errors[i]` and not with `errors.push`?', a: '`push` would sort the reasons by time. With the index, each reason ends up at the place of its promise. So the caller can say which server gave which error. `Promise.all` does the same with its values.' } }
         ]
       },
       {
@@ -116,7 +116,7 @@
         title: 'Which one do I take?',
         body: [
         { figure: 'choose' },
-        { table: { title: 'Typical cases', head: ['Case', 'Choice'], rows: [['Load user, orders and settings, and show the page when all are there', '`all`'], ['Load six independent widgets, and show an error in the ones that failed', '`allSettled`'], ['The same file lies on three servers', '`any`'], ['Stop waiting after five seconds', '`race`, or better `AbortSignal.timeout`']] } },
+        { table: { title: 'Typical cases', head: ['Case', 'Choice'], rows: [['Load user, orders and settings, and show the page when all are there', '`all`'], ['Load six independent widgets, and show an error in the ones that failed', '`allSettled`'], ['The same file is on three servers', '`any`'], ['Stop waiting after five seconds', '`race`, or better `AbortSignal.timeout`']] } },
         { think: { q: 'Someone uses `race` to ask three servers for the same file. What is wrong?', a: 'If the fastest answer is an error, `race` rejects, although two good servers are still working. A broken server often fails very quickly, so this is not a rare case. `any` is right here.' } }
         ]
       },

@@ -28,11 +28,11 @@
       ['CSR', 'Client-side rendering: the browser makes the content.'], ['SSR', 'Server-side rendering: the server makes it for each visit.'], ['SSG', 'Static site generation: made once in the build.'], ['ISR', 'Incremental static regeneration: stored, and renewed from time to time.'], ['Build', 'The step in which your app is prepared for the release.'], ['Stale', 'Outdated, but still usable.'], ['Tag', 'A name under which stored data can be thrown away.'], ['Shared cache', 'A store that gives the same copy to all visitors.'],
       ['Partial prerendering', 'One page consists of a stored frame and of holes that are filled at the visit.'],
       ['Edge runtime', 'A small, reduced environment for server code near the visitor.'],
-      ['Draft mode', 'A switch with which editors see unpublished content.']
+      ['Draft mode', 'A switch that lets editors see unpublished content.']
     ],
     big: [
       { figure: 'when' },
-      { table: { title: 'The four in one sentence each', head: ['Name', 'Who makes the HTML, and when?'], rows: [['**CSR**', 'the browser, after loading'], ['**SSR**', 'the server, at every visit'], ['**SSG**', 'the build, once'], ['**ISR**', 'the build, and again later when it is outdated']] } }
+      { table: { title: 'The four in one sentence each', head: ['Name', 'Who makes the HTML, and when?'], rows: [['**CSR**', 'the browser, after loading'], ['**SSR**', 'the server, on every visit'], ['**SSG**', 'the build, once'], ['**ISR**', 'the build, and again later when it is outdated']] } }
     ],
     lesson: [
       {
@@ -56,13 +56,13 @@
         ]
       },
       {
-        title: 'SSR: fresh at every visit',
+        title: 'SSR: fresh on every visit',
         body: [
-          { word: ['SSR', 'At each visit the server fetches the data and creates the HTML.'] },
+          { word: ['SSR', 'On each visit the server fetches the data and creates the HTML.'] },
           '**Good:** always up to date, and it can be personal: "Hello Asha". **Bad:** the visitor waits for the server, each visit costs computing time, and if the database is down, the page is down.',
           'It fits a private account page, and search results.',
           { demo: 0 },
-          { think: { q: 'Is an SSR page always right?', a: 'At the moment it is sent, yes. But then it lies open in a tab and gets older. So check a price again when someone pays.' } }
+          { think: { q: 'Is an SSR page always right?', a: 'At the moment it is sent, yes. But then it stays open in a tab and gets older. So check a price again when someone pays.' } }
         ]
       },
       {
@@ -98,7 +98,7 @@
           { word: ['Shared cache', '**Never** put a personal page into a store that all visitors share. Otherwise Ravi sees the orders of Asha. It needs `Cache-Control: private, no-store`.'] },
           { ordered: ['Visit the finished page twice. Is a displayed time the same? Then it was stored.', 'Look at the response headers: `Cache-Control`, and `x-nextjs-cache: HIT` or `STALE`.', 'Look at the page source: is the content in it? If not, CSR.'] },
           { demo: 1 },
-          { think: { q: 'Why test the **built** app and not `next dev`?', a: 'In development every page is created again at each visit. The decision is made only in the build.' } }
+          { think: { q: 'Why test the **built** app and not `next dev`?', a: 'In development every page is created again on each visit. The decision is made only in the build.' } }
         ]
       },
       {
@@ -125,7 +125,7 @@
           { lines: { title: 'Where is the hole?', lang: 'jsx', rows: [
             ['<h1>{product.name}</h1>', 'Stored. Part of the frame.'],
             ['<Suspense fallback={<span>Cart</span>}>', 'The edge of the hole. The fallback is stored too.'],
-            ['  <CartCount />', 'Reads a cookie. Is made at each visit and sent afterwards.'],
+            ['  <CartCount />', 'Reads a cookie. Is made on each visit and sent afterwards.'],
             ['</Suspense>', 'The end.']
           ] } },
           'In Next.js 16 you switch this on with `cacheComponents: true`. Then the question is no longer "Which mode does this **page** have?" but "Which mode does this **part** have?" The old names still apply, only to smaller pieces.',
@@ -191,7 +191,7 @@
         '**`cache: \'no-store\'`** instead of `next: …` makes SSR out of it.',
         '**`throw`** keeps the old page if the source has a problem.'
       ] } },
-      'In the build, Next.js prints a table: `○` static, `●` created in advance with `generateStaticParams`, `ƒ` dynamic at each visit. Look at it before every release.'
+      'In the build, Next.js prints a table: `○` static, `●` created in advance with `generateStaticParams`, `ƒ` dynamic on each visit. Look at it before every release.'
     ],
     mistakes: [
       { wrong: '`\'use client\'` means CSR.', right: 'Client components are also rendered on the server first.' },
@@ -202,7 +202,7 @@
       { wrong: 'Making a whole page dynamic because of one personal word.', right: 'Put this part behind `Suspense`, or let the browser fetch it.' }
     ],
     say: [
-      'The four differ in when and where the HTML is made. CSR: in the browser. SSR: on the server at each visit. SSG: once in the build. ISR: stored, and renewed after a while or on a signal.',
+      'The four differ in when and where the HTML is made. CSR: in the browser. SSR: on the server on each visit. SSG: once in the build. ISR: stored, and renewed after a while or on a signal.',
       'I choose with two questions: who may see it, and how old may it be? Public and rarely changed: SSG. A price: ISR with a tag. Private: SSR without a shared cache. A live tool behind a login: CSR.',
       'I prove it on the built app: visit twice, compare the headers, and look for the content in the page source.'
     ],
@@ -213,7 +213,7 @@
       ['Which one do you begin with?', 'With static, and only as much dynamic as necessary.'],
       ['How do the modes affect TTFB and LCP?', 'SSG and ISR are good for both. SSR waits for the database before the first byte. CSR has a quick first byte but a late content. Streaming sends the frame at once.'],
       ['What is partial prerendering?', 'The frame of a page is stored, and personal parts behind `Suspense` are filled in at the visit, in the same answer.'],
-      ['When would you take the edge runtime?', 'Rarely, for small tasks without a database. Node.js is the default, runs all packages, and stands near the data.'],
+      ['When would you take the edge runtime?', 'Rarely, for small tasks without a database. Node.js is the default, runs all packages, and runs near the data.'],
       ['How can an editor see an unpublished article on a static site?', 'With the draft mode. A secret cookie makes the pages for this person again, with the draft.']
     ],
     quiz: [
@@ -235,7 +235,7 @@
     figures: [
       {
         id: 'when', viewBox: '0 0 360 220', title: 'When is the HTML made?',
-        desc: 'Three columns: build, visit on the server, browser. SSG in the build, SSR at the visit, CSR in the browser, ISR in the build and again at a visit.',
+        desc: 'Three columns: build, visit on the server, browser. SSG in the build, SSR at the visit, CSR in the browser, ISR in the build and again on a visit.',
         caption: 'ISR has two green fields: made once, and renewed later.',
         svg: `${['build', 'server', 'browser'].map((t, i) => T(120 + i * 96, 18, t, 'd-bold d-mid')).join('')}${[['SSG', 0], ['ISR', 0, 1], ['SSR', 1], ['CSR', 2]].map(([n, ...c], r) => `${T(8, 52 + r * 48, n, 'd-bold')}${[0, 1, 2].map(i => B(76 + i * 96, 28 + r * 48, 88, 38, c.includes(i) ? 'f-green' : 'f-grey', c.includes(i) ? (n === 'ISR' && i === 1 ? 'renewal' : n === 'SSR' ? 'each visit' : 'HTML') : '')).join('')}`).join('')}`
       }

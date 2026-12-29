@@ -75,7 +75,7 @@
           'In the second round it runs the lines. When it comes to `let b = 2`, it puts 2 into the box, and only now is it open. The dead zone is therefore no place in the code but a **time**: from the beginning of the block until this line.',
           { play: { id: 'time', title: 'Try it: time, not place', task: 'Move the call `show()` in front of the `let` line. What happens now?', js: "{\n  const show = () => console.log('b is', b);   // stands ABOVE let b\n  let b = 2;\n  show();                                       // but runs AFTER it: allowed\n}\ntry { console.log(typeof later); let later; } catch (e) { console.log(e.name + ':', e.message); }\nconsole.log(typeof neverDeclared);              // no box at all: 'undefined', no error" } },
           'The last two lines are a popular trap. `typeof` is normally safe, also for names that do not exist. But if there **is** a box that is not ready yet, even `typeof` throws an error.',
-          { think: { q: 'Why can functions be called before the line in which they stand?', a: 'In the first round the finished function was already put into the box. With `const f = () => …` only the box is there, and it is still locked.' } }
+          { think: { q: 'Why can functions be called before the line where they are written?', a: 'In the first round the finished function was already put into the box. With `const f = () => …` only the box is there, and it is still locked.' } }
         ]
       },
       {

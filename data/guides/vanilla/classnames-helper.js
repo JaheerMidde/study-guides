@@ -68,7 +68,7 @@
           ['    if (arg[key]) names.push(key);', 'Truthy value: use the key. The value itself does not appear.']
         ] } },
         { play: { id: 'object', title: 'Try it: conditions', task: 'Set `disabled` to 0 and to "yes". Which one counts?', js: 'function cn(...args) {\n  const names = [];\n  for (const arg of args) {\n    if (!arg) continue;\n    if (typeof arg === \'string\' || typeof arg === \'number\') names.push(arg);\n    else if (typeof arg === \'object\') {\n      for (const key of Object.keys(arg)) if (arg[key]) names.push(key);\n    }\n  }\n  return names.join(\' \');\n}\nconst items = 3;\nconsole.log(cn(\'cart\', { full: items > 0, disabled: false, \'cart--large\': items }));' } },
-        { think: { q: 'Why does "cart--large" stand in quotation marks?', a: 'A key without quotation marks must be a valid name, and a hyphen is not allowed in one. JavaScript would read it as a subtraction. For a variable as the key, use square brackets: `{ [styles.active]: isActive }`.' } }
+        { think: { q: 'Why is "cart--large" in quotation marks?', a: 'A key without quotation marks must be a valid name, and a hyphen is not allowed in one. JavaScript would read it as a subtraction. For a variable as the key, use square brackets: `{ [styles.active]: isActive }`.' } }
         ]
       },
       {
@@ -77,7 +77,7 @@
         { word: ['Recursion', 'An array contains the same kinds of values as the arguments. So the function can simply call itself: `cn(...arg)`.'] },
         { stepper: 'nested' },
         { lines: { title: 'The array branch', lang: 'js', rows: [
-          ['} else if (Array.isArray(arg)) {', 'Must stand **before** the object branch, because arrays are objects.'],
+          ['} else if (Array.isArray(arg)) {', 'Must come **before** the object branch, because arrays are objects.'],
           ['  const inner = cn(...arg);', 'The result for the inner list, as a string.'],
           ['  if (inner) names.push(inner);', 'An empty list gives "", and this must not add a space.']
         ] } },
@@ -115,7 +115,7 @@
           'After writing it, the interviewer asks: "How do you test it?" Do not try random calls. Go through the **branches** and add the edges:',
           { play: { id: 'tests', title: 'Try it: a small table of tests', task: 'Break the function: remove the check `if (inner)`. Which test turns red?', js: "function cn(...args) {\n  const names = [];\n  for (const arg of args) {\n    if (!arg) continue;\n    if (typeof arg === 'string' || typeof arg === 'number') names.push(arg);\n    else if (Array.isArray(arg)) { const inner = cn(...arg); if (inner) names.push(inner); }\n    else if (typeof arg === 'object') for (const key of Object.keys(arg)) if (arg[key]) names.push(key);\n  }\n  return names.join(' ');\n}\nconst cases = [\n  ['nothing', [], ''],\n  ['falsy values', [null, undefined, false, 0, ''], ''],\n  ['object', [{ a: 1, b: 0 }], 'a'],\n  ['empty array in between', ['a', [], 'b'], 'a b'],\n  ['deep', [['a', ['b', [{ c: true }]]]], 'a b c'],\n  ['same name twice', ['a', 'a'], 'a a'],\n];\nfor (const [name, args, want] of cases) console.log(cn(...args) === want ? 'ok   ' : 'WRONG', name.padEnd(24), JSON.stringify(cn(...args)));" } },
           'The test "empty array in between" is the clever one. Without the check for an empty `inner`, two spaces appear in the middle. The browser does not mind, but every test that compares texts does.',
-          'How long does the function take? It looks at each value once, however deep it lies. So the time grows with the number of values. This is called O(n), and it cannot be quicker, since every value has to be looked at.',
+          'How long does the function take? It looks at each value once, however deep it is. So the time grows with the number of values. This is called O(n), and it cannot be quicker, since every value has to be looked at.',
           { think: { q: 'The interviewer asks for a version without recursion. What do you do?', a: 'First flatten: `args.flat(Infinity)` makes one flat list out of all nested arrays. After that one loop is enough.' } }
         ]
       }

@@ -96,7 +96,7 @@
         title: 'The trick with the hash',
         body: [
           'We want two things that contradict each other: files should be stored for **a very long time**, but changes should arrive **at once**. The solution: **a new content gets a new name**.',
-          { word: ['Hash', 'Vite does this at the build by itself: `app.js` becomes `app-3f9a2c.js`.'] },
+          { word: ['Hash', 'Vite does this during the build by itself: `app.js` becomes `app-3f9a2c.js`.'] },
           { play: { id: 'hash', title: 'Try it: a small hash', wait: 100, js: "function hash(text) {\n  let h = 0;\n  for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0;\n  return h.toString(16);\n}\n\nconst a = \"button { color: red }\";\nconst b = \"button { color: blue }\";\n\nconsole.log('styles-' + hash(a) + '.css');\nconsole.log('styles-' + hash(a) + '.css');\nconsole.log('styles-' + hash(b) + '.css');", task: 'Change one letter in `a`. What happens to the name?' } },
           'The content at the address `app-3f9a2c.js` never changes. So the browser may keep it for a year:',
           { code: { label: 'for files with a hash', lang: 'http', src: 'Cache-Control: public, max-age=31536000, immutable' } },

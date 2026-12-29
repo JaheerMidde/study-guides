@@ -22,7 +22,7 @@
     plain: 'Write `subscribe(pattern, handler)` and `publish(topic, data)`. Someone publishes `order.17.paid`, and everybody hears it who listens to `order.*.paid`. The sender does not know who is listening.',
     start: {
       know: 'You know an event emitter: `on(name, f)` and `emit(name)`.',
-      need: 'A broker can do more: patterns instead of fixed names, and it stands **between** parts that do not know each other. The code is short. What is asked in the interview are the special cases.'
+      need: 'A broker can do more: patterns instead of fixed names, and it sits **between** parts that do not know each other. The code is short. What is asked in the interview are the special cases.'
     },
     words: [
       ['Broker', 'The place in the middle that distributes messages.'], ['Publish', 'Send a message.'], ['Subscribe', 'Listen from now on.'], ['Topic', 'The name of a message, for example `order.17.paid`.'], ['Wildcard', '`*` for one part, `**` for any number.'], ['Queue', 'Waiting messages, the oldest first.'], ['Priority', 'Who is called first.'], ['Sticky message', 'The last one is kept for latecomers.'], ['AbortSignal', 'A signal that ends several things at once.'], ['Leak', 'Listeners that nobody removes.'],

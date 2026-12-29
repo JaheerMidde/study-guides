@@ -73,7 +73,7 @@
         title: 'Why lists need a key',
         body: [
           'In a list, the place is not enough. Rows are added, removed and sorted.',
-          { word: ['Key', 'With it you tell React: this is the row of Ravi, no matter where it stands now.'] },
+          { word: ['Key', 'With it you tell React: this is the row of Ravi, no matter where it is now.'] },
           { figure: 'delete' },
           { demo: 0 },
           'With a key from the data, React finds each row again and moves it. With the index, the key belongs to the **place** and not to the row. So it says exactly what React would assume without a key.',
@@ -87,7 +87,7 @@
           { play: { id: 'match', title: 'Try it: match by key', task: 'Read who keeps their row. Then change `key` to the place: `now.map((name, i) => i)`, and also for `before`.', js: "const before = [\n  { key: 'asha', el: 'row A (note: call her)' },\n  { key: 'ravi', el: 'row B' },\n  { key: 'meena', el: 'row C' },\n];\nconst now = ['ravi', 'meena', 'new'];\n\n// 1. as long as the beginning is the same, simply go along\nlet i = 0;\nwhile (i < now.length && before[i]?.key === now[i]) i++;\nconsole.log('same beginning:', i, 'rows');\n\n// 2. from the first difference on: look up the rest by key\nconst rest = new Map(before.slice(i).map(row => [row.key, row]));\nfor (const key of now.slice(i)) {\n  const old = rest.get(key);\n  console.log(key.padEnd(6), old ? 'keeps ' + old.el : 'is built new');\n  rest.delete(key);\n}\n\n// 3. nobody has asked for these\nfor (const row of rest.values()) console.log('removed:', row.el);" } },
           { ordered: ['**The same beginning.** Often only something at the end has been added. Then this first pass is enough, and no table is needed.', '**Look up.** From the first difference on, React puts the remaining old rows into a `Map` with the key as the name. For each new row, it asks this table once.', '**Clear up.** What is left in the table no longer exists in the new list, and is removed.'] },
           'Without this trick, React would have to compare each new row with each old one. With 1000 rows that is a million comparisons. With the `Map` it is about 1000.',
-          'After matching, some rows stand in the wrong place, and React **moves** them. A moved element keeps its text, its state and its scroll position.',
+          'After matching, some rows are in the wrong place, and React **moves** them. A moved element keeps its text, its state and its scroll position.',
           { think: { q: 'Two rows have the same key by mistake. What does the table do?', a: 'A `Map` holds only one entry per name. The second row overwrites the first. So one of them is not found, and rows appear twice or disappear. That is why React warns about equal keys.' } }
         ]
       },
@@ -133,7 +133,7 @@
       { code: { label: 'Guests.jsx', lang: 'jsx', src: "function Guests() {\n  const [guests, setGuests] = useState([\n    { id: 'a1', name: 'Asha' },\n    { id: 'b2', name: 'Ravi' }\n  ]);\n\n  function addFirst() {\n    setGuests([{ id: crypto.randomUUID(), name: 'New' }, ...guests]);\n  }\n\n  return (\n    <>\n      <button onClick={addFirst}>Add at the top</button>\n      <ul>\n        {guests.map(guest => (\n          <li key={guest.id}>\n            {guest.name} <input placeholder=\"Note\" />\n          </li>\n        ))}\n      </ul>\n    </>\n  );\n}", notes: [
         '**The id** is created once, in the click function, and stored with the guest.',
         '**`key={guest.id}`**: when a new guest is added at the top, the other rows move down, and their notes move with them.',
-        '**With `key={index}`**, the note of Asha would suddenly stand next to "New".'
+        '**With `key={index}`**, Asha\'s note would suddenly appear next to "New".'
       ] } }
     ],
     mistakes: [

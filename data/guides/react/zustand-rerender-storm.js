@@ -22,7 +22,7 @@
     plain: 'A page on which you put together a lamp: colour, shade, price. You can turn the preview with a finger. While turning, everything jerks. The Profiler shows: with each movement 200 components render, although only an **angle** changes.',
     start: {
       know: 'You know `useState`, and that a component runs again when its state changes.',
-      need: 'Zustand is a small box outside React. Each component says **what** it wants to see from it. If it says "everything", it is called for everything. So most repairs are only: ask more exactly.'
+      need: 'Zustand is a small box outside React. Each component says **what** it wants to see from it. If it says "everything", it is called for everything. So most repairs are only: ask for something more precise.'
     },
     words: [
       ['Store', 'A box for state outside React.'], ['Zustand', 'A small library for such a store.'], ['Selector', 'The function that says what you need.'], ['Object.is', 'The comparison: is it exactly the same?'], ['useShallow', 'Compares the first level of an object.'], ['getState', 'Read once, without listening.'], ['subscribe', 'Listen without rendering.'], ['Ref', 'A box in the component that causes no render.'], ['Frame', 'One picture on the screen, 60 per second.'],
@@ -38,7 +38,7 @@
       {
         title: 'How Zustand decides',
         body: [
-          { word: ['Store', 'An object with values and functions that lies outside your components.'] },
+          { word: ['Store', 'An object with values and functions that lives outside your components.'] },
           { word: ['Zustand', 'With `create` you make one and get a hook:'] },
           { lines: { title: 'store.js', lang: 'js', rows: [
             ['import { create } from \'zustand\';', 'The function that makes a store.'],
@@ -60,7 +60,7 @@
         title: 'Two useful additions: persist and devtools',
         body: [
           'You can wrap the store in a function that adds something. Two of them you find in almost every project:',
-          { word: ['Middleware', 'It stands around your store like a sleeve. Every `set` goes through it. `persist` saves the state, for example in `localStorage`. `devtools` shows each change in the browser extension of Redux.'] },
+          { word: ['Middleware', 'It wraps your store like a sleeve. Every `set` goes through it. `persist` saves the state, for example in `localStorage`. `devtools` shows each change in the browser extension of Redux.'] },
           { lines: { title: 'Both together', lang: 'js', rows: [
             ['export const useLamp = create(', 'As always.'],
             ['  devtools(', 'The outer sleeve: records every change.'],
@@ -113,7 +113,7 @@
           { code: { label: 'OrderButton.jsx', lang: 'jsx', src: "function OrderButton() {\n  const order = async () => {\n    const { color, shade } = useLamp.getState();      // now, once\n    await sendOrder({ color, shade });\n  };\n  return <button onClick={order}>Order</button>;     // never renders because of the store\n}" } },
           'But only in handlers and effects. Directly in the JSX it would be a mistake: the component would not notice changes and would show old values.',
           { demo: 0 },
-          { think: { q: 'Functions like `setColor` also lie in the store. May you select them normally?', a: 'Yes. They are made once and never change. `useLamp(s => s.setColor)` never causes a render.' } }
+          { think: { q: 'Functions like `setColor` also live in the store. May you select them normally?', a: 'Yes. They are made once and never change. `useLamp(s => s.setColor)` never causes a render.' } }
         ]
       },
       {

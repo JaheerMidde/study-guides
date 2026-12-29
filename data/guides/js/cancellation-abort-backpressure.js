@@ -25,7 +25,7 @@
       need: 'A promise cannot be cancelled. It is only the box for the result. What one cancels is the **work**, and for that one hands it a signal.'
     },
     words: [
-      ['AbortController', 'The switch with which you cancel.'], ['AbortSignal', 'The cable from the switch to the work.'], ['Abort reason', 'Why it was cancelled.'], ['throwIfAborted', 'Throws if it has already been cancelled.'], ['Async generator', 'A function that delivers values one after the other.'], ['Push source', 'Sends whenever it wants.'], ['Pull source', 'Sends only when someone asks.'], ['Backpressure', 'The reader slows down the source.'], ['High water mark', 'How much may be waiting at most.'],
+      ['AbortController', 'The switch that you use to cancel.'], ['AbortSignal', 'The cable from the switch to the work.'], ['Abort reason', 'Why it was cancelled.'], ['throwIfAborted', 'Throws if it has already been cancelled.'], ['Async generator', 'A function that delivers values one after the other.'], ['Push source', 'Sends whenever it wants.'], ['Pull source', 'Sends only when someone asks.'], ['Backpressure', 'The reader slows down the source.'], ['High water mark', 'How much may be waiting at most.'],
       ['Idempotent', 'Doing it twice has the same effect as doing it once.']
     ],
     big: [

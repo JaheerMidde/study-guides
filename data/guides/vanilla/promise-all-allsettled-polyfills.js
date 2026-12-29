@@ -175,7 +175,7 @@
       ['How would you build `Promise.race`?', 'Even simpler: `for (const item of list) Promise.resolve(item).then(resolve, reject)`. Anyone who is first decides.'],
       ['And `Promise.any`?', 'The reverse of `all`: the first good value resolves, and the errors are counted. If all fail, there is an `AggregateError`.'],
       ['How do you add a time limit?', 'A race between the request and a timer that fails. Better: `AbortSignal.timeout(5000)`, because this really stops the request.'],
-      ['Why does `return resolve(values)` stand with `return`?', 'Only to leave the function early. The returned value itself is ignored.']
+      ['Why is `return resolve(values)` written with `return`?', 'Only to leave the function early. The returned value itself is ignored.']
     ],
     quiz: [
       ['Who calls `resolve` in `promiseAll`?', 'The last one that finishes, when the counter reaches 0.'],

@@ -49,7 +49,7 @@
             ['}', 'The end.']
           ] } },
           { play: { id: 'first', wait: 500, title: 'Try it', task: 'Guess how often "run" appears. Then change the wait time to 50.', js: "function debounce(fn, wait) {\n  let timer;\n  return () => {\n    clearTimeout(timer);\n    timer = setTimeout(fn, wait);\n  };\n}\n\nconst go = debounce(() => console.log('run'), 200);\n\ngo();\ngo();\ngo();\nconsole.log('called three times');" } },
-          { think: { q: 'Why does `timer` stand outside of the returned function?', a: 'It must survive from one call to the next. If it stood inside, every call would have a new, empty `timer`, and nothing would ever be cancelled.' } }
+          { think: { q: 'Why is `timer` outside of the returned function?', a: 'It must survive from one call to the next. If it were inside, every call would have a new, empty `timer`, and nothing would ever be cancelled.' } }
         ]
       },
       {

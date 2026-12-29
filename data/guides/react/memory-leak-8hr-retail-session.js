@@ -179,7 +179,7 @@
     ],
     deeper: [
       { title: 'The heap is flat, and it still crashes', body: [
-        'Then the memory lies elsewhere: pictures, canvas, video. They are not in the heap. Look in the task manager of Chrome.'
+        'Then the memory is used elsewhere: pictures, canvas, video. They are not in the heap. Look in the task manager of Chrome.'
       ] },
       { title: '`console.log` holds on', body: [
         'As long as the developer tools are open, the console holds every object that was printed. So while searching do not print any objects.'

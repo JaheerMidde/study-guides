@@ -39,14 +39,14 @@
           { word: ['Compound components', 'You know this from HTML: `<select>` and `<option>` work together, although you write them separately.'] },
           { code: { label: 'what happens with items', lang: 'jsx', src: "<Tabs\n  items={[{ id: 'info', title: 'Information', content: <Info /> }]}\n  badges={{ reviews: 3 }}\n  icons={{ info: <Icon /> }}\n  extraBetween=\"line\"\n  renderTitle={…}\n/>" } },
           'With a list, every special wish becomes a **new prop**. After a year there are thirty. With parts, a badge is simply JSX that someone writes into the button.',
-          { word: ['Trigger', 'and Panel are the parts. The user of your component decides where they stand.'] },
+          { word: ['Trigger', 'and Panel are the parts. The user of your component decides where they go.'] },
           { think: { q: 'When is the list the better choice after all?', a: 'If all tabs look alike and come from data. You can offer it in addition: a small component that builds the parts out of a list.' } }
         ]
       },
       {
         title: 'The parts talk through a context',
         body: [
-          { word: ['Context', '`Tabs` holds the active value and provides it. Each part fetches it, no matter how deep it stands.'] },
+          { word: ['Context', '`Tabs` holds the active value and provides it. Each part fetches it, no matter how deep it is.'] },
           { lines: { title: 'The skeleton', lang: 'jsx', rows: [
             ['const TabsContext = createContext(null);', '`null` means: no `Tabs` above.'],
             ['function Tabs({ defaultValue, children }) {', 'The frame. It shows nothing itself.'],

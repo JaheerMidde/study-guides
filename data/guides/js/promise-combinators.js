@@ -23,7 +23,7 @@
       need: 'The four functions differ in only two questions: Do I need **all** or only **one**? And: does **one failure** spoil everything?'
     },
     words: [
-      ['Pending', 'The promise is still waiting.'], ['Fulfilled', 'It has succeeded and has a value.'], ['Rejected', 'It has failed and has a reason.'], ['Settled', 'Finished, no matter whether good or bad.'], ['Combinator', 'A function that makes one promise out of several.'], ['Fail fast', 'Stop at the first failure and do not wait for the rest.'], ['Iterable', 'Something you can go through with `for…of`, for example an array.'], ['AggregateError', 'An error that contains several errors.'], ['AbortController', 'The object with which you can cancel requests.'],
+      ['Pending', 'The promise is still waiting.'], ['Fulfilled', 'It has succeeded and has a value.'], ['Rejected', 'It has failed and has a reason.'], ['Settled', 'Finished, no matter whether good or bad.'], ['Combinator', 'A function that makes one promise out of several.'], ['Fail fast', 'Stop at the first failure and do not wait for the rest.'], ['Iterable', 'Something you can go through with `for…of`, for example an array.'], ['AggregateError', 'An error that contains several errors.'], ['AbortController', 'The object that lets you cancel requests.'],
       ['Thenable', 'Any object with a method then. It is treated like a promise.']
     ],
     big: [
