@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)',
     concepts: ['js', 'memory', 'recursion', 'structures'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a function that copies any object completely, even if it points to itself, and you know when you had better not write it.',
     ask: ['May I use `structuredClone`, or shall I write it myself?', 'Which kinds occur: only plain objects, or also `Date`, `Map`, own classes?', 'Can an object point to itself?', 'What shall happen with functions: take over, leave out, or throw?'],
     plain: 'Write `deepClone(value)`. The copy must share nothing with the original: whoever changes one must not change the other. This sounds like five lines. The difficulty comes with objects that point to themselves.',
@@ -25,11 +25,12 @@
       need: 'Objects are not a tree but a **net**: two places can point to the same thing, and there can be circles. Whoever copies a net needs a table: "I have copied this one already, here is the copy."'
     },
     words: [
-      ['Reference', 'A variable does not hold the object but points to it.'], ['Shallow copy', 'Only the top level is new.'], ['Deep clone', 'Everything is new, down to the bottom.'], ['Cycle', 'An object leads back to itself.'], ['Shared object', 'Two places point to the same one.'], ['seen', 'The table: original to copy.'], ['Prototype', 'Where an object gets its methods from.'], ['Typed array', 'A view of raw bytes.'], ['Recursion', 'A function calls itself.'], ['structuredClone', 'The built-in deep copy.']
+      ['Reference', 'A variable does not hold the object but points to it.'], ['Shallow copy', 'Only the top level is new.'], ['Deep clone', 'Everything is new, down to the bottom.'], ['Cycle', 'An object leads back to itself.'], ['Shared object', 'Two places point to the same one.'], ['seen', 'The table: original to copy.'], ['Prototype', 'Where an object gets its methods from.'], ['Typed array', 'A view of raw bytes.'], ['Recursion', 'A function calls itself.'], ['structuredClone', 'The built-in deep copy.'],
+      ['Circular reference', 'The usual name for a circle: an object that contains itself, directly or through others.']
     ],
     big: [
       { figure: 'net' },
-      { ordered: ['Try the built-in one first.', 'The simple version, and where it breaks.', 'The table `seen`.', 'Special kinds: `Date`, `Map`, `Set`, …', 'Very deep objects.', 'What one cannot copy.'] }
+      { ordered: ['Try the built-in one first.', 'The simple version, and where it breaks.', 'The table `seen`.', 'Special kinds: `Date`, `Map`, `Set`, …', 'Errors.', 'Very deep objects.', 'What one cannot copy.'] }
     ],
     lesson: [
       {
@@ -48,17 +49,18 @@
         body: [
           { word: ['Recursion', 'The idea: copy each property, and if it is itself an object, call yourself for it:'] },
           { lines: { title: 'A first attempt', lang: 'js', rows: [
-            ['function clone(v) {', ''],
+            ['function clone(v) {', '`v` can be any value.'],
             ["  if (v === null || typeof v !== 'object') return v;", 'Numbers, texts and so on are passed on. (`typeof null` is also `object`.)'],
             ['  const copy = Array.isArray(v) ? [] : {};', 'Empty, of the right kind.'],
             ['  for (const key of Object.keys(v)) copy[key] = clone(v[key]);', 'Fill. Calls itself.'],
-            ['  return copy;', ''],
-            ['}', '']
+            ['  return copy;', 'Finished, with everything below it.'],
+            ['}', 'The end.']
           ] } },
           { word: ['Cycle', '**Mistake 1:** if `a.self = a`, it never ends: "Maximum call stack size exceeded".'] },
           { word: ['Shared object', '**Mistake 2**, less visible: if two orders point to the **same** customer, there are two customers afterwards. If you change one, the other does not change. In the original it did.'] },
           { play: { id: 'shared', title: 'Try it: the second mistake', js: "const clone = v => {\n  if (v === null || typeof v !== 'object') return v;\n  const copy = Array.isArray(v) ? [] : {};\n  for (const key of Object.keys(v)) copy[key] = clone(v[key]);\n  return copy;\n};\n\nconst asha = { name: 'Asha' };\nconst orders = [{ id: 1, by: asha }, { id: 2, by: asha }];\nconst copy = clone(orders);\n\nconsole.log('original, same person?', orders[0].by === orders[1].by);\nconsole.log('copy, same person?    ', copy[0].by === copy[1].by);", task: 'Would a comparison of all values have found this?' } },
-          { think: { q: 'Both mistakes have the same cause. Which one?', a: 'The function does not remember what it has already copied.' } }
+          { think: { q: 'Both mistakes have the same cause. Which one?', a: 'The function does not remember what it has already copied.' } },
+          { word: ['Circular reference', 'This is what a circle is called in interviews. A tree with `node.children` and `child.parent` is full of them. So this is no rare special case.'] }
         ]
       },
       {
@@ -90,16 +92,32 @@
         ]
       },
       {
+        title: 'Errors are a kind of their own',
+        body: [
+          'An error looks like a plain object with a `message`. But if you copy it with `Object.create(prototype)` and take over the properties, two things are wrong.',
+          { table: { title: 'What is special about an error?', head: ['Part', 'The difficulty'], rows: [
+            ['`message`, `cause`', 'They are there, but not enumerable: `Object.keys(error)` is empty. That is why `{ ...error }` and `JSON.stringify(error)` give `{}`.'],
+            ['`stack`', 'The engine calculates it. In Chrome and Node it is a pair of functions (getter and setter) that only works on a **real** error.'],
+            ['The mark "I am an error"', 'It is invisible and only comes from `new Error`. Tools and the console look for it.']
+          ] } },
+          'So make a **real** error, and then give it the right prototype:',
+          { play: { id: 'error', title: 'Try it: three ways to copy an error', task: 'Which of the three keeps the class **and** the status?', js: "class HttpError extends Error {\n  constructor(message, status) { super(message); this.name = 'HttpError'; this.status = status; }\n}\n\nfunction cloneError(e) {\n  const copy = new Error(e.message);                        // a real error, with the mark\n  Object.setPrototypeOf(copy, Object.getPrototypeOf(e));    // now of the right class\n  copy.stack = e.stack;                                     // where it really happened\n  for (const key of Object.keys(e)) copy[key] = e[key];     // name, status, …\n  if ('cause' in e) copy.cause = e.cause;\n  return copy;\n}\n\nconst error = new HttpError('order is gone', 410);\nconst show = (name, e) => console.log(name, e instanceof HttpError, e.message, e.status);\n\nconsole.log(JSON.stringify({ ...error }));\nshow('spread:         ', { ...error });\nshow('structuredClone:', structuredClone(error));\nshow('cloneError:     ', cloneError(error));" } },
+          '`structuredClone` can do errors, but only the general part: message, and mostly the stack. A class of your own becomes a plain `Error`, and your own fields such as `status` are lost. The name is only kept for the built-in kinds, such as `TypeError`.',
+          'In a complete `deepClone`, `cause` must of course also go through the table, because it can be an object. In the full version at the end you see this built in.',
+          { think: { q: 'Where do errors get copied without you noticing it?', a: 'When you send them to a worker or with `postMessage`. The browser uses the same way as `structuredClone`. So your `HttpError` arrives as a plain `Error`. Better send a simple object: `{ message, status }`.' } }
+        ]
+      },
+      {
         title: 'Very deep objects',
         body: [
           'Every call of a function needs a little space. With a chain of some thousand objects one inside the other it runs out, and the program throws "Maximum call stack size exceeded".',
           'The remedy without recursion is pretty: a `Map` can **grow while one walks through it**. So the table is at the same time the list of what is still to be done:',
           { lines: { title: 'A loop instead of recursion', lang: 'js', rows: [
             ['const copyOf = v => {', 'Gives the copy of a value, without filling it.'],
-            ["  if (v === null || typeof v !== 'object') return v;", ''],
+            ["  if (v === null || typeof v !== 'object') return v;", 'Simple values need no copy.'],
             ['  if (!seen.has(v)) seen.set(v, empty(v));', 'New? Make it empty and enter it.'],
-            ['  return seen.get(v);', ''],
-            ['};', ''],
+            ['  return seen.get(v);', 'The copy, perhaps still empty.'],
+            ['};', 'The end of the function.'],
             ['const result = copyOf(root);', 'The table now has one entry.'],
             ['for (const [v, copy] of seen) fill(copy, v, copyOf);', 'Filling enters new ones, and the loop goes on until nothing is added.']
           ] } },
@@ -138,7 +156,7 @@
     ],
     walk: [
       'The complete version:',
-      { play: { id: 'full', title: 'deepClone', js: "const kindOf = v => Object.prototype.toString.call(v).slice(8, -1);\n\nfunction deepClone(root) {\n  const seen = new Map();\n  const copyOf = v => {\n    if (v === null || typeof v !== 'object') return v;       // also functions\n    if (!seen.has(v)) seen.set(v, empty(v, copyOf));\n    return seen.get(v);\n  };\n  const result = copyOf(root);\n  for (const [v, copy] of seen) fill(copy, v, copyOf);       // grows while we walk\n  return result;\n}\n\nfunction empty(v, copyOf) {\n  switch (kindOf(v)) {\n    case 'Date': return new Date(+v);\n    case 'RegExp': return Object.assign(new RegExp(v.source, v.flags), { lastIndex: v.lastIndex });\n    case 'Map': return new Map();\n    case 'Set': return new Set();\n    case 'ArrayBuffer': return v.slice(0);\n    case 'WeakMap': case 'WeakSet': case 'Promise': throw new TypeError('Cannot copy ' + kindOf(v));\n  }\n  if (Array.isArray(v)) return new Array(v.length);\n  if (ArrayBuffer.isView(v)) return new v.constructor(copyOf(v.buffer), v.byteOffset, v.length ?? v.byteLength);\n  return Object.create(Object.getPrototypeOf(v));\n}\n\nfunction fill(copy, v, copyOf) {\n  if (ArrayBuffer.isView(v)) return;\n  if (v instanceof Map) for (const [key, value] of v) copy.set(copyOf(key), copyOf(value));\n  if (v instanceof Set) for (const value of v) copy.add(copyOf(value));\n  for (const key of Reflect.ownKeys(v)) {\n    if (key === 'length' && Array.isArray(v) || key === 'lastIndex') continue;\n    const d = Object.getOwnPropertyDescriptor(v, key);\n    if ('value' in d) d.value = copyOf(d.value);\n    Object.defineProperty(copy, key, d);\n  }\n}\n\nconst day = new Date(0), bytes = new Uint8Array([1, 2, 3, 4]);\nconst a = { day, again: day, tags: new Set(['new']), bytes, half: new Uint8Array(bytes.buffer, 2) };\na.self = a;\n\nconst b = deepClone(a);\nb.bytes[2] = 99;\nconsole.log('circle:', b.self === b, '| shared date:', b.day === b.again, '| new date:', b.day !== day);\nconsole.log('views share bytes:', b.half[0], '| original untouched:', a.half[0]);\n\nlet deep = {};\nfor (let i = 0; i < 50000; i++) deep = { deep };\nconsole.log('50,000 levels deep:', typeof deepClone(deep));", task: 'Add a kind of your own: objects with a method `clone()` should copy themselves.' } },
+      { play: { id: 'full', title: 'deepClone', js: "const kindOf = v => Object.prototype.toString.call(v).slice(8, -1);\n\nfunction deepClone(root) {\n  const seen = new Map();\n  const copyOf = v => {\n    if (v === null || typeof v !== 'object') return v;       // also functions\n    if (!seen.has(v)) seen.set(v, empty(v, copyOf));\n    return seen.get(v);\n  };\n  const result = copyOf(root);\n  for (const [v, copy] of seen) fill(copy, v, copyOf);       // grows while we walk\n  return result;\n}\n\nfunction empty(v, copyOf) {\n  switch (kindOf(v)) {\n    case 'Date': return new Date(+v);\n    case 'RegExp': return Object.assign(new RegExp(v.source, v.flags), { lastIndex: v.lastIndex });\n    case 'Map': return new Map();\n    case 'Set': return new Set();\n    case 'ArrayBuffer': return v.slice(0);\n    case 'Error': return Object.assign(Object.setPrototypeOf(new Error(v.message), Object.getPrototypeOf(v)), { stack: v.stack });\n    case 'WeakMap': case 'WeakSet': case 'Promise': throw new TypeError('Cannot copy ' + kindOf(v));\n  }\n  if (Array.isArray(v)) return new Array(v.length);\n  if (ArrayBuffer.isView(v)) return new v.constructor(copyOf(v.buffer), v.byteOffset, v.length ?? v.byteLength);\n  return Object.create(Object.getPrototypeOf(v));\n}\n\nfunction fill(copy, v, copyOf) {\n  if (ArrayBuffer.isView(v)) return;\n  if (v instanceof Map) for (const [key, value] of v) copy.set(copyOf(key), copyOf(value));\n  if (v instanceof Set) for (const value of v) copy.add(copyOf(value));\n  for (const key of Reflect.ownKeys(v)) {\n    if (key === 'length' && Array.isArray(v) || key === 'lastIndex' || key === 'stack') continue;\n    const d = Object.getOwnPropertyDescriptor(v, key);\n    if ('value' in d) d.value = copyOf(d.value);\n    Object.defineProperty(copy, key, d);\n  }\n}\n\nconst day = new Date(0), bytes = new Uint8Array([1, 2, 3, 4]);\nconst a = { day, again: day, tags: new Set(['new']), bytes, half: new Uint8Array(bytes.buffer, 2) };\na.self = a;\n\nconst b = deepClone(a);\nb.bytes[2] = 99;\nconsole.log('circle:', b.self === b, '| shared date:', b.day === b.again, '| new date:', b.day !== day);\nconsole.log('views share bytes:', b.half[0], '| original untouched:', a.half[0]);\n\nlet deep = {};\nfor (let i = 0; i < 50000; i++) deep = { deep };\nconsole.log('50,000 levels deep:', typeof deepClone(deep));", task: 'Add a kind of your own: objects with a method `clone()` should copy themselves.' } },
       { lines: { title: 'Four functions, four tasks', lang: 'js', rows: [
         ['copyOf', 'Looks in the table. The only way to a copy.'],
         ['empty', 'Knows the kinds.'],
@@ -151,11 +169,12 @@
       { wrong: 'Returning a `Date` early, past the table.', right: 'Everything that is an object goes through the table.' },
       { wrong: 'Checking only whether all values are equal.', right: 'Also check whether shared things are still shared.' },
       { wrong: 'Forgetting `null`.', right: '`typeof null` is `\'object\'`.' },
-      { wrong: 'A deep copy for each change of state.', right: 'Copy only the way to the changed place.' }
+      { wrong: 'A deep copy for each change of state.', right: 'Copy only the way to the changed place.' },
+      { wrong: '`{ ...error }` as a copy of an error.', right: '`message` is not enumerable and is missing. Make a new error and set its prototype.' }
     ],
     say: [
-      'In a project I would first take `structuredClone`. It can do circles, `Map`, `Set` and `Date`. It loses classes and throws for functions.',
-      'If I write it myself, the core is a table from the original to the copy. I enter the copy while it is still empty, and only then fill it. That is how circles end, and shared things stay shared.',
+      'In a project I would first take `structuredClone`. It handles circular references, `Map`, `Set` and `Date`. It loses classes and throws for functions.',
+      'If I write it myself, the core is a table from the original to the copy. I enter the copy while it is still empty, and only then fill it. That is how circular references end, and shared references stay shared.',
       'Each kind gets its own empty copy. `Date` and buffers go through the table as well.',
       'I walk with a loop through the growing table instead of using recursion, so depth does not matter. What cannot be copied throws.'
     ],
@@ -163,7 +182,8 @@
       ['How long does it take?', 'Each object and each property once. So in proportion to the size, for time and memory.'],
       ['Why is the table not a plain object?', 'The keys are objects. In a plain object they would all become the text `[object Object]`.'],
       ['How do you test this?', 'With circles, shared dates, two views of the same bytes, and a comparison with `structuredClone` for random data.'],
-      ['How would you leave some parts uncopied?', 'With a second argument: a function that is asked for each value and can say "take this one as it is". The answer goes into the table.']
+      ['How would you leave some parts uncopied?', 'With a second argument: a function that is asked for each value and can say "take this one as it is". The answer goes into the table.'],
+      ['How do you copy an error?', 'I make a real `Error` with the same message, set the prototype of the original, and take over `stack`, `cause` and my own fields. `structuredClone` would lose my class and my fields.']
     ],
     quiz: [
       ['What is the difference between a shallow and a deep copy?', 'With the shallow one the inner objects are shared.'],
@@ -171,7 +191,8 @@
       ['When is the copy entered?', 'Before it is filled.'],
       ['What does `structuredClone` do with a class?', 'It becomes a plain object, without methods.'],
       ['Why a loop and not recursion?', 'Very deep objects would overflow the stack.'],
-      ['Why must a `Date` go into the table?', 'So that a shared date stays shared.']
+      ['Why must a `Date` go into the table?', 'So that a shared date stays shared.'],
+      ['What does `JSON.stringify(new Error(\'x\'))` give?', '`{}`. `message` and `stack` are not enumerable.']
     ],
     takeaways: [
       'Name `structuredClone` first.',
@@ -237,7 +258,8 @@
       ['MDN: Map.prototype.forEach() and iteration order', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map'],
       ['MDN: TypedArray and its buffer', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypedArray'],
       ['MDN: Object.getOwnPropertyDescriptor()', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/getOwnPropertyDescriptor'],
-      ['MDN: Private elements', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_elements']
+      ['MDN: Private elements', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_elements'],
+      ['MDN: The structured clone algorithm', 'https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm']
     ],
     portal: {
       good: ['Keep a table original to copy. Make an empty copy, enter it **before** filling, and send every object through the table, also `Date` and `ArrayBuffer`. So cycles end and shared objects stay shared.', 'Try `structuredClone` first: it throws for functions and silently loses prototypes, symbols and getters. Walk with a loop over the growing `Map`, then depth does not matter.'],

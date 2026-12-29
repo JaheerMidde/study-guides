@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Custom Modal Overlay (native DOM, accessible)',
     concepts: ['dom', 'accessibility', 'focus', 'events'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a modal window that works with mouse, keyboard and screen reader, and you know when `<dialog>` does the work for you.',
     ask: ['Build an accessible **modal** with plain HTML, CSS and JavaScript.', 'What does **`<dialog>`** with `showModal()` give you, and what is left for you to do?', 'How do you keep the **keyboard** inside, and where does the **focus** go afterwards?', 'How do you close on a click outside, but **not** if somebody drags out of a text field?'],
     plain: 'A window opens over the page, and you must answer it first. What must be right so that everybody can use it?',
@@ -25,7 +25,8 @@
       need: 'Showing a box is easy. The difficult part is what you **do not see**: where is the keyboard, what does a screen reader say, what happens to the page behind?'
     },
     words: [
-      ['Modal', 'A window that blocks the page behind it until it is closed.'], ['Backdrop', 'The dark layer behind the window.'], ['Focus', 'The element that receives the keyboard input.'], ['Focus trap', 'Tab stays inside the window.'], ['inert', 'An attribute: this part cannot be used.'], ['Top layer', 'A layer of the browser above everything else.'], ['Opener', 'The button that opened the window.'], ['Accessible name', 'What a screen reader reads out as the title.']
+      ['Modal', 'A window that blocks the page behind it until it is closed.'], ['Backdrop', 'The dark layer behind the window.'], ['Focus', 'The element that receives the keyboard input.'], ['Focus trap', 'Tab stays inside the window.'], ['inert', 'An attribute: this part cannot be used.'], ['Top layer', 'A layer of the browser above everything else.'], ['Opener', 'The button that opened the window.'], ['Accessible name', 'What a screen reader reads out as the title.'],
+      ['allow-discrete', 'Lets a property that has no steps in between, such as display, take part in a transition.']
     ],
     big: [
       { figure: 'parts' },
@@ -55,7 +56,9 @@
           { word: ['Accessible name', '`aria-labelledby="t"` connects the window with its heading. Without it, a screen reader only says "dialog".'] },
           { ordered: ['**The name:** `aria-labelledby`.', '**Scrolling:** the page behind can still be scrolled. With CSS: `html:has(dialog[open]) { overflow: hidden; }`.', '**Click outside:** does nothing at first. You can switch it on.', '**Unsaved text:** Escape closes without asking.'] },
           'The first focus also deserves a thought. For a dangerous question, put `autofocus` on **Cancel**. Whoever presses Enter too quickly then deletes nothing.',
-          { think: { q: 'Which element should get the focus in a window with a form?', a: 'Mostly the first field. For a long text, rather the heading (with `tabindex="-1"`), so that reading begins at the top.' } }
+          { think: { q: 'Which element should get the focus in a window with a form?', a: 'Mostly the first field. For a long text, rather the heading (with `tabindex="-1"`), so that reading begins at the top.' } },
+          '**How a screen reader gets to the name.** A screen reader does not read the HTML. The browser builds a second tree for it, the **accessibility tree**, with a role and a name for each part. `<dialog>` gives the role "dialog". The name comes from the element to which `aria-labelledby` points.',
+          'So when the window opens, the user hears "Delete the product?, dialog". Without the name it is only "dialog", and nobody knows what is being asked.'
         ]
       },
       {
@@ -82,7 +85,7 @@
           { stepper: 'trap' },
           { lines: { title: 'Only the ends', lang: 'js', rows: [
             ["const all = [...box.querySelectorAll('button, input, a[href], select, textarea')]", 'Search again at every Tab, because fields can appear or disappear.'],
-            ["  .filter(el => !el.disabled);", ''],
+            ["  .filter(el => !el.disabled);", 'Leave out what is switched off. It cannot get the focus.'],
             ['if (e.shiftKey && document.activeElement === all[0])', 'Backwards at the first one …'],
             ['  { e.preventDefault(); all.at(-1).focus(); }', '… jump to the last one.'],
             ['if (!e.shiftKey && document.activeElement === all.at(-1))', 'Forwards at the last one …'],
@@ -110,6 +113,26 @@
           { ordered: ['Remove the listeners.', 'Remove the window.', '`main.inert = false`.', 'Allow scrolling again.', '**Only now** `opener.focus()`.'] },
           'If you call `focus()` before `inert = false`, nothing happens: an element in an inert part cannot receive the focus.',
           { think: { q: 'The opener was the delete button of a row, and the row is now gone. Where should the focus go?', a: 'To a sensible place nearby: the next row or the heading of the list. Otherwise it lands at the very top of the page.' } }
+        ]
+      },
+      {
+        title: 'Animation when closing',
+        body: [
+          'Fading **in** is easy: the box is on the page, and a CSS animation runs. Fading **out** is the interesting part. `remove()` takes the box away at once, so there is nothing left that could fade.',
+          'The solution by hand has three steps: **mark** the box as closing, **wait** until its animation is over, and only then **remove** it.',
+          { play: { id: 'fade', title: 'Try it: fade in and out', run: true, height: 230, task: 'Close it and watch it fade. Then remove the line with `await`.', html: "<button id=\"open\">Open</button>\n\n<style>\n  .box { position: fixed; inset: 0; margin: auto; width: 180px; height: 110px; padding: 1rem;\n         background: Canvas; color: CanvasText; border: 1px solid #888; border-radius: 8px;\n         animation: come .3s; }\n  .box.closing { animation: go .3s forwards; }\n  @keyframes come { from { opacity: 0; transform: translateY(12px); } }\n  @keyframes go { to { opacity: 0; transform: translateY(12px); } }\n  @media (prefers-reduced-motion: reduce) { .box, .box.closing { animation: none; } }\n</style>\n<script>\nconst opener = document.querySelector('#open');\n\nopener.addEventListener('click', () => {\n  const box = document.createElement('div');\n  box.className = 'box';\n  box.innerHTML = '<p>Finished?</p><button>Close</button>';\n  document.body.append(box);\n  const button = box.querySelector('button');\n  button.focus();\n\n  button.addEventListener('click', async () => {\n    opener.focus();                       // usable again at once\n    box.inert = true;                     // a second click does nothing\n    box.classList.add('closing');         // 1. mark\n    await Promise.allSettled(box.getAnimations().map(a => a.finished));   // 2. wait\n    box.remove();                         // 3. remove\n    console.log('removed');\n  });\n});\n</script>" } },
+          { lines: { title: 'The line with await', lang: 'js', rows: [
+            ['box.getAnimations()', 'A list of all animations and transitions that are running on this element.'],
+            ['a.finished', 'A promise for each one. It is fulfilled when the animation has ended.'],
+            ['Promise.allSettled(…)', 'Wait for all of them. `allSettled`, because the promise **fails** if an animation is cancelled, and the box must go then as well.'],
+            ['an empty list', 'If there is no animation, it is finished at once. So this also works for people who have switched off motion.']
+          ] } },
+          '**Why not `setTimeout(remove, 300)`?** Then the time stands in two places, in the CSS and in the script. Somebody changes one of them, and the box disappears too early or hangs around. The event `animationend` has another trap: without an animation it **never** comes, and the box stays for ever.',
+          'Note the order: unlock the page and return the focus **at once**, not only after the animation. The user should not have to wait for a decoration.',
+          '**With `<dialog>`** there is a way in CSS alone. The difficulty is that `close()` sets `display: none` at once, and `display` has no steps in between:',
+          { word: ['allow-discrete', 'Tells the browser: switch `display` only at the **end** of the transition when closing. Until then the window stays visible and can fade.'] },
+          { code: { label: 'dialog.css', lang: 'css', src: "dialog {\n  opacity: 0;\n  transition: opacity .3s, display .3s allow-discrete, overlay .3s allow-discrete;\n}\ndialog[open] {\n  opacity: 1;\n}\n@starting-style {\n  dialog[open] { opacity: 0; }\n}", notes: ['**`dialog`** without `[open]` is the closed state, to which it fades.', '**`overlay`** keeps the window in the top layer until the end. The browser controls this property. You may only name it in the transition.', '**`@starting-style`** says from where the opening begins. A transition needs an old value, and a new element has none.', 'A browser that does not know one of these lines leaves it out. Then the window appears or disappears at once, and everything still works.'] } },
+          { think: { q: 'Somebody presses "Delete", and while the window is fading out, presses again. What happens?', a: 'With `box.inert = true` nothing. Without this line, the second click would count, and perhaps two orders to delete are sent.' } }
         ]
       }
     ],
@@ -143,18 +166,20 @@
       { wrong: '`aria-modal="true"` blocks the page.', right: 'It only announces it.' },
       { wrong: 'Closing at every click on the backdrop.', right: 'Check also where the mouse was pressed.' },
       { wrong: 'First `opener.focus()`, then tidying up.', right: 'First `inert = false`, then the focus.' },
-      { wrong: '`dialog.show()` for a modal.', right: '`show()` opens it without blocking. Use `showModal()`.' }
+      { wrong: '`dialog.show()` for a modal.', right: '`show()` opens it without blocking. Use `showModal()`.' },
+      { wrong: '`setTimeout(remove, 300)` for fading out.', right: 'Wait for the animation itself: `getAnimations()` and `finished`. It is also right if there is none.' }
     ],
     say: [
       'In a project I use `<dialog>` with showModal. It gives me the top layer, the blocked page, Escape, and the focus going in and back. I add a name and block scrolling.',
       'By hand, the window stands beside the page in body, with role dialog, aria-modal and a name. The page becomes inert, the focus moves in, and I handle Tab only at the two ends.',
-      'There is a single close function. It tidies up, removes inert, and only then returns the focus. For a click outside I check pressing and releasing, so that nobody loses text while marking it.'
+      'There is a single close function. It does the cleanup, removes `inert`, and only then returns the focus. For a click outside I check pressing and releasing, so that nobody loses text while marking it.'
     ],
     follow: [
       ['How do you test it?', 'With the keyboard: open with Enter, Tab once around, Escape, and check where the focus is. This also works as an automatic test in Playwright.'],
       ['And in React?', 'The same `<dialog>`, with a ref and `showModal()` in an effect. For a window of your own, `createPortal` puts it into `body`.'],
       ['Why should the function return a promise?', 'Then the code reads like a question: `if (await confirm(…))`. Cancelling is a normal answer, not an error.'],
-      ['The page jumps when scrolling is blocked. Why?', 'The scrollbar disappears, and the page becomes wider. `scrollbar-gutter: stable` keeps the space free.']
+      ['The page jumps when scrolling is blocked. Why?', 'The scrollbar disappears, and the page becomes wider. `scrollbar-gutter: stable` keeps the space free.'],
+      ['How do you animate the closing of a modal?', 'I mark it as closing, wait for `getAnimations()` with `finished`, and only then remove it. The focus goes back at once. With `<dialog>` it also works in CSS, with `allow-discrete` and `@starting-style`.']
     ],
     quiz: [
       ['Which method opens a `<dialog>` as a modal?', '`showModal()`'],
@@ -162,14 +187,17 @@
       ['Where does the focus go after closing?', 'Back to the opener.'],
       ['At which two places do you handle Tab?', 'At the first and at the last element.'],
       ['Why remember `pointerdown`?', 'So that dragging out of a field does not close the window.'],
-      ['What must happen before `opener.focus()`?', '`inert` must be switched off.']
+      ['What must happen before `opener.focus()`?', '`inert` must be switched off.'],
+      ['Why can you not simply call `remove()` for fading out?', 'The element is gone at once, and nothing is left to fade.'],
+      ['What is the danger of `animationend`?', 'Without an animation it never comes, for example if the user has switched off motion.']
     ],
     takeaways: [
       'First choice: `<dialog>` and `showModal()`.',
       'Always give it a name.',
       'Focus in, held, and back again.',
       '`inert` really blocks, `aria-modal` only announces.',
-      'One close function, with the right order.'
+      'One close function, with the right order.',
+      'Fading out: mark, wait, remove. The focus goes back at once.'
     ],
     figures: [
       {
@@ -240,7 +268,9 @@
       ['MDN: The inert attribute', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert'],
       ['MDN: The button element, with the note on clicking and focus', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button'],
       ['MDN: scrollbar-gutter', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/scrollbar-gutter'],
-      ['Web platform status: dialog closedby', 'https://webstatus.dev/features/dialog-closedby']
+      ['Web platform status: dialog closedby', 'https://webstatus.dev/features/dialog-closedby'],
+      ['MDN: Element.getAnimations()', 'https://developer.mozilla.org/en-US/docs/Web/API/Element/getAnimations'],
+      ['MDN: @starting-style', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@starting-style']
     ],
     portal: { good: ['Start with `<dialog>` and `showModal()`: top layer, inert page, focus in and back, Escape. Add a name, the scroll lock, `closedby` and a question before text is lost.', 'By hand: `inert` on the other children of `body`, Tab only at the two ends, press and release both on the backdrop, and on closing first `inert` off, then the focus.'], code: { lang: 'js', tags: ['dom', 'accessibility', 'focus'], src: 'function close(answer = null) {\n  if (!stack.includes(me)) return;\n  stack.pop();\n  listeners.abort();\n  backdrop.remove();\n  for (const el of silenced) el.inert = false; // before the focus\n  if (!stack.length) unlockScroll();\n  (opener.isConnected ? opener : fallback()).focus();\n  resolve(answer);\n}' } },
   });

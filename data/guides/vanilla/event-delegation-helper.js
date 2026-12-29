@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Event Delegation Helper',
     concepts: ['dom', 'events', 'performance', 'accessibility'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a small helper that handles events for a whole list, and explain every check in it.',
     ask: ['Write `delegate(root, type, selector, handler)` that returns a function to **remove** it.', 'Why is `event.target.matches(selector)` not enough?', 'Why must the match be checked to be **inside** `root`?', 'Which events **do not bubble**, and what other limits does delegation have?'],
     plain: 'How do I write a function with which one listener handles all buttons in a list, also the ones that come later?',
@@ -23,7 +23,8 @@
       need: 'We begin with a version that has mistakes, and repair one after the other. That is also a good way to work in an interview.'
     },
     words: [
-      ['Delegation', 'One listener on the parent does the work for all children.'], ['Root', 'The parent on which the listener is registered.'], ['Selector', 'A CSS text that says which children are meant.'], ['matches', 'Does this element fit the selector?'], ['closest', 'The nearest element upwards that fits the selector.'], ['contains', 'Is this element inside the other one?'], ['Handler', 'Your function that runs at the event.'], ['Unsubscribe', 'Removing the listener again.']
+      ['Delegation', 'One listener on the parent does the work for all children.'], ['Root', 'The parent on which the listener is registered.'], ['Selector', 'A CSS text that says which children are meant.'], ['matches', 'Does this element fit the selector?'], ['closest', 'The nearest element upwards that fits the selector.'], ['contains', 'Is this element inside the other one?'], ['Handler', 'Your function that runs at the event.'], ['Unsubscribe', 'Removing the listener again.'],
+      ['Bubbling', 'After the element itself, the event visits all its parents, up to the page.']
     ],
     big: [
       'You want to use it like this: "in this list, at a click on a delete button, run this function".',
@@ -35,6 +36,9 @@
       {
         title: 'The first version',
         body: [
+          'Look at what happens at a click on a button in a list. The browser first works out the **path**: button, `li`, `ul`, `body`, `html`, document, window. This path is fixed before the first listener runs.',
+          { word: ['Bubbling', 'The event starts at the button and then goes up this path. At each stop, the listeners that are registered there run. So the `ul` hears about every click below it.'] },
+          'Two properties of the event tell you where you are. `event.target` is where it **began**, and stays the same. `event.currentTarget` is where it is **now**, the element with the listener. The whole helper lives on this difference.',
           { word: ['Delegation', 'It works because most events bubble up.'] },
           { word: ['Root', 'In our example the `<ul>`. It must exist when you call the helper. The children may come later.'] },
           { word: ['Handler', 'It gets the event.'] },
@@ -63,7 +67,18 @@
             ['handler(event, match);', 'Give the found element to your function. You need it nearly always.']
           ] } },
           { play: { id: 'v2', title: 'Try it', run: true, height: 170, task: 'Now both places work. Click on "Row 1" too. Why does nothing happen there?', html: "<ul>\n  <li>Row 1 <button class=\"delete\">Delete <b>✕</b></button></li>\n</ul>\n\n<script>\nfunction delegate(root, type, selector, handler) {\n  root.addEventListener(type, event => {\n    const match = event.target.closest(selector);\n    if (!match) return;\n    handler(event, match);\n  });\n}\n\ndelegate(document.querySelector('ul'), 'click', '.delete', (event, button) => {\n  console.log('clicked', button.tagName);\n});\n</script>" } },
-          { think: { q: 'Why does the handler get `match` as a second value? It could look for it itself.', a: 'It could. But then everybody would have to write `closest` again, and that is exactly the work that the helper should do.' } }
+          { think: { q: 'Why does the handler get `match` as a second value? It could look for it itself.', a: 'It could. But then everybody would have to write `closest` again, and that is exactly the work that the helper should do.' } },
+          'How does `closest` work inside? It is a short loop. If you can write it, you have understood it:',
+          { lines: { title: 'closest, written by hand', lang: 'js', rows: [
+            ['function closest(el, selector) {', 'Where to begin, and what to look for.'],
+            ['  while (el) {', 'As long as there is still an element.'],
+            ['    if (el.matches(selector)) return el;', 'Does it fit? Then finished. The first one checked is the element **itself**.'],
+            ['    el = el.parentElement;', 'Otherwise one step up. Above `html` this is `null`, and the loop ends.'],
+            ['  }', 'The end of the loop.'],
+            ['  return null;', 'Nothing on the whole way up.'],
+            ['}', 'The end.']
+          ] } },
+          'You also see why it does not stop at our list: nothing in this loop knows about it.'
         ]
       },
       {
@@ -97,7 +112,10 @@
         body: [
           { table: { title: 'The limits', head: ['Situation', 'What happens', 'What helps'], rows: [['`focus`, `blur`', 'They do not bubble', '`focusin`, `focusout`'], ['`mouseenter`, `mouseleave`', 'They do not bubble', '`mouseover`, `mouseout`'], ['A child calls `stopPropagation()`', 'The root hears nothing', 'Remove the stop'], ['A disabled button', 'There is no click', 'Nothing. This is right.'], ['`pointermove`', 'Very many calls', 'A listener directly on the element']] } },
           { demo: 0 },
-          { think: { q: 'You want to delegate `mouseenter` for all rows. What do you do?', a: 'Use `mouseover`. But it also fires when the mouse moves inside the row. Check with `event.relatedTarget` whether the mouse came from outside.' } }
+          { think: { q: 'You want to delegate `mouseenter` for all rows. What do you do?', a: 'Use `mouseover`. But it also fires when the mouse moves inside the row. Check with `event.relatedTarget` whether the mouse came from outside.' } },
+          'The answer to this question deserves some code, because it is asked often. `event.relatedTarget` is the element that the mouse **came from**:',
+          { play: { id: 'enter', title: 'Try it: mouseenter for all rows', run: true, height: 170, task: 'Move the mouse into a row and then onto the bold word in it. It is reported only once per row. Then remove the second check.', html: "<ul>\n  <li>Row 1 <b>bold</b></li>\n  <li>Row 2 <b>bold</b></li>\n</ul>\n\n<script>\ndocument.querySelector('ul').addEventListener('mouseover', event => {\n  const row = event.target.closest('li');\n  if (!row) return;\n  if (row.contains(event.relatedTarget)) return;   // was already inside this row\n  console.log('entered', row.firstChild.textContent);\n});\n</script>" } },
+          'On a phone there is no mouse. So nothing important may depend on it, whatever listener you use.'
         ]
       },
       {
@@ -150,7 +168,9 @@
       ['What if two delegated listeners fit the same click?', 'Both run, in the order in which they were added, when they are on the same root.'],
       ['How would you test this function?', 'I create a small list, click on a child, on an icon in it, beside it, and on an element outside. Then I remove the listener and click again.'],
       ['Is delegation really faster?', 'It needs less time for setting up and less memory with many rows. A single click takes about the same time. The greater benefit is simpler code for new rows.'],
-      ['How would you handle several selectors?', 'I call the helper several times, or use a list in the selector: `.edit, .delete`.']
+      ['How would you handle several selectors?', 'I call the helper several times, or use a list in the selector: `.edit, .delete`.'],
+      ['What is the difference between `target` and `currentTarget`?', '`target` is where the event began, for example an icon. `currentTarget` is the element whose listener is running, here the root.'],
+      ['Can you write `closest` yourself?', 'A loop: check with `matches`, otherwise go to `parentElement`, until something fits or nothing is left. Then `null`.']
     ],
     quiz: [
       ['What does `closest` check first?', 'The element itself. Then it goes up.'],
@@ -158,7 +178,8 @@
       ['What should the helper return?', 'A function that removes the listener.'],
       ['Do new rows work without a new call?', 'Yes. The listener is on the parent.'],
       ['Which event do you use in place of `blur`?', '`focusout`.'],
-      ['Why does the listener need a name of its own?', '`removeEventListener` needs exactly the same function.']
+      ['Why does the listener need a name of its own?', '`removeEventListener` needs exactly the same function.'],
+      ['What does `event.currentTarget` give in our helper?', 'The root, because the listener is registered there.']
     ],
     takeaways: [
       'One listener on the parent, for all children.',

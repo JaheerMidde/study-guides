@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Lightweight Virtual DOM with Keyed Diffing',
     concepts: ['react', 'dom', 'algorithms', 'performance'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a small virtual DOM with `h`, `mount` and `patch`, and explain why lists need a key.',
     ask: ['Only elements and text, or components as well?', 'Can the order of a list change?', 'Shall the smallest possible number of moves be found, or is a simple rule enough?', 'What must be kept while updating: typed text, focus?'],
     plain: 'Write a tiny React: `h(\'li\', { key: 1 }, \'Pen\')` describes an element, `mount` puts it on the page, and `patch` changes only what is different the next time. How do you find out what is different?',
@@ -25,11 +25,13 @@
       need: 'The trick is a **description** of the page made of plain objects. One compares the old with the new description, and carries only the differences over to the real page.'
     },
     words: [
-      ['DOM', 'The real elements of the page.'], ['Virtual DOM', 'A description of the page made of plain objects.'], ['Vnode', 'One object in this description.'], ['h', 'The function that makes a vnode.'], ['Mount', 'Make real elements out of the description.'], ['Patch', 'Carry over only the differences.'], ['Key', 'The name by which one recognises a row again.'], ['insertBefore', 'Puts an element in front of another one, also as a move.'], ['Increasing run', 'Rows that are already in the right order.']
+      ['DOM', 'The real elements of the page.'], ['Virtual DOM', 'A description of the page made of plain objects.'], ['Vnode', 'One object in this description.'], ['h', 'The function that makes a vnode.'], ['Mount', 'Make real elements out of the description.'], ['Patch', 'Carry over only the differences.'], ['Key', 'The name by which one recognises a row again.'], ['insertBefore', 'Puts an element in front of another one, also as a move.'], ['Increasing run', 'Rows that are already in the right order.'],
+      ['Fiber', 'A small work order for one element. React can stop between two of them.'],
+      ['Commit', 'The moment at which all changes go onto the page, in one go.']
     ],
     big: [
       { figure: 'idea' },
-      { ordered: ['`h`: describe.', '`mount`: build it once.', '`patch`: compare one element.', 'Match children by their key.', 'Put them in order with few moves.', 'Is this quick?'] }
+      { ordered: ['`h`: describe.', '`mount`: build it once.', '`patch`: compare one element.', 'Match children by their key.', 'Put them in order with few moves.', 'Work in pieces, so that the page still answers.', 'Is this quick?'] }
     ],
     lesson: [
       {
@@ -40,7 +42,14 @@
           { word: ['Vnode', 'Each one has a type, properties, children and perhaps a key:'] },
           { word: ['h', 'So that one does not have to write the objects by hand. JSX is nothing else: `<li>Pen</li>` becomes a call like this.'] },
           { play: { id: 'h', title: 'Try it: a description', js: "const h = (type, props, ...children) => ({\n  type,\n  props: props ?? {},\n  key: props?.key,\n  children: children.flat().filter(c => c !== null && c !== undefined && typeof c !== 'boolean'),\n});\n\nconsole.log(h('ul', { class: 'cart' },\n  h('li', { key: 'pen' }, 'Pen'),\n  false,\n  0,\n));", task: 'Why not simply `.filter(Boolean)`? Look at the last child.' } },
-          { think: { q: 'So why not?', a: '`filter(Boolean)` would also remove the number 0. "0 items" would then become " items".' } }
+          { think: { q: 'So why not?', a: '`filter(Boolean)` would also remove the number 0. "0 items" would then become " items".' } },
+          { lines: { title: 'h, line by line', lang: 'js', rows: [
+            ['(type, props, ...children) =>', 'Name of the element, its properties, and any number of children.'],
+            ['props: props ?? {},', 'JSX passes `null` if there are no properties. An empty object saves checks later.'],
+            ['key: props?.key,', 'The key gets a place of its own. It is only for us and never goes onto the page.'],
+            ['children.flat()', '`rows.map(…)` inside JSX gives a list in the list. This brings everything to one level.'],
+            ['.filter(…)', 'Takes out `null`, `undefined`, `true` and `false`. So `isNew && <b>new</b>` works.']
+          ] } }
         ]
       },
       {
@@ -48,13 +57,13 @@
         body: [
           { word: ['Mount', 'Goes through the description and makes a real element for each vnode. Important: the vnode **remembers its element** in `el`. We need it later for changing.'] },
           { lines: { title: 'mount', lang: 'js', rows: [
-            ['function mount(v) {', ''],
+            ['function mount(v) {', 'Takes a vnode and returns a real element.'],
             ["  if (typeof v !== 'object') …", 'Text: `document.createTextNode`.'],
             ['  v.el = document.createElement(v.type);', 'Make and remember.'],
             ['  for (const name in v.props) setProp(v.el, name, v.props[name]);', 'Properties.'],
             ['  v.children.forEach(c => v.el.append(mount(c)));', 'The same for the children.'],
-            ['  return v.el;', ''],
-            ['}', '']
+            ['  return v.el;', 'So that the parent can append it.'],
+            ['}', 'The end.']
           ] } },
           'With properties one distinguishes: `onClick` becomes a listener, `value` and `checked` are set directly on the element, everything else with `setAttribute`.',
           { think: { q: 'Why must one not use the same vnode in two places?', a: 'It remembers only **one** element. The second `mount` overwrites the first, and the first place can no longer be changed.' } }
@@ -94,10 +103,29 @@
         ]
       },
       {
+        title: 'Work in pieces: Fiber',
+        body: [
+          'Our `patch` has a weakness that you do not see with ten rows. It calls itself for the children, and for their children. Once it has started, it runs **to the end**. With a very large tree this can take 200 ms, and in this time no click and no key gets an answer.',
+          'One cannot stop a recursion in the middle and go on later: the place where we are lies on the call stack. So React has rebuilt this part. Since version 16 it is called **Fiber**.',
+          { word: ['Fiber', 'One object per element or component, with three pointers: first **child**, next **sibling**, and **parent**. With them, a simple loop can walk through the tree. Where it stands is one variable, and so it can stop at any time.'] },
+          { play: { id: 'fiber', title: 'Try it: a walk that can pause', wait: 300, task: 'When does the click get its turn? Then set the number of steps per piece to 100.', js: "const tree = { name: 'app', children: [\n  { name: 'header' },\n  { name: 'list', children: [{ name: 'pen' }, { name: 'bag' }, { name: 'book' }] },\n  { name: 'footer' },\n] };\n\nfunction toFiber(node, parent = null) {              // set the three pointers\n  const fiber = { name: node.name, parent, child: null, sibling: null };\n  let last = null;\n  for (const c of node.children ?? []) {\n    const f = toFiber(c, fiber);\n    if (last) last.sibling = f; else fiber.child = f;\n    last = f;\n  }\n  return fiber;\n}\n\nfunction next(fiber) {                               // where does it go on?\n  if (fiber.child) return fiber.child;               // first down\n  while (fiber && !fiber.sibling) fiber = fiber.parent;   // otherwise up …\n  return fiber?.sibling ?? null;                     // … and to the neighbour\n}\n\nconst STEPS = 3;\nlet current = toFiber(tree);\nfunction work() {\n  const done = [];\n  for (let i = 0; i < STEPS && current; i++) { done.push(current.name); current = next(current); }\n  console.log('piece:', done.join(', '));\n  if (current) setTimeout(work);                     // let others in, then go on\n  else console.log('commit: now everything goes onto the page');\n}\n\nsetTimeout(() => console.log('   (a click gets its turn)'));\nwork();" } },
+          'React does not count steps but looks at the clock. After about 5 milliseconds it gives the browser a turn and then goes on.',
+          { word: ['Commit', 'While React is calculating, it changes **nothing** on the page. It only notes what is to be done. At the end, all changes are carried out in one go, and this part cannot be interrupted.'] },
+          { table: { title: 'Two phases', head: ['', 'Render', 'Commit'], rows: [
+            ['What happens?', 'call components, compare', 'change the page'],
+            ['Can it pause?', 'yes, for updates that are not urgent', 'no'],
+            ['Can it start over?', 'yes, if something more urgent comes', 'no'],
+            ['What does that mean for you?', 'a component may be called several times: no side effects in it', 'effects and refs belong here']
+          ] } },
+          'Pausing only happens for updates that you have marked as not urgent, for example with `startTransition`. A normal click is still worked off in one go.',
+          { think: { q: 'Why does React not put half of the changes onto the page already, if it pauses anyway?', a: 'The visitor would see a mixture: the header is new, the list is still old. That is why there is one commit at the end.' } }
+        ]
+      },
+      {
         title: 'Is this quick?',
         body: [
           '"The virtual DOM is faster than the real one." You read this often, and it is wrong. It does **more**: first describe, then compare, and then the same change that you could have made directly.',
-          'What one gets is something else: you only write **what** the page should look like, and it is quick enough. One pays a little computing time for a lot of simplicity.',
+          'What one gets is something else: you only write **what** the page should look like, and it is quick enough. One pays a little computing time for a lot of simplicity. This way of writing is called **declarative**: you describe the result. The opposite is **imperative**: you give every single step.',
           { demo: 1 },
           'Others do without the comparison. Svelte and Solid find out which place depends on which value, and change exactly that one.',
           { think: { q: 'How do you save work in a large tree?', a: 'If the old and the new vnode are the **same object**, nothing can be different: skip the whole branch. This is what `memo` and the React Compiler use.' } }
@@ -134,19 +162,21 @@
       { wrong: 'A random number as a key.', right: 'It is a new one each time, so everything is built anew.' },
       { wrong: '`children.filter(Boolean)`', right: 'It also removes the 0.' },
       { wrong: 'Comparing `value` with the old description.', right: 'With the element itself.' },
-      { wrong: '"The virtual DOM is faster than the DOM."', right: 'It is quick enough, and much simpler to write.' }
+      { wrong: '"The virtual DOM is faster than the DOM."', right: 'It is quick enough, and much simpler to write.' },
+      { wrong: 'Fiber makes calculating faster.', right: 'The work is the same, even a little more. But it can be interrupted, so the page answers in between.' }
     ],
     say: [
       'A vnode is a plain object with type, properties, children and key. After mounting it also remembers its element.',
       '`patch` compares two of them. The same type and the same key: the element stays, and I change only the differences. Otherwise I replace it.',
       'I match children by their key. Then I remove, build, and put them in order from the back to the front.',
-      'It is not faster than changing the page directly. What one gains is that one only has to describe.'
+      'It is not faster than changing the DOM directly. The gain is declarative code: I describe the result, and `patch` finds the steps.'
     ],
     follow: [
       ['Why from the back to the front?', '`insertBefore` needs the right-hand neighbour. From the back it is already in its place.'],
       ['How large is the effort?', 'With keys in proportion to the number of rows. A complete comparison of two arbitrary trees would be far more expensive, that is why one compares only level by level.'],
       ['What happens if an element moves to another parent?', 'It is removed there and built anew here. React does the same. Its state is lost.'],
-      ['How does this fit with server rendering?', 'Then the elements are already there. Instead of `mount` one goes through them and connects them with the vnodes: that is hydration.']
+      ['How does this fit with server rendering?', 'Then the elements are already there. Instead of `mount` one goes through them and connects them with the vnodes: that is hydration.'],
+      ['What is Fiber, and what problem does it solve?', 'A recursion cannot be paused. With Fiber the tree has pointers to child, sibling and parent, so a loop can stop and go on later. React calculates in pieces and puts everything onto the page in one commit.']
     ],
     quiz: [
       ['What is a vnode?', 'A plain object that describes an element.'],
@@ -154,14 +184,17 @@
       ['Why is the index a bad key?', 'It describes the place and not the row.'],
       ['Which way does one go when putting in order?', 'From the back to the front.'],
       ['Which rows may stay?', 'The longest run that is already in the right order.'],
-      ['What is lost with `insertBefore`?', 'The focus, for example.']
+      ['What is lost with `insertBefore`?', 'The focus, for example.'],
+      ['Which three pointers does a fiber have?', 'First child, next sibling, and parent.'],
+      ['Which phase can be interrupted?', 'Render, the calculating. Commit runs in one go.']
     ],
     takeaways: [
       'Describe, compare, carry over.',
       'Same type and key: keep the element.',
       'The key belongs to the row, not to the place.',
       'Order from the back to the front.',
-      'Not faster, but simpler.'
+      'Not faster, but simpler.',
+      'Fiber: calculate in pieces, change the page in one go.'
     ],
     figures: [
       {
@@ -219,7 +252,8 @@
       ['MDN: Node.insertBefore()', 'https://developer.mozilla.org/en-US/docs/Web/API/Node/insertBefore'],
       ['MDN: Element.moveBefore()', 'https://developer.mozilla.org/en-US/docs/Web/API/Element/moveBefore'],
       ['MDN browser compatibility data', 'https://github.com/mdn/browser-compat-data'],
-      ['Preact source code', 'https://github.com/preactjs/preact']
+      ['Preact source code', 'https://github.com/preactjs/preact'],
+      ['React source: ReactFiberWorkLoop.js', 'https://github.com/facebook/react/blob/main/packages/react-reconciler/src/ReactFiberWorkLoop.js']
     ],
     portal: {
       good: ['Same type and key: keep the element and write only the differences. Otherwise replace it. Match children by a stable key, remove, patch or mount, then order them from last to first. The longest increasing run of old positions may stay.', 'The index as a key moves typed text to the wrong row. `insertBefore` keeps text but loses the focus, `moveBefore` keeps both (not everywhere yet). A virtual DOM is not faster than direct changes, it makes describing fast enough.'],
