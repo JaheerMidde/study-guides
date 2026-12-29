@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Git beyond the basics: rebase, conflicts, cherry-pick, revert and getting work back · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/git-beyond-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">git-beyond-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 30 of 372</span><span class="tag chip id-chip">git-beyond-basics</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/git">git</a><a class="tag chip concept-chip" href="../../index.html#/tag/tooling">tooling</a><a class="tag chip concept-chip" href="../../index.html#/tag/collaboration">collaboration</a></p>
+  <h1>Git beyond the basics: rebase, conflicts, cherry-pick, revert and getting work back</h1>
+  <p class="lede">After this guide you can choose between merge and rebase, resolve a conflict calmly, move one commit with cherry-pick, undo safely with revert, and find lost work with the reflog.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between <b>merge</b> and <b>rebase</b>?</li><li>How do you resolve a <b>conflict</b>?</li><li>When do you use <code>revert</code>, <code>reset</code> and <code>cherry-pick</code>?</li><li>How do you get back a commit you thought you lost?</li></ol></div>
+    <p>In everyday words: <em>“I can commit, push and open a pull request. But when Git says &quot;conflict&quot; or someone asks me to &quot;rebase and squash&quot;, I get nervous. What is going on?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know commits, branches, pull requests and <code>git status</code>.</p><p>Keep one picture in mind: every commit points to the one before it, and a branch is just a <b>label</b> on one commit. Almost every command in this guide moves a label or copies commits. Very little is ever deleted at once.</p><p>It helps to read <a href="../web/git-basics.html">Git and GitHub: commits, branches, merges and pull requests</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Commit graph</dt><dd>All commits and the arrows from each one to its parent. Branches are labels on commits in this graph.</dd></div><div><dt>Merge commit</dt><dd>A commit with two parents that joins two lines of work.</dd></div><div><dt>Rebase</dt><dd>Copy your commits so they start from a newer commit, as if you had begun your work later.</dd></div><div><dt>Conflict</dt><dd>Two changes to the same lines that Git cannot combine by itself.</dd></div><div><dt>Revert</dt><dd>A new commit that undoes an older commit, without changing history.</dd></div><div><dt>Reflog</dt><dd>A local diary of where your branch labels and HEAD pointed in the last weeks.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-git-beyond-basics-merge-rebase"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Merge and rebase"><svg class="dg dg-fit" viewBox="0 0 360 200" role="img" aria-labelledby="git-beyond-basics-merge-rebase-t git-beyond-basics-merge-rebase-d" preserveAspectRatio="xMidYMid meet">
+  <title id="git-beyond-basics-merge-rebase-t">Merge and rebase</title><desc id="git-beyond-basics-merge-rebase-d">Top: commits A, B, C on main, and F1 from B on a branch, joined by a merge commit M. Bottom: A, B, C, then a copy of F1 on top of C in one straight line.</desc><text class="d-bold" x="30" y="20">merge</text><circle class="f-blue" cx="40" cy="50" r="13"/><text class="d-small d-mid" x="40" y="55">A</text><circle class="f-blue" cx="90" cy="50" r="13"/><text class="d-small d-mid" x="90" y="55">B</text><circle class="f-blue" cx="140" cy="50" r="13"/><text class="d-small d-mid" x="140" y="55">C</text><circle class="f-green" cx="140" cy="90" r="13"/><text class="d-small d-mid" x="140" y="95">F1</text><circle class="f-yellow" cx="200" cy="70" r="13"/><text class="d-small d-mid" x="200" y="75">M</text><path class="d-arrow" d="M53 50 H76"/><path class="d-arrow" d="M103 50 H126"/><path class="d-arrow" d="M100 60 L128 84"/><path class="d-arrow" d="M153 54 L188 66"/><path class="d-arrow" d="M153 88 L188 74"/><text class="d-bold" x="30" y="130">rebase</text><circle class="f-blue" cx="40" cy="160" r="13"/><text class="d-small d-mid" x="40" y="165">A</text><circle class="f-blue" cx="90" cy="160" r="13"/><text class="d-small d-mid" x="90" y="165">B</text><circle class="f-blue" cx="140" cy="160" r="13"/><text class="d-small d-mid" x="140" y="165">C</text><circle class="f-green" cx="190" cy="160" r="13"/><text class="d-small d-mid" x="190" y="165">F1'</text><path class="d-arrow" d="M53 160 H76"/><path class="d-arrow" d="M103 160 H126"/><path class="d-arrow" d="M153 160 H176"/></svg></div>
+  <figcaption>Same code at the end, different history.</figcaption></figure><p>Both end with the same code. They differ in the <b>history</b>: merge keeps what really happened, rebase makes a straight line that is easier to read.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Merge and rebase</h3><div class="new-word"><p><b>Commit graph:</b> You branch from <code>main</code> at commit B. While you work, someone adds C to <code>main</code>. Now the two lines have split.</p></div><div class="new-word"><p><b>Merge commit:</b> <code>git merge main</code> into your branch adds a commit with two parents. Nothing old changes.</p></div><div class="new-word"><p><b>Rebase:</b> <code>git rebase main</code> takes your commits, and replays them one by one on top of C. They get new ids, because their parent changed.</p></div><div class="play" data-play="js" id="play-git-beyond-basics-history">
+  <h3>Try it: the two histories</h3><p>Add a second commit &quot;F2&quot; to the feature list. How do both results change?</p>
+  <label for="play-git-beyond-basics-history-code">Your code</label>
+  <textarea id="play-git-beyond-basics-history-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">const main = ['A', 'B', 'C'];          // C came after you branched
+const feature = ['F1'];                 // your work, started from B
+
+const merged = [...main, ...feature, 'M (merge of C and F1)'];
+const rebased = [...main, ...feature.map(c =&gt; c + &quot;'&quot;)];   // copies with new ids
+
+console.log('merge :', merged.join(' -&gt; '));
+console.log('rebase:', rebased.join(' -&gt; '));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-git-beyond-basics-history-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-git-beyond-basics-history-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Your branch is already pushed, and a teammate works on it too. Should you rebase it?</p><details class="qa"><summary>Show the answer</summary><p>Not without asking. Rebase makes new commits, so their copy no longer matches. Merge <code>main</code> in instead, or agree first and push with <code>--force-with-lease</code>.</p></details></div><h3>Step 2: Resolve a conflict</h3><div class="new-word"><p><b>Conflict:</b> You and <code>main</code> both changed the same line. Git stops, marks the file, and waits for you to decide.</p></div><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">what a conflicted file looks like</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="what a conflicted file looks like"><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+const limit = 20;
+=======
+const limit = 50;
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/bigger-pages</code></pre>
+  <div class="walk-note"><p>Above <code>=======</code> is the side you are on. Below it is the side that comes in.</p><p>You are not choosing a winner. You write the correct final code, which may mix both.</p></div></div><ol class="steps"><li>Run <code>git status</code> to see which files have conflicts.</li><li>Open each file, write the right code, and delete the three marker lines.</li><li>Run the tests, because code that combines both sides can still be wrong.</li><li><code>git add</code> the fixed files, then <code>git rebase --continue</code> or <code>git commit</code> for a merge.</li><li>If it gets messy, <code>git rebase --abort</code> or <code>git merge --abort</code> puts everything back as it was.</li></ol><div class="think"><p><b>Stop and think.</b> During a rebase of five commits, you get the same conflict three times. Why?</p><details class="qa"><summary>Show the answer</summary><p>Rebase replays commits one by one, and each one that touches the line conflicts again. Squashing your commits first, or merging, means solving it once.</p></details></div><h3>Step 3: Clean up your own commits</h3><p>&quot;Squash your commits&quot; means turning several small commits, such as &quot;fix typo&quot; and &quot;wip&quot;, into one clear commit before merging.</p><div class="codewalk"><div class="codebar"><span>Shell</span><span class="what">interactive rebase</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="interactive rebase"><code><span class="k">git</span> rebase <span class="a">-i</span> main
+<span class="c"># An editor opens with one line per commit:</span>
+<span class="c"># pick a1b2 Add filter panel</span>
+<span class="c"># pick c3d4 wip</span>
+<span class="c"># pick e5f6 fix typo</span>
+<span class="c"># Change the second and third word pick to squash (or s), save and close.</span></code></pre>
+  <div class="walk-note"><p><b><code>squash</code></b> melts a commit into the one above it. <b><code>reword</code></b> only changes the message. <b><code>drop</code></b> removes it.</p><p>Do this on your own branch before others build on it. Many teams simply use the &quot;squash and merge&quot; button instead.</p></div></div><div class="think"><p><b>Stop and think.</b> Why do teams care about clean commits at all?</p><details class="qa"><summary>Show the answer</summary><p>A clear history makes <code>git log</code>, <code>git blame</code> and finding bugs with <code>git bisect</code> much easier. One commit per idea can also be reverted alone.</p></details></div><h3>Step 4: Undo: revert, reset and restore</h3><div class="new-word"><p><b>Revert:</b> <code>git revert &lt;id&gt;</code> adds a new commit that does the opposite of the old one. History stays as it is, so it is safe on shared branches like <code>main</code>.</p></div><h4>Which undo?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which undo?"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Command</th></tr></thead>
+  <tbody><tr><th scope="row">a bad commit is already on main</th><td><code>git revert &lt;id&gt;</code></td></tr><tr><th scope="row">undo your last local commit, keep the changes</th><td><code>git reset --soft HEAD~1</code></td></tr><tr><th scope="row">throw away your last local commit completely</th><td><code>git reset --hard HEAD~1</code></td></tr><tr><th scope="row">throw away changes in one file</th><td><code>git restore path/to/file</code></td></tr><tr><th scope="row">put work aside for a moment</th><td><code>git stash</code>, later <code>git stash pop</code></td></tr></tbody></table></div>
+  <div class="new-word"><p><b>Reflog:</b> Even after <code>reset --hard</code>, the old commit still exists for a while. <code>git reflog</code> lists where HEAD has been, so you can find its id and bring it back.</p></div><div class="codewalk"><div class="codebar"><span>Shell</span><span class="what">getting a lost commit back</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="getting a lost commit back"><code><span class="k">git</span> reflog
+<span class="c"># e5f6 HEAD@{0}: reset: moving to HEAD~1</span>
+<span class="c"># 9a8b HEAD@{1}: commit: Add filter panel   &lt;- the lost one</span>
+<span class="k">git</span> branch rescue 9a8b</code></pre>
+  <div class="walk-note"><p>A new branch on the old id keeps the commit safe. Then merge or cherry-pick it where you need it.</p><p>The reflog is only on your machine, and old entries are cleaned up after some weeks.</p></div></div><div class="think"><p><b>Stop and think.</b> Why is <code>reset --hard</code> on <code>main</code> and a force push a bad idea?</p><details class="qa"><summary>Show the answer</summary><p>Everyone else still has the old commits. Their next pull gets confusing, and work can be lost. On shared branches, revert instead.</p></details></div><h3>Step 5: Move one commit, find one bug</h3><p><code>git cherry-pick &lt;id&gt;</code> copies one commit onto the branch you are on. It fits a hotfix: the fix is on <code>main</code>, and you also need it on the release branch.</p><div class="svg-stepper" data-stepper id="stepper-git-beyond-basics-cherry">
+  <div class="stepper-head"><b>Cherry-pick a hotfix</b> <span class="stepper-count">2 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Cherry-pick a hotfix"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="git-beyond-basics-cherry-t git-beyond-basics-cherry-d" preserveAspectRatio="xMidYMid meet">
+  <title id="git-beyond-basics-cherry-t">Cherry-pick a hotfix</title><desc id="git-beyond-basics-cherry-d">A fix commit X is on main. The release branch needs it. cherry-pick copies X as a new commit on the release branch.</desc><g class="step-frame" data-caption="The fix is commit X on main. The release branch does not have it."><circle class="f-blue" cx="60" cy="40" r="13"/><text class="d-small d-mid" x="60" y="45">B</text><circle class="f-green" cx="120" cy="40" r="13"/><text class="d-small d-mid" x="120" y="45">X</text><text class="d-dim d-small d-mid" x="220" y="45">main</text><circle class="f-blue" cx="60" cy="95" r="13"/><text class="d-small d-mid" x="60" y="100">R1</text><text class="d-dim d-small d-mid" x="220" y="100">release</text></g><g class="step-frame is-last" data-caption="On the release branch, git cherry-pick X makes a copy, X'. main is unchanged."><circle class="f-blue" cx="60" cy="40" r="13"/><text class="d-small d-mid" x="60" y="45">B</text><circle class="f-green" cx="120" cy="40" r="13"/><text class="d-small d-mid" x="120" y="45">X</text><text class="d-dim d-small d-mid" x="220" y="45">main</text><circle class="f-blue" cx="60" cy="95" r="13"/><text class="d-small d-mid" x="60" y="100">R1</text><circle class="f-green" cx="120" cy="95" r="13"/><text class="d-small d-mid" x="120" y="100">X'</text><path class="d-arrow" d="M73 95 H106"/><text class="d-dim d-small d-mid" x="220" y="100">release</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The fix is commit X on main. The release branch does not have it.</li><li>On the release branch, git cherry-pick X makes a copy, X'. main is unchanged.</li></ol>
+  <div class="stepper-controls"></div></div><p><code>git bisect</code> finds the commit that broke something. You mark one good and one bad commit, and Git checks out the middle one for you to test, halving the range each time.</p><div class="play" data-play="js" id="play-git-beyond-basics-bisect">
+  <h3>Try it: how many steps does bisect need?</h3><p>Change <code>commits</code> to 1000. How many tests does it take?</p>
+  <label for="play-git-beyond-basics-bisect-code">Your code</label>
+  <textarea id="play-git-beyond-basics-bisect-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const commits = 64;
+const firstBad = 41;          // the commit that broke the page
+let good = 0, bad = commits - 1, steps = 0;
+
+while (bad - good &gt; 1) {
+  const mid = Math.floor((good + bad) / 2);
+  steps++;
+  if (mid &gt;= firstBad) bad = mid; else good = mid;
+  console.log('test', mid, mid &gt;= firstBad ? 'bad' : 'good');
+}
+console.log('first bad commit:', bad, 'after', steps, 'tests');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-git-beyond-basics-bisect-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-git-beyond-basics-bisect-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does bisect need so few steps for a thousand commits?</p><details class="qa"><summary>Show the answer</summary><p>Each test cuts the range in half. Ten halvings take 1,000 commits down to one.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>force-with-lease</h3><p>After a rebase you must force push your own branch. <code>git push --force-with-lease</code> refuses if someone else pushed in the meantime, so you cannot wipe their work by accident.</p><h3>Automating bisect</h3><p><code>git bisect run npm test</code> lets Git run the test at each step and mark good or bad by itself.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A common daily flow: bring your branch up to date before review, and clean it up.</p><div class="lines-box"><p class="lines-title">Update a feature branch with rebase</p><dl class="by-line"><div><dt><code><span class="k">git</span> fetch origin</code></dt><dd>Get the newest commits without changing your files.</dd></div><div><dt><code><span class="k">git</span> rebase origin/main</code></dt><dd>Replay your commits on top of the newest main.</dd></div><div><dt><code><span class="c"># fix conflicts, git add, git rebase --continue</span></code></dt><dd>Solve each conflict as it comes.</dd></div><div><dt><code><span class="k">npm</span> test</code></dt><dd>Check that the combined code still works.</dd></div><div><dt><code><span class="k">git</span> push <span class="a">--force-with-lease</span></code></dt><dd>Update your pull request safely.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Rebasing a branch that others also push to.</p><p><span class="right">Right</span> Merge main in, or agree first and use <code>--force-with-lease</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Keeping both sides of a conflict without reading them.</p><p><span class="right">Right</span> Write the correct final code, then run the tests.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>reset --hard</code> and force push on main to undo a bad commit.</p><p><span class="right">Right</span> Use <code>git revert</code> on shared branches.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Thinking a reset commit is gone forever.</p><p><span class="right">Right</span> Look in <code>git reflog</code> and put a branch on it.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Plain <code>--force</code> after a rebase.</p><p><span class="right">Right</span> Use <code>--force-with-lease</code>, which refuses to overwrite new work.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>“A branch is a label on a commit. Merge joins two lines with a merge commit and keeps history as it happened. Rebase replays my commits on a newer base with new ids, giving a straight line, so I only rebase branches that nobody else builds on and then push with force-with-lease.”</p><p>“For a conflict I read both sides, write the correct final code, remove the markers, run the tests, add the files and continue. Abort puts everything back if I need to start again.”</p><p>“On shared branches I undo with revert, which adds an opposite commit. Locally I can use reset or stash, and if something seems lost the reflog has the old commit ids. cherry-pick copies one commit, for example a hotfix to a release branch, and bisect finds the commit that broke something by halving the range.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What is a fast-forward merge?</summary><p>When main has no new commits, Git just moves the main label to your last commit. No merge commit is needed.</p></details><details class="qa"><summary>What does <code>git stash</code> do with new files?</summary><p>By default it stashes only tracked changes. Use <code>git stash -u</code> to include new files.</p></details><details class="qa"><summary>What is the difference between <code>reset --soft</code> and <code>--hard</code>?</summary><p>Soft moves the branch back and keeps your changes staged. Hard also throws the changes away.</p></details><details class="qa"><summary>How do you change the message of the last commit?</summary><p><code>git commit --amend</code>, before you push it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which one changes commit ids: merge or rebase?</summary><h4>Answer</h4><p>Rebase.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you undo a commit that is already on main?</summary><h4>Answer</h4><p><code>git revert &lt;id&gt;</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>git rebase --abort</code> do?</summary><h4>Answer</h4><p>It stops the rebase and puts the branch back as it was.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which command copies one commit to another branch?</summary><h4>Answer</h4><p><code>git cherry-pick &lt;id&gt;</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Where do you find a commit after <code>reset --hard</code>?</summary><h4>Answer</h4><p>In <code>git reflog</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why <code>--force-with-lease</code>?</summary><h4>Answer</h4><p>It refuses to push if someone else changed the branch.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>A branch is a label. Most commands move labels or copy commits.</li><li>Merge keeps history, rebase straightens it with new commit ids.</li><li>Resolve conflicts by writing the correct code, then test.</li><li>Revert on shared branches, reset only on your own.</li><li>The reflog finds lost work. Bisect finds the bad commit.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing" target="_blank" rel="noopener noreferrer">Pro Git: Rebasing</a></li><li><a href="https://git-scm.com/docs/git-revert" target="_blank" rel="noopener noreferrer">Git: git-revert</a></li><li><a href="https://git-scm.com/docs/git-reflog" target="_blank" rel="noopener noreferrer">Git: git-reflog</a></li><li><a href="https://git-scm.com/docs/git-bisect" target="_blank" rel="noopener noreferrer">Git: git-bisect</a></li><li><a href="https://git-scm.com/docs/git-push" target="_blank" rel="noopener noreferrer">Git: git-push, force-with-lease</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../js/eslint-prettier-husky.html">ESLint, Prettier and Git hooks: catch mistakes and end style arguments</a> <span class="tag Easy">Easy</span></li><li><a href="../obs/shipping-safely.html">Shipping safely: feature flags, staged rollouts, frontend SLOs, deploy skew and fast rollback</a> <span class="tag Hard">Hard</span></li><li><a href="../obs/monorepos.html">Monorepos: workspaces, task graphs, remote caching and keeping boundaries clean</a> <span class="tag Hard">Hard</span></li><li><a href="../staff/staff-incident-blameless-postmortem.html">Lead an incident and write a blameless postmortem</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/git-beyond-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/eslint-prettier-husky.html"><small>Previous</small>ESLint, Prettier and Git hooks: catch mistakes and end style arguments</a><a class="next" href="../js/event-loop.html"><small>Next</small>What is the event loop?</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>git-beyond-basics</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

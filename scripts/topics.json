@@ -4485,5 +4485,34 @@
    "--no-verify and CI as the final check": "--no-verify",
    "eslint-disable comments": "eslint-disable-next-line"
   }
+ },
+ "git-beyond-basics": {
+  "topics": {
+   "Branches are labels in a commit graph": "Commit graph",
+   "Merge commit": "Merge commit",
+   "Rebase replays commits with new ids": [
+    "Rebase",
+    "new ids"
+   ],
+   "Do not rebase shared branches": "force-with-lease",
+   "Resolving conflicts and conflict markers": [
+    "Conflict",
+    "<<<<<<<",
+    "--abort"
+   ],
+   "Interactive rebase and squash": [
+    "rebase -i",
+    "squash"
+   ],
+   "revert versus reset": [
+    "git revert",
+    "reset --soft",
+    "reset --hard"
+   ],
+   "stash": "git stash",
+   "reflog recovery": "reflog",
+   "cherry-pick": "cherry-pick",
+   "bisect": "bisect"
+  }
  }
 }

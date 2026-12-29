@@ -13,7 +13,7 @@ const STUDY_ORDER = [
   ]],
   ['JavaScript: the language', [
     'var-let-const', 'equality-coercion', 'this-rules', 'closures', 'prototypes-classes', 'shallow-deep-copy',
-    'js-dom-events', 'esm-vs-cjs', 'vite-dev-vs-prod', 'eslint-prettier-husky', 'event-loop', 'promise-combinators',
+    'js-dom-events', 'esm-vs-cjs', 'vite-dev-vs-prod', 'eslint-prettier-husky', 'git-beyond-basics', 'event-loop', 'promise-combinators',
     'async-await-waterfalls', 'debounce', 'array-flat-polyfill', 'debounce-throttle-full', 'map-filter-reduce-spec',
     'curry-compose-pipe', 'deep-equal', 'typed-event-emitter', 'unknown', 'ts-generics-utility', 'find-memory-leak',
     'vitest-async-mocking', 'iterators-generators', 'map-set-weakmap', 'proxy-reflect', 'regular-expressions'
