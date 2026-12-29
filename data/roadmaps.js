@@ -383,11 +383,12 @@ const TRACK_ROADMAPS = {
   css: {
     code: 'cs',
     headline: 'HTML & CSS, explained from zero',
-    intro: '19 guides covering semantic HTML, the box model, display values, block formatting contexts, specificity, Flexbox, Grid, stacking contexts, container queries, paint pipelines, keyboard focus, @layer, fluid clamp() and accessible modals.',
+    intro: '20 guides covering semantic HTML, the box model, display values, block formatting contexts, specificity, Flexbox, Grid, stacking contexts, container queries, paint pipelines, keyboard focus, @layer, fluid clamp() and accessible modals.',
     cols: { Easy: 'Easy: core rules', Medium: 'Medium: layout & debug', Hard: 'Hard: modern & a11y' },
     sections: { Easy: 'Easy: HTML, box model and layout basics', Medium: 'Medium: debugging, queries and focus', Hard: 'Hard: cascade layers, GPU and accessible dialog' },
     caption: 'Each arrow means "read this one first". Specificity leads into @layer, Flexbox/Grid basics unlock overflow debugging and subgrid, and semantic HTML + keyboard focus unlock the accessible <dialog> modal.',
     labels: {
+      'aria-roles-names': "ARIA roles & names",
       'semantic-html-landmarks': 'Semantic landmarks',
       'box-model': 'Box model',
       'specificity': 'Why CSS fails',
@@ -409,6 +410,9 @@ const TRACK_ROADMAPS = {
       'holy-grail-layout': 'Holy grail layout'
     },
     edges: [
+      ['keyboard-navigation-focus', 'aria-roles-names'],
+      ['aria-roles-names', 'accessible-modal-dialog-element'],
+
       ['semantic-html-landmarks', 'keyboard-navigation-focus'],
       ['specificity', 'specificity-calculation'],
       ['specificity-calculation', 'cascade-layers-third-party'],

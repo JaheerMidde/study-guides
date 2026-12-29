@@ -71,7 +71,7 @@ const STUDY_ORDER = [
     'semantic-html-landmarks', 'box-model', 'display-types', 'specificity', 'specificity-calculation',
     'flexbox-grid-centering', 'block-formatting-context', 'mobile-first-media-queries', 'holy-grail-layout',
     'flex-grid-overflow-debugging', 'z-index-stacking-contexts', 'container-queries-product-card',
-    'reflow-repaint-composite', 'keyboard-navigation-focus', 'cascade-layers-third-party',
+    'reflow-repaint-composite', 'keyboard-navigation-focus', 'aria-roles-names', 'cascade-layers-third-party',
     'flex-sizing-intrinsic-subgrid', 'fluid-typography-clamp', 'gpu-layers-will-change-containment',
     'accessible-modal-dialog-element'
   ]],

@@ -4381,5 +4381,38 @@
     "setError"
    ]
   }
+ },
+ "aria-roles-names": {
+  "topics": {
+   "Accessibility tree with role, name and state": [
+    "Accessibility tree",
+    "Role",
+    "State"
+   ],
+   "Accessible name order": [
+    "aria-labelledby",
+    "aria-label",
+    "title"
+   ],
+   "Visible text should be part of the name": "visible text",
+   "aria-describedby for hints and errors": [
+    "aria-describedby",
+    "aria-invalid"
+   ],
+   "Widget states: aria-expanded, aria-pressed, aria-selected, aria-current": [
+    "aria-expanded",
+    "aria-pressed",
+    "aria-selected",
+    "aria-current"
+   ],
+   "Live regions: status versus alert": [
+    "role=\"status\"",
+    "role=\"alert\""
+   ],
+   "Native HTML first": "Native HTML first|native HTML",
+   "aria-hidden on focusable content": "aria-hidden",
+   "Icon buttons and visually hidden text": "visually-hidden",
+   "Landmarks": "Landmarks"
+  }
  }
 }

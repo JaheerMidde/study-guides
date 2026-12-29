@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>ARIA: roles, accessible names and states, and when not to use them · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/aria-roles-names">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">aria-roles-names</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 172 of 369</span><span class="tag chip id-chip">aria-roles-names</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/aria">aria</a><a class="tag chip concept-chip" href="../../index.html#/tag/html">html</a></p>
+  <h1>ARIA: roles, accessible names and states, and when not to use them</h1>
+  <p class="lede">After this guide you can explain what a screen reader announces for an element, give every control a good accessible name, use the common ARIA states correctly, and say why native HTML comes first.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What are the <b>role</b>, <b>name</b> and <b>state</b> of an element?</li><li>How does the browser work out an element's accessible name?</li><li>What do <code>aria-expanded</code>, <code>aria-describedby</code> and <code>aria-live</code> do?</li><li>Why is &quot;no ARIA is better than bad ARIA&quot; a common rule?</li></ol></div>
+    <p>In everyday words: <em>“My icon button looks fine, but a screen reader only says &quot;button&quot;. What decides what it says, and how do I fix it without making things worse?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know semantic HTML, labels and keyboard focus.</p><p>A screen reader does not see pixels. It reads a second tree that the browser builds, the <b>accessibility tree</b>. Each node has a role, a name and some states. ARIA lets you change those three things, and nothing else.</p><p>It helps to read <a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> and <a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Accessibility tree</dt><dd>The tree of roles, names and states that the browser builds from the DOM for assistive technology.</dd></div><div><dt>Role</dt><dd>What a thing is: button, link, checkbox, dialog, heading.</dd></div><div><dt>Accessible name</dt><dd>The short text that a screen reader announces for an element, such as &quot;Search&quot; for a search button.</dd></div><div><dt>State</dt><dd>Something about the element that can change, such as expanded, checked or disabled.</dd></div><div><dt>Description</dt><dd>Extra text read after the name, such as a hint or an error message.</dd></div><div><dt>Live region</dt><dd>An area whose changes are announced without moving focus there.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-aria-roles-names-tree"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: From the DOM to what is announced"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="aria-roles-names-tree-t aria-roles-names-tree-d" preserveAspectRatio="xMidYMid meet">
+  <title id="aria-roles-names-tree-t">From the DOM to what is announced</title><desc id="aria-roles-names-tree-d">A button element in the DOM becomes a node in the accessibility tree with role button, name Delete photo and no state. The screen reader announces the node.</desc><rect class="f-grey" x="10" y="40" width="100" height="70" rx="8"/><text class="d-bold d-mid" x="60" y="71">DOM</text><text class="d-dim d-small d-mid" x="60" y="89">&lt;button&gt;</text><path class="d-arrow" d="M114 75 H130"/><rect class="f-blue" x="134" y="20" width="120" height="110" rx="8"/><text class="d-bold d-mid" x="194" y="62">a11y tree</text><text class="d-dim d-small d-mid" x="194" y="80">role: button</text><text class="d-dim d-small d-mid" x="194" y="98">name: Delete photo</text><path class="d-arrow" d="M258 75 H274"/><rect class="f-green" x="278" y="40" width="72" height="70" rx="8"/><text class="d-bold d-mid" x="314" y="71">heard</text><text class="d-dim d-small d-mid" x="314" y="89">"Delete</text><text class="d-dim d-small d-mid" x="314" y="98">photo, button"</text><text class="d-dim d-small d-mid" x="180" y="160">aria-* changes only the middle box</text></svg></div>
+  <figcaption>ARIA edits the middle box. The user only hears the right box.</figcaption></figure><p>ARIA changes only what is <b>announced</b>. It adds no keyboard support, no focus and no click handling. That is why native elements are the first choice.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Role, name and state</h3><div class="new-word"><p><b>Accessibility tree:</b> You can see it in the browser's developer tools, in the Accessibility panel. It is the best place to check your work.</p></div><div class="new-word"><p><b>Role:</b> Native elements bring their role: <code>&lt;button&gt;</code> is a button, <code>&lt;a href&gt;</code> is a link, <code>&lt;h2&gt;</code> is a heading. A <code>&lt;div&gt;</code> has no useful role.</p></div><div class="new-word"><p><b>State:</b> A checkbox is checked or not. A menu button is expanded or not. Native elements report many states by themselves.</p></div><h4>What a screen reader announces</h4><div class="scroll" tabindex="0" role="region" aria-label="What a screen reader announces"><table>
+  <thead><tr><th scope="col">HTML</th><th scope="col">Announced</th></tr></thead>
+  <tbody><tr><th scope="row"><code>&lt;button&gt;Save&lt;/button&gt;</code></th><td>&quot;Save, button&quot;</td></tr><tr><th scope="row"><code>&lt;a href=&quot;/cart&quot;&gt;Cart&lt;/a&gt;</code></th><td>&quot;Cart, link&quot;</td></tr><tr><th scope="row"><code>&lt;input type=&quot;checkbox&quot; checked&gt;</code> with label &quot;News&quot;</th><td>&quot;News, checkbox, checked&quot;</td></tr><tr><th scope="row"><code>&lt;div onclick&gt;Save&lt;/div&gt;</code></th><td>&quot;Save&quot; only, and Tab skips it</td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> Why is a clickable <code>&lt;div&gt;</code> worse than a <code>&lt;button&gt;</code>, even if it looks the same?</p><details class="qa"><summary>Show the answer</summary><p>It has no role, cannot be reached with Tab, and does not react to Enter or Space. A screen reader user may not know it is a control at all.</p></details></div><h3>Step 2: Where the accessible name comes from</h3><div class="new-word"><p><b>Accessible name:</b> The browser looks in a fixed order and takes the first source that gives text.</p></div><figure class="diagram" id="fig-aria-roles-names-order"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Where the name comes from"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="aria-roles-names-order-t aria-roles-names-order-d" preserveAspectRatio="xMidYMid meet">
+  <title id="aria-roles-names-order-t">Where the name comes from</title><desc id="aria-roles-names-order-d">Five sources in order: aria-labelledby, aria-label, native label, content, title. The first one that gives text wins.</desc><rect class="f-green" x="10" y="20" width="64" height="70" rx="8"/><text class="d-bold d-mid" x="42" y="51">1</text><text class="d-dim d-small d-mid" x="42" y="69">labelledby</text><rect class="f-green" x="80" y="20" width="64" height="70" rx="8"/><text class="d-bold d-mid" x="112" y="51">2</text><text class="d-dim d-small d-mid" x="112" y="69">aria-label</text><rect class="f-blue" x="150" y="20" width="64" height="70" rx="8"/><text class="d-bold d-mid" x="182" y="51">3</text><text class="d-dim d-small d-mid" x="182" y="69">label, alt</text><rect class="f-blue" x="220" y="20" width="64" height="70" rx="8"/><text class="d-bold d-mid" x="252" y="51">4</text><text class="d-dim d-small d-mid" x="252" y="69">content</text><rect class="f-grey" x="290" y="20" width="60" height="70" rx="8"/><text class="d-bold d-mid" x="320" y="51">5</text><text class="d-dim d-small d-mid" x="320" y="69">title</text><text class="d-dim d-small d-mid" x="180" y="120">stronger on the left</text></svg></div>
+  <figcaption>The first source with text wins.</figcaption></figure><ol class="steps"><li><code>aria-labelledby</code>: the text of the elements whose ids it lists.</li><li><code>aria-label</code>: the text in the attribute.</li><li>The native label: a <code>&lt;label for&gt;</code>, the <code>alt</code> of an image, the <code>&lt;legend&gt;</code> of a fieldset.</li><li>The content, for roles such as button and link: the text inside.</li><li><code>title</code> or <code>placeholder</code>, as a weak last resort.</li></ol><div class="play" data-play="js" id="play-aria-roles-names-name">
+  <h3>Try it: work out the name</h3><p>Remove <code>ariaLabel</code> from the second button. What is its name now? Then remove the text too.</p>
+  <label for="play-aria-roles-names-name-code">Your code</label>
+  <textarea id="play-aria-roles-names-name-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">function accessibleName(el, byId = {}) {
+  if (el.labelledby) return el.labelledby.split(' ').map(id =&gt; byId[id]).join(' ');
+  if (el.ariaLabel) return el.ariaLabel;
+  if (el.nativeLabel) return el.nativeLabel;
+  if (el.text &amp;&amp; el.text.trim()) return el.text.trim();
+  if (el.title) return el.title;
+  return '(no name)';
+}
+
+const ids = { 'cart-h': 'Your cart' };
+console.log(accessibleName({ text: 'Save' }));
+console.log(accessibleName({ text: ' ', ariaLabel: 'Close' }));             // icon button
+console.log(accessibleName({ labelledby: 'cart-h', ariaLabel: 'ignored' }, ids));
+console.log(accessibleName({ text: '' }));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-aria-roles-names-name-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-aria-roles-names-name-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Write names that say what happens: &quot;Close&quot;, &quot;Delete photo&quot;, &quot;Search&quot;. Do not add the role to the name, so not &quot;Close button&quot;, because the role is announced anyway.</p><div class="think"><p><b>Stop and think.</b> A button shows the visible text &quot;Buy&quot; but has <code>aria-label=&quot;Purchase item&quot;</code>. A voice control user says &quot;click Buy&quot;. What happens?</p><details class="qa"><summary>Show the answer</summary><p>It may not work, because the name is &quot;Purchase item&quot;. The visible text should be part of the name. Usually just drop the <code>aria-label</code>.</p></details></div><h3>Step 3: Descriptions and errors</h3><div class="new-word"><p><b>Description:</b> <code>aria-describedby</code> points at elements whose text is read after the name and role, often after a short pause. Use it for hints and error messages.</p></div><div class="codewalk"><div class="codebar"><span>HTML</span><span class="what">field with hint and error</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="field with hint and error"><code><span class="t">&lt;label</span> <span class="a">for</span>=<span class="s">&quot;pw&quot;</span>&gt;Password<span class="t">&lt;/label</span>&gt;
+<span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">&quot;pw&quot;</span> <span class="a">type</span>=<span class="s">&quot;password&quot;</span> <span class="a">aria-describedby</span>=<span class="s">&quot;pw-hint pw-error&quot;</span> <span class="a">aria-invalid</span>=<span class="s">&quot;true&quot;</span>&gt;
+<span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;pw-hint&quot;</span>&gt;At least 12 characters.<span class="t">&lt;/p</span>&gt;
+<span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;pw-error&quot;</span>&gt;This password is too short.<span class="t">&lt;/p</span>&gt;</code></pre>
+  <div class="walk-note"><p>The name comes from the label. The two ids add the hint and the error as a description.</p><p><b><code>aria-invalid=&quot;true&quot;</code></b> adds the state &quot;invalid&quot;, so the user knows something is wrong.</p></div></div><div class="think"><p><b>Stop and think.</b> Why not put the hint into the label?</p><details class="qa"><summary>Show the answer</summary><p>The label is read every time focus lands on the field, also in lists of form fields. A long label makes all of that slow. Hints belong in the description.</p></details></div><h3>Step 4: Common states for widgets</h3><p>When you build a widget that HTML does not have, you must report its state yourself, and keep it true as it changes:</p><h4>States you will use most</h4><div class="scroll" tabindex="0" role="region" aria-label="States you will use most"><table>
+  <thead><tr><th scope="col">Attribute</th><th scope="col">Where</th><th scope="col">Says</th></tr></thead>
+  <tbody><tr><th scope="row"><code>aria-expanded</code></th><td>button that opens a menu or panel</td><td>open or closed</td></tr><tr><th scope="row"><code>aria-controls</code></th><td>the same button</td><td>which element it opens</td></tr><tr><th scope="row"><code>aria-pressed</code></th><td>toggle button, such as Bold</td><td>on or off</td></tr><tr><th scope="row"><code>aria-selected</code></th><td>a tab in a tab list</td><td>which tab is chosen</td></tr><tr><th scope="row"><code>aria-current=&quot;page&quot;</code></th><td>the link to the page you are on</td><td>you are here</td></tr><tr><th scope="row"><code>aria-busy</code></th><td>an area that is loading</td><td>wait, it is changing</td></tr></tbody></table></div>
+  <div class="codewalk"><div class="codebar"><span>HTML</span><span class="what">disclosure button</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="disclosure button"><code><span class="t">&lt;button</span> <span class="a">aria-expanded</span>=<span class="s">&quot;false&quot;</span> <span class="a">aria-controls</span>=<span class="s">&quot;faq-1&quot;</span>&gt;Shipping costs<span class="t">&lt;/button</span>&gt;
+<span class="t">&lt;div</span> <span class="a">id</span>=<span class="s">&quot;faq-1&quot;</span> hidden&gt;Shipping is free above 500 rupees.<span class="t">&lt;/div</span>&gt;</code></pre>
+  <div class="walk-note"><p>When the panel opens, the script sets <code>aria-expanded=&quot;true&quot;</code> and removes <code>hidden</code>. Both must change together.</p></div></div><div class="play" data-play="run" id="play-aria-roles-names-disclosure">
+  <h3>Try it: keep the state in step</h3><p>Click the button a few times and read the log. Then delete the <code>setAttribute</code> line and click again. What would a screen reader now announce?</p>
+  <label for="play-aria-roles-names-disclosure-code">Your code</label>
+  <textarea id="play-aria-roles-names-disclosure-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">&lt;button id=&quot;b&quot; aria-expanded=&quot;false&quot; aria-controls=&quot;p&quot;&gt;Shipping costs&lt;/button&gt;
+&lt;div id=&quot;p&quot; hidden&gt;Shipping is free above 500 rupees.&lt;/div&gt;
+&lt;script&gt;
+  const b = document.getElementById('b'), p = document.getElementById('p');
+  b.addEventListener('click', () =&gt; {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open));
+    p.hidden = !open;
+    console.log('panel visible:', !p.hidden, '| aria-expanded:', b.getAttribute('aria-expanded'));
+  });
+&lt;/script&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-aria-roles-names-disclosure-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-aria-roles-names-disclosure-label" sandbox="allow-scripts allow-forms" style="height:160px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> The panel opens, but the script forgets to update <code>aria-expanded</code>. What does a screen reader user hear?</p><details class="qa"><summary>Show the answer</summary><p>&quot;Collapsed&quot;, although the panel is open. A wrong state is worse than none, because the user trusts it.</p></details></div><h3>Step 5: Announce changes with live regions</h3><div class="new-word"><p><b>Live region:</b> An element with <code>role=&quot;status&quot;</code> or <code>aria-live=&quot;polite&quot;</code> is watched. When its text changes, the new text is read when the user pauses. <code>role=&quot;alert&quot;</code> interrupts at once, so keep it for urgent problems.</p></div><div class="codewalk"><div class="codebar"><span>HTML</span><span class="what">cart message</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="cart message"><code><span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span> <span class="a">id</span>=<span class="s">&quot;cart-msg&quot;</span>&gt;<span class="t">&lt;/p</span>&gt;
+<span class="t">&lt;script</span>&gt;
+  function added(name) {
+    document.getElementById(<span class="s">'cart-msg'</span>).textContent = name + <span class="s">' added to cart'</span>;
+  }
+<span class="t">&lt;/script</span>&gt;</code></pre>
+  <div class="walk-note"><p>The region must be in the page <b>before</b> the text changes. A region inserted together with its text is often not announced.</p><p>Change only the text, and keep messages short.</p></div></div><div class="think"><p><b>Stop and think.</b> A search shows &quot;12 results&quot; after each key press. Polite or assertive?</p><details class="qa"><summary>Show the answer</summary><p>Polite, with <code>role=&quot;status&quot;</code>. An alert on every key would interrupt the user all the time.</p></details></div><h3>Step 6: Rules that keep ARIA from hurting</h3><ul><li><b>Use native HTML first.</b> <code>&lt;button&gt;</code>, <code>&lt;a href&gt;</code>, <code>&lt;dialog&gt;</code>, <code>&lt;details&gt;</code> and form elements bring role, name, states and keyboard support.</li><li><b>Do not change native meaning.</b> <code>&lt;h2 role=&quot;button&quot;&gt;</code> loses its heading. Put a button inside the heading instead.</li><li><b>Every role needs its keyboard.</b> A <code>role=&quot;button&quot;</code> must also be focusable and react to Enter and Space.</li><li><b>Never hide focusable things.</b> <code>aria-hidden=&quot;true&quot;</code> on a part that contains a link makes the link reachable but silent.</li><li><b>Do not label what cannot be named.</b> <code>aria-label</code> on a plain <code>&lt;div&gt;</code> or <code>&lt;span&gt;</code> is ignored by many screen readers.</li></ul><div class="think"><p><b>Stop and think.</b> Studies of large numbers of home pages often find more errors on pages with ARIA than on pages without. Why?</p><details class="qa"><summary>Show the answer</summary><p>ARIA is easy to add and easy to get wrong. Wrong roles and stale states mislead users, while plain HTML is right by default.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Landmarks</h3><p><code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;aside&gt;</code> and <code>&lt;footer&gt;</code> create landmarks that users can jump between. Give two <code>&lt;nav&gt;</code> elements different names, such as &quot;Main&quot; and &quot;Footer&quot;, with <code>aria-label</code>.</p><h3>The Patterns guide</h3><p>The ARIA Authoring Practices Guide shows complete patterns, such as tabs, menus and comboboxes, with the roles, states and keys each one needs. Use it before you invent your own widget.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>An icon-only button fixed three ways, from worst to best:</p><div class="codewalk"><div class="codebar"><span>HTML</span><span class="what">icon-button.html</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="icon-button.html"><code><span class="c">&lt;!-- 1. no name: announced as &quot;button&quot; --&gt;</span>
+<span class="t">&lt;button</span>&gt;<span class="t">&lt;svg</span> <span class="a">aria-hidden</span>=<span class="s">&quot;true&quot;</span>&gt;…<span class="t">&lt;/svg</span>&gt;<span class="t">&lt;/button</span>&gt;
+
+<span class="c">&lt;!-- 2. a name with aria-label --&gt;</span>
+<span class="t">&lt;button</span> <span class="a">aria-label</span>=<span class="s">&quot;Delete photo&quot;</span>&gt;<span class="t">&lt;svg</span> <span class="a">aria-hidden</span>=<span class="s">&quot;true&quot;</span>&gt;…<span class="t">&lt;/svg</span>&gt;<span class="t">&lt;/button</span>&gt;
+
+<span class="c">&lt;!-- 3. a name from hidden text that translation tools also see --&gt;</span>
+<span class="t">&lt;button</span>&gt;<span class="t">&lt;svg</span> <span class="a">aria-hidden</span>=<span class="s">&quot;true&quot;</span>&gt;…<span class="t">&lt;/svg</span>&gt;<span class="t">&lt;span</span> <span class="a">class</span>=<span class="s">&quot;visually-hidden&quot;</span>&gt;Delete photo<span class="t">&lt;/span</span>&gt;<span class="t">&lt;/button</span>&gt;</code></pre>
+  <div class="walk-note"><p><b><code>aria-hidden=&quot;true&quot;</code></b> on the icon stops the drawing itself from being read.</p><p>Option 3 keeps the name as real text, which browser translation can translate.</p><p><code>.visually-hidden</code> hides text from the eye but keeps it for screen readers. It must not use <code>display: none</code>.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Adding <code>role=&quot;button&quot;</code> to a div and stopping there.</p><p><span class="right">Right</span> Use <code>&lt;button&gt;</code>. A role alone gives no focus and no keyboard support.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Writing &quot;button&quot; or &quot;link&quot; into the name.</p><p><span class="right">Right</span> The role is announced anyway. Name only the action.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> An <code>aria-label</code> that differs from the visible text.</p><p><span class="right">Right</span> Start the name with the visible text, or drop the label.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Setting <code>aria-expanded</code> once and never updating it.</p><p><span class="right">Right</span> Change the state every time the widget changes.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>aria-hidden=&quot;true&quot;</code> on a container with links or buttons inside.</p><p><span class="right">Right</span> Hide only content that cannot take focus, or use <code>inert</code>.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>“A screen reader reads the accessibility tree, where every node has a role, a name and states. Native elements give all three plus keyboard support, so I use them first, and ARIA only changes what is announced.”</p><p>“The name is taken in a fixed order: aria-labelledby, then aria-label, then the native label or alt, then the content, and title last. Hints and errors go in aria-describedby, and aria-invalid marks a wrong field.”</p><p>“For custom widgets I keep states like aria-expanded or aria-selected in step with the UI, use role status for polite announcements and alert only for urgent ones, and never put aria-hidden on anything that can take focus. I check the result in the Accessibility panel and with a real screen reader.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What is the difference between <code>aria-label</code> and <code>aria-labelledby</code>?</summary><p><code>aria-label</code> holds the text itself. <code>aria-labelledby</code> points to visible elements and uses their text, and wins if both are set.</p></details><details class="qa"><summary>When would you use <code>inert</code> instead of <code>aria-hidden</code>?</summary><p>When content behind a dialog must be unreachable by keyboard and silent. <code>inert</code> does both.</p></details><details class="qa"><summary>How do you test ARIA?</summary><p>Look at the accessibility tree in DevTools, run axe, and try the page with a screen reader such as NVDA or VoiceOver.</p></details><details class="qa"><summary>Does <code>aria-disabled</code> stop clicks?</summary><p>No. It only announces the state. Your code must ignore the clicks, or use the real <code>disabled</code> attribute.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What three things does ARIA change?</summary><h4>Answer</h4><p>Role, name and states, as announced.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which wins: <code>aria-labelledby</code> or <code>aria-label</code>?</summary><h4>Answer</h4><p><code>aria-labelledby</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Where do hints and errors go?</summary><h4>Answer</h4><p>In <code>aria-describedby</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which role announces politely?</summary><h4>Answer</h4><p><code>role=&quot;status&quot;</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does <code>role=&quot;button&quot;</code> make a div focusable?</summary><h4>Answer</h4><p>No. You need <code>tabindex</code> and key handling, or simply a <code>&lt;button&gt;</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does <code>aria-current=&quot;page&quot;</code> say?</summary><h4>Answer</h4><p>This link points to the page you are on.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Screen readers read roles, names and states from the accessibility tree.</li><li>Native HTML first. ARIA changes announcements only.</li><li>Names come from labelledby, label, native label, content, then title.</li><li>Keep states like aria-expanded true as the widget changes.</li><li>Never aria-hidden on focusable content. Check with DevTools and a screen reader.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://www.w3.org/TR/using-aria/" target="_blank" rel="noopener noreferrer">W3C: Using ARIA</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/" target="_blank" rel="noopener noreferrer">W3C: ARIA Authoring Practices Guide</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/" target="_blank" rel="noopener noreferrer">W3C APG: Providing accessible names and descriptions</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA" target="_blank" rel="noopener noreferrer">MDN: ARIA</a></li><li><a href="https://webaim.org/projects/million/" target="_blank" rel="noopener noreferrer">WebAIM: The WebAIM Million</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions" target="_blank" rel="noopener noreferrer">MDN: ARIA live regions</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../css/accessible-modal-dialog-element.html">Accessible modal: &lt;dialog&gt;, inert, focus trap and focus return</a> <span class="tag Hard">Hard</span></li><li><a href="../react/tabs-compound-components.html">Design a Tabs component with the compound components pattern</a> <span class="tag Medium">Medium</span></li><li><a href="../testing/accessibility-testing-ci-axe.html">Accessibility testing in CI: axe, keyboard tests and what automation cannot see</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/toast-notification-system.html">Toast Notification System (queue, pause-on-hover, live regions)</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/aria-roles-names">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/keyboard-navigation-focus.html"><small>Previous</small>Keyboard navigation: skip links, focus order and :focus-visible</a><a class="next" href="../css/cascade-layers-third-party.html"><small>Next</small>Taming third-party CSS with cascade layers (@layer)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>aria-roles-names</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>
