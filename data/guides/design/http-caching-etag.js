@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'HTTP caching: Cache-Control, ETag and content-hashed assets',
     concepts: ['networking', 'caching', 'performance', 'http'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can give each file of a website the right `Cache-Control` header, and explain why.',
     ask: ['What is the difference between **`no-cache`** and **`no-store`**?', 'What are **`ETag`**, **`If-None-Match`** and **`304`**?', 'Why may a file with a hash in its name be stored for a **year**, but the HTML not?', 'What happens to pages that are **still open** when you publish a new version?'],
     plain: 'The browser keeps files so that it does not have to load them again. How does it know whether its copy is still right?',
@@ -25,7 +25,9 @@
       need: 'An answer has a body (the file) and **headers** (information about the file). In this guide we need nearly only one header: `Cache-Control`.'
     },
     words: [
-      ['Cache', 'A place for copies, so that something does not have to be fetched again.'], ['Cache-Control', 'The header that says how long a copy may be used.'], ['Fresh', 'Young enough: may be used without asking.'], ['Stale', 'Too old: better ask first.'], ['Validation', 'Asking the server: is my copy still right?'], ['ETag', 'A label for exactly this version of a file.'], ['304 Not Modified', 'The answer "your copy is still right".'], ['Hash', 'Letters calculated from the content. Other content gives other letters.'], ['CDN', 'Servers all over the world that keep copies for all users.']
+      ['Cache', 'A place for copies, so that something does not have to be fetched again.'], ['Cache-Control', 'The header that says how long a copy may be used.'], ['Fresh', 'Young enough: may be used without asking.'], ['Stale', 'Too old: better ask first.'], ['Validation', 'Asking the server: is my copy still right?'], ['ETag', 'A label for exactly this version of a file.'], ['304 Not Modified', 'The answer "your copy is still right".'], ['Hash', 'Letters calculated from the content. Other content gives other letters.'], ['CDN', 'Servers all over the world that keep copies for all users.'],
+      ['Strong ETag', 'Every byte is the same.'],
+      ['Weak ETag', 'The content means the same, although some bytes may differ. It begins with `W/`.']
     ],
     big: [
       'When the browser needs a file, there are three cases:',
@@ -72,6 +74,25 @@
         ]
       },
       {
+        title: 'Strong and weak labels',
+        body: [
+          'In the Network tab you will meet two spellings: `"a1b2"` and `W/"a1b2"`. The `W/` is not a mistake.',
+          { word: ['Strong ETag', '`"a1b2"` promises: **every single byte** is the same.'] },
+          { word: ['Weak ETag', '`W/"a1b2"` promises only: it **means** the same. A date in the footer or the compression may differ.'] },
+          'Why do weak ones exist? A server often compresses the answer on the way, with gzip or Brotli. The bytes are then others, but the page is the same. nginx therefore turns a strong label into a weak one when it compresses.',
+          { table: { title: 'Does the label fit?', head: ['The browser has', 'The server has now', '304 for a normal page?', 'Continue a broken download?'], rows: [
+            ['`"a1b2"`', '`"a1b2"`', 'yes', 'yes'],
+            ['`W/"a1b2"`', '`"a1b2"`', 'yes', '**no**'],
+            ['`W/"a1b2"`', '`W/"a1b2"`', 'yes', '**no**'],
+            ['`"a1b2"`', '`"c3d4"`', 'no', 'no']
+          ] } },
+          'The last column explains the difference. If a video breaks off in the middle, the browser asks for the rest with `Range`. The two halves fit together only if the bytes are really equal. A weak label does not promise this.',
+          { play: { id: 'weak', title: 'Try it: compare like the server', task: 'Which comparison does your server need for HTML pages?', js: "const plain = tag => tag.replace(/^W\\//, '');\nconst isWeak = tag => tag.startsWith('W/');\n\nconst sameMeaning = (a, b) => plain(a) === plain(b);                    // enough for a 304\nconst sameBytes = (a, b) => a === b && !isWeak(a) && !isWeak(b);        // needed for Range\n\nfor (const [mine, theirs] of [['\"a1\"', '\"a1\"'], ['W/\"a1\"', '\"a1\"'], ['\"a1\"', '\"b2\"']]) {\n  console.log(mine.padEnd(7), theirs.padEnd(6), '304:', sameMeaning(mine, theirs), ' range:', sameBytes(mine, theirs));\n}" } },
+          'If you compare the labels in your own server, take off the `W/` first. Otherwise a compressing server in between makes every check fail, and you never see a 304.',
+          { think: { q: 'Two servers behind a load balancer make the label out of the time at which the file was saved. What goes wrong?', a: 'Each server has another time, so another label for the same file. The browser reaches sometimes one and sometimes the other, and loads everything again. Make the label out of the **content**.' } }
+        ]
+      },
+      {
         title: 'The trick with the hash',
         body: [
           'We want two things that contradict each other: files should be stored for **a very long time**, but changes should arrive **at once**. The solution: **a new content gets a new name**.',
@@ -92,7 +113,10 @@
           { demo: 1 },
           'Two more values that are often asked about:',
           { table: { title: 'For experts', head: ['Value', 'Meaning'], rows: [['`s-maxage=600`', 'As `max-age`, but only for the CDN'], ['`stale-while-revalidate=60`', 'For 60 more seconds, show the old copy at once and fetch the new one behind it']] } },
-          { think: { q: 'The prices change now and then, and a delay of one minute is fine. Which header for `/api/products`?', a: '`public, max-age=60`. A CDN can then answer most requests itself.' } }
+          { think: { q: 'The prices change now and then, and a delay of one minute is fine. Which header for `/api/products`?', a: '`public, max-age=60`. A CDN can then answer most requests itself.' } },
+          'There is one more, for things where an old copy would be **wrong** and not only old: `must-revalidate`. Without it, a cache may in an emergency use a stale copy, for example if the server cannot be reached.',
+          'With `Cache-Control: max-age=60, must-revalidate` this is forbidden. After the 60 seconds, the copy may only be used after a check. If the server does not answer, the user gets an error (504) and no old number.',
+          'That fits for an account balance or free seats. For a blog article it would be a bad choice: an old article is better than none.'
         ]
       },
       {
@@ -135,7 +159,8 @@
       { wrong: 'A 304 costs nothing.', right: 'It saves the download, but it needs a trip to the server.' },
       { wrong: 'Storing the HTML for a long time.', right: '`no-cache`, because it contains the names of the current files.' },
       { wrong: 'A year for `app.js` without a hash.', right: 'Only if the name changes with the content.' },
-      { wrong: 'Deleting old files immediately at a release.', right: 'Open pages still need them. Keep them for some weeks.' }
+      { wrong: 'Deleting old files immediately at a release.', right: 'Open pages still need them. Keep them for some weeks.' },
+      { wrong: 'Comparing `If-None-Match` letter by letter with your own ETag.', right: 'Take off `W/` on both sides first. A server that compresses may have turned the label into a weak one.' }
     ],
     say: [
       'Cache-Control says how long a copy is fresh. During this time there is no request at all. After it, the copy is stale, and the browser revalidates it with the ETag, and the server answers 304 without a body if nothing has changed.',
@@ -146,7 +171,9 @@
       ['How do you remove a wrong file from the browsers of the users?', 'You cannot, as long as it is fresh. You can only give the file a new name and change the HTML. That is why the HTML must be checked every time.'],
       ['What is the difference between the browser cache and the CDN?', 'The browser cache belongs to one user. The CDN serves everybody. You can delete copies in the CDN yourself, in the browsers you cannot.'],
       ['Why does the user see old data although you use `no-store`?', 'Perhaps a copy in the memory of the app, for example in TanStack Query, or the Back button showed the page from memory. Neither of them looks at this header.'],
-      ['What does `stale-while-revalidate` do?', 'For some more time, the old copy is shown at once, and the new one is fetched behind it. The next request gets the new one.']
+      ['What does `stale-while-revalidate` do?', 'For some more time, the old copy is shown at once, and the new one is fetched behind it. The next request gets the new one.'],
+      ['What does `W/` before an ETag mean?', 'A weak label: the content means the same, but the bytes may differ. It is enough for a 304, but not for continuing a download with `Range`.'],
+      ['What does `must-revalidate` add?', 'After the time limit, the copy may never be used without a check, not even if the server is down.']
     ],
     quiz: [
       ['What does `no-cache` mean?', 'Store it, but ask the server before each use.'],
@@ -154,7 +181,8 @@
       ['What is in the body of a 304?', 'Nothing.'],
       ['Which `Cache-Control` for `app-3f9a2c.js`?', '`public, max-age=31536000, immutable`.'],
       ['And for the HTML?', '`no-cache`.'],
-      ['Why keep old files after a release?', 'Open pages still ask for them.']
+      ['Why keep old files after a release?', 'Open pages still ask for them.'],
+      ['`no-cache` or `must-revalidate`: which one asks every time?', '`no-cache`. `must-revalidate` only forbids using the copy **after** its time without asking.']
     ],
     takeaways: [
       'Fresh: no request. Stale: ask. No copy: load.',
@@ -248,7 +276,8 @@
       ['MDN: Clear-Site-Data', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data'],
       ['MDN: the Cache API of service workers', 'https://developer.mozilla.org/en-US/docs/Web/API/Cache'],
       ['web.dev: Back/forward cache', 'https://web.dev/articles/bfcache'],
-      ['web.dev: the HTTP cache', 'https://web.dev/articles/http-cache']
+      ['web.dev: the HTTP cache', 'https://web.dev/articles/http-cache'],
+      ['MDN: ETag', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/ETag']
     ],
     portal: { good: ['A lifetime uses a copy without asking; validation asks with `If-None-Match` and gets a `304`. `no-cache` stores and checks, `no-store` keeps nothing.', 'HTML: `no-cache`. Hashed files: one year and `immutable`. Personal: `private` or `no-store`. Keep old files after a release.'], code: { lang: 'text', tags: ['caching', 'http'], src: 'index.html  Cache-Control: no-cache\napp.3f9a.js Cache-Control: public, max-age=31536000, immutable\n/api/me     Cache-Control: private, no-cache' } },
   });

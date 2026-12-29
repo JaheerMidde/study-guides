@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'CSR, SSR, SSG and ISR: what each one is and when to pick it',
     concepts: ['architecture', 'rendering', 'seo', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain four abbreviations and choose the right way for each page of a website.',
     ask: ['What happens in **CSR, SSR, SSG and ISR** on the server, on the network and in the browser?', 'What is **hydration**, and why can a page be visible but not yet usable?', 'In **ISR**, who gets the old page, and when is the new one made?', 'Which way would you choose for each page of a real site, and why?'],
     plain: 'Somebody has to turn data into finished HTML. Who does it, and when?',
@@ -26,7 +26,8 @@
     },
     words: [
       ['CSR', 'Client-side rendering: the browser makes the HTML.'], ['SSR', 'Server-side rendering: the server makes it at every visit.'], ['SSG', 'Static site generation: it is made once, at the build.'], ['ISR', 'Incremental static regeneration: made in advance and renewed now and then.'], ['Hydration', 'The browser connects finished HTML with the JavaScript.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['CDN', 'Servers all over the world that keep copies.'], ['Revalidate', 'To check or renew a stored copy.'],
-      ['Stale-while-revalidate', 'Serve the old copy at once, and fetch a new one in the background for the next visitor. ISR works in this way.']
+      ['Stale-while-revalidate', 'Serve the old copy at once, and fetch a new one in the background for the next visitor. ISR works in this way.'],
+      ['Edge rendering', 'Making the HTML on small servers near the visitor and not in one place.']
     ],
     big: [
       { figure: 'where' },
@@ -96,6 +97,38 @@
           { callout: { kind: 'warn', title: 'Never store personal pages in a common cache', paras: ['Otherwise the next visitor sees the account of somebody else. Send such pages with `Cache-Control: private, no-store`.'] } },
           { think: { q: 'The product page is ISR, but the price must always be right when buying. What do you do?', a: 'Show the stored price, and check it again on the server when somebody pays. If it is different, say so.' } }
         ]
+      },
+      {
+        title: 'What does it cost?',
+        body: [
+          'The four ways differ not only in speed but also in **money and risk**. An interviewer likes this question, because many people only talk about the user.',
+          { play: { id: 'cost', title: 'Try it: how often does the server work?', task: 'Set `minutes` to 60. How much changes for ISR, and how much for SSR?', js: "const visits = 1_000_000;          // per day\nconst pages = 500;\nconst minutes = 10;                // ISR: how long a copy is fresh\n\nconst work = {\n  'CSR ': visits,                                          // one call for the data each time\n  'SSR ': visits,                                          // data and HTML each time\n  'ISR ': Math.min(visits, pages * (24 * 60) / minutes),   // at most once per page and period\n  'SSG ': pages,                                           // once per build\n};\nfor (const [name, n] of Object.entries(work)) {\n  console.log(name, n.toLocaleString('en'), 'times per day', '(' + (n / 86400).toFixed(2) + ' per second)');\n}" } },
+          { table: { title: 'What do you pay for?', head: ['Way', 'Runs all the time?', 'If the server fails'], rows: [
+            ['SSG', 'nothing, only files', 'the pages are still there'],
+            ['ISR', 'a little, for renewing', 'the last copy is still shown'],
+            ['SSR', 'a server for **every** visit', '**no page at all**'],
+            ['CSR', 'a server for the data', 'the frame appears, but it stays empty']
+          ] } },
+          'The last column is often more important than the money. With SSR, a slow database slows down every page. With SSG and ISR, visitors do not even notice it for a while.',
+          'And remember the peak, not the average. A million visits per day are 12 per second. But at 8 pm it may be 100 per second, and the server must be able to do this.',
+          { think: { q: 'A mail goes to 200,000 customers with a link to one product. SSR or ISR?', a: 'ISR. All of them get the same stored page. With SSR, the server would have to make the same HTML 200,000 times within minutes.' } }
+        ]
+      },
+      {
+        title: 'Where does the server stand?',
+        body: [
+          'An SSR server usually stands in **one** place, for example in Ireland. A visitor in Sydney waits about 250 milliseconds for each trip, before any work has begun.',
+          { word: ['Edge rendering', 'A CDN has small servers in many cities. They can also run code. So the HTML is made near the visitor.'] },
+          'That sounds as if it were always better. But look at the way of the **data**:',
+          { table: { title: 'Visitor in Sydney, database in Ireland, three queries', head: ['Where is the HTML made?', 'Visitor to server', 'Server to database', 'Together'], rows: [
+            ['Ireland', '250 ms', '3 × 1 ms', '**about 250 ms**'],
+            ['Sydney (edge)', '10 ms', '3 × 250 ms', '**about 760 ms**']
+          ] } },
+          'The server is near the visitor now, but far from the database. If it asks three times, it pays for the long way three times. So the rule is: **render near the data**, not near the visitor.',
+          'When is the edge right? If the page needs no far database: choose a language, send to another address, an A/B test, or data that is copied to all places.',
+          'The best mixture for most pages: the finished frame comes from the CDN near the visitor. Only the personal part is made near the database and sent afterwards.',
+          { think: { q: 'You must render in Sydney and need three queries that depend on each other. What can you do?', a: 'Put the queries together: one call to a small service that stands next to the database and does all three there. Then the long way is paid only once.' } }
+        ]
       }
     ],
     after: [
@@ -128,7 +161,8 @@
       { wrong: 'ISR renews the page every hour.', right: 'A visit after the hour starts it, and this visitor still sees the old page.' },
       { wrong: 'With SSR the page is usable at once.', right: 'It is visible. It is usable only after the hydration.' },
       { wrong: 'SSR is always faster than CSR.', right: 'The first byte comes later. Only the content is visible earlier.' },
-      { wrong: 'Putting personal pages into a CDN.', right: '`private, no-store`, or others will see them.' }
+      { wrong: 'Putting personal pages into a CDN.', right: '`private, no-store`, or others will see them.' },
+      { wrong: 'Moving the rendering to the edge while the database stands in one place.', right: 'Then each query travels the long way. Render near the data, and send only the stored frame from the edge.' }
     ],
     say: [
       'The question is where and when the HTML is made. CSR: in the browser. SSR: on the server at every visit. SSG: once at the build. ISR: stored, and renewed after some time.',
@@ -139,7 +173,9 @@
       ['How do you make the gap until the hydration smaller?', 'Less JavaScript: Server Components, code splitting, and no large libraries for small things.'],
       ['What happens in ISR if the database is down?', 'The old page stays, and the next visit tries it again. That is an advantage over SSR.'],
       ['When would you choose CSR on purpose?', 'For an app behind a login with many interactions, when I do not want to run a server.'],
-      ['What is the difference between ISR and a CDN with `stale-while-revalidate`?', 'The idea is the same: show the old one and renew it behind the scenes. ISR does it in the framework, the CDN with a header.']
+      ['What is the difference between ISR and a CDN with `stale-while-revalidate`?', 'The idea is the same: show the old one and renew it behind the scenes. ISR does it in the framework, the CDN with a header.'],
+      ['When does edge rendering make a page slower?', 'When the page needs several queries to a database in one region. Each one makes the long trip. Then I render beside the database.'],
+      ['Which way is the cheapest to run?', 'SSG, only files. ISR works at most once per page and period. SSR and the data calls of CSR work at each visit.']
     ],
     quiz: [
       ['Where is the HTML made in CSR?', 'In the browser.'],
@@ -147,7 +183,8 @@
       ['ISR with one hour. A visitor comes after 70 minutes. What do they see?', 'The old page. The renewal starts now.'],
       ['Which way fits a personal account page?', 'SSR or CSR.'],
       ['What does hydration do?', 'It connects the finished HTML with the JavaScript.'],
-      ['100,000 product pages. SSG or ISR?', 'ISR. The build would otherwise take too long.']
+      ['100,000 product pages. SSG or ISR?', 'ISR. The build would otherwise take too long.'],
+      ['The SSR server is down. What does a visitor see?', 'Nothing or an error page. With SSG or ISR they still get the stored copy.']
     ],
     takeaways: [
       'Two questions: where and when is the HTML made?',

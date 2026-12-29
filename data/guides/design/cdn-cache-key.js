@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'What a CDN does, and how the cache key decides what gets shared',
     concepts: ['networking', 'caching', 'performance', 'security'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain what a CDN is for, and how it decides whether two users get the same copy.',
     ask: ['What does a **CDN** do, and why is it faster?', 'What is the **cache key**, and what belongs in it?', 'What goes wrong when the key is **too narrow** or **too wide**?', 'How do you keep the copies **fresh**, and how do you check what happened?'],
     plain: 'Your server is in Mumbai, your user is in London. How do you still get a fast page?',
@@ -26,7 +26,9 @@
     },
     words: [
       ['CDN', 'Content delivery network: many servers all over the world that keep copies.'], ['Edge', 'One of these servers, near the user.'], ['Origin', 'Your own server, where the content is made.'], ['Hit', 'The edge has a copy.'], ['Miss', 'The edge has no copy and must ask the origin.'], ['Hit rate', 'How many of 100 requests are hits.'], ['Cache key', 'The name under which a copy is stored.'], ['Purge', 'To delete a copy in the CDN.'],
-      ['Latency', 'The time that a request needs to travel to the server and back, before any data flows. A near server lowers it.']
+      ['Latency', 'The time that a request needs to travel to the server and back, before any data flows. A near server lowers it.'],
+      ['Origin shield', 'One more cache between all edges and your server.'],
+      ['Signed URL', 'An address with a signature and an end time. Without a valid one the CDN refuses.']
     ],
     big: [
       { figure: 'way' },
@@ -87,6 +89,32 @@
         ]
       },
       {
+        title: 'Three useful things in the key',
+        body: [
+          'Now we know that a key should be small. Three things often belong in it, and all three are dangerous if you take the whole header.',
+          '**1. The compression.** Browsers say in `Accept-Encoding` what they can unpack: `gzip`, `br` (Brotli), `zstd`. The text of a page becomes about 70 to 80 percent smaller. The compressed versions are different bytes, so each needs a copy of its own.',
+          'Browsers write this header in many ways. So a good CDN reduces it to a few cases by itself: Brotli, gzip or nothing. Never put the raw header into the key.',
+          '**2. The country.** The CDN knows where the visitor is, from the address of the device, and tells you in a header of its own. If prices differ, take the **price zone** into the key, not the country: `eu` instead of 27 countries.',
+          '**3. The kind of device.** Only if you really send different HTML. "Phone" or "computer" is enough. Usually CSS solves this, and the key stays small.',
+          { play: { id: 'variants', title: 'Try it: how many copies of one page?', task: 'Reduce `country` to 3 zones and `encoding` to 2. How many remain?', js: "const parts = { language: 2, country: 195, device: 2, encoding: 4 };\nconst copies = Object.values(parts).reduce((a, b) => a * b, 1);\nconsole.log('copies of one page:', copies);\n\nconst visitsPerHour = 5000;\nconst perCopy = visitsPerHour / copies;\nconsole.log('visits per copy and hour:', perCopy.toFixed(1));\nconsole.log('best possible hit rate:', Math.max(0, 1 - 1 / perCopy).toLocaleString('en', { style: 'percent' }));" } },
+          'You see: the parts are **multiplied**. Each one looks harmless on its own.',
+          { think: { q: 'A colleague wants to show the name of the city: "Delivery to Pune". What do you suggest?', a: 'Leave the city out of the stored page. A small request afterwards fetches it. Otherwise there is one copy for each city.' } }
+        ]
+      },
+      {
+        title: 'Private files in a CDN',
+        body: [
+          'An invoice as a PDF or a paid video should come quickly from the CDN. But not everybody may open it. Asking your server each time would take away the advantage.',
+          { word: ['Signed URL', 'Your server checks the login once and gives out an address with an **end time** and a **signature**. The edge checks both by itself, without asking your server.'] },
+          { code: { label: 'an address that is valid for five minutes', lang: 'text', src: 'https://files.example.com/invoices/42.pdf?expires=1830000300&signature=9f2c…' } },
+          'The signature is calculated from the path, the end time and a **secret key** that only your server and the CDN know. If somebody changes `42` to `43`, the signature no longer fits.',
+          'Two details decide whether it works:',
+          { list: ['**The signature must not be in the cache key.** It is different for each person. Otherwise the same video would be stored a thousand times. The CDN checks it first, and then removes it.', '**Whoever has the link can use it**, until it ends. So choose a short time: minutes for a document, a few hours for a long film.'] },
+          'For many files at once, such as the hundreds of small pieces of a video, there are **signed cookies**. They work in the same way, but you do not have to sign each address.',
+          { think: { q: 'A user copies the signed link into a chat. What happens?', a: 'Everybody in the chat can open the file until the time is over. For most cases this is acceptable. If not, the server must check each access itself.' } }
+        ]
+      },
+      {
         title: 'Fresh copies, and checking',
         body: [
           'You can give the browser and the CDN different times:',
@@ -98,6 +126,23 @@
           'To see whether it works, look at the headers of the answer in the Network tab:',
           { table: { title: 'Where can you see it?', head: ['Header', 'Meaning'], rows: [['`Age: 45`', 'The copy has been in the cache for 45 seconds, so it was a hit'], ['`Cache-Status` or `X-Cache`', '`hit` or `miss`, the name depends on the CDN']] } },
           { think: { q: 'You change a price. How does it reach the users quickly?', a: 'Purge the page in the CDN. Since the browser asks every time (`max-age=0`), it gets the new one at the next visit.' } }
+        ]
+      },
+      {
+        title: 'When the origin is slow or down',
+        body: [
+          'A CDN can do more than be quick. It can also hide a failure of your server. For this there is a value that hardly anybody knows:',
+          { lines: { title: 'Three times in one header', lang: 'text', rows: [
+            ['Cache-Control: public, s-maxage=600,', 'Ten minutes fresh. The CDN does not ask at all.'],
+            ['  stale-while-revalidate=60,', 'One more minute: show the old copy at once and fetch the new one behind it.'],
+            ['  stale-if-error=86400', 'If the origin fails (500, 502, 503, 504): go on showing the old copy, up to one day.']
+          ] } },
+          "With `stale-if-error`, your server may be down for an hour, and visitors see yesterday's page and not an error. Look into the documentation of your CDN. Some need a switch for it, or have a name of their own such as \"always online\".",
+          'Now the second problem. A CDN has 200 edges, and **each** has a cache of its own. After a purge, all 200 ask your server for the same page.',
+          { word: ['Origin shield', 'One of the data centres is put in front of your server. All edges ask **it**, and only this one asks the origin. Out of 200 requests becomes one.'] },
+          { play: { id: 'shield', title: 'Try it: how many requests reach the origin?', task: 'A page is purged once per minute. How many requests per day does the shield save?', js: "const edges = 200;\nlet originCalls = 0;\nconst cache = () => { const store = new Map(); return (key, load) => { if (!store.has(key)) store.set(key, load()); return store.get(key); }; };\nconst origin = () => { originCalls++; return 'page'; };\n\nconst without = Array.from({ length: edges }, cache);\nfor (const edge of without) edge('/home', origin);\nconsole.log('without shield:', originCalls);\n\noriginCalls = 0;\nconst shield = cache();\nconst behind = Array.from({ length: edges }, cache);\nfor (const edge of behind) edge('/home', () => shield('/home', origin));\nconsole.log('with shield:   ', originCalls);" } },
+          'The price is one more stop on the way for a miss. It is worth it if your server is slow or weak, or if visitors are spread over the whole world.',
+          { think: { q: 'Is it right to show an old copy for a day if the server fails?', a: 'For news, products and articles: yes. For free seats or an account balance: no. There, an honest error is better than a wrong number.' } }
         ]
       }
     ],
@@ -134,7 +179,9 @@
       { wrong: 'Storing pages with personal content.', right: '`private, no-store`, and fetch the personal part separately.' },
       { wrong: 'Taking the whole query into the key.', right: 'Only the parameters that change the answer.' },
       { wrong: 'Giving the browser an hour, because the CDN can be purged.', right: 'You cannot purge browsers. Short time there, long time in the CDN.' },
-      { wrong: 'Believing that the cache works.', right: 'Check `Age` and `X-Cache`, and test with two accounts.' }
+      { wrong: 'Believing that the cache works.', right: 'Check `Age` and `X-Cache`, and test with two accounts.' },
+      { wrong: 'Leaving the signature of a signed address in the cache key.', right: 'The CDN checks it and removes it. Otherwise each person gets a copy of their own.' },
+      { wrong: 'Putting the country as it is into the key.', right: 'Reduce it to what changes the page, for example three price zones.' }
     ],
     say: [
       'A CDN keeps copies near the user. That lowers the latency, and most requests never reach my origin server. The first request is a miss, the next ones are hits.',
@@ -145,7 +192,10 @@
       ['A page shows the number of articles in the cart. How do you cache it?', 'I store the page without the number. The browser fetches the number with a small private request.'],
       ['What happens if a popular copy expires, and 10,000 requests come at that moment?', 'A good CDN sends only one request to the origin. With `stale-while-revalidate`, it even shows the old copy in the meantime.'],
       ['How do you find out why the hit rate is low?', 'I look at the misses for each path, and compare the addresses. Usually it is a parameter or a cookie that is in the key without need.'],
-      ['What is the difference between `max-age` and `s-maxage`?', '`max-age` is for all caches. `s-maxage` is only for shared ones such as the CDN and goes first there.']
+      ['What is the difference between `max-age` and `s-maxage`?', '`max-age` is for all caches. `s-maxage` is only for shared ones such as the CDN and goes first there.'],
+      ['What can a CDN do if your server is down?', 'With `stale-if-error` it goes on showing the old copy for a time that I set.'],
+      ['What is an origin shield?', 'One more cache in front of the server. All edges ask it, so a miss in 200 places becomes one request.'],
+      ['How do you serve private files from a CDN?', 'With signed addresses. My server checks the login and signs the path and an end time. The edge checks the signature without asking.']
     ],
     quiz: [
       ['What is a miss?', 'The edge has no copy and must ask the origin.'],
@@ -153,7 +203,8 @@
       ['What happens if the language is missing in the key?', 'Some users get the page in the wrong language.'],
       ['Which header protects personal pages?', '`Cache-Control: private, no-store`.'],
       ['What can you delete: the copy in the CDN or in the browser?', 'Only the one in the CDN.'],
-      ['Which header tells you how old the copy is?', '`Age`.']
+      ['Which header tells you how old the copy is?', '`Age`.'],
+      ['What does `stale-if-error=3600` allow?', 'Showing the stale copy for up to one hour if the origin answers with an error.']
     ],
     takeaways: [
       'A CDN is near the user and protects your server.',
@@ -242,7 +293,8 @@
       ['AWS Docs: CloudFront, request and response behaviour', 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html'],
       ['AWS Docs: CloudFront, Origin Shield', 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html'],
       ['AWS Docs: CloudFront, invalidation by cache tags', 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/invalidation-by-tags.html'],
-      ['AWS Docs: CloudFront, functions at the edge', 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions.html']
+      ['AWS Docs: CloudFront, functions at the edge', 'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions.html'],
+      ['MDN: Cache-Control, stale-if-error', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control']
     ],
     portal: { good: ['A CDN answers from a nearby edge and shields the origin. The cache key decides who shares a copy.', 'Too narrow leaks pages, too wide kills the hit rate. Keep personal data private and check `Cache-Status` and `Age`.'], code: { lang: 'text', tags: ['caching', 'cdn', 'security'], src: 'key = host + path + chosen query (sorted) + normalised language\npublic page: public, max-age=30, stale-while-revalidate=60\npersonal:    private, no-store' } },
   });

@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'REST vs GraphQL from the frontend point of view',
     concepts: ['api', 'architecture', 'caching', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain both ways to ask a server for data, show the same screen with each, and say when you would choose which.',
     ask: ['What are **REST** and **GraphQL** in simple words?', 'What are **over-fetching** and **under-fetching**?', 'How do **errors** differ, and what does a status of `200` tell you?', 'Why is **caching** different?', 'When would you choose which one?'],
     plain: 'Your page needs data from a server. Who decides which fields come back: the server or your page?',
@@ -23,7 +23,8 @@
       need: 'Both ways use the same tools underneath: HTTP and JSON. So GraphQL is not a new network. It is a different **agreement** on how to ask.'
     },
     words: [
-      ['API', 'The agreed way in which programs talk to each other.'], ['REST', 'Each thing has an address. The server decides what the answer looks like.'], ['Endpoint', 'One address of an API.'], ['GraphQL', 'One address. The client writes which fields it wants.'], ['Schema', 'The list of everything one can ask for, with types.'], ['Query', 'A question that only reads.'], ['Mutation', 'A question that changes something.'], ['Over-fetching', 'More data comes than you need.'], ['Under-fetching', 'Too little comes, so you must ask again.'], ['Resolver', 'The function on the server that fetches one field.']
+      ['API', 'The agreed way in which programs talk to each other.'], ['REST', 'Each thing has an address. The server decides what the answer looks like.'], ['Endpoint', 'One address of an API.'], ['GraphQL', 'One address. The client writes which fields it wants.'], ['Schema', 'The list of everything one can ask for, with types.'], ['Query', 'A question that only reads.'], ['Mutation', 'A question that changes something.'], ['Over-fetching', 'More data comes than you need.'], ['Under-fetching', 'Too little comes, so you must ask again.'], ['Resolver', 'The function on the server that fetches one field.'],
+      ['Fragment', 'A named piece of a query that you can use again.']
     ],
     big: [
       { figure: 'two' },
@@ -62,14 +63,37 @@
             ['  product(id: $id) {', 'Give me the product with this id.'],
             ['    name', 'Of it, only the name.'],
             ['    reviews { text user { name } }', 'And for each review the text and the name of the person.'],
-            ['  }', ''],
-            ['}', '']
+            ['  }', 'The end of the product.'],
+            ['}', 'The end of the query.']
           ] } },
           { word: ['Schema', 'It says which fields exist. From it, tools can make TypeScript types, so that your editor knows each field.'] },
           { word: ['Mutation', 'For changes. It starts with `mutation` instead of `query`.'] },
           'And how is it sent? With the normal `fetch`:',
           { code: { label: 'sending', lang: 'js', src: "const res = await fetch('/graphql', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ query, variables: { id: '7' } })\n});\nconst { data, errors } = await res.json();" } },
           { think: { q: 'Tomorrow the screen also needs the price. What do you change with GraphQL?', a: 'You add the word `price` to the query. The server does not need to be changed if the field is in the schema.' } }
+        ]
+      },
+      {
+        title: 'Fragments: each part says what it needs',
+        body: [
+          'A page has a header, a price box and a list of reviews. Each part needs other fields of the same product. If one large query stands at the top, it soon contains fields that nobody uses any more.',
+          { word: ['Fragment', 'It belongs to a **type** and lists fields. A query can put it in with three dots.'] },
+          { lines: { title: 'One fragment per component', lang: 'graphql', rows: [
+            ['fragment PriceBox on Product {', 'The name, and the type for which it is meant.'],
+            ['  price', 'The price box needs these two fields.'],
+            ['  currency', 'They stand in the same file as the component.'],
+            ['}', 'The end of the fragment.'],
+            ['query Page($id: ID!) {', 'The one query of the page.'],
+            ['  product(id: $id) {', 'Fetch the product.'],
+            ['    name', 'What the page itself needs.'],
+            ['    ...PriceBox', 'And everything that the price box says it needs.'],
+            ['  }', 'The end of the product.'],
+            ['}', 'One request, although several parts have asked.']
+          ] } },
+          'The advantage: if the price box suddenly needs the old price, you change **one** file. Nobody has to look for the query of the page. And if you delete the box, its fields disappear too.',
+          'There is a second kind for lists with different things. A search finds products and people:',
+          { code: { label: 'an inline fragment', lang: 'graphql', src: "search(text: \"pen\") {\n  __typename\n  ... on Product { name price }\n  ... on User { name city }\n}", notes: ['**`__typename`** says for each hit what it is. With it, your code decides which component to show.'] } },
+          { think: { q: 'Two fragments both ask for `name`. Does the server send it twice?', a: 'No. The fields are put together. `name` appears once in the answer.' } }
         ]
       },
       {
@@ -80,6 +104,21 @@
           { code: { label: 'half an answer', lang: 'json', src: '{\n  "data": {\n    "product": { "name": "Pen", "reviews": null }\n  },\n  "errors": [\n    { "message": "Reviews are not available", "path": ["product", "reviews"] }\n  ]\n}', notes: ['**`path`** says which part is missing.'] } },
           { play: { id: 'err', title: 'Try it: read an answer', wait: 100, js: "function read(body) {\n  if (body.data == null) throw new Error(body.errors?.[0]?.message ?? 'Unknown error');\n  return { data: body.data, problems: body.errors ?? [] };\n}\n\nconst half = {\n  data: { product: { name: 'Pen', reviews: null } },\n  errors: [{ message: 'Reviews are not available', path: ['product', 'reviews'] }]\n};\n\nconst { data, problems } = read(half);\nconsole.log(data.product.name);\nconsole.log(data.product.reviews ?? 'no reviews at the moment');\nconsole.log(problems.length, 'problem at', problems[0].path.join('.'));\n\ntry { read({ errors: [{ message: 'Not logged in' }] }); }\ncatch (e) { console.log(e.message); }", task: 'Change `reviews: null` to a list with one review, and delete `errors`. What is printed now?' } },
           { think: { q: 'The reviews are missing, but the product is there. What do you show?', a: 'The product, and in place of the reviews a short message with "Try again". The half that is there is useful.' } }
+        ]
+      },
+      {
+        title: 'Changing an API without breaking anything',
+        body: [
+          'Your page is in the browsers of many people, also an old version that was opened yesterday. So the server cannot simply rename a field. REST and GraphQL solve this differently.',
+          { table: { title: 'Two ways to change', head: ['', 'REST', 'GraphQL'], rows: [
+            ['Add a field', 'no problem, old pages ignore it', 'no problem, nobody gets it without asking'],
+            ['Remove or rename a field', 'a new version: `/v2/products`', 'mark the old field with `@deprecated`, add the new one'],
+            ['Who still uses the old field?', 'hard to say', 'the server sees it in the queries'],
+            ['The price', 'two versions to look after', 'a schema that slowly grows']
+          ] } },
+          { code: { label: 'a field that is on its way out', lang: 'graphql', src: "type Product {\n  price: Float @deprecated(reason: \"Use priceInCents\")\n  priceInCents: Int!\n}", notes: ['The editor crosses `price` out. After some months the server counts whether anybody still asks for it. Only then is it removed.'] } },
+          'The rule for both: **adding is safe, removing is not**. Even a new value in a list can break something, for example a new order status "on hold" that your `switch` does not know. So always write a `default` case.',
+          { think: { q: 'The server makes a field that was always there optional: it can now be `null`. Is that a harmless change?', a: 'Not for the page. `product.name.length` crashes at `null`. For answers, "may be missing now" is a breaking change.' } }
         ]
       },
       {
@@ -131,7 +170,8 @@
       { wrong: 'Status 200 means that everything worked.', right: 'With GraphQL, always look at `errors` too.' },
       { wrong: 'REST always loads too much.', right: 'Not with chosen fields or an endpoint for the screen.' },
       { wrong: 'GraphQL cannot be cached.', right: 'Not by the browser itself, but by the library, and with persisted queries also in a CDN.' },
-      { wrong: 'GraphQL replaces the database.', right: 'It is only the way of asking. Behind it, the server still fetches the data.' }
+      { wrong: 'GraphQL replaces the database.', right: 'It is only the way of asking. Behind it, the server still fetches the data.' },
+      { wrong: 'One large query at the top of the page with the fields of all components.', right: 'A fragment beside each component. So unused fields disappear with the component.' }
     ],
     say: [
       'With REST each thing has an address, and the server decides what is in the answer. With GraphQL there is one address, and the client writes which fields it wants.',
@@ -142,7 +182,9 @@
       ['What is the N+1 problem?', 'One question for the list, and then one more for each entry. In GraphQL it often arises on the server. A collector such as DataLoader makes one question out of it.'],
       ['Would you use GraphQL for a public API?', 'Rather REST: partners know it, and it is easier to limit and to cache.'],
       ['How do you upload a file with GraphQL?', 'Usually not at all. I upload the file by normal HTTP and send only its address in the mutation.'],
-      ['How do you update the page after a mutation?', 'If the answer contains the id and the changed fields, the library updates everything by itself. For new entries in a list I have to help.']
+      ['How do you update the page after a mutation?', 'If the answer contains the id and the changed fields, the library updates everything by itself. For new entries in a list I have to help.'],
+      ['What are fragments for?', 'Each component names the fields it needs. The page puts the fragments together into one query, so there is still only one request.'],
+      ['How do you change a GraphQL API?', 'I add the new field, mark the old one with `@deprecated`, watch who still asks for it, and remove it later. A new version of the whole API is not usual.']
     ],
     quiz: [
       ['Who decides about the fields with GraphQL?', 'The client.'],
@@ -150,7 +192,8 @@
       ['Where do you find errors with GraphQL?', 'In `errors` in the body.'],
       ['Why does the browser cache not help with GraphQL by itself?', 'The questions go by `POST` to one address.'],
       ['What does a resolver do?', 'It fetches the value of one field on the server.'],
-      ['What do you choose for a public page that is the same for everybody?', 'REST, because a CDN can store it easily.']
+      ['What do you choose for a public page that is the same for everybody?', 'REST, because a CDN can store it easily.'],
+      ['What does `... on Product` mean in a query?', 'These fields only if the thing is a product.']
     ],
     takeaways: [
       'REST: many addresses, the server decides. GraphQL: one address, the client decides.',
@@ -226,7 +269,8 @@
       ['openapi-typescript', 'https://openapi-ts.dev/introduction'],
       ['GraphQL Code Generator', 'https://the-guild.dev/graphql/codegen/docs/getting-started'],
       ['tRPC documentation', 'https://trpc.io/docs'],
-      ['React: Server Components', 'https://react.dev/reference/rsc/server-components']
+      ['React: Server Components', 'https://react.dev/reference/rsc/server-components'],
+      ['GraphQL: Queries, fragments', 'https://graphql.org/learn/queries/']
     ],
     portal: { good: ['REST fixes shapes per address and uses HTTP caching and status codes; GraphQL lets the client choose fields, at the price of server cost control and care with caching.', 'Read `errors` as well as the status, batch resolvers, and use persisted documents over `GET` when caching matters.'], code: { lang: 'js', tags: ['api', 'graphql', 'errors'], src: 'const body = await res.json();\nif (body.data == null) throw new Error(body.errors?.[0]?.message ?? \'HTTP \' + res.status);\nreturn { data: body.data, errors: body.errors ?? [] };' } },
   });

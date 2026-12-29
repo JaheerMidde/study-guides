@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Lazy loading and code splitting: what to defer, and how',
     concepts: ['performance', 'bundling', 'react', 'architecture'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can decide what a page loads at once and what it loads later, and you can write both in code.',
     ask: ['What do **code splitting** and **lazy loading** mean, and why do they make a page faster?', 'What would you load **later**, and what must come **at once**?', 'What do you show while a part is loading, and when it **never arrives**?', 'How do you **measure** that it was worth it?'],
     plain: 'Your app has 40 pages. Somebody opens only the first one. Why should the browser load the code of all 40?',
@@ -23,7 +23,9 @@
       need: 'JavaScript is expensive **three times**: it must be loaded, read and run. A picture of the same size only has to be loaded and shown. So the most gain is in the JavaScript.'
     },
     words: [
-      ['Bundle', 'The finished file into which the tool packs your code.'], ['Chunk', 'One piece, if there are several files.'], ['Code splitting', 'Cutting the bundle into pieces.'], ['Lazy loading', 'Loading something only when it is needed.'], ['Dynamic import', '`import()` as a function: load this module now.'], ['Suspense', 'React shows something else while a part is loading.'], ['Preload', 'Load in advance what will probably come soon.'], ['LCP', 'When the largest visible thing appears.']
+      ['Bundle', 'The finished file into which the tool packs your code.'], ['Chunk', 'One piece, if there are several files.'], ['Code splitting', 'Cutting the bundle into pieces.'], ['Lazy loading', 'Loading something only when it is needed.'], ['Dynamic import', '`import()` as a function: load this module now.'], ['Suspense', 'React shows something else while a part is loading.'], ['Preload', 'Load in advance what will probably come soon.'], ['LCP', 'When the largest visible thing appears.'],
+      ['Vendor chunk', 'A file of its own for libraries that rarely change.'],
+      ['Side effect of a module', 'Something that happens just because a file is imported.']
     ],
     big: [
       { figure: 'cut' },
@@ -64,6 +66,25 @@
         ]
       },
       {
+        title: 'CSS and fonts too',
+        body: [
+          'Code splitting is not only about JavaScript. If `Report.jsx` imports a file `report.css`, Vite also makes a CSS file of its own out of it. It is loaded together with the chunk, and the component waits until it is there. So nothing flashes without a design.',
+          'For this, the CSS must be imported **in the component** that needs it. Everything that you import in `main.jsx` goes into the large file at the beginning.',
+          'Fonts already load lazily by themselves. The browser reads `@font-face` but only fetches the file when a letter on the page needs it. Two lines make it better still:',
+          { lines: { title: 'A font in small pieces', lang: 'css', rows: [
+            ['@font-face {', 'Describes one font file.'],
+            ["  font-family: 'Inter';", 'Its name in your CSS.'],
+            ["  src: url('/inter-latin.woff2') format('woff2');", 'WOFF2 is the smallest format, and all browsers know it.'],
+            ['  unicode-range: U+0000-00FF;', 'Only load it if the page contains one of these letters. A second rule can name the file for Hindi.'],
+            ['  font-display: swap;', 'Show the text at once in another font, and exchange it later.'],
+            ['}', 'The end.']
+          ] } },
+          'So a visitor who reads only English never loads the file for Hindi. This is code splitting for fonts.',
+          'For the one font in your main heading it is the other way round. It is visible at once, so order it early: `<link rel="preload" as="font" type="font/woff2" crossorigin href="/inter-latin.woff2">`.',
+          { think: { q: 'Why does a preloaded font sometimes load twice?', a: '`crossorigin` is missing in the `<link>`. Fonts are always fetched in the CORS mode. If the two requests do not match, the browser cannot use the first file.' } }
+        ]
+      },
+      {
         title: 'What must not wait',
         body: [
           { word: ['LCP', 'Good is up to 2.5 seconds.'] },
@@ -72,6 +93,35 @@
           '`width` and `height` keep the space free. Without them, the text jumps down when the picture arrives.',
           { play: { id: 'img', title: 'Try it: space for a picture', height: 150, task: 'The grey box keeps the place. Remove the line with `aspect-ratio`. When the picture came later, the text would jump.', html: "<style>\n  .photo {\n    background: lightgrey;\n    width: 160px;\n    aspect-ratio: 4 / 3;\n  }\n</style>\n\n<div class=\"photo\"></div>\n<p>The text below</p>" } },
           { think: { q: 'You split every small button into a chunk of its own. Is that good?', a: 'No. Each piece is a request, needs a loading state and can fail. Cut only at large things that are seldom used.' } }
+        ]
+      },
+      {
+        title: 'The libraries in a file of their own',
+        body: [
+          'You change one word in your own code. The hash of the main file changes, and every visitor loads all 500 KB again, although 400 KB of it are React and other libraries that have not changed.',
+          { word: ['Vendor chunk', '"Vendor" means supplier: code of others. It gets a file of its own. If you change only your code, its name stays, and the browser takes it from the cache.'] },
+          { code: { label: 'vite.config.js', lang: 'js', src: "export default {\n  build: {\n    rolldownOptions: {\n      output: {\n        codeSplitting: {\n          groups: [{ name: 'vendor', test: /node_modules\\/(react|react-dom|react-router)\\// }]\n        }\n      }\n    }\n  }\n};", notes: ['**`test`** looks at the path of each file. All that fits goes into the file `vendor`.', 'In older projects you find `rollupOptions` with `manualChunks`. It is the same idea with older names.'] } },
+          { play: { id: 'cache', title: 'Try it: what is loaded after a release?', task: 'How much do you save if you release once per month and not each week?', js: "const own = 100, libraries = 400;            // KB\nconst releases = 4;                          // per month, mostly only your own code\nconst libraryUpdates = 1;\n\nconst together = releases * (own + libraries);\nconst split = releases * own + libraryUpdates * libraries;\nconsole.log('one file:     ', together, 'KB per visitor and month');\nconsole.log('vendor chunk: ', split, 'KB per visitor and month');" } },
+          'The **first** visit does not become smaller by this. It only helps people who come back. So first remove what nobody needs, and then think about the vendor chunk.',
+          'Take only what **every** page needs. If you put the chart library in as well, it is loaded at the start page again, and your splitting was for nothing.',
+          'Vite makes shared chunks by itself: if two pages use the same module, it gets a file of its own and is not packed twice.',
+          { think: { q: 'Why not one chunk for each library?', a: 'Then there would be many small files. Each one needs a request and compresses worse. Put together what changes together.' } }
+        ]
+      },
+      {
+        title: 'Why does unused code stay in?',
+        body: [
+          'You import one function out of a hundred, and all hundred land in the bundle. The tool can remove unused code, but only if it is **sure** that nothing breaks.',
+          { word: ['Side effect of a module', 'Some files do something as soon as they are imported: add a style, change `Array.prototype`, register something on `window`. If the tool left such a file out, the page would break.'] },
+          { lines: { title: 'The same import, two files', lang: 'js', rows: [
+            ['export const add = (a, b) => a + b;', 'Only a definition. If nobody uses it, it can go.'],
+            ["window.version = '1.2';", 'Runs at the import. The tool does not dare to leave this file out.']
+          ] } },
+          'A library can say in its `package.json`: "none of my files does such a thing". Then the tool may remove whole files that nobody uses:',
+          { code: { label: 'package.json of a library', lang: 'json', src: "{\n  \"name\": \"nice-buttons\",\n  \"sideEffects\": [\"**/*.css\"]\n}", notes: ['This says: only the CSS files do something when they are imported. All others may be left out.'] } },
+          'If your own shared code has this line and somebody forgets the CSS, all styles are missing in the finished build, although everything looks right during development. So be careful with a plain `false`.',
+          'How do you find such cases? Use a tool that draws the content of the bundle as areas, such as `rollup-plugin-visualizer`. A large area that you do not recognise is where you begin.',
+          { think: { q: "`import { debounce } from 'lodash'` brings the whole library. Why?", a: 'The old package is not written as ES modules, so the tool cannot see which parts are used. Take `lodash-es`, or import `lodash/debounce` directly.' } }
         ]
       },
       {
@@ -124,7 +174,9 @@
       { wrong: 'Splitting every component.', right: 'Only pages and large parts that are seldom used.' },
       { wrong: '`lazy` inside a component.', right: 'Outside, at the top of the file.' },
       { wrong: 'No plan for a failed piece.', right: 'An error boundary with a button for reloading.' },
-      { wrong: 'Splitting and not measuring.', right: 'Compare the size and the LCP before and after.' }
+      { wrong: 'Splitting and not measuring.', right: 'Compare the size and the LCP before and after.' },
+      { wrong: 'A vendor chunk with all libraries, also with those of one single page.', right: 'Only what every page needs. The rest stays in the chunk of its page.' },
+      { wrong: '`sideEffects: false` although the package contains CSS.', right: 'List the CSS files, otherwise the styles are missing in the build.' }
     ],
     say: [
       'Code splitting cuts the bundle into pieces, lazy loading fetches a piece only when it is needed. So the first visit loads less JavaScript, which must also be read and run.',
@@ -135,7 +187,9 @@
       ['Is it still necessary with HTTP/2?', 'Yes. Many files are cheaper there, but unused code must still be loaded, read and run.'],
       ['What is the difference between `preload` and `prefetch`?', '`preload`: this page needs it soon, so quickly. `prefetch`: perhaps the next page needs it, so only when there is time.'],
       ['How do you load a component with `export function` using `lazy`?', "`lazy` wants a default export. So: `import('./X').then(m => ({ default: m.X }))`."],
-      ['How do you prevent the bundle from growing again?', 'With a limit in the build. If the main file becomes larger than, for example, 170 KB, the build fails.']
+      ['How do you prevent the bundle from growing again?', 'With a limit in the build. If the main file becomes larger than, for example, 170 KB, the build fails.'],
+      ['What does a vendor chunk bring?', 'The libraries keep their file name when only my code changes. So returning visitors take them from the cache. The first visit does not become smaller.'],
+      ['What does `sideEffects` in `package.json` mean?', 'It tells the bundler which files do something at the import. All others may be left out if nobody uses them.']
     ],
     quiz: [
       ['What does `import()` return?', 'A promise with the module.'],
@@ -143,7 +197,8 @@
       ['Which component shows something during the loading?', '`Suspense` with `fallback`.'],
       ['Should the largest picture at the top have `loading="lazy"`?', 'No.'],
       ['What is the best first cut?', 'Between the pages.'],
-      ['What do you need for a piece that does not come?', 'An error boundary.']
+      ['What do you need for a piece that does not come?', 'An error boundary.'],
+      ['Does the browser load every font in `@font-face`?', 'No, only when the page has text that needs it and fits `unicode-range`.']
     ],
     takeaways: [
       'JavaScript costs three times: loading, reading, running.',
@@ -213,7 +268,9 @@
       ['web.dev: optimise Cumulative Layout Shift', 'https://web.dev/articles/optimize-cls'],
       ['web.dev: content-visibility', 'https://web.dev/articles/content-visibility'],
       ['Chrome DevTools: the Coverage panel', 'https://developer.chrome.com/docs/devtools/coverage'],
-      ['webstatus.dev: lazy-loading images and iframes', 'https://webstatus.dev/features/loading-lazy']
+      ['webstatus.dev: lazy-loading images and iframes', 'https://webstatus.dev/features/loading-lazy'],
+      ['MDN: unicode-range', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/unicode-range'],
+      ['webpack: Tree Shaking and sideEffects', 'https://webpack.js.org/guides/tree-shaking/']
     ],
     portal: {
       good: ['Defer what is not needed now: split with `import()` by route and at heavy features, keep the first screen and the LCP picture eager, and lazy load media below the fold with sizes.', 'Plan the side effects: preload to avoid waterfalls, reserve space, handle a failed import and releases, and prove the gain with measurements and a budget.'],

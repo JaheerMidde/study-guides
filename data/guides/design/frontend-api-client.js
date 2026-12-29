@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design a frontend API client: timeouts, retries, errors and idempotency',
     concepts: ['api', 'architecture', 'reliability', 'security'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design one common function for all requests, which limits the time, unifies errors, repeats safely, and renews the login only once.',
     ask: ['Every team calls **`fetch`** in its own way. Design **one client** for all. What does it do?', 'Which failed requests may be sent **again**?', 'An order was sent, but the **answer was lost**. What do you do?', 'Ten requests get **401** at the same moment. What happens?'],
     plain: 'In your project, `fetch` is called in 80 places. Each handles errors differently, and some not at all. How do you bring order into this?',
@@ -26,7 +26,9 @@
     },
     words: [
       ['API client', 'One common function for all requests to the server.'], ['Timeout', 'The longest time you wait.'], ['ApiError', 'Our own error with a clear kind.'], ['Idempotent', 'Doing it twice has the same effect as once.'], ['Idempotency key', 'A number that shows: this is the same attempt.'], ['401', 'Not logged in, or the login has expired.'], ['Refresh', 'Renew the login without a password.'], ['Single flight', 'Many ask, but only one request runs.'], ['Request id', 'A number for finding a request in the logs.'],
-      ['Transient error', 'An error that passes by itself, such as a lost connection or a 503.']
+      ['Transient error', 'An error that passes by itself, such as a lost connection or a 503.'],
+      ['Exponential backoff', 'Each waiting time is twice as long as the one before.'],
+      ['Interceptor', 'A function through which every request or every answer passes.']
     ],
     big: [
       { figure: 'layers' },
@@ -52,6 +54,21 @@
         ]
       },
       {
+        title: 'Who has cancelled?',
+        body: [
+          'Two very different things end a request early, and the page must react differently:',
+          { table: { title: 'Three names of errors', head: ['Cause', '`error.name`', 'What should the page do?'], rows: [
+            ['`AbortSignal.timeout` has run out', '`TimeoutError`', 'show "Try again"'],
+            ['The user has left the page: `controller.abort()`', '`AbortError`', '**nothing at all**'],
+            ['No network, or CORS', '`TypeError`', '"Check your connection"']
+          ] } },
+          'The middle row is often wrong in real apps: the user goes on clicking, and a red message appears "Request failed". But nothing has failed. They only no longer wanted it.',
+          { play: { id: 'who', title: 'Try it: name the cause', task: "Pass a reason to `abort('left the page')`. What does `error` look like now?", js: "const never = signal => new Promise((_, fail) => {\n  if (signal.aborted) fail(signal.reason);\n  signal.addEventListener('abort', () => fail(signal.reason));\n});\n\nfunction explain(error) {\n  if (error.name === 'AbortError') return 'say nothing';\n  if (error.name === 'TimeoutError') return 'too slow, try again';\n  return 'connection?';\n}\n\nconst page = new AbortController();\nnever(AbortSignal.any([page.signal, AbortSignal.timeout(30)])).catch(e => console.log(e.name, '->', explain(e)));\n\nconst left = new AbortController();\nnever(AbortSignal.any([left.signal, AbortSignal.timeout(500)])).catch(e => console.log(e.name, '->', explain(e)));\nleft.abort();" } },
+          '`AbortSignal.any` takes over the reason of the signal that came **first**. So you still know afterwards which one it was.',
+          { think: { q: 'A request was cancelled because the user left. Should the client repeat it?', a: 'No. Nobody waits for the answer. Only pass the error on, and let the page be silent about it.' } }
+        ]
+      },
+      {
         title: 'One shape for all errors',
         body: [
           { word: ['ApiError', 'A page does not want to know 40 status codes. It wants to know: **what can the user do?** So we divide into a few kinds:'] },
@@ -72,6 +89,23 @@
         ]
       },
       {
+        title: 'How long to wait before the next attempt?',
+        body: [
+          'If a server is overloaded, repeating at once makes it worse. All pages would knock again in the same moment.',
+          { word: ['Exponential backoff', 'Attempt 1 waits up to 0.5 seconds, then 1, 2, 4 … The time doubles each time and ends at a limit.'] },
+          'In addition, take a **random** time between 0 and this limit (jitter). Otherwise 5,000 pages that failed together also come back together.',
+          'Sometimes the server tells you itself how long you should wait. With 429 (too many requests) and 503 it can send the header `Retry-After`:',
+          { lines: { title: 'Two spellings', lang: 'http', rows: [
+            ['Retry-After: 30', 'Wait 30 seconds.'],
+            ['Retry-After: Wed, 30 Dec 2026 10:00:00 GMT', 'Or: wait until this moment.']
+          ] } },
+          { play: { id: 'wait', title: 'Try it: calculate the waiting time', task: 'What happens if the server asks for one hour? Add a rule for that.', js: "function waitTime(attempt, retryAfter, now, random = Math.random()) {\n  if (retryAfter) {\n    const seconds = Number(retryAfter);\n    const ms = Number.isNaN(seconds) ? Date.parse(retryAfter) - now : seconds * 1000;\n    return Math.max(0, ms);                            // the server knows best\n  }\n  const limit = Math.min(8000, 500 * 2 ** attempt);    // 500, 1000, 2000, 4000, 8000, 8000 …\n  return Math.round(random * limit);\n}\n\nconst now = Date.parse('2026-12-30T09:59:50Z');\nfor (let i = 0; i < 5; i++) console.log('attempt', i + 1, 'up to', waitTime(i, null, now, 1), 'ms');\nconsole.log('30 ->', waitTime(0, '30', now));\nconsole.log('date ->', waitTime(0, 'Wed, 30 Dec 2026 10:00:00 GMT', now));" } },
+          'If the time from the server is longer than about ten seconds, do not wait silently. Give the error to the page: "Too many requests, please try again in one minute."',
+          'Many APIs also tell you the state beforehand, in headers such as `RateLimit-Remaining`. The spelling differs from API to API. A script in the browser can only read them if the server allows it with `Access-Control-Expose-Headers`.',
+          { think: { q: 'How many attempts are sensible?', a: 'Two or three. With four attempts and long pauses, the user waits more than ten seconds and has given up long before.' } }
+        ]
+      },
+      {
         title: 'Renew the login only once',
         body: [
           { word: ['401', 'The access is only valid for a few minutes. Then the server answers 401.'] },
@@ -80,6 +114,19 @@
           { stepper: 'flight' },
           { play: { id: 'flight', title: 'Try it: one renewal for all', wait: 200, js: "let valid = false, renewals = 0, renewing = null;\nconst wait = ms => new Promise(resolve => setTimeout(resolve, ms));\n\nasync function renew() { renewals++; await wait(20); valid = true; }\n\nasync function request(name) {\n  await wait(5);\n  if (!valid) {\n    renewing ??= renew().finally(() => { renewing = null; });   // start it, or wait along\n    await renewing;\n    return request(name);                                      // once more\n  }\n  return name + ' ok';\n}\n\nPromise.all(['a', 'b', 'c', 'd'].map(request)).then(results => {\n  console.log(results.join(', '), '| renewals:', renewals);\n});", task: 'Replace the line with `??=` by `await renew()`. How many renewals are there now?' } },
           { think: { q: 'What happens if the renewal itself answers 401?', a: 'Then the login has really ended. Do not try again, otherwise it goes round for ever. Lead to the login page.' } }
+        ]
+      },
+      {
+        title: 'Interceptors: one place for everything',
+        body: [
+          'Each request needs the same things: the login header, a number, the language. Nobody wants to write that 80 times. Ready libraries have a name for it:',
+          { word: ['Interceptor', 'You register a function. The library sends each request through it before it goes out, and each answer before you get it.'] },
+          { code: { label: 'with axios', lang: 'js', src: "api.interceptors.request.use(config => {\n  config.headers['X-Request-Id'] = crypto.randomUUID();\n  return config;\n});\napi.interceptors.response.use(\n  response => response.data,\n  error => Promise.reject(toApiError(error))\n);", notes: ['The first function changes the way out. The two others change the way back: one for success, one for errors.'] } },
+          'You can build the same out of plain functions. Each layer gets the next one and wraps it. This pattern is also called **middleware**, and you know it from Redux and Express:',
+          { play: { id: 'chain', title: 'Try it: layers like an onion', task: 'Exchange `timing` and `withId` in the list. What changes in the output?', js: "const withId = next => async request => next({ ...request, id: 'a7f3' });\n\nconst timing = next => async request => {\n  console.log('out ', request.path, 'id:', request.id ?? 'none yet');\n  const answer = await next(request);\n  console.log('back', request.path);\n  return answer;\n};\n\nconst send = async request => { console.log('     network, id:', request.id); return { status: 200 }; };\n\nconst client = [timing, withId].reduceRight((next, layer) => layer(next), send);\nclient({ path: '/products' }).then(a => console.log('status', a.status));" } },
+          'The order is important. The time limit belongs **inside** the repeating, so that each attempt gets its own limit. If it stands outside, it applies to all attempts together. Both can be right, but you have to know which one you have.',
+          'The danger of interceptors: they act invisibly. If the fifth one quietly changes an answer, nobody finds the reason. So keep them few, and in one file.',
+          { think: { q: 'The interceptor for 401 renews the login and sends the request again. What must you prevent?', a: 'That the renewal itself goes through the same interceptor. Otherwise a 401 there starts the next renewal, and so on for ever.' } }
         ]
       },
       {
@@ -126,7 +173,9 @@
       { wrong: 'The client creates a new key for each `post`.', right: 'The form creates it. Pressing again must have the same one.' },
       { wrong: 'Each 401 starts its own renewal.', right: 'One promise for all.' },
       { wrong: 'After a timeout: "Your order failed".', right: 'You do not know. Say so, and make pressing again safe.' },
-      { wrong: 'The client shows red messages.', right: 'It throws an error with a kind, and the page decides.' }
+      { wrong: 'The client shows red messages.', right: 'It throws an error with a kind, and the page decides.' },
+      { wrong: 'Showing an error message at an `AbortError`.', right: 'The user has left. Say nothing. Only a `TimeoutError` deserves a message.' },
+      { wrong: 'Repeating at once after a 429.', right: 'Read `Retry-After`. If it is missing, wait longer each time, with a random part.' }
     ],
     say: [
       'fetch has no time limit, throws no error for a 500, and never repeats. So I build one thin client with three layers: retries, authentication, and one attempt.',
@@ -137,7 +186,9 @@
       ['How do you introduce it in an old project?', 'First the client with the same behaviour as today, then change page by page. A lint rule forbids new direct `fetch` calls.'],
       ['How do you test it?', 'With a pretend server (MSW): slow answers, 503 and then 200, ten 401 at once, and a lost answer.'],
       ['Where are the tokens stored?', 'Best in an `HttpOnly` cookie. Then JavaScript cannot read them, and the client only has to send `credentials: \'include\'`.'],
-      ['When do you cancel requests?', 'If the page is left, or if a newer request replaces them. The page hands over its signal.']
+      ['When do you cancel requests?', 'If the page is left, or if a newer request replaces them. The page hands over its signal.'],
+      ['How do you calculate the waiting time between attempts?', 'Twice as long each time, up to a limit, and a random value below it. If the server sends `Retry-After`, that value wins.'],
+      ['How do you tell a timeout from a cancellation?', 'By the name of the error: `TimeoutError` or `AbortError`. In the second case the page shows nothing.']
     ],
     quiz: [
       ['Does `fetch` throw an error for status 500?', 'No. `response.ok` is `false`.'],
@@ -145,7 +196,8 @@
       ['May a `POST` be repeated?', 'Only with an idempotency key.'],
       ['Who creates this key?', 'The form, once.'],
       ['Ten times 401: how many renewals?', 'One. All wait for the same promise.'],
-      ['Should the client show messages?', 'No, the page does.']
+      ['Should the client show messages?', 'No, the page does.'],
+      ['What does `Retry-After: 30` mean?', 'Do not ask again for 30 seconds.']
     ],
     takeaways: [
       'One place for all requests.',
@@ -210,7 +262,9 @@
       ['RFC 9110: idempotent methods', 'https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods'],
       ['MDN: Retry-After', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After'],
       ['Stripe: Idempotent requests', 'https://docs.stripe.com/api/idempotent_requests'],
-      ['MDN: Web Locks API', 'https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API']
+      ['MDN: Web Locks API', 'https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API'],
+      ['MDN: Retry-After', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After'],
+      ['MDN: AbortSignal', 'https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal']
     ],
     portal: {
       good: ['Three layers: repeat, login (one shared renewal for all 401s, then one more attempt), one attempt with a time limit that covers the body. Every failure is an `ApiError` with a kind that says what the user can do.', 'No answer to a `POST` means unknown. The form makes the idempotency key, the same for every attempt and every press; without a key a `POST` is never repeated. Repeat in one place; no cache and no messages in the client.'],

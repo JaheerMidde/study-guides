@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Same-origin policy and CORS: why the request failed and how to fix it properly',
     concepts: ['security', 'networking', 'http', 'browser'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you understand the famous CORS error, and you know where to repair it: on the server, not in your code.',
     ask: ['What are the **three parts** of an origin, and how is an origin different from a **site**?', 'Why does a request work with **`curl`** and fail in the browser?', 'When does the browser send a **preflight** (`OPTIONS`)?', 'How do you send **cookies** to another origin, and why is `*` not enough?', 'How do you **repair** it properly?'],
     plain: '"Blocked by CORS policy." Nearly everybody has seen this red text. Who blocks what here, and why?',
@@ -25,7 +25,9 @@
       need: 'Forget one wrong idea first: CORS is not the thing that blocks. CORS is the **permission**. What blocks is an older rule of the browser.'
     },
     words: [
-      ['Origin', 'Protocol, host and port of an address.'], ['Site', 'The main domain, for example `example.com`, with all its subdomains.'], ['Same-origin policy', 'The rule: a script may not read answers from other origins.'], ['CORS', 'Cross-origin resource sharing: headers with which a server allows it all the same.'], ['Preflight', 'A question in advance: "may I send this request?"'], ['Credentials', 'Here: cookies that are sent along.'], ['Proxy', 'A server that passes requests on.']
+      ['Origin', 'Protocol, host and port of an address.'], ['Site', 'The main domain, for example `example.com`, with all its subdomains.'], ['Same-origin policy', 'The rule: a script may not read answers from other origins.'], ['CORS', 'Cross-origin resource sharing: headers with which a server allows it all the same.'], ['Preflight', 'A question in advance: "may I send this request?"'], ['Credentials', 'Here: cookies that are sent along.'], ['Proxy', 'A server that passes requests on.'],
+      ['postMessage', 'A function with which two windows of different origins can send each other messages.'],
+      ['Cross-Origin headers (CORP, COEP, COOP)', 'Three headers with which a page separates itself more strongly from others.']
     ],
     big: [
       { figure: 'who' },
@@ -96,6 +98,18 @@
         ]
       },
       {
+        title: 'When Origin says null',
+        body: [
+          'In the log of your server you sometimes find `Origin: null`. This is not an empty value but the **word** `null`. The browser uses it when it cannot or will not name the origin:',
+          { list: ['a file opened from the disk (`file://…`)', 'a frame with the attribute `sandbox`, as in the "Try it" boxes of this site', 'some redirects from one origin to another'] },
+          'Now the trap. You open your test page from the disk, it does not work, and somebody advises: "Just allow `null`." That works, but it is a hole.',
+          'Everybody can produce the origin `null`: an attacker puts their script into a frame with `sandbox`, and it sends exactly this word. With `Access-Control-Allow-Credentials: true` it could then read the data of the logged-in user.',
+          { play: { id: 'nullorigin', title: 'Try it: check the origin', task: "Which line is the hole? Remove the entry `'null'`.", js: "const allowed = ['https://example.com', 'null'];\nconst check = origin => allowed.includes(origin) ? 'may read' : 'refused';\n\nconsole.log('own page:        ', check(new URL('https://example.com/cart').origin));\nconsole.log('file on the disk:', check(new URL('file:///home/asha/test.html').origin));\nconsole.log('evil, in a sandbox:', check('null'));" } },
+          'So never put `null` into the list. For testing, start a small server on your computer, for example with `npx serve`. Then the page has a real origin such as `http://localhost:3000`.',
+          { think: { q: 'Why does the sandbox of the "Try it" boxes get the origin `null` at all?', a: 'So that the code in it is a stranger to the page around it. It cannot read the cookies or the storage of this site, although it lies on the same page.' } }
+        ]
+      },
+      {
         title: 'Repairing it properly',
         body: [
           'There are only two good ways:',
@@ -106,6 +120,39 @@
           'And these are **no** solutions:',
           { list: ['`mode: \'no-cors\'`: the error disappears, but you get an empty answer that you cannot read.', 'A browser extension that switches CORS off: helps only you, not your users.', 'Allowing every origin together with cookies: a security hole.'] },
           { think: { q: 'The foreign server does not belong to you and sends no CORS headers. What do you do?', a: 'Ask it from your own server, and let your page ask only your server. There you can also keep a secret key.' } }
+        ]
+      },
+      {
+        title: 'Talking between two windows: postMessage',
+        body: [
+          'CORS is about requests to a **server**. But what if two **windows** want to talk to each other? A payment form in a frame from `pay.example` has to tell your shop that it is finished. Because of the same-origin policy, neither may look into the other.',
+          { word: ['postMessage', 'One side sends a message, and the other one listens for the event `message`. Both must take part, so nobody can be read without their will.'] },
+          { lines: { title: 'Both sides', lang: 'js', rows: [
+            ["parent.postMessage({ type: 'paid', id: 42 }, 'https://shop.example');", 'In the frame. The second argument names the **receiver**. Only this origin gets the message.'],
+            ["window.addEventListener('message', event => {", 'In the shop: listen.'],
+            ["  if (event.origin !== 'https://pay.example') return;", '**The most important line.** Everybody can send you messages.'],
+            ["  if (event.data?.type !== 'paid') return;", 'Is it the kind of message that we expect?'],
+            ['  showThanks(event.data.id);', 'Only now use it.'],
+            ['});', 'The end.']
+          ] } },
+          "The two frequent mistakes are the two missing checks. With `'*'` as the receiver, every page that embeds the frame can read the message. And without a look at `event.origin`, any page can claim \"paid\".",
+          'Therefore the shop should not believe the message alone. It asks **its own server** whether the payment has really arrived.',
+          { think: { q: "Somebody writes `if (event.origin.includes('pay.example'))`. Is that enough?", a: 'No. `https://pay.example.evil.com` also contains this text. Always compare the whole origin with `===`.' } }
+        ]
+      },
+      {
+        title: 'Three more headers: CORP, COEP, COOP',
+        body: [
+          'You will see these three in lists of security headers. They are not a replacement for CORS. They close side entrances.',
+          { word: ['Cross-Origin headers (CORP, COEP, COOP)', 'Pictures and scripts from other origins may always be loaded, as you saw in the table above. With a clever attack on the processor, a page could guess something about what lies in its memory. So these headers separate more strongly.'] },
+          { table: { title: 'Who says what?', head: ['Header', 'Name in full', 'It says'], rows: [
+            ['`CORP: same-origin`', 'Cross-Origin-Resource-Policy', 'about a **file**: "others may not embed me"'],
+            ['`COOP: same-origin`', 'Cross-Origin-Opener-Policy', 'about a **window**: "I do not share a connection with windows of others that open me"'],
+            ['`COEP: require-corp`', 'Cross-Origin-Embedder-Policy', 'about a **page**: "I only load files that expressly allow it"']
+          ] } },
+          'If a page sends COOP **and** COEP, it counts as isolated. You can read it: `crossOriginIsolated === true`. Only then does the browser allow a few special functions, for example `SharedArrayBuffer`, which video editors in the browser need.',
+          'For most websites: `COOP: same-origin` is nearly free. It also prevents a page that you opened from changing the address of yours. COEP breaks foreign pictures and frames, so switch it on only if you need it.',
+          { think: { q: 'After switching on COOP, the login with a pop-up window no longer works. Why?', a: 'The pop-up from another origin can no longer reach your window. For this case there is `same-origin-allow-popups`.' } }
         ]
       }
     ],
@@ -139,7 +186,9 @@
       { wrong: 'Repairing CORS in the frontend.', right: 'The header must come from the server. Or you use a proxy.' },
       { wrong: "`mode: 'no-cors'` as a solution.", right: 'Then you cannot read the answer at all.' },
       { wrong: 'Sending back every `Origin` that arrives.', right: 'A fixed list of allowed origins.' },
-      { wrong: 'CORS protects my API.', right: 'It protects the user in the browser. Your server must check rights itself.' }
+      { wrong: 'CORS protects my API.', right: 'It protects the user in the browser. Your server must check rights itself.' },
+      { wrong: 'Putting `null` into the list of allowed origins, so that a local file works.', right: 'An attacker can produce `null` too. Start a small server on your computer.' },
+      { wrong: 'A `message` listener without a look at `event.origin`.', right: 'Compare the whole origin with `===`. Any page can send messages.' }
     ],
     say: [
       'An origin is protocol, host and port. The same-origin policy forbids a script to read answers from other origins, so that a foreign page cannot read my data with my login.',
@@ -150,7 +199,9 @@
       ['Is `localhost:3000` to `localhost:8080` cross-origin?', 'Yes, because of the port. But it is the same site, so `SameSite` cookies are sent with `credentials: \'include\'`.'],
       ['Has the server done something when a CORS error appears?', 'With a simple request yes: a `POST` can already have been carried out. After a failed preflight no, because the real request was never sent.'],
       ['What is the difference between CORS and CSRF?', 'CORS is about reading answers. CSRF is about a foreign page **sending** something in your name. CORS alone does not prevent that.'],
-      ['Why do I see each request twice in the Network tab?', 'The first one is the preflight with `OPTIONS`. `Access-Control-Max-Age` saves it for some time.']
+      ['Why do I see each request twice in the Network tab?', 'The first one is the preflight with `OPTIONS`. `Access-Control-Max-Age` saves it for some time.'],
+      ['How do two windows of different origins talk?', "With `postMessage`. The sender names the receiver's origin, and the receiver checks `event.origin` and the shape of the data."],
+      ['What are COOP and COEP for?', 'They isolate the page from other windows and foreign files. Together they give `crossOriginIsolated`, which `SharedArrayBuffer` needs.']
     ],
     quiz: [
       ['Which three parts make up an origin?', 'Protocol, host and port.'],
@@ -158,7 +209,8 @@
       ['Which method does a preflight have?', '`OPTIONS`.'],
       ['Does a `POST` with `application/json` trigger a preflight?', 'Yes.'],
       ['What is forbidden together with cookies?', '`Access-Control-Allow-Origin: *`.'],
-      ['Which two good repairs are there?', 'The header on the server, or a proxy.']
+      ['Which two good repairs are there?', 'The header on the server, or a proxy.'],
+      ['Is `Origin: null` an empty value?', 'No, it is the word `null`. Frames with `sandbox` and local files send it. Never allow it.']
     ],
     takeaways: [
       'Origin = protocol + host + port.',
@@ -245,7 +297,9 @@
       ['MDN: Third-party cookies', 'https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Third-party_cookies'],
       ['MDN: Cross-Origin-Resource-Policy', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Resource-Policy'],
       ['Chrome for Developers: the Local Network Access prompt', 'https://developer.chrome.com/blog/local-network-access'],
-      ['webstatus.dev: Local network access', 'https://webstatus.dev/features/local-network-access']
+      ['webstatus.dev: Local network access', 'https://webstatus.dev/features/local-network-access'],
+      ['MDN: Window.postMessage()', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage'],
+      ['MDN: Cross-Origin-Opener-Policy', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy']
     ],
     portal: { good: ['An origin is scheme, host and port. The browser lets a script read a cross-origin answer only if the server permits it; `curl` is not bound by this.', 'Preflight for anything a form could not send. Exact allow list, `Vary: Origin`, never `*` with credentials, or a same-origin proxy.'], code: { lang: 'js', tags: ['http', 'security'], src: 'res.setHeader(\'Vary\', \'Origin\');\nif (ALLOWED.has(req.headers.origin)) {\n  res.setHeader(\'Access-Control-Allow-Origin\', req.headers.origin);\n}' } },
   });

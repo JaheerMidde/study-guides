@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'What is cross-site scripting (XSS)?',
     concepts: ['security', 'html', 'browser'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain one of the most common security holes of websites, find it in code, and close it.',
     ask: ['What is **XSS**, and what could an attacker do with it?', 'How do **stored**, **reflected** and **DOM-based** XSS differ?', 'What does **React** protect, and what does it not?', 'Which **extra layers** limit the damage?'],
     plain: 'A user writes a comment. How can a comment turn into a program that runs in the browsers of all others?',
@@ -25,7 +25,9 @@
       need: 'The whole problem is one confusion: the browser takes **text** for **code**. Everything in this guide serves to keep the two apart.'
     },
     words: [
-      ['XSS', 'Cross-site scripting: foreign text runs as code on your page.'], ['Sink', 'A place that turns text into code, for example `innerHTML`.'], ['Encoding', 'Writing special characters so that they are only shown.'], ['Sanitising', 'Removing everything dangerous from HTML.'], ['Stored XSS', 'The harmful text is saved on the server.'], ['Reflected XSS', 'It comes back directly from the request.'], ['DOM-based XSS', 'Only the script in the page makes the mistake.'], ['CSP', 'Content Security Policy: a header that says which scripts may run.']
+      ['XSS', 'Cross-site scripting: foreign text runs as code on your page.'], ['Sink', 'A place that turns text into code, for example `innerHTML`.'], ['Encoding', 'Writing special characters so that they are only shown.'], ['Sanitising', 'Removing everything dangerous from HTML.'], ['Stored XSS', 'The harmful text is saved on the server.'], ['Reflected XSS', 'It comes back directly from the request.'], ['DOM-based XSS', 'Only the script in the page makes the mistake.'], ['CSP', 'Content Security Policy: a header that says which scripts may run.'],
+      ['Source', 'A place from which foreign text comes into your code.'],
+      ['Mutation XSS', 'Text that is harmless when it is checked and becomes dangerous when it is read a second time.']
     ],
     big: [
       { figure: 'way' },
@@ -56,6 +58,32 @@
         ]
       },
       {
+        title: 'From the source to the sink',
+        body: [
+          'A sink alone is not a hole. The hole is the **way** from a place with foreign text to a place that runs it. So learn the beginning of the way as well:',
+          { word: ['Source', 'A place whose content somebody else can decide.'] },
+          { table: { title: 'Sources that people forget', head: ['Source', 'Who decides about it?'], rows: [
+            ['`location.search`, `location.hash`', 'whoever has written the link'],
+            ['`document.referrer`, `window.name`', 'the page before'],
+            ['`event.data` in a `message` listener', '**any** page that has a connection to your window'],
+            ['`localStorage`', 'an earlier hole, or a colleague who saved it without checking'],
+            ['The answer of your own API', 'whoever has typed it in at some time'],
+            ['The name of an uploaded file', 'the user, for example `<img src=x onerror=…>.png`']
+          ] } },
+          'The case with `message` comes up often in interviews. A small widget listens for messages and shows them:',
+          { lines: { title: 'Three checks', lang: 'js', rows: [
+            ["window.addEventListener('message', event => {", 'Listens for messages from other windows.'],
+            ["  if (event.origin !== 'https://widget.example') return;", '**1. Who** sends it? Without this line, everybody could.'],
+            ["  if (typeof event.data?.text !== 'string') return;", '**2. What** is it? Only accept the expected shape.'],
+            ['  box.textContent = event.data.text;', '**3. Where** does it go? As text, never into `innerHTML`.'],
+            ['});', 'The end.']
+          ] } },
+          { play: { id: 'flow', title: 'Try it: follow the way', task: 'The last two are safe for different reasons. Which ones?', js: "const paths = [\n  ['location.hash', 'innerHTML'],\n  ['event.data (no origin check)', 'eval'],\n  ['API answer', 'textContent'],\n  ['constant in the code', 'innerHTML'],\n];\nconst foreign = source => !source.startsWith('constant');\nconst runs = sink => ['innerHTML', 'eval', 'href'].includes(sink);\n\nfor (const [source, sink] of paths) {\n  console.log(foreign(source) && runs(sink) ? 'HOLE' : 'ok  ', source, '->', sink);\n}" } },
+          'In a review, go **backwards**: search for the sinks, because there are only a few of them. From each one, ask where the value comes from.',
+          { think: { q: '"The text comes from our own database, so it is safe." Is that right?', a: 'No. Somebody has written it into the database, and that can be a user from years ago. What counts is who decided the content and not where it lies.' } }
+        ]
+      },
+      {
         title: 'The right protection for each place',
         body: [
           { word: ['Encoding', '`<` becomes `&lt;`. The browser then shows a `<` and does not start a tag.'] },
@@ -77,6 +105,36 @@
         ]
       },
       {
+        title: 'Harmless when checked, dangerous when read',
+        body: [
+          'Why should nobody write a cleaner themselves? Because the browser **repairs** HTML, and its repair can make something new out of the text.',
+          { word: ['Mutation XSS', 'The cleaner reads the HTML and finds nothing bad. It writes the result as text. Then `innerHTML` reads this text a **second** time and builds another tree out of it. Suddenly a dangerous tag stands outside of the harmless one.'] },
+          { play: { id: 'twice', title: 'Try it: the browser changes your HTML', task: 'Compare the input and the output. Which parts did the browser add or move?', html: "<pre id=\"out\"></pre>\n<script>\n  const box = document.createElement('div');\n  const show = html => {\n    box.innerHTML = html;\n    document.querySelector('#out').textContent += html + '\\n   -> ' + box.innerHTML + '\\n';\n  };\n  show('<p>One<div>Two</div>');\n  show('<table><b>Bold</b><tr><td>Cell</td></tr></table>');\n  show('<a title=\"x>y\">link');\n</script>" } },
+          'Look at the second line: the browser has moved `<b>` **out of** the table. An attacker looks for combinations of such moves, often with `<svg>`, `<math>` and `<style>`, because other reading rules apply inside them.',
+          'What follows from this:',
+          { list: ['Use DOMPurify and keep it up to date. Its authors collect exactly such cases.', 'Do not change the text after the cleaning, not even with a small `replace`.', 'If possible, let the cleaner give you finished elements and no text: `RETURN_DOM_FRAGMENT: true`. Then nothing is read twice.'] },
+          "Browsers are also getting a cleaner of their own, `element.setHTML(text)`. It cleans and inserts in one step, so there is no second reading. Not all browsers have it yet, so ask before you use it: `'setHTML' in Element.prototype`.",
+          { think: { q: 'You clean on the server when saving, and show it three years later. What is the danger?', a: 'Browsers and attacks have changed since then. Clean when **showing**, with a current version.' } }
+        ]
+      },
+      {
+        title: 'Files from users',
+        body: [
+          'A user uploads a profile picture. The file is called `me.svg`. An SVG looks like a picture, but it is **text with tags**, and it may contain a `<script>`:',
+          { code: { label: 'me.svg', lang: 'html', src: "<svg xmlns=\"http://www.w3.org/2000/svg\">\n  <circle cx=\"5\" cy=\"5\" r=\"5\" />\n  <script>steal()</script>\n</svg>" } },
+          { table: { title: 'How is the file shown?', head: ['Way', 'Does the script run?'], rows: [
+            ['`<img src="me.svg">`', 'no. In an `img` the browser never runs scripts.'],
+            ['`background-image`', 'no'],
+            ['Opened directly in a tab: `/uploads/me.svg`', '**yes, on your origin**'],
+            ['Written into the page as HTML', '**yes**']
+          ] } },
+          'The third row is the trap. The attacker does not need your page. They send around the link to the file, and it lies on **your** domain, so it has the rights of your page. The same applies to uploaded `.html` files.',
+          'What helps, best of all together:',
+          { list: ['**Another domain** for files of users, for example `example-usercontent.com`. There is nothing to steal.', 'Send them with `Content-Disposition: attachment`, so that they are downloaded and not opened.', 'Send `X-Content-Type-Options: nosniff`, so that the browser does not guess a "picture" to be HTML.', 'For profile pictures: allow only PNG, JPEG and WebP, and let the server draw the picture anew.'] },
+          { think: { q: 'You only check that the name ends in `.png`. Why is this not enough?', a: 'The name says nothing about the content. The server must look into the file, decide the type itself, and send this type with it.' } }
+        ]
+      },
+      {
         title: 'What React does for you',
         body: [
           'React encodes everything that you write in curly brackets. `<p>{comment}</p>` is safe, whatever is in it.',
@@ -92,7 +150,7 @@
           'Everybody makes a mistake at some time. So you build layers that limit the damage:',
           { word: ['CSP', 'Even if foreign code gets into the page, the browser refuses to run it.'] },
           { lines: { title: 'A strict CSP', lang: 'http', rows: [
-            ['Content-Security-Policy:', ''],
+            ['Content-Security-Policy:', 'The name of the header. The rules follow.'],
             ["script-src 'nonce-R4nd0m' 'strict-dynamic';", 'Only scripts with this secret value may run. The server makes a new one for each page view.'],
             ["object-src 'none'; base-uri 'none'", 'Closes two old side entrances.']
           ] } },
@@ -130,7 +188,9 @@
       { wrong: 'Encoding when saving.', right: 'When showing, because only then do you know the place.' },
       { wrong: 'React cannot have XSS.', right: '`dangerouslySetInnerHTML`, links and refs remain your job.' },
       { wrong: 'Writing the sanitiser yourself with a regular expression.', right: 'DOMPurify, with a short list of allowed tags.' },
-      { wrong: 'With a CSP the hole does not matter.', right: 'The CSP limits the damage. The mistake must be repaired all the same.' }
+      { wrong: 'With a CSP the hole does not matter.', right: 'The CSP limits the damage. The mistake must be repaired all the same.' },
+      { wrong: 'Showing uploaded SVG or HTML files under your own domain.', right: 'Use another domain, and send them as a download.' },
+      { wrong: 'Changing the text once more after DOMPurify.', right: 'Cleaning is the last step. Every later change can make something dangerous out of it.' }
     ],
     say: [
       'XSS means that foreign text runs as code on my page. The script then has all the rights of the logged-in user. It is caused by places that read text as HTML, for example innerHTML.',
@@ -141,7 +201,9 @@
       ['Is `textContent` always safe?', 'On normal elements yes. Not on a `<script>` or `<style>` element, because there the text is the code.'],
       ['Where do you sanitise: on the server or in the browser?', 'Where the HTML is put into the page, and as the last step. Both together do no harm.'],
       ['Why must the nonce be new at each page view?', 'If it were always the same, the attacker could write it into their own script.'],
-      ['What do you do if you find an XSS hole on the live site?', 'Close the place first, then remove the stored harmful texts, end all logins, and check what has been read.']
+      ['What do you do if you find an XSS hole on the live site?', 'Close the place first, then remove the stored harmful texts, end all logins, and check what has been read.'],
+      ['What is mutation XSS?', 'Text that is harmless for the cleaner, but the browser builds another tree when it reads it again. So I use a well-kept library and let it return finished nodes.'],
+      ['Is an uploaded SVG dangerous?', 'In an `img` it is not. If it is opened directly on my domain, its scripts run with the rights of my page. So files of users go to a domain of their own.']
     ],
     quiz: [
       ['Which one is safe: `innerHTML` or `textContent`?', '`textContent`.'],
@@ -149,7 +211,8 @@
       ['What does `<` become when it is encoded?', '`&lt;`.'],
       ['What do you check in the link of a user?', 'The protocol: only `https:` or `http:`.'],
       ['Which React attribute is dangerous?', '`dangerouslySetInnerHTML`.'],
-      ['What does `HttpOnly` prevent?', 'That a script reads the cookie.']
+      ['What does `HttpOnly` prevent?', 'That a script reads the cookie.'],
+      ['Where do you begin when you search for DOM-based XSS?', 'At the sinks, such as `innerHTML`. From there backwards to the source of the value.']
     ],
     takeaways: [
       'XSS = foreign text runs as code.',
@@ -227,7 +290,9 @@
       ['React: dangerouslySetInnerHTML', 'https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html'],
       ['DOMPurify', 'https://github.com/cure53/DOMPurify'],
       ['webstatus.dev: setHTML and the built-in sanitiser', 'https://webstatus.dev/features/sanitizer'],
-      ['webstatus.dev: Trusted types', 'https://webstatus.dev/features/trusted-types']
+      ['webstatus.dev: Trusted types', 'https://webstatus.dev/features/trusted-types'],
+      ['OWASP: DOM based XSS Prevention', 'https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html'],
+      ['MDN: Element.setHTML()', 'https://developer.mozilla.org/en-US/docs/Web/API/Element/setHTML']
     ],
     portal: {
       good: ['XSS is outside data run as code in your site: stored, reflected or DOM-based. Encode by context, use safe sinks, sanitise wanted HTML.', 'CSP, Trusted Types and `HttpOnly` are extra layers. React does not protect `dangerouslySetInnerHTML` or your own sinks.'],

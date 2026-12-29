@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Cookies, SameSite and CSRF: how the browser decides what to send',
     concepts: ['security', 'cookies', 'http', 'browser'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain when a browser sends a cookie, how a foreign page can misuse this (CSRF), and how you protect your website.',
     ask: ['How could a **foreign page** change your account without knowing the password?', 'What is the difference between **Strict**, **Lax** and **None**?', 'What is the difference between **same site** and **same origin**?', 'The cookie has `SameSite=Lax`. What does the **server** still have to check?'],
     plain: 'You are logged in to a website. In another tab you open a strange page. Can this page change something in your account? Without protection: yes. How, and how do you prevent it?',
@@ -25,7 +25,10 @@
       need: 'The whole attack rests on one property of cookies: the browser sends them **by itself**. We look at this property first, then at the attack, and then build three protections.'
     },
     words: [
-      ['Cookie', 'A small text that the server gives to the browser, and that the browser sends back with every request.'], ['Session cookie', 'The cookie that shows: this person is logged in.'], ['CSRF', 'A foreign page makes your browser send a request to a website where you are logged in.'], ['SameSite', 'A setting of the cookie: may it go along with requests from foreign pages?'], ['Origin', 'Protocol, host and port together: `https://shop.example.com`.'], ['Site', 'Only the main name: `example.com`, with all its subdomains.'], ['Sec-Fetch-Site', 'A header in which the browser says where a request comes from.'], ['CSRF token', 'A secret number in your own form that a foreign page does not know.'], ['HttpOnly', 'JavaScript cannot read this cookie.']
+      ['Cookie', 'A small text that the server gives to the browser, and that the browser sends back with every request.'], ['Session cookie', 'The cookie that shows: this person is logged in.'], ['CSRF', 'A foreign page makes your browser send a request to a website where you are logged in.'], ['SameSite', 'A setting of the cookie: may it go along with requests from foreign pages?'], ['Origin', 'Protocol, host and port together: `https://shop.example.com`.'], ['Site', 'Only the main name: `example.com`, with all its subdomains.'], ['Sec-Fetch-Site', 'A header in which the browser says where a request comes from.'], ['CSRF token', 'A secret number in your own form that a foreign page does not know.'], ['HttpOnly', 'JavaScript cannot read this cookie.'],
+      ['Double-submit cookie', 'The same secret value in a cookie and in a header. The server compares both.'],
+      ['Partitioned', 'A cookie of an embedded page is kept separately for each page around it.'],
+      ['Session fixation', 'An attacker gives the victim a session id that they already know.']
     ],
     big: [
       { figure: 'attack' },
@@ -84,6 +87,31 @@
         ]
       },
       {
+        title: 'Cookies in a foreign frame: Partitioned',
+        body: [
+          'You offer a chat that others embed in an iframe. For the browser, your cookie is then a **third-party cookie**. In the past, advertising used such cookies to follow people from page to page. That is why Safari and Firefox block or separate them.',
+          { word: ['Partitioned', 'With this word in `Set-Cookie`, the browser keeps a separate cookie for **each page around it**. The chat in shop A and the chat in shop B know nothing about each other.'] },
+          { code: { label: 'a cookie for an embedded page', lang: 'http', src: 'Set-Cookie: __Host-chat=9k2; Path=/; Secure; HttpOnly; SameSite=None; Partitioned', notes: ['**`SameSite=None`** is necessary, because the page around it is a foreign one. **`Secure`** is required for both words.'] } },
+          'The technique is also called **CHIPS**, short for "cookies having independent partitioned state". So the chat can keep its state while the visitor moves around in shop A. But nobody can be followed.',
+          'With `SameSite=None` the first protection is missing. So here you need the check on the server or a token.',
+          { think: { q: 'The visitor has logged in to your chat in shop A. Are they logged in in shop B too?', a: 'No. There it is another cookie. This is exactly what is wanted.' } }
+        ]
+      },
+      {
+        title: 'When the login begins and ends',
+        body: [
+          'Two mistakes have nothing to do with foreign forms, but with the **life** of the session.',
+          { word: ['Session fixation', "The attacker first gets a session id from your server, for example `s=77`. They plant this id in the victim's browser. The victim logs in. If the server keeps `77`, the attacker is logged in as well, because they know the id."] },
+          'The remedy is one line: **a new id at each login**, and the old one becomes invalid. Do the same when somebody gets more rights, for example as an admin.',
+          { play: { id: 'fixation', title: 'Try it: plant an id', task: 'Take out the line that deletes the old id and the one that makes a new one.', js: "const sessions = new Map([['77', { user: null }]]);        // the attacker has fetched this one\nlet counter = 100;\n\nfunction login(oldId, user) {\n  sessions.delete(oldId);                                  // the old one is dead\n  const id = String(++counter);                            // in real life: random\n  sessions.set(id, { user });\n  return id;\n}\n\nconst victim = login('77', 'Asha');\nconsole.log('victim, id', victim, '->', sessions.get(victim)?.user);\nconsole.log('attacker, id 77 ->', sessions.get('77')?.user ?? 'nothing');" } },
+          '**The logout.** Three things belong to it:',
+          { ordered: ['End the session **on the server**. If only the cookie disappears, a copy keeps on working.', 'Delete the cookie: the same name, the same `Path`, and `Max-Age=0`. If the path is different, the old cookie stays.', 'Empty the storage of the page. The header `Clear-Site-Data: "cache", "storage"` does this in one step.'] },
+          'And the logout is a change, so it needs `POST`. With a `GET`, a foreign page could log out your visitors with a simple picture. This is not dangerous, but a nuisance.',
+          'There is also the reverse, **login CSRF**: a foreign page logs the victim in to the account of the **attacker**. The victim then types in their address there, and the attacker can read it. So protect the login form too.',
+          { think: { q: 'After the logout, the user presses Back and sees the old account page. Why?', a: 'The browser showed the page from its memory, without a request. Send personal pages with `Cache-Control: no-store`, or check in the event `pageshow` whether the session still exists.' } }
+        ]
+      },
+      {
         title: 'The server looks where it comes from',
         body: [
           { word: ['Sec-Fetch-Site', 'The browser adds this header to every request. A page cannot forge it. Values: `same-origin`, `same-site`, `cross-site`, and `none` (typed in by a person).'] },
@@ -92,6 +120,19 @@
           { word: ['CSRF token', 'The older way: the server puts a secret number into each form and compares it. A foreign page does not know it. Many frameworks do this for you.'] },
           { demo: 1 },
           { think: { q: 'Do these protections help against XSS?', a: 'No. With XSS the foreign code runs in **your** page. Then everything looks like a real request.' } }
+        ]
+      },
+      {
+        title: 'Two more protections that you will meet',
+        body: [
+          '**A header of your own.** A foreign form can only send three kinds of content, and it cannot set any headers. A foreign `fetch` with a header such as `X-Requested-With` first triggers the CORS question (the preflight). Your server does not allow it, so the real request never comes.',
+          'So a simple rule is enough: "Every change needs the header `X-App: web`." Your own code always sends it. This only works as long as your CORS list is strict, and as long as **no** route forgets the check.',
+          '**Two equal values.** Some servers do not want to remember a token for each session:',
+          { word: ['Double-submit cookie', 'The server sets a random value in a cookie that JavaScript may read. Your page reads it and sends it **once more** as a header. The server only compares: are both the same?'] },
+          'Why does this work? A foreign page can make the browser **send** your cookie. But it cannot **read** it, so it cannot write the value into the header.',
+          { play: { id: 'double', title: 'Try it: compare cookie and header', task: 'The attacker may place a cookie from `blog.example.com`. Which request then gets through? Repair it with a signature.', js: "const cookieOf = text => Object.fromEntries(text.split('; ').map(p => p.split('=')));\n\nfunction allowed(headers) {\n  const inCookie = cookieOf(headers.cookie ?? '').csrf;\n  const inHeader = headers['x-csrf'];\n  return Boolean(inCookie) && inCookie === inHeader;\n}\n\nconsole.log('own page:      ', allowed({ cookie: 'session=8f; csrf=k71', 'x-csrf': 'k71' }));\nconsole.log('foreign form:  ', allowed({ cookie: 'session=8f; csrf=k71' }));\nconsole.log('planted cookie:', allowed({ cookie: 'session=8f; csrf=evil', 'x-csrf': 'evil' }));" } },
+          'The last line shows the weak point. A subdomain can place a cookie for the whole site. So sign the value together with the session id. Then an attacker cannot make a matching one. This is called a **signed** double-submit cookie.',
+          { think: { q: 'Which of all these protections would you take in a new project?', a: '`SameSite=Lax`, and one check of `Sec-Fetch-Site` and `Origin` in front of all routes. A token only if the framework brings it along, or if old browsers are important.' } }
         ]
       }
     ],
@@ -127,7 +168,9 @@
       { wrong: 'We use `POST`, so nobody can fake it.', right: 'A hidden form also sends `POST`.' },
       { wrong: '`Lax` is the standard everywhere.', right: 'Not in Firefox and Safari. Write it down.' },
       { wrong: 'With `Strict` nothing can happen.', right: 'Every subdomain is the same site. The server must check as well.' },
-      { wrong: 'A link `/delete?id=7` is practical.', right: '`GET` only reads. `Lax` sends the cookie with links.' }
+      { wrong: 'A link `/delete?id=7` is practical.', right: '`GET` only reads. `Lax` sends the cookie with links.' },
+      { wrong: 'Keeping the session id of before the login.', right: 'Create a new one at each login, and delete the old one.' },
+      { wrong: 'Only deleting the cookie at the logout.', right: 'End the session on the server, otherwise a copied cookie goes on working.' }
     ],
     say: [
       'With CSRF a foreign page makes my browser send a request to a website where I am logged in. The browser attaches the cookie by itself. The page cannot read the answer, but the change has happened.',
@@ -138,7 +181,10 @@
       ['After paying, the provider sends people back with a `POST`, and they are logged out. Why?', 'A foreign `POST` comes without the `Lax` cookie. Answer with a redirect: the following `GET` is a normal navigation and has the cookie.'],
       ['Do you need CSRF protection if you send a token in the `Authorization` header?', 'Not for this attack, because the browser does not attach this header by itself. But then the token must be stored somewhere, which brings other risks.'],
       ['How do you test this?', 'An automatic test sends a `POST` with `Sec-Fetch-Site: cross-site` to every route and expects 403. And another one checks the cookie line.'],
-      ['What is a third-party cookie?', 'A cookie of another site than the one in the address bar. Safari and Firefox block or separate many of them, so do not rely on `None`.']
+      ['What is a third-party cookie?', 'A cookie of another site than the one in the address bar. Safari and Firefox block or separate many of them, so do not rely on `None`.'],
+      ['How does a double-submit cookie work?', 'The same random value is in a cookie and in a header. A foreign page can make the browser send the cookie but cannot read it, so its header is missing. It should be signed with the session id.'],
+      ['Why does a header of your own protect against CSRF?', 'A form cannot set it, and a foreign `fetch` with it needs a preflight. My server refuses this one.'],
+      ['What is session fixation?', 'The attacker plants an id that they know. If the server keeps it at the login, they are in too. So there is a new id at each login.']
     ],
     quiz: [
       ['By what does the browser decide whether a cookie goes along?', 'By the target of the request, and by `SameSite`.'],
@@ -146,7 +192,8 @@
       ['Are `shop.example.com` and `blog.example.com` the same origin?', 'No. But the same site.'],
       ['Which header tells the server where a request comes from?', '`Sec-Fetch-Site`, and `Origin` in older browsers.'],
       ['What does `HttpOnly` do?', 'JavaScript cannot read the cookie.'],
-      ['Which protection helps against XSS?', 'None of these. That needs its own.']
+      ['Which protection helps against XSS?', 'None of these. That needs its own.'],
+      ['What does `Partitioned` do?', 'The cookie of an embedded page is kept separately for each surrounding page.']
     ],
     takeaways: [
       'The browser sends cookies by itself.',
@@ -212,7 +259,9 @@
       ['web.dev: "Same-site" and "same-origin"', 'https://web.dev/articles/same-site-same-origin'],
       ['Public Suffix List', 'https://publicsuffix.org/'],
       ['Go: net/http CrossOriginProtection', 'https://pkg.go.dev/net/http#CrossOriginProtection'],
-      ['MDN: Fetch metadata', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Fetch_metadata']
+      ['MDN: Fetch metadata', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Fetch_metadata'],
+      ['OWASP: CSRF Prevention', 'https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html'],
+      ['MDN: Cookies Having Independent Partitioned State (CHIPS)', 'https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Privacy_sandbox/Partitioned_cookies']
     ],
     portal: {
       good: ['The browser attaches cookies by target, not by who asked. `SameSite=Lax` stops foreign forms, fetch and pictures, but lets links through, so `GET` must never change anything. Write it down: only Chrome and Edge assume Lax.', 'Same site is wider than same origin: a subdomain gets even `Strict` cookies. So the server checks `Sec-Fetch-Site` (accept `same-origin`, `none`), otherwise `Origin`, once in front of all routes. `__Host-`, `Secure`, `HttpOnly`.'],

@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Polling, long polling, Server-Sent Events and WebSockets compared',
     concepts: ['network', 'architecture', 'realtime', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you know four ways to bring new data to an open page, and you can say which one fits.',
     ask: ['How do **polling, long polling, Server-Sent Events and WebSockets** work?', 'What **delay** and what **load** does each one cause?', 'How do you **reconnect** without missing something?', 'Which one would you choose for a live price, and which for a chat?'],
     plain: 'Something changes on the server. The page is already open. How does it learn about it?',
@@ -25,7 +25,9 @@
       need: 'Here is the problem: with normal HTTP, the server can **never begin**. It may only answer. All four techniques are ways to deal with this.'
     },
     words: [
-      ['Polling', 'Asking again and again at fixed intervals.'], ['Long polling', 'The server waits with its answer until there is something new.'], ['Server-Sent Events (SSE)', 'One answer that never ends: the server keeps writing.'], ['EventSource', 'The object in the browser for SSE.'], ['WebSocket', 'A line on which both sides can send at any time.'], ['Heartbeat', 'A small sign of life, so that the line stays open.'], ['Back-off', 'Waiting longer after each failed try.'], ['Jitter', 'A little randomness in the waiting time.']
+      ['Polling', 'Asking again and again at fixed intervals.'], ['Long polling', 'The server waits with its answer until there is something new.'], ['Server-Sent Events (SSE)', 'One answer that never ends: the server keeps writing.'], ['EventSource', 'The object in the browser for SSE.'], ['WebSocket', 'A line on which both sides can send at any time.'], ['Heartbeat', 'A small sign of life, so that the line stays open.'], ['Back-off', 'Waiting longer after each failed try.'], ['Jitter', 'A little randomness in the waiting time.'],
+      ['WebRTC', 'A direct connection between two browsers, for example for video calls.'],
+      ['WebTransport', 'A newer line to the server that can also send without a guarantee.']
     ],
     big: [
       { figure: 'four' },
@@ -81,6 +83,22 @@
         ]
       },
       {
+        title: 'What happens inside a WebSocket?',
+        body: [
+          'It begins as a completely normal `GET`. Two headers ask for a change of the protocol:',
+          { lines: { title: 'The start', lang: 'text', rows: [
+            ['GET /chat HTTP/1.1', 'The browser asks as always.'],
+            ['Upgrade: websocket', '"I would like to speak another protocol."'],
+            ['Sec-WebSocket-Key: dGhlIHNhbXBsZQ==', 'A random value. With it the browser checks that the server has really understood.'],
+            ['101 Switching Protocols', 'The server agrees. From now on the same line speaks WebSocket.']
+          ] } },
+          'Afterwards there are no headers any more. Each message is a small **frame**: 2 to 14 bytes at the front, then the content. A normal request often carries more than 500 bytes of headers. This is why WebSockets are so light if many small messages travel.',
+          'But some things that HTTP gives you for free are now missing. There is no status code, no cache, and no answer that belongs to a question. If you need an answer to a message, you have to number them yourself:',
+          { play: { id: 'reply', title: 'Try it: question and answer over one line', task: 'What is missing if the answer never comes? Add a time limit.', js: "let nextId = 1;\nconst waiting = new Map();\nconst line = { send: text => setTimeout(() => receive(serverAnswer(text)), 20) };    // a pretend line\nfunction serverAnswer(text) { const m = JSON.parse(text); return JSON.stringify({ replyTo: m.id, data: 'saved: ' + m.text }); }\n\nfunction ask(text) {\n  const id = nextId++;\n  return new Promise(done => { waiting.set(id, done); line.send(JSON.stringify({ id, text })); });\n}\nfunction receive(raw) {\n  const m = JSON.parse(raw);\n  waiting.get(m.replyTo)?.(m.data);\n  waiting.delete(m.replyTo);\n}\n\nask('Hello').then(answer => console.log(answer));\nask('How are you?').then(answer => console.log(answer));" } },
+          { think: { q: 'The line breaks while two questions are waiting. What happens to their promises?', a: 'Nothing. They wait for ever. So go through `waiting` at `onclose` and reject all of them, so that the page can show an error.' } }
+        ]
+      },
+      {
         title: 'Connecting again',
         body: [
           'Lines **always** break at some point: a tunnel, a change of the Wi-Fi, a new version of the server. So plan for it.',
@@ -99,6 +117,24 @@
           'Do not take the most powerful technique, but **the simplest one that is quick enough**. Interviewers like this sentence.',
           'And think of people: if a price changes ten times per second, a screen reader must not read out each one. Announce only important changes.',
           { think: { q: 'The interviewer says "notifications". What do you ask first?', a: 'How quickly must they arrive? If 30 seconds are fine, polling is enough. If immediately, SSE.' } }
+        ]
+      },
+      {
+        title: 'Two special ones: WebRTC and WebTransport',
+        body: [
+          'All four ways so far go through your server and deliver every message in the right order. For two cases this is not ideal.',
+          { word: ['WebRTC', 'Two browsers talk **directly** to each other. This is how video calls work. Picture and sound do not take the way over your server, so the delay is smaller.'] },
+          'Your server is still needed for the start. The two browsers have to find each other and exchange their addresses, usually over a WebSocket. If a company network does not allow the direct way, a helper server in between passes everything on.',
+          { word: ['WebTransport', 'A line to the server on the basis of HTTP/3. It can have several streams at the same time, and it can send **without a guarantee**: what is lost stays lost.'] },
+          'Without a guarantee, is that not worse? Think of a game that sends the position 30 times per second. If one message is lost, the next one is already on the way. With a WebSocket, all later messages would wait until the lost one has been sent again.',
+          { table: { title: 'The special cases', head: ['Task', 'Choice'], rows: [
+            ['A video call between two people', 'WebRTC'],
+            ['A call with 50 people', 'WebRTC to a server that distributes'],
+            ['Positions in a quick game', 'WebTransport, with WebSocket as a replacement'],
+            ['Chat, cursors, documents', 'WebSocket is enough']
+          ] } },
+          'WebTransport is young: only since March 2026 do all current browsers have it. So keep a WebSocket as a replacement for older ones.',
+          { think: { q: 'Why not simply use WebRTC for a chat with 50 people?', a: 'Each browser would have to keep a line to 49 others. And whoever is offline would get nothing, because no server has stored the messages.' } }
         ]
       }
     ],
@@ -132,7 +168,8 @@
       { wrong: '`setInterval` with `fetch`.', right: 'Set the next timer only when the answer is there.' },
       { wrong: 'Connecting again immediately after a break.', right: 'Wait longer each time, with some randomness.' },
       { wrong: 'Forgetting to close the line.', right: 'Close it in the cleanup function of the effect.' },
-      { wrong: 'A WebSocket connects again by itself.', right: 'No. Only `EventSource` does that.' }
+      { wrong: 'A WebSocket connects again by itself.', right: 'No. Only `EventSource` does that.' },
+      { wrong: 'Sending a question over a WebSocket and taking the next message as its answer.', right: 'Give each question a number, and let the answer name it. Others can come in between.' }
     ],
     say: [
       'With polling the page asks regularly. That is simple, but it is late and causes many empty requests. With long polling the server holds the question open until there is something.',
@@ -143,7 +180,9 @@
       ['Why not WebSockets for everything?', 'More work: connecting again, catching up, checking the login. And normal tools such as status codes and caches do not work there.'],
       ['How do you limit the load of polling?', 'Longer intervals, pause in hidden tabs, and a `304` or a cached answer from the CDN.'],
       ['How do you avoid a line for each tab?', 'One tab holds the line and passes everything on to the others with `BroadcastChannel`.'],
-      ['What do you show while there is no connection?', 'The last data with a note "Not connected. As of 10:42". Never old data without a note.']
+      ['What do you show while there is no connection?', 'The last data with a note "Not connected. As of 10:42". Never old data without a note.'],
+      ['When would you choose WebRTC?', 'For video and sound between people, because it goes directly and with little delay. My server only helps with the start.'],
+      ['What does WebTransport offer that a WebSocket does not?', 'Several independent streams and messages without a guarantee. So one lost packet does not hold up the others.']
     ],
     quiz: [
       ['Which technique asks at fixed intervals?', 'Polling.'],
@@ -151,7 +190,8 @@
       ['Which one connects again by itself?', 'SSE with `EventSource`.'],
       ['5,000 pages ask every 5 seconds. How many requests per second?', '1,000.'],
       ['What is jitter good for?', 'So that not all come back at the same moment.'],
-      ['Why does each message get a number?', 'To send what was missed, and to recognise duplicates.']
+      ['Why does each message get a number?', 'To send what was missed, and to recognise duplicates.'],
+      ['Which status code starts a WebSocket?', '101 Switching Protocols.']
     ],
     takeaways: [
       'First ask: who sends, and how quickly?',
@@ -231,7 +271,9 @@
       ['nginx: proxy module', 'https://nginx.org/en/docs/http/ngx_http_proxy_module.html'],
       ['nginx: WebSocket proxying', 'https://nginx.org/en/docs/http/websocket.html'],
       ['AWS Architecture Blog: Exponential backoff and jitter', 'https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/'],
-      ['WAI: Understanding status messages', 'https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html']
+      ['WAI: Understanding status messages', 'https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html'],
+      ['MDN: WebTransport API', 'https://developer.mozilla.org/en-US/docs/Web/API/WebTransport_API'],
+      ['MDN: WebRTC API', 'https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API']
     ],
     portal: { good: ['SSE for one-way push with built-in reconnect and `Last-Event-ID`, ordinary POST for actions, WebSockets for frequent two-way traffic, polling when seconds of delay are fine.', 'Number messages, replay after reconnect, back off with jitter, send heartbeats and check `Origin`.'], code: { lang: 'js', tags: ['network', 'realtime', 'architecture'], src: 'const limit = Math.min(30000, 1000 * 2 ** tries++);\nsetTimeout(open, Math.random() * limit); // back-off with full jitter' } },
   });

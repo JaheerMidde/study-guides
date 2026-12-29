@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Offset vs cursor pagination, and which one a feed needs',
     concepts: ['api', 'architecture', 'performance', 'database'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why page numbers go wrong in a feed, and how a cursor solves it.',
     ask: ['How do **offset** and **cursor** pagination work?', 'Why does a changing list show **duplicates** and **gaps** with page numbers?', 'Why does a cursor need a **unique second value**?', 'What can a cursor **not** do, and what then?'],
     plain: 'There are 100,000 posts. You load 20 at a time. How do you tell the server where to go on?',
@@ -72,12 +72,23 @@
           'If the piece ends exactly between the two, "earlier than 10:00" skips the second one. It never appears.',
           { word: ['Tie-breaker', 'So you sort by time **and** id, and the cursor contains both.'] },
           { lines: { title: 'The question to the database', lang: 'sql', rows: [
-            ['SELECT * FROM posts', ''],
+            ['SELECT * FROM posts', 'Take the posts.'],
             ['WHERE (created, id) < (?, ?)', 'Earlier, or at the same time with a smaller id.'],
             ['ORDER BY created DESC, id DESC', 'Newest first. In the same order as the comparison.'],
             ['LIMIT 21', 'One more than we show. Why comes in a moment.']
           ] } },
           { think: { q: 'Why does the id suit as the second value?', a: 'It exists only once. So the order is always clear, and nothing can lie "between".' } }
+        ]
+      },
+      {
+        title: 'Build the cursor yourself',
+        body: [
+          'The server makes one text out of time and id, so that the page does not have to know what is inside. Making and reading takes only a few lines:',
+          { play: { id: 'token', title: 'Try it: cursor there and back', task: 'Change one letter in the text. What should the server do then?', js: "function pack(post) {\n  return btoa(JSON.stringify({ t: post.created, id: post.id }));      // text out of the two values\n}\nfunction unpack(text) {\n  try {\n    const c = JSON.parse(atob(text));\n    if (typeof c.t !== 'number' || !Number.isInteger(c.id)) throw new Error();\n    return c;\n  } catch {\n    return null;                                                     // broken or changed: answer 400\n  }\n}\n\nconst cursor = pack({ created: 1830000000, id: 81 });\nconsole.log(cursor);\nconsole.log(JSON.stringify(unpack(cursor)));\nconsole.log(unpack('abc'));" } },
+          'Why the effort? Because nobody should build on the inside. If the page sent `?after=81`, somebody would soon calculate `81 - 20` themselves. Then you could never change the sorting. With an unreadable text you stay free.',
+          '`btoa` is **not encryption**. Everybody can read it. So nothing secret may be in it, and the server must check the values before it uses them.',
+          'The filter also belongs to the cursor. If somebody searches for "red" and then sends the same cursor with "blue", the place no longer fits. Good servers put the filter in and refuse a cursor that does not match.',
+          { think: { q: 'A cursor comes from a post that has been deleted meanwhile. What does the server answer?', a: 'Simply the next entries. It only compares values, `(created, id) < (…)`. The post itself is not needed.' } }
         ]
       },
       {
@@ -89,6 +100,17 @@
           'With a cursor, page 5,000 is therefore as fast as page 1. With an offset, the database must first run through 100,000 rows and throw them away.',
           { demo: 1 },
           { think: { q: 'The user asks for `?page=999999`. What does this mean for the server with an offset?', a: 'A lot of work for nothing. So limit the largest page.' } }
+        ]
+      },
+      {
+        title: 'See the difference in the database',
+        body: [
+          '"The offset is slow" is easy to say. Let us count which rows the database has to touch. An index is a sorted list, as in a book:',
+          { play: { id: 'rows', title: 'Try it: how many rows are touched?', task: 'From which page on does it become painful for you?', js: "const total = 1_000_000, limit = 20;\n\nfunction withOffset(page) {\n  const offset = (page - 1) * limit;\n  return offset + limit;                    // walk over all skipped rows, then read 20\n}\nfunction withCursor() {\n  const steps = Math.ceil(Math.log2(total)); // halve the sorted list until we are there\n  return steps + limit;                     // then read 20\n}\n\nfor (const page of [1, 100, 5000, 50000]) {\n  console.log('page', String(page).padEnd(6), 'offset:', String(withOffset(page)).padEnd(8), 'cursor:', withCursor());\n}" } },
+          'With an offset, the database walks through the sorted list and counts: 1, 2, 3 … It cannot jump to number 100,000, because the index is sorted by time and not numbered. With a cursor it knows the **value** and finds the place in about 20 steps.',
+          'This only works if the index fits the sorting exactly: `CREATE INDEX ON posts (created DESC, id DESC)`. Without it, the database sorts a million rows for each request, and the cursor does not help at all.',
+          'The same applies to the number of pages. "Page 3 of 50,000" needs a `COUNT(*)` over everything. For large tables, show "more than 10,000" or leave the number out.',
+          { think: { q: 'You filter by category as well. What must the index look like?', a: '`(category, created DESC, id DESC)`. First the column with "equal", then the ones for sorting. Then all rows of a category lie next to each other, already sorted.' } }
         ]
       },
       {
@@ -133,7 +155,8 @@
       { wrong: 'Only the time as a cursor.', right: 'Time and id, because times can be equal.' },
       { wrong: 'Counting all rows to know whether there is more.', right: 'Ask for one entry more than you need.' },
       { wrong: 'Keeping the cursor when the filter changes.', right: 'It belongs to one filter. Begin again.' },
-      { wrong: 'Putting new posts at the top while somebody is reading.', right: 'Show a button "2 new posts".' }
+      { wrong: 'Putting new posts at the top while somebody is reading.', right: 'Show a button "2 new posts".' },
+      { wrong: 'A cursor without a matching index.', right: 'Create an index on exactly the columns of the sorting, for example `(created, id)`.' }
     ],
     say: [
       'With an offset I say how many entries to skip. That is simple, and I can jump to a page. But if new entries arrive in between, positions move, and the user sees duplicates or misses something.',
@@ -152,7 +175,8 @@
       ['One is deleted. What happens?', 'You miss one.'],
       ['Why is the id in the cursor as well?', 'Because two entries can have the same time.'],
       ['How do you find out cheaply whether there is more?', 'Ask for one entry more.'],
-      ['What can a cursor not do?', 'Jump to a certain page.']
+      ['What can a cursor not do?', 'Jump to a certain page.'],
+      ['Is a Base64 cursor secret?', 'No. Everybody can read it. The server checks it like any input.']
     ],
     takeaways: [
       'Offset counts positions. Cursor remembers an entry.',

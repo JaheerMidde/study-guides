@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Where to store auth tokens: memory, cookies or localStorage',
     concepts: ['security', 'auth', 'cookies', 'storage'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can say where a login should be stored in the browser, and give reasons for it.',
     ask: ['Compare `localStorage`, **memory** and an **`HttpOnly` cookie**. What can a foreign script do in each case?', 'A cookie brings CSRF, a header does not. Why do people still **prefer the cookie**?', 'What is a **backend for the frontend**?', 'How do you **end** a login, now, on all devices?'],
     plain: 'After logging in, the browser must remember who you are. Many tutorials store a token in `localStorage`. Why do security people advise against it, and what is better?',
@@ -43,6 +43,24 @@
         ]
       },
       {
+        title: 'What does the signature do?',
+        body: [
+          'You saw that everybody can read a JWT. Then why does the server trust it? Because of the third part.',
+          'The server calculates a **fingerprint** of the first two parts, together with a secret key. Only it knows the key. When the token comes back, it calculates again and compares. If somebody has changed one letter, the results differ.',
+          { play: { id: 'sign', title: 'Try it: change a token', task: 'Give the attacker the real key. What do you see, and what follows for the key?', js: "// a toy fingerprint. Real ones use HMAC-SHA256 or RS256\nconst print = text => { let h = 7; for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };\nconst KEY = 'only the server knows this';\n\nconst make = data => { const body = btoa(JSON.stringify(data)); return body + '.' + print(body + KEY); };\nfunction read(token) {\n  const [body, signature] = token.split('.');\n  if (print(body + KEY) !== signature) return 'refused: changed';\n  const data = JSON.parse(atob(body));\n  return data.ends < 1830000000 ? 'refused: too old' : 'welcome, ' + data.role;\n}\n\nconst token = make({ user: 7, role: 'customer', ends: 1830000900 });\nconsole.log(read(token));\n\nconst [, signature] = token.split('.');\nconst forged = btoa(JSON.stringify({ user: 7, role: 'admin', ends: 1830000900 })) + '.' + signature;\nconsole.log(read(forged));\nconsole.log(read(make({ user: 7, role: 'customer', ends: 1 })));" } },
+          { table: { title: 'What must the server check?', head: ['Part', 'Question'], rows: [
+            ['signature', 'has nobody changed it?'],
+            ['`exp`', 'is it still valid? The time is in seconds, not milliseconds.'],
+            ['`iss` (issuer)', 'does it come from the right login server?'],
+            ['`aud` (audience)', 'is it meant for **my** API?'],
+            ['`alg`', 'is it the method that I expect? Never take the one from the token without a check.']
+          ] } },
+          'The last row was a famous hole. A token could say `"alg": "none"`, which means "I am not signed", and careless servers believed it. So use a known library and fix the method in it.',
+          'In the browser you check nothing of this. You may read the content, for example to show the name. But a decision about rights is made only by the server.',
+          { think: { q: 'Your page shows the admin menu if `role` is `admin` in the token. Is that a hole?', a: 'No, as long as the server checks each action. A user can change the page in their own browser, but this gives them only a menu and no rights.' } }
+        ]
+      },
+      {
         title: 'localStorage: one line is enough',
         body: [
           { word: ['XSS', 'Foreign code can get into your page, for example by an attacked npm package or a badly inserted comment. Then it can do everything that your code can do:'] },
@@ -61,6 +79,24 @@
           { stepper: 'refresh' },
           'That is much better. But a foreign script can listen to requests, or ask for a new token itself. It ends when the page is closed and the few minutes are over.',
           { think: { q: 'Why not give the access token a year, then you need no refresh token?', a: 'A stolen token would be valid for a year, and you could not take it back.' } }
+        ]
+      },
+      {
+        title: 'Several tabs, one login',
+        body: [
+          'In memory means: in **one** tab. If the user opens a second one, it knows nothing. It gets a token of its own through the refresh cookie. So far this is fine.',
+          'It becomes difficult with rotation, where each refresh token works only once. Two tabs wake up at the same moment and renew with the **same** cookie. The server sees the old token for the second time, thinks of a thief, and logs everybody out.',
+          'A lock helps. The browser has one that applies to all tabs of an origin:',
+          { lines: { title: 'Only one tab renews', lang: 'js', rows: [
+            ["await navigator.locks.request('refresh', async () => {", 'Wait until no other tab holds the lock "refresh".'],
+            ['  if (stillValid(token)) return;', 'Has somebody done it in the meantime? Then there is nothing to do.'],
+            ['  token = await renew();', 'Otherwise renew. All other tabs wait.'],
+            ['});', 'At the end, the lock opens by itself, even after an error.']
+          ] } },
+          'How does the second tab learn the new token? By a `BroadcastChannel`, a common line for all tabs of the origin. The first tab writes "here is the new one". The logout goes the same way: one tab says "logged out", and all go to the login page.',
+          'On the server you can add a small mercy: the old refresh token still works for some seconds after the exchange. This also covers the case that the answer was lost on the way.',
+          'With the backend for the frontend you need **none** of this. All tabs share the same cookie, and only the server renews. That is one more reason for it.',
+          { think: { q: 'The user logs out in tab 1. Tab 2 has been open for an hour. What does it show?', a: 'Without a message, it goes on showing the old data until the next request gets a 401. So send the logout to all tabs and empty the page there.' } }
         ]
       },
       {
@@ -124,7 +160,9 @@
       { wrong: 'Encrypt the token before storing it.', right: 'The key is in the page as well.' },
       { wrong: 'Cookies are unsafe because of CSRF.', right: 'CSRF can be solved. A stolen token cannot be taken back.' },
       { wrong: 'With `HttpOnly`, XSS is no longer a danger.', right: 'The cookie cannot be stolen, but it can be used in the open page.' },
-      { wrong: '"Log out" deletes the token in the browser.', right: 'End the session on the server.' }
+      { wrong: '"Log out" deletes the token in the browser.', right: 'End the session on the server.' },
+      { wrong: 'Letting each open tab renew the refresh token by itself.', right: 'Use a lock with `navigator.locks`, or let a small server do the renewing.' },
+      { wrong: 'Deciding in the browser what a user may do, because the JWT says `admin`.', right: 'Only show or hide things with it. The server checks each action.' }
     ],
     say: [
       'I compare the places by what a foreign script can do. In localStorage it takes the token with one line and uses it for weeks from anywhere.',
@@ -135,7 +173,9 @@
       ['How do people stay logged in for 30 days without a big risk?', 'Separate "we know you" from "you may do everything". For looking, the old session is enough. For money or a new password, ask again.'],
       ['How do you render a page on the server for somebody who is logged in?', 'The cookie comes along with the request for the page, so the server knows who it is. With a token in memory this would not work.'],
       ['What about a phone app?', 'There the token goes into the secure store of the system (Keychain or Keystore), not into a file.'],
-      ['When is `localStorage` still acceptable?', 'For things without value, such as a chosen theme. Never for something that opens an account.']
+      ['When is `localStorage` still acceptable?', 'For things without value, such as a chosen theme. Never for something that opens an account.'],
+      ['What does a server check in a JWT?', 'The signature with a fixed method, the end time, the issuer and the audience. Only then does it believe the content.'],
+      ['What is difficult with several tabs?', 'They can renew at the same time with the same refresh token. With rotation this looks like a theft. A common lock or a backend for the frontend solves it.']
     ],
     quiz: [
       ['How does a script steal a token from `localStorage`?', 'With one line that reads and sends it.'],
@@ -143,7 +183,8 @@
       ['What can a script not do with an `HttpOnly` cookie?', 'Read it and take it away.'],
       ['What does the browser hold with a backend for the frontend?', 'Only a random session id.'],
       ['Where must a session be ended?', 'On the server.'],
-      ['Why do access tokens live only for minutes?', 'So that a stolen one soon becomes worthless.']
+      ['Why do access tokens live only for minutes?', 'So that a stolen one soon becomes worthless.'],
+      ['In which unit is `exp` in a JWT?', 'In seconds since 1970. `Date.now()` gives milliseconds, so divide by 1000.']
     ],
     takeaways: [
       'Ask: what can a foreign script do?',
@@ -213,7 +254,8 @@
       ['MDN: Secure cookie configuration', 'https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/Cookies'],
       ['RFC 9700: Best Current Practice for OAuth 2.0 Security', 'https://www.rfc-editor.org/rfc/rfc9700.html'],
       ['MDN: Clear-Site-Data', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data'],
-      ['Google: Protecting cookies with Device Bound Session Credentials', 'https://blog.google/security/protecting-cookies-with-device-bound-session-credentials/?hl=en']
+      ['Google: Protecting cookies with Device Bound Session Credentials', 'https://blog.google/security/protecting-cookies-with-device-bound-session-credentials/?hl=en'],
+      ['MDN: Web Locks API', 'https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API']
     ],
     portal: {
       good: ['Compare the places by what XSS gets. `localStorage`: the token, usable for weeks from anywhere. Memory + `HttpOnly` refresh cookie: a script can listen or renew, but only while the page is open. `HttpOnly` prevents theft, not misuse.', 'First choice: backend for the frontend. The browser holds a random id in a `__Host-` `HttpOnly; Secure; SameSite=Lax` cookie; the server holds the tokens, forwards only allowed paths and ends sessions at once. Needs a CSRF check.'],

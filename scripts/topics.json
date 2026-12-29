@@ -1264,9 +1264,7 @@
    "not-found and error files": "not-found|error",
    "route.ts API": "route\\.ts|route handler",
    "Metadata": "metadata",
-   "Dynamic params": "\\["
-  },
-  "gaps": {
+   "Dynamic params": "\\[",
    "generateStaticParams": "generateStaticParams",
    "Middleware/proxy": "proxy|middleware",
    "Catch-all and groups": "\\.\\.\\.|group",
@@ -2256,9 +2254,7 @@
    "Islands and Server Components": "island",
    "TTFB and LCP table": "TTFB",
    "Build time limits": "build|long",
-   "Streaming": "stream"
-  },
-  "gaps": {
+   "Streaming": "stream",
    "Cost of server": "cost|money",
    "Edge rendering": "edge"
   }
@@ -2271,9 +2267,7 @@
    "private and public": "private",
    "Heuristic caching": "without a header|guess|heuristic",
    "Memory and disk cache": "memory|disk",
-   "Cache busting mistakes": "\\?v=|query|hash"
-  },
-  "gaps": {
+   "Cache busting mistakes": "\\?v=|query|hash",
    "Strong and weak ETags": "weak|W/",
    "must-revalidate": "must-revalidate"
   }
@@ -2283,9 +2277,7 @@
    "Cache-Tag purge": "tag",
    "Order of query parameters": "order|sort",
    "Cookies": "cookie",
-   "Image optimisation at the edge": "image|picture"
-  },
-  "gaps": {
+   "Image optimisation at the edge": "image|picture",
    "stale-if-error": "stale-if-error",
    "Origin shield": "shield",
    "Signed URLs": "signed",
@@ -2300,9 +2292,7 @@
    "Max-Age for preflight": "Max-Age",
    "opaque / no-cors": "no-cors|opaque",
    "Site or origin": "same site|site",
-   "Local development proxy": "proxy|localhost"
-  },
-  "gaps": {
+   "Local development proxy": "proxy|localhost",
    "null origin": "\\bnull\\b",
    "CORP, COEP, COOP": "CORP|COEP|COOP|Cross-Origin-",
    "postMessage": "postMessage"
@@ -2316,9 +2306,7 @@
    "Private mode": "private|incognito",
    "Transactions and indexes": "transaction|index",
    "Encryption is not there": "encrypt|XSS|read",
-   "IndexedDB wrapper": "idb|wrapper|library"
-  },
-  "gaps": {
+   "IndexedDB wrapper": "idb|wrapper|library",
    "Partitioning": "partition",
    "OPFS": "OPFS|file system"
   }
@@ -2332,9 +2320,7 @@
    "Subscriptions": "subscription|live",
    "Persisted queries": "persisted",
    "File upload": "upload|file",
-   "Security limits": "deep|limit"
-  },
-  "gaps": {
+   "Security limits": "deep|limit",
    "Fragments": "fragment",
    "Versioning": "version|deprecated"
   }
@@ -2360,9 +2346,7 @@
    "Reconnect with last id": "Last-Event-ID|last",
    "Shared connection in tabs": "tab",
    "Message format": "JSON|data:",
-   "Fetch streaming": "fetch"
-  },
-  "gaps": {
+   "Fetch streaming": "fetch",
    "WebTransport, WebRTC": "WebRTC|WebTransport"
   }
  },
@@ -2373,9 +2357,7 @@
    "Images lazy": "loading=\"lazy\"",
    "Intersection-based": "IntersectionObserver|visible",
    "Prefetch rules": "prefetch|preload|hover",
-   "Reload guard after a release": "reload|old file|release"
-  },
-  "gaps": {
+   "Reload guard after a release": "reload|old file|release",
    "CSS and fonts": "css|font",
    "sideEffects": "sideEffects|side effect",
    "Vendor chunk": "vendor|shared|library"
@@ -2442,9 +2424,7 @@
    "Query parameters building": "URLSearchParams|query",
    "Typing of answers": "type|schema",
    "Upload and download progress": "upload",
-   "Status codes table": "4xx|\\b409\\b.*\\b422\\b"
-  },
-  "gaps": {
+   "Status codes table": "4xx|\\b409\\b.*\\b422\\b",
    "Backoff formula": "backoff|2 \\*\\*|\\* 2",
    "Interceptors": "interceptor|middleware",
    "Cancel or timeout difference": "AbortError|TimeoutError",
@@ -2706,9 +2686,7 @@
    "javascript: URLs": "javascript:",
    "JSON in script tags": "</script|\\\\u003c",
    "HttpOnly effect": "HttpOnly",
-   "DOMPurify": "DOMPurify|setHTML"
-  },
-  "gaps": {
+   "DOMPurify": "DOMPurify|setHTML",
    "Mutation XSS": "mutation|mXSS",
    "SVG and file uploads": "svg|upload",
    "postMessage and other sources": "postMessage|location|hash"
@@ -2718,9 +2696,7 @@
   "topics": {
    "Login CSRF": "login|logging in|sign",
    "Cookie size and Path/Domain": "Domain|Path",
-   "Max-Age and expiry": "Max-Age|expire"
-  },
-  "gaps": {
+   "Max-Age and expiry": "Max-Age|expire",
    "Double-submit cookie": "double|cookie and|twice",
    "Partitioned (CHIPS)": "partitioned",
    "Preflight as protection": "preflight|own header|custom header",
@@ -2745,9 +2721,7 @@
    "Hashes instead of nonces": "hash",
    "report-to": "report-to|report-uri|Reporting",
    "Static pages and nonce caching": "cached|static|CDN",
-   "Third-party scripts": "third|foreign|google"
-  },
-  "gaps": {
+   "Third-party scripts": "third|foreign|google",
    "Permissions-Policy": "permissions-policy",
    "COOP/COEP/CORP": "COOP|COEP|Cross-Origin-Opener"
   }

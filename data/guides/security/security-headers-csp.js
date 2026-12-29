@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Security headers and Content Security Policy: a safe rollout',
     concepts: ['security', 'http', 'browser', 'devops'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain what security headers are, write a strong Content Security Policy, and introduce it without breaking your website.',
     ask: ['What does a **Content Security Policy** do, and what makes one strong or weak?', 'What are a **nonce** and **`strict-dynamic`**?', 'How do you introduce it in an app that is **already in use**?', 'Which **other headers** belong to it, and which one can lock you out for a year?'],
     plain: 'Your server can send the browser a few lines along with each page: "only run my own scripts", "nobody may embed me". What are these lines called, and which ones should you know?',
@@ -25,7 +25,9 @@
       need: 'A security header is one line of text. The browser follows it, and nothing in your page has to change. Most of them are easy. One of them, the CSP, needs care, and we spend most of the time on it.'
     },
     words: [
-      ['Response header', 'A line that the server sends before the HTML, for example `Content-Type: text/html`.'], ['CSP', 'Content Security Policy: a header that says what the page may load and run.'], ['Directive', 'One rule inside it, for example `script-src`.'], ['Inline script', 'JavaScript directly in the HTML.'], ['Nonce', 'A random number, new for each answer, that marks your own scripts.'], ['strict-dynamic', 'Scripts that are allowed may load further ones.'], ['Report-Only', 'Only report violations, block nothing.'], ['HSTS', 'A header: only ever visit me over HTTPS.'], ['Clickjacking', 'A foreign page places your page invisibly over a button.']
+      ['Response header', 'A line that the server sends before the HTML, for example `Content-Type: text/html`.'], ['CSP', 'Content Security Policy: a header that says what the page may load and run.'], ['Directive', 'One rule inside it, for example `script-src`.'], ['Inline script', 'JavaScript directly in the HTML.'], ['Nonce', 'A random number, new for each answer, that marks your own scripts.'], ['strict-dynamic', 'Scripts that are allowed may load further ones.'], ['Report-Only', 'Only report violations, block nothing.'], ['HSTS', 'A header: only ever visit me over HTTPS.'], ['Clickjacking', 'A foreign page places your page invisibly over a button.'],
+      ['Permissions-Policy', 'A header that says which abilities of the device the page and its frames may use.'],
+      ['COOP, COEP, CORP', 'Three headers that separate your page from foreign windows and files.']
     ],
     big: [
       { figure: 'gate' },
@@ -39,6 +41,24 @@
           { table: { title: 'Three easy ones', head: ['Header', 'What it does'], rows: [['`X-Content-Type-Options: nosniff`', 'the browser does not guess the type of a file'], ['`Referrer-Policy: strict-origin-when-cross-origin`', 'foreign pages only see your domain, not the whole address'], ['`Content-Security-Policy: frame-ancestors \'none\'`', 'nobody may embed your page in a frame']] } },
           { word: ['Clickjacking', 'Against this, `frame-ancestors` helps. Without it, a foreign page could lay your page transparently over "Play video", and the click would hit your "Delete account".'] },
           { think: { q: 'When would `frame-ancestors \'none\'` be wrong?', a: 'If others are **supposed** to embed your page, for example a map or a video player. Then list the allowed addresses.' } }
+        ]
+      },
+      {
+        title: 'Permissions-Policy: camera, microphone, location',
+        body: [
+          'A page may ask for the camera, the microphone or the location. The user has to agree. But a foreign frame or a harmful script on your page can also ask, and the question then shows **your** name.',
+          { word: ['Permissions-Policy', 'You switch off beforehand what your page never needs. Then nobody can even ask for it.'] },
+          { lines: { title: 'A header for a normal shop', lang: 'http', rows: [
+            ['Permissions-Policy: camera=(),', 'Empty brackets: **nobody** may, not even your own page.'],
+            ['  microphone=(),', 'The same.'],
+            ['  geolocation=(self),', 'Only your own page, for "Find a shop near me". Not a frame.'],
+            ['  payment=(self "https://pay.example")', 'Your page and this one partner.']
+          ] } },
+          'If a frame should use something, it needs **two** permissions: the header must allow the origin, and the frame needs the attribute `allow`:',
+          { code: { label: 'a map that may ask for the location', lang: 'html', src: '<iframe src="https://maps.example" allow="geolocation"></iframe>' } },
+          { play: { id: 'perm', title: 'Try it: who may ask?', task: 'Give the map the location. Which two changes are necessary?', js: "const header = { camera: [], geolocation: ['self'], payment: ['self', 'https://pay.example'] };\nconst frames = { 'https://maps.example': ['geolocation'], 'https://pay.example': ['payment'] };\n\nfunction mayUse(feature, origin) {\n  const list = header[feature] ?? ['self'];\n  if (origin === 'self') return list.includes('self');\n  return list.includes(origin) && (frames[origin] ?? []).includes(feature);     // both must agree\n}\n\nfor (const [f, o] of [['camera', 'self'], ['geolocation', 'self'], ['geolocation', 'https://maps.example'], ['payment', 'https://pay.example']]) {\n  console.log(f.padEnd(12), o.padEnd(22), mayUse(f, o) ? 'may ask' : 'blocked');\n}" } },
+          'Not every browser knows this header completely. So see it as one more layer, and set `allow` on your frames in any case.',
+          { think: { q: 'The header allows the camera. May the page simply film now?', a: 'No. The user is still asked. The header can only take away, never give.' } }
         ]
       },
       {
@@ -84,12 +104,42 @@
         ]
       },
       {
+        title: 'Several policies at the same time',
+        body: [
+          'You may send more than one CSP. Then **each** must agree. A second one can only make things stricter, never looser. Beginners often try it the other way round and wonder.',
+          'This is useful for the way to a stricter policy: the current one blocks, and the next one only watches.',
+          { code: { label: 'two headers at once', lang: 'http', src: "Content-Security-Policy: object-src 'none'; base-uri 'none'\nContent-Security-Policy-Report-Only: script-src 'nonce-r4nd0m' 'strict-dynamic'; report-to csp", notes: ['The first one protects from today. The second one collects what would break.'] } },
+          'And where do the reports go? There are two spellings. `report-uri /csp-reports` is the old one, and all browsers understand it. `report-to csp` is the new one. It needs one more header that gives the name an address:',
+          { code: { label: 'the address for the name', lang: 'http', src: 'Reporting-Endpoints: csp="https://example.com/csp-reports"' } },
+          'Write both for now. A browser that knows `report-to` ignores the old one.',
+          'The address for reports is open to everybody. So limit the size and the number, and do not show the content anywhere as HTML. Otherwise your protection against XSS becomes a new way in.',
+          { think: { q: 'A script is allowed by the first policy and forbidden by the second one. Does it run?', a: 'No. All policies that really block must allow it. A Report-Only policy does not count, it only reports.' } }
+        ]
+      },
+      {
         title: 'Then block, step by step',
         body: [
           { ordered: ['Everything repaired, only noise is left in the reports.', 'Block for 5 percent of the visitors.', 'Compare the **orders**, not only the reports.', 'Then for all, with a switch to go back.', 'Leave the reports switched on for ever.'] },
           'The reports are later your alarm: they show at once when somebody adds a new script, or when an attack is being tried.',
           { demo: 1 },
           { think: { q: 'Is XSS solved with a good CSP?', a: 'No. It is the **second** wall. The first remains: insert text from outside as text, never as HTML.' } }
+        ]
+      },
+      {
+        title: 'Three headers against foreign windows: COOP, COEP, CORP',
+        body: [
+          'The CSP decides what gets **into** your page. These three decide who has a connection to it **from outside**.',
+          { word: ['COOP, COEP, CORP', 'They begin with "Cross-Origin", and end with "Opener-Policy", "Embedder-Policy" and "Resource-Policy".'] },
+          '**COOP** is about windows. If a page opens yours with `window.open`, it keeps a handle on your window. It can send it to another address, for example to a copied login page. With `Cross-Origin-Opener-Policy: same-origin` this handle is cut.',
+          '**CORP** is about your files. `Cross-Origin-Resource-Policy: same-origin` in the answer of `/api/account` says: no other page may embed this, not even as a "picture". So the content never gets into the memory of a foreign page.',
+          '**COEP** is about what you embed yourself. With `require-corp` your page only loads foreign files that expressly allow it. This breaks many pictures and adverts, and you need it only for special functions.',
+          { table: { title: 'What would you switch on?', head: ['Header', 'For whom?', 'Risk'], rows: [
+            ['`COOP: same-origin-allow-popups`', 'nearly everybody', 'small. Logins in a pop-up still work.'],
+            ['`CORP: same-origin`', 'private answers of your API', 'small, if no other origin needs them'],
+            ['`COEP: require-corp`', 'only for `SharedArrayBuffer`, for example a video editor', 'large. Test it for a long time.']
+          ] } },
+          'COOP and COEP also have a form with `-Report-Only`, as the CSP does. So you can first watch here too.',
+          { think: { q: 'Your pictures are embedded by partners. You set `CORP: same-origin` for everything. What happens?', a: 'Their pages show empty places. For public pictures use `cross-origin`, and the strict value only for private answers.' } }
         ]
       }
     ],
@@ -125,7 +175,9 @@
       { wrong: 'Creating the nonce once when the server starts.', right: 'New for each answer. Otherwise everybody can read it.' },
       { wrong: 'Switching on a strict CSP at once for all.', right: 'First Report-Only for two weeks.' },
       { wrong: 'HSTS with one year on the first day.', right: 'Start with five minutes. It cannot simply be called back.' },
-      { wrong: 'We have a CSP, so XSS is solved.', right: 'It is the second wall. The first is: text stays text.' }
+      { wrong: 'We have a CSP, so XSS is solved.', right: 'It is the second wall. The first is: text stays text.' },
+      { wrong: 'Sending a second CSP to allow one more script.', right: 'All policies apply together. Change the first one.' },
+      { wrong: 'Switching on `COEP: require-corp` because a list recommends it.', right: 'Only if you need `crossOriginIsolated`. It blocks foreign files without permission.' }
     ],
     say: [
       'Security headers are lines with which the server tells the browser what the page may do. I send nosniff, Referrer-Policy and frame-ancestors at once. HSTS starts with minutes and grows.',
@@ -136,7 +188,9 @@
       ['Our page is static. How do we get a nonce?', 'You do not. For static pages you write the hash of each inline script into the policy. The build can calculate it.'],
       ['Marketing wants to add a new script every week. What do you say?', 'Each one can read everything on the page. With a tag manager under the nonce it can run technically, but somebody must be responsible for the list.'],
       ['How do you check the headers automatically?', 'A test loads the most important pages and compares the headers. Another one checks that two calls give two different nonces.'],
-      ['What does `connect-src` do?', 'It says to which addresses `fetch` may send. It makes it harder to carry data away, but does not replace the script rule.']
+      ['What does `connect-src` do?', 'It says to which addresses `fetch` may send. It makes it harder to carry data away, but does not replace the script rule.'],
+      ['What does `Permissions-Policy` do?', 'It switches off abilities such as the camera or the location for the page and its frames. It can only take away. The user is still asked.'],
+      ['What does COOP protect against?', 'Another page that has opened mine loses its handle on my window. So it cannot send it to a false login page.']
     ],
     quiz: [
       ['What does `nosniff` do?', 'The browser does not guess the type of a file.'],
@@ -144,7 +198,8 @@
       ['How often is a nonce new?', 'With every answer.'],
       ['What does Report-Only do?', 'It reports violations and blocks nothing.'],
       ['Why does one start HSTS with a short time?', 'The browser remembers it, and it cannot be called back.'],
-      ['What does `\'unsafe-inline\'` do?', 'It allows all inline scripts, also injected ones.']
+      ['What does `\'unsafe-inline\'` do?', 'It allows all inline scripts, also injected ones.'],
+      ['What does `camera=()` mean?', 'Nobody may use the camera, not even the page itself.']
     ],
     takeaways: [
       'Easy headers today.',
@@ -213,7 +268,9 @@
       ['OWASP: HTTP Security Response Headers Cheat Sheet', 'https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html'],
       ['MDN: Strict-Transport-Security', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security'],
       ['MDN: form-action', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/form-action'],
-      ['Helmet', 'https://helmetjs.github.io/']
+      ['Helmet', 'https://helmetjs.github.io/'],
+      ['MDN: Permissions-Policy', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy'],
+      ['MDN: Reporting API', 'https://developer.mozilla.org/en-US/docs/Web/API/Reporting_API']
     ],
     portal: {
       good: ['Strict CSP: nonce new per answer + `strict-dynamic`, `object-src \'none\'`, `base-uri \'none\'`; no `unsafe-inline`, no long address lists. Stored pages use hashes. It is the second wall: text stays text comes first.', 'Rollout: easy headers now (`frame-ancestors`, `nosniff`, `Referrer-Policy`, HSTS from 300 s up); script rule as Report-Only for 2+ weeks, drop extension noise, repair, block for 5%, compare orders, then all. Keep the reports on.'],

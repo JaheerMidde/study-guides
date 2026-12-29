@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Cookies, localStorage, sessionStorage and IndexedDB: what goes where',
     concepts: ['browser', 'storage', 'security', 'architecture'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say for each piece of data where in the browser it belongs, and what must never be stored there.',
     ask: ['How do **cookies**, **`localStorage`**, **`sessionStorage`** and **IndexedDB** differ?', 'Where do the **login**, the **theme**, a **half-written text** and **2,000 records** belong?', 'Why should a **login token** not be in `localStorage`?', 'Why can `localStorage` **slow down** a page?', 'When may the browser **delete** your data?'],
     plain: 'The browser has four places in which a page can keep something. Which one do you take for what?',
@@ -23,7 +23,9 @@
       need: 'Everything in this guide lies on the **device of the user**. So the user can see it, change it and delete it. Never store there what only you may know.'
     },
     words: [
-      ['Cookie', 'A small text that the browser sends along with every request.'], ['localStorage', 'Text under a name. Stays until somebody deletes it.'], ['sessionStorage', 'The same, but only for this tab.'], ['IndexedDB', 'A small database in the browser.'], ['Origin', 'Protocol, host and port. Each origin has its own storage.'], ['Synchronous', 'The page waits until it is finished.'], ['Token', 'A text that proves who you are.'], ['Quota', 'How much a page may store.']
+      ['Cookie', 'A small text that the browser sends along with every request.'], ['localStorage', 'Text under a name. Stays until somebody deletes it.'], ['sessionStorage', 'The same, but only for this tab.'], ['IndexedDB', 'A small database in the browser.'], ['Origin', 'Protocol, host and port. Each origin has its own storage.'], ['Synchronous', 'The page waits until it is finished.'], ['Token', 'A text that proves who you are.'], ['Quota', 'How much a page may store.'],
+      ['OPFS', 'A private folder for files that belongs to your origin. The user does not see it.'],
+      ['Partitioned storage', 'The storage of a foreign frame is separate for each page in which it is embedded.']
     ],
     big: [
       { figure: 'four' },
@@ -93,6 +95,30 @@
         ]
       },
       {
+        title: 'A real file system: OPFS',
+        body: [
+          'Some apps work with large **files**: a video editor, a drawing program, a whole database in the browser. IndexedDB can store a file, but only as a whole. To change ten bytes in the middle of 500 MB, you would have to write everything again.',
+          { word: ['OPFS', "Short for \"origin private file system\". Private means: only your origin can reach it, and it does not appear among the user's documents."] },
+          { lines: { title: 'Write a file and read it', lang: 'js', rows: [
+            ['const root = await navigator.storage.getDirectory();', 'The top folder of your origin. No question to the user.'],
+            ["const file = await root.getFileHandle('draft.txt', { create: true });", 'Take the file, or create it.'],
+            ['const writer = await file.createWritable();', 'Open it for writing.'],
+            ["await writer.write('Hello');", 'Write.'],
+            ['await writer.close();', 'Only now is it really saved.'],
+            ['const text = await (await file.getFile()).text();', "Read it again: `'Hello'`."]
+          ] } },
+          'In a web worker there is an even faster way, `createSyncAccessHandle()`. With it you read and write at any place in the file. This is how SQLite, a real database, runs in the browser.',
+          { table: { title: 'IndexedDB or OPFS?', head: ['You have', 'Take'], rows: [
+            ['many records that you search in', 'IndexedDB'],
+            ['a few pictures or PDFs', 'IndexedDB'],
+            ['one large file that you change at some places', 'OPFS'],
+            ['a database compiled for the browser', 'OPFS']
+          ] } },
+          'Do not confuse it with the function `showOpenFilePicker()`. That one opens **real** files of the user, after asking, and not every browser has it.',
+          { think: { q: 'Is something in OPFS safe from being deleted?', a: 'No. The same rules as for the others apply: the user can clear it, and the browser may do so if the disk is full.' } }
+        ]
+      },
+      {
         title: 'Nothing here is certain',
         body: [
           { word: ['Quota', 'If the storage is full, `setItem` throws an error.'] },
@@ -101,6 +127,17 @@
           'So two rules: **always use try and catch**, and important things belong **on the server**.',
           { play: { id: 'safe', title: 'Try it: reading safely', wait: 100, js: "function read(storage, key, fallback) {\n  try {\n    const text = storage.getItem(key);\n    return text === null ? fallback : JSON.parse(text);\n  } catch {\n    return fallback;\n  }\n}\n\nconst good = { getItem: () => '{\"theme\":\"dark\"}' };\nconst empty = { getItem: () => null };\nconst broken = { getItem: () => '{\"theme\":' };\nconst locked = { getItem() { throw new Error('not allowed'); } };\n\nfor (const s of [good, empty, broken, locked]) {\n  console.log(read(s, 'settings', { theme: 'light' }).theme);\n}", task: 'Remove `try` and `catch`. At which case does the program stop?' } },
           { think: { q: 'What must happen when the user logs out?', a: 'Delete everything personal: also in `localStorage`, `sessionStorage` and IndexedDB. Otherwise the next person at this computer finds it.' } }
+        ]
+      },
+      {
+        title: 'Storage in a foreign frame',
+        body: [
+          'Imagine a chat window from `chat.example`. It is embedded in shop A and in news page B. In the past it had **one** storage for both. So it could recognise the same person everywhere and follow them through the whole web.',
+          { word: ['Partitioned storage', 'Today the browser keeps a separate storage for each pair: "`chat.example` inside shop A" and "`chat.example` inside page B". This applies to `localStorage`, IndexedDB and the Cache API.'] },
+          { play: { id: 'part', title: 'Try it: one frame, two pages', task: 'What does the chat see if you open `chat.example` directly in a tab? Add this case.', js: "const storages = new Map();\nfunction storageOf(frame, page) {\n  const key = frame + ' inside ' + page;               // the pair, not only the frame\n  if (!storages.has(key)) storages.set(key, new Map());\n  return storages.get(key);\n}\n\nstorageOf('chat.example', 'shop-a.example').set('visitor', 'V-17');\nconsole.log('in shop A:', storageOf('chat.example', 'shop-a.example').get('visitor'));\nconsole.log('in page B:', storageOf('chat.example', 'page-b.example').get('visitor'));" } },
+          'What does this mean for you? If you build something that others embed, do not expect that a login or a setting from your own page is there in the frame. It starts empty in each page.',
+          'Cookies are handled separately: many browsers block those of foreign frames completely. With the word `Partitioned` a cookie is also kept per page. You find it in the guide about cookies.',
+          { think: { q: 'Your tests on your own page work, but in the frame of a customer the user is logged out. What do you suspect?', a: 'The frame has a storage of its own there, and the login cookie is blocked as a foreign one. Let the user log in inside the frame, or ask with the Storage Access API.' } }
         ]
       }
     ],
@@ -133,7 +170,8 @@
       { wrong: "`setItem('cart', cart)` with an object.", right: '`JSON.stringify(cart)`. Otherwise `[object Object]` is stored.' },
       { wrong: 'Thousands of records in `localStorage`.', right: 'IndexedDB. It does not stop the page.' },
       { wrong: 'Reading without `try` and without a default.', right: 'It can be empty, broken or forbidden.' },
-      { wrong: 'Deleting only the cookie at logout.', right: 'Delete all personal data in the browser.' }
+      { wrong: 'Deleting only the cookie at logout.', right: 'Delete all personal data in the browser.' },
+      { wrong: 'Expecting that an embedded frame finds the storage of its own page.', right: 'It gets a separate storage in each page. Plan for an empty start.' }
     ],
     say: [
       'I ask four questions: does the server need it, how large is it, how long should it stay, and may a script read it?',
@@ -144,7 +182,8 @@
       ['How do you store an expiry date in `localStorage`?', 'There is none. I store the time along with it, for example `{ value, until }`, and check it when reading.'],
       ['Can a service worker use `localStorage`?', 'No. There you take IndexedDB or the Cache API.'],
       ['Is a cookie with `HttpOnly` completely safe?', 'It cannot be read, but a harmful script can still send requests with it as long as the page is open. So XSS must be prevented all the same.'],
-      ['What is the difference between a session cookie and one with `Max-Age`?', 'Without `Max-Age` or `Expires`, it lasts until the browser is closed. Some browsers bring it back when they restore the tabs.']
+      ['What is the difference between a session cookie and one with `Max-Age`?', 'Without `Max-Age` or `Expires`, it lasts until the browser is closed. Some browsers bring it back when they restore the tabs.'],
+      ['When do you take OPFS and not IndexedDB?', 'For large files that I change in places, for example video or a database in the browser. For records that I search, IndexedDB.']
     ],
     quiz: [
       ['Which place is sent with every request?', 'Cookies.'],
@@ -152,7 +191,8 @@
       ["What does `getItem` give if there is nothing?", '`null`.'],
       ['What does `HttpOnly` do?', 'JavaScript cannot read the cookie.'],
       ['Where do 2,000 searchable records go?', 'IndexedDB.'],
-      ['Why `try` around `setItem`?', 'The storage can be full or not allowed.']
+      ['Why `try` around `setItem`?', 'The storage can be full or not allowed.'],
+      ['Can the user see files from OPFS in their folders?', 'No. It is private to the origin.']
     ],
     takeaways: [
       'Login: `HttpOnly` cookie. Setting: `localStorage`. One tab: `sessionStorage`. Much data: IndexedDB.',
@@ -224,7 +264,8 @@
       ['MDN: sessionStorage', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage'],
       ['MDN: Using IndexedDB', 'https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB'],
       ['HTML standard: Web storage', 'https://html.spec.whatwg.org/multipage/webstorage.html'],
-      ['OWASP: HTML5 Security Cheat Sheet', 'https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html']
+      ['OWASP: HTML5 Security Cheat Sheet', 'https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html'],
+      ['MDN: Origin private file system', 'https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system']
     ],
     portal: {
       good: ['Cookie for the sign-in (`HttpOnly`, `Secure`, `SameSite`), `localStorage` for tiny values, `sessionStorage` per tab, IndexedDB for large and searchable data.', 'Web storage is synchronous and string-only. All device data can be lost: catch errors, keep a server copy, clear it at sign-out.'],
