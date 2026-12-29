@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'var, let and const in one minute',
     concepts: ['language'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can answer this very frequent question in one minute, clearly and in a fixed order.',
     ask: ['What is the difference between `var`, `let` and `const`?', 'Why does a loop with `var` print the **same number** every time?', 'What is the **temporal dead zone**?', 'Is an object in a `const` **unchangeable**?'],
     plain: 'The question comes in nearly every interview. How do you answer it in one minute, without getting lost?',
@@ -61,6 +61,21 @@
           { play: { id: 'tdz', title: 'Try it: use it before the line', wait: 100, js: "console.log(a);\nvar a = 1;\n\ntry {\n  console.log(b);\n  let b = 2;\n} catch (error) {\n  console.log(error.name + ':', error.message);\n}", task: 'Delete the line `let b = 2`. The error message changes. Why?' } },
           'The error is better than `undefined`: you notice the mistake at once.',
           { think: { q: 'Is `let` hoisted?', a: 'Yes, but it is locked. JavaScript knows the name from the beginning of the block, and that is what hoisting means. It has no value yet, so using it before its line throws a `ReferenceError`. A `var` is hoisted too, but it starts with `undefined`.' } }
+        ]
+      },
+      {
+        title: 'What does the engine do first?',
+        body: [
+          'Why is there "before its line" at all? The engine goes over each piece of code **twice**. In the first round it runs nothing. It only looks for names and puts up boxes for them:',
+          { table: { title: 'First round', head: ['It finds', 'It puts up'], rows: [
+            ['`var a`', 'a box in the **function**, content `undefined`'],
+            ['`let b`, `const c`, `class D`', 'a box in the **block**, content: "not ready"'],
+            ['`function e() {}`', 'a box with the finished function in it']
+          ] } },
+          'In the second round it runs the lines. When it comes to `let b = 2`, it puts 2 into the box, and only now is it open. The dead zone is therefore no place in the code but a **time**: from the beginning of the block until this line.',
+          { play: { id: 'time', title: 'Try it: time, not place', task: 'Move the call `show()` in front of the `let` line. What happens now?', js: "{\n  const show = () => console.log('b is', b);   // stands ABOVE let b\n  let b = 2;\n  show();                                       // but runs AFTER it: allowed\n}\ntry { console.log(typeof later); let later; } catch (e) { console.log(e.name + ':', e.message); }\nconsole.log(typeof neverDeclared);              // no box at all: 'undefined', no error" } },
+          'The last two lines are a popular trap. `typeof` is normally safe, also for names that do not exist. But if there **is** a box that is not ready yet, even `typeof` throws an error.',
+          { think: { q: 'Why can functions be called before the line in which they stand?', a: 'In the first round the finished function was already put into the box. With `const f = () => …` only the box is there, and it is still locked.' } }
         ]
       },
       {
@@ -130,7 +145,8 @@
       ['How do you repair the loop without `let`?', 'Pass the value on as a parameter: `setTimeout(n => console.log(n), 0, i)`. A function call for each round works too.'],
       ['Why does `var` still exist?', 'So that old websites keep working. In JavaScript, nothing is simply taken away.'],
       ['What if you leave out the word completely: `x = 5`?', 'In a module an error. In an old script without strict mode, a global variable is created, which is a frequent mistake.'],
-      ['Is `const` faster than `let`?', 'You will not notice a difference. The advantage is for people: you see that the name keeps its value.']
+      ['Is `const` faster than `let`?', 'You will not notice a difference. The advantage is for people: you see that the name keeps its value.'],
+      ['Is the dead zone a place or a time?', 'A time: from the beginning of the block until the line with `let` has run. A function above it may use the name if it is only called later.']
     ],
     quiz: [
       ['Which one is valid in the whole function?', '`var`.'],
@@ -138,7 +154,8 @@
       ['What gives `var` before its line?', '`undefined`.'],
       ['What gives `let` before its line?', 'A `ReferenceError`.'],
       ['What does the `var` loop from 1 to 3 print?', '4, 4, 4.'],
-      ['Which three questions structure your answer?', 'Where, again, before.']
+      ['Which three questions structure your answer?', 'Where, again, before.'],
+      ['What does `typeof x; let x;` give in the same block?', 'A `ReferenceError`. The box exists but is not ready.']
     ],
     takeaways: [
       'Where, again, before: this is the order.',

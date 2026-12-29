@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'React rapid-fire: 15 quick questions (keys, batching, refs, effects, Context and more)',
     concepts: ['react', 'hooks', 'revision'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can answer 15 short React questions, each in about twenty seconds, and connect them all by one simple picture.',
     ask: ['**Drawing:** What makes a component render? What is a key for? What is batching?', '**State:** Why does the value not change at once? State or ref? How do I reset?', '**Effects:** When do I need one, when not? What is the cleanup? Why does it run twice?', '**Sharing:** What does Context cost? What do two components share through a hook?', '**Care:** When does `memo` help? What does an error boundary not catch? Controlled or not?'],
     plain: 'The quick round on React. Fifteen questions, almost all of which come from **one** process: something changes, React draws, compares and corrects the page.',
@@ -25,7 +25,12 @@
       need: 'Do not learn 15 answers by heart. Learn the process in the picture below. Then you can derive most of the answers.'
     },
     words: [
-      ['Render', 'React calls your component function.'], ['Commit', 'React changes the page.'], ['Reconciliation', 'Comparing the new result with the old one.'], ['Key', 'The name by which React recognises an element of a list.'], ['Batching', 'Several changes, but drawn only once.'], ['Updater', 'A function for the new value: `n => n + 1`.'], ['Ref', 'A box that remembers something without drawing.'], ['Effect', 'Code that runs after drawing and connects something outside.'], ['Cleanup', 'The function that undoes an effect.'], ['Context', 'A value for all components below.'], ['Error boundary', 'Shows a replacement if something throws while drawing.'], ['Controlled', 'React holds the value of an input.']
+      ['Render', 'React calls your component function.'], ['Commit', 'React changes the page.'], ['Reconciliation', 'Comparing the new result with the old one.'], ['Key', 'The name by which React recognises an element of a list.'], ['Batching', 'Several changes, but drawn only once.'], ['Updater', 'A function for the new value: `n => n + 1`.'], ['Ref', 'A box that remembers something without drawing.'], ['Effect', 'Code that runs after drawing and connects something outside.'], ['Cleanup', 'The function that undoes an effect.'], ['Context', 'A value for all components below.'], ['Error boundary', 'Shows a replacement if something throws while drawing.'], ['Controlled', 'React holds the value of an input.'],
+      ['Suspense', 'Shows a replacement as long as something inside is still loading.'],
+      ['Server Component', 'A component that runs only on the server. Its code never reaches the browser.'],
+      ['Portal', 'Draws a component at another place in the page.'],
+      ['Reducer', 'A function that calculates the new state from the old state and an action.'],
+      ['Hydration', 'React connects itself with HTML that the server has already sent.']
     ],
     big: [
       { figure: 'line' },
@@ -57,6 +62,16 @@
         ]
       },
       {
+        title: 'State with rules: question 16',
+        body: [
+          '**16. useState or useReducer?** `useState` for single values. `useReducer` if several values change together, or if the next state follows rules.',
+          { word: ['Reducer', 'A pure function `(state, action) => newState`. The component only says **what happened**. The reducer decides what follows from it.'] },
+          { play: { id: 'reducer', title: 'Try it: without React', task: 'Add the action `clear`. What must it not do?', js: "function cart(state, action) {\n  switch (action.type) {\n    case 'added':   return { ...state, [action.id]: (state[action.id] ?? 0) + 1 };\n    case 'removed': { const { [action.id]: gone, ...rest } = state; return rest; }\n    default: throw new Error('unknown action: ' + action.type);\n  }\n}\nconst actions = [{ type: 'added', id: 'pen' }, { type: 'added', id: 'pen' }, { type: 'added', id: 'bag' }, { type: 'removed', id: 'bag' }];\nconsole.log(actions.reduce(cart, {}));" } },
+          'The last line shows where the name comes from: it is the same as with `reduce`. And because the function is pure, one can test it without React.',
+          { think: { q: 'Which mistake do people often make in a reducer?', a: 'They change the old state: `state.pen++; return state`. React compares the reference, sees the same object and does not draw.' } }
+        ]
+      },
+      {
         title: 'Effects: questions 8 to 10',
         body: [
           { word: ['Effect', '**8. When do I need an effect?** Only to connect something **outside** React: a connection, a timer, a browser function. If something can be calculated from props and state, calculate it in the component. If it belongs to a click, put it in the handler.'] },
@@ -82,6 +97,29 @@
           { word: ['Controlled', '**15. Controlled or uncontrolled?** Controlled: `value` and `onChange`, React has the last word. Uncontrolled: `defaultValue`, the browser holds the value, and you read it when sending. Controlled if you want to react to each letter.'] },
           { demo: 1 },
           { think: { q: 'An input has `value={name}` but no `onChange`. What happens?', a: 'One cannot type anything in it. React always sets it back to `name`, and warns about it in the console.' } }
+        ]
+      },
+      {
+        title: 'Loading and the server: 17 to 20',
+        body: [
+          { word: ['Suspense', '`<Suspense fallback={<Spinner />}>`. If something inside is not ready yet, React shows the fallback, and later the content. It works with `lazy`, with `use(promise)` and with data from frameworks. **Not** with a `fetch` in an effect.'] },
+          { lines: { title: 'lazy and Suspense', lang: 'jsx', rows: [
+            ["const Chart = lazy(() => import('./Chart.jsx'));", 'The code of the chart becomes a file of its own. It is only loaded when it is drawn. Write this **outside** the component.'],
+            ['<Suspense fallback={<p>Loading the chart …</p>}>', 'The nearest Suspense above it decides what one sees meanwhile.'],
+            ['  <Chart data={data} />', 'Is drawn as soon as the file is there.'],
+            ['</Suspense>', 'The end.']
+          ] } },
+          { word: ['Portal', '`createPortal(children, document.body)`. The dialog lies in another place in the **page**, so that no `overflow: hidden` cuts it off. In the **React tree** it stays where it is: context and events work as before.'] },
+          { word: ['Hydration', 'The server has sent finished HTML. React goes through it, builds its own picture of it and attaches the events. If both do not match, you get a warning, for example with `Date.now()` in the output.'] },
+          { word: ['Server Component', "Runs only on the server, may read the database directly, and sends its result. No `useState`, no `onClick`. With `'use client'` at the top of a file, the part for the browser begins."] },
+          { table: { title: 'Which one do you use?', head: ['Need', 'Server or client?'], rows: [
+            ['read data and show it', 'server'],
+            ['click, type, state, effect', 'client'],
+            ['a large library that only formats text', 'server: the visitor does not load it'],
+            ['`localStorage`, size of the window', 'client']
+          ] } },
+          'A frequent mistake in the answer: "Client Components run only in the browser." No. They are **also** drawn on the server for the first HTML, and then become alive in the browser.',
+          { think: { q: 'A click in a portal: does it reach the `onClick` of the React parent, although the element lies in the `body`?', a: 'Yes. Events rise along the React tree and not along the page. Sometimes this is a surprise: the click in the dialog also triggers the card in which it is written.' } }
         ]
       },
       {
@@ -144,7 +182,10 @@
       ['How do you avoid that Context draws too much?', 'Several small contexts, a stable value, or for values that change often a store with selectors.'],
       ['When useLayoutEffect and not useEffect?', 'Only if I measure something and have to correct it before anybody sees it.'],
       ['Is an index as a key always wrong?', 'No. If the list never moves and the rows have no state, it is fine. As soon as one sorts, filters or deletes, it is wrong.'],
-      ['How would you explain to a junior why the effect runs endlessly?', '"Look at the list of dependencies. Which of these is new with each drawing? Mostly it is an object or a function."']
+      ['How would you explain to a junior why the effect runs endlessly?', '"Look at the list of dependencies. Which of these is new with each drawing? Mostly it is an object or a function."'],
+      ['What is the difference between SSR and Server Components?', 'SSR makes the first HTML out of all components, and afterwards the browser needs their code. Server Components stay on the server for good, their code is never sent. Both are often used together.'],
+      ['When `useReducer`?', 'When several values change together or the steps follow rules. The rules then stand in one pure function that I can test without React.'],
+      ['What is hydration?', 'React takes over HTML from the server: it connects the existing elements with components and attaches the events. The output has to be the same on both sides.']
     ],
     quiz: [
       ['Which three things trigger a render?', 'Own state, the parent, a context.'],
@@ -152,14 +193,18 @@
       ['What is a ref for?', 'To remember something without drawing.'],
       ['When does the cleanup run?', 'Before each new run of the effect, and at the end.'],
       ['Do two components share state through the same hook?', 'No, only the logic.'],
-      ['What does an error boundary not catch?', 'Errors in handlers and in promises.']
+      ['What does an error boundary not catch?', 'Errors in handlers and in promises.'],
+      ['Does Suspense show its fallback for a `fetch` in a `useEffect`?', 'No. React knows nothing of it. It works with `lazy`, `use` and frameworks that support it.'],
+      ['Where does a portal lie, in the React tree or in the page?', 'In the page somewhere else, in the React tree at its old place.']
     ],
     takeaways: [
       'Trigger, draw, compare, change, effect.',
       'Each render is a photo.',
       'Seen: state. Remembered: ref. Can be calculated: a variable.',
       'An effect connects something outside, and tidies up.',
-      'First measure, then `memo`.'
+      'First measure, then `memo`.',
+      'Suspense shows a replacement while something loads. An error boundary shows one when something breaks.',
+      'Server Components send a result, Client Components send code.'
     ],
     figures: [
       {

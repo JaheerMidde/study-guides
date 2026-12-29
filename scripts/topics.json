@@ -3168,9 +3168,7 @@
    "CORS": "cors|origin",
    "rem and em": "\\brem\\b",
    "display none, visibility, opacity": "visibility",
-   "SEO/meta": "meta"
-  },
-  "gaps": {
+   "SEO/meta": "meta",
    "Event loop": "event loop",
    "Flex or grid": "flex|grid",
    "Pseudo-class or element": "pseudo",
@@ -3185,9 +3183,7 @@
    "Class and prototype puzzles": "class|prototype",
    "Closures in loops": "loop|for \\(var",
    "typeof puzzles": "typeof",
-   "Sort without compare": "sort"
-  },
-  "gaps": {
+   "Sort without compare": "sort",
    "Default parameters": "default"
   }
  },
@@ -3196,9 +3192,7 @@
    "call, apply, bind differences": "apply",
    "== or ===": "===",
    "Array methods": "flat|reduce|at\\(",
-   "Memoisation": "memo"
-  },
-  "gaps": {
+   "Memoisation": "memo",
    "WeakRef": "WeakRef",
    "Tagged templates": "tagged|template",
    "Event loop": "microtask",
@@ -3214,9 +3208,7 @@
    "useMemo and useCallback": "useMemo|useCallback",
    "Refs forwarding": "ref",
    "StrictMode": "strict",
-   "Forms and Actions": "action|form"
-  },
-  "gaps": {
+   "Forms and Actions": "action|form",
    "Suspense and lazy": "suspense|lazy",
    "Server Components": "server",
    "Portals": "portal",

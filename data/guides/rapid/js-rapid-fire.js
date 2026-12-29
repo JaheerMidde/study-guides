@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'JS rapid-fire: 15 quick questions (WeakMap, generators, Proxy, Symbol, bind and more)',
     concepts: ['javascript', 'language', 'revision'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can answer 15 short JavaScript questions, each in about twenty seconds, and give a use for each one.',
     ask: ['**Collections:** Map or object? What is a Set, what is a WeakMap?', '**Functions:** `call`, `apply`, `bind`? Currying? Generators and iterables?', '**Objects:** What is a prototype, a Symbol, a Proxy? How deep do copying and freezing go?', '**Values:** `==` or `===`? `??` or `||`? `null` or `undefined`?', '**Waiting:** `all`, `allSettled`, `race` or `any`?'],
     plain: 'Quick questions about the language come at the beginning of many interviews. How do you answer them briefly, and still so that one notices that you have used it?',
@@ -25,7 +25,15 @@
       need: 'Each answer has the same form: **what it is, one use, stop.** A use shows more than a perfect definition.'
     },
     words: [
-      ['Map', 'Pairs of key and value. The key may be anything.'], ['Set', 'A collection in which each thing occurs only once.'], ['WeakMap', 'Notes on objects that do not keep the objects alive.'], ['bind', 'Makes a new function with a fixed `this`.'], ['Currying', 'A function that takes its arguments one after the other.'], ['Generator', 'A function that can pause.'], ['Iterable', 'Something that one can walk through with `for … of`.'], ['Prototype', 'The object in which JavaScript goes on looking.'], ['Symbol', 'A name that exists only once.'], ['Proxy', 'A guard in front of an object.'], ['Nullish', '`null` or `undefined`.']
+      ['Map', 'Pairs of key and value. The key may be anything.'], ['Set', 'A collection in which each thing occurs only once.'], ['WeakMap', 'Notes on objects that do not keep the objects alive.'], ['bind', 'Makes a new function with a fixed `this`.'], ['Currying', 'A function that takes its arguments one after the other.'], ['Generator', 'A function that can pause.'], ['Iterable', 'Something that one can walk through with `for … of`.'], ['Prototype', 'The object in which JavaScript goes on looking.'], ['Symbol', 'A name that exists only once.'], ['Proxy', 'A guard in front of an object.'], ['Nullish', '`null` or `undefined`.'],
+      ['WeakRef', 'A reference to an object that does not keep it alive.'],
+      ['Tagged template', 'A function that is given a template text in pieces.'],
+      ['Microtask', 'A small task that runs directly after the present code, for example `then`.'],
+      ['Module', 'A file with its own room for names, and `import` and `export`.'],
+      ['Debounce', 'Wait until it is quiet, then run once.'],
+      ['Throttle', 'Run at most once in a certain time.'],
+      ['Pure function', 'Same input, same output, and it changes nothing outside.'],
+      ['IIFE', 'A function that is called immediately after it is written.']
     ],
     big: [
       { figure: 'answer' },
@@ -55,6 +63,26 @@
         ]
       },
       {
+        title: 'More functions: 16 to 19',
+        body: [
+          { word: ['Debounce', '"Wait until nobody has called for 300 ms, then run **once**." For a search field.'] },
+          { word: ['Throttle', '"At most once every 100 ms, but **regularly**." For scrolling.'] },
+          { word: ['Pure function', 'The same input always gives the same output, and nothing else in the world changes. So it is easy to test, and one can remember the result.'] },
+          { word: ['IIFE', '"Immediately Invoked Function Expression", `(() => { … })()`. Formerly the only way to keep names to oneself. Today modules do this.'] },
+          { play: { id: 'timing', title: 'Try it: debounce or throttle?', task: 'Close the gap between 250 and 600. How often does debounce run then?', js: "const times = [0, 50, 100, 150, 200, 250, 600, 650];   // when somebody presses a key, in ms\nfunction debounce(times, wait) { return times.filter((t, i) => i === times.length - 1 || times[i + 1] - t >= wait).map(t => t + wait); }\nfunction throttle(times, wait) { const runs = []; for (const t of times) if (!runs.length || t - runs.at(-1) >= wait) runs.push(t); return runs; }\nconsole.log('pressed: ', times.join(' '));\nconsole.log('debounce:', debounce(times, 200).join(' '), '(after the quiet)');\nconsole.log('throttle:', throttle(times, 200).join(' '), '(regularly)');" } },
+          { lines: { title: 'debounce, the version to write yourself', lang: 'js', rows: [
+            ['function debounce(fn, wait) {', 'Takes a function and gives back a calmer one.'],
+            ['  let timer;', 'Remembered in the closure, one for each debounced function.'],
+            ['  return (...args) => {', 'This is what the page calls, on each key.'],
+            ['    clearTimeout(timer);', 'Forget the last appointment.'],
+            ['    timer = setTimeout(() => fn(...args), wait);', 'Make a new one.'],
+            ['  };', 'The end of the calmer function.'],
+            ['}', 'The end.']
+          ] } },
+          { think: { q: '`Math.random()` and `list.sort()`: are they pure?', a: 'Neither. The first gives something else each time. The second changes the list. `list.toSorted()` is pure.' } }
+        ]
+      },
+      {
         title: 'Objects: questions 8 to 11',
         body: [
           { word: ['Prototype', '**8. What is a prototype?** If an object does not have a property, JavaScript looks in its prototype, then in the next one, up to `null`. This is how all lists share the one `map` function.'] },
@@ -63,6 +91,17 @@
           '**11. How deep do copying and freezing go?** `{ ...x }` and `Object.freeze(x)`: one level. `structuredClone(x)`: everything, but no functions.',
           { play: { id: 'obj', title: 'Try it: Proxy, copy, freeze', js: "const cart = new Proxy({}, {\n  set(target, key, value) {\n    if (typeof value !== 'number') throw new TypeError(key + ' must be a number');\n    target[key] = value;\n    return true;\n  },\n});\ncart.pens = 3;\ntry { cart.bags = 'two'; } catch (error) { console.log(error.message); }\n\nconst order = { city: 'Pune', items: ['Pen'] };\nconst flat = { ...order };\nconst deep = structuredClone(order);\norder.items.push('Bag');\nconsole.log(flat.items.length, deep.items.length);\n\nconst fixed = Object.freeze({ city: 'Pune', items: [] });\nfixed.items.push('still possible');\nconsole.log(fixed.items);\n\nconsole.log(Symbol('id') === Symbol('id'));\nconsole.log([].map === Array.prototype.map);", task: 'Which three answers here surprised you? Those are the ones to practise.' } },
           { think: { q: 'What is the difference between `const` and `Object.freeze`?', a: '`const` fixes the **name**: it may not get another value. `freeze` fixes the **object**: its properties may not be changed.' } }
+        ]
+      },
+      {
+        title: 'Rarer things: 20 to 22',
+        body: [
+          { word: ['WeakRef', '`new WeakRef(obj)`. With `.deref()` you get the object or `undefined`, if it has been cleared away meanwhile. One needs it only for caches, and even there rarely.'] },
+          { word: ['Tagged template', 'A function name directly in front of a text in backticks. The function gets the fixed pieces and the values **separately** and can do something with them.'] },
+          { word: ['Module', 'A file with `import` and `export`. It has its own names, is always strict, runs only **once**, and all importers see the same values.'] },
+          { play: { id: 'tag', title: 'Try it: a tagged template', task: 'Write `<b>` into the name without the tag. What is the difference?', js: "function safe(pieces, ...values) {\n  const clean = v => String(v).replace(/[&<>\"']/g, c => `&#${c.charCodeAt(0)};`);\n  return pieces.reduce((out, piece, i) => out + piece + (i < values.length ? clean(values[i]) : ''), '');\n}\nconst name = '<img src=x onerror=alert(1)>';\nconsole.log(safe`<p>Hello ${name}</p>`);\nconsole.log('pieces only:', ((pieces) => pieces)`a${1}b${2}c`);" } },
+          'You see why this is useful: the function knows which part the programmer wrote and which part comes from outside. styled-components, GraphQL (`gql`) and safe SQL texts work in this way.',
+          { think: { q: 'Two files import the same module with `let count = 0`. Do they share the number?', a: 'Yes. A module runs once, and both see the same variable. But only the module itself may change it. `count++` in the importing file throws an error.' } }
         ]
       },
       {
@@ -84,6 +123,16 @@
           { demo: 1 },
           'And the sentence that hardly anybody says: **none of them stops the others.** They go on running. Whoever wants to stop something needs an `AbortController`.',
           { think: { q: 'What does `any` do if all fail?', a: 'It throws an `AggregateError`, in which all single errors are listed under `errors`.' } }
+        ]
+      },
+      {
+        title: 'The order: 23',
+        body: [
+          '**23. Explain the event loop.** Three sentences are enough. "JavaScript does one thing at a time. When the present task is finished, all microtasks run, such as `then` and what comes after `await`. Then the browser may draw, and takes the next task, for example a timer or a click."',
+          { word: ['Microtask', 'Runs directly after the present code and **before** the next drawing. If a microtask makes new ones, those also run at once.'] },
+          { play: { id: 'loop', title: 'Try it: predict it', task: "Put `await null` before `log('B')`. What moves?", js: "const log = m => console.log(m);\nsetTimeout(() => log('5 timer'), 0);\n(async () => { log('1 A'); await null; log('3 after await'); })();\nqueueMicrotask(() => log('4 microtask'));\nlog('2 B');" } },
+          'The follow-up is often: "Can microtasks freeze the page?" Yes. If each one starts a new one, the browser never gets to drawing. With timers this does not happen, because it may draw in between.',
+          { think: { q: 'Why does "loading …" not appear if you calculate for a long time directly after it?', a: 'The change is noted, but drawing comes only after the task. So let the browser draw first, for example calculate in a later task or in a worker.' } }
         ]
       },
       {
@@ -146,7 +195,9 @@
       ['When would you really take a Proxy?', 'In application code almost never. It is useful in libraries, for example to notice which fields a component reads.'],
       ['Why is `typeof null` "object"?', 'An old mistake that was never repaired, because too much relies on it. For checking I write `x === null`.'],
       ['When a Map with objects as keys, and when a WeakMap?', 'A Map if I want to count or walk through it. A WeakMap if the objects should be allowed to disappear.'],
-      ['What if you do not know an answer?', '"I have not used that yet. From the name I would guess …" That is a good answer. Inventing something is the bad one.']
+      ['What if you do not know an answer?', '"I have not used that yet. From the name I would guess …" That is a good answer. Inventing something is the bad one.'],
+      ['Debounce or throttle for a search field?', 'Debounce: only when nobody has typed for 300 ms is it worth asking. Throttle for scrolling, where one regularly wants a value.'],
+      ['What are tagged templates good for?', 'The function gets fixed text and values separately. So it can clean the values, for example for HTML or SQL.']
     ],
     quiz: [
       ['What does a WeakMap have for keys?', 'Objects, and it does not keep them alive.'],
@@ -154,14 +205,18 @@
       ['What does a generator do at `yield`?', 'It hands out a value and pauses.'],
       ['How deep does `{ ...x }` copy?', 'One level.'],
       ['What does `0 ?? 10` give?', '0.'],
-      ['Which one waits for all endings, no matter how?', '`allSettled`.']
+      ['Which one waits for all endings, no matter how?', '`allSettled`.'],
+      ['How often does an imported module run if five files import it?', 'Once. All five share its values.'],
+      ['What is a pure function?', 'Same input, same output, and it changes nothing outside.']
     ],
     takeaways: [
       'What it is, one use, stop.',
       '`bind` returns, `call` and `apply` run.',
       'Spread and freeze go one level deep.',
       '`??` only for null and undefined.',
-      'No way of waiting stops the others.'
+      'No way of waiting stops the others.',
+      'Debounce waits for quiet, throttle runs regularly.',
+      'One task, then all microtasks, then perhaps drawing, then the next task.'
     ],
     figures: [
       {

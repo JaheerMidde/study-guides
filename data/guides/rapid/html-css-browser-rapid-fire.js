@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'HTML, CSS and browser rapid-fire: 15 quick questions',
     concepts: ['html', 'css', 'browser', 'revision'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can answer 15 short questions about HTML, CSS and the browser, each in about twenty seconds.',
     ask: ['What does the **doctype** do, what is **semantic**, what is `alt` for, and when is it a **button or a link**?', 'What is the **box model**, how do `display: none`, `visibility: hidden` and `opacity: 0` differ, and what does `position` measure from?', 'How does **specificity** work, why can `z-index: 9999` fail, and what are `px`, `em` and `rem`?', 'What do **`defer` and `async`** do, what are **reflow and repaint**, where do you **store** things, and what is the **same-origin policy**?'],
     plain: 'Many interviews begin with quick questions. How do you answer them briefly and still well?',
@@ -23,7 +23,11 @@
       need: 'Each answer has the same form: **the point, one reason, stop.** Whoever goes on talking usually says something wrong at the end.'
     },
     words: [
-      ['Semantic element', 'An element whose name says what it is: `button`, `nav`, `main`.'], ['Box model', 'Content, padding, border, margin.'], ['Specificity', 'The points that decide which CSS rule wins.'], ['Stacking context', 'A group inside which `z-index` is compared.'], ['Render-blocking', 'Nothing is shown until this file is there.'], ['Reflow', 'Calculating positions again.'], ['Origin', 'Protocol, host and port.']
+      ['Semantic element', 'An element whose name says what it is: `button`, `nav`, `main`.'], ['Box model', 'Content, padding, border, margin.'], ['Specificity', 'The points that decide which CSS rule wins.'], ['Stacking context', 'A group inside which `z-index` is compared.'], ['Render-blocking', 'Nothing is shown until this file is there.'], ['Reflow', 'Calculating positions again.'], ['Origin', 'Protocol, host and port.'],
+      ['Event loop', 'The order in which the browser does its work: one task after the other.'],
+      ['Pseudo-class', 'A state of an element, for example `:hover`. One colon.'],
+      ['Pseudo-element', 'A part of an element that is not in the HTML, for example `::before`. Two colons.'],
+      ['Status code', 'The three digits with which a server says how it went.']
     ],
     big: [
       { figure: 'form' },
@@ -75,6 +79,24 @@
         ]
       },
       {
+        title: 'CSS: five more that come often',
+        body: [
+          'You know the first 15. These five are asked just as often:',
+          { word: ['Pseudo-class', 'Selects an element in a certain **state** or at a certain place: `:hover`, `:focus-visible`, `:first-child`, `:has(img)`.'] },
+          { word: ['Pseudo-element', 'Styles a **part** that does not exist as an element: `::before`, `::placeholder`, `::selection`.'] },
+          { table: { title: 'Short answers', head: ['Question', 'Answer'], rows: [
+            ['**16.** Flex or grid?', 'Flex for **one** direction, the content decides about the sizes. Grid for rows **and** columns, the parent decides.'],
+            ['**17.** `:hover` or `::before`?', 'One colon: a state. Two colons: a part that is not in the HTML.'],
+            ['**18.** How do you centre something?', 'On the parent `display: grid; place-items: center;`'],
+            ['**19.** Why do margins disappear?', 'The vertical margins of two blocks collapse, the larger one counts. Not in flex and grid.'],
+            ['**20.** `%`, `vw`, `fr`?', '`%` of the parent, `vw` of the window, `fr` a share of the space that is left in the grid.']
+          ] } },
+          { play: { id: 'flexgrid', title: 'Try it: flex and grid side by side', task: 'Add a sixth box to both. Which one leaves a gap, and which one stretches?', html: "<style>\n  .f { display: flex; flex-wrap: wrap; gap: 6px; }\n  .f > * { flex: 1 1 90px; }\n  .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; }\n  .f > *, .g > * { background: #8ecae6; color: #000; padding: 8px; }\n</style>\n<p>flex: the last row stretches</p>\n<div class=\"f\"><b>one</b><b>two</b><b>three</b><b>four</b><b>five</b></div>\n<p>grid: everything stays in its column</p>\n<div class=\"g\"><b>one</b><b>two</b><b>three</b><b>four</b><b>five</b></div>" } },
+          'This picture is the best short answer to "flex or grid". In flex the last row fills itself up. In grid it stays under the columns. So for a gallery grid, for a row of buttons flex.',
+          { think: { q: '`li:first-child` or `li::first-letter`: which one is the state?', a: '`:first-child` selects a whole element because of its place. `::first-letter` is a part of an element, so two colons.' } }
+        ]
+      },
+      {
         title: 'Browser: loading, 11 to 13',
         body: [
           { word: ['Render-blocking', 'CSS in the head has this effect.'] },
@@ -86,6 +108,29 @@
           ] } },
           { demo: 0 },
           { think: { q: 'Which properties do you use for animations, and why?', a: '`transform` and `opacity`. They need neither reflow nor repaint, so they run smoothly.' } }
+        ]
+      },
+      {
+        title: 'Browser: the event loop and the network',
+        body: [
+          { word: ['Event loop', 'The browser takes one task, finishes it, then does all the small things that are waiting (promises), perhaps draws, and takes the next task.'] },
+          { word: ['Status code', 'The first digit says the most important thing: 2 it worked, 3 look elsewhere, 4 **you** made a mistake, 5 the **server** made a mistake.'] },
+          { table: { title: 'Short answers', head: ['Question', 'Answer'], rows: [
+            ['**21.** Why does the page freeze?', 'One thread does everything: JavaScript, clicks, drawing. A task of 300 ms lets everybody wait.'],
+            ['**22.** `setTimeout(f, 0)` or a promise first?', 'The promise. Small tasks (microtasks) all come before the next large one.'],
+            ['**23.** 301 or 302?', '301 for ever, the browser remembers it. 302 only for now.'],
+            ['**24.** 401 or 403?', '401: I do not know who you are. 403: I know, but you may not.'],
+            ['**25.** 304?', '"Your copy is still right." There is no content with it.'],
+            ['**26.** `no-cache` or `no-store`?', '`no-cache`: may be kept, but ask before each use. `no-store`: do not keep it at all.'],
+            ['**27.** GET or POST?', 'GET only reads, may be repeated and cached. POST changes something.']
+          ] } },
+          { play: { id: 'loop', title: 'Try it: in which order?', task: 'Put a second `then` behind the promise. Where does it come?', js: "const out = [];\nout.push('1 now');\nsetTimeout(() => { out.push('4 next task'); console.log(out.join('\\n')); }, 0);\nPromise.resolve().then(() => out.push('3 microtask'));\nout.push('2 now');" } },
+          { lines: { title: 'Caching in two headers', lang: 'http', rows: [
+            ['Cache-Control: public, max-age=31536000, immutable', 'For files with a fingerprint in the name, such as `app.3f9a.js`. One year, and never ask.'],
+            ['Cache-Control: no-cache', 'For the HTML page. It may be kept, but the browser asks each time. If nothing has changed, 304 comes back.']
+          ] } },
+          'These two lines answer nearly every question about caching. The page is always fresh, the files stay for ever, and a new version has a new name.',
+          { think: { q: 'Somebody enters a wrong password. 401 or 403?', a: '401. The server does not yet know who it is. 403 would be right if they are signed in but may not open this page.' } }
         ]
       },
       {
@@ -154,7 +199,9 @@
       ['How long should an answer be?', 'Two or three sentences. If somebody wants to know more, they ask.'],
       ['Should I write code?', 'One line at most, for example `alt=""`.'],
       ['Do I need exact numbers?', '"About 4 KB" and "about 5 MB" are enough.'],
-      ['What if I have mixed something up?', 'Say so and correct it. That makes a better impression than hoping nobody noticed.']
+      ['What if I have mixed something up?', 'Say so and correct it. That makes a better impression than hoping nobody noticed.'],
+      ['Flex or grid?', 'Flex if one direction is enough and the content decides. Grid if rows and columns should fit together. Often both: grid for the page, flex inside.'],
+      ['How do you cache a page?', 'HTML with `no-cache`, so the browser asks each time. Files with a fingerprint in the name for a year with `immutable`.']
     ],
     quiz: [
       ['A decorative picture: what is in `alt`?', 'Nothing: `alt=""`.'],
@@ -162,14 +209,18 @@
       ['`#a` against ten classes: who wins?', '`#a`.'],
       ['Which script attribute keeps the order?', '`defer`.'],
       ['Does a change of `width` cause a reflow?', 'Yes.'],
-      ['Which storage is separate for each tab?', '`sessionStorage`.']
+      ['Which storage is separate for each tab?', '`sessionStorage`.'],
+      ['What does 403 mean?', 'The server knows who you are, but you may not do it. 401 means: not signed in.'],
+      ['`Promise.then` or `setTimeout(…, 0)`: who comes first?', 'The promise. All microtasks run before the next task.']
     ],
     takeaways: [
       'The point, one reason, stop.',
       'Link goes, button does.',
       'Three ways to hide: place, click, reading out.',
       '`defer` in order, `async` at any time. CSS blocks the drawing.',
-      'Login in an `HttpOnly` cookie. CORS is about reading.'
+      'Login in an `HttpOnly` cookie. CORS is about reading.',
+      'Flex for one direction, grid for two. One colon is a state, two colons are a part.',
+      "First digit of the status code: 2 worked, 3 elsewhere, 4 your mistake, 5 the server's mistake."
     ],
     figures: [
       {

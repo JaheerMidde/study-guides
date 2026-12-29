@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'JS output prediction: 15 snippets (hoisting, this, closures, the event loop)',
     concepts: ['javascript', 'hoisting', 'closures', 'event loop', 'revision'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can go through a piece of code step by step, say what it prints, and explain why.',
     ask: ['Does this name already have a **value** on this line?', 'Which **variable** does this function see?', 'What is **`this`** in this call?', 'Is it a **copy** or the same object, and does a type change?', 'What runs **now**, what next, and what later?'],
     plain: '"What does this code print?" With this question you do not have to guess quickly. The interviewer wants to hear **how** you go through it. Here are 15 small pieces of code, sorted by the rule that is behind them.',
@@ -25,7 +25,8 @@
       need: 'There are only **five questions** behind almost all such puzzles. They are listed above. Answer them line by line, aloud, and you will get there.'
     },
     words: [
-      ['Hoisting', 'Names are known in the whole scope before the first line runs.'], ['Temporal dead zone', 'The time in which `let` and `const` are known but locked.'], ['Shadowing', 'An inner variable covers an outer one with the same name.'], ['Closure', 'A function remembers the variables around it.'], ['this', 'The object with which a function was called.'], ['Strict mode', 'Stricter rules. In modules and classes they are always on.'], ['Reference', 'The way to an object. Copying it does not copy the object.'], ['Coercion', 'JavaScript turns one type into another by itself.'], ['Microtask', 'Runs right after the present code: `then`, and what comes after `await`.'], ['Task', 'Runs later: for example `setTimeout`.']
+      ['Hoisting', 'Names are known in the whole scope before the first line runs.'], ['Temporal dead zone', 'The time in which `let` and `const` are known but locked.'], ['Shadowing', 'An inner variable covers an outer one with the same name.'], ['Closure', 'A function remembers the variables around it.'], ['this', 'The object with which a function was called.'], ['Strict mode', 'Stricter rules. In modules and classes they are always on.'], ['Reference', 'The way to an object. Copying it does not copy the object.'], ['Coercion', 'JavaScript turns one type into another by itself.'], ['Microtask', 'Runs right after the present code: `then`, and what comes after `await`.'], ['Task', 'Runs later: for example `setTimeout`.'],
+      ['Default parameter', 'A value that a parameter gets if nothing or `undefined` is handed over.']
     ],
     big: [
       { figure: 'questions' },
@@ -74,6 +75,16 @@
         ]
       },
       {
+        title: 'Functions: three more snippets',
+        body: [
+          { word: ['Default parameter', "`function f(a, b = 2)`: `b` becomes 2 if it is **missing or `undefined`**. With `null`, 0 or `''` it stays what was handed over."] },
+          { play: { id: 's16', title: 'Try it: Snippets 16 to 18', task: 'Say for 18 how many lists are created altogether.', js: "// 16\nfunction greet(name = 'you') { return 'Hello ' + name; }\nconsole.log(greet(), '|', greet(undefined), '|', greet(null), '|', greet(''));\n\n// 17\nlet calls = 0;\nconst next = () => ++calls;\nfunction id(n = next()) { return n; }\nconsole.log(id(), id(50), id(), 'calls:', calls);\n\n// 18\nfunction add(item, list = []) { list.push(item); return list; }\nconsole.log(add('a'), add('b'));\nconst mine = ['x'];\nadd('y', mine);\nconsole.log(mine);" } },
+          { list: ['**16:** only a missing value and `undefined` get the default. `null` becomes the text "null".', '**17:** the default is calculated at **each** call, and only when it is needed. With `id(50)` `next` does not run at all.', '**18:** each call without a list gets a **new** one. In Python this is different, and therefore a popular trap. A list that was handed over is changed.'] },
+          'A detail for the follow-up question: defaults may use the parameters to their left, `(a, b = a * 2)`. The other way round, `(a = b, b = 2)`, throws an error, because `b` is not ready at that time.',
+          { think: { q: 'What does `f.length` give for `function f(a, b = 2, c) {}`?', a: '1. Only the parameters before the first default count.' } }
+        ]
+      },
+      {
         title: 'Order: snippets 13 to 15',
         body: [
           'Make three columns on paper: **now**, **next**, **later**.',
@@ -84,6 +95,17 @@
           { list: ['**13:** first all of "now", then all of "next", then "later". So A, D, C, B.', '**14:** up to the first `await`, an async function runs **at once**. So Asha 1, Ravi 1, end, and then both second halves.'] },
           { play: { id: 's15', title: 'Snippet 15', js: "const p = new Promise(resolve => {\n  console.log('inside');\n  resolve('done');\n  console.log('after resolve');\n});\np.then(value => console.log(value));\nconsole.log('outside');", task: 'Which of the four lines surprises most people, and why?' } },
           { think: { q: 'Does `resolve()` end the function in the promise?', a: 'No. It only sets the result. The rest of the function runs on. Whoever wants to end it writes `return resolve(…)`.' } }
+        ]
+      },
+      {
+        title: 'A method for any snippet',
+        body: [
+          'What do you do if a snippet comes that is on no list? Work with paper, always in the same order:',
+          { ordered: ['**Names.** Go over the code once and note what exists before the first line runs: `var` with `undefined`, functions finished, `let` locked.', '**Boxes and arrows.** Draw each object once. Draw arrows from the names to it. Two arrows to the same box: a change through one is seen through the other.', '**Columns.** Now, next, later. Put each `console.log` into its column.', '**For each function that runs later:** which variable does it see, and what is in it **at that time**?'] },
+          { play: { id: 'method', title: 'Try it: use the four steps', task: 'First on paper. Then change `var` to `let`.', js: "var box = { n: 1 };\nconst other = box;\nfor (var i = 0; i < 2; i++) setTimeout(() => console.log('later', i, box.n), 0);\nPromise.resolve().then(() => { box.n = 5; console.log('next', other.n); });\nbox = { n: 100 };\nconsole.log('now', other.n, box.n);" } },
+          'Did you get the last lines right? `other` still points at the first box, `box` at the new one. The promise changes the **new** box to 5. So "next" shows 1 (the old one), and "later" shows 5 (the new one).',
+          'Whoever draws the arrows cannot fall into this trap. Whoever only reads nearly always does.',
+          { think: { q: 'You have three minutes and the snippet has 40 lines. Where do you begin?', a: 'At the output lines, and go backwards from there: which value do I need, and who changes it? What influences no output, you may skip.' } }
         ]
       },
       {
@@ -148,7 +170,8 @@
       ['What would snippet 7 print in an old script without strict mode?', 'There `this` is the window for a bare call, and `window.name` is mostly an empty text. That is why I say beforehand which mode I assume.'],
       ['Can hoisting be useful?', 'With functions, yes: one can put the important thing at the top and the helpers below. With variables I do not want to rely on it.'],
       ['What is the difference between `let` in a loop and in front of it?', 'In the head of the `for` there is a new one for each round. In front of the loop there is one for all.'],
-      ['Why is `typeof null` "object"?', 'An old mistake from the first version of JavaScript. It was never repaired, because too many pages rely on it.']
+      ['Why is `typeof null` "object"?', 'An old mistake from the first version of JavaScript. It was never repaired, because too many pages rely on it.'],
+      ['When does a default parameter apply?', 'If the argument is missing or `undefined`. Not with `null`, 0 or an empty text. It is calculated anew at each call.']
     ],
     quiz: [
       ['Which value does a `var` have before its line?', '`undefined`.'],
@@ -156,7 +179,8 @@
       ['What is `this` in `const f = obj.f; f()` in strict mode?', '`undefined`.'],
       ['What does `[10, 9, 1].sort()` give?', '`[1, 10, 9]`: it compares as text.'],
       ['When does the code after `await` run?', 'After the present code, before every timer.'],
-      ['What do you say at the end?', 'How you would write it more clearly.']
+      ['What do you say at the end?', 'How you would write it more clearly.'],
+      ['What does `(a = 1) => a` return for `null`?', '`null`. Only `undefined` triggers the default.']
     ],
     takeaways: [
       'Five questions: name, variable, this, copy, order.',
