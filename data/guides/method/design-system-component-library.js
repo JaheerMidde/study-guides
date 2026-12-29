@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design a design system and component library: API, theming, versioning and adoption',
     concepts: ['system-design', 'architecture', 'accessibility', 'css'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a set of shared components for many teams: how they are cut, how they get their colours, how they are delivered and how they change without breaking anything.',
     ask: ['How many teams and apps will use it?', 'One brand, or several? Is there a dark mode?', 'Only React, or other frameworks as well?', 'Who looks after it, and with how many people?'],
     plain: 'Twelve teams build pages for the same company. There are 14 different buttons, five of them cannot be used with the keyboard, and nobody knows the right blue. "We build a component library." That is quickly said. But after a year the card has 30 properties, one team is stuck on version 2, and another builds its own again. What makes the difference?',
@@ -83,6 +83,24 @@
         ]
       },
       {
+        title: 'Languages and directions',
+        body: [
+          '"Does it also work in Arabic?" If this question comes only after a year, you change forty components. It costs little if you follow four rules from the first day:',
+          { ordered: ['**No left and right** in the CSS: `margin-inline-start`, `inset-inline-end`, `text-align: start`. A lint rule forbids the others.', '**No fixed texts** in the library. The word "Close" on the X comes from outside, or from one place where the app hands in translations.', '**No fixed widths** for things with text. German is a third longer, and with Hindi the line needs more height.', '**Directions in props by meaning**: `side="start"` instead of `side="left"`.'] },
+          { lines: { title: 'Texts of the library in one place', lang: 'jsx', rows: [
+            ["const defaults = { close: 'Close', loading: 'Loading', items: n => `${n} items` };", 'English as a default. `items` is a function because of the plural.'],
+            ['const Texts = createContext(defaults);', 'The library asks here, never in the component itself.'],
+            ['export const TextProvider = ({ texts, children }) => (', 'The app wraps its page in it once.'],
+            ['  <Texts value={{ ...defaults, ...texts }}>{children}</Texts>', 'What is missing stays English.'],
+            [');', 'The end.']
+          ] } },
+          { play: { id: 'direction', title: 'Try it: keys in a row of tabs', task: 'Which key means "next" in Arabic?', js: "function nextIndex(key, index, count, rtl) {\n  const forward = rtl ? 'ArrowLeft' : 'ArrowRight';\n  const back = rtl ? 'ArrowRight' : 'ArrowLeft';\n  if (key === forward) return (index + 1) % count;\n  if (key === back) return (index - 1 + count) % count;\n  if (key === 'Home') return 0;\n  if (key === 'End') return count - 1;\n  return index;\n}\nfor (const rtl of [false, true]) for (const key of ['ArrowRight', 'ArrowLeft']) console.log(rtl ? 'rtl' : 'ltr', key, '-> tab', nextIndex(key, 1, 4, rtl));" } },
+          'Look at what is easily forgotten: arrow keys in tabs, menus and sliders have to turn round as well. Icons that show the reading direction are mirrored, a tick or a clock is not.',
+          'Test each component in four pictures: light and dark, each time left to right and right to left. And once with a **pretend language** with long words. These pictures are made by a machine at each change.',
+          { think: { q: 'A team wants `<Drawer side="left">`. What do you offer?', a: '`side="start"`. In English this is left, in Arabic right. Only with things that really belong to a side, such as a map, is "left" right.' } }
+        ]
+      },
+      {
         title: 'A package that can be taken apart',
         body: [
           { word: ['Tree shaking', 'A team imports **one** button. Then only this should land in its bundle, not all 40 components. The bundler can only leave out what it can prove to be unused.'] },
@@ -90,6 +108,30 @@
           { play: { id: 'shake', title: 'Try it: what comes along?', js: "const files = { Button: [6, []], Card: [4, []], Dialog: [18, ['Button']], DatePicker: [70, ['Button', 'Dialog']] };   // KB, needs\nfunction bundle(wanted) {\n  const all = new Set();\n  const add = n => { if (!all.has(n)) { all.add(n); files[n][1].forEach(add); } };\n  wanted.forEach(add);\n  return [...all].reduce((s, n) => s + files[n][0], 0) + ' KB (' + [...all].join(', ') + ')';\n}\nconsole.log('one file per part:', bundle(['Button']));\nconsole.log('dialog:           ', bundle(['Dialog']));\nconsole.log('all in one file:  ', bundle(Object.keys(files)));", task: 'Now somebody lets `Button` show a date picker. What does each button cost from then on?' } },
           'React itself does not belong in the package but in `peerDependencies`. Otherwise there are two Reacts on the page, and hooks break.',
           { think: { q: 'Why not `"sideEffects": false`?', a: 'Then the bundler may also leave out the CSS files, since nobody uses a value from them. The button comes, but without its looks.' } }
+        ]
+      },
+      {
+        title: 'What would one like to know? Documentation that works',
+        body: [
+          'A library that nobody understands is not used. People do not read documentation, they **search** for an answer. So each page of a component answers the same five questions, in this order:',
+          { table: { title: 'One page per component', head: ['Question', 'Answer in the form of'], rows: [
+            ['What does it look like?', 'all variants, live, light and dark'],
+            ['When do I take it, and when not?', 'two sentences: "For a single choice up to five. For more take Select."'],
+            ['What do I copy?', 'one example that runs, with the import line'],
+            ['Which props are there?', 'made **from the types**, never by hand'],
+            ['How do keyboard and screen reader behave?', 'a short list, because teams have to test it']
+          ] } },
+          '"When not" is the most valuable line. Without it there is a dialog in one place and a popover for the same thing in another.',
+          'Everything that is written by hand goes out of date. So let the types produce the table of props. Let the examples be real files that run in the tests. If an example breaks, the pipeline turns red.',
+          { lines: { title: 'A story is example, picture and test in one', lang: 'jsx', rows: [
+            ["export default { component: Button, args: { children: 'Save' } };", 'Which component, and its usual props.'],
+            ['export const Primary = {};', 'The simplest example. Storybook shows it, and a tool takes a picture of it.'],
+            ['export const Loading = { args: { loading: true } };', 'Another state, with one line.'],
+            ['export const Clicked = { play: async ({ canvas, userEvent }) => {', 'A test that runs in the browser.'],
+            ["  await userEvent.click(canvas.getByRole('button', { name: 'Save' }));", 'Press like a person. If the button had no name, it would already fail here.'],
+            ['} };', 'The end.']
+          ] } },
+          { think: { q: 'How do you find out whether the documentation is good?', a: 'Look at which questions come in the help channel. If a question comes three times, the answer is missing on the page or is in the wrong place.' } }
         ]
       },
       {
@@ -132,7 +174,8 @@
       { wrong: '`blue-600` in a component.', right: 'The purpose: `action`.' },
       { wrong: '`--button: var(--action)` at `:root`.', right: 'Put the detour into the component, otherwise nested themes break.' },
       { wrong: 'All components in one file.', right: 'One file per component, and `sideEffects` only for CSS.' },
-      { wrong: 'A break, and the teams shall see how they manage.', right: 'Both names, codemod, count, then remove.' }
+      { wrong: 'A break, and the teams shall see how they manage.', right: 'Both names, codemod, count, then remove.' },
+      { wrong: '`side="left"` and "Close" written into the component.', right: '`side="start"`, and texts from outside with a default.' }
     ],
     say: [
       'I treat the design system as a product for the teams. First I look at what they build again and again and get wrong. That is often the form field and not the button.',
@@ -144,7 +187,9 @@
       ['One team does not want to join in. What do you do?', 'Ask why. Often something is missing or gets in their way. This is the most valuable feedback. Forcing them only leads to copies.'],
       ['How do you handle a component that only one team needs?', 'It stays with the team. Only when two or three need it does it move into the library. Too early is worse than too late, because one can hardly take it back.'],
       ['Does it fit Server Components?', 'Most components are only HTML and CSS and need no `"use client"`. Put it only into the files that need state, so that a team can use the rest on the server.'],
-      ['How large should the team be?', 'Two to four people for about a dozen teams, designers among them. More important than the size: a fixed time for questions, and a short way for contributions.']
+      ['How large should the team be?', 'Two to four people for about a dozen teams, designers among them. More important than the size: a fixed time for questions, and a short way for contributions.'],
+      ['How do you prepare a library for several languages?', 'Logical properties in the CSS, `start` and `end` in the props, texts through a provider, no fixed widths, arrow keys by direction. Pictures of all components in both directions at each change.'],
+      ['What belongs in the documentation of a component?', 'How it looks, when to take it and when not, an example to copy, props from the types, and how the keyboard behaves.']
     ],
     quiz: [
       ['Why parts instead of switches?', 'Each switch multiplies the combinations. Parts can be put together freely.'],
@@ -152,7 +197,8 @@
       ['Why does a nested theme break with `--button: var(--action)` at the root?', 'It is worked out there and the result is inherited.'],
       ['What does `@layer` do here?', 'Styles of the app without a layer always win.'],
       ['What belongs in `sideEffects`?', 'The CSS files.'],
-      ['In which order do you rename?', 'Both names, codemod, count, remove.']
+      ['In which order do you rename?', 'Both names, codemod, count, remove.'],
+      ['In Arabic, which arrow key leads to the next tab?', 'The left one.']
     ],
     takeaways: [
       'The teams are the customers.',

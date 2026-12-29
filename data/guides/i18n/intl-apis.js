@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly',
     concepts: ['internationalisation', 'browser APIs', 'formatting'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can format money, dates, plurals and lists for each language, sort correctly, and avoid the typical traps with Intl.',
     ask: ['Which **languages** are there today, and which are planned?', 'Is it only about showing, or do people also **type in** numbers and dates?', 'In which **time zone** should times be shown: the reader\'s or the shop\'s?', 'Is the page also rendered on the server?', 'Do prices come in one currency or in several?'],
     plain: 'You already know `Intl.NumberFormat`. In a real project the difficult questions come afterwards: currencies without decimals, plural forms, sorting with umlauts, and a server that writes something different from the browser.',
@@ -25,7 +25,9 @@
       need: 'One rule carries this whole guide: **calculate with raw values, and format only at the very end.** A formatted text is for people. Never calculate with it.'
     },
     words: [
-      ['Locale', 'Language and region, like `en-IN`.'], ['Raw value', 'The value before formatting: a number, a moment.'], ['Minor unit', 'The smallest unit of a currency: paise, cents.'], ['Plural category', 'The form a language takes for a number: `one`, `few`, `other` …'], ['PluralRules', 'Says which form belongs to a number.'], ['Collator', 'Compares texts as people of this language do.'], ['ListFormat', 'Joins things: "A, B and C".'], ['Segmenter', 'Cuts text into characters, words or sentences.'], ['formatToParts', 'Gives the result in single pieces.'], ['Hydration mismatch', 'Server and browser have written different texts.']
+      ['Locale', 'Language and region, like `en-IN`.'], ['Raw value', 'The value before formatting: a number, a moment.'], ['Minor unit', 'The smallest unit of a currency: paise, cents.'], ['Plural category', 'The form a language takes for a number: `one`, `few`, `other` …'], ['PluralRules', 'Says which form belongs to a number.'], ['Collator', 'Compares texts as people of this language do.'], ['ListFormat', 'Joins things: "A, B and C".'], ['Segmenter', 'Cuts text into characters, words or sentences.'], ['formatToParts', 'Gives the result in single pieces.'], ['Hydration mismatch', 'Server and browser have written different texts.'],
+      ['DurationFormat', 'Writes a length of time, such as "1 hr 5 min".'],
+      ['Intl.Locale', 'An object that takes a language tag apart and knows something about it.']
     ],
     big: [
       { figure: 'end' },
@@ -71,6 +73,24 @@
           'RelativeTimeFormat does not calculate anything. You have to decide yourself whether it is "90 minutes" or "2 hours".',
           { demo: 0 },
           { think: { q: 'You show only the first 100 characters of a comment. Why not `text.slice(0, 100)`?', a: 'It can cut an emoji or a Hindi character in the middle. Then a strange sign appears at the end. Cut with Segmenter.' } }
+        ]
+      },
+      {
+        title: 'How long: DurationFormat',
+        body: [
+          'A video is 3,905 seconds long. "1:05:05" or "1 hr, 5 min and 5 sec"? For a **length** neither `DateTimeFormat` nor `RelativeTimeFormat` is right. The first shows a moment, the second a distance from now.',
+          { word: ['DurationFormat', '`new Intl.DurationFormat(locale, { style })`. It takes an object such as `{ hours: 1, minutes: 5 }` and writes it out. In all current browsers since March 2025.'] },
+          { play: { id: 'duration', title: 'Try it: the length of a video', task: 'Leave out the seconds if there are more than 0 hours.', js: "function split(seconds) {                       // Intl does not divide, you do\n  return { hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60 };\n}\nconst video = split(3905);\nconsole.log(video);\nif (Intl.DurationFormat) {\n  for (const [locale, style] of [['en', 'long'], ['en', 'short'], ['en', 'digital'], ['de', 'long'], ['hi', 'short']])\n    console.log(locale, style.padEnd(8), new Intl.DurationFormat(locale, { style }).format(video));\n} else console.log('not known here, so build it yourself or take a polyfill');" } },
+          'As always with Intl: it does not calculate. If you give `{ minutes: 90 }`, it writes "90 minutes" and not "1 hour 30 minutes".',
+          { think: { q: '"2 hours ago" and "2 hours long": which formatter for which?', a: '"ago" is `RelativeTimeFormat` with -2. "long" is `DurationFormat` with `{ hours: 2 }`.' } },
+          '# What does the browser know about a language?',
+          'You build a calendar. On which day does the week begin? Which languages are read from right to left? You do not have to collect this. It is already in the browser.',
+          { word: ['Intl.Locale', "`new Intl.Locale('en-IN')` takes the tag apart: `language` is \"en\", `region` is \"IN\". And it answers questions about it."] },
+          { play: { id: 'locale', title: 'Try it: ask the language', task: "Ask for 'fa-IR' and 'pt-BR'. On which day does the week begin?", js: "for (const tag of ['en-US', 'en-IN', 'de', 'ar-EG']) {\n  const l = new Intl.Locale(tag);\n  const week = l.getWeekInfo?.() ?? l.weekInfo, text = l.getTextInfo?.() ?? l.textInfo;\n  console.log(tag.padEnd(6), l.language, l.region ?? '-', '| first day', week?.firstDay ?? '?', '| weekend', week?.weekend?.join(',') ?? '?', '| direction', text?.direction ?? '?');\n}\nconsole.log(new Intl.Locale('zh-TW').maximize().toString(), '|', new Intl.Locale('en-Latn-US').minimize().toString());" } },
+          '1 is Monday, 7 is Sunday. In the USA the week begins on Sunday, in Egypt on Saturday, and the weekend there is Friday and Saturday. A calendar that always begins with Monday is wrong for many people.',
+          'These two questions (`getWeekInfo`, `getTextInfo`) are younger than the rest. In some browsers they are missing or are called `weekInfo` without brackets. So ask with `?.` and have a default ready.',
+          '`maximize` fills in what is meant: `zh-TW` becomes `zh-Hant-TW`. This helps when choosing a catalogue, because then you can compare the script as well.',
+          { think: { q: 'Why not take the first day of the week from the country in which the server stands?', a: 'The server knows nothing of the reader. The setting belongs to the language and region that the person has chosen.' } }
         ]
       },
       {
@@ -126,7 +146,8 @@
       { wrong: '`minor / 100` for every currency.', right: 'Ask the formatter for the number of digits.' },
       { wrong: 'Showing a time without `timeZone`.', right: 'Always name it, otherwise the server decides.' },
       { wrong: 'A new formatter in every row of the table.', right: 'Once for each language and set of options.' },
-      { wrong: 'Cutting the finished text apart with `split`.', right: '`formatToParts`' }
+      { wrong: 'Cutting the finished text apart with `split`.', right: '`formatToParts`' },
+      { wrong: 'Building "1 h 5 min" by hand from pieces.', right: '`Intl.DurationFormat` knows the words, their plural and the order in each language.' }
     ],
     say: [
       'I keep values raw and format only when showing. All of it goes through one file.',
@@ -138,7 +159,9 @@
       ['Is all of that in Node as well?', 'Yes, since version 13 with all languages. But the version of the language data may differ from that of the browser. That is one of the reasons for small differences.'],
       ['How do you deal with a hydration mismatch?', 'First remove the causes: language, zone, now. For relative times I let the server write the exact date and turn it into "5 minutes ago" only in the browser.'],
       ['When do you still need a library?', 'For calculating with dates, until Temporal is everywhere, and for whole translated messages. For formatting alone, no longer.'],
-      ['How do you test for many languages?', 'Three are enough for most mistakes: one with a comma as the decimal sign, one with more than two plural forms, and one from right to left.']
+      ['How do you test for many languages?', 'Three are enough for most mistakes: one with a comma as the decimal sign, one with more than two plural forms, and one from right to left.'],
+      ['How do you show the length of a video in many languages?', 'I divide the seconds into hours, minutes and seconds and give the object to `Intl.DurationFormat`.'],
+      ['How does your calendar know on which day the week begins?', 'From `new Intl.Locale(tag).getWeekInfo()`, with a default for browsers that do not know it.']
     ],
     quiz: [
       ['What does the currency depend on?', 'On the price, not on the language.'],
@@ -146,7 +169,8 @@
       ['How many plural forms does Polish have?', 'Four categories: one, few, many, other.'],
       ['With what do you sort names?', 'With `Intl.Collator`.'],
       ['Why keep formatters?', 'Making them is expensive.'],
-      ['Which three things must be the same on server and browser?', 'Language, time zone, now.']
+      ['Which three things must be the same on server and browser?', 'Language, time zone, now.'],
+      ['Does `DurationFormat` turn 90 minutes into 1 hour 30?', 'No. It only writes out what you give it.']
     ],
     takeaways: [
       'Calculate raw, format at the end.',

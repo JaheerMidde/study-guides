@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'CSS custom properties, @property and design tokens',
     concepts: ['styling', 'css variables', 'design tokens', 'theming'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a dark mode and several brands with CSS variables, and explain how design tokens are divided into layers.',
     ask: ['**How many** brands and themes are there, today and in two years?', 'Can a **part** of the page be dark while the rest is light?', 'Do an app or the emails need the same values too?', 'Who decides about a colour, and where do they write it down?', 'Which browsers have to be supported?'],
     plain: 'The colour `#1f6feb` stands in 140 places in your CSS. Now the designers want another blue, and a dark mode as well. How do you build it so that such a change touches only one place?',
@@ -25,7 +25,8 @@
       need: 'The questions above are for a design round: you ask them before you build. The tool for all of it is the CSS variable. The more important thing, though, is **how you name it**.'
     },
     words: [
-      ['Custom property', 'A CSS variable: `--name: value`.'], ['var()', 'Reads the variable.'], ['Inheritance', 'Children get the value from their parents.'], ['Design token', 'A design decision with a name, for example a colour or a distance.'], ['Primitive', 'The raw value: which blue there is.'], ['Semantic', 'What it is for: colour for actions.'], ['Component token', 'A setting for one single component.'], ['Theme', 'A set of values for the same names.'], ['Fallback', 'What is taken if the variable is missing.'], ['@property', 'Gives a variable a type.'], ['`color-scheme`', 'Tells the browser whether something is light or dark.'], ['Contrast', 'How clearly text stands out from its background.']
+      ['Custom property', 'A CSS variable: `--name: value`.'], ['var()', 'Reads the variable.'], ['Inheritance', 'Children get the value from their parents.'], ['Design token', 'A design decision with a name, for example a colour or a distance.'], ['Primitive', 'The raw value: which blue there is.'], ['Semantic', 'What it is for: colour for actions.'], ['Component token', 'A setting for one single component.'], ['Theme', 'A set of values for the same names.'], ['Fallback', 'What is taken if the variable is missing.'], ['@property', 'Gives a variable a type.'], ['`color-scheme`', 'Tells the browser whether something is light or dark.'], ['Contrast', 'How clearly text stands out from its background.'],
+      ['Invalid value', 'A value that does not fit the property. With a variable this is noticed only late.']
     ],
     big: [
       { figure: 'layers' },
@@ -51,12 +52,12 @@
           { word: ['Semantic', 'Layer 2: the tasks. `--color-action`, `--color-text`, `--color-surface`. Components use only these.'] },
           { word: ['Component token', 'Layer 3, only where needed: a setting for a single component, such as `--button-background`.'] },
           { lines: { title: 'tokens.css', lang: 'css', rows: [
-            [':root {', ''],
+            [':root {', 'The top element. What stands here is inherited by the whole page.'],
             ['  --blue-600: #1f5fbf;', 'What it **is**.'],
-            ['  --blue-300: #9cc3ff;', ''],
+            ['  --blue-300: #9cc3ff;', 'A second raw value, the lighter blue for dark areas.'],
             ['  --color-action: var(--blue-600);', 'What it is **for**.'],
-            ['  --color-surface: white;', ''],
-            ['}', ''],
+            ['  --color-surface: white;', 'The task "background". Components use this name.'],
+            ['}', 'The end of `:root`.'],
             ['.button { background: var(--color-action); }', 'The component knows only the task.']
           ] } },
           { think: { q: 'A colleague writes `.button { background: var(--blue-600) }`. It looks the same. What is wrong?', a: 'In the dark mode this button stays dark blue, because it has bypassed the layer that is exchanged.' } }
@@ -83,6 +84,23 @@
           { code: { label: 'works', lang: 'css', src: ".button { background: var(--button-background, var(--color-action)); }" } },
           'Now everything is resolved on the button itself. And whoever wants to change just one button sets `--button-background` there.',
           { think: { q: '`color: var(--size, black)`, and `--size` is `12px`. Is the text black?', a: 'No. The fallback helps only if the variable is **missing**. Here it exists, but does not fit. Then the inherited value applies, as if the line were `unset`.' } }
+        ]
+      },
+      {
+        title: 'What if the value makes no sense?',
+        body: [
+          'With an ordinary mistake the browser throws the line away while reading, and an earlier line still counts. With a variable this does **not** work. Why? While reading, the browser does not know yet what will be in it.',
+          { code: { label: 'a protection that does not protect', lang: 'css', src: ".price {\n  color: black;              /* meant as a safety net */\n  color: var(--accent);      /* --accent is \"12px\" */\n}" } },
+          'When it turns out that `12px` is no colour, the first line has long been forgotten. The second one was read correctly and has won. What does the browser do now?',
+          { word: ['Invalid value', '"Invalid at computed-value time". The property then behaves as if **nothing** had been written: inherited properties take the value of the parent, others their initial value.'] },
+          { table: { title: 'What is the result?', head: ['Property', 'Inherited?', 'Result'], rows: [
+            ['`color`, `font-size`', 'yes', 'as with the parent'],
+            ['`background`, `width`, `margin`', 'no', 'initial value: transparent, `auto`, 0']
+          ] } },
+          { play: { id: 'invalid', title: 'Try it: three cases, one look', task: 'Which box has a border, and why? Then define `--accent: red` for all.', html: "<style>\n  main { color: seagreen; }\n  .a { --accent: 12px; color: red; color: var(--accent); }\n  .b { background: gold; background: var(--missing); }\n  .c { border: 2px solid var(--missing, hotpink); }\n</style>\n<main>\n  <p class=\"a\">a: \"red\" was not kept, the colour is inherited</p>\n  <p class=\"b\">b: gold was not kept either</p>\n  <p class=\"c\">c: the fallback inside var() works</p>\n</main>" } },
+          'From this follow three rules. The safety net belongs **into** the `var()`: `var(--accent, black)`. But it only helps if the variable is **missing**, not if there is nonsense in it. And whoever wants protection against nonsense takes `@property` with a type.',
+          'An empty value is a trap too. `--gap: ;` is valid and means "nothing". The fallback does not apply then. To really "delete" a variable, write `--gap: initial`.',
+          { think: { q: 'In the developer tools the line is not crossed out, and yet it has no effect. What do you look at?', a: 'The computed value of the variable, for example in the "Computed" tab. There you see that it is empty or has a value of the wrong kind.' } }
         ]
       },
       {
@@ -138,7 +156,8 @@
       { wrong: 'A task called `--green`.', right: '`--color-success`. In another brand it may be blue.' },
       { wrong: '`:root { --button-background: var(--color-action) }`', right: 'In the component, as a fallback in `var()`.' },
       { wrong: 'Hoping that the fallback catches a wrong value.', right: 'It helps only if the variable is missing.' },
-      { wrong: 'Dark mode without `color-scheme`.', right: 'With it, otherwise inputs and scroll bars stay light.' }
+      { wrong: 'Dark mode without `color-scheme`.', right: 'With it, otherwise inputs and scroll bars stay light.' },
+      { wrong: 'A safety line above a line with `var()`.', right: 'It is forgotten. Write the fallback into the `var(--x, …)`.' }
     ],
     say: [
       'I separate what a colour is from what it is for. Components know only the task.',
@@ -150,7 +169,8 @@
       ['Is it slow to have many variables?', 'Not noticeably. It can cost something if you change a variable at the very top many times per second, because everything below is calculated again. For animations set it as far down as possible.'],
       ['Attribute or class for the theme?', 'Both work. With an attribute it is clear that there is only one theme at a time: `data-theme="dark"`.'],
       ['How do you use a token in a canvas or a chart?', 'Read it: `getComputedStyle(element).getPropertyValue(\'--color-action\')`. And read it again when the theme changes, because the canvas does not notice.'],
-      ['What about Sass?', 'It goes well together: Sass for what is fixed while building, CSS variables for everything that may change in the browser.']
+      ['What about Sass?', 'It goes well together: Sass for what is fixed while building, CSS variables for everything that may change in the browser.'],
+      ['What happens if a variable contains a wrong value?', 'The browser notices it only when calculating. Then the property behaves as if nothing were there: inherited or initial value. An earlier line does not come back.']
     ],
     quiz: [
       ['To what does a CSS variable apply?', 'To the element on which it stands, and to everything inside it.'],
@@ -158,7 +178,8 @@
       ['Which layer do components use?', 'The tasks.'],
       ['What is a dark theme?', 'A block with the same names and other values.'],
       ['Where is `var()` resolved?', 'On the element on which the line stands.'],
-      ['What does @property make possible?', 'A type, and with it animations.']
+      ['What does @property make possible?', 'A type, and with it animations.'],
+      ['`color: red; color: var(--x)`, and `--x` is `12px`. Which colour?', 'The inherited one. `red` was already replaced while reading.']
     ],
     takeaways: [
       'Name what it is for, not what it is.',

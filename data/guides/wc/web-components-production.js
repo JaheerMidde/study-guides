@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Web Components in production: design systems, Lit, framework interop, SSR and when not to',
     concepts: ['web components', 'design systems', 'architecture', 'server rendering'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can decide whether web components are right for a shared library, and build one that works in React, Vue and plain HTML.',
     ask: ['What does **one** element for several websites really save, and what does it cost?', 'How do a list and an event get from React into the element and back?', 'What do people see **before** the script has arrived?', 'What happens if two versions of the same element are on one page?'],
     plain: 'A company has three websites. One is built with React, one with Vue, and one is plain HTML. All three should have the same button and the same product card. Do you build each of them three times? With web components you build them once, as a real HTML element with a name of its own, for example `<shop-price>`. The browser itself understands it, whatever framework stands around it. This guide shows what you have to watch for when others depend on it every day.',
@@ -62,10 +62,28 @@
             ['  detail: { id: 1 },', 'What was chosen.'],
             ['  bubbles: true,', 'The event rises to the parents.'],
             ['  composed: true', 'And it is allowed to leave the shadow DOM.'],
-            ['}));', '']
+            ['}));', "The end of `this.dispatchEvent(new CustomEvent('pick',`."]
           ] } },
           { play: { id: 'doors', title: 'Try it: in and out', height: 170, html: "<shop-list heading=\"Products\"></shop-list>\n<p id=\"out\">Nothing chosen yet.</p>\n<script>\n  customElements.define('shop-list', class extends HTMLElement {\n    #items = [];\n    constructor() { super(); this.attachShadow({ mode: 'open' }); }\n    set items(v) { this.#items = v; this.draw(); }\n    get items() { return this.#items; }\n    connectedCallback() { this.draw(); }\n    draw() {\n      const title = document.createElement('b');\n      title.textContent = this.getAttribute('heading') + ' ';\n      const buttons = this.#items.map(item => {\n        const b = document.createElement('button');\n        b.textContent = item.name;\n        b.onclick = () => this.dispatchEvent(new CustomEvent('pick', { detail: item, bubbles: true, composed: true }));\n        return b;\n      });\n      this.shadowRoot.replaceChildren(title, ...buttons);\n    }\n  });\n  const list = document.querySelector('shop-list');\n  list.items = [{ id: 1, name: 'Pen' }, { id: 2, name: 'Bag' }];                 // property\n  document.addEventListener('pick', e => { document.querySelector('#out').textContent = 'Chosen: ' + e.detail.name; });\n</script>", task: 'Set `composed: false`. Does the text at the bottom still change? Why not?' } },
           { think: { q: 'Somebody writes a list as an attribute: `<shop-list items="[object Object]">`. What went wrong?', a: 'An attribute is text, so the list was turned into a text, and its content is lost. Lists belong in a property.' } }
+        ]
+      },
+      {
+        title: 'What does Lit do for you?',
+        body: [
+          'By hand you write for each property: a field, a getter, a setter, drawing again, perhaps an attribute. With ten properties this is a hundred lines. Lit takes this off you, and it is worth seeing how:',
+          { play: { id: 'lit', title: 'Try it: a tiny Lit', task: 'Set three values in a row. How often is it drawn?', js: "class Reactive {\n  static properties = {};\n  #values = {}; #waiting = false; renders = 0;\n  constructor() {\n    for (const name of Object.keys(this.constructor.properties))\n      Object.defineProperty(this, name, {\n        get: () => this.#values[name],\n        set: v => { if (Object.is(v, this.#values[name])) return; this.#values[name] = v; this.requestUpdate(); },\n      });\n  }\n  requestUpdate() {\n    if (this.#waiting) return;                     // already on the list\n    this.#waiting = true;\n    queueMicrotask(() => { this.#waiting = false; this.renders++; console.log('drawn:', this.render()); });\n  }\n}\nclass Price extends Reactive {\n  static properties = { amount: {}, currency: {} };\n  render() { return `${this.currency} ${this.amount}`; }\n}\nconst p = new Price();\np.amount = 900; p.currency = '₹'; p.amount = 950;\nsetTimeout(() => { p.amount = 950; setTimeout(() => console.log('renders:', p.renders)); });" } },
+          'Two ideas are in it that you know from React. Several changes are **collected** and drawn once. And if the value has not changed, nothing is drawn.',
+          { word: ['Lit', 'A small library, about 6 kB. You declare properties and write `render()` with a template `html\\`…\\``. It then only changes the places in the page whose value is new.'] },
+          { lines: { title: 'The same in real Lit', lang: 'js', rows: [
+            ['class ShopPrice extends LitElement {', 'Based on the class of Lit, which itself extends `HTMLElement`.'],
+            ['  static properties = { amount: { type: Number }, busy: { type: Boolean, reflect: true } };', '`type`: how a text from the attribute becomes a value. `reflect`: also write it back as an attribute, for CSS such as `[busy]`.'],
+            ['  static styles = css`:host { display: block }`;', 'One style sheet for all elements of this kind, shared.'],
+            ['  render() { return html`<b>${this.amount}</b><button @click=${this.pick}>+</button>`; }', '`@click` registers a listener. Only `${…}` that have changed are touched.'],
+            ['}', 'The end.']
+          ] } },
+          'After a change the page is **not** ready at once. Whoever wants to measure or test afterwards waits: `await el.updateComplete`.',
+          { think: { q: 'Changing a list with `el.items.push(x)`: does Lit draw again?', a: 'No. It is the same list, as in React. Write `el.items = [...el.items, x]`.' } }
         ]
       },
       {
@@ -76,13 +94,13 @@
           { stepper: 'early' },
           'The solution: when connecting, look whether something was set too early. If so, remove it and set it once more. This time the setter catches it.',
           { lines: { title: 'Rescuing early values', lang: 'js', rows: [
-            ['connectedCallback() {', ''],
+            ['connectedCallback() {', 'Runs when the element is in the page and the class is there.'],
             ["  if (Object.hasOwn(this, 'items')) {", 'Is there an ordinary property in front of the setter?'],
             ['    const early = this.items;', 'Remember it,'],
             ['    delete this.items;', 'take it away,'],
             ['    this.items = early;', 'and set it again. Now the setter runs.'],
-            ['  }', ''],
-            ['}', '']
+            ['  }', "The end of `if (Object.hasOwn(this, 'items'))`."],
+            ['}', 'The end of `connectedCallback()`.']
           ] } },
           { play: { id: 'early', title: 'Try it: hidden setter', js: "class Shape { set items(v) { this.stored = v; } get items() { return this.stored; } }\n\n// before the class arrives: an ordinary object with an ordinary property\nconst el = {};\nel.items = ['Pen', 'Bag'];\nObject.setPrototypeOf(el, Shape.prototype);        // this is what the upgrade does\n\nconsole.log('stored:', el.stored);                 // the setter has never run\nconst early = el.items; delete el.items; el.items = early;\nconsole.log('stored:', el.stored);", task: 'What does `el.items` show before the rescue? Why does one overlook the fault so easily?' } },
           { word: ['Lit', 'This small library does it for you. It also draws anew by itself when a property changes. For a real library of components it is worth its few kilobytes.'] },
@@ -99,13 +117,29 @@
           { code: { label: 'page.html', lang: 'html', src: "<shop-price amount=\"900\">\n  <!-- readable without a script -->\n  <span>\u20b9900</span>\n</shop-price>" } },
           { word: ['Declarative Shadow DOM', 'If the frame has to be right from the start as well, the server writes it into the HTML: `<template shadowrootmode="open">`. The browser makes a shadow root from it while it is reading the page.'] },
           { lines: { title: 'In the class', lang: 'js', rows: [
-            ['constructor() {', ''],
-            ['  super();', ''],
+            ['constructor() {', 'Runs first, for each element.'],
+            ['  super();', 'Obligatory: first the constructor of `HTMLElement`.'],
             ["  this.root = this.shadowRoot ?? this.attachShadow({ mode: 'open' });", 'If the server has already sent one, use it. Otherwise make one.'],
-            ['}', '']
+            ['}', 'The end of `constructor()`.']
           ] } },
           { play: { id: 'first', title: 'Try it: the script comes late', height: 150, html: "<style>shop-price:not(:defined) { opacity: 0.6; }</style>\n<p>With content: <shop-price><span>\u20b9900</span></shop-price></p>\n<p>Empty: <shop-price></shop-price></p>\n<script>\n  setTimeout(() => customElements.define('shop-price', class extends HTMLElement {\n    connectedCallback() {\n      const root = this.attachShadow({ mode: 'open' });\n      const slot = document.createElement('slot'); slot.textContent = '(no price)';\n      root.append('Price: ', slot);\n    }\n  }), 2000);\n</script>", task: 'Press Run and watch the first two seconds. Which line could one already read?' } },
           { think: { q: 'What does `:not(:defined)` select?', a: 'Elements whose class has not yet been registered. So you can reserve space for them, and the page does not jump when they become ready.' } }
+        ]
+      },
+      {
+        title: 'How large may it be, and where does it come from?',
+        body: [
+          'A single element is small. But a design system with forty elements can easily have 150 kB. How do you deliver it so that a page only loads what it uses?',
+          { table: { title: 'Three ways', head: ['Way', 'Good', 'Price'], rows: [
+            ['one file with everything', 'simple, one line', 'each page loads all forty'],
+            ['one file per element, imported by hand', 'only what is needed', 'one forgets one, and an empty tag stays'],
+            ['load by itself: look which tags occur', 'nobody has to think of it', 'arrives later, so prepare the space']
+          ] } },
+          { play: { id: 'auto', title: 'Try it: load what occurs', task: 'Add `<shop-chart>` to the page. Which file comes in addition?', js: "const files = { 'shop-list': 12, 'shop-price': 3, 'shop-chart': 80, 'shop-dialog': 9 };\nconst page = '<shop-list></shop-list><p>…</p><shop-price amount=\"900\"></shop-price><shop-price amount=\"20\"></shop-price><x-foreign></x-foreign>';\nconst tags = new Set(page.match(/<([a-z]+-[a-z-]+)/g).map(t => t.slice(1)));\nlet sum = 0;\nfor (const tag of tags) {\n  if (tag in files) { sum += files[tag]; console.log('import', `/ui/${tag}.js`, files[tag], 'kB'); }\n  else console.log('not ours:', tag);\n}\nconsole.log('loaded', sum, 'kB instead of', Object.values(files).reduce((a, b) => a + b), 'kB');" } },
+          "On a real page this is done with `document.querySelectorAll(':not(:defined)')` and a `MutationObserver` for what is added later.",
+          'Share common things: Lit itself should be on the page only **once**, as a file of its own, and not packed into each element. Otherwise forty elements bring along forty copies.',
+          'And think of the space: until the script is there, `shop-chart:not(:defined) { display: block; min-height: 300px; }` keeps the place free, so that nothing jumps.',
+          { think: { q: 'Why do web components often load later than a framework page built on the server?', a: 'The browser must first load and run the script of the element. Whoever wants the first picture quickly uses readable content between the tags or declarative shadow DOM.' } }
         ]
       },
       {
@@ -113,11 +147,11 @@
         body: [
           'A framework has to know: does it set an attribute or a property? React 19 looks at the element. If the element has a property with this name, React sets the property, otherwise an attribute. Vue does the same.',
           { lines: { title: 'In React 19', lang: 'jsx', rows: [
-            ['<shop-list', ''],
+            ['<shop-list', 'An ordinary tag in JSX. React knows by the hyphen that it is a custom element.'],
             ['  heading="Products"', 'Text, becomes an attribute here.'],
             ['  items={items}', 'The element has a setter, so it is set as a property.'],
             ['  onpick={e => open(e.detail.id)}', '`on` plus the exact name of the event.'],
-            ['/>', '']
+            ['/>', 'No children here. What stands between the tags would go into the slot.']
           ] } },
           'For the user this should feel like an ordinary component. So deliver **types** with it: which attributes, which properties, which events. Otherwise everybody has to guess.',
           'Who is in charge of a value must also be clear. If React sets `items`, the element must not change this list by itself. It reports what the person wants, and React hands in the new list.',
@@ -168,7 +202,8 @@
       { wrong: 'Forgetting values that were set before the script.', right: 'Look for them in `connectedCallback` and set them again.' },
       { wrong: 'An empty tag that waits for the script.', right: 'Real content between the tags.' },
       { wrong: 'Only `if (!customElements.get(name))`.', right: 'Compare the versions and report a difference.' },
-      { wrong: 'Beginning with the large table.', right: 'Small parts first: button, badge, price.' }
+      { wrong: 'Beginning with the large table.', right: 'Small parts first: button, badge, price.' },
+      { wrong: 'Packing Lit into every single element.', right: 'Deliver it once as a shared file.' }
     ],
     say: [
       'First I ask how many frameworks and kinds of pages there are. With several, web components are a good basis for the small shared parts. With only one I take components of that framework.',
@@ -180,7 +215,9 @@
       ['Can one use React inside a web component?', 'Yes, but then each element brings React along. For one large foreign widget that is acceptable, for buttons it is not.'],
       ['How do forms work with such elements?', 'With `static formAssociated = true` and `attachInternals()`, the element can take part in a form: it hands over its value and reports errors. Often a normal input in the light DOM is simpler.'],
       ['How do you change the interface later?', 'Add, do not take away. Mark old things as outdated, warn in the console, and count who still uses them. Only then remove them, in a new major version.'],
-      ['What is the difference between Lit and React?', 'Lit only helps to write one element and to draw it anew. It has no idea of a whole app, no router and no shared state. The element works everywhere afterwards.']
+      ['What is the difference between Lit and React?', 'Lit only helps to write one element and to draw it anew. It has no idea of a whole app, no router and no shared state. The element works everywhere afterwards.'],
+      ['What does Lit take off your hands?', 'Getters and setters for properties, attributes into values, collecting changes, and changing only the places that are new. The result is still an ordinary custom element.'],
+      ['How do you deliver forty elements?', 'One file each, and only those that occur on the page are loaded. Shared code such as Lit once. The space is kept free with `:not(:defined)`.']
     ],
     quiz: [
       ['When are web components worth it?', 'If several frameworks or pages without one need the same parts.'],
@@ -188,7 +225,8 @@
       ['What does `composed: true` do?', 'The event may leave the shadow DOM.'],
       ['Why is a value that was set too early invisible to the setter?', 'It lies as an ordinary property on the object, in front of the setter of the class.'],
       ['What can people read before the script arrives?', 'What stands between the tags, the light DOM.'],
-      ['Two versions with the same name: which one wins?', 'The one that is registered first.']
+      ['Two versions with the same name: which one wins?', 'The one that is registered first.'],
+      ['You set three Lit properties one after the other. How often is it drawn?', 'Once. The changes are collected until the end of the present code.']
     ],
     takeaways: [
       'Count the worlds first.',

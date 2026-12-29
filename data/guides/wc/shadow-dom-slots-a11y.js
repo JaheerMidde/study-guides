@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Shadow DOM styling, slots and accessibility across the shadow boundary',
     concepts: ['web components', 'shadow dom', 'styling', 'accessibility'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you know what the wall of the shadow DOM keeps out and what gets through, and you can build fields in it that a screen reader can name.',
     ask: ['Does the component stand on **foreign** pages, or only on our own?', 'What may users change: the colour, the spacing, everything?', 'Does it bring its content along, or does the page put something in?', 'Are there fields in it, and where does their label stand?', 'Which browsers and which screen readers are tested?'],
     plain: 'With a shadow DOM your component has a wall around it. Good: no foreign CSS gets in. But then the page wants to change a colour, and a `<label>` outside does not find its input inside. How do you open the right doors?',
@@ -25,7 +25,9 @@
       need: 'Remember two things that the wall separates: **CSS rules** and **ids**. Almost every question in this guide can be answered with it.'
     },
     words: [
-      ['Shadow DOM', 'The separate inside of an element.'], ['Host', 'The element that carries this inside.'], ['Light DOM', 'What the page writes between the tags.'], ['Slot', 'The opening through which this content is shown.'], ['`:host`', 'The host, addressed in the CSS inside.'], ['`::slotted()`', 'The content in the slot, addressed from inside.'], ['`::part()`', 'A released element inside, addressed from outside.'], ['Accessible name', 'What a screen reader calls a field.'], ['Retargeting', 'Outside, the host appears as the origin of an event.'], ['`composed`', 'The event may get through the wall.']
+      ['Shadow DOM', 'The separate inside of an element.'], ['Host', 'The element that carries this inside.'], ['Light DOM', 'What the page writes between the tags.'], ['Slot', 'The opening through which this content is shown.'], ['`:host`', 'The host, addressed in the CSS inside.'], ['`::slotted()`', 'The content in the slot, addressed from inside.'], ['`::part()`', 'A released element inside, addressed from outside.'], ['Accessible name', 'What a screen reader calls a field.'], ['Retargeting', 'Outside, the host appears as the origin of an event.'], ['`composed`', 'The event may get through the wall.'],
+      ['Fallback content', 'What stands between `<slot>` and `</slot>`. It appears if nothing comes from outside.'],
+      ['exportparts', 'Passes on the `part` of an inner component to the outside.']
     ],
     big: [
       { figure: 'wall' },
@@ -68,6 +70,24 @@
         ]
       },
       {
+        title: 'A component in a component',
+        body: [
+          '`<shop-page>` contains `<buy-box>`, and that has a button with `part="button"`. The page wants to colour the button: `shop-page::part(button)`. Nothing happens. Why? A `part` goes through **one** wall, not through two.',
+          { word: ['exportparts', 'The middle component passes it on: `<buy-box exportparts="button">`. With `button: buy-button` it can also give it a new name.'] },
+          { lines: { title: 'Through two walls', lang: 'html', rows: [
+            ['<!-- in the shadow DOM of shop-page -->', 'The middle layer. It knows the inside and the outside.'],
+            ['<buy-box exportparts="button: buy-button"></buy-box>', 'The part "button" of buy-box is called "buy-button" outside.'],
+            ['<!-- in the page -->', 'Out here one only knows `shop-page`.'],
+            ['<style>shop-page::part(buy-button) { background: green; }</style>', 'Reaches the button, two walls deep.']
+          ] } },
+          'The new name is worth it. If later there is a second box with a button, both remain distinguishable.',
+          { play: { id: 'parts', title: 'Try it: how far does a name get?', task: 'Remove `exportparts`. Which names does the page still see?', js: "const page = {\n  tag: 'shop-page', parts: ['title'], children: [\n    { tag: 'buy-box', parts: ['button', 'price'], exportparts: { button: 'buy-button' }, children: [] },\n  ],\n};\nfunction visible(el) {\n  return [...el.parts, ...el.children.flatMap(c => visible(c).filter(p => c.exportparts?.[p]).map(p => c.exportparts[p]))];\n}\nconsole.log('shop-page::part(…) knows:', visible(page).join(', '));" } },
+          '`price` is missing: nobody passed it on. This is intended. Everything that goes outside is a promise, and each layer decides for itself.',
+          'CSS **variables**, on the other hand, go through any number of walls, since they are inherited. So for a colour that all layers need, a variable is simpler.',
+          { think: { q: 'When variable, and when `exportparts`?', a: 'Variable for single values that should reach far down. `exportparts` if somebody outside needs full control over one element deep inside.' } }
+        ]
+      },
+      {
         title: 'The page brings its content',
         body: [
           { word: ['Light DOM', 'What stands between the tags **stays in the page**. It is not moved.'] },
@@ -78,11 +98,22 @@
             ['<info-card>', 'Outside:'],
             ['  <h2 slot="title">Delivery</h2>', 'Goes into the slot "title".'],
             ['  <p>In three days.</p>', 'Goes into the other one.'],
-            ['</info-card>', '']
+            ['</info-card>', 'The end. Both pieces stay in the page, they are only shown at another place.']
           ] } },
           { word: ['`::slotted()`', 'From the inside you may style only the direct children: `::slotted(h2) { margin: 0 }`. And if the page has its own rule for `h2`, the page wins.'] },
           { stepper: 'slot' },
           { think: { q: 'Does `document.querySelector(\'h2\')` find the heading in the slot?', a: 'Yes. It belongs to the page. This is also why search engines and screen readers find it normally.' } }
+        ]
+      },
+      {
+        title: 'When nobody brings anything',
+        body: [
+          { word: ['Fallback content', '`<slot name="icon"><b>★</b></slot>`. If the page puts nothing into the slot, the star appears. If it does, the star disappears.'] },
+          { play: { id: 'slots', title: 'Try it: with and without content', task: 'Put `<span slot="icon"></span>` into the second card. Does the star come back?', html: "<info-tag>Offer</info-tag>\n<info-tag><span slot=\"icon\">🔥</span>Hot</info-tag>\n<script>\ncustomElements.define('info-tag', class extends HTMLElement {\n  constructor() {\n    super();\n    this.attachShadow({ mode: 'open' }).innerHTML = `\n      <style>\n        :host { display: inline-block; border: 1px solid #888; border-radius: 1rem; padding: 2px 10px; margin: 4px; }\n      </style>\n      <slot name=\"icon\">★</slot> <slot>No text</slot>`;\n  }\n});\n</script>" } },
+          'There are three details at which people get stuck:',
+          { list: ['An **empty element** in the slot counts as content. The fallback then does not appear.', 'In the slot without a name, even a **line break** counts. `<info-tag>` and `</info-tag>` on two lines: there is white space between them, and "No text" does not appear.', 'Fallback content belongs to the **shadow DOM**. The styles of the component apply to it, `::slotted()` does not.'] },
+          'If you need to know whether something came: `slot.assignedNodes()` is empty when the fallback is shown. With this you can hide the border around an empty area.',
+          { think: { q: 'Why is the fallback missing although there is "nothing" between the tags?', a: 'There is a line break or a space in between. That is a text node and counts as content. Write the tags directly one after the other, or check with `assignedElements()`.' } }
         ]
       },
       {
@@ -141,7 +172,8 @@
       { wrong: '`:host { display: block }` alone.', right: 'With `:host([hidden]) { display: none }`.' },
       { wrong: '`::slotted(p em)`', right: 'It hits only direct children: `::slotted(p)`.' },
       { wrong: '"The content of the slot moves into the shadow DOM."', right: 'It stays in the page and is only shown.' },
-      { wrong: '`mode: "closed"` for more security.', right: 'It only makes testing harder. The wall does not protect against attacks.' }
+      { wrong: '`mode: "closed"` for more security.', right: 'It only makes testing harder. The wall does not protect against attacks.' },
+      { wrong: '`outer::part(button)` for a button two walls deep.', right: 'The component in the middle has to pass it on with `exportparts`.' }
     ],
     say: [
       'Rules stop at the wall. Inherited values and CSS variables get through, and with part and slot I open more doors on purpose.',
@@ -153,7 +185,9 @@
       ['What does a search engine see?', 'The content of the slots in any case, because it belongs to the page. What is in the shadow DOM only if it runs the JavaScript. So texts that matter belong in the slot.'],
       ['How do headings behave in it?', 'A screen reader reads both sides together. So an `<h2>` inside must fit the page. Better let the page bring the heading in the slot.'],
       ['When do you leave out the shadow DOM?', 'In our own app, with our own CSS. Then the wall mostly costs more than it brings.'],
-      ['How do you do that with a whole design system?', 'The tokens as CSS variables at the page, a common stylesheet for all components, and few, named parts.']
+      ['How do you do that with a whole design system?', 'The tokens as CSS variables at the page, a common stylesheet for all components, and few, named parts.'],
+      ['How do you style a part two components deep?', 'The middle one passes it on with `exportparts`, with a new name if possible. For a single value a CSS variable is simpler, since it is inherited through all walls.'],
+      ['When does the fallback content of a slot appear?', 'Only if really nothing is assigned. An empty element and, in the unnamed slot, even a line break count as content.']
     ],
     quiz: [
       ['What stops at the wall?', 'CSS rules and ids.'],
@@ -161,7 +195,8 @@
       ['Which line belongs to `:host { display: block }`?', '`:host([hidden]) { display: none }`'],
       ['To whom does the content in a slot belong?', 'To the page.'],
       ['Why does a label outside not find the input inside?', 'Because ids count only on their own side.'],
-      ['What does `event.target` show outside?', 'The host.']
+      ['What does `event.target` show outside?', 'The host.'],
+      ['How many walls does `::part()` reach through?', 'One. For more, each layer has to pass it on with `exportparts`.']
     ],
     takeaways: [
       'The wall separates rules and ids.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'How do you store dates and time zones?',
     concepts: ['internationalisation', 'time zones', 'data modelling'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can decide for each date how it is stored: as a moment, as a day, or as a clock time in a place.',
     ask: ['Has it **already happened**, or is it still to come?', 'Does it need a **time**, or only a day?', 'Whose clock counts: that of a **place**, or that of the reader?', 'Does it repeat?', 'May people move to another zone, and what should then happen to their reminders?'],
     plain: '"Always store UTC." You hear this advice everywhere. It is right for much, but wrong for a birthday and for an appointment next summer. When does which one apply?',
@@ -69,6 +69,22 @@
         ]
       },
       {
+        title: 'How does an API talk about time?',
+        body: [
+          'Most mistakes with dates do not arise when calculating, but when **handing over**. A field called `date` with the text "2027-03-05" can mean all three kinds. So show in the name what it is:',
+          { table: { title: 'Names that say it', head: ['Name', 'Example', 'Kind'], rows: [
+            ['`paidAt`, `createdAt`', '`2027-03-05T18:30:00Z`', 'moment. Always with `Z` at the end.'],
+            ['`birthday`, `validOn`', '`2027-03-05`', 'day. Never with a time.'],
+            ['`startsLocal` + `zone`', '`2027-07-07T18:00` + `Europe/Berlin`', 'appointment. Always both together.']
+          ] } },
+          'Let the entrance of your app check it. Then a wrong value is noticed at the place where it arises, and not three weeks later in an invoice:',
+          { play: { id: 'check', title: 'Try it: which kind is it?', task: 'Which of the last two is dangerous, and why?', js: "const kinds = {\n  moment: /^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)$/,\n  day: /^\\d{4}-\\d\\d-\\d\\d$/,\n  clock: /^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d)?$/,\n};\nconst kindOf = text => Object.keys(kinds).find(k => kinds[k].test(text)) ?? 'NOT ALLOWED';\nfor (const text of ['2027-03-05T18:30:00Z', '2027-03-05', '2027-07-07T18:00', '05/03/27', '1772735400'])\n  console.log(text.padEnd(22), kindOf(text));\nconst seconds = 1772735400;\nconsole.log('seconds taken for milliseconds:', new Date(seconds).toISOString(), '| right:', new Date(seconds * 1000).toISOString());" } },
+          'The last line shows a classic. Many servers send **seconds** since 1970, JavaScript counts **milliseconds**. If you see a date in January 1970, you now know where it comes from: the factor 1,000 is missing.',
+          'And in a form? `<input type="date">` gives exactly a day, `<input type="datetime-local">` a clock time without a zone. So ask for the place as well, or say beside the field which zone applies.',
+          { think: { q: 'An API sends "2027-03-05T00:00:00Z" for a birthday. What do you do?', a: 'Do not turn it into a `Date` and show it in the zone of the reader. Take the first ten characters, and tell the server team that a day should be sent without a time.' } }
+        ]
+      },
+      {
         title: 'The two odd nights',
         body: [
           { word: ['Daylight saving time', 'In Germany and many other countries the clock is changed twice a year.'] },
@@ -89,6 +105,16 @@
           'Some browsers have Temporal already. For the others there is a polyfill (`@js-temporal/polyfill`). Without it one takes a library such as Luxon or date-fns with its time zone package.',
           'Store the **rule** ("weekly, Tuesday, 18:00, Europe/Berlin") and not a hundred finished dates. Exceptions are added separately.',
           { think: { q: 'Somebody moves from Berlin to Delhi. What happens to the reminder "take your medicine at 8:00"?', a: 'It should move along: 8 o\'clock wherever the person is. For "dentist in Berlin" it should not. So the data must say which of the two is meant.' } }
+        ]
+      },
+      {
+        title: 'Calculate with months',
+        body: [
+          '"One month after 31 January." What is that? February has no 31st. `Date` has an answer, but surely not the one you want:',
+          { play: { id: 'month', title: 'Try it: the end of the month', task: 'Start on 30 January. And in the leap year 2028?', js: "const show = d => d.toISOString().slice(0, 10);\nconst start = new Date('2027-01-31');\nconst naive = new Date(start); naive.setUTCMonth(naive.getUTCMonth() + 1);\nconsole.log('Date alone: ', show(naive), '(runs over into March)');\nfunction addMonths(date, n) {\n  const day = date.getUTCDate();\n  const target = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + n, 1));\n  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();\n  target.setUTCDate(Math.min(day, last));                 // at most the last day of the month\n  return target;\n}\nconsole.log('better:     ', [1, 2, 3].map(n => show(addMonths(start, n))).join(', '));\nlet step = start; const chain = [];\nfor (let i = 0; i < 3; i++) chain.push(show(step = addMonths(step, 1)));\nconsole.log('step by step:', chain.join(', '), '<- the 31st is lost');" } },
+          'Compare the last two lines. If you go from month to month, the 31st gets lost in February and never comes back. So always calculate from the **first** date: start plus 1, start plus 2, start plus 3. A subscription that is charged on the 28th from February on is exactly this mistake.',
+          "Temporal cuts at the end of the month by itself: `Temporal.PlainDate.from('2027-01-31').add({ months: 1 })` is 28 February. Libraries such as date-fns do the same. But the step from date to date is your decision there too.",
+          { think: { q: 'How many days are there between two dates? Is dividing by 86,400,000 right?', a: 'Only if both are midnight in UTC. In a zone with daylight saving time a day may have 23 or 25 hours, and then the result is not whole. So calculate days in UTC, or use `until` of Temporal.' } }
         ]
       },
       {
@@ -133,7 +159,9 @@
       { wrong: 'A birthday as `2001-06-25T00:00:00Z`.', right: 'As a plain day.' },
       { wrong: 'Storing `+02:00` as the zone.', right: '`Europe/Berlin`' },
       { wrong: 'Next week = now + 7 × 24 hours.', right: 'Add a week to the clock and ask the zone again.' },
-      { wrong: '`new Date(\'2027-04-03T18:00\')` on the server.', right: 'Without a `Z` it takes the zone of the computer.' }
+      { wrong: '`new Date(\'2027-04-03T18:00\')` on the server.', right: 'Without a `Z` it takes the zone of the computer.' },
+      { wrong: 'Sending a field `date` without saying which kind it is.', right: 'Names such as `paidAt`, `birthday`, `startsLocal` plus `zone` show it, and a check at the entrance protects it.' },
+      { wrong: 'Adding a month to the last result again and again.', right: 'The 31st gets lost in February. Calculate each date from the first one.' }
     ],
     say: [
       'First I ask which kind it is: a moment, a day, or a clock time in a place.',
@@ -145,7 +173,9 @@
       ['Can a zone really change so suddenly?', 'Yes. Countries have introduced or abolished daylight saving time with a few weeks\' notice. Whoever has stored only UTC is then one hour wrong for all future appointments.'],
       ['How do you send an appointment in JSON?', 'As two fields, `at` and `zone`. There is also a way of writing with both in one text: `2027-07-07T18:00:00+02:00[Europe/Berlin]`. Temporal understands it.'],
       ['Do you need a library?', 'For showing no, there is Intl. For calculating with zones yes, or Temporal. I would not write it myself in a project.'],
-      ['What is wrong with `new Date(2027, 3, 5)`?', 'Months begin at 0, so this is April. And it takes the zone of the computer. Write an ISO text instead.']
+      ['What is wrong with `new Date(2027, 3, 5)`?', 'Months begin at 0, so this is April. And it takes the zone of the computer. Write an ISO text instead.'],
+      ['You see dates in January 1970. What has happened?', 'Seconds were taken for milliseconds. The factor 1,000 is missing.'],
+      ['How do you calculate a monthly payment on the 31st?', 'Each time from the first date, and at most until the last day of the month. If you go from date to date, it stays on the 28th.']
     ],
     quiz: [
       ['Which three kinds are there?', 'Moment, day, clock time in a place.'],
@@ -153,7 +183,8 @@
       ['How do you store a birthday?', 'As a day, without a time.'],
       ['How do you store an appointment next summer?', 'As clock time plus the name of the zone.'],
       ['What is the difference between offset and zone?', 'The offset is a number for now, the zone contains the rules.'],
-      ['Which two odd nights are there?', 'In spring an hour is missing, in autumn one comes twice.']
+      ['Which two odd nights are there?', 'In spring an hour is missing, in autumn one comes twice.'],
+      ['What does `<input type="datetime-local">` give?', 'A clock time without a zone. You must know the place in addition.']
     ],
     takeaways: [
       'First ask which kind it is.',

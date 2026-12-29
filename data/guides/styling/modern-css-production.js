@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Scroll-driven animations, nesting, :has() and other modern CSS in production',
     concepts: ['styling', 'modern css', 'progressive enhancement', 'browser support'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can use a new CSS feature on a real site without breaking the page for people with an older browser.',
     ask: ['What does a browser do with CSS that it does **not know**?', 'What does the page look like without the feature: the same, uglier, or broken?', 'Which number counts: the one for the world, or that of **your** visitors?', 'What can `:has()` do that needed JavaScript before?'],
     plain: 'CSS gets new abilities every year. Things that needed a script before now take two lines: marking a field with an error, a bar that shows how far one has read, a style that depends on what is inside. But not every visitor has the newest browser. This guide shows the most useful new features, and above all how to decide whether you may use one **today**, and how to protect the others.',
@@ -25,7 +25,10 @@
       need: 'One fact on which everything else rests: a browser **skips CSS that it does not know**. It reports no error, and it does not stop. It simply goes on with the next line.'
     },
     words: [
-      ['Baseline', 'A common list: since when can all the large browsers do something?'], ['Newly available', 'All of them can do it in their newest version.'], ['Widely available', 'All of them have been able to for at least 30 months.'], ['Progressive enhancement', 'First a page that works everywhere, then extras for those who can.'], ['Fallback', 'What people see if the feature is missing.'], ['@supports', 'A block that applies only if the browser knows something.'], [':has()', 'Selects an element by what is inside it.'], ['Nesting', 'Rules inside rules, without Sass.'], ['Scroll-driven animation', 'A movement that depends on scrolling instead of on time.'], ['Shorthand', 'One property that sets several, such as `animation`.'], ['Forgiving list', 'A list of selectors in which one unknown entry does no harm.']
+      ['Baseline', 'A common list: since when can all the large browsers do something?'], ['Newly available', 'All of them can do it in their newest version.'], ['Widely available', 'All of them have been able to for at least 30 months.'], ['Progressive enhancement', 'First a page that works everywhere, then extras for those who can.'], ['Fallback', 'What people see if the feature is missing.'], ['@supports', 'A block that applies only if the browser knows something.'], [':has()', 'Selects an element by what is inside it.'], ['Nesting', 'Rules inside rules, without Sass.'], ['Scroll-driven animation', 'A movement that depends on scrolling instead of on time.'], ['Shorthand', 'One property that sets several, such as `animation`.'], ['Forgiving list', 'A list of selectors in which one unknown entry does no harm.'],
+      ['Cascade layer', 'A named group of rules. Later groups win over earlier ones, whatever the selectors.'],
+      ['Subgrid', 'An inner grid uses the lines of the outer one.'],
+      ['Popover', 'An element that the browser itself opens on top of everything and closes again.']
     ],
     big: [
       { figure: 'decide' },
@@ -52,17 +55,36 @@
         body: [
           { word: ['Nesting', 'You may write rules inside other rules. `&` stands for the outer selector. This saves repeating names, and what belongs together stands together:'] },
           { lines: { title: 'Nested', lang: 'css', rows: [
-            ['.card {', ''],
-            ['  padding: 1rem;', ''],
+            ['.card {', 'The outer rule. Everything inside refers to it.'],
+            ['  padding: 1rem;', 'An ordinary declaration, as before.'],
             ['  &:hover { background: #eee; }', 'Means `.card:hover`.'],
             ['  & .title { font-weight: bold; }', 'Means `.card .title`.'],
             ['  @media (min-width: 40rem) { padding: 2rem; }', 'Even media queries may stand inside.'],
-            ['}', '']
+            ['}', 'The end of `.card`.']
           ] } },
           { word: [':has()', 'Until now a selector could only look downwards: "a field inside a form". `:has()` looks the other way: "a form **that contains** an invalid field".'] },
           { play: { id: 'has', title: 'Try it: the parent reacts', height: 190, html: "<style>\n  .field { border: 2px solid #999; border-radius: 8px; padding: 10px; margin: 8px 0; }\n  .field .hint { display: none; color: crimson; }\n  .field:has(:user-invalid) {\n    border-color: crimson;\n    & .hint { display: block; }\n  }\n  .field:has(input:focus) { border-color: steelblue; }\n</style>\n<div class=\"field\">\n  <label>Email <input type=\"email\" required></label>\n  <p class=\"hint\">Please enter an address such as asha@example.com.</p>\n</div>", task: 'Type \"asha\" and leave the field with Tab. Before, this needed a script that set a class on the parent.' } },
           'Keep `:has()` close: `.field:has(…)`, and with `>` where possible. `body:has(…)` works too, but then the browser has to check a lot after every change in the page.',
           { think: { q: 'How do you style a card **without** a picture?', a: '`.card:not(:has(img))`. It means: a card for which it is not true that it contains a picture.' } }
+        ]
+      },
+      {
+        title: 'Order with layers, and lines that go through',
+        body: [
+          'Two more tools that you may use today without worry. Both have been in all browsers for years.',
+          { word: ['Cascade layer', '`@layer base, components, extra;` The order is fixed in this line. A rule in `extra` wins against one in `base`, even if that one has an id in its selector.'] },
+          { lines: { title: 'Layers', lang: 'css', rows: [
+            ['@layer reset, library, app;', 'The first line of the page. It decides who wins: `app` over `library` over `reset`.'],
+            ['@layer library { #menu a { color: blue; } }', 'A strong selector, but in an earlier layer.'],
+            ['@layer app { a { color: green; } }', 'A weak selector in a later layer. **It wins.**'],
+            ['a { color: red; }', 'No layer at all. That beats all layers! So put everything into layers, or nothing.'],
+            ['@import url("library.css") layer(library);', 'Put a foreign file into a layer from outside. It must stand right at the top of a file, after the first `@layer` line.']
+          ] } },
+          'In this way the war of selectors ends: nobody needs `!important` any more to override a library.',
+          { word: ['Subgrid', '`grid-template-rows: subgrid`. A child does not make lines of its own but uses those of the parent. So things in **different** cards stand at the same height.'] },
+          { play: { id: 'subgrid', title: 'Try it: prices at one height', task: 'Delete the line with `subgrid`. What happens to the prices?', html: "<style>\n  .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n  .card { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 4px; border: 1px solid #888; padding: 6px; }\n  h4, p { margin: 0; }\n</style>\n<div class=\"list\">\n  <div class=\"card\"><h4>Pen</h4><p>Blue.</p><b>₹20</b></div>\n  <div class=\"card\"><h4>A very long name for a notebook</h4><p>120 pages.</p><b>₹90</b></div>\n  <div class=\"card\"><h4>Bag</h4><p>With two pockets and a long strap for the shoulder.</p><b>₹900</b></div>\n</div>" } },
+          'Without `subgrid` each card calculates for itself, and the prices jump. Formerly one measured the heights with JavaScript.',
+          { think: { q: 'A library has written its CSS without layers, and yours lies in `@layer app`. Who wins?', a: 'The library, always. Rules without a layer beat all layers. So import it with `layer(library)`.' } }
         ]
       },
       {
@@ -116,6 +138,22 @@
         ]
       },
       {
+        title: 'Things for which you no longer need a script',
+        body: [
+          { word: ['Popover', '`<button popovertarget="menu">` and `<div popover id="menu">`. The browser opens it on top of everything, closes it with Escape or a click beside it, and gives the focus back.'] },
+          { play: { id: 'popover', title: 'Try it: a menu without a line of JavaScript', task: 'Open it, then press Escape. Then click beside it. What would you have had to write for this by hand?', html: "<style>\n  [popover] { border: 1px solid #888; border-radius: 8px; padding: 12px; }\n  [popover]:popover-open { animation: in 150ms ease-out; }\n  @keyframes in { from { opacity: 0; translate: 0 -6px; } }\n</style>\n<button popovertarget=\"menu\">Menu</button>\n<div popover id=\"menu\"><a href=\"#a\">Profile</a><br><a href=\"#b\">Sign out</a></div>" } },
+          'It lies in the so-called top layer, above every `z-index`. No `overflow: hidden` cuts it off. For a real dialog that blocks the rest of the page, take `<dialog>` with `showModal()`. A popover does not lock anything.',
+          { lines: { title: 'Three small lines with a large effect', lang: 'css', rows: [
+            ['h1, h2 { text-wrap: balance; }', 'The lines of a heading become about equally long. Only up to a few lines, since it has to try out.'],
+            ['p { text-wrap: pretty; }', 'No single word alone in the last line. Slower, so only for reading texts.'],
+            ['@view-transition { navigation: auto; }', 'When going from page to page on the same site, the browser blends over. Without a script. If it does not know this, the page simply changes.']
+          ] } },
+          'All three are pure extras: without them nothing is missing. You can write them today without any `@supports`. This is the best kind of new CSS.',
+          'With view transitions you can also give one element a name on both pages, `view-transition-name: photo`. Then the small photo of the list grows into the large one of the detail page. In a single page application the same happens with `document.startViewTransition(update)`.',
+          { think: { q: 'Popover or `<dialog>`?', a: 'Popover for things beside the work: menu, hint, selection. `showModal()` when somebody has to decide before it goes on. Then the rest of the page is locked.' } }
+        ]
+      },
+      {
         title: 'Test without the feature, and tidy up',
         body: [
           '"It works for me" only says that **your** browser is new. You have to see the page as the others see it. The simplest way: take out of the CSS what an older browser would not know, and look at the page.',
@@ -158,7 +196,8 @@
       { wrong: 'Looking only at the world average.', right: 'Your own visitors, checked again regularly.' },
       { wrong: '`animation` after `animation-timeline`.', right: 'The shorthand first. It resets the timeline.' },
       { wrong: 'A new selector in one list with old ones.', right: 'Two rules, or `:is()`.' },
-      { wrong: 'Leaving the old script in, to be on the safe side.', right: 'Delete it in the same change.' }
+      { wrong: 'Leaving the old script in, to be on the safe side.', right: 'Delete it in the same change.' },
+      { wrong: 'Your own rules in a layer, and a library without one.', right: 'The library always wins. Import it with `layer(…)`.' }
     ],
     say: [
       'My first question is what the page is like without the feature: just as good, uglier or broken. Only then do I look at numbers.',
@@ -170,7 +209,10 @@
       ['Does nesting change how strong a selector is?', '`.card { & .title { } }` is as strong as `.card .title`. Only with a list outside does the strongest entry count for all of them.'],
       ['What if design wants an effect that only 80 per cent see?', 'I show both versions next to each other and ask whether the plain one is acceptable. If not, we look for a basis that is good on its own.'],
       ['When would you use @scope?', 'If a style should end at a certain place inside, for example at foreign content. For now only for extras, because older browsers drop the whole block.'],
-      ['Is :has() slow?', 'Usually not, if it is close to the element. It becomes expensive if it stands high up and the page changes often. Then measure, and move it further down.']
+      ['Is :has() slow?', 'Usually not, if it is close to the element. It becomes expensive if it stands high up and the page changes often. Then measure, and move it further down.'],
+      ['What are cascade layers good for?', 'I fix the order once: reset, library, app. After that the later layer wins, no matter how strong the selector is. So I can override a library without `!important`.'],
+      ['What does `subgrid` do?', 'An inner grid uses the lines of the outer one. So titles and prices of different cards stand at the same height.'],
+      ['How do you build a menu that closes by itself today?', 'With `popover` and `popovertarget`. Escape, a click beside it and lying on top come from the browser.']
     ],
     quiz: [
       ['What does a browser do with an unknown property?', 'It skips this line without a message.'],
@@ -178,7 +220,9 @@
       ['What does "widely available" mean?', 'All the large browsers have been able to do it for at least 30 months.'],
       ['Where does `opacity: 0` belong?', 'In the first step of the keyframes.'],
       ['Which stands first: `animation` or `animation-timeline`?', '`animation`, because it resets the timeline.'],
-      ['What does `.field:has(:user-invalid)` select?', 'A field that contains an invalid input.']
+      ['What does `.field:has(:user-invalid)` select?', 'A field that contains an invalid input.'],
+      ['Who wins: `#menu a` in `@layer base` or `a` in a later layer?', 'The `a` in the later layer.'],
+      ['Does a popover lock the rest of the page?', 'No. For that there is `<dialog>` with `showModal()`.']
     ],
     takeaways: [
       'Unknown CSS is skipped without a message.',

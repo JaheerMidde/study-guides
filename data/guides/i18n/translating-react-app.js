@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Translating a React app: message catalogs, ICU MessageFormat, loading locales and fallbacks',
     concepts: ['internationalisation', 'react', 'message catalogs', 'code splitting'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can translate a React app: messages in files, plurals inside the message, only one language loaded, and a replacement when something is missing.',
     ask: ['How many languages, and who translates: people in the team or an agency?', 'Is the page rendered on the server too?', 'May people **change** the language, and should the address show it?', 'What should happen if a translation is not ready yet?', 'Are there already messages in some format?'],
     plain: 'Your shop is in English, and now Hindi and German are to be added. How do the texts get out of the components, how does the right language get in, and what happens if a translation is missing?',
@@ -60,6 +60,19 @@
         ]
       },
       {
+        title: 'What happens to a message inside?',
+        body: [
+          '`{count, plural, one {# article} other {# articles}}` is a small language. The library reads it like any other language: first divide it into pieces, then build a tree, then walk through it.',
+          { code: { label: 'the tree of the message', lang: 'js', src: "[\n  { type: 'plural', name: 'count', options: {\n    one:   [{ type: 'number' }, { type: 'text', value: ' article' }],\n    other: [{ type: 'number' }, { type: 'text', value: ' articles' }],\n  } }\n]" } },
+          'Reading costs time, writing out is cheap. So a library reads each message only once and keeps the tree. Or even better: a tool reads all of them **when building**, and the browser gets finished trees. Then the reader does not need to be sent along at all.',
+          { play: { id: 'compile', title: 'Try it: read once, use often', task: 'Count how often `parse` runs. Then remove the cache.', js: "let parsed = 0;\nfunction parse(message) {                                  // only {name} gaps, no plurals\n  parsed++;\n  return message.split(/(\\{\\w+\\})/).filter(Boolean).map(p => p[0] === '{' ? { gap: p.slice(1, -1) } : { text: p });\n}\nconst cache = new Map();\nfunction format(message, values) {\n  if (!cache.has(message)) cache.set(message, parse(message));\n  return cache.get(message).map(p => p.text ?? (p.gap in values ? values[p.gap] : `{${p.gap}}`)).join('');\n}\nfor (const name of ['Asha', 'Ravi', 'Meena']) console.log(format('Hello {name}, welcome to {city}!', { name, city: 'Pune' }));\nconsole.log(format('Hello {Name}!', { name: 'Asha' }), '<- a wrong gap stays visible');\nconsole.log('read:', parsed, 'times');" } },
+          'Two messages, two times reading, although four texts were written. With 300 messages on a page one notices this difference.',
+          'And the last but one line shows why checks before the release are important. `{Name}` and `{name}` are two different gaps. No error, only a strange text on the page of somebody whose language nobody in the team reads.',
+          "A detail for translators: whoever needs a real bracket in the text writes it in single quotes, `'{'`. And an apostrophe as in \"don't\" can surprise. In ICU it is doubled if necessary: `don''t`.",
+          { think: { q: 'Why does the message with the gap `{count, plural, …}` contain the whole sentence in each branch, and not only the word?', a: 'Because in many languages other words change too: "is" and "are", endings, articles. The translator needs the whole sentence.' } }
+        ]
+      },
+      {
         title: 'Links in the middle of a sentence',
         body: [
           { word: ['Rich text', '"By ordering you accept the **terms**." The word "terms" should be a link. Do not cut the sentence into three pieces. Put a tag into the message:'] },
@@ -76,14 +89,14 @@
           { code: { label: 'App.jsx', lang: 'jsx', src: "<IntlProvider locale={locale} messages={messages} defaultLocale=\"en\">\n  <Shop />\n</IntlProvider>" } },
           'If you import all catalogues, everybody loads all languages. With `import()` only the chosen one comes:',
           { lines: { title: 'loadMessages.js', lang: 'js', rows: [
-            ['const cache = new Map();', ''],
-            ['export function loadMessages(locale) {', ''],
+            ['const cache = new Map();', 'Language to promise. It lies outside the component, so that it survives each render.'],
+            ['export function loadMessages(locale) {', 'Called at each render with the present language.'],
             ['  if (!cache.has(locale)) {', 'Only the first time.'],
             ['    cache.set(locale, import(`./messages/${locale}.json`)', 'The build tool makes one file per language.'],
-            ['      .then(module => module.default));', ''],
-            ['  }', ''],
+            ['      .then(module => module.default));', 'A JSON file arrives as a module. The content is in `default`.'],
+            ['  }', 'The end of `if (!cache.has(locale))`.'],
             ['  return cache.get(locale);', 'Always the **same** promise. Important for `use`.'],
-            ['}', '']
+            ['}', 'The end of `export function loadMessages(locale)`.']
           ] } },
           { stepper: 'load' },
           { think: { q: 'In a component you write `use(loadMessages(locale))`. Why must it be the same promise?', a: 'React remembers by the promise whether it is finished. A new one with each drawing would mean waiting for ever.' } }
@@ -155,7 +168,8 @@
       ['What about languages from right to left?', 'The messages are only text. I set `dir="rtl"` together with `lang`, and use `margin-inline-start` instead of `margin-left` in CSS.'],
       ['Texts change often. Do we have to release each time?', 'If they come from the code repository, yes. One can also load them from a translation service. Then one needs a cache and a finished copy in case the service fails.'],
       ['Do the finished libraries make the page large?', 'The part that reads ICU is the largest. One can compile the messages while building and leave this part out.'],
-      ['How do you begin with an old app?', 'One page at a time. A lint rule forbids new fixed texts, and the pseudo-locale shows what is still missing.']
+      ['How do you begin with an old app?', 'One page at a time. A lint rule forbids new fixed texts, and the pseudo-locale shows what is still missing.'],
+      ['How does a message format work inside?', 'The text is read into a tree once: fixed parts, gaps, plural branches. Then only the values are filled in. The reading can already happen when building, then the browser saves both time and code.']
     ],
     quiz: [
       ['What does a component know?', 'The key and the values, not the sentence.'],
@@ -163,7 +177,8 @@
       ['How does a link get into a message?', 'As a tag, for which the component hands in a function.'],
       ['How do you load only one language?', 'With `import()` and the language in the file name.'],
       ['What does the chain look like for de-AT?', 'de-AT, de, en.'],
-      ['What do you set on `<html>`?', '`lang`, and `dir` if necessary.']
+      ['What do you set on `<html>`?', '`lang`, and `dir` if necessary.'],
+      ['How often should one message be read (parsed)?', 'Once. Then the finished tree is used again and again.']
     ],
     takeaways: [
       'Keys in the code, sentences in the file.',

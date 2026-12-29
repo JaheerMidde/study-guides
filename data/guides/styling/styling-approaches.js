@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Styling approaches compared: CSS Modules, Tailwind, CSS-in-JS and zero-runtime CSS',
     concepts: ['styling', 'css modules', 'tailwind', 'css-in-js', 'architecture'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can compare the four common ways of writing CSS in a React project, and choose one with a reason and its price.',
     ask: ['Are there **Server Components**, or does everything run in the browser?', 'One app, or a component library for many?', 'How many people write in it, and how well do they know CSS?', 'Are there several brands or themes?', 'Is there old code that has to go on living beside it?'],
     plain: 'Normal CSS applies to the whole page. With three pages that is fine. With three hundred components, one `.title` disturbs another. There are four common answers to this. Which one do you take?',
@@ -44,6 +44,22 @@
         ]
       },
       {
+        title: 'What do the tools do inside?',
+        body: [
+          'All four ways solve the same problem. Behind each one there is a trick that you can build yourself in ten lines. Then no name frightens you any more:',
+          { play: { id: 'inside', title: 'Try it: two tricks in one', task: 'Give two files the same text. Is this a problem?', js: "const hash = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 5); };\n\n// CSS Modules: rename each class, with the name of the file in it\nfunction cssModule(file, css) {\n  const names = {};\n  const out = css.replace(/\\.([a-z][\\w-]*)/gi, (_, name) => '.' + (names[name] ??= `${name}_${hash(file + name)}`));\n  return { out, names };\n}\nconsole.log(cssModule('tag.css', '.tag { color: red }'));\nconsole.log(cssModule('menu.css', '.tag { color: blue }').out);\n\n// Tailwind: look for known words in the text, and only write rules for these\nconst known = { 'p-4': 'padding: 1rem', 'text-red': 'color: red', 'flex': 'display: flex' };\nconst source = '<b className=\"p-4 text-red hello\">';\nconsole.log(source.match(/[\\w-]+/g).filter(w => known[w]).map(w => `.${w} { ${known[w]} }`).join('\\n'));" } },
+          'Now you can explain the peculiarities yourself:',
+          { table: { title: 'What follows from it?', head: ['Way', 'The trick', 'So'], rows: [
+            ['CSS Modules', 'rename while building', '`css.tag` is a finished name. A class from outside, such as `.modal-open`, has to be written with `:global(…)`.'],
+            ['Tailwind', 'search the source text for words', 'it does not run your code. A class put together from pieces it cannot see.'],
+            ['CSS-in-JS', 'write a `<style>` while running', 'needs JavaScript in the browser, and work at each new combination'],
+            ['zero-runtime', 'run the style file **while building** and write CSS from it', 'values that only the browser knows need a CSS variable']
+          ] } },
+          'In the interview, one sentence about the trick is worth more than a list of advantages. From the trick the advantages follow by themselves.',
+          { think: { q: 'Why does CSS Modules need the name of the file for the new name?', a: 'Two files may both have a class `tag`. Only together with the file does the name become unique.' } }
+        ]
+      },
+      {
         title: 'CSS Modules',
         body: [
           { word: ['CSS Modules', 'You write ordinary CSS in a file `tag.module.css`. While building, each class gets a unique name:'] },
@@ -62,6 +78,17 @@
           { play: { id: 'scan', title: 'Try it: why does this class not exist?', js: "// This is roughly how the search works: it reads text, it does not run your code\nconst known = ['bg-danger', 'bg-action', 'px-3'];\nconst find = source => known.filter(name => source.includes(name));\n\nconst wrong = 'className={`px-3 bg-${tone}`}';\nconst right = \"className={sale ? 'px-3 bg-danger' : 'px-3 bg-action'}\";\n\nconsole.log('found in the wrong one:', find(wrong));\nconsole.log('found in the right one:', find(right));", task: 'Explain to a colleague in one sentence why one must not put class names together.' } },
           { table: { title: 'Weighed up', head: ['Good', 'Price'], rows: [['quick, everything in one place', 'long lines in the HTML'], ['distances and colours come from one scale', 'one has to learn the names'], ['no dead CSS', 'special things sometimes become awkward']] } },
           { think: { q: 'Is it not the same as `style="padding: 12px"`?', a: 'No. Utility classes can do `hover:`, `dark:` and breakpoints, and their values come from a common scale.' } }
+        ]
+      },
+      {
+        title: 'Which class wins?',
+        body: [
+          'In all four ways you eventually meet the same question: a component has `p-4`, and somebody passes `p-2` from outside. What applies?',
+          { play: { id: 'order', title: 'Try it: the order in the HTML does not matter', task: 'Write `p-2 p-4` and then `p-4 p-2` in `className`. Does the result change?', js: "const file = ['.p-2 { padding: 0.5rem }', '.p-4 { padding: 1rem }'];     // order in the CSS file\nfunction winner(className) {\n  const classes = className.split(' ');\n  return file.filter(rule => classes.includes(rule.slice(1, 4))).at(-1);  // the later RULE wins\n}\nconsole.log('class=\"p-4 p-2\" ->', winner('p-4 p-2'));\nconsole.log('class=\"p-2 p-4\" ->', winner('p-2 p-4'));" } },
+          'Twice the same result! For the browser the order **in the class attribute** means nothing. Only the order of the rules in the file counts. Many people do not know this, and look for the mistake for hours.',
+          'The solutions, from good to makeshift:',
+          { ordered: ['**Offer a variant**: `<Tag size="small">`. Then the component decides, and nobody has to know its inside.', '**Remove the loser**: `tailwind-merge` knows which classes contradict each other, and deletes the earlier one. It costs a few kilobytes and work at each render.', '**Layers**: the basic rules of the library lie in `@layer components`, those from outside in a later layer. This works with plain CSS.', '`!important`: works once. The next person needs it too, and then nothing helps any more.'] },
+          { think: { q: 'With CSS Modules somebody passes `className` as well. Same problem?', a: 'Yes. Two files, and the order in the finished CSS decides. It depends on which file is imported first. So offer variants here too.' } }
         ]
       },
       {
@@ -127,7 +154,8 @@
       { wrong: '`bg-${tone}`', right: "Whole names: `sale ? 'bg-danger' : 'bg-action'`" },
       { wrong: 'A new class for each percentage.', right: 'A CSS variable in `style`.' },
       { wrong: 'Beginning with the tool.', right: 'With the tokens and with the situation.' },
-      { wrong: 'A new way without a plan for the old one.', right: 'Decide at the same time how the old one disappears.' }
+      { wrong: 'A new way without a plan for the old one.', right: 'Decide at the same time how the old one disappears.' },
+      { wrong: '`className="p-4 p-2"`, and expecting the last one to win.', right: 'The order in the CSS file decides. Offer a variant, or remove the contradiction.' }
     ],
     say: [
       'First I ask about Server Components, the team and old code. These three nearly decide it.',
@@ -139,7 +167,9 @@
       ['Is CSS-in-JS dead?', 'At runtime I would rarely begin a new project with it. In the form that is finished while building it is very much alive.'],
       ['Does the long HTML of Tailwind make the page slow?', 'Hardly. The same words repeat and are compressed very well. In return the CSS file stays small.'],
       ['How do you share styles between components with CSS Modules?', 'Mostly not through classes but through a component. For values there are the tokens.'],
-      ['What would you take for a component library?', 'Finished CSS files, for example from vanilla-extract or CSS Modules, so that nobody has to take over your tool. And CSS variables as the places where one may adapt it.']
+      ['What would you take for a component library?', 'Finished CSS files, for example from vanilla-extract or CSS Modules, so that nobody has to take over your tool. And CSS variables as the places where one may adapt it.'],
+      ['How do CSS Modules avoid collisions?', 'While building each class gets a new name made of file and class. In the component I use the finished name through an object.'],
+      ['Somebody passes `p-2`, the component has `p-4`. What applies?', 'The rule that stands later in the CSS file, not the one later in the attribute. So I offer a variant instead of classes from outside.']
     ],
     quiz: [
       ['What is the problem with global CSS?', 'Names collide, and nobody dares to delete anything.'],
@@ -147,7 +177,8 @@
       ['Why no composed class names in Tailwind?', 'It searches the text of the files and finds only whole names.'],
       ['What does "runtime" mean with CSS-in-JS?', 'The rules are made only in the browser.'],
       ['How do you handle a free value?', 'With a CSS variable in `style`.'],
-      ['What belongs to every choice?', 'A reason and its price.']
+      ['What belongs to every choice?', 'A reason and its price.'],
+      ['Does the order in `class="a b"` matter for the design?', 'No. Specificity, layers and the order of the rules in the CSS count.']
     ],
     takeaways: [
       'All four prevent collisions.',

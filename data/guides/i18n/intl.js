@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'How do you format numbers and dates for any language?',
     concepts: ['internationalisation', 'browser APIs'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can show prices, dates and lists correctly for every language, without a library, with what is built into the browser.',
     ask: ['How do you show a **price** to people in different countries, and who decides the currency?', 'How do you show **one moment** in different time zones, and what about a date **without** a time?', 'How do you write "in 3 days" or a list of names?', 'Why do **tests** of this break, and why can server and browser show **different text**?'],
     plain: 'The same number is written `1,234.5` in one country and `1.234,5` in another. How do you show it correctly to everybody?',
@@ -64,6 +64,16 @@
           'With `dateStyle` and `timeStyle` you say only "short" or "long". The order of day and month follows from the language.',
           { figure: 'zones' },
           { think: { q: 'A concert begins at 7 pm in Pune. A visitor looks at the page from London. What do you show?', a: '7 pm, and "Pune time" beside it. They must be in Pune at 7 pm. For an online call, on the other hand, you show their own time.' } }
+        ]
+      },
+      {
+        title: 'From when to when: formatRange',
+        body: [
+          "A course from 5 to 8 March. Many people write `f.format(a) + ' - ' + f.format(b)`. This gives \"5 Mar 2027 - 8 Mar 2027\". No person writes like this. We leave out what is the same in both.",
+          { play: { id: 'range', title: 'Try it: leave out what is the same', task: 'Let the course begin on 28 February. What appears now?', js: "const f = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });\nconst a = new Date('2027-03-05'), b = new Date('2027-03-08'), c = new Date('2028-01-02');\nconsole.log(f.formatRange(a, b));\nconsole.log(f.formatRange(a, c));\nconsole.log(f.formatRange(a, a));\nconst de = new Intl.DateTimeFormat('de', { day: 'numeric', month: 'long', timeZone: 'UTC' });\nconsole.log(de.formatRange(a, b));\nconst time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });\nconsole.log(time.formatRange(new Date('2027-03-05T09:00Z'), new Date('2027-03-05T11:30Z')));\nconst money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });\nconsole.log(money.formatRange(500, 900));" } },
+          { word: ['Format', '`formatRange(from, to)` takes two values and gives **one** text. It knows what may be left out, which dash is usual, and in which order the parts stand.'] },
+          'Look at the third line: if both are the same day, only one date appears. By hand you would have needed an `if` for it. For prices there is the same function.',
+          { think: { q: 'How do you find out which part belongs to the beginning and which to the end, for example to colour them?', a: 'With `formatRangeToParts`. Each piece has a `source`: `startRange`, `endRange` or `shared`.' } }
         ]
       },
       {
@@ -141,7 +151,8 @@
       ['How do you learn the time zone of the visitor on the server?', 'It is not in the request. The browser knows it through `Intl.DateTimeFormat().resolvedOptions().timeZone` and can put it in a cookie. At the first visit I show the zone in words.'],
       ['How do you keep "3 minutes ago" up to date?', 'With a timer once per minute. The server sends the exact time, because "3 minutes ago" is already wrong when it arrives.'],
       ['How do you sort names correctly?', "With `Intl.Collator`: `names.sort(new Intl.Collator('de').compare)`. The setting `numeric: true` puts \"file 2\" before \"file 10\"."],
-      ['Do you format numbers for a CSV export?', 'No. Another program reads it. So plain numbers and dates such as `2027-01-15`.']
+      ['Do you format numbers for a CSV export?', 'No. Another program reads it. So plain numbers and dates such as `2027-01-15`.'],
+      ['How do you write "5 to 8 March" in every language?', 'With `formatRange` of `Intl.DateTimeFormat`. It leaves out what is the same in both dates and uses the usual dash.']
     ],
     quiz: [
       ['When do you format?', 'At the very end, when showing.'],
@@ -149,7 +160,8 @@
       ['What does the `Z` in `2027-01-15T09:30:00Z` mean?', 'UTC.'],
       ['With which time zone do you format a birthday?', '`UTC`.'],
       ['What does `percent` make of 0.18?', '18%.'],
-      ['Why one formatter for the whole table?', 'Making it is expensive, using it is cheap.']
+      ['Why one formatter for the whole table?', 'Making it is expensive, using it is cheap.'],
+      ['What does `formatRange` give if both dates are the same?', 'One single date.']
     ],
     takeaways: [
       'Plain values inside, formatting only at the end.',

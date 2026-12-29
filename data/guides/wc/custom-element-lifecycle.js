@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Custom element lifecycle, attributes vs properties, events and form-associated elements',
     concepts: ['web components', 'browser APIs', 'forms', 'events'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a custom element that behaves like a real `<input>`: it tidies up, sends its value with the form, and can be used with the keyboard.',
     ask: ['Is it to work in an ordinary `<form>`, without any JavaScript in the page?', 'Which value counts if the attribute and the property differ?', 'Who has to be told of a change, and also if the **code** changes the value?', 'Should it have a shadow DOM?', 'Is the element moved, or taken out and put back in?'],
     plain: 'In the last guide we wrote a small tag. Now it should become a proper form field: a number with plus and minus, `<number-step name="count">`. What must it do so that nobody notices that it is not built in?',
@@ -25,7 +25,9 @@
       need: 'Our model is always the real `<input>`. For each question ("when does it send an event?") look at what `<input>` does, and do the same.'
     },
     words: [
-      ['Lifecycle', 'The moments from the creation to the removal of the element.'], ['Callback', 'A method that the browser calls at such a moment.'], ['AbortController', 'With it you end many listeners at once.'], ['Attribute', 'The start value, as text in the HTML.'], ['Property', 'The present value.'], ['Reflect', 'Writing a property back into the attribute.'], ['formAssociated', 'Says that the element belongs to forms.'], ['ElementInternals', 'The connection to the form and to screen readers.'], ['Validity', 'Whether the value is allowed, and the message for it.'], ['spinbutton', 'The role for a number with plus and minus.'], ['composed', 'The event gets out of the shadow DOM.']
+      ['Lifecycle', 'The moments from the creation to the removal of the element.'], ['Callback', 'A method that the browser calls at such a moment.'], ['AbortController', 'With it you end many listeners at once.'], ['Attribute', 'The start value, as text in the HTML.'], ['Property', 'The present value.'], ['Reflect', 'Writing a property back into the attribute.'], ['formAssociated', 'Says that the element belongs to forms.'], ['ElementInternals', 'The connection to the form and to screen readers.'], ['Validity', 'Whether the value is allowed, and the message for it.'], ['spinbutton', 'The role for a number with plus and minus.'], ['composed', 'The event gets out of the shadow DOM.'],
+      ['slotchange', 'Event of a slot: its content has changed.'],
+      ['adoptedCallback', 'Runs when an element moves into another document.']
     ],
     big: [
       { figure: 'line' },
@@ -43,19 +45,39 @@
         ]
       },
       {
+        title: 'Two more moments, and the order of all',
+        body: [
+          'Four callbacks you know. Two more things can happen to an element:',
+          { word: ['adoptedCallback', 'The element is moved into **another document**, for example from the page into an `<iframe>`, with `document.adoptNode(el)`. Rare. You need it if you use styles made with `new CSSStyleSheet()`, since these belong to one document.'] },
+          { word: ['slotchange', 'Not a callback but an **event** of the `<slot>`. It comes when somebody adds or removes content. Also once at the beginning, if there is content.'] },
+          { lines: { title: 'React to content', lang: 'js', rows: [
+            ["this.#slot.addEventListener('slotchange', () => {", 'Also runs at the beginning. So you do not need to count separately in `connectedCallback`.'],
+            ['  const items = this.#slot.assignedElements({ flatten: true });', 'The elements that are in the slot now. `flatten`: also through a slot in a slot.'],
+            ['  this.#count.textContent = `${items.length} entries`;', 'Use them.'],
+            ['});', 'The end.']
+          ] } },
+          'Beware: `slotchange` only reports that elements come or go. If the **text** inside an element changes, nothing comes. For that there is the `MutationObserver`.',
+          'Now the question that costs the most time in practice: you have a list and entries, both custom elements. Which one is ready first?',
+          { play: { id: 'order2', title: 'Try it: parent and child', task: 'Swap the two `define` lines. When does the parent see finished children?', js: "const log = [];\nfunction upgradeAll(tree, order) {                    // defined later, for HTML that is already there\n  for (const name of order) walk(tree, el => { if (el.tag === name) log.push(`${name} connected, children: ${el.children.map(c => c.ready ? 'ready' : 'NOT ready').join(', ') || '-'}`), el.ready = true; });\n}\nfunction walk(el, visit) { visit(el); el.children.forEach(c => walk(c, visit)); }\nconst tree = () => ({ tag: 'my-list', children: [{ tag: 'my-item', children: [] }, { tag: 'my-item', children: [] }] });\nlog.push('define list first:'); upgradeAll(tree(), ['my-list', 'my-item']);\nlog.push('define item first:'); upgradeAll(tree(), ['my-item', 'my-list']);\nconsole.log(log.join('\\n'));" } },
+          'And there is a third case. If the class is known **before** the HTML is read, `connectedCallback` of the list runs at its opening tag. At that time it has **no children at all** yet!',
+          'So never rely on children in `connectedCallback`. Two ways are safe: `slotchange`, or the child reports itself to its parent with an event when it is ready.',
+          { think: { q: 'In `connectedCallback` you count the children and get 0, but there are three in the HTML. Why?', a: 'The browser was still reading. The callback runs at the opening tag. Use `slotchange`.' } }
+        ]
+      },
+      {
         title: 'Begin and stop with one sign',
         body: [
           { word: ['AbortController', 'Do not remember each listener separately. Give all of them the same signal:'] },
           { lines: { title: 'Tidy up in one line', lang: 'js', rows: [
-            ['connectedCallback() {', ''],
+            ['connectedCallback() {', 'Runs each time the element comes into the page, also after moving.'],
             ['  this.#stop = new AbortController();', 'A new one each time.'],
-            ['  const { signal } = this.#stop;', ''],
-            ["  this.#plus.addEventListener('click', this.#up, { signal });", ''],
-            ["  window.addEventListener('resize', this.#fit, { signal });", ''],
-            ['}', ''],
-            ['disconnectedCallback() {', ''],
+            ['  const { signal } = this.#stop;', 'Take the sign out. All listeners get the same one.'],
+            ["  this.#plus.addEventListener('click', this.#up, { signal });", 'Inside the element: the plus button.'],
+            ["  window.addEventListener('resize', this.#fit, { signal });", 'Outside: this one would stay for ever without tidying up.'],
+            ['}', 'The end of `connectedCallback()`.'],
+            ['disconnectedCallback() {', 'Runs when the element leaves the page.'],
             ['  this.#stop.abort();', 'All listeners are gone.'],
-            ['}', '']
+            ['}', 'The end of `disconnectedCallback()`.']
           ] } },
           'Listeners on elements **inside** your shadow DOM may also be registered in the constructor. They disappear together with it. It becomes dangerous with `window`, `document` and timers.',
           { think: { q: 'Why a new `AbortController` with each connect?', a: 'Once aborted, it stays aborted. After moving, no listener would register any more.' } }
@@ -80,9 +102,9 @@
           { lines: { title: 'Two ways to the value', lang: 'js', rows: [
             ['set value(next) { this.#value = String(next); this.#draw(); }', 'From code: silent.'],
             ['#step(by) {', 'From a person:'],
-            ['  this.value = Number(this.value) + by;', ''],
+            ['  this.value = Number(this.value) + by;', 'Change the value over the ordinary way. This draws but does not report.'],
             ["  this.dispatchEvent(new Event('change', { bubbles: true }));", 'Report it.'],
-            ['}', '']
+            ['}', 'The end of `#step(by)`.']
           ] } },
           { word: ['composed', 'We send from `this`, that is, from outside the shadow DOM. If something **inside** should be heard outside, it needs `composed: true`.'] },
           { demo: 0 },
@@ -96,8 +118,8 @@
           { word: ['formAssociated', 'One static line says: I belong to forms.'] },
           { word: ['ElementInternals', '`this.attachInternals()` gives you the connection. With it you hand over the value:'] },
           { lines: { title: 'The connection', lang: 'js', rows: [
-            ['static formAssociated = true;', ''],
-            ['#internals = this.attachInternals();', ''],
+            ['static formAssociated = true;', 'Says to the browser: "I am a field of a form."'],
+            ['#internals = this.attachInternals();', 'The connection to the form and to screen readers. Only allowed once per element.'],
             ['this.#internals.setFormValue(this.#value);', 'This is sent under the `name`.'],
             ["this.#internals.setValidity({ valueMissing: true }, 'Please choose.');", 'Not allowed, with the reason.'],
             ['this.#internals.setValidity({});', 'All right again.']
@@ -150,7 +172,8 @@
       { wrong: 'Writing the value into the attribute with each click.', right: 'The attribute is the start. The property changes.' },
       { wrong: 'A `change` event when code sets the value.', right: 'Only if a person does it.' },
       { wrong: 'An `<input>` in the shadow DOM, and the hope that the form finds it.', right: '`formAssociated` and `setFormValue`.' },
-      { wrong: 'No `formResetCallback`.', right: 'Without it, Reset skips your field.' }
+      { wrong: 'No `formResetCallback`.', right: 'Without it, Reset skips your field.' },
+      { wrong: 'Counting the children in `connectedCallback`.', right: 'When the HTML is just being read, there are none yet. Listen to `slotchange`.' }
     ],
     say: [
       'In the constructor I only build the inside. I begin when the element is connected, and I tidy up when it leaves, because moving calls both.',
@@ -162,7 +185,8 @@
       ['How do you show an error message?', 'With `setValidity(…, text)` the browser shows it when sending. If I want to show it myself, I style with `:state()` or `:invalid` and put the text beside the field.'],
       ['How does React deal with such a field?', 'From version 19 on React sets properties on foreign elements and accepts events. Before that one had to take a ref.'],
       ['What does delegatesFocus do?', 'If there is a real `<input>` in the shadow DOM, focusing the element goes on to it. We do not need it, because our element itself is the field.'],
-      ['Would you build it like this at all?', 'First I would check whether an `<input type="number">` with two buttons is enough. This here is worth it for something that does not exist in HTML.']
+      ['Would you build it like this at all?', 'First I would check whether an `<input type="number">` with two buttons is enough. This here is worth it for something that does not exist in HTML.'],
+      ['Parent and child are both custom elements. Which one is ready first?', 'It depends on the order of `define` and on whether the HTML was already there. So I do not rely on it: `slotchange` in the parent, or the child reports by event.']
     ],
     quiz: [
       ['What happens when an element is moved?', '`disconnectedCallback`, then `connectedCallback`.'],
@@ -170,7 +194,8 @@
       ['Does `element.value = 5` send a `change` event?', 'No, only actions of people do.'],
       ['What does `formAssociated` do?', 'The element belongs to the form: value, checking, reset, label.'],
       ['How do you hand the value to the form?', '`internals.setFormValue(value)`'],
-      ['How many Tab stops does our field have?', 'One. The arrow keys change the number.']
+      ['How many Tab stops does our field have?', 'One. The arrow keys change the number.'],
+      ['Does `slotchange` come when the text of an element in the slot changes?', 'No. Only when elements or text nodes come or go directly in the slot. For text inside there is `MutationObserver`.']
     ],
     takeaways: [
       'The model is always `<input>`.',

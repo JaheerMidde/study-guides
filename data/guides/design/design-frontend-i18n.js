@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design i18n for a frontend: message loading, Intl formatting, plurals and RTL',
     concepts: ['i18n', 'architecture', 'css', 'accessibility'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a website for several languages: choosing the language, storing texts, plurals, numbers, and writing from right to left.',
     ask: ['A visitor opens the page. How do you decide in **which language** it appears?', 'How is a sentence like **"3 products in the cart"** stored, so that it is right in Polish and in Arabic?', 'The app has **2,000 sentences in seven languages**. What does the browser load?', 'What changes in the **layout** when a language is longer, or runs from right to left?'],
     plain: 'Your English website is to appear in Hindi, German and Arabic as well. It is not enough to exchange words. What must be planned from the start?',
@@ -86,6 +86,21 @@
         ]
       },
       {
+        title: 'Who translates, and how does it come back?',
+        body: [
+          'A design without this part is only half a design. The interviewer asks: "A developer adds a new sentence. How does it get to the Hindi page?" Draw this circle:',
+          { ordered: ['**Code**: the developer adds `cart.empty` to `en.json`, with a note for the translator.', '**Send**: after the merge a job sends new and changed sentences to the translation tool.', '**Translate**: people do this there, with a picture of the place if possible.', '**Bring back**: a job opens a pull request with the finished files. The check looks for lost gaps and plural forms.', '**Release**: with the next build. Until then the English sentence stands there.'] },
+          { table: { title: 'Decisions in this circle', head: ['Question', 'A good default'], rows: [
+            ['Does the feature wait for all languages?', 'no, but for legal texts and prices yes'],
+            ['Who may correct a mistake?', 'the translator, without a developer'],
+            ['English changed, translation old?', 'store from which English text it was made, and mark it'],
+            ['Machine translation?', 'as a first suggestion. A person looks over everything that is about money or law.']
+          ] } },
+          'How long does the circle take? Two to five days are usual. So a sentence should be fixed before the code is finished. If designers change words on the last day, all languages are late.',
+          { think: { q: 'Why bring translations back as a pull request and not load them directly from the tool while the page runs?', a: 'Then your page would depend on a foreign service. With a pull request the check runs, one sees the difference, and going back is easy.' } }
+        ]
+      },
+      {
         title: 'Longer, and from right to left',
         body: [
           'German is often a third longer than English. So: no fixed widths for buttons, let texts wrap, and nothing is cut off.',
@@ -96,6 +111,22 @@
           { word: ['Pseudolocale', 'And how do you find mistakes before the translations exist? With an invented language: "Save" becomes "[Šàvé one two]". It is longer and has accents. Whatever still looks normal was written directly into the code.'] },
           { demo: 1 },
           { think: { q: 'Must icons be mirrored as well?', a: 'Arrows for "back" and "next" yes. A play button, a clock or a logo no.' } }
+        ]
+      },
+      {
+        title: 'Fonts: the forgotten kilobytes',
+        body: [
+          'In the design discussion it is often about the 20 kB of texts. A font for another script weighs much more. Think of it from the beginning:',
+          { table: { title: 'How heavy is a font?', head: ['Script', 'Characters', 'About'], rows: [
+            ['Latin', '200 to 400', '20 to 30 kB'],
+            ['Devanagari, Arabic', '200 to 900, with many joined forms', '50 to 150 kB'],
+            ['Chinese, Japanese', 'more than 7,000', 'several **megabytes**']
+          ] } },
+          'So three decisions belong in the design:',
+          { ordered: ['**One file per script**, with `unicode-range`. The browser only loads those whose characters occur on the page.', 'For Chinese and Japanese: the font of the system, or a file cut into a hundred small pieces. A single large file is out of the question.', "**Preload** only the font of the page's language. The server knows it from the address."] },
+          { play: { id: 'fonts', title: 'Try it: what does which visitor load?', task: 'A Hindi page with an English brand name: which files?', js: "const files = { latin: { kb: 25, test: /[A-Za-z]/ }, devanagari: { kb: 90, test: /[\\u0900-\\u097F]/ }, arabic: { kb: 110, test: /[\\u0600-\\u06FF]/ } };\nconst load = text => Object.entries(files).filter(([, f]) => f.test.test(text));\nfor (const text of ['Buy now', 'अभी खरीदें', 'Shop अभी खरीदें']) {\n  const got = load(text);\n  console.log(text.padEnd(18), got.map(([n]) => n).join(' + '), got.reduce((s, [, f]) => s + f.kb, 0), 'kB');\n}\nconsole.log('one large file for everybody:', Object.values(files).reduce((s, f) => s + f.kb, 0), 'kB');" } },
+          'Plan the line height as well: Hindi and Arabic need more height than Latin. A card with a fixed height cuts off their signs. So no fixed heights for anything that contains text.',
+          { think: { q: 'The Chinese market comes next year. What do you decide today about fonts?', a: 'Nothing to build, but nothing to block either. The font family stands in one variable per language, `--font-text`. No page demands a certain font. For Chinese it is then the font of the system.' } }
         ]
       }
     ],
@@ -141,7 +172,9 @@
       ['The app is ten years old, and everything is in English in the code. How do you start?', 'Page by page, starting with the most important one. A lint rule forbids new sentences in the code. The pseudolocale shows what is left.'],
       ['How do you sort a list of names?', 'With `Intl.Collator` and the language of the page. In Swedish "Ä" comes after "Z", in German near "A".'],
       ['Who checks the translations?', 'People who speak the language, best with a picture of the place where the text appears. A machine can make a first version.'],
-      ['How do you change the language without losing the page?', 'A link to the same page with another language in the address, and remember the choice in a cookie. Write the languages in their own names: "हिन्दी", "Deutsch".']
+      ['How do you change the language without losing the page?', 'A link to the same page with another language in the address, and remember the choice in a cookie. Write the languages in their own names: "हिन्दी", "Deutsch".'],
+      ['Which fonts do you load for seven languages?', 'One file per script with `unicode-range`, so that each visitor only loads what occurs. For Chinese and Japanese the font of the system or a font in many small pieces.'],
+      ['How does a new sentence reach all languages?', 'Merge, a job sends it to the translation tool, people translate, a pull request brings it back, a check looks at gaps and plurals. Until then English stands there.']
     ],
     quiz: [
       ['Where is the language stated?', 'In the address.'],
@@ -149,7 +182,8 @@
       ['Who knows the plural forms?', '`Intl.PluralRules`'],
       ['Does the language change the currency?', 'No, only the way it is written.'],
       ['What does the browser load?', 'One complete file for one language.'],
-      ['What do you write instead of `margin-left`?', '`margin-inline-start`']
+      ['What do you write instead of `margin-left`?', '`margin-inline-start`'],
+      ['Which weighs more: the texts of one language or the font for Devanagari?', 'Mostly the font. So it belongs in the design.']
     ],
     takeaways: [
       'No sentences in the code.',

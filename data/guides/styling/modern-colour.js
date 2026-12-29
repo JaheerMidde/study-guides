@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Colour in modern CSS: oklch, color-mix, light-dark() and dark mode',
     concepts: ['styling', 'colour', 'dark mode', 'accessibility'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can read an oklch colour, derive a scale and hover colours from one colour, and build a dark mode that does not flash.',
     ask: ['Should the theme follow the **system**, or may the person choose, or both?', 'Does the page come from a server that knows the choice?', 'Which browsers have to be supported?', 'Are there brand colours that are fixed?', 'Which contrast is demanded: AA or AAA?'],
     plain: '`#1f6feb`: is this light or dark? You cannot tell from the number. Newer CSS has colours that one can read and calculate with. This makes scales, hover colours and a dark mode much simpler.',
@@ -25,7 +25,9 @@
       need: 'We need only three new things: a notation (`oklch`), a function for mixing (`color-mix`) and one for light and dark (`light-dark`).'
     },
     words: [
-      ['Lightness', 'The first number in oklch: 0 is black, 1 is white.'], ['Chroma', 'The second number: how strong the colour is. 0 is grey.'], ['Hue', 'The third number: which colour, as an angle from 0 to 360.'], ['oklch', 'A notation made of lightness, chroma and hue.'], ['HSL', 'An older notation in which the lightness misleads.'], ['`color-mix()`', 'Mixes two colours.'], ['`color-scheme`', 'Says which looks an element supports.'], ['`light-dark()`', 'Two values: one for light, one for dark.'], ['Contrast', 'The difference in brightness between text and background.'], ['Flash', 'For a moment the wrong theme is seen on loading.']
+      ['Lightness', 'The first number in oklch: 0 is black, 1 is white.'], ['Chroma', 'The second number: how strong the colour is. 0 is grey.'], ['Hue', 'The third number: which colour, as an angle from 0 to 360.'], ['oklch', 'A notation made of lightness, chroma and hue.'], ['HSL', 'An older notation in which the lightness misleads.'], ['`color-mix()`', 'Mixes two colours.'], ['`color-scheme`', 'Says which looks an element supports.'], ['`light-dark()`', 'Two values: one for light, one for dark.'], ['Contrast', 'The difference in brightness between text and background.'], ['Flash', 'For a moment the wrong theme is seen on loading.'],
+      ['`contrast-color()`', 'The browser chooses black or white itself, whichever is easier to read on a colour.'],
+      ['Colour space', 'The set of rules with which numbers become a colour.']
     ],
     big: [
       { figure: 'three' },
@@ -69,6 +71,26 @@
         ]
       },
       {
+        title: 'Why does grey appear in the middle?',
+        body: [
+          'You mix blue and yellow, or draw a gradient between them, and in the middle there is a dirty grey. Nobody chose this grey. Where does it come from?',
+          { word: ['Colour space', 'A set of rules: which numbers stand for a colour, and what lies **between** two colours. Another space means another way from one to the other.'] },
+          'In sRGB the browser takes the middle of red, green and blue separately. Blue is `0 0 255`, yellow `255 255 0`. The middle is `128 128 128`, and that is grey.',
+          { play: { id: 'middle', title: 'Try it: the middle between two colours', task: 'Calculate the way from red `[255, 0, 0]` to cyan `[0, 255, 255]`. What is in the middle?', js: "const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));\nconsole.log('in sRGB:');\nfor (const t of [0, 0.25, 0.5, 0.75, 1]) console.log(' ', mix([0, 0, 255], [255, 255, 0], t).join(' '));\n// in oklch: lightness, chroma and hue separately, the hue goes round the circle\nconst blue = [0.45, 0.31, 264], yellow = [0.97, 0.21, 110];\nconsole.log('in oklch:');\nfor (const t of [0, 0.25, 0.5, 0.75, 1]) console.log(' ', blue.map((v, i) => (v + (yellow[i] - v) * t).toFixed(i === 2 ? 0 : 2)).join(' '));" } },
+          'In oklch the chroma stays high the whole way, and the hue walks round the circle over green. So the middle is a strong green. In oklab the way goes straight through, without a detour: the middle is weaker, but the lightness is even.',
+          { table: { title: 'Which space for what?', head: ['For', 'Take'], rows: [
+            ['darker, lighter, soft backgrounds', '`in oklab`. The hue should not wander.'],
+            ['colourful gradients, for example for a map', '`in oklch`. The colours stay strong.'],
+            ['compare with an old design', '`in srgb`, as formerly']
+          ] } },
+          { lines: { title: 'A gradient without grey', lang: 'css', rows: [
+            ['.old { background: linear-gradient(to right, blue, yellow); }', 'Without a statement about the space, sRGB applies here: grey in the middle.'],
+            ['.new { background: linear-gradient(in oklch to right, blue, yellow); }', '`in oklch` comes at the beginning. The way leads over green.']
+          ] } },
+          { think: { q: 'Why `in oklab` for `color-mix(…, black 15%)` and not `in oklch`?', a: 'Black has no hue. In oklab this does not matter. In oklch the browser has to ignore it, and with some mixtures the colour shifts unexpectedly.' } }
+        ]
+      },
+      {
         title: 'Light and dark in one line',
         body: [
           { word: ['`color-scheme`', 'First tell the browser that your page can do both. Without this line nothing of what follows works:'] },
@@ -99,6 +121,24 @@
           { demo: 1 },
           'And never say something only with colour. "The red fields are wrong" is of no use to somebody who cannot tell red from green. Add an icon or a text.',
           { think: { q: 'The brand demands a bright yellow button. How do you make it readable?', a: 'With dark text on it, in both themes. Yellow is always light, so white text on it never reaches 4.5.' } }
+        ]
+      },
+      {
+        title: 'Let the browser choose black or white',
+        body: [
+          'Users choose a colour for their calendar. Which text colour fits on it? You cannot test every colour beforehand.',
+          { word: ['`contrast-color()`', '`contrast-color(var(--colour))` gives `black` or `white`, whichever has more contrast. In all current browsers since April 2026.'] },
+          { lines: { title: 'Text on a colour that one does not know', lang: 'css', rows: [
+            ['.event {', 'An entry in the calendar.'],
+            ['  background: var(--colour);', 'Chosen by a person.'],
+            ['  color: white;', 'For older browsers. They do not know the next line and skip it.'],
+            ['  color: contrast-color(var(--colour));', 'Black or white, by calculation.'],
+            ['}', 'The end.']
+          ] } },
+          { play: { id: 'pick', title: 'Try it: do the same by hand', task: 'Try `#2277d3`. Which one wins, and would you have chosen it?', js: "const channel = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;\nconst bright = hex => { const [r, g, b] = hex.match(/\\w\\w/g).map(h => channel(parseInt(h, 16))); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };\nconst contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\nfor (const colour of ['#ffd166', '#1b1f3b', '#2277d3']) {\n  const l = bright(colour), black = contrast(l, 0), white = contrast(l, 1);\n  console.log(colour, 'black', black.toFixed(1), 'white', white.toFixed(1), '->', black > white ? 'black' : 'white');\n}" } },
+          'Look at the last line. Black wins by calculation, and yet most people find white easier to read there. The usual formula is not perfect for medium blue. So for colours **you** choose, decide by eye **and** by number. `contrast-color()` is for colours that you do not know.',
+          'It only gives black or white, and no finely tuned dark blue. And it does not guarantee that the contrast is sufficient. For small text on a medium colour, both can be weak.',
+          { think: { q: 'Can you do without contrast tests now?', a: 'No. The function takes the better of two. Whether the better one is good enough, only a measurement says.' } }
         ]
       }
     ],
@@ -132,7 +172,8 @@
       { wrong: '`light-dark()` without `color-scheme`.', right: 'First `color-scheme: light dark`.' },
       { wrong: 'Setting the theme in `useEffect`.', right: 'In a small script in the head, before the first painting.' },
       { wrong: 'Storing "dark" because the system is dark just now.', right: 'Store only a real choice.' },
-      { wrong: '"oklch guarantees the contrast."', right: 'It helps with planning. It still has to be measured.' }
+      { wrong: '"oklch guarantees the contrast."', right: 'It helps with planning. It still has to be measured.' },
+      { wrong: 'A gradient from blue to yellow without naming a colour space.', right: 'In the middle there is grey. Write `linear-gradient(in oklch, …)` or `in oklab`.' }
     ],
     say: [
       'In HSL, yellow and blue have the same lightness, although one shines and the other is dark. In oklch the number matches the eye.',
@@ -144,7 +185,9 @@
       ['What if the page comes from a server?', 'Then store the choice in a cookie. The server can write `data-theme` into the HTML at once, and one does not even need the script.'],
       ['How do you test for the flash?', 'Slow the network down in the developer tools, reload, and look at the recorded pictures. Or a test that checks the background before the scripts have run.'],
       ['What about older browsers?', 'Write a normal colour in front of it: `color: #1f5fbf; color: oklch(…)`. Whoever does not know the second line keeps the first one.'],
-      ['How do you check that the contrast stays right?', 'A test goes through all pairs of text and surface, in both themes, and fails below 4.5.']
+      ['How do you check that the contrast stays right?', 'A test goes through all pairs of text and surface, in both themes, and fails below 4.5.'],
+      ['Why does a gradient become grey in the middle, and what do you do?', 'In sRGB red, green and blue are averaged separately, and opposite colours give grey. I name another space, such as `in oklch`.'],
+      ['What does `contrast-color()` do?', 'It gives black or white, whichever contrasts more with a colour. Good for colours chosen by users. It does not promise that the contrast is enough.']
     ],
     quiz: [
       ['What are the three numbers in oklch?', 'Lightness, chroma, hue.'],
@@ -152,7 +195,8 @@
       ['What does `color-mix(in oklab, var(--action), black 15%)` give?', 'A slightly darker action colour.'],
       ['What does light-dark() need?', '`color-scheme: light dark`.'],
       ['How do you prevent the flash?', 'A small script in the head, before the CSS.'],
-      ['Which contrast does normal text need?', '4.5 to 1.']
+      ['Which contrast does normal text need?', '4.5 to 1.'],
+      ['Which two values can `contrast-color()` return?', '`black` or `white`.']
     ],
     takeaways: [
       'oklch: lightness, chroma, hue.',

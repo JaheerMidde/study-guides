@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings',
     concepts: ['internationalisation', 'unicode', 'locales'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you know what has to be prepared in the code before an app can appear in several languages.',
     ask: ['What is the difference between **internationalisation** and **localisation**?', 'What do tags such as `en-IN` and `zh-Hant-TW` mean, and how do you **choose** the language for a visitor?', 'Why can you not build a sentence by **joining pieces**, and how do **plurals** work?', 'Why is the `length` of a text not the number of characters that a person sees?'],
     plain: 'Your app is in English. Now it should also appear in Hindi and Arabic. Is it enough to translate the texts?',
@@ -23,7 +23,10 @@
       need: 'Translating is the **last** step. Before it, the code must get rid of some assumptions: that text runs from left to right, that there are two plural forms, that dates look like in English.'
     },
     words: [
-      ['Internationalisation (i18n)', 'Preparing the code so that other languages are possible.'], ['Localisation (l10n)', 'Adapting it for one language and region.'], ['Locale', 'Language plus region, for example English in India.'], ['Language tag', 'The short name for it: `en-IN`.'], ['Fallback', 'What is used if something is missing.'], ['Plural category', 'The form that a language uses for a number.'], ['RTL', 'Right to left, as in Arabic and Hebrew.'], ['Unicode', 'The list of all characters in the world with numbers.'], ['Grapheme', 'What a person sees as one character.']
+      ['Internationalisation (i18n)', 'Preparing the code so that other languages are possible.'], ['Localisation (l10n)', 'Adapting it for one language and region.'], ['Locale', 'Language plus region, for example English in India.'], ['Language tag', 'The short name for it: `en-IN`.'], ['Fallback', 'What is used if something is missing.'], ['Plural category', 'The form that a language uses for a number.'], ['RTL', 'Right to left, as in Arabic and Hebrew.'], ['Unicode', 'The list of all characters in the world with numbers.'], ['Grapheme', 'What a person sees as one character.'],
+      ['Input method', 'A program with which one types characters that are not on the keyboard, for example for Hindi or Japanese.'],
+      ['Code point', 'The number of a character in Unicode.'],
+      ['UTF-8', 'The way in which these numbers are stored as bytes.']
     ],
     big: [
       { figure: 'two' },
@@ -105,6 +108,46 @@
           { demo: 1 },
           { think: { q: 'A form has the fields "First name" and "Last name". What is the problem?', a: 'Many people in the world have only one name or another order. One field "Full name" fits everybody.' } }
         ]
+      },
+      {
+        title: 'From the number to the byte',
+        body: [
+          '"Unicode" and "UTF-8" are often used as if they were the same. They are two steps:',
+          { word: ['Code point', 'Unicode gives each character a number. `A` is 65, `₹` is 8377, `👍` is 128077. One writes them as U+20B9, in the sixteen system.'] },
+          { word: ['UTF-8', 'The rule for turning this number into bytes. Small numbers need one byte, larger ones two to four.'] },
+          { play: { id: 'bytes', title: 'Try it: one character, several lengths', task: "Add 'नि' and 'é'. Which three numbers can differ?", js: "for (const text of ['A', 'é', '₹', '👍', 'नि']) {\n  const points = [...text].map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase());\n  const bytes = new TextEncoder().encode(text);\n  console.log(text, '| length', text.length, '| code points', points.join(' '), '| bytes', bytes.length, '|', [...bytes].map(b => b.toString(16)).join(' '));\n}" } },
+          'Three numbers for one character: `length` counts pieces of 16 bits, `[...text]` counts code points, and the encoder counts bytes. The one that a person would say stands in none of them. For the reader `नि` is **one** character, and it consists of two code points. Only `Intl.Segmenter` counts like a person.',
+          'What do you need which one for? A limit in the database is often meant in bytes. A limit in a form should count what people see.',
+          'Now you can also explain the best known mistake. `Ã©` instead of `é` means: the text was stored as UTF-8 and read as something else. The two bytes `c3 a9` became two characters. The remedy: `<meta charset="utf-8">` as the first thing in the `<head>`, and the same in every file and database.',
+          { think: { q: 'A database column has room for 20 bytes. How many Hindi characters fit in?', a: 'Hardly seven: each code point needs three bytes, and many visible characters consist of two of them. So count bytes before you store, or take a type that counts characters.' } },
+          '# Typing in other languages',
+          'Not everybody has a key for each of their letters. Japanese has thousands of characters. How does one type them?',
+          { word: ['Input method', 'One types sounds, for example "nihon", and a small window suggests characters. With Enter or the space bar one chooses. This is also called an IME.'] },
+          'For your code this has a consequence that few people know. The **Enter** with which somebody chooses a word also arrives in your `keydown`. If your chat sends at Enter, half words are sent!',
+          { lines: { title: 'Send with Enter, but correctly', lang: 'js', rows: [
+            ["field.addEventListener('keydown', event => {", 'Runs with each key.'],
+            ["  if (event.key !== 'Enter' || event.shiftKey) return;", 'Other keys, and a new line with Shift.'],
+            ['  if (event.isComposing) return;', 'The person is just choosing a word. This Enter is not for us.'],
+            ['  event.preventDefault();', 'No new line in the field.'],
+            ['  send(field.value);', 'Only now send.'],
+            ['});', 'The end.']
+          ] } },
+          'With live search it is the same. During the choosing `input` comes with half words. Wait for `compositionend`, or ignore `input` while `isComposing` is true.',
+          'Shortcuts are another trap. `event.key` is the character, `event.code` the place of the key. On a French keyboard, A and Q are exchanged. For "Ctrl + S" one means the letter, so `key`. For the movement keys W A S D in a game one means the place, so `code`.',
+          { table: { title: 'Three more differences', head: ['Language', 'What is different'], rows: [
+            ['German', '`[` and `{` need a combination of keys. So do not use them as a shortcut.'],
+            ['Hindi, Arabic', 'many people switch between two keyboards. `event.key` may give `स` instead of `s`.'],
+            ['phone', 'often no real keys at all. `key` may be "Unidentified". React to `input`.']
+          ] } },
+          { think: { q: 'Your chat sends unfinished words with Japanese users. What is missing?', a: 'The check `event.isComposing`. The Enter that only confirms a word must not send.' } },
+          '# Upper and lower case are not the same everywhere',
+          "`'title'.toUpperCase()` gives \"TITLE\". Always? In Turkish there are two different letters i: one with a dot, `i` and `İ`, and one without, `ı` and `I`.",
+          { play: { id: 'case', title: 'Try it: the Turkish i', task: "Compare `'FILE'.toLowerCase()` with `'FILE'.toLocaleLowerCase('tr')`.", js: "console.log('title'.toUpperCase(), '|', 'title'.toLocaleUpperCase('tr'));\nconsole.log('IŞIK'.toLowerCase(), '|', 'IŞIK'.toLocaleLowerCase('tr'));\nconsole.log('straße'.toUpperCase(), 'length', 'straße'.length, '->', 'straße'.toUpperCase().length);\nconst same = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;\nconsole.log(same('Asha', 'ASHA'), same('resume', 'résumé'));" } },
+          'Two rules follow from this:',
+          { list: ['**For people**: `toLocaleUpperCase(language)`, or leave it to CSS with `text-transform: uppercase`. CSS goes by the `lang` of the page.', "**For machines** (keys, file names, comparisons in the code): `toLowerCase()` without a language. Otherwise `'FILE'` suddenly becomes `'fıle'` on a Turkish server, and the comparison fails."] },
+          'And many scripts have no capital letters at all: Hindi, Arabic, Chinese, Japanese. If your design makes something important **only** by capitals, nothing remains of it there.',
+          { think: { q: 'Why does the German word become longer in capitals?', a: '`ß` has no usual capital of its own there and becomes "SS". So never assume that a text has the same length afterwards.' } }
+        ]
       }
     ],
     deeper: [
@@ -137,7 +180,8 @@
       { wrong: 'Choosing the language by country.', right: 'Address, own choice, `Accept-Language`, default.' },
       { wrong: 'Joining a sentence from pieces.', right: 'A whole sentence with named gaps.' },
       { wrong: "`n > 1 ? 's' : ''`", right: '`Intl.PluralRules`, or a library.' },
-      { wrong: '`margin-left` everywhere.', right: '`margin-inline-start`, so that it also fits in Arabic.' }
+      { wrong: '`margin-left` everywhere.', right: '`margin-inline-start`, so that it also fits in Arabic.' },
+      { wrong: 'Sending at every Enter.', right: 'Check `event.isComposing`. Otherwise half words are sent in Japanese or Chinese.' }
     ],
     say: [
       'Internationalisation prepares the code once, localisation adapts it for each language. A locale is language plus region, for example en-IN, and not the same as a country.',
@@ -148,7 +192,9 @@
       ['Where do you store the chosen language?', 'In the address or in a cookie, so that the server knows it. For logged-in users also in the profile, for mails.'],
       ['What do you do if a translation is missing?', 'Show English and note the key. For legal texts I would rather not publish.'],
       ['How do you test RTL without knowing Arabic?', 'Set `dir="rtl"` and look at everything: is something still on the wrong side? For the texts themselves I need somebody who reads the language.'],
-      ['Does everybody load all languages?', 'No, only the texts of the chosen language, as a separate piece.']
+      ['Does everybody load all languages?', 'No, only the texts of the chosen language, as a separate piece.'],
+      ['What is the difference between Unicode and UTF-8?', 'Unicode gives each character a number. UTF-8 says how this number is stored as one to four bytes.'],
+      ['What do you have to think of with Enter in a chat?', 'People with an input method confirm a word with it. So I ignore Enter as long as `isComposing` is true.']
     ],
     quiz: [
       ['What does i18n mean?', 'Internationalisation: i, 18 letters, n.'],
@@ -156,7 +202,9 @@
       ['Which source comes first when choosing the language?', 'The address.'],
       ['Which plural form does every language have?', '`other`.'],
       ['Which attribute turns the direction round?', '`dir="rtl"`.'],
-      ['How do you count characters that a person sees?', 'With `Intl.Segmenter`.']
+      ['How do you count characters that a person sees?', 'With `Intl.Segmenter`.'],
+      ['How many bytes does `₹` have in UTF-8?', 'Three. In JavaScript its `length` is 1.'],
+      ['`event.key` or `event.code` for a shortcut with a letter?', '`key`. `code` is the place of the key, not the letter.']
     ],
     takeaways: [
       'First prepare the code, then translate.',

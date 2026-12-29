@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Media queries or container queries?',
     concepts: ['styling', 'responsive design', 'container queries'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can decide for each part of a page whether it needs no query at all, a media query or a container query, and give the reason.',
     ask: ['Does the component stand in **one** place or in several?', 'Is this about the layout of the page or about a part of it?', 'Which browsers have to be supported?', 'Would Grid or Flexbox manage it **without** any query at all?', 'Is it perhaps not about width at all, but about printing, motion or dark mode?'],
     plain: '"Media queries or container queries?" The question sounds as if one had to choose one of them. In fact both ask **different** questions. And often the best answer is: neither of the two.',
@@ -62,7 +62,7 @@
             ['.place { container-type: inline-size; }', 'This box may be asked.'],
             ['@container (min-width: 25rem) {', 'Is the box at least this wide?'],
             ['  .card { grid-template-columns: 8rem 1fr; }', 'Then picture and text side by side.'],
-            ['}', '']
+            ['}', 'The end of `@container (min-width: 25rem)`.']
           ] } },
           { word: ['Container', 'It must be a box **around** the card. No element can ask itself: its width would depend on the design, and the design on its width.'] },
           { stepper: 'places' },
@@ -80,6 +80,23 @@
         ]
       },
       {
+        title: 'Why must the box not depend on its content?',
+        body: [
+          '"Containment" sounds like a rule that somebody made up. But without it a circle would arise. Think it through:',
+          { ordered: ['The box is 300 pixels wide. The rule says: from 250 on, show the picture beside the text.', 'The picture beside the text makes the content narrower. The box would shrink to 200.', 'At 200 the rule no longer applies. The picture goes on top, the content becomes wider.', 'The box grows to 300. Back to 1.'] },
+          { play: { id: 'circle', title: 'Try it: an endless argument', task: 'Set `contained` to true. After how many steps is it calm?', js: "function layout(contained) {\n  let width = 300;\n  const seen = [];\n  for (let round = 1; round <= 6; round++) {\n    const beside = width >= 250;                       // the @container rule\n    const content = beside ? 200 : 300;                // what the inside would like to have\n    const next = contained ? 300 : content;            // contained: the inside is not asked\n    seen.push(`${width} ${beside ? 'beside' : 'below'}`);\n    if (next === width) return seen.join(' -> ') + ' -> calm';\n    width = next;\n  }\n  return seen.join(' -> ') + ' -> … never calm';\n}\nconsole.log('without:', layout(false));\nconsole.log('with:   ', layout(true));" } },
+          'So the browser demands: the **width** of the container may not depend on its content. Then it can calculate from outside to inside, once, and is finished.',
+          'From this you can derive all the peculiarities yourself:',
+          { table: { title: 'Why is it like this?', head: ['Observation', 'Reason'], rows: [
+            ['a container cannot ask itself', 'it would change itself. Only what lies **inside** can react.'],
+            ['`inline-size` and not `size`', 'the height may still depend on the content. With `size` you would have to give a height.'],
+            ['in a flex row the box becomes 0 wide', 'nobody gives it a width from outside, and the content is not asked']
+          ] } },
+          'The first line is the most frequent mistake: people write `container-type` on the card and want to change the card itself. It does not work. An element **around** it has to be the container.',
+          { think: { q: 'Why did it take so long until browsers had this?', a: 'Because of the circle. For years it was considered unsolvable. The solution was to require that the width comes only from outside.' } }
+        ]
+      },
+      {
         title: 'And the person?',
         body: [
           { word: ['User preference', 'Some questions have nothing to do with width. They remain with `@media`:'] },
@@ -87,6 +104,16 @@
           'Especially the third one is often wrongly guessed from the width. A small window on a laptop has a mouse, a large tablet has none.',
           { demo: 0 },
           { think: { q: 'A menu opens on hovering. On a tablet nobody can open it. What do you change?', a: 'It also opens with a click and with the keyboard. Hovering is only an addition, inside `@media (hover: hover)`.' } }
+        ]
+      },
+      {
+        title: 'Units of the container',
+        body: [
+          'Apart from the rule there are also units. `1cqi` is one percent of the width of the container. With `clamp()` a heading grows smoothly with its box:',
+          { play: { id: 'cqi', title: 'Try it: the heading follows its box', task: 'Drag the box at its lower right corner. Then replace `cqi` by `vw`. What does the heading go by now?', html: "<style>\n  .box { container-type: inline-size; resize: horizontal; overflow: hidden; border: 2px solid #888; padding: 8px; width: 300px; max-width: 100%; }\n  .box h2 { font-size: clamp(1rem, 8cqi, 2.5rem); margin: 0; }\n  @container (min-width: 260px) { .box p { columns: 2; } }\n</style>\n<div class=\"box\"><h2>Large in a wide box</h2><p>The text gets two columns as soon as there is room for them. Pull the corner.</p></div>" } },
+          'If there is no container around it, `cqi` goes by the window. So a component with `cqi` also works outside a container, only less precisely.',
+          'One warning: a font size only in `cqi` or `vw` does not grow when somebody enlarges the page. So always combine it with `rem`, as in the `clamp()` above.',
+          { think: { q: 'When `cqi` and when `@container`?', a: '`cqi` for smooth changes, such as a font size. `@container` if the arrangement changes at one point, such as one column to two.' } }
         ]
       },
       {
@@ -131,7 +158,8 @@
       { wrong: '`container-type` on the card itself.', right: 'On a box around it.' },
       { wrong: 'A breakpoint of 768 because of some device.', right: 'Where **your** design begins to look bad.' },
       { wrong: 'A query for the number of columns.', right: 'First try `auto-fit`.' },
-      { wrong: 'Recognising a phone by its width.', right: '`(hover: hover)` asks for the mouse directly.' }
+      { wrong: 'Recognising a phone by its width.', right: '`(hover: hover)` asks for the mouse directly.' },
+      { wrong: 'Putting `container-type` on the card and changing the card itself.', right: 'Only what is inside can ask. Make the element around it the container.' }
     ],
     say: [
       'The page asks the window, the component asks its place. That is the whole difference.',
@@ -143,7 +171,8 @@
       ['Are container queries slow?', 'No. The browser calculates them together with the layout. Without need I would nevertheless not make every element a container.'],
       ['Can I use a CSS variable in the condition?', 'No, neither with `@media` nor with `@container` for sizes. Write a number, or let a tool insert it while building.'],
       ['How do you test it?', 'I change the width of the box and not of the window, for example in a page that shows the component in three boxes.'],
-      ['How does it change a design system?', 'Components no longer need a prop `size` for the layout. They fit in by themselves.']
+      ['How does it change a design system?', 'Components no longer need a prop `size` for the layout. They fit in by themselves.'],
+      ['Why does a container query need containment?', 'Otherwise the content could change the width of the box, the width would change the rule, and the rule the content again. So the width has to come from outside.']
     ],
     quiz: [
       ['Whom does a media query ask?', 'The window, or the settings of the person.'],
@@ -151,7 +180,8 @@
       ['What do you try first?', 'Grid, wrapping and `clamp`, without any query.'],
       ['Where do you put a breakpoint?', 'Where the design begins to look bad.'],
       ['How do you find out whether there is a mouse?', '`@media (hover: hover)`'],
-      ['Why does a container in a flex row disappear?', 'Its content no longer gives it a width. It needs `flex: 1`.']
+      ['Why does a container in a flex row disappear?', 'Its content no longer gives it a width. It needs `flex: 1`.'],
+      ['Can an element ask for its own size with `@container`?', 'No. It always asks the nearest container **above** it.']
     ],
     takeaways: [
       'First without a query.',

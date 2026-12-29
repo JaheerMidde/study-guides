@@ -2105,9 +2105,7 @@
    "Release channels": "version|beta|canary",
    "Visual tests": "picture|visual",
    "Icons": "icon",
-   "Multi-brand themes": "brand|theme"
-  },
-  "gaps": {
+   "Multi-brand themes": "brand|theme",
    "RTL and i18n": "right to left|rtl|language"
   }
  },
@@ -2380,9 +2378,7 @@
    "Translation workflow": "translator|export",
    "Locale in URL": "/de|URL|address",
    "SSR and hydration": "server",
-   "Sorting": "sort|collat"
-  },
-  "gaps": {
+   "Sorting": "sort|collat",
    "Fonts for scripts": "font"
   }
  },
@@ -3224,9 +3220,7 @@
    "JS access (setProperty)": "setProperty|getPropertyValue",
    "Calc with variables": "calc",
    "Animation": "animat|transition",
-   "Multi-brand": "brand"
-  },
-  "gaps": {
+   "Multi-brand": "brand",
    "Invalid values": "invalid|nonsense"
   }
  },
@@ -3260,9 +3254,7 @@
    "Relative colour syntax": "from ",
    "Names, hex, rgb, hsl compared": "hex|#[0-9a-f]{6}|rgb",
    "Opacity": "alpha|transparent|/ 0",
-   "Images in dark mode": "picture|image"
-  },
-  "gaps": {
+   "Images in dark mode": "picture|image",
    "contrast-color()": "contrast-color"
   }
  },
@@ -3282,9 +3274,7 @@
   "topics": {
    "Anchor positioning": "anchor",
    "Browser support numbers": "per cent|%",
-   "Lightning CSS/PostCSS": "lightning|postcss"
-  },
-  "gaps": {
+   "Lightning CSS/PostCSS": "lightning|postcss",
    "Popover": "popover",
    "text-wrap": "text-wrap",
    "@layer": "@layer",
@@ -3309,9 +3299,7 @@
    "setFormValue and validity": "setFormValue|setValidity",
    "Boolean attributes": "hasAttribute|toggleAttribute",
    "Events: composed and bubbles": "composed",
-   ":state() custom states": ":state|states"
-  },
-  "gaps": {
+   ":state() custom states": ":state|states",
    "slotchange": "slotchange",
    "adoptedCallback": "adopted",
    "Upgrade order": "upgrade|whenDefined|defined"
@@ -3324,9 +3312,7 @@
    "Constructable stylesheets": "adoptedStyleSheets|CSSStyleSheet",
    ":host-context": ":host-context|:host\\(",
    "Focus order": "focus|tab",
-   "ElementInternals aria": "internals"
-  },
-  "gaps": {
+   "ElementInternals aria": "internals",
    "exportparts": "exportparts",
    "Slot fallback content": "fallback|empty|inside the slot"
   }
@@ -3350,9 +3336,7 @@
    "Text length": "longer",
    "Date and number formats": "Intl",
    "Translation keys": "key",
-   "Colours/images meaning": "picture|colour|symbol"
-  },
-  "gaps": {
+   "Colours/images meaning": "picture|colour|symbol",
    "Keyboard and input methods": "input method|IME|keyboard",
    "Upper/lower case (Turkish i)": "upper|Turkish",
    "UTF-8 and code points": "UTF-8|code point"
@@ -3366,9 +3350,7 @@
    "Rounding options": "round|maximumFraction",
    "Hour cycle": "hourCycle|hour12|12",
    "Numbering systems": "digit|nu-",
-   "Sorting (Collator)": "collator|sort"
-  },
-  "gaps": {
+   "Sorting (Collator)": "collator|sort",
    "Ranges (formatRange)": "formatRange"
   }
  },
@@ -3378,9 +3360,7 @@
    "Segmenter": "segmenter",
    "Ordinals": "ordinal|1st",
    "formatRange": "formatRange",
-   "SupportedLocales/fallback": "supported|full|ICU"
-  },
-  "gaps": {
+   "SupportedLocales/fallback": "supported|full|ICU",
    "DurationFormat": "DurationFormat",
    "Locale object and info": "getWeekInfo|Intl\\.Locale|weekInfo"
   }
@@ -3417,9 +3397,7 @@
    "Mirroring icons": "mirror|scaleX",
    "Bidi isolation": "isolate|<bdi>",
    "Vertical text": "vertical|writing-mode",
-   "Canvas/JS coordinates": "scrollLeft|coordinate|left"
-  },
-  "gaps": {
+   "Canvas/JS coordinates": "scrollLeft|coordinate|left",
    "Fonts and line-height": "font|line-height"
   }
  },
@@ -3431,9 +3409,7 @@
    "Translation memory/TMS": "TMS",
    "Quality checks": "check|test",
    "Pricing and currency": "currency|price",
-   "Canonical": "canonical"
-  },
-  "gaps": {
+   "Canonical": "canonical",
    "CMS content": "CMS|content",
    "Sitemaps": "sitemap"
   }

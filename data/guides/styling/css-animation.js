@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'CSS animation and transitions: what is cheap, FLIP, WAAPI and View Transitions',
     concepts: ['styling', 'animation', 'performance', 'accessibility'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can animate changes on a page so that they stay smooth, can be interrupted, and disturb nobody.',
     ask: ['Why is `transform` cheap and `top` expensive?', 'How does a row slide if the browser has already put it in its new place?', 'What happens if the list changes **again** on the way?', 'Who does not want any movement, and what do these people see instead?'],
     plain: 'You press "Up", and a row in a list jumps to its new place. It works, but the eye does not see **what** has moved. If the row slides there in a quarter of a second, everybody understands it at once. This guide shows how to build such movements. The difficult part is not to start them. It is to make them cheap for the browser, and to cope when somebody presses again in the middle.',
@@ -39,9 +39,9 @@
           { word: ['Frame', 'If a value changes a little in each frame, the eye sees a movement. CSS can calculate the values in between by itself.'] },
           { word: ['Transition', 'You say which property should slide and for how long. Whenever the value changes, it slides there:'] },
           { lines: { title: 'A transition', lang: 'css', rows: [
-            ['.box {', ''],
+            ['.box {', 'The normal state. The transition stands here so that it applies in both directions.'],
             ['  transition: transform 200ms ease-out;', 'If `transform` changes, take 200 ms for it.'],
-            ['}', ''],
+            ['}', 'The end of `.box`.'],
             ['.box.open { transform: translateX(120px); }', 'The new value. The way there is done by the browser.']
           ] } },
           { word: ['Animation', 'With this, a movement runs without a change of value. It can have several steps, and it can repeat, like a loading spinner.'] },
@@ -50,6 +50,23 @@
           { play: { id: 'two', title: 'Try it: both ways', height: 220, html: "<style>\n  .box, .dot { width: 60px; height: 40px; background: seagreen; border-radius: 8px; margin: 12px 0; }\n  .box { transition: transform 200ms ease-out; }\n  .box.open { transform: translateX(120px); }\n\n  @keyframes breathe { 50% { transform: scale(0.7); } }\n  .dot { width: 40px; border-radius: 50%; background: steelblue; animation: breathe 1.2s ease-in-out infinite; }\n</style>\n\n<button onclick=\"document.querySelector('.box').classList.toggle('open')\">Move</button>\n<div class=\"box\"></div>\n<div class=\"dot\"></div>", task: 'Press the button quickly twice. The green box turns round on the way. Then change `200ms` to `1500ms` and try once more.' } },
           'How long? For reactions to a click, 150 to 250 milliseconds are usually good. Below that one hardly sees anything, above that one waits.',
           { think: { q: 'A menu opens and closes at a click. Transition or keyframes?', a: 'A transition. If somebody closes it half-way, it turns round where it is at the moment. A keyframe animation would begin again from its first step, and one would see a jump.' } }
+        ]
+      },
+      {
+        title: 'Easing: why does it look natural?',
+        body: [
+          'Things in the world do not start with full speed. They begin slowly or run down slowly. A curve describes this: how far is the movement at which time?',
+          { table: { title: 'Curves', head: ['Name', 'Feels like', 'For'], rows: [
+            ['`linear`', 'a machine', 'turning loading circles, bars that follow a time'],
+            ['`ease-out`', 'arrives and brakes', 'something comes in or reacts to a click'],
+            ['`ease-in`', 'starts slowly, then away', 'something leaves'],
+            ['`ease-in-out`', 'starts and brakes', 'something moves from A to B on the screen'],
+            ['`linear(0, 1.1, 0.95, 1)`', 'swings', 'a small spring effect']
+          ] } },
+          { play: { id: 'curve', title: 'Try it: see the curves', task: 'Which curve has already covered most of the way after a quarter of the time?', js: "const curves = {\n  linear: t => t,\n  'ease-in': t => t ** 3,\n  'ease-out': t => 1 - (1 - t) ** 3,\n  'ease-in-out': t => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2,\n};\nfor (const [name, f] of Object.entries(curves)) {\n  console.log(name.padEnd(12), [0, 0.25, 0.5, 0.75, 1].map(t => '·'.repeat(Math.round(f(t) * 20)).padEnd(21, ' ')).map((s, i) => `${i * 25}%:${Math.round(f(i / 4) * 100)}`).join('  '));\n}" } },
+          'After a quarter of the time `ease-out` has already covered 58 percent. That is why it feels **quick**, although it takes just as long. For reactions to a click it is nearly always the right one.',
+          'A rule of thumb for the length: the longer the way, the longer the time, but not in the same proportion. A small switch 150 ms, a dialog 200, a whole side menu 300. And leaving may be a third quicker than coming. Nobody wants to wait for something that they have closed.',
+          { think: { q: 'Why does `linear` look strange for a menu?', a: 'It starts with full speed and stops abruptly. The eye expects braking. Only with things that turn evenly is `linear` right.' } }
         ]
       },
       {
@@ -67,6 +84,23 @@
           'So the rule is: **animate only `transform` and `opacity`** where you can. `translate`, `scale` and `rotate` are part of it.',
           { demo: 0 },
           { think: { q: 'Would it be good to put `will-change: transform` on every element?', a: 'No. With this you ask the browser for a layer of its own, and each layer costs memory. Use it only where you have measured a problem, and only as long as something moves.' } }
+        ]
+      },
+      {
+        title: 'How do you find out what stutters?',
+        body: [
+          '"The animation jerks on my phone." Do not guess. The browser shows you which of the three kinds of work it is:',
+          { ordered: ['Open the developer tools, "Performance", and set the processor to "4x slowdown". Otherwise your quick computer hides the problem.', 'Record while the movement runs, one or two seconds.', 'Look at **one** frame. At 60 per second it has 16.7 milliseconds. What fills it up?'] },
+          { table: { title: 'What you see, and what to do', head: ['Colour in the picture', 'Meaning', 'Remedy'], rows: [
+            ['yellow', 'JavaScript', 'less work per frame, or give it to CSS'],
+            ['purple', 'style and layout', 'does something move with `top` or `width`? Take `transform`.'],
+            ['green', 'painting', 'large shadows, blur, large areas. Make them smaller, or fade a finished one with `opacity`.'],
+            ['nearly nothing, but it jerks', 'too many layers', 'remove `will-change` from things that do not move']
+          ] } },
+          { play: { id: 'budget', title: 'Try it: does it fit into a frame?', task: 'At 120 pictures per second there are only 8.3 ms. What still fits?', js: "const frame = 1000 / 60;\nconst ways = { 'left + shadow': { js: 1, layout: 9, paint: 8, compose: 1 }, 'left': { js: 1, layout: 9, paint: 3, compose: 1 }, 'transform': { js: 0, layout: 0, paint: 0, compose: 1 } };\nfor (const [name, work] of Object.entries(ways)) {\n  const sum = Object.values(work).reduce((a, b) => a + b);\n  console.log(name.padEnd(14), String(sum).padStart(2), 'ms', sum > frame ? `too long: only ${Math.round(1000 / (Math.ceil(sum / frame) * frame))} pictures per second` : 'fits');\n}" } },
+          'Do you notice the jump? If a frame takes 19 instead of 16.7 ms, it does not become a little slower. It misses the moment and has to wait for the next one. From 60 pictures it becomes 30 at once.',
+          'An animation with only `transform` has a further advantage: it runs on another thread. Even if JavaScript is busy for 300 ms, it goes on smoothly.',
+          { think: { q: 'An animation of the shadow is too slow. How do you keep the effect?', a: 'Put the finished shadow on a pseudo-element and only animate its `opacity`. It is painted once and then only faded.' } }
         ]
       },
       {
@@ -112,7 +146,7 @@
             ['function change(update) {', '`update` changes the page.'],
             ['  if (!document.startViewTransition) return update();', 'An older browser: change without a movement.'],
             ['  document.startViewTransition(update);', 'Otherwise: picture, change, blend.'],
-            ['}', '']
+            ['}', 'The end of `function change(update)`.']
           ] } },
           'By default the whole page fades. If a certain element should **travel**, it gets a name: `view-transition-name: photo`. If the name exists before and after, the browser moves it from one place to the other. It may even be another element, such as the small and the large picture of a product.',
           { play: { id: 'view', title: 'Try it: from small to large', height: 280, html: "<style>\n  .photo { width: 70px; height: 50px; background: linear-gradient(135deg, seagreen, gold); border-radius: 8px; view-transition-name: photo; }\n  .large .photo { width: 230px; height: 150px; margin-left: 40px; }\n  ::view-transition-group(photo) { animation-duration: 300ms; }\n</style>\n<button id=\"go\">Small or large</button>\n<div id=\"page\"><p>Bag, \u20b9900</p><div class=\"photo\"></div></div>\n<script>\n  const update = () => document.querySelector('#page').classList.toggle('large');\n  document.querySelector('#go').onclick = () =>\n    document.startViewTransition ? document.startViewTransition(update) : update();\n</script>", task: 'Delete the line with the name (`view-transition-name: photo;`). What does the browser do now?' } },
@@ -127,7 +161,7 @@
           { lines: { title: 'In CSS and in JavaScript', lang: 'css', rows: [
             ['@media (prefers-reduced-motion: reduce) {', 'If this person wants less movement:'],
             ['  .box { transition: none; }', 'the change comes at once.'],
-            ['}', ''],
+            ['}', 'The end of `@media (prefers-reduced-motion: reduce)`.'],
             ["/* JS */ matchMedia('(prefers-reduced-motion: reduce)').matches", 'And the same question for `el.animate()`. It knows nothing of the CSS rule.']
           ] } },
           'Less movement does not mean **no** feedback. A short fade is usually fine, because nothing changes its place. And the information must not be lost: what the slide showed, a text or a mark can say as well.',
@@ -179,7 +213,9 @@
       ['When would you take a library?', 'If movements follow a finger, if springs are wanted, or if elements should fade out after React has removed them. For three transitions I would not.'],
       ['How do you test animations?', 'I test the state, not the movement: after the click the order is right. For picture tests I switch the movement off, for example with the setting for less motion.'],
       ['How do you find out why something is not smooth?', 'I record it in the Performance panel. There I see whether layout or paint runs in each frame, or whether a long script keeps the page busy.'],
-      ['Can a movement depend on scrolling?', 'Yes, with `animation-timeline` in CSS. It needs no scroll listener. It is still new in some browsers, so the page has to work without it.']
+      ['Can a movement depend on scrolling?', 'Yes, with `animation-timeline` in CSS. It needs no scroll listener. It is still new in some browsers, so the page has to work without it.'],
+      ['Which easing do you choose for a menu?', '`ease-out` when it opens, since it reacts at once and brakes at the end. When closing a bit shorter. `linear` only for things that turn evenly.'],
+      ['How do you examine an animation that stutters?', 'Record in the performance tools with a slowed processor, look at one frame, and see whether script, layout or painting takes too long.']
     ],
     quiz: [
       ['Which two properties are cheap to animate?', '`transform` and `opacity`.'],
@@ -187,7 +223,8 @@
       ['Why first read everything and then write?', 'Otherwise the browser calculates the layout again and again.'],
       ['What does `getBoundingClientRect()` say in the middle of a movement?', 'The place that one sees at the moment.'],
       ['What happens with two elements that have the same view transition name?', 'The movement is skipped, the change takes place.'],
-      ['Does `el.animate()` respect `prefers-reduced-motion` by itself?', 'No. You have to ask.']
+      ['Does `el.animate()` respect `prefers-reduced-motion` by itself?', 'No. You have to ask.'],
+      ['How much time does a frame have at 60 pictures per second?', '16.7 milliseconds.']
     ],
     takeaways: [
       'A movement should explain something.',

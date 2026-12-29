@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Layout for any language: RTL, bidirectional text, logical CSS properties and text expansion',
     concepts: ['internationalisation', 'css', 'rtl', 'layout'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can build one layout that works for English as well as for Arabic, without a second stylesheet.',
     ask: ['What does `dir="rtl"` turn round by itself, and what not?', 'Why do numbers and brackets jump to the wrong side?', 'Which icons are mirrored, and which are not?', 'How do you test this if nobody in the team reads Arabic?'],
     plain: 'English is read from left to right. Arabic, Hebrew and Urdu are read from right to left. For these readers a page begins at the **right**: the menu is there, the text starts there, and "next" points to the left. Does one have to build everything twice? No. The browser does most of it by itself, if you say the direction and stop writing "left" and "right" in your CSS. The rest is a short list, and this guide goes through it.',
@@ -25,7 +25,9 @@
       need: 'One change in thinking: do not say **left** and **right**, but **start** and **end**. The start is where one begins to read. In English that is the left, in Arabic the right.'
     },
     words: [
-      ['LTR', 'Left to right, such as English and Hindi.'], ['RTL', 'Right to left, such as Arabic, Hebrew and Urdu.'], ['dir', 'The attribute that says the direction.'], ['inline', 'The direction in which a line of text runs.'], ['block', 'The direction in which paragraphs follow each other, usually downwards.'], ['Logical property', 'A CSS property with start and end instead of left and right.'], ['Bidirectional text', 'Both directions in one line, "bidi" for short.'], ['Isolate', 'To pack a piece of text so that it does not disturb its surroundings.'], ['<bdi>', 'The HTML element that does this.'], ['Mirroring', 'To turn a picture round, left becomes right.'], ['Text expansion', 'Translated texts are longer.'], ['Trial language', 'An artificial translation for testing.']
+      ['LTR', 'Left to right, such as English and Hindi.'], ['RTL', 'Right to left, such as Arabic, Hebrew and Urdu.'], ['dir', 'The attribute that says the direction.'], ['inline', 'The direction in which a line of text runs.'], ['block', 'The direction in which paragraphs follow each other, usually downwards.'], ['Logical property', 'A CSS property with start and end instead of left and right.'], ['Bidirectional text', 'Both directions in one line, "bidi" for short.'], ['Isolate', 'To pack a piece of text so that it does not disturb its surroundings.'], ['<bdi>', 'The HTML element that does this.'], ['Mirroring', 'To turn a picture round, left becomes right.'], ['Text expansion', 'Translated texts are longer.'], ['Trial language', 'An artificial translation for testing.'],
+      ['Fallback font', 'The next font in the list, if the first one does not have a character.'],
+      ['unicode-range', 'Says which characters a font file contains. The browser only loads it if one of them occurs.']
     ],
     big: [
       { figure: 'both' },
@@ -121,6 +123,33 @@
         ]
       },
       {
+        title: 'Fonts for other scripts',
+        body: [
+          'Your brand font has 300 characters: Latin letters. What happens with `नमस्ते`?',
+          { word: ['Fallback font', 'The browser goes through the list `font-family` for **each character** and takes the first font that has it. At the end it takes any font of the system. If there is none, small boxes appear.'] },
+          'So the result depends on the device. On your computer it looks fine, on a cheap phone different. If you want to decide yourself, provide a font for each script:',
+          { lines: { title: 'A font for Devanagari', lang: 'css', rows: [
+            ['@font-face {', 'A font file is announced here. It is not loaded yet.'],
+            ['  font-family: "Shop";', 'The **same** name as the Latin file. For the CSS it is then one font.'],
+            ['  src: url("/fonts/shop-devanagari.woff2") format("woff2");', 'The file for this script.'],
+            ['  unicode-range: U+0900-097F, U+200C-200D, U+20B9;', 'Devanagari, two invisible characters that it needs, and ₹.'],
+            ['  font-display: swap;', 'Show the text at once with a font of the system, and exchange it later.'],
+            ['}', 'The end.']
+          ] } },
+          { word: ['unicode-range', 'A statement about which characters are in the file. The browser loads it only if the page contains at least one of them. So an English reader does not load the 80 kB for Hindi.'] },
+          { play: { id: 'range', title: 'Try it: which files are loaded?', task: 'Write "Hello नमस्ते" on an English page. Which files now?', js: "const files = { latin: [[0x20, 0x17f]], devanagari: [[0x900, 0x97f], [0x20b9, 0x20b9]], arabic: [[0x600, 0x6ff]] };\nconst needed = text => Object.keys(files).filter(f => [...text].some(c => files[f].some(([from, to]) => c.codePointAt(0) >= from && c.codePointAt(0) <= to)));\nfor (const text of ['Hello', 'नमस्ते', 'Price: ₹20', 'سلام']) console.log(text.padEnd(12), '->', needed(text).join(' + ') || 'none, system font');" } },
+          'Look at the third line. A single ₹ on an English page loads the whole Hindi file, if ₹ stands only there. So look which file such single characters belong to.',
+          'Letters are also built differently. Hindi has a line at the top and signs above and below it. Arabic has long loops downwards. With `line-height: 1.2` they touch or are cut off.',
+          { lines: { title: 'A bit more air', lang: 'css', rows: [
+            [':lang(hi), :lang(ar) { line-height: 1.7; }', 'Goes by the `lang` attribute, also for a single paragraph.'],
+            [':lang(ar) { letter-spacing: 0; font-style: normal; }', 'Arabic letters are connected. Extra distance tears them apart. Slanted text is not usual there.'],
+            ['.badge { min-block-size: 1.5rem; }', 'A minimum and no fixed height, so that it can grow.']
+          ] } },
+          'Bold and italic are Latin habits as well. In Arabic one emphasises with weight or colour, in Chinese hardly ever with slanted letters.',
+          { think: { q: 'A Hindi page shows boxes instead of letters on an old device. What is missing?', a: 'No font on the device has these characters, and you supply none. Provide a file with Devanagari and check its `unicode-range`.' } }
+        ]
+      },
+      {
         title: 'Test without knowing the language',
         body: [
           { word: ['Trial language', 'You do not need a translation for testing. A small program turns the English texts into longer ones with accents and brackets. You can still read them.'] },
@@ -164,7 +193,8 @@
       { wrong: 'Writing a name straight into the sentence.', right: '`<bdi>`, or invisible characters in plain text.' },
       { wrong: 'Mirroring all the icons.', right: 'Only those that show the direction of reading.' },
       { wrong: 'Always `scrollBy({ left: 200 })` for "next".', right: 'Ask about the direction. In RTL it goes into the minus.' },
-      { wrong: 'Fixed widths for buttons.', right: '`min-inline-size`, and let rows wrap.' }
+      { wrong: 'Fixed widths for buttons.', right: '`min-inline-size`, and let rows wrap.' },
+      { wrong: 'One line height for all languages.', right: 'Scripts such as Hindi and Arabic need more. Set it with `:lang(…)`.' }
     ],
     say: [
       'I set `lang` and `dir` on `<html>`, from the server. Then text, flex, grid and tables turn round by themselves. In the CSS I write start and end instead of left and right, so one stylesheet is enough.',
@@ -176,7 +206,8 @@
       ['How would you bring Arabic into an existing app?', 'Exchange left and right with a tool, set `dir="rtl"`, go through the most important pages, and look at foreign libraries in the first week. A lint rule keeps new places out.'],
       ['What is the difference between [dir="rtl"] and :dir(rtl)?', 'The first looks at the attribute, so it finds only the element that has it. The second looks at the direction that really applies to an element, inherited or automatic.'],
       ['How do you handle input fields?', '`dir="auto"` for free text. Always `ltr` for email, web addresses, telephone and card numbers.'],
-      ['Does this also cover vertical writing?', 'Partly. Logical properties work there too, because inline and block then turn by a quarter. A real layout still has to be checked by somebody who reads it.']
+      ['Does this also cover vertical writing?', 'Partly. Logical properties work there too, because inline and block then turn by a quarter. A real layout still has to be checked by somebody who reads it.'],
+      ['How do you provide fonts for several scripts?', 'One file per script with the same `font-family` and its own `unicode-range`. The browser only loads what occurs on the page.']
     ],
     quiz: [
       ['Where does the direction belong?', 'On `<html>`, as `dir="rtl"`.'],
@@ -184,7 +215,8 @@
       ['Why does one need `<bdi>`?', 'So that a name in another direction does not move digits and brackets around it.'],
       ['Is the play button mirrored?', 'No.'],
       ['Which sign does `scrollLeft` have in RTL?', 'It is zero at the start and then negative.'],
-      ['What does a text without brackets show in the trial language?', 'It is fixed in the code and does not come from the translations.']
+      ['What does a text without brackets show in the trial language?', 'It is fixed in the code and does not come from the translations.'],
+      ['Why `letter-spacing: 0` for Arabic?', 'The letters are connected. An extra distance would tear them apart.']
     ],
     takeaways: [
       'Start and end, not left and right.',

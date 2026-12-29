@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'What is a web component?',
     concepts: ['browser APIs', 'styling', 'web components'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can write your own HTML element, explain its four building blocks, and say when a React component is the better choice.',
     ask: ['Should it work in **several** frameworks, or only in one app?', 'Who uses it: our team, other teams, strangers?', 'Should the CSS of the page get in, or stay outside?', 'Does it have to show something before JavaScript has loaded?', 'Does it take part in a form?'],
     plain: 'The browser knows `<button>` and `<video>`. Can one teach it a tag of one\'s own, for example `<open-sign>`, that works in every page, no matter whether there is React, Vue or nothing at all?',
@@ -61,8 +61,8 @@
           { lines: { title: 'Reacting to attributes', lang: 'js', rows: [
             ["static observedAttributes = ['until'];", 'The browser reports only these.'],
             ['attributeChangedCallback(name, before, now) {', 'Is called at each change.'],
-            ['  this.#draw();', ''],
-            ['}', '']
+            ['  this.#draw();', 'Draw again with the new value.'],
+            ['}', 'The end of `attributeChangedCallback(name, before, now)`.']
           ] } },
           { word: ['Property', 'Lists and objects do not fit into text. For them there are properties: `element.items = [...]`. In the class you write `set items(value) { … }`.'] },
           { play: { id: 'attr', title: 'Try it: change an attribute', height: 120, run: true, html: "<open-sign until=\"18\"></open-sign>\n<p><button onclick=\"document.querySelector('open-sign').setAttribute('until', '21')\">Open until 21</button></p>\n\n<script>\nclass OpenSign extends HTMLElement {\n  static observedAttributes = ['until'];\n  attributeChangedCallback() {\n    const hour = Number(this.getAttribute('until'));\n    this.textContent = 'Open until ' + hour + ':00';\n  }\n}\ncustomElements.define('open-sign', OpenSign);\n</script>", task: 'Delete the line with `observedAttributes`. What happens on loading, and what on clicking?' } },
@@ -89,6 +89,17 @@
           'And tidy up. What you start in `connectedCallback`, you stop in `disconnectedCallback`:',
           { code: { label: 'tidy up', lang: 'js', src: "connectedCallback()    { this.#timer = setInterval(() => this.#draw(), 60_000); }\ndisconnectedCallback() { clearInterval(this.#timer); }" } },
           { think: { q: 'Why not read the attributes in the `constructor`?', a: 'If somebody creates the element with `document.createElement`, there are no attributes yet. The constructor only builds the inside.' } }
+        ]
+      },
+      {
+        title: 'What does the browser do with your tag?',
+        body: [
+          'You write `<open-sign until="18">` in the HTML. What happens, step by step? If you know this, you can explain nearly every strange behaviour:',
+          { ordered: ['The reader of the HTML meets an unknown name with a hyphen. It makes an ordinary `HTMLElement` and goes on. No error.', 'The element already stands in the page, with attributes and children. CSS works on it. `:not(:defined)` fits it.', "Later your script runs: `customElements.define('open-sign', OpenSign)`.", 'The browser looks for **all** `<open-sign>` in the page, in the order in which they stand. For each one it runs the constructor, then `attributeChangedCallback` for each observed attribute, then `connectedCallback`.', 'From now on every new `<open-sign>` is right from the beginning.'] },
+          { play: { id: 'upgrade', title: 'Try it: play it through', task: 'Call `define` before `html` is read. What changes in the log?', js: "const registry = new Map(), page = [], log = [];\nfunction read(name, attrs) {                       // the HTML reader meets a tag\n  const el = { name, attrs, upgraded: false };\n  page.push(el);\n  if (registry.has(name)) upgrade(el); else log.push(`${name}: unknown, stays an ordinary element`);\n}\nfunction upgrade(el) {\n  const Class = registry.get(el.name);\n  log.push(`${el.name}: constructor`);\n  for (const a of Class.observed) if (a in el.attrs) log.push(`${el.name}: attribute ${a}=${el.attrs[a]}`);\n  log.push(`${el.name}: connected`);\n  el.upgraded = true;\n}\nfunction define(name, Class) {\n  registry.set(name, Class);\n  page.filter(el => el.name === name && !el.upgraded).forEach(upgrade);\n}\nread('open-sign', { until: 18 });\ndefine('open-sign', { observed: ['until'] });\nread('open-sign', { until: 20 });\nconsole.log(log.join('\\n'));" } },
+          'From this you can derive: why the text between the tags is visible first (step 1). Why the constructor must not add children (step 4 runs also for elements that already have some). And why it does not matter where in the page your script stands.',
+          "If you want to wait until a class is there: `await customElements.whenDefined('open-sign')`.",
+          { think: { q: 'Your element flickers when loading: first the text, then the design. How do you soften it?', a: 'With `open-sign:not(:defined) { … }` give the unfinished element the same size and similar colours. Then nothing jumps.' } }
         ]
       },
       {
@@ -144,7 +155,8 @@
       ['What is the difference between an attribute and a property?', 'An attribute stands in the HTML and is text. A property is a value on the object and can be anything.'],
       ['How would you test it?', 'In a real browser, for example with Playwright. Put the element in, set an attribute, look at the text and wait for the event.'],
       ['When would you leave out the shadow DOM?', 'If the page should style it normally, or if labels and forms should reach through it without extra effort.'],
-      ['What does Lit give you?', 'It draws again when a property changes, and only what is different. And one writes the HTML as a template.']
+      ['What does Lit give you?', 'It draws again when a property changes, and only what is different. And one writes the HTML as a template.'],
+      ['What does the browser do with a tag before its class is known?', 'It makes an ordinary element without a function. When `define` comes, it upgrades all existing ones in order: constructor, attributes, connected.']
     ],
     quiz: [
       ['What must the name of a custom element contain?', 'A hyphen.'],
@@ -152,7 +164,8 @@
       ['What does the shadow DOM do?', 'It separates the inside, above all its CSS, from the page.'],
       ['What does a slot show?', 'What stands between the tags.'],
       ['Of which type are attributes?', 'Always text.'],
-      ['When is a web component the right choice?', 'When it has to work in several frameworks or on foreign pages.']
+      ['When is a web component the right choice?', 'When it has to work in several frameworks or on foreign pages.'],
+      ['In which order do the callbacks run when an existing element is upgraded?', 'Constructor, then `attributeChangedCallback` for each observed attribute, then `connectedCallback`.']
     ],
     takeaways: [
       'A class, a name with a hyphen, done.',

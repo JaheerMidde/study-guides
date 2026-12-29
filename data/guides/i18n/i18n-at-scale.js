@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Internationalisation at scale: routing, SEO, caching, rollouts and translation operations',
     concepts: ['internationalisation', 'architecture', 'seo', 'caching'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can plan a website in many languages: its addresses, its cache, what search engines see, and how translations arrive without everybody waiting.',
     ask: ['Does the language belong in the address, in a cookie, or does one ask the browser?', 'How do you prevent the cache from serving the **wrong language**?', 'What does a search engine need so that it shows the right version?', 'One of 30 translations is missing. Does everybody wait?'],
     plain: 'Translating a page into one second language is manageable. With 30 languages, new questions appear that have little to do with words. Which address does the Hindi page have? What does the cache deliver if one visitor reads German and the next one Hindi? How does Google know that the two pages belong together? And who makes sure that the texts are ready? This guide answers these four questions in order.',
@@ -25,7 +25,9 @@
       need: 'One sentence is the key to the whole guide: **a different language is a different page**. So it gets a different address. Nearly everything else follows from this.'
     },
     words: [
-      ['Locale', 'A language, perhaps with a region, such as `hi` or `en-GB`.'], ['Market', 'What one sells where, and in which currency.'], ['CDN', 'Computers around the world that keep copies of your pages.'], ['Cache key', 'What the CDN uses to decide whether two requests are the same.'], ['Accept-Language', 'A line in the request: the languages this browser prefers.'], ['Vary', 'A line in the answer: "this answer also depends on …".'], ['hreflang', 'Tells search engines which pages are versions of each other.'], ['x-default', 'The version for everybody whose language is missing.'], ['Fallback', 'What is shown if a translation is missing.'], ['TMS', 'Translation management system: the program in which translators work.'], ['Coverage', 'How many of the texts have been translated.']
+      ['Locale', 'A language, perhaps with a region, such as `hi` or `en-GB`.'], ['Market', 'What one sells where, and in which currency.'], ['CDN', 'Computers around the world that keep copies of your pages.'], ['Cache key', 'What the CDN uses to decide whether two requests are the same.'], ['Accept-Language', 'A line in the request: the languages this browser prefers.'], ['Vary', 'A line in the answer: "this answer also depends on …".'], ['hreflang', 'Tells search engines which pages are versions of each other.'], ['x-default', 'The version for everybody whose language is missing.'], ['Fallback', 'What is shown if a translation is missing.'], ['TMS', 'Translation management system: the program in which translators work.'], ['Coverage', 'How many of the texts have been translated.'],
+      ['CMS', 'A system in which editors write content without programming.'],
+      ['Sitemap', 'A file for search engines that lists all pages of a site.']
     ],
     big: [
       { figure: 'route' },
@@ -86,6 +88,25 @@
         ]
       },
       {
+        title: 'Many pages: put it into the sitemap',
+        body: [
+          'With seven languages each page needs eight lines `hreflang` in the head. With 40,000 products this makes each page heavier, and one mistake in the program is on all pages. There is a second place for it:',
+          { word: ['Sitemap', 'An XML file, mostly `/sitemap.xml`. It names all pages for search engines. For each page one can also say which translations it has.'] },
+          { lines: { title: 'sitemap.xml, one page', lang: 'xml', rows: [
+            ['<url>', 'One entry for each address. The Hindi page gets an entry of its own.'],
+            ['  <loc>https://example.com/en/shoes</loc>', 'The address of this page, complete.'],
+            ['  <xhtml:link rel="alternate" hreflang="en" href="https://example.com/en/shoes"/>', 'Also names itself, as in the head.'],
+            ['  <xhtml:link rel="alternate" hreflang="hi" href="https://example.com/hi/shoes"/>', 'The translation. The Hindi entry must point back.'],
+            ['  <lastmod>2026-12-20</lastmod>', 'Last **real** change. If every page is "new" every day, search engines stop believing it.'],
+            ['</url>', 'The end.']
+          ] } },
+          { play: { id: 'sitemap', title: 'Try it: make it from one list', task: 'Set `hi` for `/about` to true. Which two entries change?', js: "const site = 'https://example.com';\nconst pages = [ { path: '/shoes', langs: { en: true, hi: true } }, { path: '/about', langs: { en: true, hi: false } } ];\nconst entries = pages.flatMap(({ path, langs }) => {\n  const live = Object.keys(langs).filter(l => langs[l]);\n  return live.map(l => ({ loc: `${site}/${l}${path}`, alternates: live.length > 1 ? live.map(x => `${x}: ${site}/${x}${path}`) : [] }));\n});\nfor (const e of entries) console.log(e.loc, '\\n   ', e.alternates.join('  ') || '(no translation, so no hreflang)');\nconst LIMIT = 50_000;\nconsole.log('files needed for 40000 products x 7 languages:', Math.ceil(40_000 * 7 / LIMIT));" } },
+          'A sitemap may contain at most 50,000 addresses. Then you need several, and a file that lists them (a sitemap index). Choose **one** way for `hreflang`: head or sitemap. If both contradict each other, nobody knows which one is right.',
+          'Only list pages that really exist and answer with 200. A page that has not been translated yet does not belong in it.',
+          { think: { q: 'Which pages do not belong in the sitemap?', a: 'Those that redirect, that are missing, that carry `noindex`, and those whose language is not live yet.' } }
+        ]
+      },
+      {
         title: 'Move the texts automatically',
         body: [
           { word: ['TMS', 'Translators do not work in your code. They use a program of their own. With 30 languages, nobody should send files by hand. A usual circle:'] },
@@ -94,6 +115,29 @@
           'One case is often forgotten. The English text is **corrected**: "Free delivery" becomes "Free delivery from ₹500". All translations still exist, but now they are wrong. So store with each translation **which** English text it belongs to:',
           { play: { id: 'stale', title: 'Try it: which translations are out of date?', js: "const english = { hello: 'Hello {name}', delivery: 'Free delivery from \u20b9500', buy: 'Buy' };\nconst german = {\n  hello:    { text: 'Hallo {nam}', from: 'Hello {name}' },\n  delivery: { text: 'Kostenlose Lieferung', from: 'Free delivery' },\n};\nconst holes = t => (t.match(/\\{\\w+\\}/g) ?? []).sort().join();\n\nfor (const [key, source] of Object.entries(english)) {\n  const t = german[key];\n  const state = !t ? 'missing'\n    : t.from !== source ? 'out of date'\n    : holes(t.text) !== holes(source) ? 'placeholder is wrong'\n    : 'ok';\n  console.log(key.padEnd(9), state);\n}", task: 'Repair the three texts until all of them are ok.' } },
           { think: { q: 'A translator asks: "Is *Book* the thing or the action?" Whose fault is this?', a: 'Ours. The note was missing. A sentence with each text, or a picture of the page, costs a minute and saves wrong words in 30 languages.' } }
+        ]
+      },
+      {
+        title: 'Texts of editors: the CMS',
+        body: [
+          'So far it was about texts in the **code**: buttons, errors. But most words on a page come from editors: product descriptions, articles, campaigns. They change ten times a day and lie elsewhere.',
+          { word: ['CMS', 'Content management system. Editors write there, your page fetches the content through an address.'] },
+          { table: { title: 'Two kinds of texts', head: ['', 'Texts of the interface', 'Content'], rows: [
+            ['where?', 'in the repository', 'in the CMS'],
+            ['who writes?', 'developers, with designers', 'editors'],
+            ['when live?', 'with a release', 'at once'],
+            ['missing translation?', 'English instead', '**do not show it**, or name the language openly']
+          ] } },
+          'The last line is important. An English word on a Hindi button is acceptable. An English article of three pages in the middle of a Hindi site is not.',
+          'How does a CMS store several languages? There are two ways, and you should know which one yours has:',
+          { table: { title: 'Two models', head: ['Way', 'How it looks', 'Good for'], rows: [
+            ['per **field**', 'one product, `title: { en, hi }`', 'things that are the same everywhere: products'],
+            ['per **document**', 'one article for each language, linked with each other', 'things that differ: campaigns, blog']
+          ] } },
+          { play: { id: 'content', title: 'Try it: ask for one language', task: 'Which product would be missing on the Hindi page? What do you show instead?', js: "const products = [\n  { id: 1, title: { en: 'Pen', hi: 'कलम' }, text: { en: 'Blue.', hi: 'नीला।' } },\n  { id: 2, title: { en: 'Bag', hi: 'थैला' }, text: { en: 'With two pockets.' } },\n];\nfunction inLanguage(item, lang, must = ['title', 'text']) {\n  const missing = must.filter(f => !item[f][lang]);\n  return missing.length ? { id: item.id, hidden: true, missing } : { id: item.id, title: item.title[lang], text: item.text[lang] };\n}\nfor (const p of products) console.log(inLanguage(p, 'hi'));" } },
+          'And do not forget the changes. When an editor corrects the English text, the Hindi one is out of date, exactly as with texts in the code. A good CMS shows this. Otherwise store beside each translation from which version it was made.',
+          'Editors also need a **preview** per language. A heading that fits in English may break the layout in German, and nobody but the editor sees it in time.',
+          { think: { q: 'Texts of buttons also into the CMS, so that everything is in one place?', a: 'Rather not. A button text belongs to its code: if somebody deletes the gap `{count}`, the page breaks. In the repository a check sees this before it goes live.' } }
         ]
       },
       {
@@ -145,7 +189,8 @@
       { wrong: 'Storing the redirect of the start page in the CDN.', right: '`private, no-store` and status 307.' },
       { wrong: 'A flag for a language.', right: 'Its name, in its own language.' },
       { wrong: 'Writing `hreflang` by hand.', right: 'Generate it from the list, and check the finished pages.' },
-      { wrong: 'Waiting for the 30th language.', right: 'A switch for each language, and rules by the kind of text.' }
+      { wrong: 'Waiting for the 30th language.', right: 'A switch for each language, and rules by the kind of text.' },
+      { wrong: 'Filling long content with English when the translation is missing.', right: 'Short interface texts yes. Whole articles you leave out, or link to them with the language named.' }
     ],
     say: [
       'The language is in the address, and nobody overrules it. Only the start page asks for the saved choice and for the browser. Its redirect is temporary and is never stored.',
@@ -157,7 +202,9 @@
       ['Why not decide by the country of the visitor?', 'People travel, and many countries have several languages. Besides, search engines often visit from one country only and would then see just one version.'],
       ['What do you do if a CDN rule needs the language anyway?', 'I reduce the line first: from `Accept-Language` I make one of my few languages, and only this short value goes into the cache key.'],
       ['How do you handle texts from a database?', 'They need a language as well: a table with product, language and text. The fallback is decided in one place, not in each page.'],
-      ['Can one let a machine translate everything?', 'For help texts often as a first version. For legal texts, prices and the order button a person should check it. And one should be able to report a bad translation.']
+      ['Can one let a machine translate everything?', 'For help texts often as a first version. For legal texts, prices and the order button a person should check it. And one should be able to report a bad translation.'],
+      ['Where do you put `hreflang` with 40,000 pages?', 'Into the sitemap, generated from the same list as the router. Then the pages stay light, and there is one place for mistakes. Not in both places.'],
+      ['How do you treat texts from a CMS?', 'They go live without a release, so checks have to run in the CMS or when fetching. If a translation is missing, I do not show the content instead of mixing languages.']
     ],
     quiz: [
       ['Where does the language belong?', 'In the address.'],
@@ -165,7 +212,8 @@
       ['Why is `Vary: Accept-Language` not a good solution?', 'There are so many different lines that hardly anything comes from the cache.'],
       ['What must every version name with `hreflang`?', 'All versions, including itself, and `x-default`.'],
       ['How do you notice that a translation is out of date?', 'The stored English source no longer matches.'],
-      ['Is language the same as market?', 'No. One is how I write, the other what I sell.']
+      ['Is language the same as market?', 'No. One is how I write, the other what I sell.'],
+      ['How many addresses may one sitemap file contain?', '50,000. For more there is a sitemap index.']
     ],
     takeaways: [
       'Another language is another address.',
