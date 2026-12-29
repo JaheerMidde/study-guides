@@ -137,7 +137,7 @@
           { think: { q: 'Lighthouse gives 95 points on your computer. Is the page fast for everybody?', a: 'You cannot know that. It was one load on one machine. For real users you need measurements from their visits.' } },
           '**Reading a recording.** The row **Main** shows what the thread of your page did, from left to right. A wide block took long. Below each block stand the functions that it called. So you go down until you find the function in which the time was really spent.',
           'The colours help: yellow is JavaScript, purple is style and layout, and green is painting. A block longer than 50 milliseconds is a **long task** and gets a red corner. A click that comes during a long task has to wait.',
-          'There is also the panel **Coverage**. You find it in the menu with the three dots under **More tools**. It shows for each CSS and JavaScript file how many bytes were really used. Red is unused.',
+          'There is also the panel **Coverage**. You find it in the menu with the three dots under **More tools**. It shows for each CSS and JavaScript file how many bytes were really used. A bar in each row shows the used and the unused part.',
           'If a file is 80 percent red, the visitor downloads a lot for nothing. But be careful before you delete it. The code may be needed after a click, or on another page.'
         ]
       },

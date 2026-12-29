@@ -101,9 +101,7 @@
    "min-width: 0 when an item refuses to shrink": "min-width: 0",
    "DOM order and visual order": "tab order|keyboard|visual order",
    "flex-wrap": "flex-wrap|wrap",
-   "overflow": "overflow"
-  },
-  "gaps": {
+   "overflow": "overflow",
    "Main axis and cross axis": "main axis|cross axis",
    "z-index and stacking": "z-index",
    "Logical properties (margin-inline)": "margin-inline",
@@ -121,9 +119,7 @@
    "Regular and arrow functions compared": "arrow function",
    "Default parameters": "default (value|param)|= \\d+\\)",
    "Template literals": "template|\\$\\{",
-   "Number.isNaN": "isNaN"
-  },
-  "gaps": {
+   "Number.isNaN": "isNaN",
    "switch": "switch",
    "Early return": "early return|return early",
    "break and continue": "continue",
@@ -134,9 +130,7 @@
   "topics": {
    "Optional chaining": "\\?\\.",
    "What JSON drops (undefined, functions, dates)": "undefined.*JSON|date",
-   "Default and named exports": "default"
-  },
-  "gaps": {
+   "Default and named exports": "default",
    "Table of methods that change the array": "splice|reverse",
    "Object.keys, values, entries": "Object\\.(entries|keys)",
    "find, some, every, includes": "\\bsome\\b.*every|\\.some\\(",
@@ -155,9 +149,7 @@
    "Memory leaks from listeners": "memory|leak",
    "textContent and innerHTML": "innerHTML",
    "closest()": "closest\\(",
-   "once option": "once: true"
-  },
-  "gaps": {
+   "once option": "once: true",
    "stopImmediatePropagation": "stopImmediate",
    "DocumentFragment or adding many elements at once": "fragment",
    "DOMContentLoaded": "DOMContentLoaded"
@@ -171,9 +163,7 @@
    "AbortController step by step": "AbortController",
    "Unhandled rejections": "unhandled",
    "Three states of a promise": "pending",
-   "Status code groups": "4xx|\\b500\\b"
-  },
-  "gaps": {
+   "Status code groups": "4xx|\\b500\\b",
    "How a promise is made (resolve and reject)": [
     "Executor",
     "`resolve` ends the promise"
@@ -191,9 +181,7 @@
    "console.table and others": "console\\.table",
    "Stepping (over, into, out)": "step over|step into",
    "Memory panel": "memory",
-   "Remote debugging a phone": "phone|remote"
-  },
-  "gaps": {
+   "Remote debugging a phone": "phone|remote",
    "Reading the network waterfall (waiting, download)": "waterfall|waiting",
    "Computed styles panel": "computed",
    "Coverage panel": "coverage",
@@ -208,9 +196,7 @@
    "reset --soft, --mixed, --hard": "--hard|--soft",
    "Good commit messages": "message",
    "HEAD": "\\bHEAD\\b",
-   "revert": "revert"
-  },
-  "gaps": {
+   "revert": "revert",
    "git bisect": "bisect",
    "git stash": "stash",
    "What a hash is": "\\bhash\\b",
@@ -226,9 +212,7 @@
    "peerDependencies": "peer",
    "Tree shaking": "tree shak",
    "yarn and pnpm": "pnpm|yarn",
-   "npm audit and outdated": "npm audit|npm outdated"
-  },
-  "gaps": {
+   "npm audit and outdated": "npm audit|npm outdated",
    "npx": "npx",
    "Install scripts and their risk": "postinstall|install script",
    "Hashed file names": "hash",
@@ -245,9 +229,7 @@
    "enum": "\\benum",
    "tsconfig.json": "tsconfig",
    "Types vanish at run time": "run time|vanish|removed",
-   "Record, Partial, Pick, Omit": "Partial"
-  },
-  "gaps": {
+   "Record, Partial, Pick, Omit": "Partial",
    "type and interface compared": "interface.*type",
    "Literal types": "literal",
    "Tuples": "tuple",
@@ -261,9 +243,7 @@
    "Fragments": "fragment|<>",
    "JSX rules (className, htmlFor)": "className|htmlFor",
    "Conditional rendering traps (0 && )": "&&",
-   "Rules of hooks": "rules of hooks|only call|top of"
-  },
-  "gaps": {
+   "Rules of hooks": "rules of hooks|only call|top of",
    "Rendering in two steps: render and commit": "\\bcommit",
    "Error boundaries": "error boundar",
    "children prop": "children",
@@ -278,9 +258,7 @@
    "describe, it, beforeEach": "beforeEach|describe",
    "Arrange, act, assert": "arrange",
    "Snapshot tests": "snapshot",
-   "Coverage and what it hides": "coverage"
-  },
-  "gaps": {
+   "Coverage and what it hides": "coverage",
    "Static checks as the first layer": "TypeScript|linter|lint",
    "Contract tests": "contract",
    "Fake timers": "fake timer|useFakeTimers"
@@ -295,9 +273,7 @@
    "Bundle size and splitting": "split|smaller",
    "preload and fetchpriority": "fetchpriority|preload",
    "Lighthouse score": "lighthouse",
-   "INP parts": "input delay|three parts"
-  },
-  "gaps": {
+   "INP parts": "input delay|three parts",
    "FCP": "\\bFCP\\b|first contentful",
    "Fonts": "font",
    "Third-party scripts": "third|foreign script"
@@ -309,9 +285,7 @@
    "Cookie flags": "HttpOnly",
    "401 and 403 compared": "\\b403\\b",
    "Dangerous places (innerHTML, href)": "innerHTML",
-   "Checking ownership (IDOR)": "IDOR|belongs|own order"
-  },
-  "gaps": {
+   "Checking ownership (IDOR)": "IDOR|belongs|own order",
    "Escaping and sanitising": "sanitis|escap",
    "HSTS": "HSTS|Strict-Transport",
    "Clickjacking": "clickjack|frame",
@@ -328,9 +302,7 @@
    "Recursion and the call stack": "recurs",
    "Binary search step by step": "binary search|half",
    "Stack and queue in real code": "undo|queue",
-   "Cost table of array methods": "unshift|shift\\("
-  },
-  "gaps": {
+   "Cost table of array methods": "unshift|shift\\(",
    "Exponential O(2^n)": "2\\^n|2ⁿ|exponential",
    "Linked list": "linked list",
    "Hash table: how a Map works inside": "hash table|hash"
