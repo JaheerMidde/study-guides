@@ -4201,5 +4201,24 @@
    "Async generators and for await": "for await",
    "Generator method in a class": "\\*\\[Symbol\\.iterator\\]\\(\\)"
   }
+ },
+ "map-set-weakmap": {
+  "topics": {
+   "Map with any key type and size": [
+    "new Map\\(\\)",
+    "size"
+   ],
+   "Object or Map": "Object or Map",
+   "Set removes duplicates": "\\[\\.\\.\\.new Set",
+   "SameValueZero and object identity": "SameValueZero",
+   "Garbage collection basics": "Garbage collection",
+   "WeakMap keys and why no size": [
+    "WeakMap",
+    "have no size"
+   ],
+   "WeakSet marks": "WeakSet",
+   "Sets in React state": "new Set\\(prev\\)",
+   "Maps and JSON": "Object\\.fromEntries"
+  }
  }
 }

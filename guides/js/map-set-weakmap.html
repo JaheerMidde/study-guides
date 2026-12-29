@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Map, Set, WeakMap and WeakSet: when a plain object or array is the wrong tool · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/map-set-weakmap">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">map-set-weakmap</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 44 of 363</span><span class="tag chip id-chip">map-set-weakmap</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-structures">data-structures</a><a class="tag chip concept-chip" href="../../index.html#/tag/memory">memory</a></p>
+  <h1>Map, Set, WeakMap and WeakSet: when a plain object or array is the wrong tool</h1>
+  <p class="lede">After this guide you can choose between an object, a Map, a Set and a WeakMap, and explain why a WeakMap does not keep its keys alive.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How is a <b>Map</b> different from a plain object?</li><li>What is a <b>Set</b> for, and how do you remove duplicates with it?</li><li>What does the &quot;weak&quot; in <b>WeakMap</b> mean?</li><li>When would you pick each one in real code?</li></ol></div>
+    <p>In everyday words: <em>“I can store things in an object or an array. Why does JavaScript have four more containers, and when should I use them?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know objects, arrays and <code>for...of</code>.</p><p>Keep one question for each container: <b>what are the keys, and who decides when an entry goes away?</b> The answer picks the container for you.</p><p>It helps to read <a href="../web/js-objects-arrays.html">JavaScript basics: objects, arrays, destructuring, JSON and modules</a> and <a href="../js/equality-coercion.html">== vs ===, type coercion, and the equality results that surprise people</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Map</dt><dd>A list of key and value pairs, where a key can be any value, even an object.</dd></div><div><dt>Set</dt><dd>A collection of values where each value appears at most once.</dd></div><div><dt>SameValueZero</dt><dd>The rule that Map and Set use to decide whether two keys are the same. It is like ===, except that NaN equals NaN.</dd></div><div><dt>WeakMap</dt><dd>A Map whose keys must be objects, and which does not stop those objects from being freed.</dd></div><div><dt>WeakSet</dt><dd>A Set of objects that does not stop them from being freed.</dd></div><div><dt>Garbage collection</dt><dd>The engine frees memory for values that no code can reach any more.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><h4>Pick a container</h4><div class="scroll" tabindex="0" role="region" aria-label="Pick a container"><table>
+  <thead><tr><th scope="col">You need</th><th scope="col">Use</th></tr></thead>
+  <tbody><tr><th scope="row">a record with known field names</th><td>object</td></tr><tr><th scope="row">an ordered list</th><td>array</td></tr><tr><th scope="row">a lookup with any kind of key, often changed</th><td><b>Map</b></td></tr><tr><th scope="row">unique values, fast &quot;is it there?&quot;</th><td><b>Set</b></td></tr><tr><th scope="row">extra data about objects you do not own</th><td><b>WeakMap</b></td></tr><tr><th scope="row">a mark on objects, such as &quot;already seen&quot;</th><td><b>WeakSet</b></td></tr></tbody></table></div>
+  <figure class="diagram" id="fig-map-set-weakmap-weak"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Strong and weak keys"><svg class="dg dg-fit" viewBox="0 0 360 190" role="img" aria-labelledby="map-set-weakmap-weak-t map-set-weakmap-weak-d" preserveAspectRatio="xMidYMid meet">
+  <title id="map-set-weakmap-weak-t">Strong and weak keys</title><desc id="map-set-weakmap-weak-d">Left: a Map holds an element that was removed from the page, so it stays in memory. Right: a WeakMap does not hold it, so it can be freed.</desc><text class="d-bold d-mid" x="90" y="18">Map</text><rect class="f-blue" x="20" y="30" width="140" height="44" rx="8"/><text class="d-bold d-mid" x="90" y="57">cache Map</text><path class="d-arrow" d="M90 78 V104"/><rect class="f-red" x="20" y="108" width="140" height="50" rx="8"/><text class="d-bold d-mid" x="90" y="129">removed button</text><text class="d-dim d-small d-mid" x="90" y="147">still in memory</text><text class="d-bold d-mid" x="270" y="18">WeakMap</text><rect class="f-blue" x="200" y="30" width="140" height="44" rx="8"/><text class="d-bold d-mid" x="270" y="57">cache WeakMap</text><rect class="f-green" x="200" y="108" width="140" height="50" rx="8"/><text class="d-bold d-mid" x="270" y="129">removed button</text><text class="d-dim d-small d-mid" x="270" y="147">can be freed</text><text class="d-dim d-small d-mid" x="270" y="92">weak: does not hold</text><text class="d-dim d-small d-mid" x="180" y="182">nothing else points to the button</text></svg></div>
+  <figcaption>A Map keeps its keys alive. A WeakMap does not.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Map: a lookup with any key</h3><div class="new-word"><p><b>Map:</b> Create it with <code>new Map()</code>. Write with <code>set(key, value)</code>, read with <code>get(key)</code>, ask with <code>has(key)</code>, remove with <code>delete(key)</code>. <code>size</code> tells you how many entries there are.</p></div><p>An object turns every key into a string. A Map keeps the key as it is:</p><div class="play" data-play="js" id="play-map-set-weakmap-keys">
+  <h3>Try it: object keys versus Map keys</h3><p>Add <code>m.set(user, 'online')</code> and read it back with <code>m.get(user)</code>.</p>
+  <label for="play-map-set-weakmap-keys-code">Your code</label>
+  <textarea id="play-map-set-weakmap-keys-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const obj = {};
+obj[1] = 'number one';
+obj['1'] = 'text one';
+console.log(Object.keys(obj));      // only one key
+
+const m = new Map();
+m.set(1, 'number one');
+m.set('1', 'text one');
+console.log(m.size, m.get(1), m.get('1'));
+
+const user = { name: 'Asha' };</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-map-set-weakmap-keys-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-map-set-weakmap-keys-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><h4>Object or Map?</h4><div class="scroll" tabindex="0" role="region" aria-label="Object or Map?"><table>
+  <thead><tr><th scope="col"></th><th scope="col">Object</th><th scope="col">Map</th></tr></thead>
+  <tbody><tr><th scope="row">Key types</th><td>strings and symbols</td><td>any value</td></tr><tr><th scope="row">Order</th><td>mostly insertion, numbers first</td><td>always insertion order</td></tr><tr><th scope="row">Count</th><td><code>Object.keys(o).length</code></td><td><code>m.size</code></td></tr><tr><th scope="row">Loop</th><td><code>Object.entries(o)</code></td><td><code>for (const [k, v] of m)</code></td></tr><tr><th scope="row">Becomes JSON</th><td>directly</td><td>convert first</td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> You count how often each word appears in a long text, and add words all the time. Object or Map?</p><details class="qa"><summary>Show the answer</summary><p>A Map. Keys are added often, and a word like &quot;constructor&quot; cannot clash with something the object already has.</p></details></div><h3>Step 2: Set: each value once</h3><div class="new-word"><p><b>Set:</b> Create it with <code>new Set()</code>. <code>add(value)</code> does nothing if the value is already there. <code>has(value)</code> is fast, even for many values.</p></div><div class="new-word"><p><b>SameValueZero:</b> Two values count as the same key when they are <code>===</code>, with one exception: <code>NaN</code> matches <code>NaN</code>. Two different objects are never the same, even if they look alike.</p></div><figure class="diagram" id="fig-map-set-weakmap-set"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: A Set drops repeats"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="map-set-weakmap-set-t map-set-weakmap-set-d" preserveAspectRatio="xMidYMid meet">
+  <title id="map-set-weakmap-set-t">A Set drops repeats</title><desc id="map-set-weakmap-set-d">A list with js, css, js, html, css goes into a Set, which keeps js, css and html.</desc><rect class="f-grey" x="10" y="30" width="150" height="56" rx="8"/><text class="d-bold d-mid" x="85" y="54">js css js</text><text class="d-dim d-small d-mid" x="85" y="72">html css</text><path class="d-arrow" d="M164 58 H196"/><rect class="f-green" x="200" y="30" width="150" height="56" rx="8"/><text class="d-bold d-mid" x="275" y="54">js css html</text><text class="d-dim d-small d-mid" x="275" y="72">new Set(list)</text></svg></div>
+  <figcaption>Repeats are dropped, and the first order stays.</figcaption></figure><div class="play" data-play="js" id="play-map-set-weakmap-unique">
+  <h3>Try it: remove duplicates</h3><p>Add two objects <code>{ id: 1 }</code> to the list. Are both kept? Why?</p>
+  <label for="play-map-set-weakmap-unique-code">Your code</label>
+  <textarea id="play-map-set-weakmap-unique-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">const tags = ['js', 'css', 'js', 'html', 'css'];
+const unique = [...new Set(tags)];
+console.log(unique);
+
+const seen = new Set(['a', 'b']);
+console.log(seen.has('a'), seen.has('z'));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-map-set-weakmap-unique-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-map-set-weakmap-unique-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p><code>[...new Set(list)]</code> is the shortest way to remove duplicates, and it keeps the first order.</p><div class="think"><p><b>Stop and think.</b> Why is <code>seen.has(x)</code> better than <code>list.includes(x)</code> inside a loop over 10,000 items?</p><details class="qa"><summary>Show the answer</summary><p><code>includes</code> walks the whole array each time. <code>has</code> looks the value up directly, so the loop stays fast as the data grows.</p></details></div><h3>Step 3: Garbage collection in one minute</h3><div class="new-word"><p><b>Garbage collection:</b> You never free memory yourself. The engine finds values that no variable, object or closure can reach any more, and frees them.</p></div><p>A normal Map holds its keys <b>strongly</b>. As long as the Map lives, every key in it can still be reached, so it is never freed.</p><p>That is a problem when the keys are DOM elements or objects from someone else. You remove the element from the page, but your Map still holds it, so it stays in memory.</p><div class="think"><p><b>Stop and think.</b> A cache Map stores data for each DOM element that was ever shown. The page runs for hours. What happens?</p><details class="qa"><summary>Show the answer</summary><p>Memory keeps growing. Every removed element is still a key in the Map, so none of them can be freed.</p></details></div><h3>Step 4: WeakMap and WeakSet: let go when nobody else holds on</h3><div class="new-word"><p><b>WeakMap:</b> Keys must be objects (or symbols that were not registered with <code>Symbol.for</code>). If nothing else holds a key, the engine may free it, and its entry disappears.</p></div><div class="new-word"><p><b>WeakSet:</b> The same idea for marks: &quot;I have seen this object&quot;. It does not keep the object alive.</p></div><p>Because entries can vanish at any time, a WeakMap has <b>no</b> <code>size</code>, no <code>keys()</code> and no loop. You can only ask about a key you already hold.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">extra data for elements you do not own</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="extra data for elements you do not own"><code><span class="k">const</span> clicks = <span class="k">new</span> <span class="f">WeakMap</span>();
+
+<span class="k">function</span> <span class="f">track</span>(button) {
+  clicks.<span class="k">set</span>(button, (clicks.<span class="k">get</span>(button) ?? <span class="n">0</span>) + <span class="n">1</span>);
+}
+
+<span class="c">// When the button is removed and nothing else holds it,</span>
+<span class="c">// its entry can be freed too. No cleanup code needed.</span></code></pre>
+  <div class="walk-note"><p>The data lives beside the element, not on it, so you do not add strange fields to DOM nodes.</p><p>You cannot list all tracked buttons. That is the price for not keeping them alive.</p></div></div><div class="think"><p><b>Stop and think.</b> Why can a WeakMap not have a <code>size</code>?</p><details class="qa"><summary>Show the answer</summary><p>The engine may free keys whenever it likes. A count would change at random moments, so the language does not offer one.</p></details></div><h3>Step 5: Choosing in real code</h3><ul><li><b>Map</b> for caches with string or id keys, counters, and lookups that change often.</li><li><b>Set</b> for selected ids in a table, tags, and &quot;seen&quot; checks in a loop.</li><li><b>WeakMap</b> for data about DOM nodes or objects from a library, and for caching results per object.</li><li><b>WeakSet</b> for &quot;already handled&quot; marks, such as cycle checks in deep clone.</li></ul><div class="play" data-play="js" id="play-map-set-weakmap-select">
+  <h3>Try it: selected rows with a Set</h3><p>Write <code>toggle(2)</code> twice more. What is in the set at the end?</p>
+  <label for="play-map-set-weakmap-select-code">Your code</label>
+  <textarea id="play-map-set-weakmap-select-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">const selected = new Set();
+function toggle(id) {
+  if (selected.has(id)) selected.delete(id);
+  else selected.add(id);
+}
+
+toggle(1); toggle(2); toggle(3); toggle(2);
+console.log([...selected]);
+console.log('rows chosen:', selected.size);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-map-set-weakmap-select-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-map-set-weakmap-select-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> You store a Set in React state and call <code>selected.add(id)</code>. The screen does not update. Why?</p><details class="qa"><summary>Show the answer</summary><p>You changed the same Set, so React sees the same object. Make a new one: <code>setSelected(prev =&gt; new Set(prev).add(id))</code>.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Set operations</h3><p>Newer engines give Sets methods such as <code>union()</code>, <code>intersection()</code> and <code>difference()</code>. Before that, people wrote them with a loop and <code>has()</code>.</p><h3>Maps and JSON</h3><p><code>JSON.stringify(new Map())</code> gives <code>{}</code>. Convert first: <code>Object.fromEntries(map)</code> for string keys, or <code>[...map]</code> for a list of pairs.</p><h3>WeakRef</h3><p>A <code>WeakRef</code> holds one object weakly, and <code>FinalizationRegistry</code> tells you after it was freed. Both are rarely needed and their timing is not predictable.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A small cache that remembers a slow result for each object, without keeping the objects alive:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">cache-per-object.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="cache-per-object.js"><code><span class="k">const</span> cache = <span class="k">new</span> <span class="f">WeakMap</span>();
+
+<span class="k">function</span> <span class="f">totalPrice</span>(cart) {
+  <span class="k">if</span> (cache.<span class="f">has</span>(cart)) <span class="k">return</span> cache.<span class="k">get</span>(cart);
+  <span class="k">const</span> total = cart.items.<span class="f">reduce</span>((sum, i) =&gt; sum + i.price * i.qty, <span class="n">0</span>);
+  cache.<span class="k">set</span>(cart, total);
+  <span class="k">return</span> total;
+}</code></pre>
+  <div class="walk-note"><p>When a cart object is no longer used anywhere, its cached total can be freed with it.</p><p>This works only if a cart is never changed in place. A changed cart is a new object, so it gets a new entry.</p></div></div><div class="lines-box"><p class="lines-title">The same with a normal Map, and why it leaks</p><dl class="by-line"><div><dt><code><span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();</code></dt><dd>The Map holds every cart strongly.</dd></div><div><dt><code>cache.<span class="k">set</span>(cart, total);</code></dt><dd>This cart can now never be freed while the cache lives.</dd></div><div><dt><code><span class="c">// after 8 hours</span></code></dt><dd>Thousands of old carts are still in memory.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Using an object as a dictionary with keys from users.</p><p><span class="right">Right</span> Use a Map. Keys like <code>__proto__</code> or <code>constructor</code> cannot break it.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Expecting two objects that look the same to be one key.</p><p><span class="right">Right</span> Map and Set compare objects by identity. Use an id string as the key instead.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Looping over a WeakMap.</p><p><span class="right">Right</span> It cannot be listed. Use a Map if you need to see all entries.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Keeping DOM elements as keys in a Map forever.</p><p><span class="right">Right</span> Use a WeakMap, so removed elements can be freed.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Changing a Set in React state in place.</p><p><span class="right">Right</span> Create a new Set, so React sees a new value.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“A Map is a key value store where keys can be any value, it keeps insertion order and has size. A Set keeps each value once and answers has quickly, so I use it to remove duplicates and for selected ids.”</p><p>“Both compare keys with SameValueZero, so two objects that look alike are still two keys.”</p><p>“A WeakMap only takes objects as keys and holds them weakly: if nothing else references the key, it can be garbage collected and the entry goes with it. That is why it has no size and cannot be iterated. I use it for data about DOM nodes or for a cache per object.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Why not always use a Map instead of an object?</summary><p>An object is simpler for records with fixed fields and turns into JSON directly.</p></details><details class="qa"><summary>Is <code>map.get</code> faster than <code>obj[key]</code>?</summary><p>Both are fast. A Map is usually better when keys are added and removed often.</p></details><details class="qa"><summary>How do you turn a Map into an object?</summary><p><code>Object.fromEntries(map)</code>, when the keys are strings.</p></details><details class="qa"><summary>Can a WeakMap key be a string?</summary><p>No. Keys must be objects or non-registered symbols.</p></details><details class="qa"><summary>Where does a WeakSet help in an interview task?</summary><p>In deep clone or deep equal, to remember objects already visited without keeping them alive.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which container keeps each value only once?</summary><h4>Answer</h4><p>A Set.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you remove duplicates from an array?</summary><h4>Answer</h4><p><code>[...new Set(list)]</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What kind of keys does a WeakMap accept?</summary><h4>Answer</h4><p>Objects, and symbols that were not registered.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does a WeakMap have no size?</summary><h4>Answer</h4><p>Entries can be freed at any time, so a count would not be reliable.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Are <code>{ id: 1 }</code> and <code>{ id: 1 }</code> the same Map key?</summary><h4>Answer</h4><p>No. They are two different objects.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which keeps insertion order for all keys?</summary><h4>Answer</h4><p>A Map.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Object for records, Map for lookups that change, any key type.</li><li>Set for unique values and fast has checks.</li><li>Map and Set compare objects by identity.</li><li>A WeakMap lets keys be freed, so it cannot be listed or counted.</li><li>Use WeakMap or WeakSet for data about objects you do not own.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" target="_blank" rel="noopener noreferrer">MDN: Map</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set" target="_blank" rel="noopener noreferrer">MDN: Set</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap" target="_blank" rel="noopener noreferrer">MDN: WeakMap</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Memory_management" target="_blank" rel="noopener noreferrer">MDN: Memory management</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../js/find-memory-leak.html">Find and fix a memory leak: listeners, detached DOM nodes and caches</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/deep-clone-full.html">Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)</a> <span class="tag Hard">Hard</span></li><li><a href="../extras/lru-cache.html">LRU cache: a Map-based and a linked-list version</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/memoize.html">memoize: cache keys, limits and when memoising backfires</a> <span class="tag Easy">Easy</span></li><li><a href="../js/iterators-generators.html">Iterators and generators: how for...of works, and functions that can pause</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/map-set-weakmap">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/iterators-generators.html"><small>Previous</small>Iterators and generators: how for...of works, and functions that can pause</a><a class="next" href="../js/execution-context-tdz.html"><small>Next</small>Execution contexts, this, the TDZ and Annex B hoisting: why a script-to-module migration broke</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>map-set-weakmap</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>
