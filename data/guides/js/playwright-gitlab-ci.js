@@ -42,7 +42,7 @@
             ['e2e:', 'The name of the job. You can choose it freely.'],
             ['  parallel: 4', 'Four times the same job.'],
             ['  script:', 'The commands that run in it, one after the other.'],
-            ['    - npm ci', 'Install exactly what stands in the lock file.'],
+            ['    - npm ci', 'Install exactly what is in the lock file.'],
             ['    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL', 'For example `--shard=2/4`.']
           ] } },
           'The machines do not talk to each other. Each one works out for itself, by the same rule, which tests belong to it.',

@@ -119,7 +119,7 @@
         body: [
           { word: ['Minify', 'Spaces and comments go, long names become short ones. Then the server compresses it as well (gzip or Brotli).'] },
           { word: ['Content hash', 'The file is called for example `index-8f3a1c.js`. The piece in the middle is calculated from the content. If something changes, it is called differently.'] },
-          'So the browser may keep such a file **for ever**: `Cache-Control: max-age=31536000, immutable`. If there is a new version, the new name is in `index.html`, which itself is not kept.',
+          'So the browser may keep such a file **forever**: `Cache-Control: max-age=31536000, immutable`. If there is a new version, the new name is in `index.html`, which itself is not kept.',
           { play: { id: 'hash', title: 'Try it: which names change?', js: "function hash(text) {\n  let h = 5381;\n  for (const c of text) h = (h * 33 + c.charCodeAt(0)) >>> 0;\n  return h.toString(16).slice(0, 6);\n}\nconst build = parts => Object.entries(parts).map(([name, code]) => name + '-' + hash(code) + '.js');\n\nconsole.log(build({ app: 'show(cart)', react: 'react 19', editor: 'edit()' }));\nconsole.log(build({ app: 'show(cart, total)', react: 'react 19', editor: 'edit()' }));", task: 'Only our own code was changed. Which files does a returning visitor have to load again?' } },
           'That is why large packages such as React are often put into a file of their own: they change rarely.',
           { think: { q: 'After the release someone still has the old page open and clicks on "Edit". What can happen?', a: 'The old page wants `Editor-1a2b.js`, which no longer exists on the server. So keep old files for a few days.' } }
@@ -206,7 +206,7 @@
       ['Why does CommonJS prevent tree shaking?', 'Only when running is it clear what is used.'],
       ['What is a side effect here?', 'A file does something as soon as it is loaded.'],
       ['Where does the bundler cut?', 'At `import()`.'],
-      ['What is the hash in the name for?', 'The file may be kept for ever, because a change gives a new name.'],
+      ['What is the hash in the name for?', 'The file may be kept forever, because a change gives a new name.'],
       ['What do you look for after finding something large?', 'The chain of imports that leads to it.'],
       ['Does scope hoisting work with CommonJS modules?', 'No. They get a function of their own around them.']
     ],

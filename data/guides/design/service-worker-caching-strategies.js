@@ -22,7 +22,7 @@
     plain: 'You are on a train, in a tunnel, and open a website. Usually an error page of the browser appears. How can your website still work?',
     start: {
       know: 'You know `fetch`, and roughly what a cache is.',
-      need: 'The browser has a helper for this: a **service worker**. It stands between your page and the network, and may answer each request itself. The code is short. The difficult part is deciding what to answer.'
+      need: 'The browser has a helper for this: a **service worker**. It is between your page and the network, and may answer each request itself. The code is short. The difficult part is deciding what to answer.'
     },
     words: [
       ['Service worker', 'A script that runs beside the page and can answer its requests.'], ['Cache API', 'A store for answers that you fill yourself.'], ['Precache', 'Files that are stored at the very start.'], ['Cache first', 'Copy first, and the network only if there is none.'], ['Network first', 'Network first, and the copy only if that fails.'], ['Stale while revalidate', 'Show the copy at once, and fetch a new one in the background.'], ['Content hash', 'A part of the file name that changes with the content.'], ['skipWaiting', 'The new worker takes over at once.'],
@@ -75,7 +75,7 @@
           { word: ['Opaque response', 'You may pass the answer on, for example to an `<img>`. But you may not look in. `status` is **0**, `ok` is `false`, and the body cannot be read.'] },
           'From this follow three traps:',
           { table: { title: 'Three traps with closed envelopes', head: ['Trap', 'What happens', 'Repair'], rows: [
-            ['you cannot see an error', 'a 404 page is stored as a "picture", for ever', 'do not store it with "cache first"'],
+            ['you cannot see an error', 'a 404 page is stored as a "picture", forever', 'do not store it with "cache first"'],
             ['size', 'the browser counts much more than the real size, in Chrome several **megabytes** for each', 'store few of them, or none'],
             ['`if (answer.ok)`', 'is always `false`, so nothing is ever stored', 'ask with CORS']
           ] } },
@@ -87,12 +87,12 @@
           ] } },
           'In the HTML write `crossorigin` on the tag: `<img src="…" crossorigin>`. Then the request that arrives at your worker is one with CORS.',
           'And the simplest way of all: put the file on your own domain. Then you have no envelope, no second connection, and no foreign server that can fail.',
-          { play: { id: 'opaque', title: 'Try it: may I store it?', task: 'Which answer changes if you allow opaque ones for "stale while revalidate"?', js: "function mayStore(answer, strategy) {\n  if (answer.type === 'opaque') return strategy === 'stale while revalidate' ? 'only in small numbers' : 'no: could be an error page, for ever';\n  if (answer.status === 206) return 'no: only a part of a file (video)';\n  return answer.status === 200 ? 'yes' : 'no: status ' + answer.status;\n}\nconsole.log(mayStore({ type: 'basic', status: 200 }, 'cache first'));\nconsole.log(mayStore({ type: 'basic', status: 503 }, 'cache first'));\nconsole.log(mayStore({ type: 'opaque', status: 0 }, 'cache first'));\nconsole.log(mayStore({ type: 'cors', status: 200 }, 'cache first'));" } },
-          { think: { q: 'Why is an opaque answer less bad with "stale while revalidate"?', a: 'If an error was stored once, the next visit fetches it again in the background. With "cache first" it would stay for ever.' } }
+          { play: { id: 'opaque', title: 'Try it: may I store it?', task: 'Which answer changes if you allow opaque ones for "stale while revalidate"?', js: "function mayStore(answer, strategy) {\n  if (answer.type === 'opaque') return strategy === 'stale while revalidate' ? 'only in small numbers' : 'no: could be an error page, forever';\n  if (answer.status === 206) return 'no: only a part of a file (video)';\n  return answer.status === 200 ? 'yes' : 'no: status ' + answer.status;\n}\nconsole.log(mayStore({ type: 'basic', status: 200 }, 'cache first'));\nconsole.log(mayStore({ type: 'basic', status: 503 }, 'cache first'));\nconsole.log(mayStore({ type: 'opaque', status: 0 }, 'cache first'));\nconsole.log(mayStore({ type: 'cors', status: 200 }, 'cache first'));" } },
+          { think: { q: 'Why is an opaque answer less bad with "stale while revalidate"?', a: 'If an error was stored once, the next visit fetches it again in the background. With "cache first" it would stay forever.' } }
         ]
       },
       {
-        title: 'Network first, but not for ever',
+        title: 'Network first, but not forever',
         body: [
           { word: ['Network first', 'Pages should be fresh. So ask the network, and take the copy only if that fails.'] },
           'But a weak network is worse than none: the request does not fail, it hangs. So set a **limit** of about three seconds. After that comes the copy.',
@@ -198,7 +198,7 @@
       { wrong: 'Storing opaque answers with "cache first".', right: 'You cannot see whether it is an error. Ask with CORS, or put the file on your own domain.' }
     ],
     say: [
-      'A service worker stands between page and network. For each kind of request I ask two things: can the content change under this address, and what does an old answer cost?',
+      'A service worker is between page and network. For each kind of request I ask two things: can the content change under this address, and what does an old answer cost?',
       'Files with a hash: cache first. Pages: network first with a limit of three seconds, then the copy, then an offline page. Lists: stale-while-revalidate, so the old one at once and the new one in the background. Account and everything that writes: network only.',
       'A new worker waits until the old one is no longer needed. I offer the update, reload after a yes, and delete old caches in activate. For emergencies a worker lies ready that deletes everything and removes itself.'
     ],
@@ -292,7 +292,7 @@
     ],
     portal: {
       good: ['Two questions: can it change under this address, what does an old answer cost? Hash files = cache first; pages = network first with a 3 s limit, then copy, then offline page; lists = stale while revalidate; account, payment, writes = network only.', 'A new worker waits beside the old one: offer the update, `skipWaiting` after a yes, reload; delete old caches in `activate`; store only `ok` answers; keep a self-removing worker ready.'],
-      code: { lang: 'js', tags: ['offline', 'caching', 'browser'], src: "// network first, but not for ever\nasync function networkFirst(request) {\n  const cache = await caches.open('pages');\n  try {\n    const answer = await fetch(request, { signal: AbortSignal.timeout(3000) });\n    if (answer.ok) await cache.put(request, answer.clone());\n    return answer;\n  } catch {\n    return await cache.match(request) ?? await caches.match('/offline.html');\n  }\n}\n\n// which request gets which answer\nfunction ruleFor({ method, mode, url }) {\n  const { origin, pathname } = new URL(url);\n  if (method !== 'GET' || origin !== self.location.origin) return 'network only';\n  if (pathname.startsWith('/api/account')) return 'network only';\n  if (mode === 'navigate') return 'network first';\n  if (/\\.[0-9a-f]{4,}\\.(js|css|woff2)$/.test(pathname)) return 'cache first';\n  return pathname.startsWith('/api/products') ? 'stale while revalidate' : 'network only';\n}" }
+      code: { lang: 'js', tags: ['offline', 'caching', 'browser'], src: "// network first, but not forever\nasync function networkFirst(request) {\n  const cache = await caches.open('pages');\n  try {\n    const answer = await fetch(request, { signal: AbortSignal.timeout(3000) });\n    if (answer.ok) await cache.put(request, answer.clone());\n    return answer;\n  } catch {\n    return await cache.match(request) ?? await caches.match('/offline.html');\n  }\n}\n\n// which request gets which answer\nfunction ruleFor({ method, mode, url }) {\n  const { origin, pathname } = new URL(url);\n  if (method !== 'GET' || origin !== self.location.origin) return 'network only';\n  if (pathname.startsWith('/api/account')) return 'network only';\n  if (mode === 'navigate') return 'network first';\n  if (/\\.[0-9a-f]{4,}\\.(js|css|woff2)$/.test(pathname)) return 'cache first';\n  return pathname.startsWith('/api/products') ? 'stale while revalidate' : 'network only';\n}" }
     }
   });
 })();

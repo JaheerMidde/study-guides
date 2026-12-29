@@ -39,7 +39,7 @@
         body: [
           { word: ['Seen', 'There are two different things. "Seen" means: the list was open. Then the number at the bell goes to 0.'] },
           { word: ['Read', 'And "read" means: this single message was opened. Then it is no longer shown in bold.'] },
-          { word: ['Badge', 'The number counts what is **new since the last look**, not what is unread. Otherwise it stands at 214 for ever, and nobody looks at it any more.'] },
+          { word: ['Badge', 'The number counts what is **new since the last look**, not what is unread. Otherwise it stands at 214 forever, and nobody looks at it any more.'] },
           { demo: 0 },
           { think: { q: 'Why is one "read" mark for everything not enough?', a: 'You open the list, and see three messages, but you open only one. The other two are seen, but still unread.' } }
         ]

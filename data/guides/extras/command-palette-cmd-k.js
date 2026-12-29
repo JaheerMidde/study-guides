@@ -71,8 +71,8 @@
           { word: ['Score', 'What would a person consider a good hit? Two things: letters at the **beginnings of words**, and letters that **stand together**. Give points for these, and take some away for gaps.'] },
           { lines: { title: 'A simple rule', lang: 'text', rows: [
             ['+ 1', 'for each letter that was found'],
-            ['+ 8', 'if it stands at the beginning of a word'],
-            ['+ 6', 'if it stands directly behind the previous one'],
+            ['+ 8', 'if it is at the beginning of a word'],
+            ['+ 6', 'if it is directly behind the previous one'],
             ['- 1 to - 3', 'for a gap, depending on its size']
           ] } },
           { play: { id: 'score', title: 'Try it: count points for a way', js: "function points(name, places) {\n  let sum = 0;\n  places.forEach((at, i) => {\n    sum += at === 0 || name[at - 1] === ' ' ? 9 : 1;\n    if (i > 0) sum += at === places[i - 1] + 1 ? 6 : -Math.min(3, at - places[i - 1] - 1);\n  });\n  return sum;\n}\nconsole.log('nf in [N]ew [f]ile: ', points('New file', [0, 4]));\nconsole.log('ne in [Ne]w file:   ', points('New file', [0, 1]));\nconsole.log('ne in Ope[n] th[e]: ', points('Open the', [3, 7]));", task: 'Calculate by hand: 9 + 9 - 3. For which line is it right?' } },

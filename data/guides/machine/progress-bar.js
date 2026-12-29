@@ -62,7 +62,7 @@
             ['  aria-label="Upload"', 'Its name.'],
             ['  aria-valuemin={0} aria-valuemax={100}', 'The range.'],
             ['  aria-valuenow={value}', 'The current value.'],
-            ['>', 'The opening tag ends here. The fill stands inside.'],
+            ['>', 'The opening tag ends here. The fill is inside.'],
             ['  <div className="fill" style={{ width: value + \'%\' }} />', 'The coloured part.'],
             ['</div>', 'The end.']
           ] } },

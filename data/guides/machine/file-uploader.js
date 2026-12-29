@@ -20,7 +20,7 @@
     build: { time: '75 min', needs: ['Drop zone and file button', 'Type and size checks with clear messages', 'A few uploads at a time, with progress', 'Cancel and retry for each file'], hints: ['Give each file its own record: id, name, status and progress.', 'Write a function `next()` that starts waiting files while fewer than three are running. Call it in the `finally` of each upload.', '`fetch` cannot report upload progress in every browser. `XMLHttpRequest` can, with `upload.onprogress`.'] },
     goal: 'After this guide you can build an upload with drop zone, checks, a queue of three, progress, cancelling and trying again.',
     ask: ['Which files, how large, how many?', 'How many at the same time?', 'Should failed ones be tried again automatically?', 'Does the server take them itself, or a storage service?'],
-    plain: 'Someone drags twenty photos onto the page. If you send all at once, the line is blocked. If you send one after another, it takes for ever. One is too large, one breaks off at 80 %, one should be cancelled. And if someone misses the drop zone by a centimetre, the browser opens the photo and the page is gone. Where do you begin?',
+    plain: 'Someone drags twenty photos onto the page. If you send all at once, the line is blocked. If you send one after another, it takes forever. One is too large, one breaks off at 80 %, one should be cancelled. And if someone misses the drop zone by a centimetre, the browser opens the photo and the page is gone. Where do you begin?',
     start: {
       know: 'You know promises, `AbortController`, and a store outside of React.',
       need: 'Separate three things: **taking** files (button or drop), a **queue** that decides who may go, and the **picture**. The queue is the heart. It has only one rule: "Whenever a place becomes free, the next one goes."'
@@ -194,7 +194,7 @@
     mistakes: [
       { wrong: 'Only a drop zone.', right: 'First a real file button.' },
       { wrong: 'Groups with `Promise.all`.', right: 'Fill each free place at once.' },
-      { wrong: 'Freeing the place only after success.', right: 'In `finally`. Otherwise it stands still after three errors.' },
+      { wrong: 'Freeing the place only after success.', right: 'In `finally`. Otherwise it stops after three errors.' },
       { wrong: '100 % means finished.', right: 'It means sent. Finished is when the server has answered.' },
       { wrong: '"Upload failed" for five files.', right: 'Name and reason for each one.' },
       { wrong: 'Calling `webkitGetAsEntry()` after an `await`.', right: 'The list of dropped things is only valid during the event. Collect all entries first, then walk through them.' }

@@ -41,7 +41,7 @@
           { code: { label: 'plan.json', lang: 'json', src: "{ \"basket\": { \"stable\": \"41\", \"next\": \"42\", \"share\": 1 },\n  \"search\": { \"stable\": \"17\" } }" } },
           { word: ['Rollback', 'Going back means: `share` to 0. The files of 41 are still there. No build, no test, no waiting. New pages have it as soon as the plan has been read again, so after about ten seconds.'] },
           { play: { id: 'back', title: 'Try it: how long does going back take?', js: "const build = { 'revert the commit': 2, 'build': 8, 'tests': 10, 'upload': 3, 'switch on': 0.2 };\nconst sw = { 'change one number': 0.1, 'the plan is read again': 0.2 };\nconst sum = o => Object.values(o).reduce((a, b) => a + b, 0).toFixed(1);\nconst visits = 400;\nconsole.log('with a build: ', sum(build), 'minutes,', Math.round(sum(build) * visits), 'visits are hit');\nconsole.log('with a switch:', sum(sw), 'minutes,', Math.round(sum(sw) * visits), 'visits');", task: 'And if only 1 percent had the new version: how many would have been hit in the second case?' } },
-          { think: { q: 'Why build only once and not again for "production"?', a: 'Otherwise you test one thing and release another. Settings that differ belong into the plan or are read at run time.' } }
+          { think: { q: 'Why build only once and not again for "production"?', a: 'Otherwise you test one thing and release another. Settings that differ belong in the plan or are read at run time.' } }
         ]
       },
       {
@@ -127,7 +127,7 @@
         'Both. Tests find what one has thought of. The canary finds the rest: old phones, strange data, extensions in the browser.'
       ] },
       { title: 'Server parts', body: [
-        'If the part is drawn on the server, the same plan applies there. The versions are written into the page, so that the browser goes on with the same ones.'
+        'If the part is drawn on the server, the same plan applies there. The versions are written into the page, so that the browser continues with the same ones.'
       ] },
       { title: 'Speed as a judge', body: [
         'Compare not only errors, but also LCP and INP. A version that is 400 ms slower breaks nothing and is still a bad release.'

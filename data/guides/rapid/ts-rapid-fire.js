@@ -83,7 +83,7 @@
         'Wrong logic, wrong data from outside, reading beyond the end of an array, and everything behind an `any`. One `any` spreads: whatever you calculate from it is `any` as well. Look for `any` first if an error surprises you although "everything is typed".'
       ] },
       { title: 'Types and build', body: [
-        'Vite, esbuild and Next.js only remove the types. They do not check them during development. So `tsc --noEmit` belongs into the pipeline as a step of its own. An app can start even though the types are wrong.'
+        'Vite, esbuild and Next.js only remove the types. They do not check them during development. So `tsc --noEmit` belongs in the pipeline as a step of its own. An app can start even though the types are wrong.'
       ] },
       { title: 'When a type becomes too clever', body: [
         'If colleagues cannot read a type, it costs more than it saves. Slow completion is a second sign. Often two simple types are better than one with three conditions. Saying this in an interview shows more experience than a complicated type on the board.'

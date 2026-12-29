@@ -106,7 +106,7 @@
         title: 'Work in pieces: Fiber',
         body: [
           'Our `patch` has a weakness that you do not see with ten rows. It calls itself for the children, and for their children. Once it has started, it runs **to the end**. With a very large tree this can take 200 ms, and in this time no click and no key gets an answer.',
-          'You cannot stop a recursion in the middle and go on later: the place where we are lies on the call stack. So React has rebuilt this part. Since version 16 it is called **Fiber**.',
+          'You cannot stop a recursion in the middle and go on later: the place where we are is on the call stack. So React has rebuilt this part. Since version 16 it is called **Fiber**.',
           { word: ['Fiber', 'One object per element or component, with three pointers: first **child**, next **sibling**, and **parent**. With them, a simple loop can walk through the tree. Where it stands is one variable, and so it can stop at any time.'] },
           { play: { id: 'fiber', title: 'Try it: a walk that can pause', wait: 300, task: 'When does the click get its turn? Then set the number of steps per piece to 100.', js: "const tree = { name: 'app', children: [\n  { name: 'header' },\n  { name: 'list', children: [{ name: 'pen' }, { name: 'bag' }, { name: 'book' }] },\n  { name: 'footer' },\n] };\n\nfunction toFiber(node, parent = null) {              // set the three pointers\n  const fiber = { name: node.name, parent, child: null, sibling: null };\n  let last = null;\n  for (const c of node.children ?? []) {\n    const f = toFiber(c, fiber);\n    if (last) last.sibling = f; else fiber.child = f;\n    last = f;\n  }\n  return fiber;\n}\n\nfunction next(fiber) {                               // where does it go on?\n  if (fiber.child) return fiber.child;               // first down\n  while (fiber && !fiber.sibling) fiber = fiber.parent;   // otherwise up …\n  return fiber?.sibling ?? null;                     // … and to the neighbour\n}\n\nconst STEPS = 3;\nlet current = toFiber(tree);\nfunction work() {\n  const done = [];\n  for (let i = 0; i < STEPS && current; i++) { done.push(current.name); current = next(current); }\n  console.log('piece:', done.join(', '));\n  if (current) setTimeout(work);                     // let others in, then go on\n  else console.log('commit: now everything goes onto the page');\n}\n\nsetTimeout(() => console.log('   (a click gets its turn)'));\nwork();" } },
           'React does not count steps but looks at the clock. After about 5 milliseconds it gives the browser a turn and then goes on.',
@@ -134,7 +134,7 @@
     ],
     deeper: [
       { title: 'Components', body: [
-        'If `type` is a function, call it with the properties and go on with what it returns. For state one then needs a place where the values lie: that would be the beginning of hooks.'
+        'If `type` is a function, call it with the properties and continue with what it returns. For state one then needs a place where the values lie: that would be the beginning of hooks.'
       ] },
       { title: 'Swapping listeners', body: [
         'With each drawing new functions arise. Instead of removing and adding the listener each time, one attaches a single one that calls the current function.'
@@ -219,7 +219,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); let done = false;
-          function draw() { const k = +$('.wn-k').value; const rows = done ? ['New', 'Pen', 'Bag'] : ['Pen', 'Bag']; const at = !done ? 0 : k === 0 ? 0 : k === 1 ? 1 : -1; G.put($('.wn-o'), rows.map((r, i) => r + (i === at ? ' (note: urgent)' : '')).join(', ')); G.put($('.wn-r'), !done ? 'The note is beside Pen.' : k === 0 ? 'Wrong: the first row stays the first element, and the note now stands beside New.' : k === 1 ? 'Right: the element of Pen has moved along with its note.' : 'All rows were rebuilt. The note is lost.'); }
+          function draw() { const k = +$('.wn-k').value; const rows = done ? ['New', 'Pen', 'Bag'] : ['Pen', 'Bag']; const at = !done ? 0 : k === 0 ? 0 : k === 1 ? 1 : -1; G.put($('.wn-o'), rows.map((r, i) => r + (i === at ? ' (note: urgent)' : '')).join(', ')); G.put($('.wn-r'), !done ? 'The note is beside Pen.' : k === 0 ? 'Wrong: the first row stays the first element, and the note now is beside New.' : k === 1 ? 'Right: the element of Pen has moved along with its note.' : 'All rows were rebuilt. The note is lost.'); }
           $('.wn-k').addEventListener('change', () => { done = false; draw(); }); $('.wn-a').addEventListener('click', () => { done = true; draw(); }); $('.wn-z').addEventListener('click', () => { done = false; draw(); }); draw();
         },
         read: 'The first case is the worst: nothing looks broken, but the data are wrong.'

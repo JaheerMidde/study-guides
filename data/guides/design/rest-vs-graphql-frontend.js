@@ -76,7 +76,7 @@
       {
         title: 'Fragments: each part says what it needs',
         body: [
-          'A page has a header, a price box and a list of reviews. Each part needs other fields of the same product. If one large query stands at the top, it soon contains fields that nobody uses any more.',
+          'A page has a header, a price box and a list of reviews. Each part needs other fields of the same product. If one large query is at the top, it soon contains fields that nobody uses any more.',
           { word: ['Fragment', 'It belongs to a **type** and lists fields. A query can put it in with three dots.'] },
           { lines: { title: 'One fragment per component', lang: 'graphql', rows: [
             ['fragment PriceBox on Product {', 'The name, and the type for which it is meant.'],

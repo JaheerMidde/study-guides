@@ -125,7 +125,7 @@
         svg: `${[[4, 48, 'f-yellow', 'plan'], [54, 70, 'f-green', 'choose'], [126, 86, 'f-green', 'total'], [214, 86, 'f-blue', 'reserve'], [302, 54, 'f-purple', 'show']].map(([x, w, c, s]) => B(x, 26, w, 46, c, s)).join('')}${[[6, '0'], [54, '8'], [126, '20'], [214, '35'], [302, '50'], [350, '60']].map(([x, s]) => T(x, 94, s, 'd-dim d-small d-mid')).join('')}` }
     ],
     steppers: [
-      { id: 'build', viewBox: '0 0 360 160', title: 'What stands on the screen', desc: 'Seats, selection, total, message, conflict.',
+      { id: 'build', viewBox: '0 0 360 160', title: 'What is on the screen', desc: 'Seats, selection, total, message, conflict.',
         svg: frames([[{}, '', 'Minute 14: the seats are there. Taken ones are red.'], [{ 1: 1, 6: 1 }, '', 'Minute 20: choosing and taking back works.'], [{ 1: 1, 6: 1 }, 'B2, E1: ₹550', 'Minute 35: the total and the limit are there.'], [{ 1: 1, 6: 2 }, 'E1 is taken, choose again', 'Minute 50: the server refuses one seat. It turns red, and the other one stays chosen.']].map(([on, m, t]) => [t, `${Array.from({ length: 10 }, (_, i) => `<rect class="${i === 3 || on[i] === 2 ? 'f-red' : on[i] ? 'f-green' : 'f-grey'}" x="${40 + (i % 5) * 58}" y="${14 + Math.floor(i / 5) * 48}" width="50" height="40" rx="8"/>`).join('')}${m ? T(180, 140, m) : ''}`])) }
     ],
     demos: [],

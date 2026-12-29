@@ -46,7 +46,7 @@
       { title: 'The feed', body: [
         { ordered: ['The first page of five posts comes with the HTML. The first photo has priority, the others are lazy.', 'When the end comes within two screens, load the next page with a cursor.', 'Each post reserves its place through `aspect-ratio`, and shows the blur placeholder.', 'After 50 posts, take those far above out of the DOM, and keep their height.'] },
         { word: ['Blur placeholder', 'About 30 bytes, directly in the JSON of the post. It needs no request of its own.'] },
-        { word: ['Decoding', 'A photo of 1080 × 1350 needs 4 bytes per pixel, so nearly 6 megabytes of memory. A hundred of them are 600 megabytes. This is why the DOM must not grow for ever.'] },
+        { word: ['Decoding', 'A photo of 1080 × 1350 needs 4 bytes per pixel, so nearly 6 megabytes of memory. A hundred of them are 600 megabytes. This is why the DOM must not grow forever.'] },
         { stepper: 'scroll' },
         { think: { q: 'The person opens a photo and goes back. How is the feed at the same place again?', a: 'The loaded pages stay in the cache of requests, and the heights are known from the aspect ratios. So the page is as high as before, and the browser can restore the scroll position. If the photo opens as a dialog with its own URL, the feed never leaves at all.' } }
       ] },
@@ -84,7 +84,7 @@
       ] }
     ],
     walk: [
-      'One post in the feed. Nearly everything important stands in the attributes of the picture:',
+      'One post in the feed. Nearly everything important is in the attributes of the picture:',
       { code: { label: 'Post.jsx', lang: 'jsx', src: 'function Post({ id, first }) {\n  const post = usePost(id);                                  // from the normalised store\n  const url = w => post.base + \'/\' + w + \'.avif\';\n  return (\n    <article aria-labelledby={\'by-\' + id}>\n      <h2 id={\'by-\' + id}><a href={\'/u/\' + post.user}>{post.user}</a></h2>\n      <img\n        src={url(1080)}\n        srcSet={[320, 640, 1080, 1280, 2048].map(w => url(w) + \' \' + w + \'w\').join(\', \')}\n        sizes="(min-width: 40rem) 470px, 100vw"\n        width={post.width} height={post.height}\n        loading={first ? \'eager\' : \'lazy\'}\n        fetchPriority={first ? \'high\' : \'auto\'}\n        decoding="async"\n        alt={post.alt || \'Photo by \' + post.user}\n        style={{ width: \'100%\', height: \'auto\', backgroundImage: \'url(\' + post.blur + \')\', backgroundSize: \'cover\' }}\n      />\n      <button type="button" aria-pressed={post.mine} aria-label="Like" onClick={() => toggleLike(id)}>\n        {post.mine ? \'♥\' : \'♡\'} {post.likes}\n      </button>\n    </article>\n  );\n}', notes: ['**`width` and `height`** are the numbers of the original. The browser needs only their ratio. So nothing jumps.', '**Only the first post** is loaded with priority. All others wait until they come near.', '**`sizes`** says how wide the picture will be, before the CSS has been loaded.', '**The post gets only its id.** So a like renders this post in every list and not the whole feed.'] } }
     ],
     mistakes: [

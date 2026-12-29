@@ -74,8 +74,8 @@
         title: 'Three special cases',
         body: [
           { ordered: ['**Normal values.** `Promise.all([1, later(…)])` is allowed. `Promise.resolve(item)` makes a promise out of everything.', '**Empty list.** Nobody ever calls back, so nobody would call `resolve`. Check it at the beginning.', '**Several errors.** Only the first `reject` counts. A promise can end only once, so the others are simply ignored.'] },
-          { word: ['Rejected', '`reject` stands directly as the second argument of `then`. No function around it is needed.'] },
-          'And what about the others, if one fails? They **go on running**. A promise cannot be stopped. We just no longer listen to their results.',
+          { word: ['Rejected', '`reject` is directly as the second argument of `then`. No function around it is needed.'] },
+          'And what about the others, if one fails? They **keep running**. A promise cannot be stopped. We just no longer listen to their results.',
           { demo: 0 },
           { think: { q: 'How could you really stop the other requests?', a: 'With an `AbortController`: all requests get the same `signal`, and at the first error you call `abort()`.' } }
         ]
@@ -96,11 +96,11 @@
         title: 'The same frame for race and any',
         body: [
           'If you have the frame, the other two combinators are only a few lines. This is a popular follow-up question: "And now `race`, please."',
-          { play: { id: 'others', title: 'Try it: all four are related', wait: 300, task: 'Which of the two waits for ever with an empty list, and which one fails at once?', js: "function promiseRace(list) {\n  return new Promise((resolve, reject) => {\n    for (const item of list) Promise.resolve(item).then(resolve, reject);\n  });\n}\n\nfunction promiseAny(list) {\n  return new Promise((resolve, reject) => {\n    const errors = [];\n    let open = list.length;\n    const giveUp = () => reject(new AggregateError(errors, 'All failed'));\n    if (open === 0) return giveUp();\n    list.forEach((item, i) => {\n      Promise.resolve(item).then(resolve, error => {\n        errors[i] = error;\n        open -= 1;\n        if (open === 0) giveUp();\n      });\n    });\n  });\n}\n\nconst good = (v, ms) => new Promise(done => setTimeout(done, ms, v));\nconst bad = (v, ms) => new Promise((_, no) => setTimeout(no, ms, new Error(v)));\n\npromiseRace([good('slow', 60), bad('quick error', 20)]).catch(e => console.log('race:', e.message));\npromiseAny([good('slow', 60), bad('quick error', 20)]).then(v => console.log('any: ', v));\npromiseAny([bad('A', 10), bad('B', 20)]).catch(e => console.log('any: ', e.message, e.errors.length));" } },
+          { play: { id: 'others', title: 'Try it: all four are related', wait: 300, task: 'Which of the two waits forever with an empty list, and which one fails at once?', js: "function promiseRace(list) {\n  return new Promise((resolve, reject) => {\n    for (const item of list) Promise.resolve(item).then(resolve, reject);\n  });\n}\n\nfunction promiseAny(list) {\n  return new Promise((resolve, reject) => {\n    const errors = [];\n    let open = list.length;\n    const giveUp = () => reject(new AggregateError(errors, 'All failed'));\n    if (open === 0) return giveUp();\n    list.forEach((item, i) => {\n      Promise.resolve(item).then(resolve, error => {\n        errors[i] = error;\n        open -= 1;\n        if (open === 0) giveUp();\n      });\n    });\n  });\n}\n\nconst good = (v, ms) => new Promise(done => setTimeout(done, ms, v));\nconst bad = (v, ms) => new Promise((_, no) => setTimeout(no, ms, new Error(v)));\n\npromiseRace([good('slow', 60), bad('quick error', 20)]).catch(e => console.log('race:', e.message));\npromiseAny([good('slow', 60), bad('quick error', 20)]).then(v => console.log('any: ', v));\npromiseAny([bad('A', 10), bad('B', 20)]).catch(e => console.log('any: ', e.message, e.errors.length));" } },
           { table: { title: 'Who ends the new promise?', head: ['', 'A value', 'An error', 'Empty list'], rows: [
             ['`all`', 'the last one', 'the first one', 'finished at once'],
             ['`allSettled`', 'the last one', 'the last one', 'finished at once'],
-            ['`race`', 'the first one', 'the first one', 'waits for ever'],
+            ['`race`', 'the first one', 'the first one', 'waits forever'],
             ['`any`', 'the first one', 'the last one', 'fails at once']
           ] } },
           '`AggregateError` is an error that holds several others. They are in its property `errors`, in the order of the list.',
@@ -121,7 +121,7 @@
             ['done();', 'The loop is finished: count down by one. With an empty list, this gives 0 at once.']
           ] } },
           { word: ['Thenable', 'Another library may have a promise of its own that calls back **twice**. Then the counter would go down twice. A mark `let called = false` for each place prevents this.'] },
-          { think: { q: 'Why can a real promise not call back twice?', a: 'Because it can be settled only once. After that, its state is fixed for ever.' } }
+          { think: { q: 'Why can a real promise not call back twice?', a: 'Because it can be settled only once. After that, its state is fixed forever.' } }
         ]
       },
       {
@@ -185,7 +185,7 @@
       ['Does a rejection stop the other promises?', 'No, they go on.'],
       ['When do you install a polyfill?', 'Only if the function is missing.'],
       ['Why is no lock needed for the counter?', 'JavaScript runs one piece of code at a time. Two of these functions never run at the same moment.'],
-      ['What does `Promise.race([])` do?', 'It waits for ever. Nobody ever ends it.']
+      ['What does `Promise.race([])` do?', 'It waits forever. Nobody ever ends it.']
     ],
     takeaways: [
       'Fixed place plus counter.',

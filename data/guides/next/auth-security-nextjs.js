@@ -65,7 +65,7 @@
           'Many pages have a button "Sign in with Google". Your page never sees the password. What happens in between is a favourite question in interviews.',
           { word: ['OAuth', 'An agreement between three: the person, your page, and the sign-in service. The part that says **who** the person is, is called OpenID Connect.'] },
           { ordered: ['Your server sends the browser to the service, with a random value (`state`) and a fingerprint of a second secret.', 'The person signs in **there** and agrees.', 'The service sends the browser back to your address, with a short-lived **code**.', 'Your server exchanges the code for the data of the person, directly from server to server, with its secret key.', 'It creates its **own** session, exactly as in the last step.'] },
-          'Why the detour with a code? The address in step 3 stands in the history of the browser and in logs. A code alone is worthless: it works once, for a few minutes, and only together with the secret of your server.',
+          'Why the detour with a code? The address in step 3 is in the history of the browser and in logs. A code alone is worthless: it works once, for a few minutes, and only together with the secret of your server.',
           { lines: { title: 'Coming back: app/api/callback/route.js', lang: 'js', rows: [
             ['const { searchParams } = new URL(request.url);', 'The address contains `code` and `state`.'],
             ["if (searchParams.get('state') !== savedState) return refuse();", 'Is it **our** attempt? Otherwise someone could slip their own account to the person.'],
@@ -139,13 +139,13 @@
           { play: { id: 'action', title: 'Try it: hide the button', js: "const orders = new Map([[42, { owner: 'ravi', state: 'open' }]]);\n\n// the button is only shown to the owner. Is this enough?\nconst showButton = (user, id) => orders.get(id).owner === user;\n\nfunction cancelCareless(user, id) { orders.get(id).state = 'cancelled'; return 'done'; }\nfunction cancel(user, id) {\n  if (typeof id !== 'number' || orders.get(id)?.owner !== user) return 'refused';\n  orders.get(id).state = 'cancelled';\n  return 'done';\n}\n\nconsole.log('Asha sees the button:', showButton('asha', 42));\nconsole.log('calls it directly:   ', cancelCareless('asha', 42), orders.get(42).state);\norders.get(42).state = 'open';\nconsole.log('with a check:        ', cancel('asha', 42), orders.get(42).state);", task: 'What does the hidden button do then? Is it superfluous?' } },
           'So in every action: who? this thing? and are the **inputs** all right? They come from outside, even if your own form sent them.',
           { demo: 0 },
-          { think: { q: 'Next.js gives actions unguessable names. Is this not protection enough?', a: 'No. The name stands in the page of everybody who can see the button. And Next.js itself recommends checking within each action.' } }
+          { think: { q: 'Next.js gives actions unguessable names. Is this not protection enough?', a: 'No. The name is in the page of everybody who can see the button. And Next.js itself recommends checking within each action.' } }
         ]
       },
       {
         title: 'Only what is needed, and try it',
         body: [
-          'The third question once more. Everything you hand to a **client component** as a prop stands in the source code of the page. That is so even if it is not shown. Therefore the small object from the data layer.',
+          'The third question once more. Everything you hand to a **client component** as a prop is in the source code of the page. That is so even if it is not shown. Therefore the small object from the data layer.',
           'The same goes for **secrets**: a variable with `NEXT_PUBLIC_` in front is written into the JavaScript and is public. API keys never get this prefix.',
           'And finally: try to break in yourself. The most important test needs **two accounts**:',
           { lines: { title: 'foreign.spec.js (Playwright)', lang: 'js', rows: [

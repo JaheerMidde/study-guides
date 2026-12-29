@@ -58,7 +58,7 @@
         body: [
           'Before all the special cases, write the version that you must be able to write in five minutes. In the interview it is worth a lot to have something that **runs** early:',
           { play: { id: 'small', title: 'Try it: on, off, emit, once', task: 'Subscribe the same function twice, and unsubscribe once. How often is it called?', js: "function createHub() {\n  const lists = new Map();                                       // name -> Set of entries\n  function on(name, fn) {\n    const entry = { fn };\n    if (!lists.has(name)) lists.set(name, new Set());\n    lists.get(name).add(entry);\n    return () => lists.get(name)?.delete(entry);                 // the function for unsubscribing\n  }\n  function once(name, fn) {\n    const off = on(name, data => { off(); fn(data); });          // first unsubscribe, then call\n    return off;\n  }\n  function emit(name, data) {\n    for (const entry of [...(lists.get(name) ?? [])]) entry.fn(data);\n  }\n  return { on, once, emit };\n}\nconst cart = createHub();\nconst off = cart.on('added', p => console.log('badge:', p));\ncart.once('added', p => console.log('hint only once:', p));\ncart.emit('added', 'Pen');\ncart.emit('added', 'Bag');\noff();\ncart.emit('added', 'Ink');\nconsole.log('nobody is listening any more');" } },
-          'Why does `once` unsubscribe **first** and call afterwards? Imagine the function itself emits `added` again. If it were still registered, it would call itself for ever.',
+          'Why does `once` unsubscribe **first** and call afterwards? Imagine the function itself emits `added` again. If it were still registered, it would call itself forever.',
           { table: { title: 'Which structure for the lists?', head: ['Structure', 'Good', 'Not so good'], rows: [
             ['`{ added: [ … ] }`', 'easy to read', 'names such as `constructor` are already there. Removing from an array while going through it skips one.'],
             ['`Map` with arrays', 'any name', 'removing must search'],
@@ -89,7 +89,7 @@
           { word: ['Isolation', 'Without protection, the first listener that throws ends the whole loop. Then the cart does not update because the statistics are broken.'] },
           { play: { id: 'iso', title: 'Try it: one falls, the others go on', js: "const listeners = [\n  () => { throw new Error('statistics are broken'); },\n  name => console.log('cart shows', name),\n];\n\nfunction emit(data, onError) {\n  for (const fn of listeners) {\n    try {\n      fn(data);\n    } catch (error) {\n      onError(error);\n    }\n  }\n}\n\nemit('Pen', error => console.log('REPORTED:', error.message));", task: 'Replace `onError(error)` by nothing. Everything seems fine now. Why is this the worst version?' } },
           'So: catch, but **never swallow**. Anyone who creates the emitter may hand in `onError`. If nobody does, we throw the error again a moment later with `setTimeout(() => { throw error; })`. Then it appears in the console and in the error monitoring, but does not disturb the others.',
-          { think: { q: 'Node does it differently: there an error ends the loop. Is that wrong?', a: 'No, just another decision. It is stricter, you notice errors at once. In an interface it matters more that the rest goes on working.' } }
+          { think: { q: 'Node does it differently: there an error ends the loop. Is that wrong?', a: 'No, just another decision. It is stricter, you notice errors at once. In an interface it matters more that the rest keeps working.' } }
         ]
       },
       {

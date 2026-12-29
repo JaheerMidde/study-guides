@@ -508,7 +508,7 @@ var Guide = (function () {
 Guide.initSteppers(document);
 Guide.initPlays(document);
 Guide.mount("demo-flex-grid-overflow-debugging-1", function js(root, G) {
-          const s = root.querySelector('.wr-s'); const A = [['min-width: 0', 'It may then become narrower than its content. Let the word break too.'], ['max-width: 100%; height: auto', 'Never wider than the parent, and the ratio stays right.'], ['overflow-x: auto on a box around it', 'Only the table scrolls, the page stands still.'], ['width: 100%', 'The scroll bar is not counted.']];
+          const s = root.querySelector('.wr-s'); const A = [['min-width: 0', 'It may then become narrower than its content. Let the word break too.'], ['max-width: 100%; height: auto', 'Never wider than the parent, and the ratio stays right.'], ['overflow-x: auto on a box around it', 'Only the table scrolls, the page stays still.'], ['width: 100%', 'The scroll bar is not counted.']];
           function draw() { G.put(root.querySelector('.wr-o'), A[s.value][0]); G.put(root.querySelector('.wr-r'), A[s.value][1]); }
           s.addEventListener('change', draw); draw();
         });

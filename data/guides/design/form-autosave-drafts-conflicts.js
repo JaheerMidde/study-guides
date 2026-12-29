@@ -201,7 +201,7 @@
     ],
     takeaways: [
       'Two places: device and server.',
-      'Pause, but not for ever.',
+      'Pause, but not forever.',
       'One save after the other.',
       'A version against overwriting.',
       'Merge first, then ask.'

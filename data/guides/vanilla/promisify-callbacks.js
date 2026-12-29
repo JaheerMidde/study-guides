@@ -41,7 +41,7 @@
         title: 'The convention',
         body: [
         { word: ['Callback', 'It is called exactly once, when the work is finished or has failed.'] },
-        { word: ['Error-first callback', 'The error stands in the first place, so that nobody forgets it. This fixed form is what makes one general helper possible.'] },
+        { word: ['Error-first callback', 'The error is in the first place, so that nobody forgets it. This fixed form is what makes one general helper possible.'] },
         { word: ['Callback hell', 'Three steps one after the other mean three levels, and each level has its own `if (error)`.'] },
         { play: { id: 'hell', title: 'Try it: two steps with callbacks', wait: 300, task: 'Add a third step by hand. How far to the right does the code go?', js: 'function getUser(id, callback) {\n  setTimeout(() => id > 0 ? callback(null, { id, name: \'Asha\' }) : callback(new Error(\'bad id\')), 10);\n}\nfunction getOrders(user, callback) {\n  setTimeout(() => callback(null, [user.name + \' 1\', user.name + \' 2\']), 10);\n}\ngetUser(1, (error, user) => {\n  if (error) return console.log(error.message);\n  getOrders(user, (error, orders) => {\n    if (error) return console.log(error.message);\n    console.log(orders);\n  });\n});' } },
         { think: { q: 'Why does `throw` in a callback not reach the `try` around `getUser`?', a: 'The callback runs later, in a new task. The `try` block was left long ago, and its frame is no longer on the call stack. So the error goes to the global error handler. With promises, it becomes a rejection that `await` throws at the right place.' } }
@@ -70,7 +70,7 @@
           'Three rules follow from this, and they answer most follow-up questions:',
           { list: ['An error that is thrown **directly** in the executor becomes a rejection. The promise catches it.', 'An error that is thrown in the **callback** does not. By then the executor finished long ago, and nobody is listening. Call `reject` there.', 'Only the **first** call of `resolve` or `reject` counts. All later ones are ignored without a word.'] },
           { play: { id: 'thrown', title: 'Try it: two places for an error', task: 'What would you change so that the second error arrives as well?', js: "const run = fn => new Promise(fn).then(v => 'value ' + v, e => 'caught: ' + e.message);\n(async () => {\n  console.log(await run(() => { throw new Error('directly in the executor'); }));\n  console.log(await run((resolve, reject) => setTimeout(() => {\n    try { throw new Error('later, in the callback'); } catch (e) { reject(e); }      // without this try: uncaught!\n  }, 5)));\n  console.log(await run((resolve, reject) => { resolve('first'); resolve('second'); reject(new Error('third')); }));\n})();" } },
-          { think: { q: 'Is `new Promise(async (resolve, reject) => { … })` a good idea?', a: 'No. If the async function throws an error, its own promise is rejected, and nobody sees it. The outer promise then waits for ever. If you already have promises, you do not need `new Promise` at all.' } }
+          { think: { q: 'Is `new Promise(async (resolve, reject) => { … })` a good idea?', a: 'No. If the async function throws an error, its own promise is rejected, and nobody sees it. The outer promise then waits forever. If you already have promises, you do not need `new Promise` at all.' } }
         ]
       },
       {
@@ -120,7 +120,7 @@
             ['  });', 'The end of `return new Promise((resolve, reject) =>`.'],
             ['}', 'The end of `function wait(ms, { signal } = {})`.']
           ] } },
-          'Both lines in `stop` are important. If you only clear the timer, the promise never settles, and an `await` waits for ever. If you only reject, the timer keeps running for nothing.',
+          'Both lines in `stop` are important. If you only clear the timer, the promise never settles, and an `await` waits forever. If you only reject, the timer keeps running for nothing.',
           { play: { id: 'cancel', title: 'Try it: cancel in time', task: 'Cancel after 80 ms instead of 10. What is printed then?', js: "function wait(ms, { signal } = {}) {\n  return new Promise((resolve, reject) => {\n    const id = setTimeout(() => resolve('done after ' + ms), ms);\n    signal?.addEventListener('abort', () => { clearTimeout(id); reject(signal.reason); }, { once: true });\n  });\n}\nconst controller = new AbortController();\nwait(50, { signal: controller.signal }).then(console.log, e => console.log('stopped:', e.name));\nsetTimeout(() => controller.abort(), 10);" } },
           '`fetch` takes the same signal. So one controller can stop a timer, a request and an event listener together.',
           { think: { q: 'Your general `promisify` knows nothing about cancelling. Do you extend it?', a: 'Rather not. It cannot know how each function is stopped. Write the few functions that need it by hand, as with `wait`.' } }
@@ -160,7 +160,7 @@
     ],
     follow: [
       ['How would you type it in TypeScript?', 'With a generic for the arguments and one for the value: `<A extends unknown[], T>(fn: (...args: [...A, (error: Error | null, value: T) => void]) => void) => (...args: A) => Promise<T>`. Overloads of the original function get lost, only the last one is seen.'],
-      ['What happens if the callback is never called?', 'The promise stays pending for ever, and so does the `await`. A race with a timeout protects against this.'],
+      ['What happens if the callback is never called?', 'The promise stays pending forever, and so does the `await`. A race with a timeout protects against this.'],
       ['Why not simply make the function `async`?', '`async` does not wait for a callback. The function would return at once, with `undefined`. Something has to connect the callback with a promise, and that is `new Promise`.'],
       ['How do you wait for an event once?', '`new Promise(resolve => element.addEventListener("load", resolve, { once: true }))`. For an image there is also `img.decode()`, which returns a promise itself.'],
       ['When does the code inside `new Promise` run?', 'At once, before `new Promise` returns. Only the functions in `then` run later, as microtasks.'],
@@ -171,7 +171,7 @@
       ['Where does promisify put its own callback?', 'Behind all other arguments.'],
       ['How many times can a promise report a result?', 'Once.'],
       ['Why does the wrapper use `fn.call(this, …)`?', 'So that a method keeps its object.'],
-      ['Can `setTimeout` be promisified with the general helper?', 'No. Its callback stands in the first place.'],
+      ['Can `setTimeout` be promisified with the general helper?', 'No. Its callback is in the first place.'],
       ['`resolve(1); reject(new Error())`: what happens?', 'The promise is fulfilled with 1. The second call is ignored.']
     ],
     takeaways: [

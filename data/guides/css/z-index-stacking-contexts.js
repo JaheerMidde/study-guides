@@ -35,10 +35,10 @@
       {
         title: 'When does z-index work at all?',
         body: [
-          { word: ['z-index', 'Larger numbers lie further in front. Without a number, whatever comes **later** in the HTML lies on top.'] },
+          { word: ['z-index', 'Larger numbers lie further in front. Without a number, whatever comes **later** in the HTML is on top.'] },
           { word: ['Positioned', '`z-index` only works if the element has a `position` such as `relative`, `absolute`, `fixed` or `sticky`. Exception: children of flex and grid.'] },
           { play: { id: 'pos', title: 'Try it: the number without an effect', html: "<div class=\"a\">A</div>\n<div class=\"b\">B</div>\n\n<style>\n  div { width: 90px; height: 60px; padding: 8px; color: black; }\n  .a { background: gold; z-index: 5; }\n  .b { background: lightblue; margin: -40px 0 0 40px; }\n</style>", task: 'A has the larger number, but lies below. Add `position: relative` to `.a`.', solution: "<div class=\"a\">A</div>\n<div class=\"b\">B</div>\n\n<style>\n  div { width: 90px; height: 60px; padding: 8px; color: black; }\n  .a { background: gold; z-index: 5; position: relative; }\n  .b { background: lightblue; margin: -40px 0 0 40px; }\n</style>", height: 150 } },
-          { think: { q: 'Two elements both have `z-index: 1`. Which one lies on top?', a: 'The one that comes later in the HTML.' } }
+          { think: { q: 'Two elements both have `z-index: 1`. Which one is on top?', a: 'The one that comes later in the HTML.' } }
         ]
       },
       {
@@ -135,7 +135,7 @@
     ],
     deeper: [
       { title: 'Animations that never end', body: [
-        'With `animation-fill-mode: both` or `forwards`, the last state is held on to. If it contains a `transform` or `opacity`, the element remains a group for ever, even if the computed value is `opacity: 1`.'
+        'With `animation-fill-mode: both` or `forwards`, the last state is held on to. If it contains a `transform` or `opacity`, the element remains a group forever, even if the computed value is `opacity: 1`.'
       ] },
       { title: 'Few numbers, with names', body: [
         'If you need levels, define them once: `--z-header: 10; --z-toast: 20;`. Then nobody has to guess, and there is no race of numbers.'
@@ -144,7 +144,7 @@
         'An element with `transform` also catches `position: fixed` inside it. The "fixed" element then sticks to this parent, not to the window.'
       ] },
       { title: 'Order in the top layer', body: [
-        'There, no number counts either. Whatever was opened last lies on top.'
+        'There, no number counts either. Whatever was opened last is on top.'
       ] }
     ],
     walk: [
@@ -181,7 +181,7 @@
       ['What does `z-index` need so that it works?', 'A `position` other than `static`, or a flex or grid parent.'],
       ['What is a stacking context?', 'A group whose numbers only count inside.'],
       ['Name three properties that create one by accident.', '`opacity`, `transform`, `filter`.'],
-      ['Same level: who lies on top?', 'The element that comes later in the HTML.'],
+      ['Same level: who is on top?', 'The element that comes later in the HTML.'],
       ['The menu ends exactly at the edge of the card. Reason?', '`overflow: hidden` on a parent.'],
       ['What lies above every `z-index`?', 'The top layer: `<dialog>` and popovers.'],
       ['What does `isolation: isolate` do?', 'It makes the element a group. The numbers inside can no longer disturb anybody outside.']

@@ -61,7 +61,7 @@
             ['`+`', 'the thing before it, once or more', '`[,;\\s]+` fits ", " as a whole'],
             ['`[^\\s@]`', 'one character that is **not** in the list', 'a letter, a digit, a dot'],
             ['`\\.`', 'a real dot. Without `\\` a dot means "any character".', '`.`'],
-            ['`^` and `$`', 'the beginning and the end of the text', 'nothing may stand before or after it']
+            ['`^` and `$`', 'the beginning and the end of the text', 'nothing may be before or after it']
           ] } },
           'Now the second one, from left to right. After the beginning come some characters without space and without `@`. Then `@`, again such characters, a dot, again some, and the end.',
           { play: { id: 'regex', title: 'Try it: does it fit?', task: 'Remove `^` and `$`. What happens to the fourth line?', js: "const isEmail = text => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(text);\nfor (const text of ['asha@example.com', 'asha@example', 'asha example.com', 'to: asha@example.com', 'a@b@c.com', 'asha.rao+shop@mail.example.com'])\n  console.log(isEmail(text) ? 'fits    ' : 'does not', text);\n\nconsole.log('a, b;c\\n d'.split(/[,;\\s]+/));" } },
@@ -256,7 +256,7 @@
       'Expect partly failed sending, and leave exactly the failed ones on the page.',
       'Limit sending on the server: this field writes to strangers.',
       'Pass splitting and checking as functions, and the same field serves tags and skills.',
-      'Ask whether eighty values belong into chips before you build arrow keys for them.'
+      'Ask whether eighty values belong in chips before you build arrow keys for them.'
     ],
     sources: [
       ['HTML Standard: text state of input, value sanitisation', 'https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search)'],

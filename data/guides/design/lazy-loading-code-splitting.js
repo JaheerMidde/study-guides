@@ -59,7 +59,7 @@
         body: [
           { word: ['Lazy loading', 'For components, React has the function `lazy`.'] },
           { word: ['Suspense', 'It needs a `fallback`: what is shown in the meantime.'] },
-          { code: { label: 'a page is loaded later', lang: 'jsx', src: "import { lazy, Suspense } from 'react';\n\nconst Report = lazy(() => import('./Report.jsx'));\n\nfunction App() {\n  const [open, setOpen] = useState(false);\n  return (\n    <>\n      <button onClick={() => setOpen(true)}>Show report</button>\n      {open && (\n        <Suspense fallback={<p>Loading the report…</p>}>\n          <Report />\n        </Suspense>\n      )}\n    </>\n  );\n}", notes: ['**`lazy` stands outside** of the component. Inside, it would be a new component at each render.', '**`Report.jsx` needs a `export default`**.'] } },
+          { code: { label: 'a page is loaded later', lang: 'jsx', src: "import { lazy, Suspense } from 'react';\n\nconst Report = lazy(() => import('./Report.jsx'));\n\nfunction App() {\n  const [open, setOpen] = useState(false);\n  return (\n    <>\n      <button onClick={() => setOpen(true)}>Show report</button>\n      {open && (\n        <Suspense fallback={<p>Loading the report…</p>}>\n          <Report />\n        </Suspense>\n      )}\n    </>\n  );\n}", notes: ['**`lazy` is outside** of the component. Inside, it would be a new component at each render.', '**`Report.jsx` needs a `export default`**.'] } },
           'Next.js splits by page by itself. For single parts there is `dynamic(() => import(…))`.',
           { demo: 0 },
           { think: { q: 'What is the best first place to cut?', a: 'Between the pages (routes). Nobody needs the code of the settings while reading the start page.' } }

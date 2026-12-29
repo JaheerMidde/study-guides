@@ -97,7 +97,7 @@
           ] } },
           { play: { id: 'cite', title: 'Try it: make links out of numbers', task: 'Add `[7]` to the text. What should happen with a number without a source?', js: "const sources = new Map([[1, { title: 'Returns', url: '/help/returns' }], [2, { title: 'Shipping', url: '/help/shipping' }]]);\nfunction parts(text) {\n  return text.split(/(\\[\\d+\\])/).filter(Boolean).map(piece => {\n    const n = Number(piece.match(/^\\[(\\d+)\\]$/)?.[1]);\n    if (!n) return { text: piece };\n    const source = sources.get(n);\n    return source ? { link: n, ...source } : { text: '' };        // unknown number: leave it out\n  });\n}\nconsole.log(parts('You have 30 days [1]. Sending is free [2].'));" } },
           'In the page the number becomes a small link with a useful name: `<a href="…" aria-label="Source 1: Returns">1</a>`. A screen reader otherwise only says "link, 1".',
-          'While the answer is arriving, `[1` may stand at the end for a moment. Hold it back until the bracket is closed.',
+          'While the answer is arriving, `[1` may be at the end for a moment. Hold it back until the bracket is closed.',
           'And be honest: a source only shows where it **could** come from. Whether the document really says this, a person has to look. So make it easy: open the document at the right place, with the sentence marked.',
           { think: { q: 'The model answers without any source. What do you show?', a: '"I have found nothing about this in our help pages", or mark the answer clearly as general knowledge. Never add a source afterwards that was not used.' } }
         ]
@@ -227,7 +227,7 @@
       {
         id: 'status', viewBox: '0 0 360 160', title: 'The way of an answer',
         desc: 'From waiting to writing. From there to done, stopped or failed. From there no further.',
-        svg: frames([[0, 'The question has been sent. Nothing has come yet.'], [1, 'The first word is there. From now on text is added.'], [2, 'The end has been reached. The answer is closed for ever.'], [3, 'Or the person pressed Stop. Closed as well, the text stays.'], [4, 'Or something failed. Closed too, with "Try again".']].map(([k, t]) => [t, `${B(6, 56, 88, 44, k === 0 ? 'f-yellow' : 'f-grey', 'waiting')}${A('M94 78 H116')}${B(120, 56, 88, 44, k === 1 ? 'f-yellow' : 'f-grey', 'writing')}${A('M208 66 L250 34')}${A('M208 78 H250')}${A('M208 90 L250 122')}${B(254, 8, 98, 40, k === 2 ? 'f-green' : 'f-grey', 'done')}${B(254, 58, 98, 40, k === 3 ? 'f-yellow' : 'f-grey', 'stopped')}${B(254, 108, 98, 40, k === 4 ? 'f-red' : 'f-grey', 'failed')}`]))
+        svg: frames([[0, 'The question has been sent. Nothing has come yet.'], [1, 'The first word is there. From now on text is added.'], [2, 'The end has been reached. The answer is closed forever.'], [3, 'Or the person pressed Stop. Closed as well, the text stays.'], [4, 'Or something failed. Closed too, with "Try again".']].map(([k, t]) => [t, `${B(6, 56, 88, 44, k === 0 ? 'f-yellow' : 'f-grey', 'waiting')}${A('M94 78 H116')}${B(120, 56, 88, 44, k === 1 ? 'f-yellow' : 'f-grey', 'writing')}${A('M208 66 L250 34')}${A('M208 78 H250')}${A('M208 90 L250 122')}${B(254, 8, 98, 40, k === 2 ? 'f-green' : 'f-grey', 'done')}${B(254, 58, 98, 40, k === 3 ? 'f-yellow' : 'f-grey', 'stopped')}${B(254, 108, 98, 40, k === 4 ? 'f-red' : 'f-grey', 'failed')}`]))
       }
     ],
     demos: [

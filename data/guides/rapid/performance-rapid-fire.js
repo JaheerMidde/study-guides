@@ -47,7 +47,7 @@
       ] },
       { title: 'Loading: questions 6 to 10', body: [
         { word: ['TTFB', 'Good is about 0.8 seconds or less. Everything else comes on top of it.'] },
-        { think: { q: '6. How do you make the main picture appear sooner?', a: 'It must stand in the HTML, so that the browser finds it without JavaScript. Not lazy, `fetchpriority="high"`, the right size through `srcset`, a modern format, from a CDN. And nothing that blocks rendering in front of it.' } },
+        { think: { q: '6. How do you make the main picture appear sooner?', a: 'It must be in the HTML, so that the browser finds it without JavaScript. Not lazy, `fetchpriority="high"`, the right size through `srcset`, a modern format, from a CDN. And nothing that blocks rendering in front of it.' } },
         { think: { q: '7. `async`, `defer` and `type="module"`?', a: 'A plain script stops the parser. `async` loads in parallel and runs as soon as it is there, in any order: for independent scripts such as analytics. `defer` runs after the HTML has been parsed, in order. Modules are deferred by default.' } },
         { think: { q: '8. `preconnect`, `preload` and `prefetch`?', a: '`preconnect` opens the connection to another domain in advance. `preload` loads something that **this** page surely needs soon, but that the browser would find late, such as a font. `prefetch` loads something for the **next** page with low priority. Too many preloads take bandwidth from the important things.' } },
         { word: ['Tree shaking', 'Works with ES modules only, and only if a module has no side effects.'] },

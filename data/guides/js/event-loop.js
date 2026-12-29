@@ -42,7 +42,7 @@
         title: 'One worker, one thing at a time',
         body: [
           { word: ['Main thread', 'There is only one for your page.'] },
-          { word: ['Call stack', 'If `a` calls `b`, then `b` lies on top of `a`. When `b` is finished, it is taken away.'] },
+          { word: ['Call stack', 'If `a` calls `b`, then `b` is on top of `a`. When `b` is finished, it is taken away.'] },
           'A function that has started always runs **to its end**. Nothing can come in between, no click and no timer.',
           { play: { id: 'block', title: 'Try it: the timer has to wait', wait: 400, js: "const start = performance.now();\nconst since = () => Math.floor((performance.now() - start) / 50) * 50;\n\nsetTimeout(() => console.log('timer after about', since(), 'ms'), 50);\n\nwhile (performance.now() - start < 200) {\n  // work without a pause for 200 ms\n}\nconsole.log('loop finished after about', since(), 'ms');", task: 'The timer was set to 50 ms. Why does it come only after 200 ms?' } },
           'During these 200 ms, the page does not react to anything. Exactly this is meant by "the page freezes".',
@@ -81,7 +81,7 @@
           { play: { id: 'await', title: 'Try it: what runs when?', wait: 100, js: "async function load() {\n  console.log('B');\n  await null;\n  console.log('D');\n}\n\nconsole.log('A');\nload();\nconsole.log('C');", task: 'Delete the word `await`. What changes in the order?' } },
           'So `async` does **not** mean "in the background". A heavy loop in an `async` function freezes the page exactly like any other one.',
           { demo: 0 },
-          { think: { q: 'In which order: `await`, timer, normal code after the call?', a: 'First the normal code, then what stands after the `await` (microtask), then the timer (task).' } }
+          { think: { q: 'In which order: `await`, timer, normal code after the call?', a: 'First the normal code, then what is after the `await` (microtask), then the timer (task).' } }
         ]
       },
       {
@@ -159,7 +159,7 @@
     ],
     mistakes: [
       { wrong: '`setTimeout(fn, 0)` runs immediately.', right: 'It runs in a later task, after the present code and after all microtasks.' },
-      { wrong: '`async` functions run in the background.', right: 'They run on the main thread. Only what stands after `await` comes later.' },
+      { wrong: '`async` functions run in the background.', right: 'They run on the main thread. Only what is after `await` comes later.' },
       { wrong: '`await Promise.resolve()` lets the page breathe.', right: 'No, that is a microtask. You need a new task.' },
       { wrong: 'The browser draws after every line that changes something.', right: 'It draws between tasks.' },
       { wrong: 'A timer with 1000 comes after exactly one second.', right: 'At the earliest after one second.' },

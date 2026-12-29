@@ -102,7 +102,7 @@
           { word: ['Debounce', 'After a pause of 300 milliseconds, the draft goes into the address.'] },
           { lines: { title: 'SearchField.jsx', lang: 'jsx', rows: [
             ['function SearchField({ q, onSearch }) {', '`q` is the search text from the address. `onSearch` writes a new one into it.'],
-            ['  const [draft, setDraft] = useState(q);', 'The draft is what stands in the field at this moment.'],
+            ['  const [draft, setDraft] = useState(q);', 'The draft is what is in the field at this moment.'],
             ['  useEffect(() => { setDraft(q); }, [q]);', 'If the address changes from outside, for example with Back, the field follows.'],
             ['  useEffect(() => {', 'The second effect waits until the user pauses.'],
             ['    if (draft.trim() === q) return;', 'Nothing new to search for, so do nothing.'],

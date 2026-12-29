@@ -224,7 +224,7 @@
       {
         id: 'layer', viewBox: '0 0 360 170', title: 'A layer over the truth',
         desc: 'Real 2, guess +1 on top, shown 3. After refusal the layer is gone: 2. After success: real 3.',
-        caption: 'The guess never changes the real number. It only lies on top.',
+        caption: 'The guess never changes the real number. It only is on top.',
         svg: `${B(8, 78, 96, 44, 'f-blue', 'real 2')}${B(8, 28, 96, 40, 'f-yellow d-dash', 'guess +1')}${T(56, 148, 'shown: 3', 'd-bold d-mid')}${A('M108 56 L148 38')}${A('M108 94 L148 112')}${B(154, 14, 88, 46, 'f-blue', 'real 2')}${T(300, 34, 'refused', 'd-bold d-mid')}${T(300, 52, 'layer gone', 'd-dim d-small d-mid')}${B(154, 90, 88, 46, 'f-green', 'real 3')}${T(300, 110, 'saved', 'd-bold d-mid')}${T(300, 128, 'layer gone, too', 'd-dim d-small d-mid')}`
       }
     ],

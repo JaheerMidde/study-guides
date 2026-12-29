@@ -145,7 +145,7 @@
           { word: ['pagehide', '**Open connections**, such as a socket. Close them in `pagehide`:'] },
           { code: { label: 'connection.js', lang: 'js', src: "let socket;\nconst connect = () => { socket = new WebSocket('wss://example.com/live'); };\n\naddEventListener('pagehide', () => socket?.close());\naddEventListener('pageshow', event => { if (event.persisted) connect(); });\nconnect();" } },
           'You find the reasons in the developer tools: Application, "Back/forward cache", press "Test".',
-          { think: { q: 'Why did `unload` become such a problem?', a: 'It says: "The page ends for ever now." Freezing means: "Perhaps it comes back." The two exclude each other. On phones `unload` never came reliably anyway.' } }
+          { think: { q: 'Why did `unload` become such a problem?', a: 'It says: "The page ends forever now." Freezing means: "Perhaps it comes back." The two exclude each other. On phones `unload` never came reliably anyway.' } }
         ]
       },
       {

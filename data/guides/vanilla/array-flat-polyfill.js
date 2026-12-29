@@ -63,7 +63,7 @@
             ['  return result;', 'Give back the result.'],
             ['}', 'The end.']
           ] } },
-          { word: ['Base case', 'Here: the item is not an array, or `depth` is 0. Without a base case, the function would call itself for ever.'] },
+          { word: ['Base case', 'Here: the item is not an array, or `depth` is 0. Without a base case, the function would call itself forever.'] },
           { figure: 'calls' },
           { demo: 0 },
           { play: { id: 'rec', title: 'Try it', task: 'Add `console.log(\'open\', list, \'depth\', depth);` as the first line of the function. So you see each call.', js: "function flatten(list, depth = 1) {\n  const result = [];\n  for (const item of list) {\n    if (Array.isArray(item) && depth > 0) {\n      result.push(...flatten(item, depth - 1));\n    } else {\n      result.push(item);\n    }\n  }\n  return result;\n}\n\nconsole.log(flatten([1, [2, [3]]]));\nconsole.log(flatten([1, [2, [3]]], 2));", solution: "function flatten(list, depth = 1) {\n  console.log('open', list, 'depth', depth);\n  const result = [];\n  for (const item of list) {\n    if (Array.isArray(item) && depth > 0) {\n      result.push(...flatten(item, depth - 1));\n    } else {\n      result.push(item);\n    }\n  }\n  return result;\n}\n\nconsole.log(flatten([1, [2, [3]]], 2));" } },

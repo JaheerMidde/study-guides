@@ -118,7 +118,7 @@
         body: [
           { word: ['Reassignment', '`const` forbids exactly this: the name gets no second value.'] },
           { lines: { lang: 'js', rows: [
-            ["const user = { name: 'Asha' };", '`user` points to this object, for ever.'],
+            ["const user = { name: 'Asha' };", '`user` points to this object, forever.'],
             ["user.name = 'Ravi';", 'Allowed. The object changes, but `user` still points to it.'],
             ["user = { name: 'Meena' };", 'Error: `Assignment to constant variable.`']
           ] } },
@@ -199,7 +199,7 @@
       ['What happens if you assign a value to a name that was never declared?', 'In loose code, a property of the global object is created. In strict mode, and so in every module, it is a `ReferenceError`.']
     ],
     quiz: [
-      ['Where is a `var` valid that stands in an `if` inside a function?', 'In the whole function.'],
+      ['Where is a `var` valid that is in an `if` inside a function?', 'In the whole function.'],
       ['What does `console.log(a); var a = 1;` show?', '`undefined`.'],
       ['And `console.log(a); let a = 1;`?', 'A `ReferenceError`, because of the temporal dead zone.'],
       ['`const a = []; a.push(1);` Is that allowed?', 'Yes. The array changes, but the name points to the same one.'],

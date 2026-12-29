@@ -106,7 +106,7 @@
       {
         title: 'How does the new memory work?',
         body: [
-          'Before version 5, a selector remembered **one** answer. Three groups on the page threw each other out all the time. The new one remembers an answer for each argument. Does the memory then not grow for ever?',
+          'Before version 5, a selector remembered **one** answer. Three groups on the page threw each other out all the time. The new one remembers an answer for each argument. Does the memory then not grow forever?',
           { word: ['weakMapMemoize', 'It builds a small tree: one level for each argument. For objects it uses a `WeakMap`, for texts and numbers an ordinary `Map`.'] },
           'The difference between the two maps is important:',
           { table: { title: 'Two kinds of Map', head: ['', '`Map`', '`WeakMap`'], rows: [

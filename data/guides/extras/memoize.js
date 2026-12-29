@@ -128,7 +128,7 @@
         ]
       },
       {
-        title: 'The memory must not grow for ever',
+        title: 'The memory must not grow forever',
         body: [
           'A `Map` forgets nothing. If the function gets a different input each time, for example the text of a search field, it grows until the page is slow.',
           { word: ['LRU', '"Least recently used": the entry that has not been used for the longest time goes out.'] },
@@ -155,7 +155,7 @@
             ['    if (!cache.has(id)) {', 'Not yet asked:'],
             ['      const promise = fn(id);', 'Start it.'],
             ['      cache.set(id, promise);', 'Store the promise **at once**, not after waiting.'],
-            ['      promise.catch(() => cache.delete(id));', 'If it fails: forget it. Otherwise the error would stay for ever.'],
+            ['      promise.catch(() => cache.delete(id));', 'If it fails: forget it. Otherwise the error would stay forever.'],
             ['    }', 'The end of the check. From here on the promise is surely in the Map.'],
             ['    return cache.get(id);', 'All get the same promise.'],
             ['  };', 'The end of the new function.'],

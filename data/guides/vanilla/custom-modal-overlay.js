@@ -72,14 +72,14 @@
             ['aria-labelledby="t"', 'The name.'],
             ['tabindex="-1"', 'The box can receive the focus by script if there is no button.']
           ] } },
-          'The window stands directly in `<body>`, **beside** the page and not inside it. You will see why in the next step.',
+          'The window is directly in `<body>`, **beside** the page and not inside it. You will see why in the next step.',
           { think: { q: 'Why does `aria-modal` alone not help keyboard users?', a: 'It changes only what a screen reader announces. Tab still wanders into the page behind.' } }
         ]
       },
       {
         title: 'Block the page, hold the focus',
         body: [
-          { word: ['inert', '`main.inert = true` blocks everything in it: no click, no Tab, invisible for the screen reader. Therefore the window must stand beside it.'] },
+          { word: ['inert', '`main.inert = true` blocks everything in it: no click, no Tab, invisible for the screen reader. Therefore the window must be beside it.'] },
           { word: ['Focus', '`box.querySelector(\'button\').focus()` moves it in.'] },
           { word: ['Focus trap', 'After the last button, Tab should go to the first one again. So we handle only the **two ends**:'] },
           { stepper: 'trap' },
@@ -127,7 +127,7 @@
             ['Promise.allSettled(…)', 'Wait for all of them. `allSettled`, because the promise **fails** if an animation is cancelled, and the box must go then as well.'],
             ['an empty list', 'If there is no animation, it is finished at once. So this also works for people who have switched off motion.']
           ] } },
-          '**Why not `setTimeout(remove, 300)`?** Then the time stands in two places, in the CSS and in the script. Someone changes one of them, and the box disappears too early or hangs around. The event `animationend` has another trap: without an animation it **never** comes, and the box stays for ever.',
+          '**Why not `setTimeout(remove, 300)`?** Then the time is in two places, in the CSS and in the script. Someone changes one of them, and the box disappears too early or hangs around. The event `animationend` has another trap: without an animation it **never** comes, and the box stays forever.',
           'Note the order: unlock the page and return the focus **at once**, not only after the animation. The user should not have to wait for a decoration.',
           '**With `<dialog>`** there is a way in CSS alone. The difficulty is that `close()` sets `display: none` at once, and `display` has no steps in between:',
           { word: ['allow-discrete', 'Tells the browser: switch `display` only at the **end** of the transition when closing. Until then the window stays visible and can fade.'] },
@@ -171,7 +171,7 @@
     ],
     say: [
       'In a project I use `<dialog>` with showModal. It gives me the top layer, the blocked page, Escape, and the focus going in and back. I add a name and block scrolling.',
-      'By hand, the window stands beside the page in body, with role dialog, aria-modal and a name. The page becomes inert, the focus moves in, and I handle Tab only at the two ends.',
+      'By hand, the window is beside the page in body, with role dialog, aria-modal and a name. The page becomes inert, the focus moves in, and I handle Tab only at the two ends.',
       'There is a single close function. It does the cleanup, removes `inert`, and only then returns the focus. For a click outside I check pressing and releasing, so that nobody loses text while marking it.'
     ],
     follow: [

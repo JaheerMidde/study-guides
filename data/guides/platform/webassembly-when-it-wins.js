@@ -154,7 +154,7 @@
     mistakes: [
       { wrong: '"WebAssembly is faster than JavaScript."', right: 'Sometimes. Measure the whole way.' },
       { wrong: '"It runs in the background."', right: 'It runs on the thread that calls it. Put it in a worker.' },
-      { wrong: 'Keeping one view of the memory for ever.', right: 'After growing it is empty. Make it again before each use.' },
+      { wrong: 'Keeping one view of the memory forever.', right: 'After growing it is empty. Make it again before each use.' },
       { wrong: 'One call for each pixel or word.', right: 'One call for everything.' },
       { wrong: '`\'unsafe-eval\'` in the CSP.', right: '`\'wasm-unsafe-eval\'` is enough.' }
     ],

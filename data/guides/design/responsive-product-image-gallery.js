@@ -124,7 +124,7 @@
     ],
     deeper: [
       { title: 'A blurred preview', body: [
-        'A tiny picture of 20 pixels, enlarged and blurred, can stand in the box until the real one arrives. It shows colours at once. It costs some bytes in the HTML, so only for the large photo.'
+        'A tiny picture of 20 pixels, enlarged and blurred, can be in the box until the real one arrives. It shows colours at once. It costs some bytes in the HTML, so only for the large photo.'
       ] },
       { title: 'Different picture cut', body: [
         'If the phone should get a differently cut picture, use `<source media="(width < 700px)">`. This is called art direction. `srcset` with `w` always means the **same** picture.'

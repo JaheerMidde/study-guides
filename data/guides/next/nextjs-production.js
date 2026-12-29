@@ -80,7 +80,7 @@
         body: [
           'The same package should run for testing and for the real visitors. So it must read its settings when it **runs**. But Next.js prepares many pages while building. Then it also reads the settings at that moment:',
           { table: { title: 'When is it read?', head: ['Where?', 'At which time?'], rows: [
-            ['`process.env.NEXT_PUBLIC_API` anywhere', 'while building, fixed for ever'],
+            ['`process.env.NEXT_PUBLIC_API` anywhere', 'while building, fixed forever'],
             ['`process.env.API` in a **static** page', 'also while building, because the page is made then'],
             ['`process.env.API` in a dynamic page, an action or a route', 'while running']
           ] } },

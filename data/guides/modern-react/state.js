@@ -139,10 +139,10 @@
       {
         title: 'How long does a state live?',
         body: [
-          'React does not store the state under the name of your variable. It stores it under the **place** of the component in the tree. As long as the same component stands at the same place, the state stays.',
+          'React does not store the state under the name of your variable. It stores it under the **place** of the component in the tree. As long as the same component is at the same place, the state stays.',
           { table: { title: 'Kept or lost?', head: ['What happens', 'The state'], rows: [
             ['the component renders again, with other props', 'stays'],
-            ['it is removed: `{open && <Form />}` with `open` = false', 'is gone for ever'],
+            ['it is removed: `{open && <Form />}` with `open` = false', 'is gone forever'],
             ['at the same place there is now another component', 'is gone'],
             ['the `key` changes', 'is gone, the component begins again']
           ] } },
@@ -152,7 +152,7 @@
         ]
       },
       {
-        title: 'What does not belong into the state?',
+        title: 'What does not belong in the state?',
         body: [
           'Beginners put everything into the state. Then two values can say different things. Ask of each value: **can I calculate it from something that is already there?**',
           { lines: { title: 'Too much state', lang: 'jsx', rows: [

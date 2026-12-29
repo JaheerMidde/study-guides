@@ -82,7 +82,7 @@
           { figure: 'scripts' },
           { table: { title: 'The ways to load a script', head: ['Tag', 'Does the parser wait?', 'When does it run?'], rows: [['`<script src>`', '**Yes**', 'At once'], ['`<script async src>`', 'Not for the loading', 'As soon as it is there, in any order'], ['`<script defer src>`', 'No', 'After the parsing, in the right order'], ['`<script type="module">`', 'No', 'Like `defer`']] } },
           'For your own code, `defer` is nearly always right. `async` fits for scripts that need nobody, for example a counter for visitors.',
-          'And the trap: a script can ask for styles. So a normal script also waits for all **CSS** that stands before it. Slow CSS then stops the parser too.',
+          'And the trap: a script can ask for styles. So a normal script also waits for all **CSS** that comes before it. Slow CSS then stops the parser too.',
           { demo: 0 },
           { think: { q: 'Two scripts: `library.js` and `app.js`, which needs the library. Why is `async` dangerous here?', a: 'If `app.js` arrives first, it runs first, and the library is missing. `defer` keeps the order.' } }
         ]
@@ -200,7 +200,7 @@
           function draw() {
             const s = $('.cp-s').value, css = $('.cp-c').checked ? 0 : 300, parser = s === 'n' ? Math.max(500, css) + 100 : 0, t = Math.max(css, parser + 100);
             G.put($('.cp-t'), t); $('.cp-f').style.transform = 'scaleX(' + t / 700 + ')';
-            G.put($('.cp-r'), s === 'n' ? 'The parser stands still until the script has been loaded and run. There is no body yet, so there is nothing to draw.' : css ? 'Now only the CSS blocks the picture.' : 'Nothing blocks any more. The first picture comes as soon as the HTML has been read.');
+            G.put($('.cp-r'), s === 'n' ? 'The parser waits until the script has been loaded and run. There is no body yet, so there is nothing to draw.' : css ? 'Now only the CSS blocks the picture.' : 'Nothing blocks any more. The first picture comes as soon as the HTML has been read.');
           }
           $('.cp-s').addEventListener('change', draw); $('.cp-c').addEventListener('change', draw); draw();
         },

@@ -151,11 +151,11 @@
             ['  heading="Products"', 'Text, becomes an attribute here.'],
             ['  items={items}', 'The element has a setter, so it is set as a property.'],
             ['  onpick={e => open(e.detail.id)}', '`on` plus the exact name of the event.'],
-            ['/>', 'No children here. What stands between the tags would go into the slot.']
+            ['/>', 'No children here. What is between the tags would go into the slot.']
           ] } },
           'For the user this should feel like an ordinary component. So deliver **types** with it: which attributes, which properties, which events. Otherwise everybody has to guess.',
           'Who is in charge of a value must also be clear. If React sets `items`, the element must not change this list by itself. It reports what the person wants, and React hands in the new list.',
-          { think: { q: 'A label stands outside in the page, the input field in the shadow DOM. Does `<label for="…">` find it?', a: 'No. Ids do not work across the wall of the shadow DOM. So put both on the same side: both inside, or leave the input in the light DOM.' } }
+          { think: { q: 'A label is outside in the page, the input field in the shadow DOM. Does `<label for="…">` find it?', a: 'No. Ids do not work across the wall of the shadow DOM. So put both on the same side: both inside, or leave the input in the light DOM.' } }
         ]
       },
       {
@@ -191,7 +191,7 @@
       { code: { label: 'define.js', lang: 'js', src: "// Registers once. A second, different version is reported instead of silently ignored.\nexport function define(name, Class, report = console.warn) {\n  const there = customElements.get(name);\n  if (!there) { customElements.define(name, Class); return true; }\n  if (there.version !== Class.version) report(`<${name}>: ${there.version} is already here, ${Class.version} is not used`);\n  return false;\n}" } },
       { lines: { title: 'What to notice', lang: 'js', rows: [
         ['this.shadowRoot ?? …', 'Works with and without HTML from the server.'],
-        ["document.createElement('slot')", 'No list yet: show what stands between the tags.'],
+        ["document.createElement('slot')", 'No list yet: show what is between the tags.'],
         ["title.part = 'title'", 'The one part that may be styled from outside.'],
         ['detail: { id: item.id }', 'Only what others need. More would be a promise.']
       ] } }
@@ -208,7 +208,7 @@
     say: [
       'First I ask how many frameworks and kinds of pages there are. With several, web components are a good basis for the small shared parts. With only one I take components of that framework.',
       'The interface has three doors: text as attributes, lists as properties, news as events with `bubbles` and `composed`. React 19 sets properties by itself if the element has them.',
-      'For the first picture the real content stands between the tags, or the server sends a declarative shadow root. Values that were set before the script arrived are rescued in `connectedCallback`, or Lit does it.',
+      'For the first picture the real content is between the tags, or the server sends a declarative shadow root. Values that were set before the script arrived are rescued in `connectedCallback`, or Lit does it.',
       'In operation the main trap is that names belong to the whole page. So one place loads the elements, and registering compares versions and warns.'
     ],
     follow: [
@@ -224,7 +224,7 @@
       ['Which type does an attribute have?', 'Always text.'],
       ['What does `composed: true` do?', 'The event may leave the shadow DOM.'],
       ['Why is a value that was set too early invisible to the setter?', 'It lies as an ordinary property on the object, in front of the setter of the class.'],
-      ['What can people read before the script arrives?', 'What stands between the tags, the light DOM.'],
+      ['What can people read before the script arrives?', 'What is between the tags, the light DOM.'],
       ['Two versions with the same name: which one wins?', 'The one that is registered first.'],
       ['You set three Lit properties one after the other. How often is it drawn?', 'Once. The changes are collected until the end of the present code.']
     ],
@@ -239,7 +239,7 @@
       {
         id: 'doors', viewBox: '0 0 360 210', title: 'Three doors',
         desc: 'Attributes and properties go into the element, events come out.',
-        caption: 'Whatever stands outside, React, Vue or plain HTML: it uses the same three doors.',
+        caption: 'Whatever is outside, React, Vue or plain HTML: it uses the same three doors.',
         svg: `${B(8, 20, 96, 40, 'f-blue', 'React')}${B(8, 84, 96, 40, 'f-blue', 'Vue')}${B(8, 148, 96, 40, 'f-blue', 'HTML')}<rect class="f-green" x="236" y="20" width="116" height="168" rx="8"/>${T(294, 98, 'shop-list', 'd-bold d-mid')}${T(294, 118, 'one element', 'd-dim d-small d-mid')}${A('M110 48 H230')}${T(170, 40, 'attribute: text', 'd-dim d-small d-mid')}${A('M110 104 H230')}${T(170, 96, 'property: list', 'd-dim d-small d-mid')}${A('M230 168 H110')}${T(170, 160, 'event: pick', 'd-dim d-small d-mid')}`
       }
     ],

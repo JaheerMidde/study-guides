@@ -192,7 +192,7 @@
       { wrong: 'Writing the loop with `var` and wondering about the same number.', right: 'Use `let`. Then each round has its own variable.' },
       { wrong: 'A closure is a special kind of function that you must create.', right: 'Every function that uses variables from outside is one.' },
       { wrong: 'Forgetting to remove listeners.', right: 'They keep their variables alive. Remove them when you no longer need them.' },
-      { wrong: 'Memoizing a function that reads the time or asks a server.', right: 'It would give the old answer for ever. Memoize only pure functions.' }
+      { wrong: 'Memoizing a function that reads the time or asks a server.', right: 'It would give the old answer forever. Memoize only pure functions.' }
     ],
     say: [
       'A closure is a function together with the variables of the place where it was written. It can use them even when the outer function has already ended.',

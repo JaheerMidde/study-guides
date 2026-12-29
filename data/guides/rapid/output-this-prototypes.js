@@ -34,9 +34,9 @@
     ],
     lesson: [
       { title: 'With a dot, and without', body: [
-        { word: ['this', 'In `shop.hello()`, `this` is what stands to the left of the dot. In a bare `hello()` nothing stands there.'] },
+        { word: ['this', 'In `shop.hello()`, `this` is what is to the left of the dot. In a bare `hello()` nothing is there.'] },
         { word: ['Strict mode', 'In a bare call, `this` is `undefined` in strict mode. Without it, `this` is the global object, in a browser `window`.'] },
-        { play: { id: 'q1', title: 'Question 1', task: 'It is the same function three times. What stands to the left of the dot?', js: '\'use strict\';\nconst user = {\n  name: \'Asha\',\n  hi() { return this === undefined ? \'no this\' : this.name; }\n};\nconst hi = user.hi;\nconst other = { name: \'Ravi\', hi };\nconsole.log(user.hi());\nconsole.log(hi());\nconsole.log(other.hi());' } },
+        { play: { id: 'q1', title: 'Question 1', task: 'It is the same function three times. What is to the left of the dot?', js: '\'use strict\';\nconst user = {\n  name: \'Asha\',\n  hi() { return this === undefined ? \'no this\' : this.name; }\n};\nconst hi = user.hi;\nconst other = { name: \'Ravi\', hi };\nconsole.log(user.hi());\nconsole.log(hi());\nconsole.log(other.hi());' } },
         { think: { q: 'Does `const hi = user.hi` remember `user`?', a: 'No. `user.hi` only reads a function out of the object. A function does not know in which object it was stored. The connection exists only in the call `user.hi()`.' } },
         { play: { id: 'q2', title: 'Question 2', task: 'Two dots in one call. Which object is `this`?', js: 'const app = {\n  name: \'app\',\n  page: { name: \'page\', show() { return this.name; } }\n};\nconsole.log(app.page.show());\nconsole.log((app.page.show)());\nconsole.log((0, app.page.show).name);' } },
         { think: { q: 'Would `(0, app.page.show)()` also print "page"?', a: 'No. The comma operator returns only the function value, without the object in front of it. So the call is a bare one. Round brackets alone, as in line 2, change nothing.' } }
@@ -46,7 +46,7 @@
         { play: { id: 'q3', title: 'Question 3', task: 'One callback is an arrow function and the other is not. Which one still finds the prefix?', js: '\'use strict\';\nconst list = {\n  prefix: \'#\',\n  items: [\'a\', \'b\'],\n  arrow() { return this.items.map(x => this.prefix + x); },\n  normal() { return this.items.map(function (x) { return this === undefined ? x : this.prefix + x; }); }\n};\nconsole.log(list.arrow());\nconsole.log(list.normal());' } },
         { think: { q: 'Who calls the function that you give to `map`?', a: '`map` itself, as a bare call `callback(x, i, array)`. A normal function therefore gets `undefined` in strict mode. The arrow function uses the `this` of the method `arrow`, and that one was called as `list.arrow()`.' } },
         { play: { id: 'q4', title: 'Question 4', task: 'Here the **method itself** is an arrow function. What is around it?', js: 'const box = {\n  size: 3,\n  bad: () => typeof this.size,\n  good() { return typeof this.size; }\n};\nconsole.log(box.bad());\nconsole.log(box.good());' } },
-        { think: { q: 'The arrow stands inside the braces of `box`. Why does it not use `box`?', a: 'The braces of an object literal are not a scope. The scope around the arrow is the script, and there `this` is `window`. `window.size` does not exist, so `typeof` gives "undefined". For methods, use the short form `good() {}`.' } }
+        { think: { q: 'The arrow is inside the braces of `box`. Why does it not use `box`?', a: 'The braces of an object literal are not a scope. The scope around the arrow is the script, and there `this` is `window`. `window.size` does not exist, so `typeof` gives "undefined". For methods, use the short form `good() {}`.' } }
       ] },
       { title: 'call, apply and bind', body: [
         '`call` and `apply` run the function at once with the `this` that you give. `bind` returns a **new** function in which `this` is fixed.',
@@ -60,7 +60,7 @@
         { play: { id: 'q7', title: 'Question 7', task: 'Two constructors have a `return`. When does it count?', js: 'function One() { this.v = 1; return { v: \'object\' }; }\nfunction Two() { this.v = 2; return \'text\'; }\nconsole.log(new One().v);\nconsole.log(new Two().v);\nconsole.log(new One() instanceof One, new Two() instanceof Two);' } },
         { think: { q: 'Which rule does `new` follow for the return value?', a: 'If the function returns an **object**, `new` gives you that object, and the one that it had created is lost. Any other return value is ignored. So `new One()` is an ordinary object without the prototype of `One`.' } },
         { play: { id: 'q8', title: 'Question 8', task: 'A method is taken out of a class. Does the class help?', js: 'class Counter {\n  n = 0;\n  up() { return this === undefined ? \'lost\' : ++this.n; }\n  safe = () => ++this.n;\n}\nconst c = new Counter();\nconst { up, safe } = c;\nconsole.log(up());\nconsole.log(safe());\nconsole.log(c.n);' } },
-        { think: { q: 'Why is `this` `undefined` in `up`, although the script has no `"use strict"`?', a: 'The code of a class is always in strict mode. `up` lies on the prototype and loses its object like any method. `safe` is a field: an arrow function that is created for each object, inside the constructor, where `this` is the new object.' } }
+        { think: { q: 'Why is `this` `undefined` in `up`, although the script has no `"use strict"`?', a: 'The code of a class is always in strict mode. `up` is on the prototype and loses its object like any method. `safe` is a field: an arrow function that is created for each object, inside the constructor, where `this` is the new object.' } }
       ] },
       { title: 'The prototype chain', body: [
         { word: ['Prototype', 'Every object has a hidden link to another object. `Object.getPrototypeOf(obj)` shows it.'] },
@@ -81,7 +81,7 @@
     ],
     deeper: [
       { title: 'The order of the four rules', body: [
-        'If several rules could apply, this order decides: `new` first, then `bind`, `call` and `apply`, then the object in front of the dot, then the bare call. An arrow function stands outside this list, because it has no `this`.',
+        'If several rules could apply, this order decides: `new` first, then `bind`, `call` and `apply`, then the object in front of the dot, then the bare call. An arrow function is outside this list, because it has no `this`.',
         'You can test the first two: `new (who.bind(a))()` creates a new object and ignores `a`. But the arguments that `bind` fixed are still used.'
       ] },
       { title: 'Who calls your callback?', body: [
@@ -90,7 +90,7 @@
       { title: 'Setters change the rule for writing', body: [
         'An assignment creates an own property only if the chain has no setter with this name. If the prototype has `set total(v)`, then `obj.total = 5` runs the setter, with `this` as `obj`. A read-only property on the prototype also stops the assignment.'
       ] },
-      { title: 'Why methods lie on the prototype', body: [
+      { title: 'Why methods are on the prototype', body: [
         'With 1,000 objects, a method on the prototype exists once. An arrow function as a class field exists 1,000 times. That is rarely a problem, but it explains why `safe` costs memory and why `super.safe()` does not work: a field is not on the prototype.'
       ] }
     ],

@@ -56,7 +56,7 @@
       {
         title: 'The component asks its box',
         body: [
-          'Now the same card stands in the wide middle **and** in the narrow side column. The window has only one width, but the card needs two designs. A media query cannot solve this.',
+          'Now the same card is in the wide middle **and** in the narrow side column. The window has only one width, but the card needs two designs. A media query cannot solve this.',
           { word: ['Container query', 'So the card asks the box in which it stands:'] },
           { lines: { title: 'Two parts', lang: 'css', rows: [
             ['.place { container-type: inline-size; }', 'This box may be asked.'],
@@ -212,7 +212,7 @@
         markup: `<div class="demo-stage"><b class="wa-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Nobody</button><button type="button" data-a="1">Window</button><button type="button" data-a="2">Container</button><button type="button" data-a="3">Person</button><button type="button" class="wa-n">Next</button></div><p class="demo-readout wa-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['nobody', 'the window', 'the container', 'the person']; const Q = [['Pictures in as many columns as fit', 0, 'auto-fit counts by itself.'], ['The menu moves from the top to the side', 1, 'The whole page is arranged differently.'], ['A card that stands in the list and in the side column', 2, 'Its place decides, not the window.'], ['An animation that makes some people feel sick', 3, 'prefers-reduced-motion is a setting.'], ['A heading that grows smoothly with the window', 0, 'clamp with vw, without any step.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['nobody', 'the window', 'the container', 'the person']; const Q = [['Pictures in as many columns as fit', 0, 'auto-fit counts by itself.'], ['The menu moves from the top to the side', 1, 'The whole page is arranged differently.'], ['A card that is in the list and in the side column', 2, 'Its place decides, not the window.'], ['An animation that makes some people feel sick', 3, 'prefers-reduced-motion is a setting.'], ['A heading that grows smoothly with the window', 0, 'clamp with vw, without any step.']]; let at = 0;
           function draw() { G.put($('.wa-q'), Q[at][0]); G.put($('.wa-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wa-r'), (+b.dataset.a === a ? 'Right. ' : 'I would ask ' + N[a] + '. ') + w); });
           $('.wa-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

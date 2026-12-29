@@ -81,7 +81,7 @@
           'An address book has groups: A, B, C. The letter should stay at the top while its names scroll past. In a normal list, one line of CSS does it: `position: sticky; top: 0`.',
           { word: ['Sticky header', 'In a virtual list this fails for two reasons. The rows are `position: absolute`, so `sticky` has no effect on them. And worse: the heading "A" is **far above**. It is removed as soon as it leaves the window.'] },
           'So calculate which heading is needed at the moment, and render it **in addition** to the visible rows:',
-          { play: { id: 'sticky', title: 'Try it: which heading stands at the top?', task: 'What appears at first = 2? And why does the list go through the headings from the back?', js: "const rows = ['A', 'Asha', 'Amit', 'B', 'Bina', 'Balu', 'Bela', 'C', 'Chitra'];\nconst headings = rows.flatMap((r, i) => r.length === 1 ? [i] : []);\nconsole.log('headings at', headings.join(', '));\n\nconst activeHeading = first => headings.findLast(i => i <= first);\n\nfor (const first of [0, 2, 4, 8]) {\n  const at = activeHeading(first);\n  console.log('first visible row', first, '(' + rows[first] + ') -> at the top:', rows[at]);\n}" } },
+          { play: { id: 'sticky', title: 'Try it: which heading is at the top?', task: 'What appears at first = 2? And why does the list go through the headings from the back?', js: "const rows = ['A', 'Asha', 'Amit', 'B', 'Bina', 'Balu', 'Bela', 'C', 'Chitra'];\nconst headings = rows.flatMap((r, i) => r.length === 1 ? [i] : []);\nconsole.log('headings at', headings.join(', '));\n\nconst activeHeading = first => headings.findLast(i => i <= first);\n\nfor (const first of [0, 2, 4, 8]) {\n  const at = activeHeading(first);\n  console.log('first visible row', first, '(' + rows[first] + ') -> at the top:', rows[at]);\n}" } },
           { lines: { title: 'In the list', lang: 'jsx', rows: [
             ['const heading = activeHeading(first);', 'The last heading that is not behind the first visible row.'],
             ['const wanted = new Set([heading, ...visible]);', 'Always create it as well, even if it is far away.'],
@@ -89,7 +89,7 @@
           ] } },
           'It must also stand **first** in the page, before the absolute rows. Otherwise `sticky` calculates its place from the wrong position. And it needs a background colour, or the names shine through.',
           'TanStack Virtual has an option for exactly this: `rangeExtractor`. You get the visible range and return the numbers that you want to have, so with the heading added.',
-          'For a **table** the head is simpler. It stands outside of the virtual rows, at the beginning of the scroll box, and is always there. There `position: sticky` works as usual.',
+          'For a **table** the head is simpler. It is outside of the virtual rows, at the beginning of the scroll box, and is always there. There `position: sticky` works as usual.',
           { think: { q: 'With many headings (10,000 groups), what do you improve in `findLast`?', a: 'It goes through all of them each time. The list is sorted, so a binary search needs only about 14 steps.' } }
         ]
       },

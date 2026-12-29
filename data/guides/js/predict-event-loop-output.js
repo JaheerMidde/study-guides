@@ -53,7 +53,7 @@
           { lines: { title: 'At once or later?', lang: 'js', rows: [
             ["new Promise(done => { console.log('A'); done(); })", 'A at once.'],
             ["async function f() { console.log('B'); await x; console.log('C'); }", 'B at once, C later.'],
-            ["await load()", '`load()` is called at once. Only what stands **below** waits.']
+            ["await load()", '`load()` is called at once. Only what is **below** waits.']
           ] } },
           { play: { id: 'sync', title: 'Try it: async functions', js: "async function shop() {\n  console.log('shop starts');\n  await basket();\n  console.log('shop goes on');\n}\nasync function basket() {\n  console.log('basket');\n}\n\nconsole.log('begin');\nshop();\nconsole.log('end');", task: 'Where in the output is "end", and why there?' } },
           { think: { q: 'What does `await 5` do, although 5 is not a promise?', a: 'It still waits for one round. Everything after it becomes an urgent job.' } }

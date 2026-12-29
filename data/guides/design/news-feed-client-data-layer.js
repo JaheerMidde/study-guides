@@ -184,7 +184,7 @@
       {
         id: 'notes', viewBox: '0 0 360 180', title: 'What does the failed like take away?',
         desc: 'Server data 12 likes 4 comments, change like. You see 13 and 4. Comment arrives, 5. Like fails: only the change goes: 12 and 5.',
-        svg: frames([['12 likes, 4 comments', 'like: on', '13 likes, 4 comments', 'You press the heart. The change stands beside the data. You see both together.', 'f-yellow'], ['12 likes, 5 comments', 'like: on', '13 likes, 5 comments', 'Meanwhile a comment arrives from the server.', 'f-yellow'], ['12 likes, 5 comments', 'failed', '12 likes, 5 comments', 'The like fails. Only the change is removed. The new comment stays.', 'f-red']].map(([a, b, c, t, k]) => [t, `${B(8, 10, 200, 50, 'f-blue', 'server', a)}${B(236, 10, 116, 50, k, 'my change', b)}${A('M108 60 L150 96')}${A('M294 60 L220 96')}${B(80, 100, 200, 50, 'f-green', 'you see', c)}`]))
+        svg: frames([['12 likes, 4 comments', 'like: on', '13 likes, 4 comments', 'You press the heart. The change is beside the data. You see both together.', 'f-yellow'], ['12 likes, 5 comments', 'like: on', '13 likes, 5 comments', 'Meanwhile a comment arrives from the server.', 'f-yellow'], ['12 likes, 5 comments', 'failed', '12 likes, 5 comments', 'The like fails. Only the change is removed. The new comment stays.', 'f-red']].map(([a, b, c, t, k]) => [t, `${B(8, 10, 200, 50, 'f-blue', 'server', a)}${B(236, 10, 116, 50, k, 'my change', b)}${A('M108 60 L150 96')}${A('M294 60 L220 96')}${B(80, 100, 200, 50, 'f-green', 'you see', c)}`]))
       }
     ],
     demos: [

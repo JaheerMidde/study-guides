@@ -46,7 +46,7 @@
           { word: ['Type', '`type Product = { price: number }` is only for the compiler. In the finished program there is no trace of it.'] },
           { word: ['typeof', 'The same word exists in both worlds:'] },
           { code: { label: 'two typeofs', lang: 'ts', src: "const pen = { name: 'Pen', price: 20 };\n\nconsole.log(typeof pen);     // JavaScript, while running: 'object'\ntype Pen = typeof pen;       // TypeScript: { name: string; price: number }" } },
-          'How do you tell them apart? If it stands after `type … =` or after a `:`, it is the one of TypeScript.',
+          'How do you tell them apart? If it comes after `type … =` or after a `:`, it is the one of TypeScript.',
           { think: { q: 'Can you loop over a type such as `\'red\' | \'green\'`?', a: 'No. It no longer exists while the program is running. For this you need a value, for example an array.' } }
         ]
       },
@@ -170,7 +170,7 @@
         'If you already have the union, use `satisfies Record<ProductName, Row>`. Then a **missing** entry is an error too.'
       ] },
       { title: 'Data from a server', body: [
-        '`as const` only works with what stands in the code. For data that is loaded you need a check while running, for example with Zod. There too, the type is derived: `z.infer<typeof schema>`.'
+        '`as const` only works with what is in the code. For data that is loaded you need a check while running, for example with Zod. There too, the type is derived: `z.infer<typeof schema>`.'
       ] }
     ],
     walk: [

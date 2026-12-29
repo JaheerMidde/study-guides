@@ -82,7 +82,7 @@
           'For normal pictures you need nothing at all: `<img loading="lazy">` does it. For other things, such as a map or a chart, you need the observer:',
           { code: { label: 'load once, then stop', lang: 'js', src: "const io = new IntersectionObserver(entries => {\n  for (const entry of entries) {\n    if (!entry.isIntersecting) continue;\n    io.unobserve(entry.target);\n    loadChart(entry.target);\n  }\n}, { rootMargin: '300px 0px' });\n\ndocument.querySelectorAll('.chart').forEach(el => io.observe(el));", notes: ['**`unobserve`**: the chart is loaded, so we do not need any more reports about it.'] } },
           'Keep the space free with a fixed height. Otherwise the page jumps when the chart arrives.',
-          { think: { q: 'Texts should fade in when they come into view. What if JavaScript does not run?', a: 'Then they stay invisible for ever. So write the texts visibly in the HTML and hide them only when the script has started.' } }
+          { think: { q: 'Texts should fade in when they come into view. What if JavaScript does not run?', a: 'Then they stay invisible forever. So write the texts visibly in the HTML and hide them only when the script has started.' } }
         ]
       },
       {

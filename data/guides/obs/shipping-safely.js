@@ -266,7 +266,7 @@
           ['Yesterday. The page and the server have the same version. Everything fits.', 'page: old', 'open since 5 PM', 'server: old', 'checkout-a1.js', 'f-green', 'it fits'],
           ['Today there is a deployment. The tab has not been reloaded.', 'page: old', 'still open', 'server: new', 'checkout-b2.js', 'f-yellow', 'nobody notices yet'],
           ['Now the person clicks on Checkout. The old page asks for its own file.', 'page: old', 'wants a1', 'server: new', 'has only b2', 'f-red', 'file not found'],
-          ['If the old files stay on the server for weeks, the old tab goes on working.', 'page: old', 'wants a1', 'server: new', 'has a1 and b2', 'f-green', 'it fits']
+          ['If the old files stay on the server for weeks, the old tab keeps working.', 'page: old', 'wants a1', 'server: new', 'has a1 and b2', 'f-green', 'it fits']
         ].map(([t, a, a2, b, b2, c, n]) => [t, B(6, 30, 140, 62, 'f-blue', a, a2) + B(214, 30, 140, 62, c, b, b2) + A('M152 61 H208') + T(180, 136, n, 'd-bold d-mid')]))
       }
     ],

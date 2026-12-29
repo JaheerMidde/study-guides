@@ -170,7 +170,7 @@
       { wrong: 'With `Strict` nothing can happen.', right: 'Every subdomain is the same site. The server must check as well.' },
       { wrong: 'A link `/delete?id=7` is practical.', right: '`GET` only reads. `Lax` sends the cookie with links.' },
       { wrong: 'Keeping the session id of before the login.', right: 'Create a new one at each login, and delete the old one.' },
-      { wrong: 'Only deleting the cookie at the logout.', right: 'End the session on the server, otherwise a copied cookie goes on working.' }
+      { wrong: 'Only deleting the cookie at the logout.', right: 'End the session on the server, otherwise a copied cookie keeps working.' }
     ],
     say: [
       'With CSRF a foreign page makes my browser send a request to a website where I am logged in. The browser attaches the cookie by itself. The page cannot read the answer, but the change has happened.',

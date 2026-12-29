@@ -151,7 +151,7 @@
         '**`new Promise(() => {})`** never ends. So Suspense keeps waiting until the page has reloaded, and no error flashes.'
       ] } },
       { code: { label: 'App.jsx', lang: 'jsx', src: "function createApp({ loadStatistics, Home }) {\n  const Statistics = lazy(loadStatistics);\n\n  return function App() {\n    const [page, setPage] = useState('home');\n    const [isPending, startPageChange] = useTransition();\n    const go = next => startPageChange(() => setPage(next));\n\n    return (\n      <>\n        <nav aria-busy={isPending}>\n          <button onClick={() => go('home')}>Home</button>\n          <button\n            onClick={() => go('statistics')}\n            onPointerEnter={loadStatistics}\n            onFocus={loadStatistics}\n          >\n            Statistics\n          </button>\n        </nav>\n        <Suspense fallback={<p>Loading…</p>}>\n          {page === 'home' ? <Home /> : <Statistics />}\n        </Suspense>\n      </>\n    );\n  };\n}", notes: [
-        '**`createApp`** is here only so that the example can be tested. In your project `lazy` simply stands at the top of the file.',
+        '**`createApp`** is here only so that the example can be tested. In your project `lazy` simply is at the top of the file.',
         '**`Home`** is imported normally, because it is needed at once.'
       ] } }
     ],

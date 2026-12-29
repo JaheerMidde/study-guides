@@ -84,7 +84,7 @@
           { word: ['Mock', '`vi.fn()` gives an empty function that remembers how often and with what it was called.'] },
           'Notice 499 and then 1: we check **directly before** and **directly at** the limit. This finds the most mistakes.',
           { demo: 0 },
-          { think: { q: 'Why `vi.useRealTimers()` in `afterEach`?', a: 'Otherwise the clock stands still in the next test too. A test that really waits would then hang until the time limit.' } }
+          { think: { q: 'Why `vi.useRealTimers()` in `afterEach`?', a: 'Otherwise the clock stops in the next test too. A test that really waits would then hang until the time limit.' } }
         ]
       },
       {
@@ -163,7 +163,7 @@
           ] } },
           '`expect.poll(() => status()).toBe(\'finished\')` does the same for a single value. Testing Library has `waitFor` and `findBy…` for elements on the page, and they work in the same way.',
           '**Two rules.** Put only checks into the function and no actions, because it runs several times: a click in it would click several times. And if you **can** wait for a promise, do that. It is quicker, and the error message is better.',
-          { think: { q: 'With fake timers, no real time passes. Does `vi.waitFor` then wait for ever?', a: 'No. Vitest notices the fake clock and moves it forward by the interval at each attempt.' } }
+          { think: { q: 'With fake timers, no real time passes. Does `vi.waitFor` then wait forever?', a: 'No. Vitest notices the fake clock and moves it forward by the interval at each attempt.' } }
         ]
       }
     ],

@@ -229,7 +229,7 @@
       {
         id: 'part', viewBox: '0 0 360 170', title: 'How one part is built',
         desc: 'A heading contains a button. The button points with aria-controls to the panel below it.',
-        caption: 'The button belongs in the heading. The panel stands next to the heading, not in it.',
+        caption: 'The button belongs in the heading. The panel is next to the heading, not in it.',
         svg: `<rect class="f-grey" x="6" y="6" width="348" height="78" rx="10"/>${T(24, 28, 'h3', 'd-bold')}${B(60, 24, 270, 46, 'f-yellow', 'button', 'aria-expanded, aria-controls')}${A('M195 86 V108')}${B(6, 112, 348, 48, 'f-blue', 'panel', 'id, hidden')}`
       }
     ],

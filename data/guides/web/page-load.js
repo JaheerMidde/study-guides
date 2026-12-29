@@ -55,7 +55,7 @@
           { word: ['IP address', 'The number of a computer on the internet, such as `192.0.2.24`. IP stands for Internet Protocol. There are also longer ones, such as `2001:db8::24`.'] },
           { word: ['DNS', 'The system that gives you the IP address for a domain. The letters stand for Domain Name System.'] },
           { figure: 'dns' },
-          '**Why not put the number into the URL?** Because the number can change. When a website moves to another server, it only changes its entry in DNS. The name stays the same, and all links go on working.',
+          '**Why not put the number into the URL?** Because the number can change. When a website moves to another server, it only changes its entry in DNS. The name stays the same, and all links keep working.',
           'No single computer knows all domains. So the answer is looked up in this order, and the search stops as soon as someone knows it:',
           { ordered: ['**The browser and your device** look into their own memory. If you visited the site a moment ago, the answer is still there.', '**The resolver** is asked next. This is a DNS server that does the search for you. Usually your internet provider runs it.', '**The resolver asks step by step.** The first server knows who is responsible for `.com`. That one knows who is responsible for `example.com`. The last one knows the IP address.'] },
           'Each answer comes with a number of seconds, called the **TTL** (time to live). For that long, everybody may keep the answer and use it again. That is why most visits need no full search.',

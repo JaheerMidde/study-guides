@@ -69,7 +69,7 @@
         body: [
           { word: ['Iterable', 'Usually an array, but a `Set` works too.'] },
           'Interviewers like the special cases. An **empty list** behaves differently each time:',
-          { table: { title: 'Empty list', head: ['Function', 'Result'], rows: [['`all([])`', '`[]`, at once'], ['`allSettled([])`', '`[]`, at once'], ['`any([])`', 'fails with an `AggregateError`'], ['`race([])`', 'waits **for ever**']] } },
+          { table: { title: 'Empty list', head: ['Function', 'Result'], rows: [['`all([])`', '`[]`, at once'], ['`allSettled([])`', '`[]`, at once'], ['`any([])`', 'fails with an `AggregateError`'], ['`race([])`', 'waits **forever**']] } },
           { think: { q: 'Why does `race([])` never become finished?', a: 'It waits for the first one that is finished. If nobody takes part, nobody can be first.' } },
           { word: ['Thenable', 'An object with a method `then`. It does not have to be a real promise.'] },
           { play: { id: 'thenable', title: 'Try it', task: 'Guess the output. The second entry is no promise at all.', js: "const thenable = {\n  then(resolve) {\n    resolve('from a thenable');\n  }\n};\n\nPromise.all([1, thenable]).then(list => console.log(list));\n\nasync function main() {\n  console.log(await thenable);\n}\nmain();" } },
@@ -178,7 +178,7 @@
       'All or one? Does one failure spoil everything? These two questions choose.',
       'The result keeps the order of the list.',
       'Combinators start nothing and cancel nothing.',
-      'Empty list: `all` gives `[]`, `any` fails, `race` waits for ever.',
+      'Empty list: `all` gives `[]`, `any` fails, `race` waits forever.',
       'Your own version: place, `Promise.resolve`, counter, `reject`.',
       'All four versions differ only in what a success and what a failure does.',
       'Every object with a method `then` counts as a promise.'

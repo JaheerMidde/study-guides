@@ -194,7 +194,7 @@
       {
         title: 'Wait without a race',
         body: [
-          { word: ['Race', 'You click and then want to wait for the answer. But perhaps it was already there before you began to wait. Then you wait for ever:'] },
+          { word: ['Race', 'You click and then want to wait for the answer. But perhaps it was already there before you began to wait. Then you wait forever:'] },
           { stepper: 'race' },
           'Therefore: **first** begin to wait, **then** click, then fetch the result:',
           { lines: { title: 'The right order', lang: 'js', rows: [
@@ -252,7 +252,7 @@
       ['Why not test everything against the real server?', 'It is slow, its data change, and I cannot order errors from it. A few such tests for the most important ways are enough.'],
       ['Would you use MSW?', 'It is good if the same replacements are also needed in unit tests and while developing. In pure Playwright tests the built-in rules are simpler.'],
       ['Where do you keep the usual answers?', 'In a fixture on the context, with small functions like `anOrder({ price: 0 })`, so that each test names only what matters to it.'],
-      ['How do you mock GraphQL when everything goes to one address?', 'I read the content of the request with `postDataJSON()` and decide by `operationName`. Everything I do not know goes on with `fallback()`.'],
+      ['How do you mock GraphQL when everything goes to one address?', 'I read the content of the request with `postDataJSON()` and decide by `operationName`. Everything I do not know continues with `fallback()`.'],
       ['How do you test a live display with WebSockets?', 'With `page.routeWebSocket`. My test plays the server, sends messages when I want, and also closes the connection once.'],
       ['How do you avoid signing in for each test?', 'One setup test signs in and saves the `storageState`. The other tests start with this file. Only the sign-in tests start empty.'],
       ['MSW or `page.route`?', 'MSW for component tests without a browser. `page.route` for journeys in a real browser. And a few tests with the real server, because the others cannot notice that both sides have drifted apart.']

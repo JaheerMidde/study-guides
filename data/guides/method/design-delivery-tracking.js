@@ -73,7 +73,7 @@
         { word: ['Map tile', 'A phone shows about 12 tiles, together about 300 kilobytes. The library for a map weighs another 200 kilobytes or more.'] },
         { ordered: ['First the HTML from the server: state, arrival time, address. This is the LCP.', 'Then the map library, only in the state "on the way", with `import()`.', 'Until then a picture of the place in the same size, so that nothing jumps.', 'If the map fails, the time and the state remain.'] },
         { word: ['Marker', 'Set the section of the map so that scooter and home are both visible. If the person moves the map, stop following, and offer a button "Show the scooter".'] },
-        { think: { q: 'How does someone use this page who cannot see the map?', a: 'The same content stands beside it as text: "On the way, about 2 kilometres away, arrives at 14:14". A region with `role="status"` announces changes of the state, not each position. The map itself is marked as decoration or gets one sentence as its name.' } }
+        { think: { q: 'How does someone use this page who cannot see the map?', a: 'The same content is beside it as text: "On the way, about 2 kilometres away, arrives at 14:14". A region with `role="status"` announces changes of the state, not each position. The map itself is marked as decoration or gets one sentence as its name.' } }
       ] },
       { title: 'Privacy', body: [
         'The position of a person at work is sensitive.',

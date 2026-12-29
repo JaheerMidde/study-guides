@@ -60,7 +60,7 @@
         body: [
           'Offline-first is not only technology. Without a network, **uncertainty** is the largest problem: "Is it saved? Do the others see it? Can I close the laptop?"',
           { table: { title: 'What does the page show?', head: ['Situation', 'Good', 'Bad'], rows: [
-            ['no network', 'small line: "Offline. You can go on working."', 'a red box over the whole page'],
+            ['no network', 'small line: "Offline. You can keep working."', 'a red box over the whole page'],
             ['a changed row', 'a small clock sign next to it, "not sent yet"', 'nothing'],
             ['three changes are waiting', '"3 changes are waiting" at a fixed place', 'only a turning wheel'],
             ['network is back', 'the signs disappear quietly', 'a message for each change'],

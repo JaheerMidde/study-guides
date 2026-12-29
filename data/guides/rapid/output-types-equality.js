@@ -70,7 +70,7 @@
         { play: { id: 'q9', title: 'Question 9', task: 'Text or number? Decide it for each line first.', js: 'console.log(\'10\' < \'9\', \'10\' < 9);\nconsole.log(\'b\' > \'a\', \'B\' > \'a\');\nconsole.log(3 > 2 > 1);\nconsole.log(null > 0, null == 0, null >= 0);' } },
         { think: { q: 'How can `null >= 0` be true, if both other comparisons are false?', a: '`>` and `>=` convert `null` to 0, and `0 >= 0` is true. `==` has the special rule that `null` equals only `null` and `undefined`, so it does not convert. The three operators use different rules.' } },
         { play: { id: 'q10', title: 'Question 10', task: '`sort` without a function has its own rule. What is it?', js: 'console.log([1, 10, 9, 2].sort());\nconsole.log([true, \'b\', 3, null, undefined, \'a\'].sort());\nconsole.log(Math.max(), Math.max(1, null, \'3\'), Math.max(1, undefined));' } },
-        { think: { q: 'What does `sort()` do with the values?', a: 'It turns each one into a string and compares the strings. So 10 stands before 2, and `null` is sorted as the text "null". `undefined` always goes to the end. For numbers, give a function: `(a, b) => a - b`.' } }
+        { think: { q: 'What does `sort()` do with the values?', a: 'It turns each one into a string and compares the strings. So 10 comes before 2, and `null` is sorted as the text "null". `undefined` always goes to the end. For numbers, give a function: `(a, b) => a - b`.' } }
       ] },
       { title: 'Numbers and typeof', body: [
         { stepper: 'steps' },

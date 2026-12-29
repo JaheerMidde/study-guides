@@ -207,7 +207,7 @@
       ['How do you navigate by code?', '`useRouter()` from `next/navigation` in the browser, `redirect()` on the server.'],
       ['What is the difference between `push` and `replace`?', '`push` adds an entry to the history, `replace` replaces the current one. For filters, `replace` is often better.'],
       ['Where does a page for "not found" belong?', 'In `not-found.jsx`. Call `notFound()` if the data does not exist.'],
-      ['Why was middleware renamed?', 'Because many confused it with the middleware of Express. "Proxy" says better that it stands in front of the app.'],
+      ['Why was middleware renamed?', 'Because many confused it with the middleware of Express. "Proxy" says better that it is in front of the app.'],
       ['What stays when you click on a `<Link>`?', 'All layouts that both addresses share, with their state. Only the different part is fetched and exchanged.'],
       ['In which order does Next.js choose a folder?', 'At each level: the exact name, then `[id]`, then `[...slug]`.']
     ],

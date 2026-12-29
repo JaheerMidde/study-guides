@@ -52,7 +52,7 @@
           { word: ['Semantic', 'Layer 2: the tasks. `--color-action`, `--color-text`, `--color-surface`. Components use only these.'] },
           { word: ['Component token', 'Layer 3, only where needed: a setting for a single component, such as `--button-background`.'] },
           { lines: { title: 'tokens.css', lang: 'css', rows: [
-            [':root {', 'The top element. What stands here is inherited by the whole page.'],
+            [':root {', 'The top element. What is here is inherited by the whole page.'],
             ['  --blue-600: #1f5fbf;', 'What it **is**.'],
             ['  --blue-300: #9cc3ff;', 'A second raw value, the lighter blue for dark areas.'],
             ['  --color-action: var(--blue-600);', 'What it is **for**.'],

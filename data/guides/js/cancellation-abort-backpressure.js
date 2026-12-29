@@ -37,7 +37,7 @@
         title: 'Ignoring is not cancelling',
         body: [
           'The simplest solution: remember which request is the newest, and throw away the answers of the others.',
-          'The screen is then right. But the old requests **go on running**: they are downloaded completely, unpacked and read. On a slow phone network they take the space away from the one that counts.',
+          'The screen is then right. But the old requests **keep running**: they are downloaded completely, unpacked and read. On a slow phone network they take the space away from the one that counts.',
           { word: ['AbortController', 'So better switch them off:'] },
           { word: ['AbortSignal', 'The controller has a `signal`. You pass it to `fetch`. If you call `abort()`, the request ends, and the promise fails.'] },
           { lines: { title: 'The search box', lang: 'js', rows: [
@@ -49,7 +49,7 @@
             ['  show(await answer.json());', ''],
             ['}', '']
           ] } },
-          { think: { q: 'Can you use the same controller for the next request?', a: 'No. Its signal remains "cancelled" for ever, and every new request with it fails at once.' } }
+          { think: { q: 'Can you use the same controller for the next request?', a: 'No. Its signal remains "cancelled" forever, and every new request with it fails at once.' } }
         ]
       },
       {
@@ -92,7 +92,7 @@
       {
         title: 'Stop in the middle of a stream',
         body: [
-          { word: ['Async generator', 'A function with `async function*` delivers values one after the other, and you fetch them with `for await`. It only goes on working when you ask for the next one:'] },
+          { word: ['Async generator', 'A function with `async function*` delivers values one after the other, and you fetch them with `for await`. It only keeps working when you ask for the next one:'] },
           { play: { id: 'gen', title: 'Try it: break and finally', js: "async function* pages() {\n  try {\n    for (let n = 1; n <= 100; n++) {\n      console.log('  load page', n);\n      yield 'content ' + n;\n    }\n  } finally {\n    console.log('  cleared up');\n  }\n}\n\nasync function main() {\n  for await (const page of pages()) {\n    console.log(page);\n    if (page.endsWith('3')) break;\n  }\n  console.log('finished');\n}\nmain();", task: 'How many of the 100 pages were loaded? Who called the `finally`?' } },
           'With `break` JavaScript calls `return()` on the generator, and this runs its `finally`. There you close connections.',
           'But there is a limit: if the generator is just waiting in an `await`, `return()` has to wait as well. If you want to stop **this**, you need a signal again.',

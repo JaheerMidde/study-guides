@@ -108,7 +108,7 @@
             [');', 'As soon as the JavaScript is there, React ignores the permalink.']
           ] } },
           'You need this only with a server function in a framework such as Next.js. In a pure browser app nothing works without JavaScript anyway.',
-          { play: { id: 'nojs', title: 'Try it: the same form, with and without JavaScript', task: 'Remove the permalink. Where does the answer appear then?', js: "function submit({ jsLoaded, page, permalink }) {\n  if (jsLoaded) return 'stays on ' + page + ', only the message changes';\n  return 'new page: ' + (permalink ?? page) + ', the message stands in its HTML';\n}\nconsole.log(submit({ jsLoaded: true, page: '/blog/42', permalink: '/newsletter' }));\nconsole.log(submit({ jsLoaded: false, page: '/blog/42', permalink: '/newsletter' }));" } },
+          { play: { id: 'nojs', title: 'Try it: the same form, with and without JavaScript', task: 'Remove the permalink. Where does the answer appear then?', js: "function submit({ jsLoaded, page, permalink }) {\n  if (jsLoaded) return 'stays on ' + page + ', only the message changes';\n  return 'new page: ' + (permalink ?? page) + ', the message is in its HTML';\n}\nconsole.log(submit({ jsLoaded: true, page: '/blog/42', permalink: '/newsletter' }));\nconsole.log(submit({ jsLoaded: false, page: '/blog/42', permalink: '/newsletter' }));" } },
           { think: { q: 'How do you test a form without JavaScript?', a: 'In the DevTools: Ctrl + Shift + P, then "Disable JavaScript". Load the page again and send the form. The error message must still appear.' } }
         ]
       },

@@ -91,7 +91,7 @@
         { word: ['Stack', 'The recursion uses the call stack to remember where it has to go on. We can also keep this list ourselves.'] },
         { stepper: 'stack' },
         { lines: { title: 'The loop', lang: 'js', rows: [
-          ['const stack = [...root.children].reverse();', 'The elements still to visit. The first child must lie on top, so reverse the order.'],
+          ['const stack = [...root.children].reverse();', 'The elements still to visit. The first child must be on top, so reverse the order.'],
           ['while (stack.length > 0) {', 'As long as something is left.'],
           ['  const element = stack.pop();', 'Take the one on top.'],
           ['  if (matches(element)) found.push(element);', 'Check it.'],
@@ -122,7 +122,7 @@
         title: 'Search for text',
         body: [
         { word: ['Node', '`childNodes` contains all nodes, also texts and comments. `children` contains only elements. For a text search you need `childNodes`.'] },
-        { play: { id: 'text', title: 'Try it: which elements contain this text directly?', run: true, height: 260, task: 'Why is `div` not in the result, although the word stands inside it?', html: '<div id="root"><p id="p1">Hello <b id="b1">world</b></p><p id="p2">world map</p></div>\n<script>\nfunction byText(root, text) {\n  const found = [];\n  (function search(element) {\n    for (const node of element.childNodes) {\n      if (node.nodeType === Node.TEXT_NODE && node.data.includes(text) && !found.includes(element)) found.push(element);\n      if (node.nodeType === Node.ELEMENT_NODE) search(node);\n    }\n  })(root);\n  return found;\n}\nconsole.log(byText(document.querySelector(\'#root\'), \'world\').map(e => e.id));\n</script>' } },
+        { play: { id: 'text', title: 'Try it: which elements contain this text directly?', run: true, height: 260, task: 'Why is `div` not in the result, although the word is inside it?', html: '<div id="root"><p id="p1">Hello <b id="b1">world</b></p><p id="p2">world map</p></div>\n<script>\nfunction byText(root, text) {\n  const found = [];\n  (function search(element) {\n    for (const node of element.childNodes) {\n      if (node.nodeType === Node.TEXT_NODE && node.data.includes(text) && !found.includes(element)) found.push(element);\n      if (node.nodeType === Node.ELEMENT_NODE) search(node);\n    }\n  })(root);\n  return found;\n}\nconsole.log(byText(document.querySelector(\'#root\'), \'world\').map(e => e.id));\n</script>' } },
         { think: { q: 'What would `element.textContent.includes(text)` find?', a: 'Also all parents: `div` and `p1`, because `textContent` contains the texts of all descendants. It also builds the whole text again for each element, so the time grows with the square of the depth. Looking at the text nodes is exact and visits each node once.' } }
         ]
       },

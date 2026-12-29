@@ -127,7 +127,7 @@
           'The server is near the visitor now, but far from the database. If it asks three times, it pays for the long way three times. So the rule is: **render near the data**, not near the visitor.',
           'When is the edge right? If the page needs no far database: choose a language, send to another address, an A/B test, or data that is copied to all places.',
           'The best mixture for most pages: the finished frame comes from the CDN near the visitor. Only the personal part is made near the database and sent afterwards.',
-          { think: { q: 'You must render in Sydney and need three queries that depend on each other. What can you do?', a: 'Put the queries together: one call to a small service that stands next to the database and does all three there. Then the long way is paid only once.' } }
+          { think: { q: 'You must render in Sydney and need three queries that depend on each other. What can you do?', a: 'Put the queries together: one call to a small service that is next to the database and does all three there. Then the long way is paid only once.' } }
         ]
       }
     ],
@@ -162,7 +162,7 @@
       { wrong: 'With SSR the page is usable at once.', right: 'It is visible. It is usable only after the hydration.' },
       { wrong: 'SSR is always faster than CSR.', right: 'The first byte comes later. Only the content is visible earlier.' },
       { wrong: 'Putting personal pages into a CDN.', right: '`private, no-store`, or others will see them.' },
-      { wrong: 'Moving the rendering to the edge while the database stands in one place.', right: 'Then each query travels the long way. Render near the data, and send only the stored frame from the edge.' }
+      { wrong: 'Moving the rendering to the edge while the database is in one place.', right: 'Then each query travels the long way. Render near the data, and send only the stored frame from the edge.' }
     ],
     say: [
       'The question is where and when the HTML is made. CSR: in the browser. SSR: on the server at every visit. SSG: once at the build. ISR: stored, and renewed after some time.',

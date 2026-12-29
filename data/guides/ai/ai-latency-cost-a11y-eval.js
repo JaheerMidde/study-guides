@@ -85,7 +85,7 @@
       {
         title: 'Stop means stop',
         body: [
-          'Asha presses "Stop". The text stands still. But does the model go on writing? If only the page stops listening, your server goes on fetching the answer, and you pay for every word.',
+          'Asha presses "Stop". The text stops moving. But does the model go on writing? If only the page stops listening, your server goes on fetching the answer, and you pay for every word.',
           'So the stop has to go **all the way through**: page, server, provider. With an `AbortSignal`:',
           { play: { id: 'stop', title: 'Try it: passed on, or not?', wait: 700, js: "async function model(signal, name) {\n  let words = 0;\n  while (words < 20 && !signal?.aborted) { await new Promise(r => setTimeout(r, 20)); words++; }\n  console.log(name, 'the model wrote', words, 'words');\n}\nfor (const passOn of [false, true]) {\n  const stop = new AbortController();\n  model(passOn ? stop.signal : undefined, passOn ? 'passed on:    ' : 'not passed on:');\n  setTimeout(() => stop.abort(), 90);\n}", task: 'And if someone simply closes the tab? Who has to notice that?' } },
           'On the server, the closed connection is the signal: pass on `request.signal` to the provider.',

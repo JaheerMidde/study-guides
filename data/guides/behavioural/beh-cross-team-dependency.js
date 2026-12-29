@@ -17,7 +17,7 @@
     title: 'Tell me about a cross-team dependency that was blocking you',
     concepts: ['behavioural', 'leadership', 'planning', 'communication'],
     verified: '2026-12-29',
-    goal: 'After this guide you can go on working when you have to wait for another team, and tell about it without speaking badly of them.',
+    goal: 'After this guide you can keep working when you have to wait for another team, and tell about it without speaking badly of them.',
     ask: ['**Why** could the other team not deliver?', 'How did your team go on **working** in the meantime?', 'When and how did you **escalate**?', 'What was your **plan B**?', 'What do you do **earlier** today?'],
     plain: 'Your page needs data from another team. They say: "In three weeks at the earliest." Your release is in two. What do you do, and how do you tell it in an interview?',
     start: {
@@ -29,7 +29,7 @@
     ],
     big: [
       { figure: 'ways' },
-      { ordered: ['Go there and ask why.', 'Make your wish smaller.', 'Agree on one page, and go on working.', 'Offer something.', 'Have a plan B with a date.', 'If necessary, escalate together.'] }
+      { ordered: ['Go there and ask why.', 'Make your wish smaller.', 'Agree on one page, and keep working.', 'Offer something.', 'Have a plan B with a date.', 'If necessary, escalate together.'] }
     ],
     lesson: [
       {
@@ -72,7 +72,7 @@
         ]
       },
       {
-        title: 'One page, and go on working',
+        title: 'One page, and keep working',
         body: [
           { word: ['Blocked', 'Very little is really blocked. The missing thing is usually only the **data**, not the whole page.'] },
           { word: ['Contract', 'Sit down for half an hour and write down what the answer will look like:'] },

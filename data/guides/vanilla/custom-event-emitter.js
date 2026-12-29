@@ -252,7 +252,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          const Q = [['emit loops directly over a Set, and on adds to the same Set', 'A listener that adds a new listener each time can keep the loop running for ever.'], ['once calls fn first and then removes it', 'If fn emits the same event, it runs again.'], ['Every listener is in try with an empty catch', 'Errors disappear. Nobody notices that something is broken.'], ['off uses splice(list.indexOf(fn), 1)', 'If fn is not in the list, indexOf gives -1, and splice removes the last entry.']]; let at = 0;
+          const Q = [['emit loops directly over a Set, and on adds to the same Set', 'A listener that adds a new listener each time can keep the loop running forever.'], ['once calls fn first and then removes it', 'If fn emits the same event, it runs again.'], ['Every listener is in try with an empty catch', 'Errors disappear. Nobody notices that something is broken.'], ['off uses splice(list.indexOf(fn), 1)', 'If fn is not in the list, indexOf gives -1, and splice removes the last entry.']]; let at = 0;
           function draw() { G.put($('.eq-q'), Q[at][0]); G.put($('.eq-r'), 'Think first. Case ' + (at + 1) + ' of ' + Q.length); }
           $('.eq-a').addEventListener('click', () => G.put($('.eq-r'), Q[at][1])); $('.eq-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },

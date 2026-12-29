@@ -18,7 +18,7 @@
     concepts: ['testing', 'react', 'accessibility', 'js'],
     verified: '2026-12-29',
     goal: 'After this guide you can test a React component the way a person uses it, and avoid tests that hang or break for no reason.',
-    ask: ['Which **query** do you use first, and why?', 'What is the difference between **`getBy`**, **`queryBy`** and **`findBy`**?', 'Why **`userEvent`** and not `fireEvent`?', 'A test with **fake timers** hangs for ever. What is wrong?'],
+    ask: ['Which **query** do you use first, and why?', 'What is the difference between **`getBy`**, **`queryBy`** and **`findBy`**?', 'Why **`userEvent`** and not `fireEvent`?', 'A test with **fake timers** hangs forever. What is wrong?'],
     plain: 'You have written a form in React. A test should check whether it works, without you having to click through it by hand. How do you find the button in the test, how do you press it, and how do you check the result?',
     start: {
       know: 'You know React with state and events, and what `expect` does.',
@@ -148,7 +148,7 @@
         title: 'Move the clock',
         body: [
           { word: ['Fake timers', 'Nobody wants to wait 30 seconds in a test. With `vi.useFakeTimers()` you move the time yourself.'] },
-          'But `userEvent` and `findBy…` also use timers inside. If the time stands still, they wait for ever: **the test hangs**. The solution: let the pretend clock run along.',
+          'But `userEvent` and `findBy…` also use timers inside. If the time stops, they wait forever: **the test hangs**. The solution: let the pretend clock run along.',
           { lines: { title: 'fake timers without hanging', lang: 'jsx', rows: [
             ['beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });', 'Before each test, use a clock that we can turn. With `shouldAdvanceTime` it also runs on slowly by itself, so waiting functions do not hang.'],
             ['afterEach(() => { vi.useRealTimers(); });', 'Afterwards the real clock comes back.'],

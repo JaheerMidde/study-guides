@@ -17,7 +17,7 @@
     level: 'Easy',
     title: 'Build the holy grail layout: header, footer and three columns',
     concepts: ['css', 'grid', 'flexbox', 'responsive design', 'coding round'],
-    build: { time: '20 min', needs: ['Header on top, footer always at the bottom', 'Left and right column with a fixed width, the middle takes the rest', 'All three columns have the same height', 'On a phone, everything stands below each other with the content first'], hints: ['Use one grid for the whole page. Name the areas with `grid-template-areas`.', 'Rows: `auto 1fr auto` with `min-height: 100dvh` on the body. So the middle row takes what is left.', 'Begin with one column for the phone, and add the three columns in a media query.'] },
+    build: { time: '20 min', needs: ['Header on top, footer always at the bottom', 'Left and right column with a fixed width, the middle takes the rest', 'All three columns have the same height', 'On a phone, everything is below each other with the content first'], hints: ['Use one grid for the whole page. Name the areas with `grid-template-areas`.', 'Rows: `auto 1fr auto` with `min-height: 100dvh` on the body. So the middle row takes what is left.', 'Begin with one column for the phone, and add the three columns in a media query.'] },
     goal: 'After this guide you can build a classic page layout with Grid in fifteen lines and with Flexbox as a second way, and explain every line.',
     ask: ['How does the footer stay at the **bottom** of a short page?', 'How do the columns get the **same height**?', 'Why can a long word or a table make the page **too wide**?', 'In which order should the parts stand in the **HTML**?'],
     plain: 'A header, a footer, and between them a menu, the content and a sidebar. For many years this was so difficult in CSS that people called it the holy grail. Today it is a warm-up question. What should you still think of?',
@@ -47,7 +47,7 @@
           ['<aside>…</aside>', 'Something beside the topic.'],
           ['<footer>…</footer>', 'The end.']
         ] } },
-        { word: ['Source order', 'Here `main` stands before `nav`. So on a phone and in a screen reader, the content comes first. On a wide screen, CSS puts the menu on the left.'] },
+        { word: ['Source order', 'Here `main` comes before `nav`. So on a phone and in a screen reader, the content comes first. On a wide screen, CSS puts the menu on the left.'] },
         { think: { q: 'What is the danger if the visible order differs from the HTML?', a: 'The Tab key follows the HTML. If the focus jumps from the header to the middle, then to the left and then to the right, people lose their way. With whole regions, as here, it is still acceptable. For single cards or buttons, never do it.' } }
         ]
       },
@@ -106,7 +106,7 @@
           'You have finished, and everything looks good. The interviewer now drags the window and changes the content. Do this yourself **before**, it takes one minute:',
           { table: { title: 'Six tests', head: ['Do this', 'What should happen'], rows: [
             ['delete almost all the text', 'the footer stays at the bottom'],
-            ['fill in three pages of text', 'the footer moves down, nothing lies on top of anything'],
+            ['fill in three pages of text', 'the footer moves down, nothing is on top of anything'],
             ['put in one very long word', 'the main part breaks or scrolls inside, the page does not get wider'],
             ['make the window 320 pixels wide', 'one column, no scrolling sideways'],
             ['set the font size of the browser to 200 %', 'nothing is cut off'],
@@ -149,7 +149,7 @@
         'Before Flexbox, one used floats with negative margins, or `display: table`. Equal heights were faked with a background picture that was repeated downwards. If you see such code, you may replace it completely.'
       ] },
       { title: 'Logical directions', body: [
-        'Grid follows the writing direction. With `dir="rtl"`, as in Arabic, the menu stands on the right without any change. Use `padding-inline-start` instead of `padding-left` in the columns, so that the details follow as well.'
+        'Grid follows the writing direction. With `dir="rtl"`, as in Arabic, the menu is on the right without any change. Use `padding-inline-start` instead of `padding-left` in the columns, so that the details follow as well.'
       ] }
     ],
     walk: [
@@ -161,7 +161,7 @@
       { wrong: '`height: 100vh` for the page.', right: '`min-height: 100dvh`, so that it may grow.' },
       { wrong: '`1fr` for the content.', right: '`minmax(0, 1fr)`, so that a wide table cannot push the sidebar away.' },
       { wrong: '`position: fixed` for the footer.', right: 'A row `auto` below a row `1fr`. A fixed footer covers content.' },
-      { wrong: 'The menu first in the HTML because it stands on the left.', right: 'The content first. CSS places the menu.' },
+      { wrong: 'The menu first in the HTML because it is on the left.', right: 'The content first. CSS places the menu.' },
       { wrong: 'Testing only with your own sample text.', right: 'Try very little text, very much text, one long word, 320 pixels and a font size of 200 %.' }
     ],
     say: [

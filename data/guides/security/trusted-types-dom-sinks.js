@@ -65,7 +65,7 @@
           { word: ['Policy', 'Such objects are made only by a policy. You create it with a name and say what has to happen beforehand:'] },
           { word: ['Cleaning', 'For HTML this is a library such as DOMPurify: it keeps `<b>` and removes `<script>` and `onerror`.'] },
           { lines: { title: 'policies.js', lang: 'js', rows: [
-            ["const html = trustedTypes.createPolicy('app-html', {", 'A name that stands in the header.'],
+            ["const html = trustedTypes.createPolicy('app-html', {", 'A name that is in the header.'],
             ['  createHTML: text => DOMPurify.sanitize(text),', 'Everything goes through here.'],
             ['});', "The end of `const html = trustedTypes.createPolicy('ap …`."],
             ['box.innerHTML = html.createHTML(review.text);', 'Accepted, and clean.']
@@ -164,7 +164,7 @@
       { wrong: 'A policy `createHTML: text => text`.', right: 'Clean or refuse. Otherwise it is only decoration.' },
       { wrong: 'Leaving `trusted-types …` with the names out of the header.', right: 'Otherwise anybody can create a policy of their own.' },
       { wrong: 'Switching it on for everybody at once.', right: 'Ratchet, report-only, tidy up, step by step.' },
-      { wrong: 'Keeping the `default` policy for ever.', right: 'It is a crutch and gets an end date.' },
+      { wrong: 'Keeping the `default` policy forever.', right: 'It is a crutch and gets an end date.' },
       { wrong: 'Cleaning text that is only text.', right: '`textContent`.' },
       { wrong: 'Taking settings from `window.something`.', right: 'An element with this `id` can take its place. Import them from a module.' }
     ],

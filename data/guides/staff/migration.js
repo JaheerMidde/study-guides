@@ -38,7 +38,7 @@
           { word: ['Migration', '"The framework is old" is no reason. What **hurts**? "A small text change takes three days until it is live." Now everybody understands it.'] },
           { word: ['Baseline', 'Write down the number today: three days. At the end you measure it again. Otherwise nobody can say whether it was worth it, not even you.'] },
           'And define the end: not "most pages have been moved", but "**the old code has been deleted**, the old servers are off".',
-          { play: { id: 'why', title: 'Try it: is it worth it at all?', js: "const costPerWeek = 5;                                        // person-days that the old thing costs each week\nconst work = 260, extraWhileMoving = 3;                        // person-days, and extra per week for two systems\nfor (const weeks of [20, 40, 80]) {\n  const price = work + weeks * extraWhileMoving;\n  console.log('move takes', weeks, 'weeks: price', price, 'days, back after', Math.round(price / costPerWeek), 'more weeks');\n}\nconsole.log('stopped at 80 %: price', Math.round(work * 0.8 + 40 * extraWhileMoving), 'days, gain: 0, and two systems for ever');", task: 'What does a move cost that takes twice as long? Where does the difference come from?' } },
+          { play: { id: 'why', title: 'Try it: is it worth it at all?', js: "const costPerWeek = 5;                                        // person-days that the old thing costs each week\nconst work = 260, extraWhileMoving = 3;                        // person-days, and extra per week for two systems\nfor (const weeks of [20, 40, 80]) {\n  const price = work + weeks * extraWhileMoving;\n  console.log('move takes', weeks, 'weeks: price', price, 'days, back after', Math.round(price / costPerWeek), 'more weeks');\n}\nconsole.log('stopped at 80 %: price', Math.round(work * 0.8 + 40 * extraWhileMoving), 'days, gain: 0, and two systems forever');", task: 'What does a move cost that takes twice as long? Where does the difference come from?' } },
           { think: { q: 'When should you advise **against** a migration?', a: 'If hardly anything is changed there any more. An old system that nobody touches costs little. Leave it alone and secure it.' } }
         ]
       },
@@ -119,7 +119,7 @@
           { play: { id: 'rest', title: 'Try it: how long will it take?', js: "let left = 60, month = 0;\nconst speed = m => m < 3 ? 5 : m < 9 ? 7 : 2.5;                // slow start, quick middle, hard end\nwhile (left > 0) {\n  left = Math.max(0, left - speed(month)); month++;\n  if ([3, 6, 9].includes(month) || left === 0) console.log('month', month + ':', Math.ceil(left), 'left', '#'.repeat(Math.ceil(left / 2)));\n}", task: 'After nine months it looks as if it were nearly finished. How much time is really still missing?' } },
           'Celebrate when it has been deleted, and not at 80 percent. And then measure the number from the beginning: three days? Now it is 20 minutes.',
           { demo: 1 },
-          { think: { q: 'Management wants to take people away at 85 percent: "It works, after all." What do you say?', a: '"At the moment we pay for two systems. With two more people for ten weeks, one of them disappears. If we stop now, we pay for both, and for ever."' } }
+          { think: { q: 'Management wants to take people away at 85 percent: "It works, after all." What do you say?', a: '"At the moment we pay for two systems. With two more people for ten weeks, one of them disappears. If we stop now, we pay for both, and forever."' } }
         ]
       }
     ],
@@ -198,7 +198,7 @@
       {
         id: 'cost', viewBox: '0 0 360 180', title: 'What it costs each week',
         desc: 'Before level, during higher, after low; stop stays high.',
-        caption: 'In the middle everything is dearer than before. Anyone who stops there keeps the dashed line for ever.',
+        caption: 'In the middle everything is dearer than before. Anyone who stops there keeps the dashed line forever.',
         svg: `<path class="d-line" d="M30 150 H350"/><path class="f-red" d="M30 96 H100 L130 50 H230 L270 124 H350 V150 H30 Z"/>${T(64, 88, 'before', 'd-dim d-small d-mid')}${T(180, 42, 'two systems', 'd-bold d-mid')}${T(312, 116, 'after', 'd-dim d-small d-mid')}<path class="d-line d-dash" d="M230 50 H350"/>${T(302, 42, 'stopped', 'd-dim d-small d-mid')}${T(66, 170, 'begin', 'd-dim d-small d-mid')}${T(270, 170, 'deleted', 'd-dim d-small d-mid')}`
       }
     ],

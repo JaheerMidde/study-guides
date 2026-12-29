@@ -53,7 +53,7 @@
         { word: ['State machine', 'A payment is `pending`, `succeeded`, `failed`, `partly refunded` or `refunded`. Not each change is possible.'] },
         { stepper: 'states' },
         'The server sends the state and the actions that are allowed: `actions: ["refund"]`. The page shows a button for each. So the rules stand in one place, and an old page does not offer something impossible.',
-        { think: { q: 'How do you show the states?', a: 'With a word and a colour, never with the colour alone. "Failed" also needs the reason in plain words: "The bank refused the card." The technical code belongs into the details for support. An unknown state, which a newer server might send, appears as its text and does not crash the page.' } }
+        { think: { q: 'How do you show the states?', a: 'With a word and a colour, never with the colour alone. "Failed" also needs the reason in plain words: "The bank refused the card." The technical code belongs in the details for support. An unknown state, which a newer server might send, appears as its text and does not crash the page.' } }
       ] },
       { title: 'Deep dive: a refund', body: [
         { word: ['Idempotency key', 'Created when the dialog opens, and sent with every try. The server stores the answer for each key.'] },
@@ -82,7 +82,7 @@
         'Ask for new payments every ten seconds with the cursor of the newest known one. When the tab is hidden, stop. This is simple and enough for "within ten seconds". A stream with SSE is worth it only if the shop has a screen on the wall on which each payment should appear at once.'
       ] },
       { title: 'Test mode', body: [
-        'Payment systems have a test mode with invented money. A permanent, clearly visible bar must show it. The mode belongs into the address and into every cache key, so that a test payment can never appear among real ones.'
+        'Payment systems have a test mode with invented money. A permanent, clearly visible bar must show it. The mode belongs in the address and into every cache key, so that a test payment can never appear among real ones.'
       ] },
       { title: 'Numbers that differ', body: [
         'The tile says 120 payments, the list 119. This happens if the tile is calculated from a copy that lags behind. Show the time of the calculation beside the number. A person who sees "as of 14:02" understands it, and one who sees two different numbers without a word loses trust in both.'

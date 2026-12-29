@@ -48,7 +48,7 @@
         title: 'Three numbers that you can watch from outside',
         body: [
           'Before you open the heap, look at the simple counters. They tell you **which kind** of leak it is. In Chrome: Ctrl + Shift + P, then "Show Performance monitor".',
-          { table: { title: 'What rises?', head: ['Number', 'Rises for ever?', 'Then look at'], rows: [
+          { table: { title: 'What rises?', head: ['Number', 'Rises forever?', 'Then look at'], rows: [
             ['DOM nodes', 'elements are made and never freed', 'detached elements'],
             ['JS event listeners', 'someone attaches without taking off', 'effects without a cleanup'],
             ['JS heap size', 'data', 'stores, caches, lists']
@@ -193,7 +193,7 @@
     ],
     walk: [
       'The receipt with all four mistakes:',
-      { code: { label: 'Receipt.jsx (leaking)', lang: 'jsx', src: "const cache = new Map();                                       // 4. grows for ever\n\nfunction Receipt({ sale }) {\n  const box = useRef(null);\n  useEffect(() => {\n    window.addEventListener('scan', () => check(sale));        // 1. never removed\n    setInterval(() => refresh(sale.id), 5000);                 // 2. runs for ever\n    new Chart(box.current, sale.items);                        // 3. never destroyed\n    cache.set(sale.id, sale);\n  }, [sale]);\n  return <canvas ref={box} />;\n}" } },
+      { code: { label: 'Receipt.jsx (leaking)', lang: 'jsx', src: "const cache = new Map();                                       // 4. grows forever\n\nfunction Receipt({ sale }) {\n  const box = useRef(null);\n  useEffect(() => {\n    window.addEventListener('scan', () => check(sale));        // 1. never removed\n    setInterval(() => refresh(sale.id), 5000);                 // 2. runs forever\n    new Chart(box.current, sale.items);                        // 3. never destroyed\n    cache.set(sale.id, sale);\n  }, [sale]);\n  return <canvas ref={box} />;\n}" } },
       { code: { label: 'Receipt.jsx (repaired)', lang: 'jsx', src: "const cache = new Map();\nfunction remember(sale, limit = 50) {\n  cache.set(sale.id, sale);\n  if (cache.size > limit) cache.delete(cache.keys().next().value);      // the oldest one\n}\n\nfunction Receipt({ sale }) {\n  const box = useRef(null);\n  useEffect(() => {\n    const stop = new AbortController();\n    window.addEventListener('scan', () => check(sale), { signal: stop.signal });\n    const timer = setInterval(() => refresh(sale.id), 5000);\n    const chart = new Chart(box.current, sale.items);\n    remember(sale);\n    return () => {\n      stop.abort();\n      clearInterval(timer);\n      chart.destroy();\n    };\n  }, [sale]);\n  return <canvas ref={box} />;\n}" } },
       { lines: { title: 'The rule behind it', lang: 'jsx', rows: [
         ['addEventListener … signal', 'Everything the effect **opens** …'],

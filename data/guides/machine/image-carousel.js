@@ -150,7 +150,7 @@
     ],
     deeper: [
       { title: 'A smooth transition', body: [
-        'Let the slides lie on top of each other and fade with `opacity`, or move them with `transform`. Both are cheap for the browser. With reduced motion, change without a transition.'
+        'Stack the slides on top of each other and fade with `opacity`, or move them with `transform`. Both are cheap for the browser. With reduced motion, change without a transition.'
       ] },
       { title: 'The slide follows the finger', body: [
         'For this you write the distance into a CSS variable during `pointermove`: `--x`. Not into the React state, otherwise it renders 60 times per second.'
@@ -235,7 +235,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw(t) { const p = $('.ap-p').checked, m = $('.ap-m').checked; G.put($('.ap-o'), p && !m ? 'runs' : 'stands still'); G.put($('.ap-t'), t || (!p ? 'Stopped for good. Only the Play button starts it again.' : m ? 'A short pause. It goes on as soon as the mouse is gone.' : 'After 5 seconds comes the next slide.')); }
+          function draw(t) { const p = $('.ap-p').checked, m = $('.ap-m').checked; G.put($('.ap-o'), p && !m ? 'runs' : 'stops'); G.put($('.ap-t'), t || (!p ? 'Stopped for good. Only the Play button starts it again.' : m ? 'A short pause. It goes on as soon as the mouse is gone.' : 'After 5 seconds comes the next slide.')); }
           $('.ap-p').addEventListener('change', () => draw()); $('.ap-m').addEventListener('change', () => draw());
           $('.ap-r').addEventListener('change', e => { if (e.target.checked) { $('.ap-p').checked = false; draw('It does not start by itself. Anyone who wants it can press Play.'); } else draw(); });
           $('.ap-n').addEventListener('click', () => { $('.ap-p').checked = false; draw('Someone has decided. From now on, only the person moves the slides.'); }); draw();
@@ -263,7 +263,7 @@
     staff: [
       'Ask whether it has to move, and offer a grid as the honest alternative.',
       'Scroll snap gives you the swipe for free; build your own only for going round.',
-      'The first picture belongs into the HTML of the server and is never lazy.',
+      'The first picture belongs in the HTML of the server and is never lazy.',
       'Let the clock wait as well when the carousel is not on the screen.'
     ],
     sources: [

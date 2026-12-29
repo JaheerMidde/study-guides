@@ -63,7 +63,7 @@
       {
         title: 'What a condition breaks',
         body: [
-          { word: ['Top level', 'Now a hook stands inside an `if`. At the next render the condition is false, and the hook is skipped.'] },
+          { word: ['Top level', 'Now a hook is inside an `if`. At the next render the condition is false, and the hook is skipped.'] },
           { stepper: 'shift' },
           'All following hooks read the **wrong slot**. That is the whole secret.',
           { demo: 0 },
@@ -90,16 +90,16 @@
           'First repair: call the hook **always**, and move the condition behind it or into it.',
           { lines: { title: 'condition inside the effect', lang: 'jsx', rows: [
             ['// wrong', ''],
-            ['if (enabled) {', 'The hook stands inside the condition. If `enabled` changes, the number of hooks changes too.'],
+            ['if (enabled) {', 'The hook is inside the condition. If `enabled` changes, the number of hooks changes too.'],
             ['  useEffect(() => { save(text); }, [text]);', 'This effect is sometimes missing.'],
             ['}', ''],
             ['// right', ''],
             ['useEffect(() => {', 'The hook is now called at each render.'],
-            ['  if (!enabled) return;', 'The condition stands inside. If it does not apply, the effect simply does nothing.'],
+            ['  if (!enabled) return;', 'The condition is inside. If it does not apply, the effect simply does nothing.'],
             ['  save(text);', 'Otherwise save the text.'],
             ['}, [text, enabled]);', '`enabled` is used inside, so it belongs in the list.']
           ] } },
-          { word: ['Early return', 'The most frequent case. The hook stands after a `return` for the loading state:'] },
+          { word: ['Early return', 'The most frequent case. The hook comes after a `return` for the loading state:'] },
           { lines: { title: 'all hooks before the first return', lang: 'jsx', rows: [
             ['// wrong', ''],
             ['function Product({ product }) {', 'While loading, there is no product yet.'],
@@ -145,7 +145,7 @@
           { word: ['Custom hook', 'For example `useWindowWidth()`. Its hooks are written into the list of the component that calls it. So the same rules apply to it.'] },
           'The name **must** begin with `use`. This is how the linter recognises that the rules apply here. A normal function such as `getWidth` may not call hooks.',
           'If two components use the same custom hook, they share the **code**, but not the state. Each one has its own slots.',
-          'And `use` in React 19? It reads a promise or a context, and may stand in an `if` or a loop:',
+          'And `use` in React 19? It reads a promise or a context, and may be in an `if` or a loop:',
           { code: { label: 'use may be conditional', lang: 'jsx', src: "function Note({ show, notePromise }) {\n  if (!show) return null;\n  const note = use(notePromise);   // allowed\n  return <p>{note}</p>;\n}" } },
           'The reason fits: `use` has **no slot**. It does not store anything of its own, so nothing can be moved. Only inside `try … catch` is it not allowed.',
           { demo: 1 },
@@ -174,7 +174,7 @@
         '**All hooks at the top**, in the same order each time.',
         '**The condition moved into the effect.**',
         '**The loop** renders a component of its own.',
-        '**The early return** stands after the last hook.'
+        '**The early return** comes after the last hook.'
       ] } }
     ],
     mistakes: [
@@ -200,7 +200,7 @@
       ['Where must an early `return` stand?', 'After the last hook.'],
       ['How do you give each row of a list its own state?', 'With a component of its own per row.'],
       ['May a hook be called in `onClick`?', 'No, only at the top level of the component.'],
-      ['Which function may stand in an `if`?', '`use`, because it has no slot.'],
+      ['Which function may be in an `if`?', '`use`, because it has no slot.'],
       ['Why does a custom hook begin with `use`?', 'So that the linter knows that the rules apply.']
     ],
     takeaways: [
@@ -232,7 +232,7 @@
     demos: [
       {
         title: 'Break it yourself',
-        intro: 'A component with three hooks. The second one stands in an if.',
+        intro: 'A component with three hooks. The second one is in an if.',
         markup: `<div class="demo-controls"><label><input type="checkbox" class="bh-c" checked> showNote</label></div><div class="demo-stage"><p>name: <b class="bh-a"></b></p><p>note: <b class="bh-b"></b></p><p>city: <b class="bh-d"></b></p></div><p class="demo-readout bh-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
@@ -275,7 +275,7 @@
     ],
     portal: {
       good: ['Call hooks at the top level of components and custom hooks only. React finds their state by the order of calls, so a skipped call moves all later hooks to the wrong slot.', 'Put the condition inside the hook, or make a component of its own. `use` is the exception, because it has no slot. Let `eslint-plugin-react-hooks` check it in the CI.'],
-      code: { lang: 'jsx', tags: ['react', 'hooks', 'internals'], src: "// the condition stands inside the hook\nuseEffect(() => {\n  if (!enabled) return;\n  localStorage.setItem('draft', text);\n}, [text, enabled]);\n\n// a loop renders components, and each has its own hooks\n{products.map(p => <Row key={p.id} product={p} />)}" }
+      code: { lang: 'jsx', tags: ['react', 'hooks', 'internals'], src: "// the condition is inside the hook\nuseEffect(() => {\n  if (!enabled) return;\n  localStorage.setItem('draft', text);\n}, [text, enabled]);\n\n// a loop renders components, and each has its own hooks\n{products.map(p => <Row key={p.id} product={p} />)}" }
     }
   });
 })();

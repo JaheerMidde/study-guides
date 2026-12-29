@@ -100,7 +100,7 @@
           { code: { label: 'which one belongs to which?', lang: 'css', src: ".small.chosen, .large { view-transition-name: photo; }\n\n::view-transition-old(root),\n::view-transition-new(root) { animation-duration: 200ms; }\n\n@media (prefers-reduced-motion: reduce) {\n  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }\n}", notes: ['Each name may exist **only once** on the page at a time. If ten small pictures have the name `photo`, the browser skips the whole transition.'] } },
           { play: { id: 'vt', title: 'Try it: a soft change', task: 'Press the button. Then remove the two lines with `view-transition-name`. What is different?', html: "<style>\n  .box { background: steelblue; color: white; width: 60px; height: 60px; display: grid; place-items: center; view-transition-name: box; }\n  .big { width: 200px; height: 120px; margin-left: 60px; }\n</style>\n<button>Change</button>\n<div class=\"box\">Pen</div>\n<script>\n  document.querySelector('button').onclick = () => {\n    const change = () => document.querySelector('.box').classList.toggle('big');\n    if (document.startViewTransition) document.startViewTransition(change); else change();\n  };\n</script>" } },
           'What does it cost? While it runs, there are two pictures for each name, and one of the whole page. On a phone these are some megabytes for a quarter of a second. So do not give fifty cards a name.',
-          'And during the pictures the page **stands still**. If your function takes 500 ms because it loads data, the page looks frozen for this time. So load first, and then start the transition.',
+          'And during the pictures the page **freezes**. If your function takes 500 ms because it loads data, the page looks frozen for this time. So load first, and then start the transition.',
           { think: { q: 'In a browser that does not know this function, what does your page do?', a: 'It changes at once, without a movement. That is why the line `if (document.startViewTransition)` stands there.' } }
         ]
       },
@@ -181,7 +181,7 @@
       ['When do you set `will-change`?', 'Shortly before the movement, and takes it away afterwards.'],
       ['What does `contain: content` promise?', 'Nothing inside has an effect outside.'],
       ['What belongs to `content-visibility: auto`?', '`contain-intrinsic-size` as an estimated height.'],
-      ['What must you not do inside `startViewTransition`?', 'Load for a long time. The page stands still until the function is finished.']
+      ['What must you not do inside `startViewTransition`?', 'Load for a long time. The page freezes until the function is finished.']
     ],
     takeaways: [
       'Move with transform and opacity.',

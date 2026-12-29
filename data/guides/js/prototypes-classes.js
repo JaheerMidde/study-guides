@@ -64,7 +64,7 @@
           { play: { id: 'where', title: 'Try it', task: 'Guess the four results.', js: "class User {\n  constructor(name) { this.name = name; }\n  hello() { return 'I am ' + this.name; }\n}\n\nconst asha = new User('Asha');\nconst ravi = new User('Ravi');\n\nconsole.log(Object.hasOwn(asha, 'name'));\nconsole.log(Object.hasOwn(asha, 'hello'));\nconsole.log(asha.hello === ravi.hello);\nconsole.log(Object.getPrototypeOf(asha) === User.prototype);" } },
           '`name` belongs to the object itself. `hello` belongs to the prototype, and both users share it.',
           { word: ['Prototype chain', 'The prototype is an object too, so it can have a prototype of its own. JavaScript goes from one to the next until it finds the name, or until there is no more. Then you get `undefined`.'] },
-          { think: { q: 'Where does `asha.toString()` come from? You never wrote it.', a: 'From `Object.prototype`. It stands at the end of the chain of nearly every object.' } }
+          { think: { q: 'Where does `asha.toString()` come from? You never wrote it.', a: 'From `Object.prototype`. It is at the end of the chain of nearly every object.' } }
         ]
       },
       {

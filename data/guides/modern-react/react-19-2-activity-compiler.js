@@ -40,7 +40,7 @@
           'So far there were two ways to hide a tab, and both have a disadvantage:',
           { word: ['Mount', '`{tab === \'note\' && <Note />}`: when the tab is opened, the component comes onto the page.'] },
           { word: ['Unmount', 'When it is left, it is removed. The typed text is **gone**.'] },
-          '`display: none` keeps everything, but the effects go on running: a timer ticks, a connection stays open, although nobody is looking.',
+          '`display: none` keeps everything, but the effects keep running: a timer ticks, a connection stays open, although nobody is looking.',
           { word: ['Activity', 'Takes the best of both:'] },
           { code: { label: 'Tabs.jsx', lang: 'jsx', src: "import { Activity } from 'react';\n\n<Activity mode={tab === 'note' ? 'visible' : 'hidden'}>\n  <Note />\n</Activity>" } },
           { table: { title: 'The three ways', head: ['', 'State', 'Effects'], rows: [
@@ -56,7 +56,7 @@
         title: 'What surprises people',
         body: [
           'The hidden part is **still in the page**, only invisible. From this follow three surprises:',
-          { ordered: ['**Forms:** hidden fields are sent along. A hidden field with `required` prevents sending, and nobody sees why.', '**Videos:** a video goes on with its sound. Stop it in the cleanup of a layout effect.', '**Memory:** ten hidden tabs are ten finished parts of the page. Use it for a few, not for a hundred.'] },
+          { ordered: ['**Forms:** hidden fields are sent along. A hidden field with `required` prevents sending, and nobody sees why.', '**Videos:** a video continues with its sound. Stop it in the cleanup of a layout effect.', '**Memory:** ten hidden tabs are ten finished parts of the page. Use it for a few, not for a hundred.'] },
           'It can also **prepare** something: if a part is hidden from the start, React draws it in the background with low priority. When someone opens it, it is there at once:',
           { code: { label: 'prepare the next page', lang: 'jsx', src: "<Activity mode={step === 2 ? 'visible' : 'hidden'}>\n  <Payment />          {/* is already drawn while step 1 is being filled in */}\n</Activity>" } },
           { think: { q: 'When would you deliberately not use `Activity`?', a: 'If the part should begin again each time, such as a sign-in form, or if it is large and nobody comes back to it.' } }
@@ -69,7 +69,7 @@
           { word: ['Dependencies', 'If one of these values changes, the effect stops and starts again. For the room that is right: another room, another connection.'] },
           'But look at `muted` here:',
           { code: { label: 'the problem', lang: 'jsx', src: "useEffect(() => {\n  const connection = connect(room);\n  connection.on('message', m => { if (!muted) beep(); });\n  return () => connection.close();\n}, [room, muted]);            // mute: disconnect and connect again!" } },
-          { word: ['Stale value', 'If you leave `muted` out of the list, the function remembers the value from the beginning for ever. It beeps although it is muted:'] },
+          { word: ['Stale value', 'If you leave `muted` out of the list, the function remembers the value from the beginning forever. It beeps although it is muted:'] },
           { play: { id: 'stale', title: 'Try it: which value does the function see?', js: "// a render is a function call with its own values\nlet listeners = [];\nlet newest;                                   // like an Effect Event\n\nfunction render(muted) {\n  newest = () => muted ? 'silent' : 'beep';\n  if (listeners.length === 0) {               // the effect runs only the first time\n    const old = () => muted ? 'silent' : 'beep';\n    listeners.push(['old value:   ', old], ['effect event:', () => newest()]);\n  }\n}\nconst message = () => listeners.forEach(([name, f]) => console.log(name, f()));\n\nrender(false); message();\nrender(true);                                 // pressed \"mute\"\nmessage();", task: 'Why does the first listener still beep after muting?' } },
           { word: ['Effect Event', '`useEffectEvent` gives you a function that always sees the newest values, and that does **not** belong in the list:'] },
           { code: { label: 'the solution', lang: 'jsx', src: "const onMessage = useEffectEvent(() => { if (!muted) beep(); });\n\nuseEffect(() => {\n  const connection = connect(room);\n  connection.on('message', () => onMessage());\n  return () => connection.close();\n}, [room]);                   // only another room connects again" } },

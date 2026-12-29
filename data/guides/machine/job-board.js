@@ -115,7 +115,7 @@
         body: [
         { word: ['Promise.allSettled', 'With `Promise.all`, one broken job makes the whole page fail. With `allSettled`, five appear and one is missing.'] },
         { stepper: 'fail' },
-        { ordered: ['**The ids fail:** nothing can be shown. A message and "Try again" for everything.', '**A page fails:** the loaded jobs stay. The message stands below them, and the button becomes "Try again".', '**One job is missing:** show the others. The interface also returns `null` for deleted jobs, so filter them out.'] },
+        { ordered: ['**The ids fail:** nothing can be shown. A message and "Try again" for everything.', '**A page fails:** the loaded jobs stay. The message is below them, and the button becomes "Try again".', '**One job is missing:** show the others. The interface also returns `null` for deleted jobs, so filter them out.'] },
         { think: { q: 'If we filter out missing jobs, `jobs.length` no longer fits the position. What do you do?', a: 'Store the position itself: `loaded` = number of ids that were asked for. Or keep a placeholder in the list, for example `{ id, missing: true }`, and skip it while rendering. The second way keeps `jobs.length` as the only truth.' } }
         ]
       },

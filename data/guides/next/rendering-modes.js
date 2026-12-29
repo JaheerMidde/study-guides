@@ -66,7 +66,7 @@
         ]
       },
       {
-        title: 'ISR: stored, but not for ever',
+        title: 'ISR: stored, but not forever',
         body: [
           { word: ['ISR', 'Like SSG, but with an expiry date. `revalidate = 3600` means: "After one hour, this page counts as outdated."'] },
           { word: ['Stale', 'What happens then surprises many people:'] },

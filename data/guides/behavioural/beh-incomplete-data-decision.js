@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can tell about a decision for which you did not know everything, so that you see **how** you think.',
     ask: ['What did you know, and what did you only suppose?', 'Why could you not wait?', 'What would have been worse: this mistake or the other one?', 'How would you have noticed that you were wrong?'],
-    plain: '"Tell me about a decision that you made with incomplete data." Many answer: "I trusted my gut feeling, and it went well." That sounds confident, but the interviewer learns nothing from it. With every important decision something is missing. They want to see how you deal with the gap: do you guess, do you wait for ever, or do you have a method?',
+    plain: '"Tell me about a decision that you made with incomplete data." Many answer: "I trusted my gut feeling, and it went well." That sounds confident, but the interviewer learns nothing from it. With every important decision something is missing. They want to see how you deal with the gap: do you guess, do you wait forever, or do you have a method?',
     start: {
       know: 'You know the shape of a story: situation, task, action, result, learning.',
       need: 'The heart of a good answer is **one comparison**: what does it cost if I am wrong in this way, and what if I am wrong in the other? Often one of the two is far more expensive. Then you can decide well, although you do not know what is true.'

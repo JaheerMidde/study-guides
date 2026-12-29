@@ -114,13 +114,13 @@
     ],
     say: [
       'I separate three things: the synchronous code, the microtask queue and the task queue. The current task runs to the end, then all microtasks run, then the browser may render, and then comes the next task.',
-      'The executor of a promise and an async function up to its first await are synchronous. What follows an await or stands in a then is a microtask. Timers and events are tasks.',
+      'The executor of a promise and an async function up to its first await are synchronous. What follows an await or is in a then is a microtask. Timers and events are tasks.',
       'For errors, a rejection skips every then until the next catch, and after the catch the chain is fulfilled again unless it rethrows.'
     ],
     follow: [
       ['Why do microtasks run before rendering?', 'So that a chain of promises is finished before the user sees something. Otherwise the page could show a half-updated state. The cost is that endless microtasks block the page.'],
       ['How do you break up long work?', 'I split it into parts and give the control back between them with a task, for example `await new Promise(r => setTimeout(r))` or `scheduler.yield()`. A microtask is not enough, because the browser cannot render in between.'],
-      ['What does `Promise.all` do if one promise rejects?', 'It rejects at once with this reason. The other promises go on running, and their results are ignored. If I need every result, I use `allSettled`.'],
+      ['What does `Promise.all` do if one promise rejects?', 'It rejects at once with this reason. The other promises keep running, and their results are ignored. If I need every result, I use `allSettled`.'],
       ['Is this order the same in all browsers?', 'The order of microtasks and tasks is fixed by the specifications. What is not fixed is the order between different sources of tasks, for example a timer and a network answer. I never write code that depends on it.']
     ],
     quiz: [

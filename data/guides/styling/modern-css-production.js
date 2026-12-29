@@ -22,7 +22,7 @@
     plain: 'CSS gets new abilities every year. Things that needed a script before now take two lines: marking a field with an error, a bar that shows how far one has read, a style that depends on what is inside. But not every visitor has the newest browser. This guide shows the most useful new features, and above all how to decide whether you may use one **today**, and how to protect the others.',
     start: {
       know: 'You know selectors, media queries and simple keyframe animations.',
-      need: 'One fact on which everything else rests: a browser **skips CSS that it does not know**. It reports no error, and it does not stop. It simply goes on with the next line.'
+      need: 'One fact on which everything else rests: a browser **skips CSS that it does not know**. It reports no error, and it does not stop. It simply continues with the next line.'
     },
     words: [
       ['Baseline', 'A common list: since when can all the large browsers do something?'], ['Newly available', 'All of them can do it in their newest version.'], ['Widely available', 'All of them have been able to for at least 30 months.'], ['Progressive enhancement', 'First a page that works everywhere, then extras for those who can.'], ['Fallback', 'What people see if the feature is missing.'], ['@supports', 'A block that applies only if the browser knows something.'], [':has()', 'Selects an element by what is inside it.'], ['Nesting', 'Rules inside rules, without Sass.'], ['Scroll-driven animation', 'A movement that depends on scrolling instead of on time.'], ['Shorthand', 'One property that sets several, such as `animation`.'], ['Forgiving list', 'A list of selectors in which one unknown entry does no harm.'],
@@ -59,7 +59,7 @@
             ['  padding: 1rem;', 'An ordinary declaration, as before.'],
             ['  &:hover { background: #eee; }', 'Means `.card:hover`.'],
             ['  & .title { font-weight: bold; }', 'Means `.card .title`.'],
-            ['  @media (min-width: 40rem) { padding: 2rem; }', 'Even media queries may stand inside.'],
+            ['  @media (min-width: 40rem) { padding: 2rem; }', 'Even media queries may be inside.'],
             ['}', 'The end of `.card`.']
           ] } },
           { word: [':has()', 'Until now a selector could only look downwards: "a field inside a form". `:has()` looks the other way: "a form **that contains** an invalid field".'] },
@@ -121,7 +121,7 @@
           ] } },
           'The most common mistake with new CSS is this one. Can you see it?',
           { code: { label: 'dangerous', lang: 'css', src: ".picture {\n  opacity: 0;                         /* every browser knows this */\n  animation: appear linear both;\n  animation-timeline: view();         /* only some know this */\n}\n@keyframes appear { to { opacity: 1; } }" } },
-          'If the movement does not run, for whatever reason, the picture stays **invisible for ever**. So the zero does not belong in the rule, but in the first step of the movement: `from { opacity: 0 }`. Without the movement there is then no zero.',
+          'If the movement does not run, for whatever reason, the picture stays **invisible forever**. So the zero does not belong in the rule, but in the first step of the movement: `from { opacity: 0 }`. Without the movement there is then no zero.',
           { stepper: 'zero' },
           { think: { q: 'Does this only apply to new CSS?', a: 'No. The same trap exists if JavaScript is supposed to make something visible. If the script does not load, the content stays away. So hide things only from the place that shows them again.' } }
         ]
@@ -161,7 +161,7 @@
           'Do this check with a real older device as well, now and then. A small program cannot see whether a page looks good.',
           'And then tidy up. If CSS has taken over something, **delete the old script in the same change**. Otherwise both run, and after a year nobody dares to touch it. Put a date to an `@supports` block: "widely available from June 2028, then remove".',
           { demo: 1 },
-          { think: { q: 'What should stand in the ticket, so that nobody reports the plain version as a fault?', a: 'One sentence: "Without support: pictures appear at once, without a movement." Then design, testers and developers expect the same.' } }
+          { think: { q: 'What should be in the ticket, so that nobody reports the plain version as a fault?', a: 'One sentence: "Without support: pictures appear at once, without a movement." Then design, testers and developers expect the same.' } }
         ]
       }
     ],
@@ -296,7 +296,7 @@
       ['Chrome: a case study on scroll-driven animation performance', 'https://developer.chrome.com/blog/scroll-animation-performance-case-study']
     ],
     portal: {
-      good: ['A browser **skips CSS it does not know, without a message**. So ask first: what is the page like without it? Just as good: use it. Uglier: a basis plus `@supports`. Broken: wait. Then look at Baseline (newly = all the large ones, widely = 30 months) **and at your own visitors**. December 2026: nesting, `:has()` and container queries are widely available; `@scope`, scroll-driven animations and anchor positioning newly.', 'Typical fault: `opacity: 0` in the rule and the movement unknown, so invisible for ever. Put the 0 into `from { }` and everything into `@supports`. `animation-timeline` stands **after** `animation`. An unknown selector drops the whole rule, `:is()` forgives. `:has()` close to the element, not on `body`. Test without the feature, and delete the old script in the same change.'],
+      good: ['A browser **skips CSS it does not know, without a message**. So ask first: what is the page like without it? Just as good: use it. Uglier: a basis plus `@supports`. Broken: wait. Then look at Baseline (newly = all the large ones, widely = 30 months) **and at your own visitors**. December 2026: nesting, `:has()` and container queries are widely available; `@scope`, scroll-driven animations and anchor positioning newly.', 'Typical fault: `opacity: 0` in the rule and the movement unknown, so invisible forever. Put the 0 into `from { }` and everything into `@supports`. `animation-timeline` stands **after** `animation`. An unknown selector drops the whole rule, `:is()` forgives. `:has()` close to the element, not on `body`. Test without the feature, and delete the old script in the same change.'],
       code: { lang: 'css', tags: ['css', 'has', 'nesting', 'scroll-driven', 'supports', 'baseline'], src: "/* basis: complete without anything new */\n.progress { display: none; }\n\n@supports (animation-timeline: view()) {\n  .progress {\n    display: block; position: fixed; inset: 0 0 auto; height: 4px;\n    transform-origin: left;\n    animation: grow linear;\n    animation-timeline: scroll(root);                /* AFTER the shorthand */\n  }\n  @media (prefers-reduced-motion: no-preference) {\n    .picture {\n      animation: appear linear both;\n      animation-timeline: view();\n      animation-range: entry 0% entry 60%;\n    }\n  }\n}\n@keyframes grow   { from { transform: scaleX(0); } }\n@keyframes appear { from { opacity: 0; } }           /* the 0 only here */\n\n.field {\n  & .hint { display: none; }\n  &:has(:user-invalid) .hint { display: block; }     /* the parent reacts */\n}" }
     }
   });

@@ -26,7 +26,7 @@
     },
     words: [
       ['Shadow DOM', 'The separate inside of an element.'], ['Host', 'The element that carries this inside.'], ['Light DOM', 'What the page writes between the tags.'], ['Slot', 'The opening through which this content is shown.'], ['`:host`', 'The host, addressed in the CSS inside.'], ['`::slotted()`', 'The content in the slot, addressed from inside.'], ['`::part()`', 'A released element inside, addressed from outside.'], ['Accessible name', 'What a screen reader calls a field.'], ['Retargeting', 'Outside, the host appears as the origin of an event.'], ['`composed`', 'The event may get through the wall.'],
-      ['Fallback content', 'What stands between `<slot>` and `</slot>`. It appears if nothing comes from outside.'],
+      ['Fallback content', 'What is between `<slot>` and `</slot>`. It appears if nothing comes from outside.'],
       ['exportparts', 'Passes on the `part` of an inner component to the outside.']
     ],
     big: [
@@ -90,8 +90,8 @@
       {
         title: 'The page brings its content',
         body: [
-          { word: ['Light DOM', 'What stands between the tags **stays in the page**. It is not moved.'] },
-          { word: ['Slot', 'It is only **shown** at this place. With names there may be several, and what stands in the slot itself is the replacement if nothing comes:'] },
+          { word: ['Light DOM', 'What is between the tags **stays in the page**. It is not moved.'] },
+          { word: ['Slot', 'It is only **shown** at this place. With names there may be several, and what is in the slot itself is the replacement if nothing comes:'] },
           { lines: { title: 'Inside and outside', lang: 'html', rows: [
             ['<slot name="title">No title</slot>', 'Inside: a slot with a name and a replacement.'],
             ['<slot></slot>', 'Inside: for everything else.'],
@@ -228,7 +228,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const l = +$('.fn-l').value, i = +$('.fn-i').value, ok = i === 2 ? l === 0 : l === i; G.put($('.fn-o'), ok ? '"Search, edit text"' : '"edit text"'); G.put($('.fn-r'), ok ? (i === 2 ? 'The host stands in the page, so the label finds it.' : 'Both are on the same side. The id is found.') : 'On the screen it looks the same. But nobody who cannot see it knows what belongs in the field.'); }
+          function draw() { const l = +$('.fn-l').value, i = +$('.fn-i').value, ok = i === 2 ? l === 0 : l === i; G.put($('.fn-o'), ok ? '"Search, edit text"' : '"edit text"'); G.put($('.fn-r'), ok ? (i === 2 ? 'The host is in the page, so the label finds it.' : 'Both are on the same side. The id is found.') : 'On the screen it looks the same. But nobody who cannot see it knows what belongs in the field.'); }
           for (const e of root.querySelectorAll('select')) e.addEventListener('change', draw); draw();
         },
         read: 'The exact words differ from one screen reader to another. What counts is whether the name is there.'

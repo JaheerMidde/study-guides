@@ -87,7 +87,7 @@
         body: [
           { word: ['Prototype', '**8. What is a prototype?** If an object does not have a property, JavaScript looks in its prototype, then in the next one, up to `null`. This is how all lists share the one `map` function.'] },
           { word: ['Symbol', '**9. What is a Symbol?** A key that never collides with another, even if the description is the same. Not secret, only unique.'] },
-          { word: ['Proxy', '**10. What is a Proxy?** It stands in front of an object and is told of each reading and writing. Libraries like Immer and Vue are built on it.'] },
+          { word: ['Proxy', '**10. What is a Proxy?** It is in front of an object and is told of each reading and writing. Libraries like Immer and Vue are built on it.'] },
           '**11. How deep do copying and freezing go?** `{ ...x }` and `Object.freeze(x)`: one level. `structuredClone(x)`: everything, but no functions.',
           { play: { id: 'obj', title: 'Try it: Proxy, copy, freeze', js: "const cart = new Proxy({}, {\n  set(target, key, value) {\n    if (typeof value !== 'number') throw new TypeError(key + ' must be a number');\n    target[key] = value;\n    return true;\n  },\n});\ncart.pens = 3;\ntry { cart.bags = 'two'; } catch (error) { console.log(error.message); }\n\nconst order = { city: 'Pune', items: ['Pen'] };\nconst flat = { ...order };\nconst deep = structuredClone(order);\norder.items.push('Bag');\nconsole.log(flat.items.length, deep.items.length);\n\nconst fixed = Object.freeze({ city: 'Pune', items: [] });\nfixed.items.push('still possible');\nconsole.log(fixed.items);\n\nconsole.log(Symbol('id') === Symbol('id'));\nconsole.log([].map === Array.prototype.map);", task: 'Which three answers here surprised you? Those are the ones to practise.' } },
           { think: { q: 'What is the difference between `const` and `Object.freeze`?', a: '`const` fixes the **name**: it may not get another value. `freeze` fixes the **object**: its properties may not be changed.' } }
@@ -121,7 +121,7 @@
           '**15. all, allSettled, race or any?** All four get several promises. What differs is when they are finished:',
           { table: { title: 'Four ways to wait', head: ['', 'Finished when', 'Use'], rows: [['`all`', 'all succeeded, or **one** failed', 'the page needs all parts'], ['`allSettled`', 'all ended, no matter how', 'ten uploads, then a report'], ['`race`', 'the **first** ended, no matter how', 'time limit'], ['`any`', 'the first **success**', 'several servers with the same data']] } },
           { demo: 1 },
-          'And the sentence that hardly anybody says: **none of them stops the others.** They go on running. Anyone who wants to stop something needs an `AbortController`.',
+          'And the sentence that hardly anybody says: **none of them stops the others.** They keep running. Anyone who wants to stop something needs an `AbortController`.',
           { think: { q: 'What does `any` do if all fail?', a: 'It throws an `AggregateError`, in which all single errors are listed under `errors`.' } }
         ]
       },
@@ -253,7 +253,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const m = +$('.fw-s').value, ok = $('.fw-c').checked; const D = ok ? [['after 3 seconds: A, B, C', 'Everybody succeeded, the slowest one decides.'], ['after 3 seconds: a report on all three', 'Here almost the same as all.'], ['after 1 second: B', 'B was the first.'], ['after 1 second: B', 'The first success is B.']] : [['after 1 second: the error of B', 'One failure is enough. A and C go on running, but nobody looks at them.'], ['after 3 seconds: A yes, B no, C yes', 'It never throws. You look at the status yourself.'], ['after 1 second: the error of B', 'The first ending counts, even a failure.'], ['after 2 seconds: C', 'The failure of B is skipped.']]; G.put($('.fw-o'), D[m][0]); G.put($('.fw-r'), D[m][1]); }
+          function draw() { const m = +$('.fw-s').value, ok = $('.fw-c').checked; const D = ok ? [['after 3 seconds: A, B, C', 'Everybody succeeded, the slowest one decides.'], ['after 3 seconds: a report on all three', 'Here almost the same as all.'], ['after 1 second: B', 'B was the first.'], ['after 1 second: B', 'The first success is B.']] : [['after 1 second: the error of B', 'One failure is enough. A and C keep running, but nobody looks at them.'], ['after 3 seconds: A yes, B no, C yes', 'It never throws. You look at the status yourself.'], ['after 1 second: the error of B', 'The first ending counts, even a failure.'], ['after 2 seconds: C', 'The failure of B is skipped.']]; G.put($('.fw-o'), D[m][0]); G.put($('.fw-r'), D[m][1]); }
           $('.fw-s').addEventListener('change', draw); $('.fw-c').addEventListener('change', draw); draw();
         },
         read: 'race and any differ only when the first one fails.'

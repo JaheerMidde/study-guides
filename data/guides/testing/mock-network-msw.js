@@ -128,7 +128,7 @@
             ['the answer', 'goes directly to the app', 'you hold it in your hands and can change it']
           ] } },
           { word: ['passthrough', 'The handler answers nothing itself. The request goes to the real server as if MSW were not there.'] },
-          { word: ['bypass', 'A normal `fetch` in a handler would be caught by MSW again, and the handler would call itself for ever. `bypass` puts a mark on the request, so that it goes straight through.'] },
+          { word: ['bypass', 'A normal `fetch` in a handler would be caught by MSW again, and the handler would call itself forever. `bypass` puts a mark on the request, so that it goes straight through.'] },
           { lines: { title: 'both', lang: 'js', rows: [
             ["import { http, HttpResponse } from 'msw/http';", "Version 3. In version 2 everything came from `'msw'`."],
             ["import { passthrough } from 'msw/utils/passthrough';", 'The helpers have their own places.'],

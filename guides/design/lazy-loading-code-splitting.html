@@ -81,7 +81,7 @@ main();</textarea>
     &lt;/&gt;
   );
 }</code></pre>
-  <div class="walk-note"><p><b><code>lazy</code> stands outside</b> of the component. Inside, it would be a new component at each render.</p><p><b><code>Report.jsx</code> needs a <code>export default</code></b>.</p></div></div><p>Next.js splits by page by itself. For single parts there is <code>dynamic(() =&gt; import(…))</code>.</p><div class="demo" id="demo-lazy-loading-code-splitting-1">
+  <div class="walk-note"><p><b><code>lazy</code> is outside</b> of the component. Inside, it would be a new component at each render.</p><p><b><code>Report.jsx</code> needs a <code>export default</code></b>.</p></div></div><p>Next.js splits by page by itself. For single parts there is <code>dynamic(() =&gt; import(…))</code>.</p><div class="demo" id="demo-lazy-loading-code-splitting-1">
   <div class="demo-head"><h3>What is worth splitting?</h3><p>Tick what should be loaded later. 100 people open the start page.</p></div>
   <div class="demo-controls"><label><input type="checkbox" value="0"> settings, 90 KB, 5 of 100 need it</label><label><input type="checkbox" value="1"> chart, 200 KB, 10 of 100</label><label><input type="checkbox" value="2"> search field, 8 KB, 95 of 100</label><label><input type="checkbox" value="3"> PDF, 160 KB, 2 of 100</label></div><div class="demo-stage"><p>First visit loads: <b class="ls-k"></b> KB</p></div><p class="demo-readout ls-r" aria-live="polite"></p>
   <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>

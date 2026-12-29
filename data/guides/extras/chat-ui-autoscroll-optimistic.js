@@ -22,7 +22,7 @@
     plain: 'A list of messages, a field, a button. New ones come in at the bottom. "Then simply scroll to the bottom": but someone is just reading something from yesterday and is torn away. Older ones are loaded on top, and everything jumps. One\'s own message is suddenly there twice. A chat is a small list with four difficult moments.',
     start: {
       know: 'You know refs, `useLayoutEffect`, and what "optimistic" means: show it before the server has answered.',
-      need: 'Two rules carry everything. For scrolling: decide by where the person **was** before the new message came. For messages: each one has **one** key, given by the device that writes it, and it keeps this for ever.'
+      need: 'Two rules carry everything. For scrolling: decide by where the person **was** before the new message came. For messages: each one has **one** key, given by the device that writes it, and it keeps this forever.'
     },
     words: [
       ['scrollTop', 'How far the box has been scrolled.'], ['scrollHeight', 'The height of the whole contents.'], ['clientHeight', 'The height of the visible part.'], ['At the end', 'The distance to the bottom is small.'], ['Scroll anchoring', 'The browser keeps the visible place by itself. Not everywhere.'], ['flushSync', 'React draws at once and not a little later.'], ['Key', 'The id of the message, made by the writing device.'], ['Echo', 'One\'s own message comes back over the live connection.'], ['Sequence number', 'The place in the order, given by the server.']
@@ -104,9 +104,9 @@
       {
         title: 'The server decides the order',
         body: [
-          'Clocks on devices are wrong, some by minutes. If you sort by their time, an answer may stand before its question.',
+          'Clocks on devices are wrong, some by minutes. If you sort by their time, an answer may be before its question.',
           { word: ['Sequence number', 'The server numbers the messages as they come in: 41, 42, 43. By this everybody sorts, and everybody sees the same order.'] },
-          'What has no number yet is still on its way and stands at the end:',
+          'What has no number yet is still on its way and is at the end:',
           { play: { id: 'sort', title: 'Try it: sort', js: "const messages = [\n  { text: 'my new one', seq: undefined }, { text: 'question', seq: 41 },\n  { text: 'answer', seq: 43 }, { text: 'remark', seq: 42 },\n];\nconst sorted = messages.toSorted((a, b) => (a.seq ?? Infinity) - (b.seq ?? Infinity) || 0);\nconsole.log(sorted.map(m => (m.seq ?? '-') + ' ' + m.text));\n\nlet last = 40;\nfor (const seq of [41, 43]) {\n  if (seq > last + 1) console.log('gap before', seq, ': fetch everything after', last);\n  last = seq;\n}", task: 'What use are the numbers after half a minute without network?' } },
           { think: { q: 'Would your own message then jump if someone else was quicker?', a: 'Yes, by one place, if theirs has the lower number. This is right, since all then see the same. It rarely happens and is hardly noticed.' } }
         ]
@@ -136,7 +136,7 @@
           ] } },
           'Here you see what the key from the beginning is good for. Perhaps the message did arrive last time and only the answer was lost. When it is sent again with the **same key**, the server recognises it and does not store it twice.',
           { play: { id: 'outbox', title: 'Try it: break at the worst moment', task: 'Let the server ignore the key. How many messages are stored?', js: "const server = new Map();\nlet outbox = [];\nfunction post(message, { answerLost = false } = {}) {\n  if (!server.has(message.key)) server.set(message.key, message.text);   // the same key: only once\n  if (answerLost) throw new Error('no answer');                          // stored, but we do not learn it\n}\nfunction send(message, options) {\n  if (!outbox.some(m => m.key === message.key)) outbox = [...outbox, message];\n  try { post(message, options); outbox = outbox.filter(m => m.key !== message.key); }\n  catch { /* it stays in the outbox */ }\n  console.log('outbox:', outbox.length, '| on the server:', server.size);\n}\nsend({ key: 'k1', text: 'Hello' });\nsend({ key: 'k2', text: 'Are you there?' }, { answerLost: true });\noutbox.forEach(m => send(m));                                             // after the reload" } },
-          'In order, one after the other: otherwise "Are you there?" could arrive before "Hello". And with a limit: if the server refuses a message for good, for example because it is too long, do not repeat it for ever. Show it as "Not sent".',
+          'In order, one after the other: otherwise "Are you there?" could arrive before "Hello". And with a limit: if the server refuses a message for good, for example because it is too long, do not repeat it forever. Show it as "Not sent".',
           '`localStorage` is good for a few short texts. For pictures take IndexedDB. And when someone logs out, empty the box. It contains private messages.',
           { think: { q: 'The event `online` came, but sending still fails. Why?', a: "It only says that there is **some** network, for example the hotel's, whose login page blocks everything. So every attempt can fail, and you need the outbox anyway." } }
         ]
@@ -255,7 +255,7 @@
           for (const b of root.querySelectorAll('[data-e]')) b.addEventListener('click', () => { const e = b.dataset.e, dev = $('.ow-k').value === '1'; if (e === 'answer') { if (!dev && L.has('k1')) L.delete('k1'); L.set(dev ? 'k1' : '501', 'sent'); draw('The answer.'); } else if (e === 'echo') { L.set(dev ? 'k1' : '501', 'sent'); draw('The echo.'); } else if (L.get('k1') === 'sending …') { L.set('k1', 'not sent, try again'); draw('No answer.'); } else draw('No answer, but it is already known to be sent. Nothing changes.'); });
           $('.ow-x').addEventListener('click', reset); $('.ow-k').addEventListener('change', reset); reset();
         },
-        read: 'With a key from the server: let the echo come first. For a while the message is there twice, and if the answer fails, for ever.'
+        read: 'With a key from the server: let the echo come first. For a while the message is there twice, and if the answer fails, forever.'
       }
     ],
     prereqs: [['infinite-scroll-feed', 'loading more while scrolling'], ['optimistic-add-to-cart-server-actions', 'show first, confirm later'], ['nested-comments', 'your own id as the key']],

@@ -215,7 +215,7 @@
         markup: `<div class="demo-controls"><label>Culprit <select class="wr-s"><option value="0">a flex item with a long word</option><option value="1">a photo with 1600 pixels</option><option value="2">a table with 9 columns</option><option value="3">a box with width: 100vw</option></select></label></div><div class="demo-stage"><b class="wr-o"></b></div><p class="demo-readout wr-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const s = root.querySelector('.wr-s'); const A = [['min-width: 0', 'It may then become narrower than its content. Let the word break too.'], ['max-width: 100%; height: auto', 'Never wider than the parent, and the ratio stays right.'], ['overflow-x: auto on a box around it', 'Only the table scrolls, the page stands still.'], ['width: 100%', 'The scroll bar is not counted.']];
+          const s = root.querySelector('.wr-s'); const A = [['min-width: 0', 'It may then become narrower than its content. Let the word break too.'], ['max-width: 100%; height: auto', 'Never wider than the parent, and the ratio stays right.'], ['overflow-x: auto on a box around it', 'Only the table scrolls, the page stays still.'], ['width: 100%', 'The scroll bar is not counted.']];
           function draw() { G.put(root.querySelector('.wr-o'), A[s.value][0]); G.put(root.querySelector('.wr-r'), A[s.value][1]); }
           s.addEventListener('change', draw); draw();
         },

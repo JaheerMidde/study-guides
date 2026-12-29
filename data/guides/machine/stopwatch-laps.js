@@ -79,7 +79,7 @@
           'A computer clock is never exact. It compares itself with a time server from time to time and is then moved, by a few milliseconds or by some seconds. If this happens during a race, `Date.now()` would give a wrong time, perhaps even a negative one.',
           { play: { id: 'jump', title: 'Try it: the clock is corrected', task: 'Set the correction to `+60000`. Which mistake would nobody notice?', js: "let real = 0;                                   // the time that really passes\nlet correction = 0;                             // what the computer changes in its clock\nconst dateNow = () => 1_700_000_000_000 + real + correction;\nconst perfNow = () => real;                     // knows nothing about corrections\n\nconst startA = dateNow(), startB = perfNow();\nreal += 5000;                                   // 5 seconds pass\ncorrection = -7000;                             // the computer puts its clock back by 7 seconds\nconsole.log('with Date.now():       ', dateNow() - startA, 'ms');\nconsole.log('with performance.now():', perfNow() - startB, 'ms');" } },
           'Two details for the difficult questions. Browsers make `performance.now()` a little less exact on purpose, for example in steps of 0.1 milliseconds. Otherwise a page could measure other programs and guess secrets.',
-          'And while a laptop **sleeps**, the clock stands still in some systems and runs on in others. If a stopwatch must be right after an hour of sleep, `Date.now()` is the safer choice.',
+          'And while a laptop **sleeps**, the clock stops in some systems and runs on in others. If a stopwatch must be right after an hour of sleep, `Date.now()` is the safer choice.',
           { think: { q: 'You want to show when a lap was made: "at 14:32". Which clock?', a: '`Date.now()` or `new Date()`. `performance.now()` knows no time of day.' } }
         ]
       },
@@ -110,7 +110,7 @@
           { table: { title: 'Timer or picture?', head: ['', '`setInterval(f, 10)`', '`requestAnimationFrame(f)`'], rows: [
             ['calls per second', 'up to 100', 'as many as the screen shows'],
             ['work for nothing', 'yes: 40 of 100 numbers are never seen', 'no'],
-            ['tab in the background', 'about once per second', '**stands still**'],
+            ['tab in the background', 'about once per second', '**stops**'],
             ['good for', 'things without a picture', 'everything that moves']
           ] } },
           '"Stands still in the background" would be terrible for a watch that **counts**. For ours it does not matter: when you come back, it looks at the clock, and the number is right at once.',

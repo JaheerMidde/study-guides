@@ -74,7 +74,7 @@
             ['});', 'The end.']
           ] } },
           { figure: 'closest' },
-          'Why the check with `contains`? `closest` does not stop at the list. If the list itself stands in an element with `data-id`, `closest` would find this one, and you would open the wrong thing.',
+          'Why the check with `contains`? `closest` does not stop at the list. If the list itself is in an element with `data-id`, `closest` would find this one, and you would open the wrong thing.',
           { play: { id: 'deleg', title: 'Try it', run: true, height: 220, task: 'Click on all three rows. Then delete the part with `contains` and click on the last one again.', html: "<div data-id=\"OUTSIDE\">\n  <ul style=\"padding:10px;border:2px solid gray\">\n    <li data-id=\"1\">First <b>row</b></li>\n    <li data-id=\"2\">Second row</li>\n    <li>A row without an id</li>\n  </ul>\n</div>\n\n<script>\nconst list = document.querySelector('ul');\n\nlist.addEventListener('click', event => {\n  const row = event.target.closest('[data-id]');\n  if (!row || !list.contains(row)) return;\n  console.log('open', row.dataset.id);\n});\n</script>" } },
           { think: { q: 'What are the advantages of delegation?', a: 'New rows work at once. You need only one listener and not a thousand. And when you remove the list, you have only one to clean up.' } }
         ]

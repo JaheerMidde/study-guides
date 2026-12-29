@@ -35,7 +35,7 @@
       {
         title: 'Keys instead of sentences',
         body: [
-          { word: ['Key', 'In the component there is only the name. The sentence stands in a file:'] },
+          { word: ['Key', 'In the component there is only the name. The sentence is in a file:'] },
           { word: ['Catalogue', 'One file for each language, all with the same keys:'] },
           { code: { label: 'en.json, de.json and a component', lang: 'jsx', src: "// en.json\n{ \"cart.title\": \"Your cart\", \"cart.greeting\": \"Hello {name}!\" }\n\n// de.json\n{ \"cart.title\": \"Ihr Warenkorb\", \"cart.greeting\": \"Hallo {name}!\" }\n\n// Cart.jsx\n<h1><FormattedMessage id=\"cart.title\" /></h1>\n<p><FormattedMessage id=\"cart.greeting\" values={{ name }} /></p>" } },
           { word: ['Message', 'Always a **whole** sentence. Never `t(\'you.have\') + count + t(\'items\')`: in other languages the words stand in a different order.'] },
@@ -99,7 +99,7 @@
             ['}', 'The end of `export function loadMessages(locale)`.']
           ] } },
           { stepper: 'load' },
-          { think: { q: 'In a component you write `use(loadMessages(locale))`. Why must it be the same promise?', a: 'React remembers by the promise whether it is finished. A new one with each drawing would mean waiting for ever.' } }
+          { think: { q: 'In a component you write `use(loadMessages(locale))`. Why must it be the same promise?', a: 'React remembers by the promise whether it is finished. A new one with each drawing would mean waiting forever.' } }
         ]
       },
       {

@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     build: { time: '40 min', needs: ['Appears on hover and focus', 'Moves to the other side when space is short', 'Escape closes it', 'Connected with aria-describedby'], hints: ['Store hover and focus separately. The tooltip is open if one of them is true.', 'Escape closes it, and the pointer may move onto it.', 'Write the placement as a pure function: above, below if there is no room, and shifted into the screen.'] },
     goal: 'After this guide you can build a small hint that appears on hover and focus, stays on the screen, and can be closed with Escape.',
-    ask: ['Build a **tooltip** for a button that shows only an icon.', 'Why must it also open on **focus**, not only on **hover**?', 'What do **flip** and **shift** mean?', 'What does **not** belong into a tooltip?'],
+    ask: ['Build a **tooltip** for a button that shows only an icon.', 'Why must it also open on **focus**, not only on **hover**?', 'What do **flip** and **shift** mean?', 'What does **not** belong in a tooltip?'],
     plain: 'You move the mouse onto an icon, and a small text appears. How do you build it so that everybody can use it?',
     start: {
       know: 'You know `useState`, `useRef`, `useLayoutEffect` and events.',
@@ -40,7 +40,7 @@
           { word: ['aria-label', 'A button with only an icon has no text. A screen reader says "button", nothing else. So give it a name:'] },
           { code: { label: 'name and explanation', lang: 'jsx', src: "<button aria-label=\"Copy\" aria-describedby=\"tip-1\"><CopyIcon /></button>\n<div role=\"tooltip\" id=\"tip-1\">Copies the link</div>" } },
           { word: ['aria-describedby', 'Connects the two. The screen reader says: "Copy, button. Copies the link."'] },
-          'Only text belongs into a tooltip. No links and no buttons: nobody can reach them with the keyboard. For that, take a popover that opens on click.',
+          'Only text belongs in a tooltip. No links and no buttons: nobody can reach them with the keyboard. For that, take a popover that opens on click.',
           { think: { q: 'Is the HTML attribute `title` not enough?', a: 'It appears only with the mouse, late, and you cannot design it. With the keyboard and on a phone it never appears.' } }
         ]
       },
@@ -67,7 +67,7 @@
           'Why "hoverable"? Some people enlarge the screen by 400 %. They see only a small part and move the picture with the mouse. If the tooltip closed as soon as the mouse left the button, they could never read it.',
           'And "persistent": a tooltip that closes after three seconds is gone before a slow reader has finished.',
           { play: { id: 'reasons', title: 'Try it: play through the events', task: "Add the event `['click', …]`: many tooltips close on a click. What do you set?", js: "let hover = false, focus = false, dismissed = false;\nconst open = () => (hover || focus) && !dismissed;\n\nconst events = [\n  ['mouse onto the button', () => { hover = true; }],\n  ['Tab to the button',     () => { focus = true; }],\n  ['mouse away',            () => { hover = false; }],\n  ['Escape',                () => { dismissed = true; }],\n  ['Tab to the next one',   () => { focus = false; }],\n  ['nobody there: forget the Escape', () => { if (!hover && !focus) dismissed = false; }],\n  ['mouse onto the button', () => { hover = true; }],\n];\nfor (const [name, act] of events) { act(); console.log(name.padEnd(34), open() ? 'OPEN' : 'closed'); }" } },
-          { think: { q: 'Without the sixth event, what would happen at the seventh?', a: 'The tooltip would stay closed for ever, because the old Escape still counts.' } }
+          { think: { q: 'Without the sixth event, what would happen at the seventh?', a: 'The tooltip would stay closed forever, because the old Escape still counts.' } }
         ]
       },
       {
@@ -138,7 +138,7 @@
           ] } },
           'The top layer is a level above the whole page. No `z-index` and no `overflow` reaches it. The browser itself uses it for `<dialog>`. So today it is the best way.',
           { play: { id: 'cut', title: 'Try it: cut off or not', task: 'Give the box `overflow: visible`. Then the first one is complete too.', html: "<style>\n  .box { overflow: hidden; border: 1px solid #888; padding: 30px 10px 6px; position: relative; height: 40px; }\n  .tip { position: absolute; top: -8px; background: #333; color: white; padding: 6px; z-index: 9999; }\n  [popover] { inset: auto; margin: 0; background: #333; color: white; border: 0; padding: 6px; }\n</style>\n<div class=\"box\"><span class=\"tip\">z-index 9999, but cut off</span>first</div>\n<br>\n<div class=\"box\" id=\"box\">second <div popover=\"manual\" id=\"tip2\">top layer, complete</div></div>\n<script>\n  tip2.showPopover();\n  const r = box.getBoundingClientRect();\n  tip2.style.left = r.left + 10 + 'px';\n  tip2.style.top = r.top - 8 + 'px';\n</script>" } },
-          { think: { q: 'A tooltip with `position: fixed` stands in a wrong place, but only inside one card. What do you look for?', a: 'A `transform`, `filter` or `perspective` on the card or above it. Then "fixed" counts from this element and not from the window.' } }
+          { think: { q: 'A tooltip with `position: fixed` is in a wrong place, but only inside one card. What do you look for?', a: 'A `transform`, `filter` or `perspective` on the card or above it. Then "fixed" counts from this element and not from the window.' } }
         ]
       }
     ],

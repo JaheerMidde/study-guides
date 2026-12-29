@@ -38,7 +38,7 @@
         title: 'The language in the address',
         body: [
           { word: ['Locale', 'Each language gets a short, fixed name: `en`, `de`, `hi`. If the region matters, it is added: `en-GB`, `pt-BR`.'] },
-          'This name stands at the beginning of the path: `/hi/shoes`. Three things then work by themselves. You can share a link, and the other person sees the same language. A search engine finds each version. And the cache can tell them apart.',
+          'This name is at the beginning of the path: `/hi/shoes`. Three things then work by themselves. You can share a link, and the other person sees the same language. A search engine finds each version. And the cache can tell them apart.',
           'And anyone who comes to the start page `/`, without a language? Only **there** do you have to guess:',
           { ordered: ['Has the person chosen a language before? Then this one.', 'Otherwise: what does the browser prefer?', 'Otherwise: the default language.'] },
           { word: ['Accept-Language', 'The browser sends its wishes with every request, for example `hi, en;q=0.8`. The `q` says how much a language is wanted, 1 is the highest.'] },

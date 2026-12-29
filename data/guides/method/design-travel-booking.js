@@ -18,7 +18,7 @@
     title: 'Design a travel booking site: search, compare, book',
     concepts: ['system design', 'search', 'url state', 'forms', 'caching'],
     goal: 'After this guide you can design the way from a search form through a list of results to a paid booking, with prices that change on the way.',
-    ask: ['What belongs into the **URL**, and what does not?', 'How do you show results that arrive **bit by bit** from many providers?', 'How do you **filter** 800 results without waiting?', 'What if the price changes **during the booking**?'],
+    ask: ['What belongs in the **URL**, and what does not?', 'How do you show results that arrive **bit by bit** from many providers?', 'How do you **filter** 800 results without waiting?', 'What if the price changes **during the booking**?'],
     plain: 'Someone looks for a room in Goa for four nights. They enter dates, compare thirty hotels, open five of them in new tabs, sleep on it and book the next day. In between, prices and free rooms change. How do you design a site for this?',
     start: {
       know: 'You know the plan for a design interview, filters in the URL, and forms in several steps.',
@@ -42,7 +42,7 @@
         { play: { id: 'nights', title: 'Try it: count the nights', task: 'Try the change of the month and 28 February. Then check a departure before the arrival.', js: 'console.log(new Date(\'2027-01-14\').toISOString());                   // this is a moment, midnight UTC\nfunction nights(from, to) {\n  const day = text => { const [y, m, d] = text.split(\'-\').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };\n  return day(to) - day(from);\n}\nconsole.log(nights(\'2027-01-14\', \'2027-01-18\'));\nconsole.log(nights(\'2027-02-27\', \'2027-03-01\'));\nconsole.log(nights(\'2027-01-18\', \'2027-01-14\'));' } },
         { think: { q: 'Why does the calculation go through `Date.UTC` and not through local dates?', a: 'In zones with summer time, one day of the year has 23 hours and one has 25. The difference between two local midnights divided by 24 hours is then 0.958 or 1.042. In UTC, each day has exactly 24 hours, so the division is always whole.' } }
       ] },
-      { title: 'State: what stands where', body: [
+      { title: 'State: what is where', body: [
         { word: ['Search criteria', 'They stand in the URL. A change starts a new search on the server.'] },
         { word: ['Filter', 'Also in the URL, but a change only calculates in the browser.'] },
         { word: ['Deep link', '`/hotels/goa?from=2027-01-14&to=2027-01-18&guests=2&max=6000&sort=price` can be sent to a friend, and opens in a second tab.'] },
@@ -78,7 +78,7 @@
     ],
     deeper: [
       { title: 'List and map together', body: [
-        'Both show the same filtered results, so the state stands above both: hovered hotel, chosen hotel, section of the map. If the map is moved, "Search in this area" starts a new search with a rectangle in the URL. Group markers from about 100 on, or the map becomes slow.'
+        'Both show the same filtered results, so the state is above both: hovered hotel, chosen hotel, section of the map. If the map is moved, "Search in this area" starts a new search with a rectangle in the URL. Group markers from about 100 on, or the map becomes slow.'
       ] },
       { title: 'Caching a search', body: [
         'Thousands search for "Goa, next weekend, 2 guests". A cache on the server with this combination as the key answers them for five minutes without asking the providers. Put the parameters into a fixed order before making the key, or the same search has several keys.'

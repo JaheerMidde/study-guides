@@ -115,7 +115,7 @@
         title: 'Repair it',
         body: [
           'The rule: every beginning needs an end, in the same place in the code. An `AbortController` can end many things at once:',
-          { play: { id: 'fix', title: 'Try it: one signal ends everything', wait: 300, js: "function openView(name) {\n  const controller = new AbortController();\n  const { signal } = controller;\n\n  window.addEventListener('resize', () => console.log(name, 'draws'), { signal });\n\n  const timer = setInterval(() => console.log(name, 'loads'), 60);\n  signal.addEventListener('abort', () => clearInterval(timer));\n\n  return () => controller.abort();\n}\n\nconst close = openView('view 1');\nwindow.dispatchEvent(new Event('resize'));\n\nsetTimeout(() => {\n  close();\n  window.dispatchEvent(new Event('resize'));\n  console.log('closed, now it is quiet');\n}, 150);", task: 'Remove `clearInterval`. What goes on running after closing?' } },
+          { play: { id: 'fix', title: 'Try it: one signal ends everything', wait: 300, js: "function openView(name) {\n  const controller = new AbortController();\n  const { signal } = controller;\n\n  window.addEventListener('resize', () => console.log(name, 'draws'), { signal });\n\n  const timer = setInterval(() => console.log(name, 'loads'), 60);\n  signal.addEventListener('abort', () => clearInterval(timer));\n\n  return () => controller.abort();\n}\n\nconst close = openView('view 1');\nwindow.dispatchEvent(new Event('resize'));\n\nsetTimeout(() => {\n  close();\n  window.dispatchEvent(new Event('resize'));\n  console.log('closed, now it is quiet');\n}, 150);", task: 'Remove `clearInterval`. What keeps running after closing?' } },
           { word: ['WeakMap', 'If you want to store something **about an object**: when the object goes, the entry goes too.'] },
           { table: { title: 'Which container?', head: ['Task', 'Take'], rows: [['Extra data about an element or object', '`WeakMap`'], ['Cache with text keys, such as addresses', '`Map` with a **limit**'], ['Remember a selection', 'the `id`, not the element']] } },
           { think: { q: 'Why does a `WeakMap` not help for a cache with addresses as keys?', a: 'Its keys must be objects. A text cannot be a key. So take a normal `Map` and throw out the oldest entry when there are too many.' } }
@@ -127,7 +127,7 @@
         'Everything that begins in `useEffect` needs a cleanup: listeners, timers, subscriptions, observers. StrictMode runs effects twice in development. This makes forgotten cleanups visible early.'
       ] },
       { title: 'console.log also holds', body: [
-        'As long as an object stands in the console, it is not freed, because you could still open it there. So clear the console before measuring, and do not log large objects in the finished app.'
+        'As long as an object is in the console, it is not freed, because you could still open it there. So clear the console before measuring, and do not log large objects in the finished app.'
       ] },
       { title: 'Not only the JS heap', body: [
         'Pictures, canvas and DOM nodes are partly stored elsewhere. The task manager of Chrome shows the memory of the whole tab. For addresses from `URL.createObjectURL` you must call `revokeObjectURL`.'
@@ -229,7 +229,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          const Q = [['A click listener on a button that is later removed', 'fine', 'It goes together with the button, if nobody else holds the button.'], ['setInterval in a component, without clearInterval', 'leak', 'The timer runs on and holds everything the function knows.'], ['The heap is 200 MB, but has been steady for an hour', 'fine', 'A lot, but not a leak. It does not climb.'], ['A Map that stores each search result for ever', 'leak', 'It only ever grows. It needs a limit.'], ['Extra data about elements in a WeakMap', 'fine', 'The entry goes with the element.'], ['A list of all rows that were ever selected, as elements', 'leak', 'Each element holds its whole table. Store ids.']]; let at = 0;
+          const Q = [['A click listener on a button that is later removed', 'fine', 'It goes together with the button, if nobody else holds the button.'], ['setInterval in a component, without clearInterval', 'leak', 'The timer runs on and holds everything the function knows.'], ['The heap is 200 MB, but has been steady for an hour', 'fine', 'A lot, but not a leak. It does not climb.'], ['A Map that stores each search result forever', 'leak', 'It only ever grows. It needs a limit.'], ['Extra data about elements in a WeakMap', 'fine', 'The entry goes with the element.'], ['A list of all rows that were ever selected, as elements', 'leak', 'Each element holds its whole table. Store ids.']]; let at = 0;
           function draw() { G.put($('.lq-q'), Q[at][0]); G.put($('.lq-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => G.put($('.lq-r'), (b.dataset.a === Q[at][1] ? 'Right. ' : 'No. ') + Q[at][2]));
           $('.lq-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

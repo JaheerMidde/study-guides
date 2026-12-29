@@ -150,7 +150,7 @@
         body: [
           { word: ['Fake timers', 'A test should not wait for 8 seconds. So you replace the clock.'] },
           { lines: { lang: 'js', rows: [
-            ['vi.useFakeTimers();', 'From now on, time stands still.'],
+            ['vi.useFakeTimers();', 'From now on, time stops.'],
             ['render(<TrafficLight />);', 'Draw the light.'],
             ["expect(screen.getByText('Stop')).toBeVisible();", 'At the beginning: red.'],
             ['act(() => vi.advanceTimersByTime(4000));', 'Move the clock by 4 seconds.'],
@@ -261,7 +261,7 @@
     prereqs: [['react-basics', 'components, state and effects'], ['useeffect-deps-cleanup', 'why the timer needs a cleanup'], ['js-basics', 'functions and objects']],
     related: ['progress-bar', 'countdown-timer', 'stopwatch-laps', 'rules-of-hooks', 'state'],
     staff: [
-      'Validate a table that can be edited, because a zero duration would loop for ever.',
+      'Validate a table that can be edited, because a zero duration would loop forever.',
       'Drive two lights from one state, so that both green cannot happen.',
       'Extract a hook at the second use, not the first.',
       'Say clearly that a web page displays signals and does not control real ones.'

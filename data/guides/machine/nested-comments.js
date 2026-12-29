@@ -65,7 +65,7 @@
         body: [
           { word: ['Recursion', 'A comment draws itself, and below it a `<Comment>` for each reply. That is all:'] },
           { lines: { title: 'Comment.jsx, first version', lang: 'jsx', rows: [
-            ['function Comment({ id }) {', 'It must stand at the top level of the file. Defined inside another component, it would be a new type at each render.'],
+            ['function Comment({ id }) {', 'It must be at the top level of the file. Defined inside another component, it would be a new type at each render.'],
             ['  const comment = useComment(id);', 'Fetch only this one comment from the store.'],
             ['  const replies = useReplies(id);', 'And the ids of its replies.'],
             ['  return (', ''],
@@ -226,7 +226,7 @@
     ],
     takeaways: [
       'Data flat, picture nested.',
-      'A component stands at the top level.',
+      'A component is at the top level.',
       'Never lose the text of a person.',
       'Your own id remains the key.',
       'Placeholder instead of a hole.'

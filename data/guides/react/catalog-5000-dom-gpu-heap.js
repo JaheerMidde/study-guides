@@ -62,7 +62,7 @@
             ['sizes="240px"', 'This is how wide it is shown.'],
             ['width="240" height="240"', 'Keeps the space free, so that nothing jumps.'],
             ['loading="lazy"', 'Only when it comes near. **Not** for the first row.'],
-            ['alt=""', 'Empty, because the name stands beside it.']
+            ['alt=""', 'Empty, because the name is beside it.']
           ] } },
           'A phone has two or three screen dots per CSS pixel. For 240 pixels it takes the file with 480 or 720. That is still at least eleven times less than 2400.',
           { think: { q: 'What happens if you forget `sizes`?', a: 'The browser assumes that the picture is as wide as the window, and takes the largest file. All the effort was for nothing.' } }

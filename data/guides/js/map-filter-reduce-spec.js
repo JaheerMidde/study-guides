@@ -88,7 +88,7 @@
           { word: ['Array-like', 'It is enough to have a `length` and the keys 0, 1, 2. A text has them, and a list of elements from the page too.'] },
           { play: { id: 'like', title: 'Try it', wait: 100, task: 'Run it. Then write the last line with `Array.from(like, x => x * 2)`. Which form do you find easier to read?', js: "const map = Array.prototype.map;\n\nconsole.log(map.call('abc', c => c.toUpperCase()));\n\nconst like = { length: 3, 0: 1, 2: 3 };\nconst result = map.call(like, x => x * 2);\nconsole.log(result.length, 1 in result);" } },
           'So the built-in functions can be **borrowed**. In older code you often see `[].slice.call(arguments)`. Today you use the spread or `Array.from`.',
-          { think: { q: 'Which step explains why `[].map(null)` gives an error, although there is nothing to do?', a: 'Step 3. The check stands before the loop, so it does not matter how long the list is.' } }
+          { think: { q: 'Which step explains why `[].map(null)` gives an error, although there is nothing to do?', a: 'Step 3. The check comes before the loop, so it does not matter how long the list is.' } }
         ]
       },
       {

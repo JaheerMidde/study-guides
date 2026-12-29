@@ -17,7 +17,7 @@
     level: 'Medium',
     title: 'Build a memory game: turn two cards, find the pairs',
     concepts: ['react', 'useReducer', 'timers', 'game state', 'machine coding'],
-    build: { time: '45 min', needs: ['Shuffled cards, each picture twice', 'Two cards open: a pair stays, others turn back after a second', 'Quick clicking breaks nothing', 'Number of moves, end of the game, new game'], hints: ['Write down the state first: the cards, the open ones (at most two), the found ones, the number of moves.', 'Let a reducer decide everything. A click on a third, an open or a found card changes nothing there.', 'The timer for turning back belongs into an effect that depends on the open cards, with a cleanup.'] },
+    build: { time: '45 min', needs: ['Shuffled cards, each picture twice', 'Two cards open: a pair stays, others turn back after a second', 'Quick clicking breaks nothing', 'Number of moves, end of the game, new game'], hints: ['Write down the state first: the cards, the open ones (at most two), the found ones, the number of moves.', 'Let a reducer decide everything. A click on a third, an open or a found card changes nothing there.', 'The timer for turning back belongs in an effect that depends on the open cards, with a cleanup.'] },
     goal: 'After this guide you can build a small game whose rules stand in one function, and that stays right even when someone clicks very fast.',
     ask: ['Which **state** describes the game completely?', 'What happens at a click on a **third** card while two are open?', 'Where does the **timer** belong?', 'How do you **shuffle** fairly?'],
     plain: 'Sixteen cards lie face down. You turn two of them. If they are equal, they stay. If not, they turn back. The game is simple. The mistakes come from the second in between, in which two cards are open and someone goes on clicking.',
@@ -40,7 +40,7 @@
         body: [
         { word: ['Fisher-Yates shuffle', 'Go from the last card to the first, and exchange each one with a random card before it or with itself.'] },
         { play: { id: 'shuffle', title: 'Try it: fair and unfair', task: 'Both columns should show about 16.7 everywhere. Which method fails, and at which positions?', js: 'function shuffle(list) {\n  const a = [...list];\n  for (let i = a.length - 1; i > 0; i--) {\n    const j = Math.floor(Math.random() * (i + 1));\n    [a[i], a[j]] = [a[j], a[i]];\n  }\n  return a;\n}\nconst wrong = list => [...list].sort(() => Math.random() - 0.5);\n\nfor (const [name, f] of [[\'shuffle\', shuffle], [\'sort\', wrong]]) {\n  const count = {};\n  for (let n = 0; n < 60000; n++) { const key = f([\'a\', \'b\', \'c\']).join(\'\'); count[key] = (count[key] || 0) + 1; }\n  console.log(name, Object.keys(count).sort().map(k => k + \' \' + (count[k] / 600).toFixed(0)).join(\', \'));\n}' } },
-        { think: { q: 'Why is `sort` with a random function wrong?', a: 'A sorting algorithm expects consistent answers: if a stands before b today, then also in the next comparison. With random answers, the result depends on the algorithm, and some orders appear much more often than others. The specification does not even guarantee that all elements survive.' } }
+        { think: { q: 'Why is `sort` with a random function wrong?', a: 'A sorting algorithm expects consistent answers: if a comes before b today, then also in the next comparison. With random answers, the result depends on the algorithm, and some orders appear much more often than others. The specification does not even guarantee that all elements survive.' } }
         ]
       },
       {
@@ -50,7 +50,7 @@
           { play: { id: 'deck', title: 'Try it: from six faces to twelve cards', task: 'Take the face as the key. How many different keys are left?', js: "const faces = ['🍎', '🍋', '🍇'];\nconst deck = [...faces, ...faces].map((face, id) => ({ id, face }));      // first double them, then number them\nfor (let i = deck.length - 1; i > 0; i--) {                               // then shuffle\n  const j = Math.floor(Math.random() * (i + 1));\n  [deck[i], deck[j]] = [deck[j], deck[i]];\n}\nconsole.log(deck.map(c => c.id + c.face).join('  '));\nconsole.log('different ids:', new Set(deck.map(c => c.id)).size, '| different faces:', new Set(deck.map(c => c.face)).size);" } },
           'Two questions, two answers. **Which card is it?** The `id`, unique for the whole game. **Does it belong to another?** The `face`, the same for two.',
           'If you gave the face as the key, React would have two elements with the same key and mix them up. A warning appears, and sometimes the wrong card turns.',
-          'Where do you call this function? Not during the render, otherwise the cards would be shuffled again at each click. It belongs into the start value, as a **function**: `useReducer(reducer, faces, newGame)`. React calls `newGame` only once.',
+          'Where do you call this function? Not during the render, otherwise the cards would be shuffled again at each click. It belongs in the start value, as a **function**: `useReducer(reducer, faces, newGame)`. React calls `newGame` only once.',
           { think: { q: 'Why is `useState(shuffle(deck))` not good, although the cards stay the same?', a: '`shuffle` runs at each render, and React throws the result away. This is wasted work. `useState(() => shuffle(deck))` runs once.' } }
         ]
       },

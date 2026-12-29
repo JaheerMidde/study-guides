@@ -111,7 +111,7 @@
           '**First: there is no frame.** Someone has written `outline: none`. A test can compare two pictures of the button, with and without focus. If they are equal, you see nothing.',
           '**Second: something lies in front of it.** A sticky header or a cookie banner covers the element that has the focus.',
           { word: ['Not obscured', 'Rule 2.4.11 of WCAG 2.2, level AA: an element with the focus must not be **completely** covered by something from your own page.'] },
-          'In a test, ask at the middle of the element: "Who lies on top here?"',
+          'In a test, ask at the middle of the element: "Who is on top here?"',
           { lines: { title: 'is it covered?', lang: 'js', rows: [
             ['const covered = await page.evaluate(() => {', 'Runs in the page.'],
             ['  const el = document.activeElement, box = el.getBoundingClientRect();', 'Who has the focus, and where?'],
@@ -238,7 +238,7 @@
       ['Can you test with a real screen reader automatically?', 'There are tools for it (such as Guidepup). For a design system it can be worth it, for a single page rarely.'],
       ['What about faults in a foreign widget?', 'Report them to the maker, and put them on your list with a reason. For the visitor it is **your** page. So check it before you buy the next one.'],
       ['What does "WCAG 2.2 AA" mean?', 'All rules of the levels A and AA up to version 2.2. This is what most laws and contracts ask for.'],
-      ['How do you test that the focus is not hidden?', 'After each Tab I ask with `elementFromPoint` whether something foreign lies on top. The usual repair is `scroll-padding-top`.'],
+      ['How do you test that the focus is not hidden?', 'After each Tab I ask with `elementFromPoint` whether something foreign is on top. The usual repair is `scroll-padding-top`.'],
       ['Axe, Lighthouse or pa11y?', 'All three mostly use the same engine. Axe belongs in the tests, because there I can check each state.']
     ],
     quiz: [

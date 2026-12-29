@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can design a page with many live charts that stays quick, runs for weeks, and says honestly when it knows nothing.',
     ask: ['Who looks at it, and what do they decide with it?', 'How many values per second?', 'How far back do you want to see?', 'Does it run on a wall for weeks?'],
-    plain: 'A page with twenty tiles: temperatures, orders, load of the servers. 500 values arrive every second. If each one calls `setState`, the page stands still. If all values are kept, the memory is full after a day. And if the line breaks, the old numbers simply remain there, and everybody believes that all is well. How do you build this?',
+    plain: 'A page with twenty tiles: temperatures, orders, load of the servers. 500 values arrive every second. If each one calls `setState`, the page freezes. If all values are kept, the memory is full after a day. And if the line breaks, the old numbers simply remain there, and everybody believes that all is well. How do you build this?',
     start: {
       know: 'You know SSE and WebSocket, and that React draws a component when its state changes.',
       need: 'There are **two speeds**. Values come in 500 times a second. A person takes in perhaps two changes a second. So separate them: a plain JavaScript layer **receives** everything, and React **draws** twice a second.'
@@ -38,7 +38,7 @@
           { word: ['Tile', 'Do not begin with charts. Ask: who looks at this tile, and what do they **do** if the number is red?'] },
           'If the answer is "nothing", the tile is not needed. And one more thing: a dashboard is for looking at. If someone **must** react, an alarm has to come from the server, since nobody looks at a tab all the time.',
           'From the answers come the numbers for the design:',
-          { play: { id: 'numbers', title: 'Try it: how much is that?', js: "const perSecond = 500, bytes = 60;\nconst day = perSecond * 86_400;\nconsole.log('values per day:', day.toLocaleString('en-IN'));\nconsole.log('if all are kept:', (day * bytes / 1e9).toFixed(1), 'GB');\nconst rings = 20 * 300 * bytes;                       // 20 topics, 300 seconds each\nconsole.log('5 minutes, one bucket per second:', (rings / 1e6).toFixed(2), 'MB, for ever');", task: 'What changes if someone wants to see 30 days?' } },
+          { play: { id: 'numbers', title: 'Try it: how much is that?', js: "const perSecond = 500, bytes = 60;\nconst day = perSecond * 86_400;\nconsole.log('values per day:', day.toLocaleString('en-IN'));\nconsole.log('if all are kept:', (day * bytes / 1e9).toFixed(1), 'GB');\nconst rings = 20 * 300 * bytes;                       // 20 topics, 300 seconds each\nconsole.log('5 minutes, one bucket per second:', (rings / 1e6).toFixed(2), 'MB, forever');", task: 'What changes if someone wants to see 30 days?' } },
           { think: { q: 'How often should a number change that someone is reading?', a: 'About once or twice a second at most. If it changes more often, you can no longer read it.' } }
         ]
       },
@@ -76,7 +76,7 @@
         body: [
           'A new tile should show the last five minutes at once. So it needs the past (one request) and the new ones (the line). In which order?',
           { stepper: 'order' },
-          'If you fetch first and then listen, everything in between is missing: a hole of perhaps one second, for ever. So **listen first**, keep what comes in, then fetch and put it together. What is there twice has the same time and is simply overwritten.',
+          'If you fetch first and then listen, everything in between is missing: a hole of perhaps one second, forever. So **listen first**, keep what comes in, then fetch and put it together. What is there twice has the same time and is simply overwritten.',
           'After an interruption it is the same again: listen, and fetch what is missing.',
           { think: { q: 'By what do you notice that two values are the same?', a: 'By topic and time from the **source**, not by when they arrived at the browser.' } }
         ]

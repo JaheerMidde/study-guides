@@ -74,7 +74,7 @@
           'Two things are sent at the first visit: the **HTML**, so that something is visible at once, and this **description**, so that React knows the tree.',
           'When you click on a `<Link>`, only the description comes. This is why the state of a menu in the layout survives: React compares descriptions and does not replace the page.',
           'In the Network tab you find such requests with `_rsc` in the address. Look at one, and you see your page as text.',
-          { think: { q: 'The same long text stands in the HTML and once more in the description. Is that waste?', a: 'Partly, yes. It is the price for being able to update the page later. Compression makes it smaller, because the text is repeated. So do not pass on large data that nobody shows.' } }
+          { think: { q: 'The same long text is in the HTML and once more in the description. Is that waste?', a: 'Partly, yes. It is the price for being able to update the page later. Compression makes it smaller, because the text is repeated. So do not pass on large data that nobody shows.' } }
         ]
       },
       {
@@ -137,7 +137,7 @@
           'Providers (theme, query client) need state, so they are client components. Give them `children`. Then the page below them stays on the server:',
           { code: { label: 'a provider around everything', lang: 'jsx', src: "// layout.jsx (server)\n<Providers>        {/* 'use client' */}\n  {children}      {/* remains server content */}\n</Providers>" } },
           { demo: 1 },
-          { think: { q: 'Does everything below a client component become a client component?', a: 'No. What counts is who **imports** it, not where it stands in the tree. `children` from the server stay server content.' } }
+          { think: { q: 'Does everything below a client component become a client component?', a: 'No. What counts is who **imports** it, not where it is in the tree. `children` from the server stay server content.' } }
         ]
       }
     ],

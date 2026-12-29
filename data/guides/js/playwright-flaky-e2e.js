@@ -48,7 +48,7 @@
       {
         title: 'Cause 1: looked only once',
         body: [
-          { word: ['Auto-waiting', 'Before a click Playwright checks: is the element visible, does it stand still, is it enabled, does nothing lie on top of it? It waits until all this is true.'] },
+          { word: ['Auto-waiting', 'Before a click Playwright checks: is the element visible, does it stand still, is it enabled, is nothing on top of it? It waits until all this is true.'] },
           { word: ['Web-first assertion', 'Checks with `await expect(locator)…` also wait. But there are others that look only **once**:'] },
           { lines: { title: 'Photo or film?', lang: 'js', rows: [
             ['expect(await page.locator(\'.done\').isVisible()).toBe(true)', 'A photo. If the element comes 50 ms later: red.'],

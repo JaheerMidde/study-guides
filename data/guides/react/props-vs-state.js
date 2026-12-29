@@ -58,7 +58,7 @@
           { word: ['Default value', 'You write it where the props are taken apart: `function Button({ size = \'medium\' })`. It is used if the parent leaves out the prop or passes `undefined`.'] },
           { lines: { title: 'When is the default used?', lang: 'jsx', rows: [
             ["function Button({ size = 'medium', children }) {", 'The default stands behind the equals sign.'],
-            ['  return <button className={size}>{children}</button>;', '`children` is what stands between the tags.'],
+            ['  return <button className={size}>{children}</button>;', '`children` is what is between the tags.'],
             ['}', 'The end.'],
             ['<Button>Save</Button>', '`size` is missing: "medium".'],
             ['<Button size={undefined}>Save</Button>', 'Also "medium".'],
@@ -72,7 +72,7 @@
             ['  return <button className={size} {...rest} />;', 'And pass them on. `children` is among them as well.'],
             ['}', 'The end.']
           ] } },
-          'The **order** decides: what stands later wins. With `<button {...rest} type="button">`, nobody can change the type. With `<button type="button" {...rest}>` they can.',
+          'The **order** decides: what is later wins. With `<button {...rest} type="button">`, nobody can change the type. With `<button type="button" {...rest}>` they can.',
           'Do not pass on objects without looking. `<div {...user} />` puts every field of the user on the element, and the browser gets attributes that it does not know. You also no longer see in the code what the component receives.',
           { think: { q: 'Why does the component take out `size` before it passes on the rest?', a: '`size` is meant for our button only. A real `<button>` has no such attribute. With `{...props}` it would land in the HTML.' } }
         ]

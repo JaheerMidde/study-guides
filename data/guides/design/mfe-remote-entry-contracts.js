@@ -53,7 +53,7 @@
           { word: ['Revision', 'Each change to the list gets a number. **Releasing** now means: change one line of the list. This takes a second, also when going back.'] },
           { word: ['Shell', 'The page fetches the list **once** when loading and keeps to it until it is reloaded. If it asked again for each part, parts from two lists could get mixed.'] },
           { stepper: 'release' },
-          { think: { q: 'How long may a browser keep the list?', a: 'Not at all, or only a few seconds (`no-cache`). It is small. The large files behind it may be kept for ever.' } }
+          { think: { q: 'How long may a browser keep the list?', a: 'Not at all, or only a few seconds (`no-cache`). It is small. The large files behind it may be kept forever.' } }
         ]
       },
       {
@@ -147,7 +147,7 @@
     ],
     mistakes: [
       { wrong: 'Overwriting `/latest/remoteEntry.js`.', right: 'A folder per version that is never changed.' },
-      { wrong: 'The address of the part stands in the code of the shell.', right: 'A list decides at run time.' },
+      { wrong: 'The address of the part is in the code of the shell.', right: 'A list decides at run time.' },
       { wrong: '"Our tests are green."', right: 'They only know their own part. Someone must compare both.' },
       { wrong: 'Both teams rename at 6 PM.', right: 'Expand, change over, contract.' },
       { wrong: '"We can always go back."', right: 'Going back needs the same check.' },
@@ -176,7 +176,7 @@
       ['In which step are the chunks of a part loaded?', 'At `get`. The entry itself is only a small table of contents.']
     ],
     takeaways: [
-      'Files are for ever, the list changes.',
+      'Files are forever, the list changes.',
       'Contracts are data.',
       'Check the whole next list.',
       'Three steps instead of one evening.',

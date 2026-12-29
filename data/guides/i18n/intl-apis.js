@@ -142,7 +142,7 @@
     ],
     mistakes: [
       { wrong: '`count === 1 ? "parcel" : "parcels"`', right: '`PluralRules`, and a sentence for each form.' },
-      { wrong: 'Deriving the currency from the language.', right: 'It stands beside the price.' },
+      { wrong: 'Deriving the currency from the language.', right: 'It is beside the price.' },
       { wrong: '`minor / 100` for every currency.', right: 'Ask the formatter for the number of digits.' },
       { wrong: 'Showing a time without `timeZone`.', right: 'Always name it, otherwise the server decides.' },
       { wrong: 'A new formatter in every row of the table.', right: 'Once for each language and set of options.' },

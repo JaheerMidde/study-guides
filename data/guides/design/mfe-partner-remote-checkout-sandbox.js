@@ -124,7 +124,7 @@
         body: [
           'The partner is down on the busiest day of the year. Does your checkout stand still?',
           'The window gets a time limit of about four seconds. If no greeting comes until then, take it away, and the checkout goes on without insurance. "Pay" must **never** wait for it.',
-          { play: { id: 'late', title: 'Try it: wait, but not for ever', wait: 500, js: "function openBox(answersAfter, limit = 100) {\n  return new Promise(done => {\n    const t = setTimeout(() => done('no greeting: window closed, the checkout goes on'), limit);\n    setTimeout(() => { clearTimeout(t); done('window is ready'); }, answersAfter);\n  });\n}\nopenBox(30).then(console.log);\nopenBox(5000).then(console.log);\nconsole.log('the Pay button works from the beginning');", task: 'The window opens after 4.5 seconds after all. What should happen?' } },
+          { play: { id: 'late', title: 'Try it: wait, but not forever', wait: 500, js: "function openBox(answersAfter, limit = 100) {\n  return new Promise(done => {\n    const t = setTimeout(() => done('no greeting: window closed, the checkout goes on'), limit);\n    setTimeout(() => { clearTimeout(t); done('window is ready'); }, answersAfter);\n  });\n}\nopenBox(30).then(console.log);\nopenBox(5000).then(console.log);\nconsole.log('the Pay button works from the beginning');", task: 'The window opens after 4.5 seconds after all. What should happen?' } },
           'Reserve room for it, so that nothing jumps. And have a switch with which you can turn off the partner in seconds.',
           { demo: 1 },
           { think: { q: 'How do you test all this without the partner?', a: 'With a pretended window of your own on a second test domain: one that is good, one that is silent, one that sends nonsense. Your side must survive all three.' } }
@@ -183,7 +183,7 @@
       ['Which rights does a foreign script have?', 'All those of the page that loads it.'],
       ['What is the only real wall in the browser?', 'Another origin.'],
       ['How do you compare the origin?', 'Exactly, with `===`.'],
-      ['What stands on the ticket?', 'Order, amount, kind, end. Nothing personal.'],
+      ['What is on the ticket?', 'Order, amount, kind, end. Nothing personal.'],
       ['When is the order insured?', 'When the signed message of the server fits our amount.'],
       ['What if the partner does not answer?', 'The checkout goes on without it.'],
       ['`frame-src` or `frame-ancestors`: which one protects **your** page from being embedded?', '`frame-ancestors`.'],

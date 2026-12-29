@@ -47,7 +47,7 @@
         body: [
           '40 changed lines in six files. Most people begin with the first file and read to the end. Then they find commas and overlook the large thing. Better in three passes:',
           { ordered: ['**Why?** Read only the description. What should be different for the user afterwards? If this is not clear, ask first, before you read one line.', '**Where?** Look only at the names of the files and at the tests. Does it fit the task? Why is a file from the payment part among them?', '**How?** Now the lines. Begin with the file in which the decision lies, not with the first in the alphabet.'] },
-          'In the third pass, do not only read what stands there. Look for what is **missing**. A machine does not notice this, and neither does a tired eye:',
+          'In the third pass, do not only read what is there. Look for what is **missing**. A machine does not notice this, and neither does a tired eye:',
           { table: { title: 'What is missing?', head: ['There is …', 'Then ask about …'], rows: [
             ['a request', 'loading, error, answer after leaving the page'],
             ['a list', 'empty, a thousand entries, the `key`'],

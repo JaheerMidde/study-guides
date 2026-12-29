@@ -84,7 +84,7 @@
           '`finally` is meant for clearing up. It receives **no** value, and what it returns is thrown away:',
           { play: { id: 'finally', title: 'Try it: three times finally', js: "const show = (name, p) => p.then(v => console.log(name, 'value:', v), e => console.log(name, 'error:', e.message));\n\nshow('1', Promise.resolve('booked').finally(() => 'something else'));\nshow('2', Promise.reject(new Error('no money')).finally(() => 'something else'));\nshow('3', Promise.reject(new Error('no money')).finally(() => { throw new Error('clearing up failed'); }));", task: 'In the third one the real error has disappeared. What does the customer read now?' } },
           'So there is one exception: if clearing up **itself** fails, this error replaces the original one. So put a `try` around risky things in there.',
-          { think: { q: 'Does the chain wait if `finally` returns a promise?', a: 'Yes. It waits until this one is finished, and then goes on with the original result.' } }
+          { think: { q: 'Does the chain wait if `finally` returns a promise?', a: 'Yes. It waits until this one is finished, and then continues with the original result.' } }
         ]
       },
       {
@@ -94,12 +94,12 @@
           { table: { title: 'Four possibilities', head: ['', 'Finished when', 'With an empty list'], rows: [
             ['`all`', 'all have succeeded, or the first one fails', '`[]` at once'],
             ['`allSettled`', 'all are finished, never fails', '`[]` at once'],
-            ['`race`', 'the first one is finished, no matter how', 'waits for ever'],
+            ['`race`', 'the first one is finished, no matter how', 'waits forever'],
             ['`any`', 'the first one succeeds', 'fails at once']
           ] } },
           { word: ['AggregateError', 'If all fail with `any`, you receive one error with a list `errors` in it.'] },
           { demo: 0 },
-          'None of them **stops** the others. With `race` the losers go on running. If you want to stop them, you need an `AbortController`.',
+          'None of them **stops** the others. With `race` the losers keep running. If you want to stop them, you need an `AbortController`.',
           { think: { q: 'With `all` one request fails. What happens to the results of the others?', a: 'They arrive, but nobody sees them. If you need them anyway, take `allSettled`.' } }
         ]
       },
@@ -111,7 +111,7 @@
           { lines: { title: 'Lost errors', lang: 'js', rows: [
             ['sendStatistics(event);', 'Called without `await` and without `catch`.'],
             ['list.forEach(async item => { … });', '`forEach` waits for nobody.'],
-            ["new Promise(() => { setTimeout(() => { throw … }); })", 'The error happens in the timer, outside the promise. It stays `pending` for ever.']
+            ["new Promise(() => { setTimeout(() => { throw … }); })", 'The error happens in the timer, outside the promise. It stays `pending` forever.']
           ] } },
           'If you do not want to wait for something on purpose, add a `catch` right there: `sendStatistics(event).catch(report)`.',
           { demo: 1 },
@@ -161,7 +161,7 @@
       { wrong: '"Resolved and fulfilled are the same."', right: 'A resolved one can still be waiting, and also fail.' },
       { wrong: '`new Promise(r => r(p))` around a promise.', right: '`Promise.resolve(p)`, or simply `p`.' },
       { wrong: '"`finally` can change the result."', right: 'Only by throwing an error.' },
-      { wrong: '"`race` cancels the slower ones."', right: 'They go on running.' },
+      { wrong: '"`race` cancels the slower ones."', right: 'They keep running.' },
       { wrong: 'Calling something async without `await` and without `catch`.', right: 'One of the two, always.' },
       { wrong: 'Starting a promise, waiting for something else, and adding the `catch` afterwards.', right: 'The alarm comes in between. Attach the handler at once, or use `Promise.all`.' }
     ],
@@ -257,7 +257,7 @@
       ['MDN: Window: rejectionhandled event', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/rejectionhandled_event']
     ],
     portal: {
-      good: ['A promise settles once. Resolved is not fulfilled: resolving with a thenable adopts it, and it can still reject. Returning a native promise from a callback costs two extra microtask rounds, a foreign thenable one. `Promise.resolve(p)` returns `p` itself.', '`finally` passes the result on unless it throws or rejects. `race([])` waits for ever, `any([])` rejects at once, and none of them stops the losers. Node ends the program on an unhandled rejection.'],
+      good: ['A promise settles once. Resolved is not fulfilled: resolving with a thenable adopts it, and it can still reject. Returning a native promise from a callback costs two extra microtask rounds, a foreign thenable one. `Promise.resolve(p)` returns `p` itself.', '`finally` passes the result on unless it throws or rejects. `race([])` waits forever, `any([])` rejects at once, and none of them stops the losers. Node ends the program on an unhandled rejection.'],
       code: { lang: 'js', tags: ['javascript', 'promises', 'spec', 'async'], src: "async function withLimit(work, ms) {\n  const controller = new AbortController();\n  const { promise: tooLate, reject } = Promise.withResolvers();\n  const timer = setTimeout(() => {\n    const error = new Error(`Too slow (${ms} ms)`);\n    reject(error);\n    controller.abort(error);                    // race stops nobody, so we do it\n  }, ms);\n  try {\n    return await Promise.race([work(controller.signal), tooLate]);\n  } finally {\n    clearTimeout(timer);                        // clears up, does not change the result\n  }\n}" }
     }
   });

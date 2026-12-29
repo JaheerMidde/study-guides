@@ -134,7 +134,7 @@
     ],
     deeper: [
       { title: 'performance.now()?', body: [
-        'It is more precise and cannot be changed. But on many systems it stands still while the device sleeps. For a countdown, `Date.now()` is the better choice.'
+        'It is more precise and cannot be changed. But on many systems it stops while the device sleeps. For a countdown, `Date.now()` is the better choice.'
       ] },
       { title: 'Screen readers', body: [
         'An `aria-live` area that speaks every second is unbearable. Use `role="timer"`, which is not read out by itself, and announce only important moments: "One minute left".'
@@ -148,10 +148,10 @@
     ],
     walk: [
       'The complete hook:',
-      { code: { label: 'useCountdown.jsx', lang: 'jsx', src: "function useCountdown(duration, onEnd) {\n  const [endAt, setEndAt] = useState(null);     // null: it stands still\n  const [left, setLeft] = useState(duration);\n  const reportEnd = useEffectEvent(onEnd);\n\n  useEffect(() => {\n    if (endAt === null) return;\n    let timer;\n    function tick() {\n      const rest = Math.max(0, endAt - Date.now());\n      setLeft(rest);\n      if (rest === 0) {\n        setEndAt(null);\n        reportEnd();\n        return;\n      }\n      timer = setTimeout(tick, rest % 1000 || 1000);\n    }\n    tick();\n    return () => clearTimeout(timer);\n  }, [endAt]);\n\n  return {\n    left,\n    running: endAt !== null,\n    start: () => setEndAt(Date.now() + (left === 0 ? duration : left)),\n    pause: () => { setLeft(Math.max(0, endAt - Date.now())); setEndAt(null); },\n    reset: () => { setEndAt(null); setLeft(duration); },\n  };\n}", notes: [
+      { code: { label: 'useCountdown.jsx', lang: 'jsx', src: "function useCountdown(duration, onEnd) {\n  const [endAt, setEndAt] = useState(null);     // null: it stops\n  const [left, setLeft] = useState(duration);\n  const reportEnd = useEffectEvent(onEnd);\n\n  useEffect(() => {\n    if (endAt === null) return;\n    let timer;\n    function tick() {\n      const rest = Math.max(0, endAt - Date.now());\n      setLeft(rest);\n      if (rest === 0) {\n        setEndAt(null);\n        reportEnd();\n        return;\n      }\n      timer = setTimeout(tick, rest % 1000 || 1000);\n    }\n    tick();\n    return () => clearTimeout(timer);\n  }, [endAt]);\n\n  return {\n    left,\n    running: endAt !== null,\n    start: () => setEndAt(Date.now() + (left === 0 ? duration : left)),\n    pause: () => { setLeft(Math.max(0, endAt - Date.now())); setEndAt(null); },\n    reset: () => { setEndAt(null); setLeft(duration); },\n  };\n}", notes: [
         '**The effect depends only on `endAt`.** Start and pause change it, so the timer starts and stops by itself.',
         '**`rest % 1000`:** wait exactly until the displayed number changes.',
-        '**`start`** goes on with the rest. If it was over, it begins from the front.',
+        '**`start`** continues with the rest. If it was over, it begins from the front.',
         '**The cleanup** stops the timer on pause and when the page is left.'
       ] } },
       { code: { label: 'Timer.jsx', lang: 'jsx', src: "function format(ms) {\n  const seconds = Math.max(0, Math.ceil(ms / 1000));\n  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');\n}\n\nfunction Timer({ duration }) {\n  const [message, setMessage] = useState('');\n  const { left, running, start, pause, reset } = useCountdown(duration, () => setMessage('Time is over.'));\n\n  return (\n    <section aria-label=\"Timer\">\n      <p role=\"timer\">{format(left)}</p>\n      <button onClick={running ? pause : () => { setMessage(''); start(); }}>\n        {running ? 'Pause' : 'Start'}\n      </button>\n      <button onClick={() => { setMessage(''); reset(); }}>Reset</button>\n      <p role=\"status\">{message}</p>\n    </section>\n  );\n}", notes: ['**`role="status"`** is read out once at the end. The numbers themselves are not.'] } }
@@ -183,7 +183,7 @@
       ['How do you see that it is paused?', '`endAt` is `null`.'],
       ['Where is the end reported?', 'In the tick that finds 0.'],
       ['Who decides whether an offer is over?', 'The server.'],
-      ['When does a shared ticker stop its timer?', 'When the last listener has gone. Otherwise it would run for ever for nobody.']
+      ['When does a shared ticker stop its timer?', 'When the last listener has gone. Otherwise it would run forever for nobody.']
     ],
     takeaways: [
       'Never count ticks, ask the clock.',

@@ -67,7 +67,7 @@
           ] } },
           "Many people get the fourth line wrong and throw out a, because it was put in first. But `get('a')` made it fresh.",
           { play: { id: 'trace', title: 'Try it: check the table', task: 'Write down the result for `max = 3` first, and then run it.', js: "class LruCache {\n  constructor(max) { this.max = max; this.map = new Map(); }\n  get(key) {\n    if (!this.map.has(key)) return undefined;\n    const value = this.map.get(key);\n    this.map.delete(key); this.map.set(key, value);           // out and in again: now it is the newest\n    return value;\n  }\n  set(key, value) {\n    this.map.delete(key); this.map.set(key, value);\n    if (this.map.size > this.max) this.map.delete(this.map.keys().next().value);   // the oldest\n  }\n}\nconst c = new LruCache(2);\nconst show = (what, result) => console.log(what.padEnd(12), '[' + [...c.map.keys()].join(', ') + ']', result === undefined ? '' : '-> ' + result);\nc.set('a', 1); show(\"set a\");\nc.set('b', 2); show(\"set b\");\nshow(\"get a\", c.get('a'));\nc.set('c', 3); show(\"set c\");\nc.get('b'); show(\"get b (miss)\");\nc.set('a', 9); show(\"set a = 9\");" } },
-          "Look closely at `show(\"get a\", c.get('a'))`: the call comes first, then the list is shown. So a already stands at the end.",
+          "Look closely at `show(\"get a\", c.get('a'))`: the call comes first, then the list is shown. So a already is at the end.",
           { think: { q: 'Does `has(key)` make an entry fresh?', a: 'That is a decision. In most libraries it does not, because you only ask and does not use the value. Say what you choose.' } }
         ]
       },
@@ -129,7 +129,7 @@
       {
         title: 'Which size is right?',
         body: [
-          '"How large do you make it?" is a good question to ask yourself. A cache of size 10 that is asked for 1,000 different things nearly never hits. One of size 100,000 fills the memory of a phone.',
+          '"How large do you make it?" is a good question to ask yourself. A cache of size 10 that is asked for 1,000 different things almost never hits. One of size 100,000 fills the memory of a phone.',
           'The number that decides is the **hit rate**: hits divided by all questions. Do not guess it, try it with real or similar data:',
           { play: { id: 'rate', title: 'Try it: try sizes', task: 'Make all things equally popular: `Math.floor(random() * 1000)`. Does a cache still help?', js: "let seed = 42;\nconst random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // always the same \"random\" numbers\nconst popular = () => Math.floor(1000 * random() ** 12);                   // small numbers come much more often\n\nfor (const max of [10, 50, 100, 300, 600, 1000]) {\n  seed = 42;\n  const map = new Map(); let hits = 0;\n  for (let i = 0; i < 20_000; i++) {\n    const key = popular();\n    if (map.has(key)) { hits++; map.delete(key); }\n    map.set(key, true);\n    if (map.size > max) map.delete(map.keys().next().value);\n  }\n  console.log('size', String(max).padStart(4), '-> hits', (hits / 200).toFixed(1) + ' %');\n}" } },
           'You see a typical picture: at the beginning each step helps a lot, later hardly at all. The good size lies where the numbers flatten out. Above it you pay memory for very little.',
@@ -143,7 +143,7 @@
         'Store `{ value, until: Date.now() + 60_000 }`. When reading, check whether it is over. If yes: delete it and return `undefined`. Such a limit is called TTL (time to live).'
       ] },
       { title: 'LFU', body: [
-        'Least **frequently** used: throw out what was used most rarely. It keeps favourites better, but it is more complicated, and old favourites stay for ever.'
+        'Least **frequently** used: throw out what was used most rarely. It keeps favourites better, but it is more complicated, and old favourites stay forever.'
       ] },
       { title: 'How fast is it really?', body: [
         '`map.keys().next()` can become slower with very many entries, because the engine jumps over deleted places. With some thousand entries you do not notice it. Measure if it matters.'
@@ -156,8 +156,8 @@
       'The complete version with the linked list, compared with the `Map` version. Thousands of random steps must give the same result:',
       { play: { id: 'list', title: 'Linked list, and a test', js: "class LruList {\n  constructor(max) {\n    this.max = max;\n    this.table = new Map();\n    this.start = {};                       // two empty entries\n    this.end = { prev: this.start };\n    this.start.next = this.end;\n  }\n  #unlink(node) { node.prev.next = node.next; node.next.prev = node.prev; }\n  #push(node) {\n    node.prev = this.end.prev; node.next = this.end;\n    this.end.prev.next = node; this.end.prev = node;\n  }\n  get(key) {\n    const node = this.table.get(key);\n    if (!node) return undefined;\n    this.#unlink(node); this.#push(node);\n    return node.value;\n  }\n  set(key, value) {\n    const old = this.table.get(key);\n    if (old) this.#unlink(old);\n    const node = { key, value };\n    this.table.set(key, node); this.#push(node);\n    if (this.table.size > this.max) {\n      const oldest = this.start.next;\n      this.#unlink(oldest); this.table.delete(oldest.key);\n    }\n  }\n}\n\nclass LruMap {\n  #m = new Map(); constructor(max) { this.max = max; }\n  get(k) { if (!this.#m.has(k)) return undefined; const v = this.#m.get(k); this.#m.delete(k); this.#m.set(k, v); return v; }\n  set(k, v) { this.#m.delete(k); this.#m.set(k, v); if (this.#m.size > this.max) this.#m.delete(this.#m.keys().next().value); }\n}\n\nconst a = new LruList(5), b = new LruMap(5);\nlet different = 0;\nfor (let i = 0; i < 20000; i++) {\n  const key = Math.floor(Math.random() * 9);\n  if (Math.random() < 0.5) { a.set(key, i); b.set(key, i); }\n  else if (a.get(key) !== b.get(key)) different++;\n}\nconsole.log('20000 steps,', different, 'differences');", task: 'Remove the line `this.table.delete(oldest.key)`. What happens to the test?' } },
       { lines: { title: 'What you should be able to explain', lang: 'js', rows: [
-        ['this.start.next', 'The oldest entry stands directly after the start.'],
-        ['this.end.prev', 'The freshest one stands directly before the end.'],
+        ['this.start.next', 'The oldest entry is directly after the start.'],
+        ['this.end.prev', 'The freshest one is directly before the end.'],
         ['{ key, value }', 'The entry knows its key, so that the table can be cleaned.']
       ] } }
     ],
@@ -170,7 +170,7 @@
     ],
     say: [
       'An LRU cache must find a key quickly and know the order of use. A Map can do both, because it keeps the insertion order.',
-      'With get and set I delete the key and put it in again, so that it stands at the end. If there are too many, I remove the first key.',
+      'With get and set I delete the key and put it in again, so that it is at the end. If there are too many, I remove the first key.',
       'The classic version has a table from key to entry and a doubly linked list with two empty entries at the ends. Taking out and putting in only change a few pointers, so everything is O(1).'
     ],
     follow: [

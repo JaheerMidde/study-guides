@@ -178,7 +178,7 @@
       'For a step-up the server remembers the action with its values, the person confirms with a passkey, and the server carries out what it has remembered, once. Dialog and `api()` belong to the shell.'
     ],
     follow: [
-      ['Does the BFF not become a bottleneck?', 'It only passes on, so a little machine handles thousands per second, and several can run side by side since the state lies in the common store. If it fails, everything stands still. So run at least two.'],
+      ['Does the BFF not become a bottleneck?', 'It only passes on, so a little machine handles thousands per second, and several can run side by side since the state lies in the common store. If it fails, everything comes to a halt. So run at least two.'],
       ['How does it work with server rendering?', 'The page is drawn on the server with the same session. In Next.js, the BFF is often simply part of the app: route handlers and server functions.'],
       ['What if someone opens the page in two tabs?', 'Nothing special. Both have the same cookie, and the lock is on the server. This is a great advantage over tokens in the browser.'],
       ['How do you test the renewal?', 'With a pretended sign-in service that ends the session when a token is used twice. Then twelve requests at once to three servers. There must be exactly one renewal.'],

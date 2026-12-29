@@ -33,7 +33,7 @@
       { figure: 'parts' },
       { lines: { title: 'A form as data', lang: 'js', rows: [
         ['{', 'One field:'],
-        ["  id: 'f1',", 'Stays the same for ever. The answers are stored under it.'],
+        ["  id: 'f1',", 'Stays the same forever. The answers are stored under it.'],
         ["  type: 'choice',", 'Decides which component is used.'],
         ["  label: 'Size',", 'May be changed at any time.'],
         ['  required: true,', 'A rule.'],
@@ -196,7 +196,7 @@
       'Version what you save.'
     ],
     figures: [
-      { id: 'parts', viewBox: '0 0 360 170', title: 'The schema stands in the middle', desc: 'Editor changes the schema; preview, check, storage and server read it.', caption: 'Only the editor writes. All others read the same description.',
+      { id: 'parts', viewBox: '0 0 360 170', title: 'The schema is in the middle', desc: 'Editor changes the schema; preview, check, storage and server read it.', caption: 'Only the editor writes. All others read the same description.',
         svg: `${B(4, 60, 90, 46, 'f-yellow', 'editor')}${A('M96 83 H130')}${B(134, 52, 92, 62, 'f-green', 'schema', 'JSON')}${A('M228 70 L254 32')}${A('M228 83 H254')}${A('M228 96 L254 134')}${B(258, 8, 98, 42, 'f-blue', 'preview')}${B(258, 62, 98, 42, 'f-blue', 'check')}${B(258, 116, 98, 42, 'f-blue', 'storage')}` }
     ],
     steppers: [

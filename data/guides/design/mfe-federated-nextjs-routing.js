@@ -22,7 +22,7 @@
     plain: '`example.com/shop` comes from one Next.js app, `/account` from another, and visitors should not notice. You set it up, and strange things happen. `/account` shows an old page. Some pictures are missing. The browser jumps back and forth between `/shop` and `/shop/` until it gives up. Everything has the same cause: it is not settled **who owns the address**.',
     start: {
       know: 'You know the App Router, `<Link>`, and what a redirect is.',
-      need: 'Each beginning of a path belongs to **exactly one** app. This stands in one table. In front there is a gate that reads the table and passes each request on. And whatever concerns the whole address, such as the slash at the end, languages or signing in, is decided in **one** place only.'
+      need: 'Each beginning of a path belongs to **exactly one** app. This is in one table. In front there is a gate that reads the table and passes each request on. And whatever concerns the whole address, such as the slash at the end, languages or signing in, is decided in **one** place only.'
     },
     words: [
       ['Zone', 'An independent Next.js app that owns a part of the paths.'], ['Gate', 'The place in front that distributes requests.'], ['Rewrite', 'Fetch from another place, the address stays.'], ['Redirect', 'Send the browser to another address.'], ['assetPrefix', 'A name of its own for the files of an app.'], ['Soft navigation', 'Only the changed part is exchanged.'], ['Hard navigation', 'The browser loads the whole page again.'], ['Open redirect', 'A hole: your page sends people to a foreign one.'], ['Speculation Rules', 'The browser loads the next page in advance.']
@@ -81,7 +81,7 @@
           { table: { title: 'Only one of each', head: ['Address', 'Who, and why'], rows: [
             ['`/robots.txt`, `/sitemap.xml`', 'the gate. The sitemap is a list that points to one sitemap for each zone.'],
             ['`/favicon.ico`, icons of the app', 'the main app'],
-            ['`/sw.js`', 'only **one** service worker may stand at `/`. If two zones register one there, they take turns in replacing each other!'],
+            ['`/sw.js`', 'only **one** service worker may be at `/`. If two zones register one there, they take turns in replacing each other!'],
             ['`/api/…`', 'each zone gets its prefix, `/api/shop/…`'],
             ['`/_next/image`', 'each zone needs its own path here too, otherwise the main app makes the pictures of all'],
             ['cookies, `localStorage`', 'common for the whole domain. So names with a prefix: `shop.filter`']
@@ -178,7 +178,7 @@
       { wrong: 'A service worker at `/` that belongs to one zone.', right: 'It catches the requests of all zones. Limit the scope, or one common worker with one owner.' }
     ],
     say: [
-      'Each beginning of a path belongs to exactly one app. This stands in one table, from which the gate gets its rules, the links their kind, and the pipeline its check for foreign pages.',
+      'Each beginning of a path belongs to exactly one app. This is in one table, from which the gate gets its rules, the links their kind, and the pipeline its check for foreign pages.',
       'I begin with zones: independent Next.js apps behind one gate that passes on with rewrites. Each has its own `assetPrefix`, otherwise its files are looked for in the wrong app.',
       'Within a zone changes are soft, between zones the browser loads again. So I cut in such a way that people rarely cross the border.',
       'Slashes, languages and old addresses are decided only at the gate. Signing in lives in one zone. The way back is read, compared with your own origin and put together again.'
@@ -191,7 +191,7 @@
       ['What exists only once in a platform with several zones?', 'robots.txt, sitemap, icons, the service worker at the root, cookies and the storage of the browser. For each of these there is one owner and a prefix for the names.']
     ],
     quiz: [
-      ['What stands in the table?', 'Which beginning of a path belongs to which app.'],
+      ['What is in the table?', 'Which beginning of a path belongs to which app.'],
       ['What is the difference between rewrite and redirect?', 'With a rewrite the address stays, with a redirect the browser goes elsewhere.'],
       ['Why does each zone need an `assetPrefix`?', 'All apps otherwise use `/_next/`, and the gate does not know whom to ask.'],
       ['Which link leads into another zone?', 'A normal `<a>`.'],
@@ -236,7 +236,7 @@
       },
       {
         title: 'Where does the way back lead?',
-        intro: 'Type what stands behind `from=`.',
+        intro: 'Type what is behind `from=`.',
         markup: `<div class="demo-stage"><label>from= <input type="text" class="bk-i" value="//evil.example/login" autocomplete="off" spellcheck="false"></label><p>Only checked for a slash at the beginning: <b class="bk-a"></b></p><p>Checked with URL: <b class="bk-b"></b></p></div><p class="demo-readout bk-r" aria-live="polite"></p>`,
         css: `.bk-i{width:min(300px,80%)}`,
         js(root, G) {

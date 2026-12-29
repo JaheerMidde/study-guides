@@ -107,7 +107,7 @@
           { play: { id: 'colour', title: 'Try it: a tiny highlighter', task: 'Add numbers. In which place of the pattern must they stand?', js: "function pieces(code) {\n  const pattern = /(\\/\\/.*)|('[^']*')|\\b(const|let|return|if|function)\\b/g;\n  const out = []; let from = 0;\n  for (const m of code.matchAll(pattern)) {\n    if (m.index > from) out.push(['plain', code.slice(from, m.index)]);\n    out.push([m[1] ? 'comment' : m[2] ? 'text' : 'word', m[0]]);\n    from = m.index + m[0].length;\n  }\n  if (from < code.length) out.push(['plain', code.slice(from)]);\n  return out;                                       // React makes <span className={kind}>{text}</span> out of it\n}\nfor (const [kind, text] of pieces(\"const a = '<img onerror=x>'; // const\")) console.log(kind.padEnd(8), JSON.stringify(text));" } },
           'Two things you see here: the `<img …>` remains plain text, whatever colour it gets. And `const` in the comment is not coloured as a word, because the comment stands first in the pattern.',
           '**Speed:** colouring everything again with each arriving word is slow with long blocks. So show the code plain while it is arriving, and colour it once when the block is closed. For large blocks do it in a worker.',
-          '**The button "Copy":** copy the stored text and not what stands on the page. Otherwise line numbers go along. Say afterwards "Copied" in a line with `role="status"`. And look for invisible characters **before** copying, because in the terminal they would come along unseen.',
+          '**The button "Copy":** copy the stored text and not what is on the page. Otherwise line numbers go along. Say afterwards "Copied" in a line with `role="status"`. And look for invisible characters **before** copying, because in the terminal they would come along unseen.',
           { think: { q: 'The model says the language is `<script>`. What does your component do with it?', a: 'The name of the language comes from the model too. Compare it with a list of known languages. Everything else is shown as plain text.' } }
         ]
       },
@@ -147,7 +147,7 @@
       { lines: { title: 'What to notice', lang: 'jsx', rows: [
         ['without rehype-raw', 'HTML in the answer stays visible text.'],
         ['url.username', 'Catches `https://app.example@evil.example`.'],
-        ['({link.host})', 'The real destination stands beside it.']
+        ['({link.host})', 'The real destination is beside it.']
       ] } }
     ],
     mistakes: [

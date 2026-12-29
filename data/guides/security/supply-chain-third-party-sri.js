@@ -217,7 +217,7 @@
     ],
     figures: [
       {
-        id: 'chain', viewBox: '0 0 360 190', title: 'The path, and what stands in the way',
+        id: 'chain', viewBox: '0 0 360 190', title: 'The path, and what is in the way',
         desc: 'Author, npm, computer, bundle, visitor with walls.',
         caption: 'Above the stations, below what you put in the way there.',
         svg: `${[['author', 'f-grey', 'fewer', 'packages'], ['npm', 'f-grey', 'wait', '7 days'], ['build', 'f-yellow', 'no scripts', 'no keys'], ['files', 'f-blue', 'lockfile', 'review'], ['visitor', 'f-green', 'SRI', 'CSP']].map(([n, c, a, b], i) => B(4 + i * 72, 22, 62, 48, c, n) + (i ? `<path class="d-line" d="M${-5 + i * 72} 46 H${3 + i * 72}"/>` : '') + `<path class="d-line d-dash" d="M${35 + i * 72} 74 V112"/>` + T(35 + i * 72, 132, a, 'd-dim d-small d-mid') + T(35 + i * 72, 152, b, 'd-dim d-small d-mid')).join('')}`

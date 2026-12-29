@@ -25,7 +25,7 @@
       need: 'The culprit is the **place as a number**. "Delete letter 3" means something else as soon as someone has inserted something in front. Either one **corrects** the numbers (OT), or one gives each letter a **name** of its own that never changes (CRDT).'
     },
     words: [
-      ['Position', 'A place as a number: "at 3".'], ['Concurrent', 'Neither knew of the other\'s change.'], ['Converge', 'In the end all have the same text.'], ['OT', 'Operational transformation: correct the numbers.'], ['CRDT', 'A data type whose copies always end up the same.'], ['Letter id', 'A name for a single letter, for ever.'], ['Tombstone', 'A deleted letter that remains invisibly.'], ['Presence', 'Who is there, and where is their cursor?'], ['Snapshot', 'The whole state in one file.'], ['Yjs', 'A widespread CRDT library.']
+      ['Position', 'A place as a number: "at 3".'], ['Concurrent', 'Neither knew of the other\'s change.'], ['Converge', 'In the end all have the same text.'], ['OT', 'Operational transformation: correct the numbers.'], ['CRDT', 'A data type whose copies always end up the same.'], ['Letter id', 'A name for a single letter, forever.'], ['Tombstone', 'A deleted letter that remains invisibly.'], ['Presence', 'Who is there, and where is their cursor?'], ['Snapshot', 'The whole state in one file.'], ['Yjs', 'A widespread CRDT library.']
     ],
     big: [
       { figure: 'drift' },
@@ -54,7 +54,7 @@
       {
         title: 'Solution 2: names for letters',
         body: [
-          { word: ['Letter id', 'Each letter gets a name when it is typed: the person and a counter, for example `asha:7`. It keeps it for ever, no matter where it moves.'] },
+          { word: ['Letter id', 'Each letter gets a name when it is typed: the person and a counter, for example `asha:7`. It keeps it forever, no matter where it moves.'] },
           { word: ['CRDT', 'Changes then speak of names: "`c` goes behind the beginning", "delete `r:4`". No number, so nothing can be shifted.'] },
           { stepper: 'ids' },
           { word: ['Tombstone', 'Deleted letters stay, only invisible. Perhaps someone without network has just inserted something behind this letter. Then the place still has to be known.'] },
@@ -153,7 +153,7 @@
     ],
     say: [
       'I show the problem with "rown": one person puts a c in front, the other deletes the last letter. With positions one gets "cron" and the other "crow". The number 3 means something different for each of them.',
-      'There are two solutions. OT corrects the positions and needs a server for the order. A CRDT gives each letter a name for ever, and changes speak of names.',
+      'There are two solutions. OT corrects the positions and needs a server for the order. A CRDT gives each letter a name forever, and changes speak of names.',
       'I would take a CRDT library such as Yjs, since it also works without network and the server stays simple. The price is memory for names and tombstones.',
       'Cursors go over a channel of their own and are never stored. Undo only takes back your own changes. The server makes snapshots and checks the rights for each change.'
     ],
@@ -192,7 +192,7 @@
       {
         id: 'ids', viewBox: '0 0 360 110', title: 'Each letter has a name',
         desc: 'r1 o2 w3 n4; c5 in front; delete n4.',
-        svg: frames([[[['r', '1'], ['o', '2'], ['w', '3'], ['n', '4']], 'Four letters, each with its name: 1 to 4.'], [[['c', '5', 'f-green'], ['r', '1'], ['o', '2'], ['w', '3'], ['n', '4']], 'Asha inserts c in front. It gets the name 5. The others keep theirs.'], [[['c', '5'], ['r', '1'], ['o', '2'], ['w', '3'], ['n', '4', 'f-red d-dash']], 'Ravi deletes "4". That is still the n, no matter what stands in front. It stays as a tombstone.']].map(([l, t]) => [t, l.map(([c, n, k], i) => B(10 + i * 70, 24, 60, 56, k ?? 'f-blue', c, n)).join('')]))
+        svg: frames([[[['r', '1'], ['o', '2'], ['w', '3'], ['n', '4']], 'Four letters, each with its name: 1 to 4.'], [[['c', '5', 'f-green'], ['r', '1'], ['o', '2'], ['w', '3'], ['n', '4']], 'Asha inserts c in front. It gets the name 5. The others keep theirs.'], [[['c', '5'], ['r', '1'], ['o', '2'], ['w', '3'], ['n', '4', 'f-red d-dash']], 'Ravi deletes "4". That is still the n, no matter what is in front. It stays as a tombstone.']].map(([l, t]) => [t, l.map(([c, n, k], i) => B(10 + i * 70, 24, 60, 56, k ?? 'f-blue', c, n)).join('')]))
       }
     ],
     demos: [

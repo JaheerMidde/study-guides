@@ -175,7 +175,7 @@
       ['How long does something like this take?', 'For nine teams, reckon with months, not weeks. The first half goes quickly, the last two teams take as long as all the others.'],
       ['How do you keep it alive afterwards?', 'With a name behind it: who maintains it, where do you ask, how quickly do you get an answer? Without an owner, the next own version arises after a year.'],
       ['Whom do you talk to first?', 'To the person who has seen an earlier attempt fail. They tell me what my plan is missing. Then to those on whom the others wait. In the large meeting nobody is surprised.'],
-      ['How do you measure adoption?', 'The number of old places per team, automatically every night, and its change. If it stands still, I ask what is missing in the new way.']
+      ['How do you measure adoption?', 'The number of old places per team, automatically every night, and its change. If it stalls, I ask what is missing in the new way.']
     ],
     quiz: [
       ['When do people change something?', 'If it solves their problem and costs them little.'],

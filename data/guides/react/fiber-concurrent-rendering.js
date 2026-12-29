@@ -37,7 +37,7 @@
         { word: ['Reconciliation', 'For a large tree, comparing everything can take 100 ms or more.'] },
         'While JavaScript runs, the browser can neither react to a key nor paint. At 60 pictures per second there are about 16 ms for each one. A recursion of 100 ms therefore swallows six pictures.',
         { play: { id: 'rec', title: 'Try it: a render as a recursion', task: 'Where in this code could you stop after 5 ms and go on later at the same place?', js: 'const tree = { name: \'App\', children: [\n  { name: \'Search\', children: [] },\n  { name: \'List\', children: [{ name: \'Row 1\', children: [] }, { name: \'Row 2\', children: [] }] }\n] };\nfunction render(node, depth = 0) {\n  console.log(\'  \'.repeat(depth) + node.name);\n  node.children.forEach(child => render(child, depth + 1));\n}\nrender(tree);' } },
-        { think: { q: 'Your answer?', a: 'Nowhere. The information "where am I, and what comes next?" lies on the call stack of the engine. If the function returns, this information is gone. To pause, React has to keep it in its own objects.' } }
+        { think: { q: 'Your answer?', a: 'Nowhere. The information "where am I, and what comes next?" is on the call stack of the engine. If the function returns, this information is gone. To pause, React has to keep it in its own objects.' } }
       ] },
       { title: 'A fiber', body: [
         { word: ['Fiber', 'One JavaScript object per component and per element. It has three links instead of a list of children.'] },
@@ -51,13 +51,13 @@
           ['alternate', 'The same fiber in the other tree.'],
           ['lanes, flags', 'What is waiting to be done, and what has to be changed in the DOM.']
         ] } },
-        { think: { q: 'The hooks are a linked list without names. Which rule follows from this?', a: 'Hooks must be called in the same order in every render. React only knows "the first hook, the second hook". If one stands in an `if` and is skipped, all following ones get the state of their neighbour.' } }
+        { think: { q: 'The hooks are a linked list without names. Which rule follows from this?', a: 'Hooks must be called in the same order in every render. React only knows "the first hook, the second hook". If one is in an `if` and is skipped, all following ones get the state of their neighbour.' } }
       ] },
       { title: 'The walk as a loop', body: [
         { word: ['Unit of work', 'React handles one fiber, and then asks for the next one: first the child, otherwise the sibling, otherwise go up until there is a sibling.'] },
         { play: { id: 'loop', title: 'Try it: a loop instead of a recursion', task: 'Let the loop stop after three fibers, and call it again. Does it go on at the right place?', js: 'const fiber = (name, ...children) => {\n  const f = { name, child: children[0] ?? null, sibling: null, return: null };\n  children.forEach((c, i) => { c.return = f; c.sibling = children[i + 1] ?? null; });\n  return f;\n};\nconst root = fiber(\'App\', fiber(\'Search\'), fiber(\'List\', fiber(\'Row 1\'), fiber(\'Row 2\')));\n\nfunction next(f) {\n  if (f.child) return f.child;               // down\n  while (f) {\n    if (f.sibling) return f.sibling;         // to the side\n    f = f.return;                            // up\n  }\n  return null;                               // finished\n}\nlet work = root;\nwhile (work) {\n  console.log(work.name);\n  work = next(work);\n}' } },
         { stepper: 'walk' },
-        { think: { q: 'What is the decisive difference to the recursion?', a: 'The whole progress is in **one variable**: `work`. React can leave the loop at any time, let the browser do something, and call the loop again later. It goes on with exactly this fiber.' } }
+        { think: { q: 'What is the decisive difference to the recursion?', a: 'The whole progress is in **one variable**: `work`. React can leave the loop at any time, let the browser do something, and call the loop again later. It continues with exactly this fiber.' } }
       ] },
       { title: 'Pausing', body: [
         { word: ['Yielding', 'React works for about 5 ms, then it looks at the clock. If the time is over, it queues a new task and gives control back.'] },
@@ -137,7 +137,7 @@
     ],
     steppers: [
       { id: 'walk', viewBox: '0 0 360 130', title: 'Work, pause, go on', desc: 'App, Search, List are done; pause for a key press; Row 1, Row 2; commit.',
-        svg: frames([[1, '', 'React begins with App.'], [3, '', 'It goes to the child Search, then to its sibling List.'], [3, 'key press', 'The 5 ms are over. The variable work points to Row 1. The browser handles a key press and paints.'], [5, '', 'In the next task, the loop goes on with Row 1 and Row 2.'], [5, 'commit', 'All fibers are finished. Now React changes the DOM in one go.']].map(([n, x, t]) => [t, `${['App', 'Search', 'List', 'Row 1', 'Row 2'].map((s, i) => B(4 + i * 71, 20, 66, 40, i < n ? 'f-green' : 'f-grey', s)).join('')}${x ? B(110, 80, 140, 40, x === 'commit' ? 'f-yellow' : 'f-purple', x) : ''}`])) }
+        svg: frames([[1, '', 'React begins with App.'], [3, '', 'It goes to the child Search, then to its sibling List.'], [3, 'key press', 'The 5 ms are over. The variable work points to Row 1. The browser handles a key press and paints.'], [5, '', 'In the next task, the loop continues with Row 1 and Row 2.'], [5, 'commit', 'All fibers are finished. Now React changes the DOM in one go.']].map(([n, x, t]) => [t, `${['App', 'Search', 'List', 'Row 1', 'Row 2'].map((s, i) => B(4 + i * 71, 20, 66, 40, i < n ? 'f-green' : 'f-grey', s)).join('')}${x ? B(110, 80, 140, 40, x === 'commit' ? 'f-yellow' : 'f-purple', x) : ''}`])) }
     ],
     demos: [
       {

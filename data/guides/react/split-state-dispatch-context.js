@@ -25,7 +25,7 @@
       need: 'We look at **who listens to what**. Many components read the state. Others only send actions. Both should not hang on the same line.'
     },
     words: [
-      ['Context', 'Passes a value to all components below, without props.'], ['Provider', 'The component that provides the value.'], ['Reader', 'A component that calls `useContext`.'], ['dispatch', 'The function that sends actions. It never changes.'], ['Object identity', 'A new object is always different from the old one, even with the same content.'], ['children', 'What stands between the tags of a component.'], ['Selector', 'A function that picks one small part out of a large state.']
+      ['Context', 'Passes a value to all components below, without props.'], ['Provider', 'The component that provides the value.'], ['Reader', 'A component that calls `useContext`.'], ['dispatch', 'The function that sends actions. It never changes.'], ['Object identity', 'A new object is always different from the old one, even with the same content.'], ['children', 'What is between the tags of a component.'], ['Selector', 'A function that picks one small part out of a large state.']
     ],
     big: [
       { figure: 'one' },
@@ -60,7 +60,7 @@
       {
         title: 'Why is the value new?',
         body: [
-          { word: ['dispatch', 'React promises: `dispatch` is the same function at every render, for ever.'] },
+          { word: ['dispatch', 'React promises: `dispatch` is the same function at every render, forever.'] },
           { word: ['Object identity', 'But `{ state, dispatch }` is a new object each time, a new wrapping around the same function.'] },
           { play: { id: 'wrap', title: 'Try it: new wrapping, same content', wait: 100, js: "const dispatch = () => {};\nconst value1 = { state: 1, dispatch };\nconst value2 = { state: 2, dispatch };\n\nconsole.log('same object?  ', Object.is(value1, value2));\nconsole.log('same dispatch?', Object.is(value1.dispatch, value2.dispatch));", task: 'Set both states to 1. Does the first line change?' } },
           'Would `useMemo` around the object help? Only if the provider renders for another reason. When adding, `state` really changes, and then the memoised object is new too.',
@@ -96,7 +96,7 @@
         body: [
           'There are two reasons for a render: a context has changed, **or** the parent renders. We have closed the first way. Now look at the second:',
           { lines: { title: 'wrong and right', lang: 'jsx', rows: [
-            ['// wrong: the page stands inside the provider', 'The wrong version.'],
+            ['// wrong: the page is inside the provider', 'The wrong version.'],
             ['function CartProvider() {', 'The provider draws the page itself.'],
             ['  const [state, dispatch] = useReducer(…);', 'A change of the state renders this component again …'],
             ['  return <CartStateContext value={state}><Page /></CartStateContext>;', '… and creates a new `<Page />` each time. So the whole page renders too.'],

@@ -73,7 +73,7 @@
       {
         title: 'The same as a hook',
         body: [
-        { word: ['Custom hook', 'It returns the value. No component is added to the tree, and the logic stands in one line.'] },
+        { word: ['Custom hook', 'It returns the value. No component is added to the tree, and the logic is in one line.'] },
         { code: { label: 'useWidth.js', lang: 'jsx', src: 'function useWidth() {\n  const [width, setWidth] = useState(window.innerWidth);\n  useEffect(() => {\n    const update = () => setWidth(window.innerWidth);\n    window.addEventListener(\'resize\', update);\n    return () => window.removeEventListener(\'resize\', update);\n  }, []);\n  return width;\n}\n\nfunction Menu({ title }) {\n  const width = useWidth();\n  return <nav>{title}: {width < 600 ? \'small\' : \'wide\'}</nav>;\n}', notes: ['**You see where `width` comes from**, in the component itself.', '**Two hooks with the same value** are no problem: `const [w, imageWidth] = [useWidth(), useImageWidth()]`.', '**Each component has its own state.** A hook shares logic, not data.'] } },
         { stepper: 'tree' },
         { think: { q: 'How do you use this hook in an old class component?', a: 'Not directly, because hooks work only in function components. Write a small HOC that calls the hook and passes the value on: `const withWidth = C => props => <C {...props} width={useWidth()} />`. This is still a common use for a HOC.' } }

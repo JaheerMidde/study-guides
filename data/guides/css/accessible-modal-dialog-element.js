@@ -183,7 +183,7 @@
     follow: [
       ['Should a click beside it close the window?', 'With information yes. With a question that needs an answer, or with a form, rather not: a wrong click loses the work.'],
       ['How do you test it?', 'With the keyboard only, then with a screen reader. Automatically with Playwright: open, press Tab ten times, the focus must always be in the dialog.'],
-      ['May a dialog open another one?', 'Yes, the last one lies on top, and the first one becomes inert as well. But mostly it is a sign that the first one wants too much.'],
+      ['May a dialog open another one?', 'Yes, the last one is on top, and the first one becomes inert as well. But mostly it is a sign that the first one wants too much.'],
       ['When do you not use a modal at all?', 'If you can undo it. "Deleted. Undo" is quicker for everybody than a question each time.'],
       ['What is the difference between `dialog` and `alertdialog`?', '`alertdialog` interrupts and demands an answer, for example before deleting. The screen reader also reads the description at once. It needs a name and a description.']
     ],

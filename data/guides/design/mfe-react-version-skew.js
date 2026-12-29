@@ -114,7 +114,7 @@
           { word: ['Remote', 'For this it no longer hands over a component, but a function:'] },
           { play: { id: 'island', title: 'Try it: the contract of an island', js: "// what the old part offers: no component crosses the border\nfunction mount(box, props) {\n  const draw = p => { box.text = '[React 18] orders of ' + p.name; };\n  draw(props);\n  return { update: draw, unmount() { box.text = ''; } };\n}\n// what the shell does with it\nconst box = {};\nconst island = mount(box, { name: 'Asha' });\nconsole.log(box.text);\nisland.update({ name: 'Ravi' });\nconsole.log(box.text);\nisland.unmount();\nconsole.log(JSON.stringify(box.text));", task: 'What happens if the shell forgets `unmount`?' } },
           'This has a price: the visitor loads React twice (about 50 KB more). And **context does not cross** the border: theme, router, query client. All that is needed goes through `props`.',
-          'So an island needs an **end date**. Otherwise it stays for ever.',
+          'So an island needs an **end date**. Otherwise it stays forever.',
           { demo: 0 },
           { think: { q: 'Why not simply make every part an island? Then nobody would ever have to agree.', a: 'With six parts, visitors would load React six times, and no part could use the context of another. As an exception it is good, as a rule too expensive.' } }
         ]

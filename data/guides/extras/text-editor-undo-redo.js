@@ -95,7 +95,7 @@
             ['types "!"', '`Hi!`', '[Hi] [!]', '**empty**'],
             ['undo', '`Hi`', '[Hi]', '[!]']
           ] } },
-          'In the fourth line " you" is lost for ever. Some people do not like this. But it must be so: " you" was a step for the place 2 in the text "Hi". After "Hi!" this place means something else.',
+          'In the fourth line " you" is lost forever. Some people do not like this. But it must be so: " you" was a step for the place 2 in the text "Hi". After "Hi!" this place means something else.',
           'There are editors that keep the lost branch, as a **tree** of all states. Vim does this. For most people this is too complicated, and hardly anybody misses it.',
           'What about "saved"? If the file is saved, remember the length of `past`. As long as it is the same, nothing has changed. After undo and typing something else the length may be equal again, so better remember the last **step** itself and not only the number.',
           { think: { q: 'Which button is grey when?', a: 'Undo is grey if `past` is empty, redo if `future` is empty. Both are calculated and not stored.' } }
@@ -216,7 +216,7 @@
       {
         id: 'two', viewBox: '0 0 360 160', title: 'Undo, then something new',
         desc: 'A B C; undo C; undo B; type D: future emptied.',
-        svg: frames([[['A', 'B', 'C'], [], 'A B C', 'Three changes, one after the other.'], [['A', 'B'], ['C'], 'A B', 'Undo: C moves to the right.'], [['A'], ['C', 'B'], 'A', 'Undo once more: B lies on top. Redo would fetch B first, which is right.'], [['A', 'D'], [], 'A D', 'Now something new: D. The right pile is emptied, B and C are gone.']].map(([p, f, t, c]) => [c, `${T(70, 14, 'past', 'd-dim d-small d-mid')}${T(290, 14, 'future', 'd-dim d-small d-mid')}${p.map((x, i) => B(20, 114 - i * 40, 100, 34, x === 'D' ? 'f-green' : 'f-blue', x)).join('')}${f.map((x, i) => B(240, 114 - i * 40, 100, 34, 'f-yellow', x)).join('')}${T(180, 70, 'text', 'd-dim d-small d-mid')}${T(180, 92, t, 'd-bold d-mid')}`]))
+        svg: frames([[['A', 'B', 'C'], [], 'A B C', 'Three changes, one after the other.'], [['A', 'B'], ['C'], 'A B', 'Undo: C moves to the right.'], [['A'], ['C', 'B'], 'A', 'Undo once more: B is on top. Redo would fetch B first, which is right.'], [['A', 'D'], [], 'A D', 'Now something new: D. The right pile is emptied, B and C are gone.']].map(([p, f, t, c]) => [c, `${T(70, 14, 'past', 'd-dim d-small d-mid')}${T(290, 14, 'future', 'd-dim d-small d-mid')}${p.map((x, i) => B(20, 114 - i * 40, 100, 34, x === 'D' ? 'f-green' : 'f-blue', x)).join('')}${f.map((x, i) => B(240, 114 - i * 40, 100, 34, 'f-yellow', x)).join('')}${T(180, 70, 'text', 'd-dim d-small d-mid')}${T(180, 92, t, 'd-bold d-mid')}`]))
       }
     ],
     demos: [

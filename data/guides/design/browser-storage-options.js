@@ -89,7 +89,7 @@
         body: [
           { word: ['IndexedDB', 'It stores whole objects, also files. It works beside the page and does not stop it. And you can search in it.'] },
           'The original commands are cumbersome. Nearly everybody uses the small library `idb`:',
-          { code: { label: 'with idb', lang: 'js', src: "import { openDB } from 'idb';\n\nconst db = await openDB('shop', 1, {\n  upgrade(db) {\n    const store = db.createObjectStore('products', { keyPath: 'id' });\n    store.createIndex('category', 'category');\n  }\n});\n\nawait db.put('products', { id: 1, name: 'Pen', category: 'office' });\nconst pen = await db.get('products', 1);\nconst office = await db.getAllFromIndex('products', 'category', 'office');", notes: ["**`openDB('shop', 1, …)`**: name and version of the database.", "**`upgrade`** runs only when the version is new. Here you create the tables, which are called \"object stores\".", '**`createIndex`** makes the search by category fast.', '**`await`** everywhere: the page goes on working.'] } },
+          { code: { label: 'with idb', lang: 'js', src: "import { openDB } from 'idb';\n\nconst db = await openDB('shop', 1, {\n  upgrade(db) {\n    const store = db.createObjectStore('products', { keyPath: 'id' });\n    store.createIndex('category', 'category');\n  }\n});\n\nawait db.put('products', { id: 1, name: 'Pen', category: 'office' });\nconst pen = await db.get('products', 1);\nconst office = await db.getAllFromIndex('products', 'category', 'office');", notes: ["**`openDB('shop', 1, …)`**: name and version of the database.", "**`upgrade`** runs only when the version is new. Here you create the tables, which are called \"object stores\".", '**`createIndex`** makes the search by category fast.', '**`await`** everywhere: the page keeps working.'] } },
           { demo: 1 },
           { think: { q: 'An app should show 2,000 entries offline. Where do they go?', a: 'Into IndexedDB. Too much for `localStorage`, and you want to search in it.' } }
         ]
@@ -210,7 +210,7 @@
       },
       {
         id: 'sync', viewBox: '0 0 360 160', title: 'Waiting or working on',
-        desc: 'localStorage: the page stands still during the writing. IndexedDB: the page goes on while the database writes beside it.',
+        desc: 'localStorage: the page stops during the writing. IndexedDB: the page goes on while the database writes beside it.',
         caption: 'Red: during this time, no click reacts.',
         svg: `${T(8, 22, 'localStorage', 'd-bold')}${B(8, 32, 90, 36, 'f-green', 'page')}${B(102, 32, 150, 36, 'f-red', 'writing: waits')}${B(256, 32, 96, 36, 'f-green', 'page')}${T(8, 96, 'IndexedDB', 'd-bold')}${B(8, 106, 344, 24, 'f-green', '')}${T(180, 123, 'the page goes on', 'd-small d-mid')}${B(102, 134, 150, 24, 'f-purple', '')}${T(177, 151, 'writing beside it', 'd-small d-mid')}`
       }

@@ -137,7 +137,7 @@
         'In CommonJS there is no error in a circle, but a **half-finished** object: only what the other file had exported so far. The result is `undefined`, somewhere much later.'
       ] },
       { title: '`await` at the top', body: [
-        'If a file waits with `await` at the very top, all wait that import it. In a circle with this, two files can wait for each other for ever.'
+        'If a file waits with `await` at the very top, all wait that import it. In a circle with this, two files can wait for each other forever.'
       ] },
       { title: 'Types do no harm', body: [
         '`import type { Order } from …` in TypeScript disappears completely when building. Circles made only of types are harmless.'
@@ -228,7 +228,7 @@
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.al-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'It crashes. ' : 'It survives. ')) + w); });
           $('.al-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Look for what stands outside every function.'
+        read: 'Look for what is outside every function.'
       }
     ],
     prereqs: [['execution-context-tdz', 'the dead zone and hoisting'], ['esm-vs-cjs', 'how ES modules differ from CommonJS'], ['vite-dev-vs-prod', 'what is different between developing and building']],

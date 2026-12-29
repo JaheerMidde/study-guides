@@ -40,7 +40,7 @@
           { word: ['Move', 'How do you say where the card goes? "Position 2" sounds good. But if a colleague has inserted something further up in the meantime, position 2 is another place. So name the **neighbour**: "behind card B".'] },
           { word: ['Pure function', 'One function calculates the new board from the old one:'] },
           { play: { id: 'move', title: 'Try it: position or neighbour', js: "function move(columns, { card, to, after }) {\n  const next = {};\n  for (const [name, ids] of Object.entries(columns)) next[name] = ids.filter(id => id !== card);\n  const at = after === null ? 0 : next[to].indexOf(after) + 1 || next[to].length;     // gone? then at the end\n  next[to] = next[to].toSpliced(at, 0, card);\n  return next;\n}\nconst board = { todo: ['A', 'B', 'C'], doing: ['D', 'E'] };\nconsole.log(move(board, { card: 'A', to: 'doing', after: 'D' }));\n\n// a colleague has inserted X at the top in the meantime\nconst now = { ...board, doing: ['X', 'D', 'E'] };\nconsole.log('neighbour: ', move(now, { card: 'A', to: 'doing', after: 'D' }).doing);\nconsole.log('position 1:', now.doing.toSpliced(1, 0, 'A'));", task: 'Move B within `todo` to the very top. What does `after` have to be?' } },
-          { think: { q: 'Why does the function first remove the card everywhere?', a: 'It can stand in any column. So one need not know where it was, and it can never be there twice.' } }
+          { think: { q: 'Why does the function first remove the card everywhere?', a: 'It can be in any column. So one need not know where it was, and it can never be there twice.' } }
         ]
       },
       {

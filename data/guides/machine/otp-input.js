@@ -67,7 +67,7 @@
           'A box that already contains a digit should be **replaced**, not extended. So we select the content as soon as the box gets the focus: `onFocus={e => e.target.select()}`.',
           '**Do not** set `maxLength={1}`. If the phone enters the whole code into the first box, `maxLength` would cut it to one digit.',
           { demo: 0 },
-          { think: { q: 'Without `maxLength`, two digits can stand in a box for a moment. Is this a problem?', a: 'No. `onChange` sees "48", spreads both digits, and React then draws one in each box.' } }
+          { think: { q: 'Without `maxLength`, two digits can be in a box for a moment. Is this a problem?', a: 'No. `onChange` sees "48", spreads both digits, and React then draws one in each box.' } }
         ]
       },
       {
@@ -132,7 +132,7 @@
           ] } },
           'A good compromise: send automatically when the code was **pasted or filled in** as a whole. There are no typing mistakes in it. And also when the last empty box was typed. But always keep the button "Check" too.',
           { play: { id: 'full', title: 'Try it: when is it sent?', task: 'Type a wrong digit, correct it, and look at how often it is sent.', js: "let boxes = ['', '', '', ''];\nlet checking = false, sent = [];\n\nfunction change(i, digit) {\n  const wasFull = boxes.every(b => b !== '');\n  boxes = boxes.with(i, digit);\n  const isFull = boxes.every(b => b !== '');\n  if (isFull && !wasFull && !checking) { checking = true; sent.push(boxes.join('')); }   // only at the change to \"full\"\n}\n\nchange(0, '4'); change(1, '8'); change(2, '2');\nconsole.log('three digits, sent:', sent);\nchange(3, '9');\nconsole.log('four digits, sent: ', sent);\nchange(3, '1');                                  // a correction while it is being checked\nconsole.log('correction, sent:  ', sent);\nchecking = false;                                // the server said: wrong code. We empty the boxes.\nboxes = ['', '', '', ''];\n'4821'.split('').forEach((d, i) => change(i, d));\nconsole.log('second try, sent:  ', sent);" } },
-          'In the component this check stands in the function that changes the boxes, not in an effect. An effect would also run for other reasons, for example when the page is drawn again.',
+          'In the component this check is in the function that changes the boxes, not in an effect. An effect would also run for other reasons, for example when the page is drawn again.',
           'After sending: lock the boxes with `readOnly`, not with `disabled`. A disabled field loses the focus. When the answer is "wrong", unlock, empty, and put the cursor into the first box.',
           { think: { q: 'Why is the button still needed?', a: 'After an error in the connection the boxes are still full, so nothing changes to "full". Then people need something to press.' } }
         ]

@@ -80,7 +80,7 @@
             ['**103 Early Hints**', 'the server or CDN sends a pre-answer with `Link: </img/pen.avif>; rel=preload; as=image`, then calculates', 'the CDN has to support it. It remembers the header from last time.']
           ] } },
           { play: { id: 'early', title: 'Try it: what does it bring?', task: 'Set the server to 80 ms. Is Early Hints still worth it?', js: "const server = 400, trip = 100, image = 300;                     // ms\nconst ways = {\n  'wait for everything':  server + trip + image,\n  'stream the head':      Math.max(20 + trip + image, 0),\n  '103 Early Hints':      Math.max(0 + trip + image, server),\n};\nfor (const [name, ms] of Object.entries(ways)) console.log(name.padEnd(22), 'picture there after', ms, 'ms', '#'.repeat(ms / 25));" } },
-          'With hints the picture is there after 400 ms, but it can only be shown when the HTML has come. That is why the maximum stands in the calculation. Streaming has the advantage that the HTML with the `<img>` is already there.',
+          'With hints the picture is there after 400 ms, but it can only be shown when the HTML has come. That is why the maximum is in the calculation. Streaming has the advantage that the HTML with the `<img>` is already there.',
           'A trap when streaming: as soon as the first byte is out, the **status code** is fixed. If you notice afterwards that the product does not exist, you can no longer send a 404. So first ask quickly whether it exists (a small, stored question), and only then begin.',
           { think: { q: 'Which data may the first piece depend on?', a: 'Only on those that are there within a few milliseconds: name and picture of the product from the cache. Price and stock come later in the stream.' } }
         ]
@@ -92,7 +92,7 @@
           'But only for **one**. If everything is important, nothing is. All pictures further down get `loading="lazy"`.',
           { play: { id: 'prio', title: 'Try it: who gets the line first?', js: "function load(files, line = 200) {                       // KB per second, one after the other\n  let t = 0; const done = {};\n  for (const f of files.toSorted((a, b) => b.prio - a.prio)) { t += f.kb / line; done[f.name] = t.toFixed(1) + ' s'; }\n  return done;\n}\nconst f = p => [{ name: 'scripts', kb: 300, prio: 5 }, { name: 'picture', kb: 180, prio: p }, { name: 'others', kb: 200, prio: 0 }];\nconsole.log('without:', load(f(1)));\nconsole.log('high:   ', load(f(9)));", task: 'What got worse in the second line?' } },
           'You see the price: the scripts come later, so the buttons work later. Watch both. Therefore the "Buy" button should be a form that works without a script.',
-          { think: { q: 'There is also `<link rel="preload">`. When do you need it?', a: 'If the picture cannot stand in the HTML as `<img>`, for example because it is a background. Otherwise the `<img>` itself is enough.' } }
+          { think: { q: 'There is also `<link rel="preload">`. When do you need it?', a: 'If the picture cannot be in the HTML as `<img>`, for example because it is a background. Otherwise the `<img>` itself is enough.' } }
         ]
       },
       {
@@ -192,7 +192,7 @@
     takeaways: [
       'Divide before you improve.',
       'The time is lost between the parts.',
-      'What matters stands in the first HTML.',
+      'What matters is in the first HTML.',
       'One thing is important, not five.',
       'Someone owns the whole page.'
     ],

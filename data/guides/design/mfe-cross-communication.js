@@ -22,7 +22,7 @@
     plain: 'The product part has a button "Add to basket". The header, from another team, shows the number of items. How does the header learn of it? "We take a shared store." It works. A month later one team changes the form of this store, and three other teams have to release on the same day. That was exactly what one wanted to get rid of.',
     start: {
       know: 'You know events in the browser, and what a micro-frontend is: a part of the page with its own release.',
-      need: 'First ask whether a message is needed at all. Much can stand in the address or on the server. For what is left, send a small event that says **what is** and not what someone should do: "the basket has 3 items". Anyone who misses one is put right by the next one.'
+      need: 'First ask whether a message is needed at all. Much can be in the address or on the server. For what is left, send a small event that says **what is** and not what someone should do: "the basket has 3 items". Anyone who misses one is put right by the next one.'
     },
     words: [
       ['Coupling', 'How strongly two parts depend on each other.'], ['CustomEvent', 'An event with data of its own, sent over `window`.'], ['State', 'What is true now: "3 items".'], ['Revision', 'A number that grows with each change on the server.'], ['Owner', 'The part that alone may send a message.'], ['Late listener', 'A part that is loaded after the message was sent.'], ['structuredClone', 'Makes a real copy of data.'], ['BroadcastChannel', 'Messages between the tabs of a site.'], ['Snapshot', 'The last known state, kept for later.']
@@ -56,7 +56,7 @@
             ['}));', 'The end. The message has already arrived: `dispatchEvent` calls all listeners at once, before the next line.'],
             ["window.addEventListener('basket', e => show(e.detail.count));", 'In the header.']
           ] } },
-          { word: ['State', 'What do you write into it? Not "one more", but the **whole** state: "3 items". Otherwise anyone who misses one message is wrong for ever:'] },
+          { word: ['State', 'What do you write into it? Not "one more", but the **whole** state: "3 items". Otherwise anyone who misses one message is wrong forever:'] },
           { play: { id: 'state', title: 'Try it: one message is missed', js: "const more = [], state = [];\nlet a = 0, b = 0;\nfor (const count of [1, 2, 3]) { more.push({ add: 1 }); state.push({ count }); }\nconst heard = i => i !== 1;                          // the header was just busy with the second one\nmore.forEach((m, i) => { if (heard(i)) a += m.add; });\nstate.forEach((m, i) => { if (heard(i)) b = m.count; });\nconsole.log('\"one more\":', a, '| \"it is 3\":', b);", task: 'And if the **last** message is missed? What helps then?' } },
           'Nor should a message give orders ("open the header"). It says what happened. What others make of it is their business.',
           { think: { q: 'Who may send the message "basket"?', a: 'Only its **owner**, the basket team. The product part tells the server, or calls a function of the basket. If two send, nobody knows who is right.' } }
@@ -117,7 +117,7 @@
           { lines: { title: 'To the other tabs', lang: 'js', rows: [
             ["const tabs = new BroadcastChannel('notes');", 'The same name in each tab.'],
             ['tabs.postMessage(note);', 'To all **others**, not to yourself.'],
-            ['tabs.onmessage = e => tell(e.data, { fromTab: true });', 'Do not send it on again! Otherwise it goes round for ever.']
+            ['tabs.onmessage = e => tell(e.data, { fromTab: true });', 'Do not send it on again! Otherwise it goes round forever.']
           ] } },
           'And what does **not** belong in a message:',
           { list: ['Tokens, email addresses, names. **Every** script on the page can listen, also the one from the advertising.', 'Anything on which something important depends. Every script can also **send**. The price is calculated by the server.', 'Functions and React components.'] },
@@ -185,7 +185,7 @@
     ],
     quiz: [
       ['In which order do you go through the ways?', 'Address, server, event, props from the shell.'],
-      ['What stands in a message?', 'The whole state and a revision, no order and no difference.'],
+      ['What is in a message?', 'The whole state and a revision, no order and no difference.'],
       ['Who may send it?', 'Only its owner.'],
       ['What does a late listener need?', 'The newest message, kept on the page.'],
       ['How is a form changed?', 'Old and new in one message until nobody reads the old one.'],
@@ -223,7 +223,7 @@
         js(root, G) {
           const $ = s => root.querySelector(s); let r = 0, a = 0, b = 0;
           const draw = t => { $('.mm-r').textContent = r; $('.mm-1').textContent = a; $('.mm-2').textContent = b; G.put($('.mm-o'), t); };
-          $('.mm-a').addEventListener('click', () => { r++; if ($('.mm-s').checked) return draw('Nobody heard this message.'); a++; b = r; draw(a === r ? 'Both are right.' : 'The next message has put the second one right. The first one stays wrong for ever.'); }); draw('Everything is empty.');
+          $('.mm-a').addEventListener('click', () => { r++; if ($('.mm-s').checked) return draw('Nobody heard this message.'); a++; b = r; draw(a === r ? 'Both are right.' : 'The next message has put the second one right. The first one stays wrong forever.'); }); draw('Everything is empty.');
         },
         read: 'Two items asleep, then one awake. Only one of the headers recovers.'
       },

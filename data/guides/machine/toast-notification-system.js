@@ -52,7 +52,7 @@
         body: [
           { word: ['Queue', 'If twenty come, nobody can read them. Show three, the others wait until there is room.'] },
           'Two rules belong to it:',
-          { ordered: ['The clock of a message starts only when it is **visible**. Otherwise the fourth has already expired while waiting.', '**Errors** stay until someone closes them. They do not count towards the three. Otherwise three errors would block everything after them for ever.'] },
+          { ordered: ['The clock of a message starts only when it is **visible**. Otherwise the fourth has already expired while waiting.', '**Errors** stay until someone closes them. They do not count towards the three. Otherwise three errors would block everything after them forever.'] },
           { play: { id: 'shown', title: 'Try it: who is visible?', js: "const MAX = 3;\nconst stays = t => t.ms === Infinity;\nconst shown = list => {\n  const timed = list.filter(t => !stays(t)).slice(0, MAX);\n  return list.filter(t => stays(t) || timed.includes(t)).map(t => t.text);\n};\nconst ms = 5000;\nconst list = [{ text: 'A', ms }, { text: 'Error 1', ms: Infinity }, { text: 'B', ms }, { text: 'C', ms }, { text: 'D', ms }];\nconsole.log(shown(list));\nconsole.log(shown(list.filter(t => t.text !== 'A')));", task: 'Let errors count as well (`list.slice(0, 3)`) and put three errors at the front. What happens to A?' } },
           { think: { q: 'Someone writes `setTimeout(remove, Infinity)` for errors. What happens?', a: 'It is removed **at once**: `Infinity` becomes 0. For those that stay, set no clock at all.' } }
         ]
@@ -60,7 +60,7 @@
       {
         title: 'One message for a whole task',
         body: [
-          'Someone saves a file. First "Saving …", then "Saved". With two separate toasts, the first one disappears and a second one pops up. That flickers, and two messages lie on top of each other.',
+          'Someone saves a file. First "Saving …", then "Saved". With two separate toasts, the first one disappears and a second one pops up. That flickers, and two messages sit on top of each other.',
           { word: ['Promise toast', '**One** entry that changes: "Saving …", then "Saved" or "That did not work". It keeps its `id` and its place.'] },
           { play: { id: 'promise', title: 'Try it: the entry changes', task: 'Let the second task fail with another text. Where does the text come from?', js: "let list = [], id = 0;\nconst show = () => console.log(list.map(t => `[${t.id} ${t.kind}] ${t.text}`).join('  ') || '(empty)');\nconst add = t => { list = [...list, { id: ++id, ...t }]; show(); return id; };\nconst update = (key, change) => { list = list.map(t => t.id === key ? { ...t, ...change } : t); show(); };\n\nfunction follow(promise, { loading, success, error }) {\n  const key = add({ kind: 'loading', text: loading });        // no clock while it is running\n  promise.then(\n    value => update(key, { kind: 'status', text: success(value) }),   // from now on 5 seconds\n    reason => update(key, { kind: 'error', text: error(reason) }),    // errors stay\n  );\n  return promise;                                             // the caller can still wait for it\n}\nconst texts = { loading: 'Saving …', success: n => n + ' saved', error: e => 'Not saved: ' + e.message };\nfollow(Promise.resolve('report.pdf'), texts);\nfollow(Promise.reject(new Error('no connection')), texts).catch(() => {});" } },
           'Four details that make the difference:',
@@ -72,7 +72,7 @@
       {
         title: 'Clocks that can pause',
         body: [
-          'If the mouse is on a message, someone is reading. The clock should stand still and later go on with the **rest**.',
+          'If the mouse is on a message, someone is reading. The clock should stand still and later continue with the **rest**.',
           'A `setTimeout` cannot be paused. So: remember when it started, clear it, and calculate the rest.',
           { play: { id: 'clock', title: 'Try it: a clock with a rest', wait: 900, js: "function createClock(ms, done) {\n  let left = ms, since = null, timer;\n  return {\n    start() { if (since !== null) return; since = Date.now(); timer = setTimeout(done, left); },\n    stop() { if (since === null) return; clearTimeout(timer); left -= Date.now() - since; since = null; },\n    left: () => Math.round(left / 50) * 50,\n  };\n}\nconst begin = Date.now();\nconst clock = createClock(300, () => console.log('gone after about', Math.round((Date.now() - begin) / 100) * 100, 'ms'));\nclock.start();\nsetTimeout(() => { clock.stop(); console.log('mouse on it, left:', clock.left()); }, 100);\nsetTimeout(() => { console.log('mouse away'); clock.start(); }, 400);", task: 'Remove the first check in `stop`, and call `stop` twice. What does the clock then calculate with?' } },
           { stepper: 'pause' },
@@ -106,7 +106,7 @@
         body: [
           { word: ['Hold', 'There are several reasons to wait: the mouse is on it, the focus is in it, the tab is in the background. They can overlap.'] },
           'With `pause()` and `resume()` something goes wrong. The mouse goes away while the focus is still in it, and the clock runs again. Therefore collect the reasons in a `Set`:',
-          { play: { id: 'holds', title: 'Try it: overlapping reasons', js: "const holds = new Set();\nconst state = () => (holds.size ? 'stands still' : 'runs').padEnd(12) + ' reasons: ' + ([...holds].join(', ') || 'none');\nconst hold = why => { holds.add(why); console.log('+', why.padEnd(6), state()); };\nconst release = why => { holds.delete(why); console.log('-', why.padEnd(6), state()); };\n\nhold('mouse');\nhold('focus');\nrelease('mouse');      // the focus is still in it\nrelease('focus');", task: 'What would happen with a simple `paused = true / false` at the third line?' } },
+          { play: { id: 'holds', title: 'Try it: overlapping reasons', js: "const holds = new Set();\nconst state = () => (holds.size ? 'stops' : 'runs').padEnd(12) + ' reasons: ' + ([...holds].join(', ') || 'none');\nconst hold = why => { holds.add(why); console.log('+', why.padEnd(6), state()); };\nconst release = why => { holds.delete(why); console.log('-', why.padEnd(6), state()); };\n\nhold('mouse');\nhold('focus');\nrelease('mouse');      // the focus is still in it\nrelease('focus');", task: 'What would happen with a simple `paused = true / false` at the third line?' } },
           'The rule is then one sentence: **the clocks run if the set is empty.**',
           { think: { q: 'Why should the clocks stand still if the tab is in the background?', a: 'Nobody is looking. If the person comes back after a minute, the message would otherwise long be gone.' } }
         ]
@@ -160,7 +160,7 @@
       { lines: { title: 'The core in one sentence each', lang: 'js', rows: [
         ['timed', 'The first three that have a clock.'],
         ['run', 'It may run if it is visible and nobody is holding.'],
-        ['since === null', 'The clock stands still. So you never start or stops twice.'],
+        ['since === null', 'The clock stops. So you never start or stops twice.'],
         ['update', 'The only place where something changes. After each change, all clocks are put right.']
       ] } }
     ],
@@ -214,7 +214,7 @@
       {
         id: 'pause', viewBox: '0 0 360 140', title: 'A clock with a rest',
         desc: '5 s; after 2 s mouse on; rest 3; mouse away; runs 3.',
-        svg: frames([[5, 'runs', 'f-blue', 'The message appears. Five seconds.'], [3, 'stands still', 'f-yellow', 'After two seconds the mouse comes. Three are left, and they are remembered.'], [3, 'stands still', 'f-yellow', 'It is read for a whole minute. Still three.'], [3, 'runs', 'f-blue', 'The mouse goes away. It goes on with the three seconds, not from the beginning.'], [0, 'gone', 'f-grey', 'Finished.']].map(([n, s, c, t]) => [t, `<rect class="f-grey" x="30" y="30" width="300" height="34" rx="6"/>${n ? `<rect class="${c}" x="30" y="30" width="${n * 60}" height="34" rx="6"/>` : ''}${T(180, 100, n + ' s left: ' + s, 'd-bold d-mid')}`]))
+        svg: frames([[5, 'runs', 'f-blue', 'The message appears. Five seconds.'], [3, 'stops', 'f-yellow', 'After two seconds the mouse comes. Three are left, and they are remembered.'], [3, 'stops', 'f-yellow', 'It is read for a whole minute. Still three.'], [3, 'runs', 'f-blue', 'The mouse goes away. It continues with the three seconds, not from the beginning.'], [0, 'gone', 'f-grey', 'Finished.']].map(([n, s, c, t]) => [t, `<rect class="f-grey" x="30" y="30" width="300" height="34" rx="6"/>${n ? `<rect class="${c}" x="30" y="30" width="${n * 60}" height="34" rx="6"/>` : ''}${T(180, 100, n + ' s left: ' + s, 'd-bold d-mid')}`]))
       }
     ],
     demos: [

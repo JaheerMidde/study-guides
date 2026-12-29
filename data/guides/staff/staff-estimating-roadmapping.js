@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can answer "How long will it take?" honestly and usefully, even if much is still unclear.',
     ask: ['What is the date for?', 'What has to work on that day, and what may come later?', 'What do we not know yet?', 'Who else has to deliver something?'],
-    plain: 'In the corridor someone asks: "The new checkout, how long will that take? Just roughly." You say: "About six weeks." On the same evening it stands in a plan: "Checkout finished on 15 March." In April it is still not finished. Everybody worked hard, nobody made a big mistake. What went wrong? The number was a guess, it was heard as a **promise**, and half of the work had not occurred to anybody.',
+    plain: 'In the corridor someone asks: "The new checkout, how long will that take? Just roughly." You say: "About six weeks." On the same evening it is in a plan: "Checkout finished on 15 March." In April it is still not finished. Everybody worked hard, nobody made a big mistake. What went wrong? The number was a guess, it was heard as a **promise**, and half of the work had not occurred to anybody.',
     start: {
       know: 'You know how a proposal is written, and that you can leave out part of a task.',
       need: 'Three words that are often mixed up. A **goal** is what someone wishes. An **estimate** is what you believe. A **promise** is what you stand by. If you say each time which of the three it is, half of the trouble is already gone.'

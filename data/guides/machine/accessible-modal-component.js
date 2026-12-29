@@ -235,7 +235,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); let o, mem;
-          function draw(t) { const n = Object.keys(mem).length; G.put($('.sl-1'), o === 'hidden' ? 'page locked' : 'page scrolls'); G.put($('.sl-2'), n ? 'page locked' : 'page scrolls'); G.put($('.sl-t'), t + (n === 0 && o === 'hidden' ? ' No window is open, and the page is still locked for ever!' : '')); }
+          function draw(t) { const n = Object.keys(mem).length; G.put($('.sl-1'), o === 'hidden' ? 'page locked' : 'page scrolls'); G.put($('.sl-2'), n ? 'page locked' : 'page scrolls'); G.put($('.sl-t'), t + (n === 0 && o === 'hidden' ? ' No window is open, and the page is still locked forever!' : '')); }
           const open = k => () => { if (k in mem) return; mem[k] = o; o = 'hidden'; draw(k + ' remembers "' + (mem[k] || 'free') + '" and locks.'); };
           const close = k => () => { if (!(k in mem)) return; o = mem[k]; delete mem[k]; draw(k + ' puts back "' + (o || 'free') + '".'); };
           function reset() { o = ''; mem = {}; draw('No window is open.'); }

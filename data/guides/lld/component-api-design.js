@@ -45,7 +45,7 @@
             ['// 2. the page wants to decide', 'The second case.'],
             ['<Choice value={size} onValueChange={setSize}>…</Choice>', 'The page holds the value itself and hears about every change. This is called controlled.'],
             ['// 3. unusual: a picture and a price in it', 'The third case.'],
-            ['<Choice.Option value="m"><img src="m.png" alt="" /> Medium, ₹200</Choice.Option>', 'Any content may stand inside an option. So nobody has to ask you for a new prop `imageUrl`.']
+            ['<Choice.Option value="m"><img src="m.png" alt="" /> Medium, ₹200</Choice.Option>', 'Any content may be inside an option. So nobody has to ask you for a new prop `imageUrl`.']
           ] } },
           'Show this to two people from the other teams and ask: "What would you expect here?" Changing it now takes a minute. In half a year it takes weeks.',
           { think: { q: 'Which of the three cases must be the shortest?', a: 'The most frequent one, that is the simple one. The unusual one may be longer. It only has to be **possible**, without anybody asking you.' } }
@@ -127,7 +127,7 @@
         title: 'Saying goodbye to a prop',
         body: [
           { word: ['Deprecated', 'You want to rename `isBig` to `size="l"`, and it is used in 140 places. Never simply delete it.'] },
-          { ordered: ['Add the new one, the old one goes on working.', 'Warn once in development, **with the way out**: "`isBig` will be removed. Use `size="l"`."', 'Offer a script that changes it, and count how many places are left.', 'Remove it only in the next big version.'] },
+          { ordered: ['Add the new one, the old one keeps working.', 'Warn once in development, **with the way out**: "`isBig` will be removed. Use `size="l"`."', 'Offer a script that changes it, and count how many places are left.', 'Remove it only in the next big version.'] },
           { word: ['Codemod', 'Such a script reads the code of the teams and rewrites it. What takes you two hours saves five teams a day each.'] },
           { demo: 1 },
           'So the best protection is: **add few props**. Each one stays for years. If someone wishes for one, ask first: does it already work with the parts?',
@@ -233,7 +233,7 @@
         markup: `<div class="demo-controls"><button type="button" class="gb-n">Next step</button><button type="button" class="gb-x">Simply delete it</button></div><div class="demo-stage"><p>places with isBig: <b class="gb-c">140</b></p><p>broken: <b class="gb-b">0</b></p></div><p class="demo-readout gb-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const S = [[140, 'size is there in addition. isBig goes on working.'], [96, 'A warning in development says what to write instead. Some change it at once.'], [7, 'The script has changed most of them. Seven are too unusual, you write to those teams.'], [0, 'Nobody uses it any more. In the next big version it is removed.']]; let at = 0, gone = false;
+          const $ = s => root.querySelector(s); const S = [[140, 'size is there in addition. isBig keeps working.'], [96, 'A warning in development says what to write instead. Some change it at once.'], [7, 'The script has changed most of them. Seven are too unusual, you write to those teams.'], [0, 'Nobody uses it any more. In the next big version it is removed.']]; let at = 0, gone = false;
           const put = (c, b, t) => { G.put($('.gb-c'), c); G.put($('.gb-b'), b); G.put($('.gb-r'), t); };
           $('.gb-n').addEventListener('click', () => { if (gone || at >= S.length) { at = 0; gone = false; put(140, 0, 'From the beginning.'); return; } put(S[at][0], 0, S[at][1]); at++; });
           $('.gb-x').addEventListener('click', () => { const left = at ? S[at - 1][0] : 140; gone = true; put(left, left, left ? left + ' places look different after the next update, without any error message.' : 'Now you may. Nobody notices it.'); });

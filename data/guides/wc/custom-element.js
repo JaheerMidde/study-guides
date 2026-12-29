@@ -49,7 +49,7 @@
           { word: ['Shadow DOM', 'With `attachShadow` the element gets a separate inside. CSS of the page does not get in, and CSS from inside does not get out.'] },
           { word: ['Host', 'That is what the element itself is called, seen from the inside. In its CSS you address it with `:host`.'] },
           { play: { id: 'wall', title: 'Try it: the CSS stays outside', height: 160, run: true, html: "<style>p { color: crimson; font-size: 24px; }</style>\n<p>A paragraph of the page</p>\n<price-tag>199</price-tag>\n\n<script>\nclass PriceTag extends HTMLElement {\n  constructor() {\n    super();\n    this.attachShadow({ mode: 'open' }).innerHTML = `\n      <style>\n        :host { display: inline-block; }\n        p { background: seagreen; color: white; padding: 6px 12px; border-radius: 8px; }\n      </style>\n      <p>₹<slot></slot></p>`;\n  }\n}\ncustomElements.define('price-tag', PriceTag);\n</script>", task: 'Both use `<p>`. Why does neither rule disturb the other? Remove the line `:host` and compare the width.' } },
-          { word: ['Slot', 'What stands between the tags, here "199", appears where `<slot>` stands. It still belongs to the page and is styled by it.'] },
+          { word: ['Slot', 'What is between the tags, here "199", appears where `<slot>` stands. It still belongs to the page and is styled by it.'] },
           'Without a shadow DOM the inside is an ordinary part of the page. For elements that only your own team uses, this is often simpler.',
           { think: { q: 'How can the page still change the colour?', a: 'With CSS variables: they are inherited through the wall. Inside: `background: var(--tag-colour, seagreen)`.' } }
         ]
@@ -57,7 +57,7 @@
       {
         title: 'Let data in',
         body: [
-          { word: ['Attribute', 'It stands in the HTML and is **always text**: `until="18"` is `\'18\'`. If something should happen on a change, the name must be on a list:'] },
+          { word: ['Attribute', 'It is in the HTML and is **always text**: `until="18"` is `\'18\'`. If something should happen on a change, the name must be on a list:'] },
           { lines: { title: 'Reacting to attributes', lang: 'js', rows: [
             ["static observedAttributes = ['until'];", 'The browser reports only these.'],
             ['attributeChangedCallback(name, before, now) {', 'Is called at each change.'],
@@ -95,7 +95,7 @@
         title: 'What does the browser do with your tag?',
         body: [
           'You write `<open-sign until="18">` in the HTML. What happens, step by step? If you know this, you can explain nearly every strange behaviour:',
-          { ordered: ['The reader of the HTML meets an unknown name with a hyphen. It makes an ordinary `HTMLElement` and goes on. No error.', 'The element already stands in the page, with attributes and children. CSS works on it. `:not(:defined)` fits it.', "Later your script runs: `customElements.define('open-sign', OpenSign)`.", 'The browser looks for **all** `<open-sign>` in the page, in the order in which they stand. For each one it runs the constructor, then `attributeChangedCallback` for each observed attribute, then `connectedCallback`.', 'From now on every new `<open-sign>` is right from the beginning.'] },
+          { ordered: ['The reader of the HTML meets an unknown name with a hyphen. It makes an ordinary `HTMLElement` and goes on. No error.', 'The element already is in the page, with attributes and children. CSS works on it. `:not(:defined)` fits it.', "Later your script runs: `customElements.define('open-sign', OpenSign)`.", 'The browser looks for **all** `<open-sign>` in the page, in the order in which they stand. For each one it runs the constructor, then `attributeChangedCallback` for each observed attribute, then `connectedCallback`.', 'From now on every new `<open-sign>` is right from the beginning.'] },
           { play: { id: 'upgrade', title: 'Try it: play it through', task: 'Call `define` before `html` is read. What changes in the log?', js: "const registry = new Map(), page = [], log = [];\nfunction read(name, attrs) {                       // the HTML reader meets a tag\n  const el = { name, attrs, upgraded: false };\n  page.push(el);\n  if (registry.has(name)) upgrade(el); else log.push(`${name}: unknown, stays an ordinary element`);\n}\nfunction upgrade(el) {\n  const Class = registry.get(el.name);\n  log.push(`${el.name}: constructor`);\n  for (const a of Class.observed) if (a in el.attrs) log.push(`${el.name}: attribute ${a}=${el.attrs[a]}`);\n  log.push(`${el.name}: connected`);\n  el.upgraded = true;\n}\nfunction define(name, Class) {\n  registry.set(name, Class);\n  page.filter(el => el.name === name && !el.upgraded).forEach(upgrade);\n}\nread('open-sign', { until: 18 });\ndefine('open-sign', { observed: ['until'] });\nread('open-sign', { until: 20 });\nconsole.log(log.join('\\n'));" } },
           'From this you can derive: why the text between the tags is visible first (step 1). Why the constructor must not add children (step 4 runs also for elements that already have some). And why it does not matter where in the page your script stands.',
           "If you want to wait until a class is there: `await customElements.whenDefined('open-sign')`.",
@@ -152,7 +152,7 @@
       'Inside one React app I would write a React component, because it is simply more convenient there.'
     ],
     follow: [
-      ['What is the difference between an attribute and a property?', 'An attribute stands in the HTML and is text. A property is a value on the object and can be anything.'],
+      ['What is the difference between an attribute and a property?', 'An attribute is in the HTML and is text. A property is a value on the object and can be anything.'],
       ['How would you test it?', 'In a real browser, for example with Playwright. Put the element in, set an attribute, look at the text and wait for the event.'],
       ['When would you leave out the shadow DOM?', 'If the page should style it normally, or if labels and forms should reach through it without extra effort.'],
       ['What does Lit give you?', 'It draws again when a property changes, and only what is different. And one writes the HTML as a template.'],
@@ -162,7 +162,7 @@
       ['What must the name of a custom element contain?', 'A hyphen.'],
       ['When is `connectedCallback` called?', 'When the element comes into the page, each time.'],
       ['What does the shadow DOM do?', 'It separates the inside, above all its CSS, from the page.'],
-      ['What does a slot show?', 'What stands between the tags.'],
+      ['What does a slot show?', 'What is between the tags.'],
       ['Of which type are attributes?', 'Always text.'],
       ['When is a web component the right choice?', 'When it has to work in several frameworks or on foreign pages.'],
       ['In which order do the callbacks run when an existing element is upgraded?', 'Constructor, then `attributeChangedCallback` for each observed attribute, then `connectedCallback`.']
@@ -196,7 +196,7 @@
         markup: `<div class="demo-stage"><b class="io-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Attribute</button><button type="button" data-a="1">Property</button><button type="button" data-a="2">Slot</button><button type="button" data-a="3">Event</button><button type="button" class="io-n">Next</button></div><p class="demo-readout io-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['an attribute', 'a property', 'a slot', 'an event']; const Q = [['A number that already stands in the HTML', 0, 'It is short and can be written as text.'], ['A list of 200 products', 1, 'Objects do not fit into text.'], ['A paragraph with a link in it', 2, 'HTML from outside belongs in a slot.'], ['The user has chosen something', 3, 'News from the inside goes out as an event.'], ['Whether something is disabled', 0, 'Like disabled at a button: the attribute is there or not.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['an attribute', 'a property', 'a slot', 'an event']; const Q = [['A number that already is in the HTML', 0, 'It is short and can be written as text.'], ['A list of 200 products', 1, 'Objects do not fit into text.'], ['A paragraph with a link in it', 2, 'HTML from outside belongs in a slot.'], ['The user has chosen something', 3, 'News from the inside goes out as an event.'], ['Whether something is disabled', 0, 'Like disabled at a button: the attribute is there or not.']]; let at = 0;
           function draw() { G.put($('.io-q'), Q[at][0]); G.put($('.io-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.io-r'), (+b.dataset.a === a ? 'Right. ' : 'I would take ' + N[a] + '. ') + w); });
           $('.io-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

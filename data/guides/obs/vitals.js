@@ -73,7 +73,7 @@
           { word: ['LCP', 'Mostly the large picture or the main heading. Its time consists of four pieces:'] },
           { stepper: 'lcp' },
           { word: ['TTFB', 'The first piece belongs to the server. If it alone is 2 seconds, no smaller picture will help.'] },
-          { word: ['Preload scanner', 'The second piece, waiting, is most often the culprit. The browser finds a picture early only if it stands in the **HTML**. If it is inserted by JavaScript or stands in the CSS, it is found late.'] },
+          { word: ['Preload scanner', 'The second piece, waiting, is most often the culprit. The browser finds a picture early only if it is in the **HTML**. If it is inserted by JavaScript or is in the CSS, it is found late.'] },
           { table: { title: 'Repair by piece', head: ['Longest piece', 'What helps'], rows: [['server', 'cache, CDN'], ['waiting', '`<img>` in the HTML, `fetchpriority="high"`, no `loading="lazy"`'], ['downloading', 'smaller, AVIF or WebP, `srcset`'], ['painting', 'less blocking CSS and JavaScript']] } },
           { demo: 0 },
           { think: { q: 'Why is `loading="lazy"` on the main picture a mistake?', a: 'The browser then waits until it knows that the picture is visible, that is, until the layout is finished. Lazy is only for what lies further down.' } }
@@ -186,7 +186,7 @@
     ],
     walk: [
       'A page before and after. First the HTML with the typical mistakes repaired:',
-      { code: { label: 'index.html', lang: 'html', src: "<!-- LCP: stands in the HTML, is loaded first. CLS: the space is reserved -->\n<img src=\"/shop-800.avif\"\n     srcset=\"/shop-800.avif 800w, /shop-1600.avif 1600w\" sizes=\"100vw\"\n     width=\"1600\" height=\"900\"\n     fetchpriority=\"high\"\n     alt=\"Notebooks in five colours\">\n\n<!-- comes later, but its place is kept free -->\n<div id=\"offers\" style=\"min-height: 120px\"></div>\n\n<!-- far below: here lazy is right -->\n<img src=\"/team.avif\" width=\"800\" height=\"450\" loading=\"lazy\" alt=\"Our team in Pune\">" } },
+      { code: { label: 'index.html', lang: 'html', src: "<!-- LCP: is in the HTML, is loaded first. CLS: the space is reserved -->\n<img src=\"/shop-800.avif\"\n     srcset=\"/shop-800.avif 800w, /shop-1600.avif 1600w\" sizes=\"100vw\"\n     width=\"1600\" height=\"900\"\n     fetchpriority=\"high\"\n     alt=\"Notebooks in five colours\">\n\n<!-- comes later, but its place is kept free -->\n<div id=\"offers\" style=\"min-height: 120px\"></div>\n\n<!-- far below: here lazy is right -->\n<img src=\"/team.avif\" width=\"800\" height=\"450\" loading=\"lazy\" alt=\"Our team in Pune\">" } },
       { lines: { title: 'Line by line', lang: 'html', rows: [
         ['srcset, sizes', 'A phone fetches the small picture. Shortens the downloading.'],
         ['width, height', 'The browser knows the shape and keeps the space free.'],
@@ -247,7 +247,7 @@
       {
         id: 'lcp', viewBox: '0 0 360 150', title: 'Where do 4.1 seconds go?',
         desc: 'Server 0.5, waiting 2.4, downloading 0.9, painting 0.3. After putting the image in the HTML waiting is 0.2 and LCP 1.9.',
-        svg: frames([[1, 'The server needs 0.5 seconds. That is all right.'], [2, 'Then nothing happens for 2.4 seconds: the picture is only inserted by JavaScript, so the browser does not know about it.'], [4, 'Downloading 0.9, painting 0.3. Together 4.1.'], [5, 'The picture stands in the HTML now. Waiting: 0.2. LCP: 1.9 seconds, and the picture has not become smaller.']].map(([n, t]) => { const P = n === 5 ? [['server', 0.5], ['wait', 0.2], ['load', 0.9], ['paint', 0.3]] : [['server', 0.5], ['wait', 2.4], ['load', 0.9], ['paint', 0.3]]; let x = 8; return [t, `${P.slice(0, Math.min(n, 4)).map(([s, d], i) => { const w = d * 83; const r = `<rect class="${s === 'wait' && n !== 5 ? 'f-red' : s === 'wait' ? 'f-green' : 'f-blue'}" x="${x}" y="30" width="${w - 2}" height="46" rx="4"/>` + T(x + w / 2, s === 'wait' && n === 5 ? 92 : 22, s, 'd-dim d-small d-mid'); x += w; return r; }).join('')}${T(180, 116, n === 5 ? '1.9 seconds' : n === 4 ? '4.1 seconds' : n === 2 ? '0.5 + 2.4' : '0.5', 'd-bold d-mid')}`]; }))
+        svg: frames([[1, 'The server needs 0.5 seconds. That is all right.'], [2, 'Then nothing happens for 2.4 seconds: the picture is only inserted by JavaScript, so the browser does not know about it.'], [4, 'Downloading 0.9, painting 0.3. Together 4.1.'], [5, 'The picture is in the HTML now. Waiting: 0.2. LCP: 1.9 seconds, and the picture has not become smaller.']].map(([n, t]) => { const P = n === 5 ? [['server', 0.5], ['wait', 0.2], ['load', 0.9], ['paint', 0.3]] : [['server', 0.5], ['wait', 2.4], ['load', 0.9], ['paint', 0.3]]; let x = 8; return [t, `${P.slice(0, Math.min(n, 4)).map(([s, d], i) => { const w = d * 83; const r = `<rect class="${s === 'wait' && n !== 5 ? 'f-red' : s === 'wait' ? 'f-green' : 'f-blue'}" x="${x}" y="30" width="${w - 2}" height="46" rx="4"/>` + T(x + w / 2, s === 'wait' && n === 5 ? 92 : 22, s, 'd-dim d-small d-mid'); x += w; return r; }).join('')}${T(180, 116, n === 5 ? '1.9 seconds' : n === 4 ? '4.1 seconds' : n === 2 ? '0.5 + 2.4' : '0.5', 'd-bold d-mid')}`]; }))
       }
     ],
     demos: [

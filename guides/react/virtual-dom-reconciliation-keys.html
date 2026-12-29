@@ -406,7 +406,7 @@ Guide.mount("demo-virtual-dom-reconciliation-keys-1", function js(root, G) {
           $('.kt-a').addEventListener('click', () => {
             const k = $('.kt-k').value, box = $('.kt-l'); names.unshift('New ' + ++n);
             if (k === 'id') { box.prepend(row(names[0])); G.put($('.kt-t'), 'One row was built. All others were moved, with their notes.'); }
-            else if (k === 'index') { box.append(row('')); [...box.children].forEach((r, i) => { r.firstChild.textContent = names[i]; }); G.put($('.kt-t'), 'React added a row at the end and changed all names. The note now stands next to the wrong guest.'); }
+            else if (k === 'index') { box.append(row('')); [...box.children].forEach((r, i) => { r.firstChild.textContent = names[i]; }); G.put($('.kt-t'), 'React added a row at the end and changed all names. The note now is next to the wrong guest.'); }
             else { box.replaceChildren(...names.map(row)); G.put($('.kt-t'), 'All ' + names.length + ' rows were removed and built again. All notes are gone.'); }
           });
           $('.kt-r').addEventListener('click', reset); $('.kt-k').addEventListener('change', reset); reset();

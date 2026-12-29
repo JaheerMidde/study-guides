@@ -25,7 +25,7 @@
       need: 'JavaScript in a page does everything one after the other, on one thread. A worker is a second JavaScript program beside it. We look at how the two talk to each other, and what you have to pay attention to.'
     },
     words: [
-      ['Thread', 'A line of work. On one thread, one thing happens after the other.'], ['Main thread', 'The line on which your page runs: JavaScript, clicks, drawing.'], ['Web worker', 'A JavaScript file that runs on its own thread.'], ['postMessage', 'Sends a message to the other side.'], ['Structured clone', 'The way in which the browser copies a message.'], ['Transfer', 'Memory is handed over instead of copied.'], ['terminate', 'Ends a worker at once.'], ['OffscreenCanvas', 'A canvas on which a worker can draw.'], ['Service worker', 'Another kind: it stands between page and network.'],
+      ['Thread', 'A line of work. On one thread, one thing happens after the other.'], ['Main thread', 'The line on which your page runs: JavaScript, clicks, drawing.'], ['Web worker', 'A JavaScript file that runs on its own thread.'], ['postMessage', 'Sends a message to the other side.'], ['Structured clone', 'The way in which the browser copies a message.'], ['Transfer', 'Memory is handed over instead of copied.'], ['terminate', 'Ends a worker at once.'], ['OffscreenCanvas', 'A canvas on which a worker can draw.'], ['Service worker', 'Another kind: it is between page and network.'],
       ['SharedArrayBuffer', 'Memory that several threads see at the same time.'],
       ['Atomics', 'Operations on shared memory that nobody can interrupt.'],
       ['Cross-origin isolated', 'A state of the page that is a condition for shared memory. Two headers switch it on.'],
@@ -59,7 +59,7 @@
             ['function countPrimes(limit) {', 'Counts the prime numbers up to a limit. It is slow on purpose.'],
             ['  let count = 0;', 'The number found so far.'],
             ['  next: for (let n = 2; n <= limit; n++) {', 'Go through all numbers. `next:` is a name for this outer loop.'],
-            ['    for (let d = 2; d * d <= n; d++) if (n % d === 0) continue next;', 'Look for a divisor. If there is one, `continue next` goes on with the next number of the **outer** loop.'],
+            ['    for (let d = 2; d * d <= n; d++) if (n % d === 0) continue next;', 'Look for a divisor. If there is one, `continue next` continues with the next number of the **outer** loop.'],
             ['    count++;', 'No divisor found, so it is a prime number.'],
             ['  }', ''],
             ['  return count;', 'Give back the count.'],
@@ -99,7 +99,7 @@
           { word: ['Atomics', 'Functions for shared memory. `add`, `load` and `store` happen in one piece. And with `Atomics.wait` a worker can sleep until another wakes it with `Atomics.notify`.'] },
           'In the page itself `Atomics.wait` is forbidden, because it would freeze.',
           'Then why does not everybody use it? In 2018 an attack called Spectre became known. With a very exact clock, a page could guess secrets from the memory of other pages. And a shared memory **is** such a clock. Since then it only exists if the page seals itself off:',
-          { word: ['Cross-origin isolated', 'The page stands in a process of its own, and nothing foreign may be loaded without permission. `crossOriginIsolated` then is `true`.'] },
+          { word: ['Cross-origin isolated', 'The page is in a process of its own, and nothing foreign may be loaded without permission. `crossOriginIsolated` then is `true`.'] },
           { code: { label: 'two headers', lang: 'http', src: "Cross-Origin-Opener-Policy: same-origin\nCross-Origin-Embedder-Policy: require-corp", notes: ['The first one is called COOP: other windows cannot reach this one. The second one is called COEP: each foreign file must explicitly allow being embedded.'] } },
           'The price is high. Pictures, videos and widgets from other domains no longer appear if their servers do not take part. Signing in with a pop-up of another provider can break. So use it only for the one page that needs it, for example the video editor.',
           { think: { q: 'When do you need shared memory at all?', a: 'Rarely. For WebAssembly with several threads, or for sound that must never stutter. For everything else handing over is enough.' } }
@@ -111,7 +111,7 @@
           'If you send two tasks, two answers come back. Which one belongs to which? Give each a number, and wrap it in a promise:',
           { play: { id: 'asker', title: 'Try it: a promise for each question', wait: 200, js: "// a pretend worker: answers after a while, the second one faster\nconst worker = {\n  postMessage({ id, n }) {\n    setTimeout(() => this.onmessage({ data: { id, result: n * n } }), n === 3 ? 60 : 20);\n  },\n};\n\nconst open = new Map();\nlet last = 0;\nworker.onmessage = ({ data: { id, result } }) => {\n  open.get(id)?.(result);\n  open.delete(id);\n};\n\nfunction ask(n) {\n  return new Promise(resolve => {\n    const id = ++last;\n    open.set(id, resolve);\n    worker.postMessage({ id, n });\n  });\n}\n\nask(3).then(r => console.log('3 * 3 =', r));\nask(4).then(r => console.log('4 * 4 =', r));", task: 'The answers come in the wrong order. Why is the assignment still right?' } },
           'Start **one** worker and keep it. Starting takes some tens of milliseconds, too much for each key press.',
-          { think: { q: 'What happens if there is an error in the worker?', a: 'Without precautions the promise waits for ever. So catch errors in the worker and send them back as an answer.' } }
+          { think: { q: 'What happens if there is an error in the worker?', a: 'Without precautions the promise waits forever. So catch errors in the worker and send them back as an answer.' } }
         ]
       },
       {
@@ -168,7 +168,7 @@
       { lines: { title: 'What was thought of?', lang: 'js', rows: [
         ['id', 'Each answer finds its question.'],
         ['if (!question) return;', 'Late answers after a stop do no harm.'],
-        ['error: error.message', 'No promise waits for ever.'],
+        ['error: error.message', 'No promise waits forever.'],
         ['transfer', 'Large memory is handed over.']
       ] } }
     ],

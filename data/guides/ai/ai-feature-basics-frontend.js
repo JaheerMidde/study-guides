@@ -144,7 +144,7 @@
           { play: { id: 'gate', title: 'Try it: hold back until checked', task: 'Let the check be slower. What does the person notice?', js: "const forbidden = /secret plan/;                                  // stands for a real moderation service\nconst pieces = ['Our pens are ', 'blue. ', 'By the way, the se', 'cret plan is ', 'this. ', 'Bye.'];\nlet held = '', shown = '';\nfor (const piece of pieces) {\n  held += piece;\n  const end = held.lastIndexOf('. ') + 2;                         // a complete sentence?\n  if (end < 2) continue;\n  const sentence = held.slice(0, end);\n  if (forbidden.test(sentence)) { shown += '[stopped]'; held = ''; break; }\n  shown += sentence; held = held.slice(end);\n}\nconsole.log(shown);" } },
           'Notice that the forbidden words were cut in two by the pieces. Anyone who checks each piece alone finds nothing.',
           'And think of the tone. "Your request violates our guidelines" sounds like an accusation. Often it is a mistake by the filter. Better: "I cannot help with this here. You can reach a person at …". If someone writes that they are in distress, a hint to real help belongs there, and no refusal.',
-          { think: { q: 'Can you not simply write into the instructions: "Say nothing forbidden"?', a: 'Do this as well. But it is a request to the model and not a barrier. The check stands outside and cannot be talked into anything.' } }
+          { think: { q: 'Can you not simply write into the instructions: "Say nothing forbidden"?', a: 'Do this as well. But it is a request to the model and not a barrier. The check is outside and cannot be talked into anything.' } }
         ]
       }
     ],

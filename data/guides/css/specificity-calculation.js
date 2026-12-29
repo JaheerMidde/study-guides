@@ -23,7 +23,7 @@
       need: 'It is only counting. You need three numbers and one rule for comparing. After five examples you can do it without paper.'
     },
     words: [
-      ['Specificity', 'The strength of a selector, written as three numbers.'], ['Type selector', 'The name of an element, such as `p`.'], ['Attribute selector', 'Square brackets, such as `[disabled]`.'], ['Pseudo-class', 'A state with one colon, such as `:hover`.'], ['Pseudo-element', 'A part of an element with two colons, such as `::before`.'], ['Combinator', 'What stands between two selectors: a space, `>`, `+`, `~`.'], ['Cascade layer', 'A named group of rules with a fixed order.']
+      ['Specificity', 'The strength of a selector, written as three numbers.'], ['Type selector', 'The name of an element, such as `p`.'], ['Attribute selector', 'Square brackets, such as `[disabled]`.'], ['Pseudo-class', 'A state with one colon, such as `:hover`.'], ['Pseudo-element', 'A part of an element with two colons, such as `::before`.'], ['Combinator', 'What is between two selectors: a space, `>`, `+`, `~`.'], ['Cascade layer', 'A named group of rules with a fixed order.']
     ],
     big: [
       'Each selector gets three numbers. Count what is in it:',
@@ -60,7 +60,7 @@
           { play: { id: 'count', title: 'Try it: a specificity calculator', task: 'Add `nav:hover > a[href]::after`. Count it yourself first.', js: "function count(selector) {\n  let ids = 0, classes = 0, elements = 0, s = selector;\n  const take = (pattern, add) => { s = s.replace(pattern, () => { add(); return ' '; }); };\n\n  take(/::[\\w-]+/g, () => elements++);            // ::before, first, because of the two colons\n  take(/\\[[^\\]]*\\]/g, () => classes++);           // [type=\"email\"]\n  take(/#[\\w-]+/g, () => ids++);                  // #menu\n  take(/\\.[\\w-]+/g, () => classes++);             // .active\n  take(/:[\\w-]+/g, () => classes++);              // :hover\n  take(/[a-z][\\w-]*/gi, () => elements++);        // what is left: li, a\n  return [ids, classes, elements];\n}\nfor (const s of ['p', '.card p', '#nav .item a:hover', 'input[type=\"email\"]', 'p::before', '* > .a']) {\n  console.log(count(s).join(', '), '  ', s);\n}" } },
           { lines: { title: 'Why this order?', lang: 'js', rows: [
             ['take(/::[\\w-]+/g, …)', 'Two colons must go first. Otherwise the rule for one colon would find them.'],
-            ['take(/\\[[^\\]]*\\]/g, …)', 'Then the brackets, because a dot or a `#` can stand in them: `[href="#top"]`.'],
+            ['take(/\\[[^\\]]*\\]/g, …)', 'Then the brackets, because a dot or a `#` can be in them: `[href="#top"]`.'],
             ['take(/[a-z][\\w-]*/gi, …)', 'At the end only names of elements are left. `*`, `>` and spaces do not fit any pattern, so they count nothing.']
           ] } },
           'It cannot do `:is()`, `:not()`, `:has()` and `:where()`. For those you would have to count the inside as well and take the strongest. That is the next step of this guide.',
@@ -180,7 +180,7 @@
       ['`#top .title::after`', '1, 1, 1.'],
       ['`button:not(.big)`', '0, 1, 1. The content of `:not` counts.'],
       ['`:where(.menu) a`', '0, 0, 1.'],
-      ['`.a .b` stands in the file before `.c.d`. Both fit. Which one wins?', '`.c.d`. Both have 0, 2, 0, so the later one.'],
+      ['`.a .b` is in the file before `.c.d`. Both fit. Which one wins?', '`.c.d`. Both have 0, 2, 0, so the later one.'],
       ['Which is stronger: `[type="text"]` or `input`?', '`[type="text"]`: 0, 1, 0 against 0, 0, 1.'],
       ['`class="b a"` with `.a { color: green }` and later `.b { color: red }`. Which colour?', 'Red. `.b` stands later in the CSS.']
     ],

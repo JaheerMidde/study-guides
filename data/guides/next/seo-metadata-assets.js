@@ -31,7 +31,7 @@
     big: [
       { figure: 'readers' },
       'Three different readers need three different things. All of them are in the `<head>`:',
-      { lines: { title: 'What stands in the head', lang: 'html', rows: [
+      { lines: { title: 'What is in the head', lang: 'html', rows: [
         ['<title>Pen | Example Shop</title>', 'The tab, and the blue line in the search results.'],
         ['<meta name="description" content="…">', 'The two lines below it.'],
         ['<link rel="canonical" href="…">', 'The official address.'],
@@ -228,7 +228,7 @@
       'Pictures get their size and a good sizes value, the main picture loads at once, fonts come from our own server. And a script checks the sitemap against the build: status, title and canonical address.'
     ],
     follow: [
-      ['A product is sold out for ever. Do you delete the page?', 'If there is a successor, redirect with 308. If people still look for it, keep it with a note. Otherwise 404.'],
+      ['A product is sold out forever. Do you delete the page?', 'If there is a successor, redirect with 308. If people still look for it, keep it with a note. Otherwise 404.'],
       ['How do you keep a PDF out of the index?', 'It has no `<head>`. Send the header `X-Robots-Tag: noindex`.'],
       ['How do you see what Google knows?', 'In the Google Search Console: which pages are in the index, and which errors there are.'],
       ['Does `keywords` help?', 'No, search engines have ignored this tag for years.'],

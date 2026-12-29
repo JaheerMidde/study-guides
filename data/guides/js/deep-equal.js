@@ -117,7 +117,7 @@
             ['if (!seen.has(a)) seen.set(a, new Set());', 'A set with all partners of `a`.'],
             ['seen.get(a).add(b);', '**Before** going inside.']
           ] } },
-          { think: { q: 'Why is it not enough to remember only `a`?', a: 'The same `a` can stand at two places and be compared with two different things. The second comparison would be skipped, and that would be a wrong "yes".' } }
+          { think: { q: 'Why is it not enough to remember only `a`?', a: 'The same `a` can be at two places and be compared with two different things. The second comparison would be skipped, and that would be a wrong "yes".' } }
         ]
       },
       {

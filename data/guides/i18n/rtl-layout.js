@@ -44,7 +44,7 @@
           'With this one word, a lot turns round by itself. Text begins at the right. The columns of flex, grid and tables start there too. Even the scroll bar can change sides.',
           { play: { id: 'dir', title: 'Try it: one word turns the page', height: 210, html: "<style>\n  .row { display: flex; gap: 8px; }\n  .row div { padding: 10px; background: #dbe9ff; color: #111; border-radius: 8px; }\n  .late { position: relative; } \n  .late b { position: absolute; left: 0; }\n</style>\n<button onclick=\"const p = document.querySelector('#page'); p.dir = p.dir === 'rtl' ? 'ltr' : 'rtl'\">Turn round</button>\n<div id=\"page\" dir=\"ltr\">\n  <h3>Your basket</h3>\n  <div class=\"row\"><div>1. Pen</div><div>2. Bag</div><div>3. Book</div></div>\n  <p class=\"late\"><b>I am fixed at the left</b></p>\n</div>", task: 'What stays where it is? Look at its line in the CSS.' } },
           'The direction belongs in the **HTML**, not in the CSS (`direction: rtl`). It is part of the content. A screen reader, a search engine and a page without CSS need it as well. And the server should send it, otherwise the page turns round in front of the reader\'s eyes.',
-          { think: { q: 'An English quotation stands in an Arabic page. What do you do?', a: 'Give this part its own `lang="en" dir="ltr"`. The attribute works on every element, not only on `<html>`.' } }
+          { think: { q: 'An English quotation is in an Arabic page. What do you do?', a: 'Give this part its own `lang="en" dir="ltr"`. The attribute works on every element, not only on `<html>`.' } }
         ]
       },
       {
@@ -73,7 +73,7 @@
           { word: ['Bidirectional text', 'In an Arabic sentence there are often English names, web addresses and numbers. The browser sorts such lines by itself: each letter knows its direction.'] },
           'But some characters have **no** direction of their own: brackets, colons, hyphens, full stops. Digits have only a weak one. They follow their neighbours, and that sometimes puts them in the wrong place. If a name comes from a person, you cannot foresee it.',
           { stepper: 'bidi' },
-          { word: ['Isolate', 'The solution is to pack the foreign piece. Then the browser sorts it by itself, and it does not influence what stands around it.'] },
+          { word: ['Isolate', 'The solution is to pack the foreign piece. Then the browser sorts it by itself, and it does not influence what is around it.'] },
           { word: ['<bdi>', 'That is what this HTML element does. Use it for everything that people have typed: names, titles, comments.'] },
           { play: { id: 'bdi', title: 'Try it: a name with and without bdi', height: 170, html: "<style>li { margin: 10px 0; }</style>\n<ul>\n  <li>\u0645\u064a\u0646\u0627: 3 orders</li>\n  <li><bdi>\u0645\u064a\u0646\u0627</bdi>: 3 orders</li>\n  <li>Asha: 3 orders</li>\n</ul>", task: 'Compare the first two lines. On which side of the name does the 3 stand?' } },
           { lines: { title: 'Three more helpers', lang: 'html', rows: [
@@ -240,7 +240,7 @@
         svg: frames([
           ['You write: name, colon, number, word. This is how it should be read.', [['name', 'f-yellow'], [':', 'f-grey'], ['3', 'f-grey'], ['orders', 'f-blue']], 'as you wrote it'],
           ['The name runs from right to left. Colon and number have no strong direction and follow it.', [['name', 'f-yellow'], [':', 'f-yellow'], ['3', 'f-yellow'], ['orders', 'f-blue']], 'they join the name'],
-          ['So this whole group is turned round. Now the 3 stands in front of the name.', [['3', 'f-red'], [':', 'f-red'], ['name', 'f-yellow'], ['orders', 'f-blue']], 'as people see it'],
+          ['So this whole group is turned round. Now the 3 is in front of the name.', [['3', 'f-red'], [':', 'f-red'], ['name', 'f-yellow'], ['orders', 'f-blue']], 'as people see it'],
           ['With bdi the name is packed. Colon and number belong to the English text again.', [['name', 'f-green'], [':', 'f-blue'], ['3', 'f-blue'], ['orders', 'f-blue']], 'with bdi']
         ].map(([t, list, note]) => { let x = 14; return [t, list.map(([n, c]) => { const w = n.length > 2 ? 100 : 44, s = B(x, 24, w, 44, c, n); x += w + 12; return s; }).join('') + T(180, 104, note, 'd-bold d-mid')]; }))
       }

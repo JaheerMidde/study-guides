@@ -71,7 +71,7 @@
           'At the end the browser checks `min-width` and `max-width`. An item that meets a limit is **fixed**, and the rest is calculated again.',
           { word: ['min-width: auto', 'And now the hidden limit from which almost all surprises come. A flex item has it by default: **not narrower than its longest word** (or its picture).'] },
           { stepper: 'limit' },
-          'So `flex: 1` does not give equal columns if a long word stands in one. The solution is one line:',
+          'So `flex: 1` does not give equal columns if a long word is in one. The solution is one line:',
           { code: { label: 'really equal', lang: 'css', src: ".columns > * {\n  flex: 1;\n  min-width: 0;                  /* takes the hidden limit away */\n  overflow-wrap: anywhere;       /* and the long word may break */\n}" } },
           { demo: 0 },
           { think: { q: 'You set `min-width: 0`, and it still does not help. Where do you look next?', a: 'One level up. If the item itself lies in a flex item, that one has the hidden limit as well.' } }
@@ -125,7 +125,7 @@
           ] } },
           { play: { id: 'subgrid', title: 'Try it: with and without subgrid', height: 250, html: "<style>\n  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font: 14px sans-serif; }\n  .card { border: 1px solid gray; padding: 8px; display: grid; grid-row: span 3;\n    grid-template-rows: subgrid; row-gap: 6px; }\n  .card * { margin: 0; }\n</style>\n<div class=\"cards\">\n  <div class=\"card\"><h3>Pen</h3><p>Writes blue.</p><button>Buy</button></div>\n  <div class=\"card\"><h3>Bag with two large pockets</h3><p>For school.</p><button>Buy</button></div>\n  <div class=\"card\"><h3>Book</h3><p>Has 200 pages and many pictures in it.</p><button>Buy</button></div>\n</div>", task: 'Delete `grid-template-rows: subgrid;` and look at the buttons. Then put it back.' } },
           { demo: 1 },
-          { think: { q: 'What happens if you forget `grid-row: span 3`?', a: 'The card then lies in **one** row of the outer grid. All three parts share this one row and lie on top of each other.' } }
+          { think: { q: 'What happens if you forget `grid-row: span 3`?', a: 'The card then lies in **one** row of the outer grid. All three parts share this one row and sit on top of each other.' } }
         ]
       }
     ],

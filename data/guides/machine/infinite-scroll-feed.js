@@ -40,7 +40,7 @@
           { word: ['State', 'Exactly one of four:'] },
           { play: { id: 'states', title: 'Try it: only one request at a time', js: "const pages = { start: { items: ['A', 'B'], next: 'c1' }, c1: { items: ['C'], next: null } };\nlet requests = 0;\nconst load = async cursor => { requests++; return pages[cursor ?? 'start']; };\n\nlet state = 'idle', items = [], cursor = null;\nasync function more() {\n  if (state === 'loading' || state === 'end') return;        // the guard\n  state = 'loading';\n  const page = await load(cursor);\n  items = [...items, ...page.items];\n  cursor = page.next;\n  state = cursor ? 'idle' : 'end';\n}\nasync function main() {\n  await Promise.all([more(), more(), more()]);               // three calls at once\n  console.log(items, state, '| requests:', requests);\n  await more(); await more();\n  console.log(items, state, '| requests:', requests);\n}\nmain();", task: 'Remove the guard. How many requests are there, and what is in the list twice?' } },
           'The guard is a plain variable and not a `useState`. Two calls in the same moment would both still see the old value of a state.',
-          { think: { q: 'Why does "end" need a state of its own?', a: 'Otherwise it would go on asking for ever. And people should see: "That was everything."' } }
+          { think: { q: 'Why does "end" need a state of its own?', a: 'Otherwise it would go on asking forever. And people should see: "That was everything."' } }
         ]
       },
       {
@@ -83,7 +83,7 @@
       {
         title: 'The short first page',
         body: [
-          'Now a mistake that is in very many tutorials. The observer reports only **changes**: in view, out of view. If the first page is short, the end is in view from the beginning, and **stays** there after loading. No change, no report. The feed stands still, although there is more.',
+          'Now a mistake that is in very many tutorials. The observer reports only **changes**: in view, out of view. If the first page is short, the end is in view from the beginning, and **stays** there after loading. No change, no report. The feed stays frozen, although there is more.',
           { stepper: 'short' },
           'On your large screen you notice it, on the phone not, or the other way round. The repair: create the watcher again after each page. A new one always reports the present state first.',
           { lines: { title: 'One word more', lang: 'jsx', rows: [
@@ -215,7 +215,7 @@
     ],
     steppers: [
       {
-        id: 'short', viewBox: '0 0 360 190', title: 'Why it stands still',
+        id: 'short', viewBox: '0 0 360 190', title: 'Why it stops',
         desc: 'Short page in tall window. End visible. Reports, loads 2. End still visible: no report. New watcher: reports.',
         svg: frames([[2, 'reports: in view', 'f-green', 'Two entries, a tall window. The end is in view, and the watcher reports it.'], [4, 'says nothing', 'f-red', 'Two more. The end is still in view. Nothing has changed, so no report. Standstill.'], [4, 'new: reports', 'f-green', 'A new watcher always reports first how it is now. It goes on.'], [6, 'out of view', 'f-grey', 'Now the window is full. The next report comes only when scrolling.']].map(([n, s, c, t]) => [t, `<rect class="f-grey" x="20" y="8" width="150" height="150" rx="8"/>${Array.from({ length: n }, (_, i) => `<rect class="f-blue" x="32" y="${18 + i * 24}" width="126" height="18" rx="4"/>`).join('')}<rect class="f-yellow" x="32" y="${20 + n * 24}" width="126" height="6" rx="3"/>${B(210, 56, 136, 50, c, s)}`]))
       }

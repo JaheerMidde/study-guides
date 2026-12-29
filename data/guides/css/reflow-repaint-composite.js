@@ -51,7 +51,7 @@
           { word: ['Composite', '"Put the pictures on top of each other." This is done by another thread, often on the graphics card. It is very fast.'] },
           { figure: 'cost' },
           { demo: 0 },
-          { think: { q: 'Why does `transform` not move the neighbours?', a: 'It only moves the finished picture. For the layout, the element still stands in its old place.' } }
+          { think: { q: 'Why does `transform` not move the neighbours?', a: 'It only moves the finished picture. For the layout, the element still is in its old place.' } }
         ]
       },
       {
@@ -60,7 +60,7 @@
           'The rule for animations: **`transform` and `opacity`**.',
           { table: { title: 'Instead of', head: ['Expensive', 'Cheap'], rows: [['`top`, `left`', '`transform: translate(…)`'], ['`width`, `height` for growing', '`transform: scale(…)`'], ['`display` for fading', '`opacity`']] } },
           { play: { id: 'move', title: 'Try it: both ways', html: "<div class=\"a\">left</div>\n<div class=\"b\">transform</div>\n\n<style>\n  div { width: 90px; padding: 6px; margin: 6px; background: lightblue; color: black; position: relative; }\n  .a { animation: byLeft 2s infinite alternate; }\n  .b { animation: byTransform 2s infinite alternate; }\n  @keyframes byLeft { to { left: 160px; } }\n  @keyframes byTransform { to { transform: translateX(160px); } }\n  @media (prefers-reduced-motion: reduce) { div { animation: none !important; } }\n</style>", task: 'Both look the same here. On a full page with a busy main thread, only the second one stays smooth.', height: 110 } },
-          { think: { q: 'JavaScript calculates for 500 milliseconds. Which of the two animations goes on?', a: 'The one with `transform`. It runs on the other thread. The one with `left` stands still.' } }
+          { think: { q: 'JavaScript calculates for 500 milliseconds. Which of the two animations goes on?', a: 'The one with `transform`. It runs on the other thread. The one with `left` stops.' } }
         ]
       },
       {

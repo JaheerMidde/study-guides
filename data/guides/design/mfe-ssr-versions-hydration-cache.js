@@ -94,7 +94,7 @@
           { word: ['Retention', 'So how long must version 41 stay? As long as someone could still have a page from it:'] },
           { play: { id: 'keep', title: 'Try it: how long?', js: "const hours = { 'page fresh in the CDN': 24, 'still given out as old': 12, 'tab left open': 7 * 24 };\nconst sum = Object.values(hours).reduce((a, b) => a + b, 0);\nfor (const [k, v] of Object.entries(hours)) console.log(k.padEnd(24), v, 'h');\nconsole.log('keep for at least', (sum / 24).toFixed(1), 'days');", task: 'Which of these numbers can you set, and which one can you only guess?' } },
           'Files in a storage service cost almost nothing. 30 or 90 days are a calm value.',
-          { think: { q: 'And if a file is missing anyway?', a: 'The part catches the error and reloads the page once, so that it gets a new plan. Only once, otherwise it reloads for ever.' } }
+          { think: { q: 'And if a file is missing anyway?', a: 'The part catches the error and reloads the page once, so that it gets a new plan. Only once, otherwise it reloads forever.' } }
         ]
       },
       {
@@ -114,7 +114,7 @@
         body: [
           'A kept page is given to **everybody**. If the server writes "Hello Asha" into it, Ravi reads "Hello Asha". This has happened to large companies.',
           'So: the server that draws for the cache gets **no cookies** at all. Then it cannot make this mistake. Name and basket are added in the browser afterwards.',
-          'One last thing about the server. If it loads the code of the parts itself with `import()`, each new version stays in memory for ever, since modules are never released. So restart it regularly.',
+          'One last thing about the server. If it loads the code of the parts itself with `import()`, each new version stays in memory forever, since modules are never released. So restart it regularly.',
           'Better still: each team runs a small server of its own that returns finished HTML for its part.',
           { play: { id: 'memory', title: 'Try it: modules stay', js: "const loaded = new Map();                                    // that is how import() behaves\nfunction load(url) { if (!loaded.has(url)) loaded.set(url, { mb: 2.5 }); return loaded.get(url); }\nfor (let v = 1; v <= 50; v++) load('/reviews/' + v + '/server.js');\nconst mb = [...loaded.values()].reduce((s, m) => s + m.mb, 0);\nconsole.log('after 50 releases:', loaded.size, 'versions in memory,', mb, 'MB');\nconsole.log('needed: 1 version, 2.5 MB');", task: 'What does this mean if six teams release five times a day?' } },
           { demo: 1 },
@@ -130,7 +130,7 @@
         '`hydrateRoot` has `onRecoverableError`. Report each one, with the plan. Then you see at once which part and which two versions were involved.'
       ] },
       { title: 'React itself', body: [
-        'Server and browser also need the same React version. So it stands in the plan as well.'
+        'Server and browser also need the same React version. So it is in the plan as well.'
       ] },
       { title: 'Going back', body: [
         'If version 42 has a mistake, the plan says 41 again. Pages with 42 are marked. Since the files of both are there, everything works during the change.'
@@ -139,7 +139,7 @@
     walk: [
       'The server side: one plan, one page, labels.',
       { code: { label: 'server.jsx', lang: 'jsx', src: "import { renderToString } from 'react-dom/server';\n\nconst inScript = value => JSON.stringify(value).replace(/</g, '\\\\u003c');\n\nexport async function drawPage({ product, getPlan, loadServer, loadData, order }) {\n  const plan = Object.freeze(await getPlan());                          // asked once\n  const data = await loadData(product);                                 // no cookies here: the page is for all\n  const boxes = await Promise.all(order.map(async name => {\n    const { default: Part } = await loadServer(plan[name].server);\n    const html = renderToString(<Part {...data[name]} />, { identifierPrefix: name + '-' });\n    return `<div data-part=\"${name}\">${html}</div>`;\n  }));\n  return {\n    html: boxes.join('')\n      + `<script type=\"application/json\" id=\"plan\">${inScript(plan)}</script>`\n      + `<script type=\"application/json\" id=\"data\">${inScript(data)}</script>`,\n    headers: {\n      'Cache-Control': 'public, max-age=0, s-maxage=86400, stale-while-revalidate=43200',\n      'Cache-Tag': [`product:${product}`, ...order.map(name => `part:${name}`)].join(','),\n    },\n  };\n}" } },
-      'And the browser goes on with exactly this plan:',
+      'And the browser continues with exactly this plan:',
       { code: { label: 'browser.jsx', lang: 'jsx', src: "import { hydrateRoot } from 'react-dom/client';\n\nexport async function start({ load, report }) {\n  const read = id => JSON.parse(document.getElementById(id).textContent);\n  const plan = read('plan'), data = read('data');\n  await Promise.all([...document.querySelectorAll('[data-part]')].map(async box => {\n    const name = box.dataset.part;\n    try {\n      const { default: Part } = await load(plan[name].client);           // never the newest\n      hydrateRoot(box, <Part {...data[name]} />, {\n        identifierPrefix: name + '-',\n        onRecoverableError: error => report({ name, version: plan[name].version, message: error.message }),\n      });\n    } catch (error) {\n      report({ name, version: plan[name].version, message: error.message });   // the HTML stays readable\n    }\n  }));\n}" } },
       { lines: { title: 'What to notice', lang: 'jsx', rows: [
         ['Object.freeze(await getPlan())', 'If a release comes while drawing, it does not change this page.'],
@@ -148,7 +148,7 @@
       ] } }
     ],
     mistakes: [
-      { wrong: 'The browser loads the newest version.', right: 'It loads what stands in the plan of this page.' },
+      { wrong: 'The browser loads the newest version.', right: 'It loads what is in the plan of this page.' },
       { wrong: '"If it did not fit, we would notice."', right: 'React repairs quietly. Report `onRecoverableError`.' },
       { wrong: 'Deleting old files when releasing.', right: 'Cache time plus tab time.' },
       { wrong: 'Throwing away all pages with each release.', right: 'Mark them as old and draw a few at a time.' },
@@ -170,7 +170,7 @@
     ],
     quiz: [
       ['What does React do with a mismatch?', 'It draws again up to the next Suspense boundary, and leaves wrong attributes.'],
-      ['What stands in the plan?', 'The exact versions with which this page was drawn.'],
+      ['What is in the plan?', 'The exact versions with which this page was drawn.'],
       ['Which version does the browser load?', 'The one in the plan, never the newest.'],
       ['How long do old files stay?', 'Cache time plus the time of open tabs.'],
       ['Why mark instead of throwing away?', 'Otherwise all visitors hit the server at once.'],
@@ -245,7 +245,7 @@
     ],
     portal: {
       good: ['Each page carries a **plan** with the exact versions with which it was drawn. The browser hydrates with these and never with the newest. With a mismatch, React draws again up to the next `Suspense` boundary (typed text is lost), and wrong **attributes stay**. Replace `<` in JSON inside a script.', 'Old files stay for the cache time plus open tabs. A release marks pages by label as old: they are still given out and drawn again, a few at a time. No cookies for the drawing server. `import()` never releases modules, so restart it or use one small server per team.'],
-      code: { lang: 'jsx', tags: ['ssr', 'hydration', 'cache tags', 'microfrontends'], src: "// server: ask once, hold on to it, draw with it, write it into the page\nconst plan = Object.freeze(await getPlan());          // { reviews: { version: 41, client: '…/41/client.js' } }\nconst inScript = v => JSON.stringify(v).replace(/</g, '\\\\u003c');\nhtml += `<script type=\"application/json\" id=\"plan\">${inScript(plan)}</script>`;\n\n// browser: go on with exactly these versions, one root per part\nconst plan = JSON.parse(document.getElementById('plan').textContent);\nconst { default: Reviews } = await import(plan.reviews.client);\nhydrateRoot(box, <Reviews {...data.reviews} />, {\n  identifierPrefix: 'reviews-',\n  onRecoverableError: e => report('reviews', plan.reviews.version, e),\n});" }
+      code: { lang: 'jsx', tags: ['ssr', 'hydration', 'cache tags', 'microfrontends'], src: "// server: ask once, hold on to it, draw with it, write it into the page\nconst plan = Object.freeze(await getPlan());          // { reviews: { version: 41, client: '…/41/client.js' } }\nconst inScript = v => JSON.stringify(v).replace(/</g, '\\\\u003c');\nhtml += `<script type=\"application/json\" id=\"plan\">${inScript(plan)}</script>`;\n\n// browser: continue with exactly these versions, one root per part\nconst plan = JSON.parse(document.getElementById('plan').textContent);\nconst { default: Reviews } = await import(plan.reviews.client);\nhydrateRoot(box, <Reviews {...data.reviews} />, {\n  identifierPrefix: 'reviews-',\n  onRecoverableError: e => report('reviews', plan.reviews.version, e),\n});" }
     }
   });
 })();

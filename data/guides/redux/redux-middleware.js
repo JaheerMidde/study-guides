@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can write a middleware yourself, explain the three arrows, and choose between thunk, listener and saga.',
     ask: ['Should something happen before or after the change?', 'Is it about loading data?', 'Does it react to an action, or is it one course of events?', 'What happens if the same thing is started twice?'],
-    plain: 'In Redux an action goes straight to the reducer, and this calculates the new state. But where do you put what does **not** belong into a reducer: write a log, call a server, save, wait half a second? For this there is a place in between: the middleware. When you look at its code for the first time, you see `store => next => action =>`. Three arrows in a row. What is that supposed to mean?',
+    plain: 'In Redux an action goes straight to the reducer, and this calculates the new state. But where do you put what does **not** belong in a reducer: write a log, call a server, save, wait half a second? For this there is a place in between: the middleware. When you look at its code for the first time, you see `store => next => action =>`. Three arrows in a row. What is that supposed to mean?',
     start: {
       know: 'You know Redux: an action goes to the reducer, and a new state arises. And you know that an inner function remembers the variables of the outer one.',
       need: 'Think of a row of stations. Each one gets the action, may do something, and hands it on to the **next**. When the last one is finished, the way goes back through all of them. So each station has a "before" and an "after". The three arrows are only three moments in which something is handed over.'
@@ -66,7 +66,7 @@
       {
         title: 'return is not a trifle',
         body: [
-          'If you forget `return result`, nearly everything goes on working. The state changes, the page is right. Only this no longer works:',
+          'If you forget `return result`, nearly everything keeps working. The state changes, the page is right. Only this no longer works:',
           { play: { id: 'ret', title: 'Try it: waiting for nothing', wait: 300, js: "const save = () => new Promise(r => setTimeout(() => { console.log('   saved'); r('ok'); }, 50));\nconst thunk = () => next => a => typeof a === 'function' ? a() : next(a);\nconst good = () => next => a => { const r = next(a); return r; };\nconst forgets = () => next => a => { next(a); };\n(async () => {\n  for (const [name, m] of [['with return', good], ['without', forgets]]) {\n    const send = m()(thunk()(a => a));\n    const answer = await send(save);\n    console.log(name + ': go on, answer =', answer);\n    await new Promise(r => setTimeout(r, 80));\n  }\n})();", task: 'What would happen in the second case if after the `await` one leaves the page?' } },
           'The mistake is so nasty because it shows in quite another place: in a button that says "Saved!" too early.',
           { think: { q: 'May you write `async action => { … }`?', a: 'Then **each** dispatch returns a promise, even for the simplest action. Much relies on this not being so. Call `next` at once and return its result. Start whatever has to wait beside it.' } }
@@ -77,7 +77,7 @@
         body: [
           { word: ['next', 'Goes on **to the right**, to the next station.'] },
           { word: ['dispatch', '`store.dispatch` begins **from the very front** again, through all stations.'] },
-          { play: { id: 'loop', title: 'Try it: a circle', js: "let rounds = 0;\nfunction build(middleware) {\n  const store = {};\n  const chain = middleware(store)(a => a);\n  store.dispatch = a => { if (++rounds > 5) throw new Error('goes round for ever'); return chain(a); };\n  return store.dispatch;\n}\nconst wrong = store => next => a => store.dispatch(a);                 // the same action again from the front\ntry { build(wrong)({ type: 'x' }); } catch (e) { console.log(e.message); }\nrounds = 0;\nconst right = store => next => a => { const r = next(a); if (a.type === 'saved') store.dispatch({ type: 'message', text: 'Saved.' }); return r; };\nbuild(right)({ type: 'saved' });\nconsole.log('right: went through', rounds, 'times');", task: 'Which condition prevents the circle in the second one?' } },
+          { play: { id: 'loop', title: 'Try it: a circle', js: "let rounds = 0;\nfunction build(middleware) {\n  const store = {};\n  const chain = middleware(store)(a => a);\n  store.dispatch = a => { if (++rounds > 5) throw new Error('goes round forever'); return chain(a); };\n  return store.dispatch;\n}\nconst wrong = store => next => a => store.dispatch(a);                 // the same action again from the front\ntry { build(wrong)({ type: 'x' }); } catch (e) { console.log(e.message); }\nrounds = 0;\nconst right = store => next => a => { const r = next(a); if (a.type === 'saved') store.dispatch({ type: 'message', text: 'Saved.' }); return r; };\nbuild(right)({ type: 'saved' });\nconsole.log('right: went through', rounds, 'times');", task: 'Which condition prevents the circle in the second one?' } },
           'Rule: for the **same** action take `next`. For a **new** one take `dispatch`, and with a condition.',
           { think: { q: 'What happens if a station calls neither?', a: 'The action is swallowed. This can be intended, for example: "not signed in, so do not send it".' } }
         ]
@@ -155,7 +155,7 @@
       { wrong: 'A saga for loading data.', right: 'RTK Query.' }
     ],
     say: [
-      'A middleware stands between `dispatch` and the reducer. It has three arrows because something is handed over at three moments: when building, when linking, and with each action. The inner function remembers the outer ones.',
+      'A middleware is between `dispatch` and the reducer. It has three arrows because something is handed over at three moments: when building, when linking, and with each action. The inner function remembers the outer ones.',
       'Before `next` you see the old state, after it the new one. I always return the result, or anyone who waits for `dispatch` waits for nothing.',
       '`next` goes to the next station, `store.dispatch` begins again from the front. The chain is put together from the back, so that each one knows its successor.',
       'For data I take RTK Query, for one course of events a thunk, for reacting to actions a listener. Sagas only for long processes, or if they are already there. In a search the older request must always be cancelled.'

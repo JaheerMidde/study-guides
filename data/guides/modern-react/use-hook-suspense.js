@@ -18,7 +18,7 @@
     concepts: ['react', 'use', 'suspense', 'streaming', 'data fetching'],
     verified: '2026-12-29',
     goal: 'After this guide you can load data with `use` and Suspense, avoid the endless spinner, and explain how a server sends a page in pieces.',
-    ask: ['What happens if a component calls **`use(promise)`** and the promise is not ready?', 'Why does a promise that is **created while rendering** load for ever?', 'Where do errors go, and how do you build a **retry**?', 'How does a server **stream** a page in pieces?'],
+    ask: ['What happens if a component calls **`use(promise)`** and the promise is not ready?', 'Why does a promise that is **created while rendering** load forever?', 'Where do errors go, and how do you build a **retry**?', 'How does a server **stream** a page in pieces?'],
     plain: 'How can a component simply write "give me the reviews", without `useEffect`, without `isLoading` and without `if`?',
     start: {
       know: 'You know promises, `<Suspense>` and error boundaries.',
@@ -44,7 +44,7 @@
           ] } },
           { word: ['To suspend', 'React remembers: "This promise is still missing." When it is ready, React calls the component **again from the beginning**.'] },
           { stepper: 'again' },
-          'Unlike other hooks, `use` may stand in an `if`. It has no slot of its own.',
+          'Unlike other hooks, `use` may be in an `if`. It has no slot of its own.',
           { think: { q: 'The component is called twice. So what must be the same both times?', a: 'The promise. At the second call, `use` must find the one that is already finished.' } }
         ]
       },
@@ -62,7 +62,7 @@
       {
         title: 'The biggest trap: the endless spinner',
         body: [
-          { code: { label: 'loads for ever', lang: 'jsx', src: "function Reviews({ id }) {\n  const reviews = use(fetch('/api/reviews/' + id).then(r => r.json()));\n  …\n}" } },
+          { code: { label: 'loads forever', lang: 'jsx', src: "function Reviews({ id }) {\n  const reviews = use(fetch('/api/reviews/' + id).then(r => r.json()));\n  …\n}" } },
           'At every attempt a **new** promise is created. It is never ready at once. So: wait, try again, new promise, wait …',
           { play: { id: 'loop', title: 'Try it: a small imitation of React', wait: 300, js: "const done = new WeakMap();\nfunction use(promise) {\n  if (done.has(promise)) return done.get(promise);\n  throw promise;\n}\nasync function render(component, max = 4) {\n  for (let i = 1; i <= max; i++) {\n    try { console.log('shown after', i, 'attempts:', component()); return; }\n    catch (promise) { done.set(promise, await promise); }\n  }\n  console.log('gave up after', max, 'attempts');\n}\n\nconst load = async () => '3 reviews';\n\nasync function main() {\n  const kept = load();\n  await render(() => use(kept));\n  await render(() => use(load()));\n}\nmain();", task: 'Real React would not give up after four attempts. What would you see in the Network panel?' } },
           '`useMemo` around it does not help either. A component that has never been finished has no memory: React throws away its hooks at each attempt.',
@@ -175,7 +175,7 @@
         'Loading in an effect begins only **after** the first render, and you must take care of races yourself. With `use` the request can start much earlier.'
       ] },
       { title: 'use with a context', body: [
-        '`use(ThemeContext)` does the same as `useContext`, but may stand in an `if` or after an early `return`.'
+        '`use(ThemeContext)` does the same as `useContext`, but may be in an `if` or after an early `return`.'
       ] }
     ],
     walk: [

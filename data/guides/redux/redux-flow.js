@@ -130,7 +130,7 @@
         'If a selector returns a **new** list each time, for example with `filter`, the component is drawn again every time. `createSelector` remembers the result.'
       ] },
       { title: 'Middleware', body: [
-        'It stands between `dispatch` and the reducer, and sees each action. Thunks work like this, and so do logs.'
+        'It is between `dispatch` and the reducer, and sees each action. Thunks work like this, and so do logs.'
       ] },
       { title: 'Redux or context?', body: [
         'With context, every component that reads it is drawn again when the value changes. Redux has selectors for this, and good developer tools.'

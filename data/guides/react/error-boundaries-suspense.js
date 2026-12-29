@@ -134,7 +134,7 @@
     ],
     deeper: [
       { title: 'Never create the promise in the render', body: [
-        '`use(fetch(…))` directly in the component creates a **new** promise at every render, and so it waits for ever. It must come from outside: from a parent, a cache, a library or a server component.'
+        '`use(fetch(…))` directly in the component creates a **new** promise at every render, and so it waits forever. It must come from outside: from a parent, a cache, a library or a server component.'
       ] },
       { title: 'With TanStack Query', body: [
         '`useSuspenseQuery` waits and throws exactly as described here. `QueryErrorResetBoundary` helps with the "Try again", because it also throws away the stored error.'
@@ -152,7 +152,7 @@
       { code: { label: 'ReviewsBox.jsx', lang: 'jsx', src: "function Reviews({ promise }) {\n  const reviews = use(promise);\n  return <ul>{reviews.map(r => <li key={r.id}>{r.text}</li>)}</ul>;\n}\n\nfunction ReviewsBox({ load }) {\n  const [promise, setPromise] = useState(load);\n\n  return (\n    <section>\n      <h2>Reviews</h2>\n      <ErrorBoundary title=\"The reviews\" onRetry={() => setPromise(load())}>\n        <Suspense fallback={<p>Loading reviews…</p>}>\n          <Reviews promise={promise} />\n        </Suspense>\n      </ErrorBoundary>\n    </section>\n  );\n}", notes: [
         '**`useState(load)`** calls `load` once and keeps the promise. So it is the same at every render.',
         '**`onRetry`** creates a new promise first. Then the boundary resets itself.',
-        '**The heading** stands outside. It stays visible even if the content fails.'
+        '**The heading** is outside. It stays visible even if the content fails.'
       ] } }
     ],
     mistakes: [
@@ -165,7 +165,7 @@
     say: [
       'If a component throws while rendering and nobody catches it, React unmounts the whole tree, so that nothing wrong is displayed. An error boundary limits the damage to one part.',
       'It does not catch handlers, timers, the server and itself. In handlers I use try and catch.',
-      'The boundary stands outside, Suspense inside: waiting and failing are two different questions. For "Try again" I first create a new request and then reset the boundary. A key resets it when the content changes.'
+      'The boundary is outside, Suspense inside: waiting and failing are two different questions. For "Try again" I first create a new request and then reset the boundary. A key resets it when the content changes.'
     ],
     follow: [
       ['Write the class yourself, or take a package?', '`react-error-boundary`. But I can explain what is inside, because it is only about twenty lines.'],
@@ -179,7 +179,7 @@
       ['Which method decides what is shown?', '`getDerivedStateFromError`.'],
       ['Name two things that a boundary does not catch.', 'Event handlers and timers. Also the server and itself.'],
       ['Who shows something while waiting?', '`<Suspense>`'],
-      ['Which one stands outside?', 'The error boundary.'],
+      ['Which one is outside?', 'The error boundary.'],
       ['What must happen first at "Try again"?', 'The cause must go: a new request.'],
       ['Which function is called if no boundary catches the error?', '`onUncaughtError`.']
     ],
@@ -237,7 +237,7 @@
           $('.ta-b').addEventListener('click', () => { clearTimeout(t); if (!$('.ta-c').checked) { G.put($('.ta-s'), 'The reviews cannot be shown.'); G.put($('.ta-r'), 'The boundary was reset, but it read the same failed promise. Failed again at once.'); return; } G.put($('.ta-s'), 'Loading reviews…'); G.put($('.ta-r'), 'A new promise. Suspense takes over.'); t = setTimeout(() => { G.put($('.ta-s'), '3 reviews'); G.put($('.ta-r'), 'It worked.'); }, 900); });
           $('.ta-x').addEventListener('click', reset); reset(); return () => clearTimeout(t);
         },
-        read: 'A promise ends only once. A failed one stays failed for ever.'
+        read: 'A promise ends only once. A failed one stays failed forever.'
       }
     ],
     prereqs: [['what-causes-rerender', 'what rendering means'], ['fix-fetch-race', 'how loading can go wrong'], ['async-js', 'promises and errors']],

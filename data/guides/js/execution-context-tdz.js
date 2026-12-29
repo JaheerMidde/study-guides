@@ -44,7 +44,7 @@
           { play: { id: 'hoist', title: 'Try it: read too early', js: "console.log(typeof hello);      // the whole function is there\nconsole.log(count);             // undefined\ntry {\n  console.log(price);           // error\n} catch (error) {\n  console.log(error.message);\n}\n\nvar count = 1;\nlet price = 20;\nfunction hello() { return 'Hello'; }", task: 'Change `let price` into `var price`. Which line prints something different now?' } },
           { think: { q: 'Three names, three results. What do they have in common?', a: 'All three were entered in the first step. The only difference is **what** they were entered with: a function, `undefined`, or "not ready yet".' } },
           '**Where are these notes?** If a function calls another one, the first is not finished yet. So its notes must be kept. They lie on a pile:',
-          { word: ['Call stack', 'At each call, a new execution context is put on top. At the `return` it is taken away, and the one below goes on. What lies on top is what is running now.'] },
+          { word: ['Call stack', 'At each call, a new execution context is put on top. At the `return` it is taken away, and the one below goes on. What is on top is what is running now.'] },
           { play: { id: 'stack', title: 'Try it: see the pile', task: 'Read the names from top to bottom. Who has called whom? Then call `inner()` directly and compare.', js: "function inner() {\n  const lines = new Error().stack.split('\\n');\n  const names = lines.map(l => l.match(/inner|middle|outer/)?.[0]).filter(Boolean);\n  console.log([...new Set(names)].join(' <- '));\n}\nfunction middle() { inner(); }\nfunction outer() { middle(); }\n\nouter();" } },
           'This is also what you read in every error message: the "stack trace" is a photo of this pile. And "Maximum call stack size exceeded" means that the pile has become too high, mostly because a function calls itself without an end.',
           { word: ['Environment record', 'The names of a context are stored here: each name with its value, and a link to the record of the surroundings. If a name is missing, the search goes on along this link.'] },
@@ -56,11 +56,11 @@
         title: 'The dead zone is a time, not a place',
         body: [
           { word: ['Temporal dead zone', 'From the start of the block until the line with `let`, `const` or `class` has run, the name may not be touched. "Temporal" means: it is about **when**, not about where it stands.'] },
-          { play: { id: 'time', title: 'Try it: above it, and still fine', js: "function show() {\n  return 'Price: ' + price;     // stands above, runs later\n}\n\ntry { show(); } catch (e) { console.log('too early:', e.message); }\n\nlet price = 20;\nconsole.log(show());            // now it works", task: 'Move the line `let price` to the very top. What does the first call do now?' } },
+          { play: { id: 'time', title: 'Try it: above it, and still fine', js: "function show() {\n  return 'Price: ' + price;     // is above, runs later\n}\n\ntry { show(); } catch (e) { console.log('too early:', e.message); }\n\nlet price = 20;\nconsole.log(show());            // now it works", task: 'Move the line `let price` to the very top. What does the first call do now?' } },
           'The error is meant kindly. With `var` you would have received `undefined`, and the mistake would only have shown much later: "Price: undefined".',
           { stepper: 'tdz' },
-          { think: { q: 'A `let x` stands outside, and inside a block there is another `let x`. Before it, in the block, you read `x`. What do you get?', a: 'An error. The inner name is already entered in the notes of the block, so it covers the outer one from the beginning of the block.' } },
-          '**Default values have a dead zone too.** Parameters are entered from left to right. So a default value may use what stands **before** it, but nothing that comes later:',
+          { think: { q: 'A `let x` is outside, and inside a block there is another `let x`. Before it, in the block, you read `x`. What do you get?', a: 'An error. The inner name is already entered in the notes of the block, so it covers the outer one from the beginning of the block.' } },
+          '**Default values have a dead zone too.** Parameters are entered from left to right. So a default value may use what is **before** it, but nothing that comes later:',
           { play: { id: 'params', title: 'Try it: parameters look to the left', task: 'Guess the three lines. Why does the last one fail, although `b` is passed?', js: "function box(width, height = width) {\n  return width + ' x ' + height;\n}\nconsole.log(box(5));\nconsole.log(box(5, 2));\n\nfunction wrong(a = b, b = 1) {\n  return a + b;\n}\nconsole.log(wrong(3, 4));\ntry {\n  wrong(undefined, 4);\n} catch (error) {\n  console.log(error.message);\n}" } },
           'With `wrong(3, 4)` nothing happens, because the default value of `a` is not needed. Only when `a` is missing does JavaScript calculate `b`, and at this moment `b` is still in its dead zone. Such an error can stay hidden for a long time.',
           'There is a second surprise. Default values do not see the variables **inside** the function. The parameters have an environment of their own, which lies around the body.'
@@ -158,7 +158,7 @@
       { wrong: '"`let` and `const` are not hoisted."', right: 'They are entered as well, but must not be read before their line.' },
       { wrong: '"The dead zone is everything above the line."', right: 'It is a time. A function above may use the name if it is **called** later.' },
       { wrong: '"A module is a script with `import`."', right: 'It is also strict, private, and runs later.' },
-      { wrong: 'Putting everything on `globalThis` for ever.', right: 'As a bridge, with a date.' },
+      { wrong: 'Putting everything on `globalThis` forever.', right: 'As a bridge, with a date.' },
       { wrong: 'No red message, so finished.', right: 'Click through every path. `onclick` only fails on the click.' },
       { wrong: 'A default value that uses a later parameter: `(a = b, b)`.', right: 'Parameters are entered from left to right. Put the independent one first.' }
     ],

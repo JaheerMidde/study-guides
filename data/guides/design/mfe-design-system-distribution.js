@@ -226,7 +226,7 @@
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.hr-r'), (+b.dataset.a === a ? 'Right. ' : 'The other one. ') + w); });
           $('.hr-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'What should change everywhere at once belongs into the tokens.'
+        read: 'What should change everywhere at once belongs in the tokens.'
       }
     ],
     prereqs: [['design-system-component-library', 'what is in a design system'], ['mfe-react-version-skew', 'what is shared at run time and what is not'], ['cascade-layers-third-party', 'layers, and who wins in CSS']],

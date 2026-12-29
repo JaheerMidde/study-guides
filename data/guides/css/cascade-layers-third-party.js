@@ -83,7 +83,7 @@
             ['`style="…"` on the element', 'layers do not help here, only `!important` or a setting']
           ] } },
           { demo: 1 },
-          { think: { q: 'How do you find out in the developer tools whether a rule lies in a layer?', a: 'In the "Styles" tab the name of the layer stands above the rule, for example "Layer vendor". If nothing is there, it has none.' } }
+          { think: { q: 'How do you find out in the developer tools whether a rule lies in a layer?', a: 'In the "Styles" tab the name of the layer is above the rule, for example "Layer vendor". If nothing is there, it has none.' } }
         ]
       },
       {
@@ -137,7 +137,7 @@
         '`@layer components.base, components.dialog;` sorts within a layer. Useful in large projects, unnecessary in small ones.'
       ] },
       { title: 'Media queries', body: [
-        'They do not change the rank. A rule in `@media` counts as if it stood there without it.'
+        'They do not change the rank. A rule in `@media` counts as if it were there without it.'
       ] },
       { title: 'Browsers', body: [
         'All have known layers since the beginning of 2022. An older one ignores the whole block, so everything in it would be missing.'

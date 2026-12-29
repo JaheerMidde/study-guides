@@ -39,7 +39,7 @@
         body: [
           { word: ['Callback', 'You hand over a function. The browser calls it with a **list** of reports.'] },
           { word: ['Entry', 'Each report belongs to one element: `entry.target`.'] },
-          { word: ['disconnect', 'And when you no longer need it, you stop watching. Otherwise it goes on running.'] },
+          { word: ['disconnect', 'And when you no longer need it, you stop watching. Otherwise it keeps running.'] },
           { lines: { title: 'Always the same', lang: 'js', rows: [
             ['const observer = new SomeObserver(entries => {', 'Create it with your function.'],
             ['  for (const entry of entries) { … }', 'It is always a list, even with one report.'],
@@ -98,7 +98,7 @@
         body: [
           { word: ['MutationObserver', 'It reports changes in the HTML: new elements, removed ones, changed attributes, changed text.'] },
           { play: { id: 'mutation', title: 'Try it: watch a list', height: 200, run: true, html: "<ul id=\"list\"><li>Pen</li></ul>\n<button id=\"add\">Add 3</button>\n<p id=\"out\">No change yet</p>\n<script>\n  let calls = 0;\n  const observer = new MutationObserver(records => {\n    calls++;\n    const added = records.flatMap(r => [...r.addedNodes]).length;\n    out.textContent = 'call ' + calls + ': ' + added + ' new entries at once';\n  });\n  observer.observe(list, { childList: true });\n\n  add.onclick = () => {\n    for (const name of ['Bag', 'Book', 'Cup']) {\n      const li = document.createElement('li');\n      li.textContent = name;\n      list.append(li);\n    }\n  };\n</script>", task: 'Three changes, but only one call. What would happen if you add an `<li>` in the callback itself? (Better only think about it.)' } },
-          '**The trap:** if you change in the callback what you are watching, it calls itself again for ever, and the page freezes.',
+          '**The trap:** if you change in the callback what you are watching, it calls itself again forever, and the page freezes.',
           'And the most important question: do you need it? In your **own** app you know when something changes, because you change the state. The observer is for **foreign** code, for example a widget that you cannot influence.',
           { think: { q: 'Someone types into an `<input>`. Does the `MutationObserver` report it?', a: 'No. The value is no part of the HTML tree. For this there is the event `input`.' } }
         ]

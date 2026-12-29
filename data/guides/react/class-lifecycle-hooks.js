@@ -61,7 +61,7 @@
           { play: { id: 'phases', title: 'Try it: what if React starts again?', task: 'Move `subscribe()` into `didMount`. How many subscriptions remain?', js: "let subscriptions = 0;\nconst subscribe = () => { subscriptions++; };\nconst component = {\n  render() { subscribe(); return '<p>Hello</p>'; },        // WRONG: a side effect while rendering\n  didMount() { },\n};\ncomponent.render();                                        // begun …\nconsole.log('something more urgent came in, the result is thrown away');\ncomponent.render();                                        // … and once more from the beginning\ncomponent.didMount();\nconsole.log('subscriptions:', subscriptions, '(only one can ever be removed again)');" } },
           'So the rule is: in the render phase calculate, in the commit phase act. Requests, timers, listeners and everything that touches the page belong in the second group.',
           'The old methods `componentWillMount`, `componentWillReceiveProps` and `componentWillUpdate` ran in the render phase, and people loaded data in them. This is why React renamed them with `UNSAFE_` in front.',
-          'With hooks this is the same border. The body of the function is the render phase. What stands in `useEffect` runs after the commit. StrictMode renders twice in development so that you notice violations early.',
+          'With hooks this is the same border. The body of the function is the render phase. What is in `useEffect` runs after the commit. StrictMode renders twice in development so that you notice violations early.',
           { think: { q: '`this.state.count++` in `render`: what goes wrong?', a: 'It changes state while calculating. If React renders twice, it counts twice, and with `setState` it would even run in circles.' } }
         ]
       },
@@ -158,7 +158,7 @@
       ['Are class components deprecated?', 'No. They still work in React 19, and there is no plan to remove them. The documentation recommends functions for new code.'],
       ['Can you use a hook in a class?', 'No. I wrap the class in a small function component that calls the hook and passes the value as a prop.'],
       ['What does `shouldComponentUpdate` do?', 'It gets the next props and state, and returns whether React should render. `false` skips the render of this component and its children. With functions it is the second argument of `memo`, with the opposite meaning: there `true` means "equal, skip".'],
-      ['What are the render phase and the commit phase?', 'In the render phase React calculates, perhaps several times. In the commit phase it changes the page, once. So side effects belong into the commit phase.'],
+      ['What are the render phase and the commit phase?', 'In the render phase React calculates, perhaps several times. In the commit phase it changes the page, once. So side effects belong in the commit phase.'],
       ['How does `setState` differ from the setter of `useState`?', '`setState` merges the given fields into the state and takes a callback. The setter replaces the value. Both are collected and act at the next render.']
     ],
     quiz: [

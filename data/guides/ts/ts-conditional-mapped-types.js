@@ -52,7 +52,7 @@
       {
         title: 'infer: name a part',
         body: [
-          { word: ['infer', 'You describe a **pattern** and say: "Whatever stands at this place, call it R." If the pattern fits, you may use R:'] },
+          { word: ['infer', 'You describe a **pattern** and say: "Whatever is at this place, call it R." If the pattern fits, you may use R:'] },
           { code: { label: 'reading out parts', lang: 'ts', src: "type Item<T> = T extends readonly (infer I)[] ? I : never;\ntype Result<F> = F extends (...args: never[]) => infer R ? R : never;\n\ntype A = Item<string[]>;                  // string\ntype B = Result<() => number>;            // number\ntype C = Awaited<Promise<string>>;        // string: built in" } },
           'Read the second line from left to right: "If F is a function that gives back **something**, then this something. Otherwise nothing."',
           'You know this from JavaScript: `const [first, ...rest] = list` also describes a shape and names parts.',
@@ -99,7 +99,7 @@
           { code: { label: 'route.ts', lang: 'ts', src: "type Params<P extends string> =\n  P extends `${string}:${infer Name}/${infer Rest}` ? Name | Params<Rest>\n  : P extends `${string}:${infer Name}` ? Name\n  : never;\n\nexport function link<P extends string>(path: P, params: Record<Params<P>, string>): string {\n  return path.replace(/:(\\w+)/g, (_, name: Params<P>) => encodeURIComponent(params[name]));\n}\n\nlink('/shops/:shop/products/:id', { shop: 'pune', id: '7' });     // fine\n// link('/shops/:shop', { shpo: 'pune' });                        // error: a typing mistake" } },
           { lines: { title: 'Params, line by line', lang: 'ts', rows: [
             ['`${string}:${infer Name}/${infer Rest}`', 'Anything, a colon, a name, a slash, the rest.'],
-            ['? Name | Params<Rest>', 'Remember the name, go on with the rest. It calls itself.'],
+            ['? Name | Params<Rest>', 'Remember the name, continue with the rest. It calls itself.'],
             [': P extends `${string}:${infer Name}` ? Name', 'The last piece has no slash.'],
             [': never', 'No colon: no name.']
           ] } },
@@ -208,7 +208,7 @@
       {
         id: 'infer', viewBox: '0 0 360 150', title: 'The pattern looks for its place',
         desc: 'Type () => number, pattern (...args) => infer R; R is number.',
-        svg: frames([['() => number', '(…) => ?', '', 'The type goes in. The pattern says: a function that gives something back.'], ['() => number', '(…) => R', 'R = number', 'It fits. What stands at the place of R gets this name.'], ['string', '(…) => R', 'never', 'A text is no function. The pattern does not fit, so the other branch applies.']].map(([a, b, r, t]) => [t, `${B(20, 14, 150, 44, 'f-blue', a)}${B(190, 14, 150, 44, 'f-yellow', b)}${r ? A('M180 64 V88') + B(100, 92, 160, 44, r === 'never' ? 'f-grey' : 'f-green', r) : ''}`]))
+        svg: frames([['() => number', '(…) => ?', '', 'The type goes in. The pattern says: a function that gives something back.'], ['() => number', '(…) => R', 'R = number', 'It fits. What is at the place of R gets this name.'], ['string', '(…) => R', 'never', 'A text is no function. The pattern does not fit, so the other branch applies.']].map(([a, b, r, t]) => [t, `${B(20, 14, 150, 44, 'f-blue', a)}${B(190, 14, 150, 44, 'f-yellow', b)}${r ? A('M180 64 V88') + B(100, 92, 160, 44, r === 'never' ? 'f-grey' : 'f-green', r) : ''}`]))
       }
     ],
     demos: [
@@ -219,7 +219,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function params(p, steps) { const i = p.indexOf(':'); if (i < 0) { steps.push('no colon: never'); return []; } const rest = p.slice(i + 1), j = rest.indexOf('/'); if (j < 0) { steps.push('last name: ' + rest); return [rest]; } steps.push('name: ' + rest.slice(0, j) + ', go on with "' + rest.slice(j + 1) + '"'); return [rest.slice(0, j), ...params(rest.slice(j + 1), steps)]; }
+          function params(p, steps) { const i = p.indexOf(':'); if (i < 0) { steps.push('no colon: never'); return []; } const rest = p.slice(i + 1), j = rest.indexOf('/'); if (j < 0) { steps.push('last name: ' + rest); return [rest]; } steps.push('name: ' + rest.slice(0, j) + ', continue with "' + rest.slice(j + 1) + '"'); return [rest.slice(0, j), ...params(rest.slice(j + 1), steps)]; }
           function draw() { const s = [], n = params($('.rp-i').value, s); G.put($('.rp-o'), n.length ? n.map(x => "'" + x + "'").join(' | ') : 'never'); G.put($('.rp-r'), s.join('; ') + '.'); }
           $('.rp-i').addEventListener('input', draw); draw();
         },

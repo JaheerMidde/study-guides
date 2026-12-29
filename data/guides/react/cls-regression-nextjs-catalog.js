@@ -52,7 +52,7 @@
         body: [
           { word: ['Layout shift', 'The browser reports each jump: when, how large, and which elements were moved.'] },
           'With `web-vitals/attribution` you get the largest one from real visits. Here it says: `ul.products`, 0.27, after 1.4 seconds.',
-          'Many now look for the mistake in the list. But the list has done nothing. It was **pushed**. So look for what stands above it and arrived at 1.4 seconds.',
+          'Many now look for the mistake in the list. But the list has done nothing. It was **pushed**. So look for what is above it and arrived at 1.4 seconds.',
           { word: ['Impact', 'The share of the screen that has moved.'] },
           { word: ['Distance', 'And how far, as a share of the height. Multiplied, this is the value:'] },
           { play: { id: 'calc', title: 'Try it: calculate the jump', js: "const jump = ({ screen, top, added }) => {\n  // everything from \"top\" down moves by \"added\"\n  const impact = (screen - top) / screen;\n  const distance = added / screen;\n  return { impact: impact.toFixed(2), distance: distance.toFixed(2), value: (impact * distance).toFixed(3) };\n};\n\nconsole.log('phone   ', jump({ screen: 844, top: 60, added: 245 }));\nconsole.log('computer', jump({ screen: 1000, top: 60, added: 56 }));", task: 'How high may the banner be on the phone so that the jump stays below 0.1?' } },
@@ -141,7 +141,7 @@
           { word: ['Skeleton', '**Placeholders with the wrong height.** If the skeleton is 200 high and the card 340, everything jumps when swapping.'] },
           { word: ['Fallback font', '**Fonts.** The real font is wider, the heading suddenly needs two lines. `next/font` adjusts the replacement so that both take up the same space.'] },
           '**Animations** of `top` or `height`. With `transform` nothing jumps, and it does not count.',
-          { play: { id: 'space', title: 'Try it: with and without space', height: 210, run: true, html: "<button id=\"go\">Load picture (after 1 second)</button>\n<label><input type=\"checkbox\" id=\"keep\"> keep space free</label>\n<div id=\"place\"></div>\n<p style=\"margin: 0\">This text you want to read.</p>\n\n<script>\ngo.onclick = () => {\n  place.replaceChildren();\n  place.style.minHeight = keep.checked ? '90px' : '';\n  setTimeout(() => {\n    const box = document.createElement('div');\n    box.style.cssText = 'height: 90px; background: teal';\n    place.append(box);\n  }, 1000);\n};\n</script>", task: 'Look at the text while loading. With which setting could you go on reading?' } },
+          { play: { id: 'space', title: 'Try it: with and without space', height: 210, run: true, html: "<button id=\"go\">Load picture (after 1 second)</button>\n<label><input type=\"checkbox\" id=\"keep\"> keep space free</label>\n<div id=\"place\"></div>\n<p style=\"margin: 0\">This text you want to read.</p>\n\n<script>\ngo.onclick = () => {\n  place.replaceChildren();\n  place.style.minHeight = keep.checked ? '90px' : '';\n  setTimeout(() => {\n    const box = document.createElement('div');\n    box.style.cssText = 'height: 90px; background: teal';\n    place.append(box);\n  }, 1000);\n};\n</script>", task: 'Look at the text while loading. With which setting could you keep reading?' } },
           { think: { q: 'Every skeleton card is exactly as high as a real one. Can something still jump?', a: 'Yes, if the **number** is different: 12 grey ones, and then only 3 hits. Then the footer jumps up.' } }
         ]
       },
@@ -187,7 +187,7 @@
     ],
     walk: [
       'The whole case as a plan that you can recite:',
-      { code: { label: 'the first fifteen minutes', lang: 'text', src: "0 min    0.31 since Tuesday 9:10. Only /catalogue, mainly phones.\n2 min    No release since Friday. Who else can change something?\n         CMS, variant tests, advertising, foreign scripts\n4 min    Report: ul.products was pushed, 0.27, after 1.4 s\n5 min    What stands above it?   the banner\n         Since when?             CMS: switched on at 9:05\n6 min    Switch it off. The number falls.\n\n         Now in peace:\n         banner into the first HTML, with a time limit\n         pictures, placeholders, fonts checked\n         test with the longest text, alarm on real visits" } },
+      { code: { label: 'the first fifteen minutes', lang: 'text', src: "0 min    0.31 since Tuesday 9:10. Only /catalogue, mainly phones.\n2 min    No release since Friday. Who else can change something?\n         CMS, variant tests, advertising, foreign scripts\n4 min    Report: ul.products was pushed, 0.27, after 1.4 s\n5 min    What is above it?   the banner\n         Since when?             CMS: switched on at 9:05\n6 min    Switch it off. The number falls.\n\n         Now in peace:\n         banner into the first HTML, with a time limit\n         pictures, placeholders, fonts checked\n         test with the longest text, alarm on real visits" } },
       'And a helper that shows you each jump in the console while you look for it:',
       { code: { label: 'console', lang: 'js', src: "new PerformanceObserver(list => {\n  for (const jump of list.getEntries()) {\n    if (jump.hadRecentInput) continue;                       // after a tap: expected\n    console.log(\n      jump.value.toFixed(3), 'after', Math.round(jump.startTime), 'ms',\n      jump.sources.map(s => [s.node, Math.round(s.currentRect.top - s.previousRect.top) + ' px']),\n    );\n  }\n}).observe({ type: 'layout-shift', buffered: true });" } },
       { lines: { title: 'How to read the output', lang: 'text', rows: [
@@ -205,7 +205,7 @@
     ],
     say: [
       'I begin with the data: since when, which page, which devices. Suddenly and without a release makes me think of the CMS, of variant tests or advertising.',
-      'The report names the element that was pushed. The culprit stands above it and arrived at that moment. Here it is a banner that comes only after hydration.',
+      'The report names the element that was pushed. The culprit is above it and arrived at that moment. Here it is a banner that comes only after hydration.',
       'First I switch it off. Then it goes into the first HTML, with a short time limit. Everything that comes late needs a place that is reserved beforehand.',
       'Afterwards a test with the longest text on a narrow screen, and an alarm on the number from real visits.'
     ],
@@ -266,7 +266,7 @@
         markup: `<div class="demo-stage"><b class="wc-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Late content</button><button type="button" data-a="1">Picture without size</button><button type="button" data-a="2">Font</button><button type="button" data-a="3">Placeholder</button><button type="button" class="wc-n">Next</button></div><p class="demo-readout wc-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['Late content', 'Picture without size', 'Font', 'Placeholder']; const Q = [['Many small jumps, one per product, while the photos arrive', 1, 'Each photo pushes what stands below it.'], ['One tiny jump, the heading suddenly has two lines', 2, 'The real font is wider than the replacement.'], ['Exactly when the grey boxes disappear, the page becomes longer', 3, 'The placeholders were lower than the cards.'], ['Only since the editor worked in the CMS', 0, 'New content that comes after hydration.'], ['Only in the test group of a variant test', 0, 'The tool rebuilds the page after loading.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['Late content', 'Picture without size', 'Font', 'Placeholder']; const Q = [['Many small jumps, one per product, while the photos arrive', 1, 'Each photo pushes what is below it.'], ['One tiny jump, the heading suddenly has two lines', 2, 'The real font is wider than the replacement.'], ['Exactly when the grey boxes disappear, the page becomes longer', 3, 'The placeholders were lower than the cards.'], ['Only since the editor worked in the CMS', 0, 'New content that comes after hydration.'], ['Only in the test group of a variant test', 0, 'The tool rebuilds the page after loading.']]; let at = 0;
           function draw() { G.put($('.wc-q'), Q[at][0]); G.put($('.wc-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wc-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + '. ') + w); });
           $('.wc-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
@@ -290,7 +290,7 @@
       ['web-vitals: attribution of CLS', 'https://github.com/GoogleChrome/web-vitals#clsattribution']
     ],
     portal: {
-      good: ['Since when, which page, which devices, which element? The element in the report was pushed, the cause stands above it. Without a release suspect CMS content, variant tests, advertising and foreign scripts.', 'Late content needs the first HTML, a reserved place, a layer on top, or a tap. Never `<Suspense fallback={null}>` above other content. Then: picture sizes, skeleton heights, fonts. A test with the longest text on 360 px, and an alarm on field data.'],
+      good: ['Since when, which page, which devices, which element? The element in the report was pushed, the cause is above it. Without a release suspect CMS content, variant tests, advertising and foreign scripts.', 'Late content needs the first HTML, a reserved place, a layer on top, or a tap. Never `<Suspense fallback={null}>` above other content. Then: picture sizes, skeleton heights, fonts. A test with the longest text on 360 px, and an alarm on field data.'],
       code: { lang: 'jsx', tags: ['react', 'nextjs', 'cls'], src: "async function getBanner() {\n  try {\n    const answer = await fetch(URL, { next: { revalidate: 60 }, signal: AbortSignal.timeout(300) });\n    return answer.ok ? await answer.json() : null;\n  } catch { return null; }                             // no banner is better than no page\n}\nexport default async function Page() {\n  const banner = await getBanner();                    // in the first HTML: nothing is pushed later\n  return <>{banner && <p className=\"banner\">{banner.text}</p>}<ProductList /></>;\n}\n// picture with fill: the parent keeps the space\n<div style={{ position: 'relative', aspectRatio: '4 / 3' }}><Image src={p.photo} alt={p.name} fill sizes=\"240px\" /></div>" }
     }
   });

@@ -38,7 +38,7 @@
         body: [
           { word: ['Snapshot', '`count` is not a box whose content changes. At each render the function runs again, and there is a **new** constant `count`.'] },
           { play: { id: 'snap', title: 'Try it: two renders, two values', wait: 100, js: "function render(count) {\n  const show = () => console.log('I see', count);\n  return show;\n}\n\nconst fromRender1 = render(60);\nconst fromRender2 = render(59);\n\nfromRender1();\nfromRender2();\nfromRender1();", task: 'Call `fromRender1` ten more times. Does its answer ever change?' } },
-          'A function keeps the variables from the place where it was created. The function from render 1 will see 60 for ever.',
+          'A function keeps the variables from the place where it was created. The function from render 1 will see 60 forever.',
           { think: { q: '`count` is declared with `const`. How can the number on the page then change at all?', a: 'React calls the component again, and this time `useState` returns another value. It is a new constant with the same name.' } }
         ]
       },
@@ -71,7 +71,7 @@
           { code: { label: 'the good repair', lang: 'jsx', src: "useEffect(() => {\n  const id = setInterval(() => {\n    setCount(c => Math.max(0, c - 1));\n  }, 1000);\n  return () => clearInterval(id);\n}, []);" } },
           'Now the empty list is **true**: the effect really uses nothing that changes. The linter is satisfied too.',
           { demo: 0 },
-          { think: { q: 'Why does `setCount` not have to stand in the list?', a: 'React promises that `setCount` is the same function at every render. It cannot become old.' } }
+          { think: { q: 'Why does `setCount` not have to be in the list?', a: 'React promises that `setCount` is the same function at every render. It cannot become old.' } }
         ]
       },
       {
@@ -143,13 +143,13 @@
     ],
     mistakes: [
       { wrong: 'The timer has stopped.', right: 'It runs every second and always calculates 60 - 1.' },
-      { wrong: 'State is slow, so the timer does not get the new value.', right: 'It is not about time. The function sees the values of its render for ever.' },
+      { wrong: 'State is slow, so the timer does not get the new value.', right: 'It is not about time. The function sees the values of its render forever.' },
       { wrong: 'Switching off the linter warning.', right: 'It is the bug report. Use an updater function.' },
       { wrong: 'Calling `onFinish` in the updater.', right: 'An updater only calculates. Report in an effect.' },
       { wrong: 'One tick is exactly one second.', right: 'Not in a hidden tab. Calculate from an end time.' }
     ],
     say: [
-      'It stops at 59, not at 60. So the timer runs, and the first tick was right. The callback comes from render 1 and sees count 60 for ever, because the empty list never creates it again. That is a stale closure.',
+      'It stops at 59, not at 60. So the timer runs, and the first tick was right. The callback comes from render 1 and sees count 60 forever, because the empty list never creates it again. That is a stale closure.',
       'With count in the list it works, but the timer is rebuilt every second. I prefer the updater function, because then the callback reads nothing from the render.',
       'For onFinish I use an Effect Event, not the updater. And for a real countdown I keep an end time and calculate from the clock, because hidden tabs slow down timers.'
     ],
@@ -190,7 +190,7 @@
           ['Start. The page shows 60. The timer remembers count = 60.', `${B(8, 24, 104, 48, 'f-yellow', 'timer', 'count = 60')}${B(248, 24, 104, 48, 'f-blue', '60', 'page')}`],
           ['Tick 1: setCount(60 - 1). The page shows 59.', `${B(8, 24, 104, 48, 'f-yellow', 'timer', 'count = 60')}${A('M112 48 H244')}${T(180, 38, 'setCount(59)', 'd-text d-mid')}${B(248, 24, 104, 48, 'f-green', '59', 'page')}`],
           ['Tick 2: the timer still has 60. Again setCount(60 - 1).', `${B(8, 24, 104, 48, 'f-yellow', 'timer', 'count = 60')}${A('M112 48 H244')}${T(180, 38, 'setCount(59)', 'd-text d-mid')}${B(248, 24, 104, 48, 'f-red', '59', 'page')}`],
-          ['React sees: it is already 59. No new render. And so on for ever.', `${B(8, 24, 104, 48, 'f-yellow', 'timer', 'count = 60')}${A('M112 48 H244')}${T(180, 38, 'setCount(59)', 'd-text d-mid')}${B(248, 24, 104, 48, 'f-red', '59', 'stuck')}`]
+          ['React sees: it is already 59. No new render. And so on forever.', `${B(8, 24, 104, 48, 'f-yellow', 'timer', 'count = 60')}${A('M112 48 H244')}${T(180, 38, 'setCount(59)', 'd-text d-mid')}${B(248, 24, 104, 48, 'f-red', '59', 'stuck')}`]
         ])
       }
     ],

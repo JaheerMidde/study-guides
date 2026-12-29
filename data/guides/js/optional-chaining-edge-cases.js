@@ -22,7 +22,7 @@
     plain: 'Everybody uses `user?.address?.city`. Then the interviewer asks: "And what happens with `user?.address.city`? With `(user?.address).city`? Does `count()` run in `user?.save(count())`?" Behind all of these is one simple rule.',
     start: {
       know: 'You have used `?.`, and you know that reading from `undefined` throws an error.',
-      need: '`?.` checks **one** thing: what stands directly before it. If that is missing, the **rest of the chain** is skipped. From these two sentences you can work out everything else.'
+      need: '`?.` checks **one** thing: what is directly before it. If that is missing, the **rest of the chain** is skipped. From these two sentences you can work out everything else.'
     },
     words: [
       ['Optional chaining', 'The operator `?.`.'], ['Nullish', '`null` or `undefined`. Nothing else.'], ['Short-circuit', 'Stop early and skip the rest.'], ['Optional chain', 'Everything from the `?.` up to the end of the chain.'], ['Side effect', 'Code that changes something, such as `count++`.'], ['Receiver', 'The object before the dot. It becomes `this`.'], ['Nullish coalescing', '`a ?? b`: take b if a is missing.'], ['Transpiler', 'Rewrites new code for old browsers.'], ['Boundary validation', 'Checking data once, where they come in.'],
@@ -136,23 +136,23 @@
       'All the rules once more in one table that calculates itself:',
       { play: { id: 'table', title: 'The whole table', js: "const attempt = f => { try { return String(f()); } catch { return 'ERROR'; } };\nconst cases = {\n  'a?.b.c':     a => a?.b.c,\n  '(a?.b).c':   a => (a?.b).c,\n  'a?.b?.c':    a => a?.b?.c,\n  'a?.b.f()':   a => a?.b.f(),\n  'a?.b.f?.()': a => a?.b.f?.(),\n};\nconst inputs = { 'null': null, '{}': {}, '{ b: {} }': { b: {} } };\n\nconsole.log('code'.padEnd(12), Object.keys(inputs).map(k => k.padEnd(10)).join(''));\nfor (const [name, f] of Object.entries(cases)) {\n  console.log(name.padEnd(12), Object.values(inputs).map(a => attempt(() => f(a)).padEnd(10)).join(''));\n}", task: 'Cover the output, say each line in advance, and then compare.' } },
       { lines: { title: 'How to read any line', lang: 'text', rows: [
-        ['1. Where is the ?.', 'Only what stands directly before it is checked.'],
+        ['1. Where is the ?.', 'Only what is directly before it is checked.'],
         ['2. How far does the chain go?', 'Up to the next closing bracket around it, or up to the end.'],
         ['3. Missing?', 'Then `undefined`, and nothing up to the end of the chain runs.'],
-        ['4. Not missing?', 'Then everything goes on as if a normal dot stood there.']
+        ['4. Not missing?', 'Then everything goes on as if a normal dot were there.']
       ] } },
       'And what a tool makes out of it for old browsers:',
       { code: { label: 'compiled', lang: 'js', src: "// original\nuser?.address.city;\n\n// for old browsers\nuser === null || user === void 0 ? void 0 : user.address.city;" } }
     ],
     mistakes: [
       { wrong: '"`?.` skips everything that is falsy."', right: 'Only `null` and `undefined`.' },
-      { wrong: '"One `?.` at the front protects the whole chain."', right: 'It checks only what stands before it.' },
+      { wrong: '"One `?.` at the front protects the whole chain."', right: 'It checks only what is before it.' },
       { wrong: '"`f?.()` protects against wrong types."', right: 'Only against missing ones. Otherwise check with `typeof`.' },
       { wrong: 'Counting or logging in the brackets of an optional call.', right: 'On a line of its own.' },
       { wrong: 'Question marks everywhere.', right: 'Check once, where the data come in.' }
     ],
     say: [
-      '`?.` checks only what stands directly before it, and only for `null` and `undefined`. If it is missing, the whole rest of the chain is skipped, including the arguments of a call.',
+      '`?.` checks only what is directly before it, and only for `null` and `undefined`. If it is missing, the whole rest of the chain is skipped, including the arguments of a call.',
       'If it is there, `?.` protects nothing further along.',
       'A closing bracket ends the chain. So `(a?.b).c` throws where `a?.b.c` gives `undefined`. `this`, on the other hand, is kept.',
       'Many question marks one after the other are a sign for me that the data should be checked once at the entrance.'
@@ -174,7 +174,7 @@
       ['`f` is `false`. What does `f?.()` do?', 'It throws a `TypeError`. `false` is not missing, and it is not a function.']
     ],
     takeaways: [
-      'It checks only what stands before it.',
+      'It checks only what is before it.',
       'Missing means null or undefined.',
       'The whole rest is skipped.',
       'A bracket ends the chain.',

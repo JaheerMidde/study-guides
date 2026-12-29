@@ -84,7 +84,7 @@
       {
         title: 'The nonce marks your scripts',
         body: [
-          { word: ['Nonce', '"Number used once". The server creates a random number for **each** answer. It stands in the header and on every script of its own:'] },
+          { word: ['Nonce', '"Number used once". The server creates a random number for **each** answer. It is in the header and on every script of its own:'] },
           { code: { label: 'answer of the server', lang: 'http', src: "Content-Security-Policy: script-src 'nonce-r4nd0m' 'strict-dynamic'; object-src 'none'; base-uri 'none'\n\n<script nonce=\"r4nd0m\" src=\"/app.js\"></script>          runs\n<script>steal()</script>                                 does not run" } },
           { stepper: 'nonce' },
           { play: { id: 'nonce', title: 'Try it: which script may run?', js: "function mayRun(script, policy) {\n  if (policy.includes(\"'unsafe-inline'\") && !policy.includes('nonce-')) return true;\n  return Boolean(script.nonce) && policy.includes(\"'nonce-\" + script.nonce + \"'\");\n}\n\nconst policy = \"script-src 'nonce-r4nd0m'\";\nconsole.log('own script:       ', mayRun({ nonce: 'r4nd0m' }, policy));\nconsole.log('injected:         ', mayRun({}, policy));\nconsole.log('injected, guessed:', mayRun({ nonce: '12345' }, policy));\nconsole.log('unsafe-inline:    ', mayRun({}, \"script-src 'self' 'unsafe-inline'\"));", task: 'What happens if the server uses the same number for a whole day?' } },
@@ -119,7 +119,7 @@
       {
         title: 'Then block, step by step',
         body: [
-          { ordered: ['Everything repaired, only noise is left in the reports.', 'Block for 5 percent of the visitors.', 'Compare the **orders**, not only the reports.', 'Then for all, with a switch to go back.', 'Leave the reports switched on for ever.'] },
+          { ordered: ['Everything repaired, only noise is left in the reports.', 'Block for 5 percent of the visitors.', 'Compare the **orders**, not only the reports.', 'Then for all, with a switch to go back.', 'Leave the reports switched on forever.'] },
           'The reports are later your alarm: they show at once when someone adds a new script, or when an attack is being tried.',
           { demo: 1 },
           { think: { q: 'Is XSS solved with a good CSP?', a: 'No. It is the **second** wall. The first remains: insert text from outside as text, never as HTML.' } }

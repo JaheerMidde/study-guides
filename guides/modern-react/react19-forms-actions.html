@@ -60,7 +60,7 @@ send('Bag');</textarea>
   <label for="play-react19-forms-actions-nojs-code">Your code</label>
   <textarea id="play-react19-forms-actions-nojs-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">function submit({ jsLoaded, page, permalink }) {
   if (jsLoaded) return 'stays on ' + page + ', only the message changes';
-  return 'new page: ' + (permalink ?? page) + ', the message stands in its HTML';
+  return 'new page: ' + (permalink ?? page) + ', the message is in its HTML';
 }
 console.log(submit({ jsLoaded: true, page: '/blog/42', permalink: '/newsletter' }));
 console.log(submit({ jsLoaded: false, page: '/blog/42', permalink: '/newsletter' }));</textarea>

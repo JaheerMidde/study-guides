@@ -39,7 +39,7 @@
         { word: ['Client state', 'Needs none of that. `useState` is mostly enough.'] },
         { think: { q: '2. Where does state live?', a: 'As close as possible to where it is used. Server data in the query cache. What a link should contain, in the URL. Form input locally. Only what remains and is needed in many places goes into a store or a context. That is usually little.' } },
         { think: { q: '3. Do you need Redux?', a: 'Not at the beginning. With server state in a cache, little is left. For much shared state that changes often, a small store such as Zustand is enough. Redux Toolkit is worth it with many people, complicated flows, and the wish to trace every change.' } },
-        { think: { q: '4. What belongs into the URL?', a: 'Everything that a person wants to share, mark, or find again after a reload: search, filters, page, open tab, open item. Not in it: secrets, half-finished input, and state that changes many times per second. For filters I use `replaceState` while typing.' } },
+        { think: { q: '4. What belongs in the URL?', a: 'Everything that a person wants to share, mark, or find again after a reload: search, filters, page, open tab, open item. Not in it: secrets, half-finished input, and state that changes many times per second. For filters I use `replaceState` while typing.' } },
         { word: ['Optimistic update', 'Keep the old value, show the new one, and roll back after an error.'] },
         { think: { q: '5. When optimistic, and when not?', a: 'For actions that nearly always work and can easily be taken back: a like, a tick, a moved card. Not with money, bookings, or when the server decides about the result. There I show progress and wait.' } }
       ] },

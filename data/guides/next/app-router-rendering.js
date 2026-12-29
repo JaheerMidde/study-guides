@@ -90,7 +90,7 @@
             ['  );', ''],
             ['}', '']
           ] } },
-          'The root layout stands above **every** page. So from now on, all pages are dynamic: the blog, the help, everything. The site gets slower and more expensive, and nobody sees an error.',
+          'The root layout is above **every** page. So from now on, all pages are dynamic: the blog, the help, everything. The site gets slower and more expensive, and nobody sees an error.',
           'The repair: let the browser fetch the personal part. The layout remains static.',
           { lines: { title: 'Greeting.jsx', lang: 'jsx', rows: [
             ['\'use client\';', 'This small part runs in the browser.'],
@@ -255,7 +255,7 @@
         desc: 'First wrong: await in the page, above Suspense, nothing is sent. Then right: await in the inner component, the shell goes out at once.',
         svg: frames([
           ['Wrong: the page itself waits for the reviews. The boundary is below. Nothing can be sent.', `${B(8, 8, 200, 160, 'f-red', '')}${T(20, 30, 'Page', 'd-bold')}${T(20, 52, 'await reviews', 'd-text')}${B(24, 70, 168, 82, 'f-grey', 'Suspense', 'too far down')}${B(238, 50, 114, 60, 'f-grey', 'empty', 'browser')}`],
-          ['Right: the page does not wait. The await stands in the component inside the boundary.', `${B(8, 8, 200, 160, 'f-blue', '')}${T(20, 30, 'Page', 'd-bold')}${B(24, 48, 168, 108, 'f-yellow', '')}${T(36, 68, 'Suspense', 'd-bold')}${B(40, 84, 136, 56, 'f-grey', 'Reviews', 'await in here')}${B(238, 50, 114, 60, 'f-grey', 'empty', 'browser')}`],
+          ['Right: the page does not wait. The await is in the component inside the boundary.', `${B(8, 8, 200, 160, 'f-blue', '')}${T(20, 30, 'Page', 'd-bold')}${B(24, 48, 168, 108, 'f-yellow', '')}${T(36, 68, 'Suspense', 'd-bold')}${B(40, 84, 136, 56, 'f-grey', 'Reviews', 'await in here')}${B(238, 50, 114, 60, 'f-grey', 'empty', 'browser')}`],
           ['The shell goes out at once: heading and the fallback.', `${B(8, 8, 200, 160, 'f-green', '')}${T(20, 30, 'Page', 'd-bold')}${B(24, 48, 168, 108, 'f-yellow', '')}${T(36, 68, 'Suspense', 'd-bold')}${B(40, 84, 136, 56, 'f-grey', 'Reviews', 'still waiting')}${A('M208 80 H234')}${B(238, 50, 114, 60, 'f-green', 'heading', 'Loading…')}`],
           ['When the reviews are ready, they follow in the same answer.', `${B(8, 8, 200, 160, 'f-green', '')}${T(20, 30, 'Page', 'd-bold')}${B(24, 48, 168, 108, 'f-green', '')}${T(36, 68, 'Suspense', 'd-bold')}${B(40, 84, 136, 56, 'f-green', 'Reviews', 'ready')}${A('M208 80 H234')}${B(238, 50, 114, 60, 'f-green', 'heading', '3 reviews')}`]
         ])

@@ -3955,7 +3955,7 @@
    "1. A blog, a shop, a dashboard: which rendering mode?": "1\\. A blog, a shop, a dashboard: which rendering mode\\?",
    "2. Where does state live?": "2\\. Where does state live\\?",
    "3. Do you need Redux?": "3\\. Do you need Redux\\?",
-   "4. What belongs into the URL?": "4\\. What belongs into the URL\\?",
+   "4. What belongs in the URL?": "4\\. What belongs in the URL\\?",
    "5. When optimistic, and when not?": "5\\. When optimistic, and when not\\?",
    "6. REST or GraphQL?": "6\\. REST or GraphQL\\?",
    "7. Cursor or offset?": "7\\. Cursor or offset\\?",

@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build a card that adapts to the space it gets, wherever it is placed.',
     ask: ['Why are **media queries** not enough for a card that appears in several places?', 'How do you make an element a **container**, and why does the card need a **wrapper**?', 'What are units such as **`cqi`**?', 'What can **go wrong**?'],
-    plain: 'The same product card stands in a wide list and in a narrow column at the side. How does it know how much space it has?',
+    plain: 'The same product card is in a wide list and in a narrow column at the side. How does it know how much space it has?',
     start: {
       know: 'You know media queries such as `@media (width >= 600px)`, Flexbox and Grid.',
       need: 'A media query asks: "How wide is the **window**?" But the card needs another answer: "How wide is **my place**?" For this there are container queries.'
@@ -83,7 +83,7 @@
           { ordered: ['**Is there a container above?** Select the card in DevTools. An element with `container-type` has a small badge "container". If you do not see one above it, the rule can never apply.', '**Is it the right one?** Move the mouse over `@container` in the Styles tab. Chrome shows the container that was asked, with its present width.', '**Is it wide enough?** Perhaps the container is 0 or 380 pixels wide, and you ask for 400.', '**Do I ask about the element itself?** `.slot { container-type: inline-size }` and `@container (width >= 400px) { .slot { … } }` never works for `.slot`. It looks for a container **further up**.'] },
           { play: { id: 'nearest', title: 'Try it: which container answers?', task: 'Give the inner container no name and ask without a name. Who answers then?', js: "const above = [                                       // from the card upwards\n  { name: 'image', width: 120 },\n  { name: 'card', width: 420 },\n  { name: 'page', width: 1200 },\n];\nfunction ask(minWidth, name) {\n  const c = above.find(x => !name || x.name === name);\n  if (!c) return 'no container: the rule does not apply';\n  return c.name + ' is ' + c.width + ' wide -> ' + (c.width >= minWidth ? 'applies' : 'does not apply');\n}\nconsole.log('without a name:', ask(400));\nconsole.log('with \"card\":   ', ask(400, 'card'));\nconsole.log('with \"crad\":   ', ask(400, 'crad'));" } },
           'The third line shows the price of names: a typing mistake is silent as well.',
-          { think: { q: 'In the DevTools the container is 0 pixels wide. What do you check?', a: 'Whether it stands in a flex row or is `inline-block`. There its width would come from the content, and a container ignores its content. Give it `flex: 1` or a width.' } }
+          { think: { q: 'In the DevTools the container is 0 pixels wide. What do you check?', a: 'Whether it is in a flex row or is `inline-block`. There its width would come from the content, and a container ignores its content. Give it `flex: 1` or a width.' } }
         ]
       },
       {
@@ -190,7 +190,7 @@
       {
         title: 'Window or place?',
         intro: 'Both cards change to "wide" at 300. You ask for the window, the other for its place.',
-        markup: `<div class="demo-controls"><label>Window <input type="range" class="cq-w" min="320" max="1200" step="20" value="900"></label><label><input type="checkbox" class="cq-s"> the card stands in the side column (a quarter)</label></div><div class="demo-stage"><p>Place of the card: <b class="cq-p"></b></p><p>With @media: <b class="cq-m"></b></p><p>With @container: <b class="cq-c"></b></p></div><p class="demo-readout cq-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label>Window <input type="range" class="cq-w" min="320" max="1200" step="20" value="900"></label><label><input type="checkbox" class="cq-s"> the card is in the side column (a quarter)</label></div><div class="demo-stage"><p>Place of the card: <b class="cq-p"></b></p><p>With @media: <b class="cq-m"></b></p><p>With @container: <b class="cq-c"></b></p></div><p class="demo-readout cq-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);

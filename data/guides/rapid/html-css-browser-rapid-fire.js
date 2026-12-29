@@ -75,7 +75,7 @@
             ['**9.** Why does `z-index: 9999` not help?', 'It counts only inside its stacking context. If the parent lies below, so does the child.'],
             ['**10.** `px`, `em`, `rem`?', '`px` is fixed. `rem` depends on the font size of the page, `em` on that of the element. `rem` for fonts, because it follows the setting of the user.']
           ] } },
-          { think: { q: 'How do you solve the problem with `z-index` cleanly?', a: 'Do not use larger numbers. Look at the parents, or take a `<dialog>` with `showModal()`: it always lies on top.' } }
+          { think: { q: 'How do you solve the problem with `z-index` cleanly?', a: 'Do not use larger numbers. Look at the parents, or take a `<dialog>` with `showModal()`: it always is on top.' } }
         ]
       },
       {
@@ -118,7 +118,7 @@
           { table: { title: 'Short answers', head: ['Question', 'Answer'], rows: [
             ['**21.** Why does the page freeze?', 'One thread does everything: JavaScript, clicks, drawing. A task of 300 ms lets everybody wait.'],
             ['**22.** `setTimeout(f, 0)` or a promise first?', 'The promise. Small tasks (microtasks) all come before the next large one.'],
-            ['**23.** 301 or 302?', '301 for ever, the browser remembers it. 302 only for now.'],
+            ['**23.** 301 or 302?', '301 forever, the browser remembers it. 302 only for now.'],
             ['**24.** 401 or 403?', '401: I do not know who you are. 403: I know, but you may not.'],
             ['**25.** 304?', '"Your copy is still right." There is no content with it.'],
             ['**26.** `no-cache` or `no-store`?', '`no-cache`: may be kept, but ask before each use. `no-store`: do not keep it at all.'],
@@ -129,7 +129,7 @@
             ['Cache-Control: public, max-age=31536000, immutable', 'For files with a fingerprint in the name, such as `app.3f9a.js`. One year, and never ask.'],
             ['Cache-Control: no-cache', 'For the HTML page. It may be kept, but the browser asks each time. If nothing has changed, 304 comes back.']
           ] } },
-          'These two lines answer nearly every question about caching. The page is always fresh, the files stay for ever, and a new version has a new name.',
+          'These two lines answer nearly every question about caching. The page is always fresh, the files stay forever, and a new version has a new name.',
           { think: { q: 'Someone enters a wrong password. 401 or 403?', a: '401. The server does not yet know who it is. 403 would be right if they are signed in but may not open this page.' } }
         ]
       },
@@ -233,7 +233,7 @@
         id: 'stack', viewBox: '0 0 360 170', title: 'Why 9999 loses against 2',
         desc: 'Group A has z-index 1 and contains a child with 9999. Group B has z-index 2 and lies above everything in group A.',
         caption: 'First the groups are compared, 1 against 2. The 9999 counts only inside group A.',
-        svg: `<rect class="f-blue" x="10" y="14" width="210" height="140" rx="10"/>${T(24, 38, 'group A: 1', 'd-bold')}${B(30, 60, 170, 70, 'f-green', 'child: 9999')}<rect class="f-yellow" x="176" y="50" width="174" height="110" rx="10"/>${T(263, 98, 'group B: 2', 'd-bold d-mid')}${T(263, 120, 'lies on top', 'd-small d-mid')}`
+        svg: `<rect class="f-blue" x="10" y="14" width="210" height="140" rx="10"/>${T(24, 38, 'group A: 1', 'd-bold')}${B(30, 60, 170, 70, 'f-green', 'child: 9999')}<rect class="f-yellow" x="176" y="50" width="174" height="110" rx="10"/>${T(263, 98, 'group B: 2', 'd-bold d-mid')}${T(263, 120, 'is on top', 'd-small d-mid')}`
       }
     ],
     demos: [

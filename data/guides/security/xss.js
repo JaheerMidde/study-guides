@@ -54,7 +54,7 @@
           { word: ['DOM-based XSS', 'The server is not involved at all. The script reads the address and puts it into `innerHTML`.'] },
           { table: { title: 'Compared', head: ['Kind', 'Where is the harmful text?', 'Who makes the mistake?'], rows: [['Stored', 'In the database', 'Anyone who shows it'], ['Reflected', 'In the link', 'The server'], ['DOM-based', 'In the link, often after `#`', 'The script in the browser']] } },
           { stepper: 'stored' },
-          { think: { q: 'Why does the server not notice a DOM-based attack with `#`?', a: 'What stands after `#` is not sent to the server at all. It appears in no log.' } }
+          { think: { q: 'Why does the server not notice a DOM-based attack with `#`?', a: 'What is after `#` is not sent to the server at all. It appears in no log.' } }
         ]
       },
       {
@@ -108,7 +108,7 @@
         title: 'Harmless when checked, dangerous when read',
         body: [
           'Why should nobody write a cleaner themselves? Because the browser **repairs** HTML, and its repair can make something new out of the text.',
-          { word: ['Mutation XSS', 'The cleaner reads the HTML and finds nothing bad. It writes the result as text. Then `innerHTML` reads this text a **second** time and builds another tree out of it. Suddenly a dangerous tag stands outside of the harmless one.'] },
+          { word: ['Mutation XSS', 'The cleaner reads the HTML and finds nothing bad. It writes the result as text. Then `innerHTML` reads this text a **second** time and builds another tree out of it. Suddenly a dangerous tag is outside of the harmless one.'] },
           { play: { id: 'twice', title: 'Try it: the browser changes your HTML', task: 'Compare the input and the output. Which parts did the browser add or move?', html: "<pre id=\"out\"></pre>\n<script>\n  const box = document.createElement('div');\n  const show = html => {\n    box.innerHTML = html;\n    document.querySelector('#out').textContent += html + '\\n   -> ' + box.innerHTML + '\\n';\n  };\n  show('<p>One<div>Two</div>');\n  show('<table><b>Bold</b><tr><td>Cell</td></tr></table>');\n  show('<a title=\"x>y\">link');\n</script>" } },
           'Look at the second line: the browser has moved `<b>` **out of** the table. An attacker looks for combinations of such moves, often with `<svg>`, `<math>` and `<style>`, because other reading rules apply inside them.',
           'What follows from this:',

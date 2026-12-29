@@ -66,7 +66,7 @@
             ["const math = require('./math.cjs');", 'Runs the file and gives you its object.'],
             ["const { add } = require('./math.cjs');", 'With destructuring you take only one part.']
           ] } },
-          '`require` is a normal function. So it can stand in an `if` or in the middle of a function. `import … from` cannot. It must stand at the top level of the file.',
+          '`require` is a normal function. So it can be in an `if` or in the middle of a function. `import … from` cannot. It must be at the top level of the file.',
           { think: { q: 'You write `require` in a script in the browser. What happens?', a: 'An error: `require is not defined`. The browser knows only ES modules.' } }
         ]
       },
@@ -79,7 +79,7 @@
           { figure: 'order' },
           'CommonJS does everything at once: at the line with `require`, the file is loaded and run, and then your code goes on. A wrong name gives no error. You simply get `undefined`.',
           'If you want to load an ES module only when it is needed, there is a function for it: `const math = await import(\'./math.js\')`. It returns a promise.',
-          { think: { q: 'An `import` line stands at line 50, after a `console.log`. What comes first?', a: 'The import. All imports are done before the first line of the file runs, no matter where they stand.' } }
+          { think: { q: 'An `import` line is at line 50, after a `console.log`. What comes first?', a: 'The import. All imports are done before the first line of the file runs, no matter where they stand.' } }
         ]
       },
       {
@@ -131,7 +131,7 @@
           { word: ['Bare specifier', 'A name in an `import` that does not begin with `/`, `./`, `../` or `https:`.'] },
           'Node looks into `node_modules`. A bundler does the same. But the browser has no `node_modules`. Without help it stops with this message: `Failed to resolve module specifier "confetti"`.',
           { word: ['Import map', 'A piece of JSON in the HTML. It connects names with addresses.'] },
-          { code: { label: 'index.html', lang: 'html', src: '<script type="importmap">\n{\n  "imports": {\n    "confetti": "/lib/confetti.js",\n    "tools/": "/lib/tools/"\n  }\n}\n</script>\n\n<script type="module">\n  import confetti from \'confetti\';\n  import { add } from \'tools/math.js\';\n</script>', notes: ['**`confetti`** now means the file `/lib/confetti.js`.', '**A name with a slash at the end** stands for a whole folder. `tools/math.js` becomes `/lib/tools/math.js`.', '**The import map comes first.** It should stand in the HTML before the modules that need it.'] } },
+          { code: { label: 'index.html', lang: 'html', src: '<script type="importmap">\n{\n  "imports": {\n    "confetti": "/lib/confetti.js",\n    "tools/": "/lib/tools/"\n  }\n}\n</script>\n\n<script type="module">\n  import confetti from \'confetti\';\n  import { add } from \'tools/math.js\';\n</script>', notes: ['**`confetti`** now means the file `/lib/confetti.js`.', '**A name with a slash at the end** stands for a whole folder. `tools/math.js` becomes `/lib/tools/math.js`.', '**The import map comes first.** It should be in the HTML before the modules that need it.'] } },
           'So small projects can work without any bundler. Large projects still use one, because hundreds of single files mean hundreds of requests, and because nobody removes the unused code.',
           { think: { q: 'Your `import React from \'react\'` works with Vite but not when you open the HTML file directly. Why?', a: 'Vite replaces the name `react` with a real path before the browser sees it. Without Vite, the browser gets the bare name and does not know the file.' } }
         ]

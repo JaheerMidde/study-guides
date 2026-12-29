@@ -169,7 +169,7 @@
           'A gate can turn green without anything getting better. Look at these exits regularly:',
           { word: ['NOSONAR', 'This comment switches off **all** rules for its line. The finding does not appear in any list.'] },
           { lines: { title: 'Green, but not repaired', lang: 'js', rows: [
-            ['box.innerHTML = text; // NOSONAR', 'Invisible for ever.'],
+            ['box.innerHTML = text; // NOSONAR', 'Invisible forever.'],
             ['sonar.exclusions=src/old/**', 'A whole folder is no longer checked.'],
             ['"accepted", without a reason', 'Nobody knows afterwards why.']
           ] } },

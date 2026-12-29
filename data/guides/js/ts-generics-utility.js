@@ -95,7 +95,7 @@
           ] } },
           'With a minus you remove something: `{ [K in keyof T]-?: T[K] }` makes all fields required. That is `Required<T>`.',
           { word: ['Conditional type', '`T extends string ? A : B` is a question about a type. If `T` fits into `string`, the answer is `A`, otherwise `B`.'] },
-          { word: ['infer', 'Inside the question, `infer X` means: whatever stands here, call it `X`.'] },
+          { word: ['infer', 'Inside the question, `infer X` means: whatever is here, call it `X`.'] },
           { lines: { title: 'Looking inside a type', lang: 'ts', rows: [
             ['type ItemOf<T> = T extends (infer X)[] ? X : never;', 'Is `T` a list? Then give me the type of its items.'],
             ['type A = ItemOf<string[]>;', '`string`.'],

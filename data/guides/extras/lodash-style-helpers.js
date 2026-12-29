@@ -101,7 +101,7 @@
             ['}', 'The end.']
           ] } },
           { play: { id: 'chunk', title: 'Try it', task: 'Guess the results. What comes out with an empty list?', js: "function chunk(items, size) {\n  if (!Number.isInteger(size) || size < 1) throw new RangeError('size must be 1 or more');\n  const result = [];\n  for (let i = 0; i < items.length; i += size) {\n    result.push(items.slice(i, i + size));\n  }\n  return result;\n}\n\nconsole.log(chunk([1, 2, 3, 4, 5], 2));\nconsole.log(chunk([1, 2], 5));\nconsole.log(chunk([], 3));\ntry { chunk([1], 0); } catch (err) { console.log(err.message); }" } },
-          { think: { q: 'What happens with `size = 0` without the check?', a: '`i += 0` never moves on. The loop runs for ever, fills the memory, and the tab freezes.' } }
+          { think: { q: 'What happens with `size = 0` without the check?', a: '`i += 0` never moves on. The loop runs forever, fills the memory, and the tab freezes.' } }
         ]
       },
       {

@@ -114,7 +114,7 @@
           { word: ['Logical property', 'CSS properties such as `margin-inline-start` or `inset-inline-start`. "Inline" is the direction in which the text runs. "Start" is left in English and right in Arabic.'] },
           { lines: { title: 'The two ways', lang: 'css', rows: [
             ["[aria-checked='true'] .thumb { transform: translateX(20px); }", 'The rule for left to right, as before.'],
-            ["[aria-checked='true']:dir(rtl) .thumb { transform: translateX(-20px); }", '`:dir(rtl)` matches if the element stands in a mirrored part. Then the circle moves to the left.'],
+            ["[aria-checked='true']:dir(rtl) .thumb { transform: translateX(-20px); }", '`:dir(rtl)` matches if the element is in a mirrored part. Then the circle moves to the left.'],
             ['.thumb { margin-inline-start: 0; }', 'The second way: no transform. The distance is counted from the start side.'],
             ["[aria-checked='true'] .thumb { margin-inline-start: 20px; }", 'In Arabic this is a distance on the right side, all by itself.']
           ] } },

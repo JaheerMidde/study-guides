@@ -89,7 +89,7 @@
           '`<span>Hello <div>World</div></span>`: is this allowed? The HTML rules say no, but the browser shows it anyway. What does it do?',
           { word: ['Anonymous box', 'The browser needs clean lines and blocks. So it breaks the span into pieces and puts invisible boxes around the loose text. You cannot select these boxes in CSS.'] },
           { play: { id: 'anon', title: 'Try it: one element, three pieces', task: 'Give the span `display: block`. How many borders do you see now?', html: "<style>\n  span { border: 2px solid crimson; }\n  div { background: #8ecae6; }\n</style>\n<span>Hello <div>World, I am a block</div> and more text</span>" } },
-          'You see the border torn apart: the span has two pieces, and the block stands between them without a border on the sides. If you ever see such a broken frame, look for a block inside an inline element.',
+          'You see the border torn apart: the span has two pieces, and the block is between them without a border on the sides. If you ever see such a broken frame, look for a block inside an inline element.',
           'You see the same in flex. Loose text directly in a flex container becomes an item of its own, although there is no element around it. That is why `gap` also works between an icon and text.',
           'And a rule for HTML: `<p>` may not contain a `<div>`. Here the browser is even stricter. It **closes** the paragraph before the div. The tree in the developer tools then looks different from your file. In React this leads to a warning about invalid nesting, and to a hydration mismatch.',
           { table: { title: 'Which `display` for which need?', head: ['You want …', 'Take'], rows: [
@@ -155,7 +155,7 @@
       ['How do you hide a text only from the eyes?', 'With a "visually hidden" class: position absolute, a size of 1px, `overflow: hidden` and `clip-path: inset(50%)`. A screen reader still reads it. I use it for labels of icon buttons.'],
       ['Which display does an unknown element have, for example `<my-card>`?', '`inline`. So custom elements usually need `:host { display: block }`, or they do not take a width.'],
       ['Does `display: none` prevent an image from loading?', 'For an `<img>`, no: it is loaded anyway, unless it has `loading="lazy"`. A CSS background image on an element with a hidden parent is usually not loaded.'],
-      ['Why does a `<button>` accept a width?', 'Browsers style it as `inline-block`. So it stands in the text and still has a box.'],
+      ['Why does a `<button>` accept a width?', 'Browsers style it as `inline-block`. So it is in the text and still has a box.'],
       ['Why is there a small gap under an image?', 'The image is inline and stands on the baseline of the line. The room for letters such as g and p stays free below it. `display: block` removes it.'],
       ['What happens with a `<div>` inside a `<span>`?', 'The browser breaks the span into pieces and puts the block between them. In a `<p>` it even closes the paragraph beforehand.']
     ],
@@ -176,7 +176,7 @@
       '`opacity: 0` hides only for the eyes.'
     ],
     figures: [
-      { id: 'three', viewBox: '0 0 360 210', title: 'Three ways to stand in the page', desc: 'Block takes the whole line. Inline flows in the text. Inline-block stands in the text with its own height.', caption: 'Only the first one begins a new line. Only the second one has no size of its own.',
+      { id: 'three', viewBox: '0 0 360 210', title: 'Three ways to sit in the page', desc: 'Block takes the whole line. Inline flows in the text. Inline-block is in the text with its own height.', caption: 'Only the first one begins a new line. Only the second one has no size of its own.',
         svg: `${T(4, 16, 'block', 'd-bold')}${B(4, 24, 352, 34, 'f-blue', 'the whole width')}${T(4, 86, 'inline', 'd-bold')}${T(4, 114, 'some text and', 'd-text')}${B(100, 98, 60, 24, 'f-yellow', 'span')}${T(168, 114, 'and more text', 'd-text')}${T(4, 146, 'inline-block', 'd-bold')}${T(4, 198, 'some text and', 'd-text')}${B(100, 154, 90, 50, 'f-green', 'box')}${T(198, 198, 'and more text', 'd-text')}` }
     ],
     steppers: [
@@ -193,6 +193,6 @@
       ['MDN: visibility', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/visibility'],
       ['CSS Display Module Level 3', 'https://www.w3.org/TR/css-display-3/']
     ],
-    portal: { good: ['`display` has an outer part (block or inline among siblings) and an inner part (flow, flex, grid for the children). Inline ignores `width`, `height` and vertical margins; inline-block has a box and stands in the line.', '`display: none` removes from layout and accessibility tree, `visibility: hidden` keeps the space, `opacity: 0` can still be focused and clicked.'], code: { lang: 'css', tags: ['css', 'display'], src: '.nav ul { display: flex; gap: 4px; }        /* no white-space gaps */\n.nav a { display: block; padding: 12px; }   /* the whole area is clickable */\n.badge { display: inline-block; min-width: 1.5em; }\n[hidden] { display: none !important; }      /* your own display would win */' } }
+    portal: { good: ['`display` has an outer part (block or inline among siblings) and an inner part (flow, flex, grid for the children). Inline ignores `width`, `height` and vertical margins; inline-block has a box and is in the line.', '`display: none` removes from layout and accessibility tree, `visibility: hidden` keeps the space, `opacity: 0` can still be focused and clicked.'], code: { lang: 'css', tags: ['css', 'display'], src: '.nav ul { display: flex; gap: 4px; }        /* no white-space gaps */\n.nav a { display: block; padding: 12px; }   /* the whole area is clickable */\n.badge { display: inline-block; min-width: 1.5em; }\n[hidden] { display: none !important; }      /* your own display would win */' } }
   });
 })();

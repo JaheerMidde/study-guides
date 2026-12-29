@@ -313,7 +313,7 @@
       },
       {
         id: 'branch', viewBox: '0 0 360 180', title: 'A second branch',
-        desc: 'The branch main has two commits. From the second one, the branch search goes on with two more commits.',
+        desc: 'The branch main has two commits. From the second one, the branch search continues with two more commits.',
         caption: 'main stays where it is, while search moves on.',
         svg: `${B(10, 58, 60, 40, 'f-blue', '1')}${B(104, 58, 60, 40, 'f-blue', '2')}${B(198, 118, 60, 40, 'f-green', '3')}${B(290, 118, 60, 40, 'f-green', '4')}${A('M100 78 H74')}${A('M194 132 L154 101')}${A('M286 138 H262')}${T(134, 24, 'main', 'd-bold d-mid')}${A('M134 32 V54')}${T(320, 84, 'search', 'd-bold d-mid')}${A('M320 92 V114')}`
       },

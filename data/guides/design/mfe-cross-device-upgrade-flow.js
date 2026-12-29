@@ -83,7 +83,7 @@
       {
         title: 'The tablet is a guest',
         body: [
-          { word: ['Shared device', 'In ten minutes someone else stands in front of the tablet. Everything that remains on it, that person sees.'] },
+          { word: ['Shared device', 'In ten minutes someone else is in front of the tablet. Everything that remains on it, that person sees.'] },
           { word: ['Guest', 'So the tablet is **not** signed in as Asha. It gets a session that can do only one thing: work on this one purchase. No other orders, no address book, no change of the password.'] },
           { play: { id: 'guest', title: 'Try it: what may the guest do?', js: "const session = { kind: 'guest', purchase: 'u-7', lastSeen: 0 };\nfunction may(session, action, purchase, now) {\n  if (now - session.lastSeen > 120) return 'signed out: two minutes without a request';\n  session.lastSeen = now;\n  const list = { guest: ['read', 'change'], owner: ['read', 'change', 'confirm', 'orders'] };\n  if (!list[session.kind].includes(action)) return 'no: ' + action;\n  return session.kind === 'guest' && session.purchase !== purchase ? 'no: another purchase' : 'yes: ' + action;\n}\nconsole.log(may(session, 'change', 'u-7', 60));\nconsole.log(may(session, 'orders', 'u-7', 70));\nconsole.log(may(session, 'read', 'u-3', 80));\nconsole.log(may(session, 'read', 'u-7', 300));", task: 'Who ends the session after two minutes: the page on the tablet or the server? Why does this matter?' } },
           'The **server** ends it. If only the page did, it would be enough to pull out the network cable. In addition: `Cache-Control: no-store`, nothing in `localStorage`, and clear the page when leaving.',
@@ -161,7 +161,7 @@
       { wrong: 'The sign-in in the QR code.', right: 'A code for one purchase, once, five minutes, plus a yes on the phone.' },
       { wrong: 'Asha signs in on the tablet.', right: 'The tablet is a guest with one task.' },
       { wrong: 'A new key for each press.', right: 'A key from the purchase.' },
-      { wrong: 'Sending the change itself in the message.', right: 'If one gets lost, the state is wrong for ever. Send only the new version number, and the device fetches the state.' }
+      { wrong: 'Sending the change itself in the message.', right: 'If one gets lost, the state is wrong forever. Send only the new version number, and the device fetches the state.' }
     ],
     say: [
       'The purchase is a record on the server, and each device only shows it. The step is the first question without an answer, so it cannot contradict the answers.',
@@ -211,7 +211,7 @@
     demos: [
       {
         title: 'What remains on the tablet?',
-        intro: 'Asha is gone. The next customer stands in front of it. Switch the measures on.',
+        intro: 'Asha is gone. The next customer is in front of it. Switch the measures on.',
         markup: `<div class="demo-controls"><label><input type="checkbox" class="tb" value="g"> guest instead of a sign-in</label><label><input type="checkbox" class="tb" value="s"> store nothing (no-store, no localStorage)</label><label><input type="checkbox" class="tb" value="t"> server ends it after 2 minutes</label></div><div class="demo-stage"><ul class="tb-l"></ul></div><p class="demo-readout tb-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

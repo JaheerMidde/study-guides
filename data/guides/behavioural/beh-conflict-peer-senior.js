@@ -58,7 +58,7 @@
           '"Ask first" is quickly said. What does it sound like? Here is a conversation about Redux (invented), with a remark on each sentence:',
           { lines: { title: 'How it goes well', lang: 'text', rows: [
             ['"I would like to understand why you want to keep Redux. What worries you about changing it?"', 'An open question. It cannot be answered with yes or no.'],
-            ['"It works. Why touch it?"', 'A first answer. It is nearly never the real reason.'],
+            ['"It works. Why touch it?"', 'A first answer. It is almost never the real reason.'],
             ['"That is true, it works. What would be the worst thing that could happen?"', 'Agree with what is right, and ask **one** level deeper.'],
             ['"Last time someone began, and then changed the team. For a year we had both."', 'There it is. It is not about Redux. It is about being left alone with half a change.'],
             ['"So you would be all right with a change if it is certain that it will be finished?"', 'Said back in your own words, as a question.'],

@@ -22,10 +22,10 @@
     plain: 'A product page is put together from six parts of six teams. The part "also bought" hangs. Nobody needs it, but the whole page waits for it: eight seconds white, and nobody can buy. With six parts, something is always broken somewhere. The question is not how to prevent this. The question is: **can people still buy?**',
     start: {
       know: 'You know error boundaries and `Suspense` in React.',
-      need: 'Sort the parts first: **needed**, **helpful**, **extra**. What is needed is never loaded as a foreign part. All others get a time limit, a wall around them, and a plan for what stands there if they fail.'
+      need: 'Sort the parts first: **needed**, **helpful**, **extra**. What is needed is never loaded as a foreign part. All others get a time limit, a wall around them, and a plan for what is there if they fail.'
     },
     words: [
-      ['Remote', 'A part of the page that comes from another team.'], ['Critical', 'Without it the page is of no use.'], ['Time limit', 'After this time one goes on without the part.'], ['Streaming', 'The server sends the page piece by piece.'], ['Circuit breaker', 'After several failures it does not even ask for a while.'], ['Fallback', 'What stands there instead.'], ['Error boundary', 'Catches errors while drawing in React.'], ['Half-released', 'Some files are new, others are still missing.'], ['Kill switch', 'Turn a part off without a release.']
+      ['Remote', 'A part of the page that comes from another team.'], ['Critical', 'Without it the page is of no use.'], ['Time limit', 'After this time one goes on without the part.'], ['Streaming', 'The server sends the page piece by piece.'], ['Circuit breaker', 'After several failures it does not even ask for a while.'], ['Fallback', 'What is there instead.'], ['Error boundary', 'Catches errors while drawing in React.'], ['Half-released', 'Some files are new, others are still missing.'], ['Kill switch', 'Turn a part off without a release.']
     ],
     big: [
       { figure: 'sort' },

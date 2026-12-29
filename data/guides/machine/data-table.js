@@ -169,7 +169,7 @@
             ['  );', 'From here on: editing.'],
             ['  function finish(save) {', 'Called with `true` for saving, `false` for cancelling.'],
             ['    const n = Number(draft);', 'Text becomes a number.'],
-            ["    if (save && (draft.trim() === '' || !(n >= 0))) return;", 'Not allowed: stay open. The message stands below the field.'],
+            ["    if (save && (draft.trim() === '' || !(n >= 0))) return;", 'Not allowed: stay open. The message is below the field.'],
             ['    if (save && n !== row.price) onSave(row.id, { price: n });', 'Only if something has really changed.'],
             ['    setDraft(null);', 'Back to reading.'],
             ['  }', 'The end.']

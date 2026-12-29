@@ -90,7 +90,7 @@
           { word: ['Stack trace', 'The place is right, but in the shortened code.'] },
           { word: ['Source map', 'While building, a second file is made (`a.js.map`) that translates each place back: `Cart.jsx, line 42`.'] },
           { stepper: 'map' },
-          { word: ['Release', 'The map fits only to **exactly this** version. So each release gets a name, it stands in the code **and** at the uploaded map.'] },
+          { word: ['Release', 'The map fits only to **exactly this** version. So each release gets a name, it is in the code **and** at the uploaded map.'] },
           'Upload the maps to your monitoring tool, and do not put them on the public server. Otherwise anybody can read your original code.',
           { think: { q: 'The map is missing for one release. Can you make it later?', a: 'Only if you can repeat the build exactly. It is safer to upload it in the pipeline, and to stop the release if this fails.' } }
         ]

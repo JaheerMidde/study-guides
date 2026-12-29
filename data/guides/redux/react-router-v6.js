@@ -82,8 +82,8 @@
       {
         title: 'After the question mark: useSearchParams',
         body: [
-          '`/products?q=pen&page=2`: search text and page belong in the address. The path (`/products`) decides **which** page it is. What stands after the question mark says **how** it is shown.',
-          { word: ['useSearchParams', 'Works like `useState`, but the value stands in the address. It gives a `URLSearchParams` object and a function for changing.'] },
+          '`/products?q=pen&page=2`: search text and page belong in the address. The path (`/products`) decides **which** page it is. What is after the question mark says **how** it is shown.',
+          { word: ['useSearchParams', 'Works like `useState`, but the value is in the address. It gives a `URLSearchParams` object and a function for changing.'] },
           { lines: { title: 'a filter in the address', lang: 'jsx', rows: [
             ['const [params, setParams] = useSearchParams();', 'Read and change.'],
             ["const q = params.get('q') ?? '';", 'A text, or `null` if it is missing. Therefore a default value.'],

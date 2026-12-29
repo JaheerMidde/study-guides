@@ -133,7 +133,7 @@
             ['  max-width: 65ch;', '`ch` is the width of the character `0`. So a line has about 65 characters and is easy to read.'],
             ['}', '']
           ] } },
-          { word: ['cqi', 'And if a heading stands in a **card** that is sometimes narrow and sometimes wide, the window is the wrong measure. `cqi` measures the box:'] },
+          { word: ['cqi', 'And if a heading is in a **card** that is sometimes narrow and sometimes wide, the window is the wrong measure. `cqi` measures the box:'] },
           { code: { label: 'measured by the box', lang: 'css', src: ".card { container-type: inline-size; }\n.card h2 { font-size: clamp(1.125rem, 0.9rem + 1.5cqi, 1.75rem); }" } },
           { demo: 1 },
           { think: { q: 'Someone writes `line-height: 28px` for a paragraph. What happens with larger text?', a: 'The height remains 28 px, and the lines run into each other. `1.5` without a unit always calculates from the present size.' } }

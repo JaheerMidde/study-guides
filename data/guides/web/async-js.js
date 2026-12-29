@@ -30,7 +30,7 @@
     ],
     big: [
       'Your code runs on one **thread**. That means: it does only one thing at a time. The same thread also draws the page and reacts to clicks. If your code waited two seconds for a server, the whole page would be frozen for two seconds.',
-      'So JavaScript does not wait. It starts the slow work, goes on with the next line, and comes back when the result is there:',
+      'So JavaScript does not wait. It starts the slow work, continues with the next line, and comes back when the result is there:',
       { figure: 'block' },
       'There are three ways to say what should happen with the result: callbacks, promises, and `async`/`await`. Each one was invented to make the one before easier to read.'
     ],
@@ -308,7 +308,7 @@
     figures: [
       {
         id: 'block', viewBox: '0 0 360 190', title: 'JavaScript does not wait',
-        desc: 'Two time lines. If the code waited, the page would be frozen during the request. In reality the request runs next to the code, and the page goes on working.',
+        desc: 'Two time lines. If the code waited, the page would be frozen during the request. In reality the request runs next to the code, and the page keeps working.',
         caption: 'The request runs outside your code. When it is finished, your code gets the result.',
         svg: `${T(10, 22, 'If it waited:', 'd-text')}${B(10, 32, 70, 40, 'f-blue', 'start')}${B(84, 32, 186, 40, 'f-red', 'page is frozen')}${B(274, 32, 76, 40, 'f-green', 'result')}${T(10, 108, 'What really happens:', 'd-text')}${B(10, 118, 70, 32, 'f-blue', 'start')}${B(84, 118, 186, 32, 'f-grey', 'clicks still work')}${B(274, 118, 76, 32, 'f-green', 'result')}${B(84, 154, 186, 30, 'f-yellow', 'request')}`
       },

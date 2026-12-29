@@ -73,7 +73,7 @@
         body: [
           'The most common mistake is to do **everything** a little worse. Then nothing is good and nothing is finished.',
           { word: ['Shortcut', 'Better: a few parts are done properly, and others in the simplest way that works.'] },
-          { table: { title: 'Real shortcuts', head: ['Instead of', 'For this one time'], rows: [['a page for the office', 'a file that someone downloads'], ['texts from the server', 'the text stands in the code'], ['automatic mails', 'someone sends ten mails by hand']] } },
+          { table: { title: 'Real shortcuts', head: ['Instead of', 'For this one time'], rows: [['a page for the office', 'a file that someone downloads'], ['texts from the server', 'the text is in the code'], ['automatic mails', 'someone sends ten mails by hand']] } },
           { word: ['External quality', 'What the customers see is still right.'] },
           { word: ['Internal quality', 'Inside it is a bit untidy. This may be borrowed, for a short time.'] },
           { think: { q: 'What is the difference between a shortcut and carelessness?', a: 'With a shortcut you know what you leave out, someone has agreed, and there is a date. Carelessness is noticed only later.' } }
@@ -84,7 +84,7 @@
         body: [
           'The person who bears the consequences decides. That is often the product manager, sometimes the support team. And they need numbers that they understand:',
           { lines: { title: 'The question', lang: 'text', rows: [
-            ['"The text stands in the code."', 'What we do.'],
+            ['"The text is in the code."', 'What we do.'],
             ['"This saves us four days now."', 'What we get.'],
             ['"It costs two days in May."', 'What it costs.'],
             ['"It holds for this one sale, not for the next."', 'How long it works.'],

@@ -106,7 +106,7 @@
             [':root[data-theme="dark"]  { color-scheme: dark; }', 'And here "dark".']
           ] } },
           'The components know nothing about it. And if the person chooses for themselves, only `color-scheme` changes, in one single line.',
-          { list: ['In the dark no pure black, but a very dark grey. Shadows cannot be seen there, so what lies on top gets a **lighter** surface.', 'Accent colours become lighter and weaker. A strong blue on black flickers.'] },
+          { list: ['In the dark no pure black, but a very dark grey. Shadows cannot be seen there, so what is on top gets a **lighter** surface.', 'Accent colours become lighter and weaker. A strong blue on black flickers.'] },
           { think: { q: 'Is dark mode simply "turning all colours round"?', a: 'No. Pictures would look like negatives, and strong colours would be far too strong. It is a second set of values, chosen on purpose.' } }
         ]
       },
@@ -167,10 +167,10 @@
     ],
     walk: [
       'The whole colour system of a small shop, in one file:',
-      { code: { label: 'theme.css', lang: 'css', src: ":root {\n  color-scheme: light dark;\n\n  /* 1. raw values: one hue, several steps */\n  --blue-300: oklch(0.82 0.09 260);\n  --blue-600: oklch(0.5 0.17 260);\n  --grey-50:  oklch(0.98 0.003 260);\n  --grey-900: oklch(0.22 0.02 260);\n  --grey-950: oklch(0.17 0.02 260);\n\n  /* 2. tasks: light, dark */\n  --surface:   light-dark(white, var(--grey-950));\n  --raised:    light-dark(white, var(--grey-900));         /* lies on top: lighter in the dark */\n  --text:      light-dark(var(--grey-900), var(--grey-50));\n  --action:    light-dark(var(--blue-600), var(--blue-300));\n  --on-action: light-dark(white, var(--grey-950));\n\n  /* 3. derived: right in both */\n  --action-hover: color-mix(in oklab, var(--action), var(--text) 15%);\n  --border:       color-mix(in oklab, var(--text) 25%, transparent);\n}\n:root[data-theme=\"light\"] { color-scheme: light; }\n:root[data-theme=\"dark\"]  { color-scheme: dark; }\n\nbody    { background: var(--surface); color: var(--text); }\n.card   { background: var(--raised); border: 1px solid var(--border); }\n.button { background: var(--action); color: var(--on-action); }\n.button:hover { background: var(--action-hover); }" } },
+      { code: { label: 'theme.css', lang: 'css', src: ":root {\n  color-scheme: light dark;\n\n  /* 1. raw values: one hue, several steps */\n  --blue-300: oklch(0.82 0.09 260);\n  --blue-600: oklch(0.5 0.17 260);\n  --grey-50:  oklch(0.98 0.003 260);\n  --grey-900: oklch(0.22 0.02 260);\n  --grey-950: oklch(0.17 0.02 260);\n\n  /* 2. tasks: light, dark */\n  --surface:   light-dark(white, var(--grey-950));\n  --raised:    light-dark(white, var(--grey-900));         /* is on top: lighter in the dark */\n  --text:      light-dark(var(--grey-900), var(--grey-50));\n  --action:    light-dark(var(--blue-600), var(--blue-300));\n  --on-action: light-dark(white, var(--grey-950));\n\n  /* 3. derived: right in both */\n  --action-hover: color-mix(in oklab, var(--action), var(--text) 15%);\n  --border:       color-mix(in oklab, var(--text) 25%, transparent);\n}\n:root[data-theme=\"light\"] { color-scheme: light; }\n:root[data-theme=\"dark\"]  { color-scheme: dark; }\n\nbody    { background: var(--surface); color: var(--text); }\n.card   { background: var(--raised); border: 1px solid var(--border); }\n.button { background: var(--action); color: var(--on-action); }\n.button:hover { background: var(--action-hover); }" } },
       { lines: { title: 'The important lines', lang: 'css', rows: [
         ['color-scheme: light dark;', 'Without it, always the first value is taken.'],
-        ['--raised', 'In the light a shadow shows what lies on top, in the dark the lighter surface.'],
+        ['--raised', 'In the light a shadow shows what is on top, in the dark the lighter surface.'],
         ['--on-action', 'White on dark blue, almost black on light blue.'],
         ['var(--text) 15%', 'Mixing with the text colour is right in both.']
       ] } },

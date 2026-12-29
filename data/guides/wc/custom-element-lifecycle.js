@@ -73,7 +73,7 @@
             ['  this.#stop = new AbortController();', 'A new one each time.'],
             ['  const { signal } = this.#stop;', 'Take the sign out. All listeners get the same one.'],
             ["  this.#plus.addEventListener('click', this.#up, { signal });", 'Inside the element: the plus button.'],
-            ["  window.addEventListener('resize', this.#fit, { signal });", 'Outside: this one would stay for ever without tidying up.'],
+            ["  window.addEventListener('resize', this.#fit, { signal });", 'Outside: this one would stay forever without tidying up.'],
             ['}', 'The end of `connectedCallback()`.'],
             ['disconnectedCallback() {', 'Runs when the element leaves the page.'],
             ['  this.#stop.abort();', 'All listeners are gone.'],

@@ -65,7 +65,7 @@ console.log('by number:', by('seq'));</textarea>
   <div class="play-buttons"></div>
   <p class="play-label" id="play-design-chat-app-clock-label">Output</p>
   <iframe title="Result of your code" aria-describedby="play-design-chat-app-clock-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>A trap in the database: a usual automatic counter gives out numbers <b>before</b> the message is saved. So 8 can be visible before 7. A phone fetches &quot;everything up to 8&quot;, and never sees 7. Therefore number and message have to be saved in one step, with the counter in the row of the room.</p><div class="think"><p><b>Stop and think.</b> Why one numbering per room and not one for everything?</p><details class="qa"><summary>Show the answer</summary><p>Then rooms do not have to wait for each other, and a phone sees at once whether something is missing in <b>its</b> room.</p></details></div><h3>Step 4: Send safely</h3><p>The nastiest case: the phone sends, and no answer comes. Two things can have happened: the message got lost, or the <b>answer</b> did. The phone cannot tell them apart.</p><div class="new-word"><p><b>Own id:</b> So give each message an id of your own before the first attempt, and simply send again if in doubt.</p></div><div class="new-word"><p><b>Idempotent:</b> The server knows the ids. If it sees one a second time, it saves nothing and answers with the number from the first time.</p></div><div class="new-word"><p><b>Outbox:</b> And so that nothing is lost if the app closes, first write the message into an outbox in IndexedDB. It leaves only when the confirmation is there.</p></div><div class="play" data-play="js" id="play-design-chat-app-send">
-  <h3>Try it: the answer is lost</h3><p>Create a new id for each attempt. What stands on the server then?</p>
+  <h3>Try it: the answer is lost</h3><p>Create a new id for each attempt. What is on the server then?</p>
   <label for="play-design-chat-app-send-code">Your code</label>
   <textarea id="play-design-chat-app-send-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">const room = [], known = new Map();
 let calls = 0;
@@ -163,7 +163,7 @@ console.log('Asha still', readUpTo.Asha);</textarea>
     upTo: () =&gt; upTo,
   };
 }</code></pre>
-  <div class="walk-note"></div></div><p>On the server, number and message belong into one transaction:</p><div class="codewalk"><div class="codebar"><span>SQL</span><span class="what">send.sql</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="send.sql"><code>begin;
+  <div class="walk-note"></div></div><p>On the server, number and message belong in one transaction:</p><div class="codewalk"><div class="codebar"><span>SQL</span><span class="what">send.sql</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="send.sql"><code>begin;
   <span class="k">update</span> rooms <span class="k">set</span> last = last + <span class="n">1</span> <span class="k">where</span> id = $<span class="n">1</span> <span class="k">returning</span> last;   <span class="c">-- the row is locked until commit</span>
   <span class="k">insert</span> <span class="k">into</span> messages (room, seq, id, author, text) <span class="k">values</span> ($<span class="n">1</span>, $last, $<span class="n">2</span>, $<span class="n">3</span>, $<span class="n">4</span>);
 commit;

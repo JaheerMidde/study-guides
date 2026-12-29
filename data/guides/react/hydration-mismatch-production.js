@@ -245,7 +245,7 @@
     demos: [
       {
         title: 'Do both draw the same?',
-        intro: 'Choose what stands in the component, and where the visitor lives.',
+        intro: 'Choose what is in the component, and where the visitor lives.',
         markup: `<div class="demo-controls"><label>Component shows <select class="ds-c"><option value="0">day, without a zone</option><option value="1">day, zone Asia/Kolkata</option><option value="2">day, UTC first, local afterwards</option><option value="3">a random number</option></select></label><label>Visitor in <select class="ds-z"><option value="Asia/Kolkata">Pune</option><option value="Europe/London">London</option><option value="America/New_York">New York</option></select></label><label>Order at (hour UTC) <input type="range" class="ds-h" min="0" max="23" value="20"></label></div><div class="demo-stage"><p>Server: <b class="ds-s"></b></p><p>Browser, first drawing: <b class="ds-b"></b></p></div><p class="demo-readout ds-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

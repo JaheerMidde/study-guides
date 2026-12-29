@@ -150,7 +150,7 @@
       { wrong: 'The last rule always wins.', right: 'Only if both selectors are equally strong.' },
       { wrong: 'The order in `class="a b"` matters.', right: 'No. Only the order in the CSS file counts.' },
       { wrong: 'CSS reports typing mistakes in the console.', right: 'It leaves the line out silently. You see it in the Styles tab.' },
-      { wrong: 'A colour on the parent always reaches the child.', right: 'Only if no rule stands directly on the child, not even one from the browser.' }
+      { wrong: 'A colour on the parent always reaches the child.', right: 'Only if no rule is directly on the child, not even one from the browser.' }
     ],
     say: [
       'I go through five questions: is the file loaded, does the selector fit, is the declaration valid, does another rule win, and can the property work on this element? The Styles tab in DevTools shows me which one it is.',

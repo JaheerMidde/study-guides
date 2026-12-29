@@ -65,12 +65,12 @@
           { word: ['Implicit flow', 'It comes from the year 2012. At that time a page in the browser could not talk to another domain, because CORS was hardly available. So it could not exchange a code. The token had to come directly.'] },
           'What is bad about it?',
           { table: { title: 'Three problems', head: ['Problem', 'With a code and PKCE'], rows: [
-            ['the token stands in the address: in the history, and foreign scripts on the page can read it', 'only a code stands there. It is valid for one minute and once.'],
+            ['the token is in the address: in the history, and foreign scripts on the page can read it', 'only a code stands there. It is valid for one minute and once.'],
             ['nobody checks for whom it was meant. A token from another app could be slipped in.', 'the secret of PKCE belongs to exactly this sign-in'],
             ['there may be no refresh token, so a hidden iframe had to fetch new ones', 'normal renewing']
           ] } },
           'Today browsers can do CORS, and the reason has gone. The current rules, **OAuth 2.1** and RFC 9700, no longer contain the implicit flow. So if you find it in a project: change it to `response_type=code` with PKCE. Usually this is one setting in the library.',
-          { think: { q: 'Someone says: "What stands after the `#` is not sent to the server, so it is safe." Is this right?', a: 'The first half is. But it is still in the history, and each script on the page can read `location.hash`.' } }
+          { think: { q: 'Someone says: "What is after the `#` is not sent to the server, so it is safe." Is this right?', a: 'The first half is. But it is still in the history, and each script on the page can read `location.hash`.' } }
         ]
       },
       {

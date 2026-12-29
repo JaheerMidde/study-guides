@@ -213,7 +213,7 @@
       {
         id: 'cycle', viewBox: '0 0 360 170', title: 'A circle ends',
         desc: 'a.self = a. New empty copy is entered. Filling: self points to a, table has it, take the copy. Done.',
-        svg: frames([[1, 'The original a points to itself.'], [2, 'An empty copy is made and entered in the table at once.'], [3, 'Now filling: self points to a. Is a in the table? Yes.'], [4, 'So take the copy that is already there. The circle is closed, and nothing runs for ever.']].map(([n, t]) => [t, `${B(20, 36, 120, 54, 'f-blue', 'a', 'self: a')}${n > 1 ? B(216, 36, 124, 54, n === 4 ? 'f-green' : 'f-yellow', 'copy', n === 4 ? 'self: copy' : n === 3 ? 'self: ?' : 'empty') + A('M140 63 H212') + T(176, 54, 'table', 'd-dim d-small d-mid') : ''}${n === 4 ? A('M300 90 C300 136 256 136 256 94') : ''}`]))
+        svg: frames([[1, 'The original a points to itself.'], [2, 'An empty copy is made and entered in the table at once.'], [3, 'Now filling: self points to a. Is a in the table? Yes.'], [4, 'So take the copy that is already there. The circle is closed, and nothing runs forever.']].map(([n, t]) => [t, `${B(20, 36, 120, 54, 'f-blue', 'a', 'self: a')}${n > 1 ? B(216, 36, 124, 54, n === 4 ? 'f-green' : 'f-yellow', 'copy', n === 4 ? 'self: copy' : n === 3 ? 'self: ?' : 'empty') + A('M140 63 H212') + T(176, 54, 'table', 'd-dim d-small d-mid') : ''}${n === 4 ? A('M300 90 C300 136 256 136 256 94') : ''}`]))
       }
     ],
     demos: [

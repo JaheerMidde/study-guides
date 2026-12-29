@@ -41,7 +41,7 @@
           { word: ['Subscribe', 'Puts an entry in the list, and gives back a function for **leaving**.'] },
           { word: ['Publish', 'Goes through the list and calls everybody whom it concerns:'] },
           { play: { id: 'mini', title: 'Try it: twelve lines', js: "function createBroker() {\n  let list = [];\n  return {\n    subscribe(topic, handler) {\n      const entry = { topic, handler };\n      list = [...list, entry];\n      return () => { list = list.filter(e => e !== entry); };\n    },\n    publish(topic, data) {\n      for (const e of list) if (e.topic === topic) e.handler(data, topic);\n    },\n  };\n}\n\nconst broker = createBroker();\nconst leave = broker.subscribe('order.paid', data => console.log('mail for order', data.id));\nbroker.publish('order.paid', { id: 17 });\nleave();\nbroker.publish('order.paid', { id: 18 });\nconsole.log('nobody heard 18');", task: 'Why is a new list made each time, instead of using `push` and `splice`?' } },
-          { think: { q: 'So why a new list?', a: 'If someone leaves while we are just walking through the list, nobody is skipped: the loop goes on with the old one.' } },
+          { think: { q: 'So why a new list?', a: 'If someone leaves while we are just walking through the list, nobody is skipped: the loop continues with the old one.' } },
           { lines: { title: 'Line by line', lang: 'js', rows: [
             ['let list = [];', 'All listeners. The variable is hidden in the closure, so nobody can change it from outside.'],
             ['const entry = { topic, handler };', 'One small object per subscription. It is unique, even if the same function subscribes twice.'],
@@ -95,9 +95,9 @@
         body: [
           { word: ['Sticky message', 'A part of the page is loaded late and asks: "Is someone signed in?" The message about it was sent long ago. With `publish(topic, data, { sticky: true })` the broker keeps the **last** message of this topic, and hands it to newcomers.'] },
           { play: { id: 'sticky', title: 'Try it: before and after', js: "const kept = new Map(), list = [];\nconst publish = (topic, data, { sticky } = {}) => {\n  if (sticky) kept.set(topic, data);\n  list.forEach(handler => handler(data));\n};\nconst subscribe = (topic, handler) => {\n  if (kept.has(topic)) handler(kept.get(topic));      // the last one, first\n  list.push(handler);\n};\n\npublish('user', 'Asha', { sticky: true });\npublish('user', 'Ravi', { sticky: true });\nsubscribe('user', name => console.log('latecomer hears', name));\npublish('user', 'Meena', { sticky: true });", task: 'Why does the latecomer not hear "Asha"?' } },
-          'Three rules belong to it: the kept one comes **before** everything that is still waiting, because it is older. Only for **states** ("who is signed in"), not for events ("someone has clicked"). And with a limit, otherwise topics with numbers grow for ever.',
+          'Three rules belong to it: the kept one comes **before** everything that is still waiting, because it is older. Only for **states** ("who is signed in"), not for events ("someone has clicked"). And with a limit, otherwise topics with numbers grow forever.',
           { demo: 0 },
-          { think: { q: 'Would you keep `order.17.paid`?', a: 'No. It is an event, and for every order something would be kept for ever.' } }
+          { think: { q: 'Would you keep `order.17.paid`?', a: 'No. It is an event, and for every order something would be kept forever.' } }
         ]
       },
       {
@@ -188,7 +188,7 @@
       ['What are operators in RxJS?', 'Functions that make a new source out of a source, for example `map` and `debounceTime`.']
     ],
     takeaways: [
-      'The broker stands between, nobody knows anybody.',
+      'The broker is between, nobody knows anybody.',
       'Compare part by part.',
       'One message after the other.',
       'Keep states, with a limit.',

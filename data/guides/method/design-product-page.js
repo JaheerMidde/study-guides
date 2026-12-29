@@ -48,14 +48,14 @@
         { word: ['Variant', 'A shirt in three sizes and two colours has up to six variants. Each has its own SKU, its stock and perhaps its own price.'] },
         { word: ['SKU', 'The cart stores the SKU, never "blue shirt, size M" as a text.'] },
         { play: { id: 'variants', title: 'Try it: which choices are still possible?', task: 'Choose `{ colour: "red" }`. Which size remains? Then add a red M with a stock of 0.', js: 'const variants = [\n  { sku: \'S1\', colour: \'blue\', size: \'S\', stock: 4 },\n  { sku: \'S2\', colour: \'blue\', size: \'M\', stock: 0 },\n  { sku: \'S3\', colour: \'red\',  size: \'S\', stock: 2 }\n];\nfunction options(name, chosen) {\n  const others = Object.entries(chosen).filter(([key]) => key !== name);\n  return [...new Set(variants.map(v => v[name]))].map(value => {\n    const fits = variants.filter(v => v[name] === value && others.every(([k, x]) => v[k] === x));\n    return { value, exists: fits.length > 0, buyable: fits.some(v => v.stock > 0) };\n  });\n}\nfor (const o of options(\'size\', { colour: \'blue\' })) console.log(o.value, \'exists\', o.exists, \'buyable\', o.buyable);\nfor (const o of options(\'colour\', { colour: \'blue\', size: \'M\' })) console.log(o.value, \'exists\', o.exists, \'buyable\', o.buyable);' } },
-        'The chosen variant belongs into the URL: `/bag/42?colour=blue&size=M`. Then a link shows the same choice, the back button works, and a reload loses nothing.',
+        'The chosen variant belongs in the URL: `/bag/42?colour=blue&size=M`. Then a link shows the same choice, the back button works, and a reload loses nothing.',
         { think: { q: 'With `?colour=blue`, the shared cache would keep a separate version for every combination. How do you avoid this?', a: 'Serve the same HTML for all combinations, and let the cache ignore these parameters. The HTML contains all variants, and the browser chooses one from the URL. A `<link rel="canonical">` without parameters tells search engines that it is one and the same page.' } }
       ] },
       { title: 'Loading: what comes first', body: [
         { word: ['Hydration', 'Only a few parts need JavaScript: the gallery, the choice of a variant, the button. The description needs none.'] },
         { ordered: ['**In the HTML:** name, price, main picture, variants, button, description.', '**At once, with priority:** the main picture with `fetchpriority="high"`, in the right size through `srcset`, and never `loading="lazy"`.', '**After that:** stock and cart, each in one small request.', '**When they come near:** reviews, similar products.'] },
         { figure: 'time' },
-        { think: { q: 'The stock comes later than the page. What does the button show until then?', a: 'It is active from the beginning. Nearly all products are in stock, so waiting would slow down everybody because of a few. If the answer then says "sold out", the button changes and the reason stands beside it. The place for this line is reserved from the start, so that nothing jumps.' } }
+        { think: { q: 'The stock comes later than the page. What does the button show until then?', a: 'It is active from the beginning. Nearly all products are in stock, so waiting would slow down everybody because of a few. If the answer then says "sold out", the button changes and the reason is beside it. The place for this line is reserved from the start, so that nothing jumps.' } }
       ] },
       { title: 'Deep dive: add to cart', body: [
         { word: ['Optimistic update', 'The number on the cart grows at once. In the background, the request runs.'] },
@@ -77,7 +77,7 @@
         'At 0:00 thousands of prices change at the same time, and thousands of pages become invalid. If all are rebuilt at once, the database is overloaded. Build the sale pages in advance with a start time in the data, or stagger the invalidation, and serve the old page in the meantime. The cart always calculates with the right price.'
       ] },
       { title: 'Products that no longer exist', body: [
-        'If it comes back, show the page with "sold out" and similar products. If it is gone for ever, answer with status 404 or 410, or redirect with 301 to the successor. A page that says "not found" with status 200 stays in the search engine for months.'
+        'If it comes back, show the page with "sold out" and similar products. If it is gone forever, answer with status 404 or 410, or redirect with 301 to the successor. A page that says "not found" with status 200 stays in the search engine for months.'
       ] },
       { title: 'Instant navigation from the list', body: [
         'In the list, the browser already knows name, picture and price. When a link comes into view or is touched, load the page in advance. With the View Transitions API, the picture can move from the list to its place on the product page, which makes the change feel shorter.'

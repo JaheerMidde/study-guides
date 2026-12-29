@@ -30,7 +30,7 @@
       ['Unhandled rejection', 'A promise fails, and nobody has registered a handler for it.']
     ],
     big: [
-      { table: { title: 'The four combinators', head: ['Function', 'Fulfils when', 'Rejects when', 'Empty list'], rows: [['`all`', 'all are fulfilled', 'the first one rejects', '`[]`, at once'], ['`allSettled`', 'all are settled', 'never', '`[]`, at once'], ['`race`', 'the first settled one is fulfilled', 'the first settled one is rejected', 'waits for ever'], ['`any`', 'the first one is fulfilled', 'all are rejected', 'rejects at once']] } },
+      { table: { title: 'The four combinators', head: ['Function', 'Fulfils when', 'Rejects when', 'Empty list'], rows: [['`all`', 'all are fulfilled', 'the first one rejects', '`[]`, at once'], ['`allSettled`', 'all are settled', 'never', '`[]`, at once'], ['`race`', 'the first settled one is fulfilled', 'the first settled one is rejected', 'waits forever'], ['`any`', 'the first one is fulfilled', 'all are rejected', 'rejects at once']] } },
       { stepper: 'three' }
     ],
     lesson: [
@@ -61,7 +61,7 @@
           ['  signal: AbortSignal.timeout(5000)', 'which the browser cancels after 5 seconds. It rejects with a `TimeoutError`.'],
           ['});', 'No race and no timer of your own are needed.']
         ] } },
-        { think: { q: 'Why clear the timer, if its rejection has no effect any more?', a: 'It would go on running and keep its closure in memory until it fires. In a test or in a Node script, an open timer also keeps the process alive. Cleaning up what you have started is a good habit.' } }
+        { think: { q: 'Why clear the timer, if its rejection has no effect any more?', a: 'It would keep running and keep its closure in memory until it fires. In a test or in a Node script, an open timer also keeps the process alive. Cleaning up what you have started is a good habit.' } }
         ]
       },
       {
@@ -153,12 +153,12 @@
       { wrong: '`await` in the loop over the list.', right: 'Register all handlers at once. With `await`, you would wait for them one after another.' },
       { wrong: '`race` for several servers with the same file.', right: '`any`, because a quick error must not win.' },
       { wrong: 'Thinking that the losers are cancelled.', right: 'They go on. Cancel them with an `AbortController`.' },
-      { wrong: 'Believing that `race` or `any` stops the other promises.', right: 'They go on running. Pass on an `AbortSignal` and abort when the winner is known.' }
+      { wrong: 'Believing that `race` or `any` stops the other promises.', right: 'They keep running. Pass on an `AbortSignal` and abort when the winner is known.' }
     ],
     say: [
       'Both rely on the fact that a promise settles only once. For race I pass resolve and reject to every item, and the first call wins.',
       'For any, the first fulfilled promise resolves the result. I count the rejections, store each reason at its index, and if all have failed I reject with an AggregateError.',
-      'The edge cases are plain values, which I wrap with Promise.resolve, other iterables than arrays, and the empty list: race stays pending for ever, any rejects at once.',
+      'The edge cases are plain values, which I wrap with Promise.resolve, other iterables than arrays, and the empty list: race stays pending forever, any rejects at once.',
       'Neither of them cancels the losers. For a request with a timeout, I would abort it with an AbortSignal.'
     ],
     follow: [
@@ -173,7 +173,7 @@
       ['`race([fail(10), ok(20)])`. What is the result?', 'It rejects, because the failure settles first.'],
       ['`any([fail(10), ok(20)])`. What is the result?', 'It fulfils with the value of the second one.'],
       ['In which order are the errors in an `AggregateError`?', 'In the order of the list.'],
-      ['What does `race([])` do?', 'It stays pending for ever.'],
+      ['What does `race([])` do?', 'It stays pending forever.'],
       ['Does the loser of a race stop?', 'No. It needs an abort signal.'],
       ['Why `[...iterable]` in `any`?', 'We need the number of items, and not every iterable has a `length`.'],
       ['Does `fetch` reject with a status of 500?', 'No, only if no answer came at all. So check `response.ok` yourself.']
@@ -183,7 +183,7 @@
       '`race`: first result. `any`: first success.',
       'Count failures, store them by index.',
       'Think of the empty list.',
-      'Losers go on running, unless you abort them.'
+      'Losers keep running, unless you abort them.'
     ],
     figures: [
       { id: 'choose', viewBox: '0 0 360 210', title: 'Four questions, four functions', desc: 'Need all and one error stops: all. Need every result: allSettled. One success is enough: any. First of any kind: race.', caption: 'Ask what you need, not what you know best.',
