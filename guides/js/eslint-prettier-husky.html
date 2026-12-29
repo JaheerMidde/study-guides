@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>ESLint, Prettier and Git hooks: catch mistakes and end style arguments · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/eslint-prettier-husky">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">eslint-prettier-husky</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 29 of 371</span><span class="tag chip id-chip">eslint-prettier-husky</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/tooling">tooling</a><a class="tag chip concept-chip" href="../../index.html#/tag/code-quality">code-quality</a><a class="tag chip concept-chip" href="../../index.html#/tag/git">git</a></p>
+  <h1>ESLint, Prettier and Git hooks: catch mistakes and end style arguments</h1>
+  <p class="lede">After this guide you can explain the different jobs of a linter and a formatter, read an ESLint flat config, make ESLint and Prettier work together, and run them on every commit and in CI.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between <b>linting</b> and <b>formatting</b>?</li><li>What is in an <code>eslint.config.js</code>?</li><li>Why do ESLint and Prettier sometimes fight, and how do you stop it?</li><li>How do Git hooks and CI keep the rules from being skipped?</li></ol></div>
+    <p>In everyday words: <em>“Code reviews in my team are full of comments about spaces, quotes and unused variables. Can tools take care of that?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know npm scripts and basic Git commits.</p><p>Split the problem in two. A <b>formatter</b> decides how code looks and changes it for you. A <b>linter</b> finds code that is probably wrong. Each tool should do only its own job.</p><p>It helps to read <a href="../web/git-basics.html">Git and GitHub: commits, branches, merges and pull requests</a> and <a href="../web/npm-bundlers.html">npm, package.json, Node and bundlers</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Linter</dt><dd>A tool that reads code and reports patterns that are likely bugs or bad practice, such as an unused variable.</dd></div><div><dt>Formatter</dt><dd>A tool that rewrites code into one fixed layout: spaces, line breaks, quotes and commas.</dd></div><div><dt>Rule</dt><dd>One check of the linter, such as <code>no-unused-vars</code>. Each rule can be off, a warning or an error.</dd></div><div><dt>Flat config</dt><dd>The current ESLint settings format: one <code>eslint.config.js</code> file that exports a list of setting objects.</dd></div><div><dt>Git hook</dt><dd>A script that Git runs at a moment such as before a commit. If it fails, the commit stops.</dd></div><div><dt>Staged files</dt><dd>The changed files that you added with <code>git add</code> and that the next commit will contain.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-eslint-prettier-husky-layers"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three places to check code"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="eslint-prettier-husky-layers-t eslint-prettier-husky-layers-d" preserveAspectRatio="xMidYMid meet">
+  <title id="eslint-prettier-husky-layers-t">Three places to check code</title><desc id="eslint-prettier-husky-layers-d">The editor checks while typing, a pre-commit hook checks before each commit, and CI checks every pull request before merging.</desc><rect class="f-blue" x="10" y="40" width="100" height="60" rx="8"/><text class="d-bold d-mid" x="60" y="66">editor</text><text class="d-dim d-small d-mid" x="60" y="84">while typing</text><path class="d-arrow" d="M114 70 H126"/><rect class="f-yellow" x="130" y="40" width="100" height="60" rx="8"/><text class="d-bold d-mid" x="180" y="66">pre-commit</text><text class="d-dim d-small d-mid" x="180" y="84">staged files</text><path class="d-arrow" d="M234 70 H246"/><rect class="f-green" x="250" y="40" width="100" height="60" rx="8"/><text class="d-bold d-mid" x="300" y="66">CI</text><text class="d-dim d-small d-mid" x="300" y="84">cannot be skipped</text><text class="d-dim d-small d-mid" x="180" y="130">same rules in all three places</text></svg></div>
+  <figcaption>Fast feedback first, the strict check last.</figcaption></figure><p>The editor shows problems while you type, the hook stops bad commits, and CI is the final check that nobody can skip.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Two different jobs</h3><div class="new-word"><p><b>Formatter:</b> Prettier is the common one. It has very few options on purpose. You run it, and every file looks the same, whoever wrote it.</p></div><div class="new-word"><p><b>Linter:</b> ESLint is the common one. It does not care about spaces. It cares about meaning: a variable that is never used, a promise that nobody waits for, a hook called inside an <code>if</code>.</p></div><h4>Who handles what</h4><div class="scroll" tabindex="0" role="region" aria-label="Who handles what"><table>
+  <thead><tr><th scope="col">Example</th><th scope="col">Tool</th></tr></thead>
+  <tbody><tr><th scope="row">2 spaces or 4, single or double quotes</th><td>Prettier</td></tr><tr><th scope="row">a line that is too long</th><td>Prettier</td></tr><tr><th scope="row">an unused import</th><td>ESLint</td></tr><tr><th scope="row"><code>==</code> instead of <code>===</code></th><td>ESLint</td></tr><tr><th scope="row">a missing dependency in <code>useEffect</code></th><td>ESLint with the React hooks plugin</td></tr><tr><th scope="row"><code>await</code> forgotten in an async function</th><td>ESLint with typescript-eslint</td></tr></tbody></table></div>
+  <figure class="diagram" id="fig-eslint-prettier-husky-split"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Formatter and linter"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="eslint-prettier-husky-split-t eslint-prettier-husky-split-d" preserveAspectRatio="xMidYMid meet">
+  <title id="eslint-prettier-husky-split-t">Formatter and linter</title><desc id="eslint-prettier-husky-split-d">Prettier changes how code looks. ESLint reports code that is probably wrong. eslint-config-prettier removes the overlap.</desc><rect class="f-blue" x="10" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="85" y="58">Prettier</text><text class="d-dim d-small d-mid" x="85" y="76">spaces, quotes, commas</text><rect class="f-green" x="200" y="30" width="150" height="64" rx="8"/><text class="d-bold d-mid" x="275" y="58">ESLint</text><text class="d-dim d-small d-mid" x="275" y="76">unused, ===, hooks</text><text class="d-dim d-small d-mid" x="180" y="118">eslint-config-prettier turns layout rules off</text></svg></div>
+  <figcaption>No overlap means no fights.</figcaption></figure><div class="think"><p><b>Stop and think.</b> Why not use ESLint rules for spaces and quotes too?</p><details class="qa"><summary>Show the answer</summary><p>It works, but it is slow and noisy, and the rules fight with each other. A formatter just rewrites the file, so there is nothing left to argue about.</p></details></div><h3>Step 2: Rules and a flat config</h3><div class="new-word"><p><b>Rule:</b> Each rule has a name and a level: <code>&quot;off&quot;</code>, <code>&quot;warn&quot;</code> or <code>&quot;error&quot;</code>. Errors make the lint command fail, warnings only report.</p></div><div class="new-word"><p><b>Flat config:</b> Since ESLint 9, the settings live in <code>eslint.config.js</code>. It exports an array, and later entries override earlier ones for the files they match.</p></div><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">eslint.config.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="eslint.config.js"><code><span class="k">import</span> js <span class="k">from</span> <span class="s">'@eslint/js'</span>;
+<span class="k">import</span> tseslint <span class="k">from</span> <span class="s">'typescript-eslint'</span>;
+<span class="k">import</span> reactHooks <span class="k">from</span> <span class="s">'eslint-plugin-react-hooks'</span>;
+<span class="k">import</span> prettier <span class="k">from</span> <span class="s">'eslint-config-prettier'</span>;
+
+<span class="k">export</span> <span class="k">default</span> [
+  { ignores: [<span class="s">'dist/'</span>] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    files: [<span class="s">'src/**/*.{ts,tsx}'</span>],
+    plugins: { <span class="s">'react-hooks'</span>: reactHooks },
+    rules: {
+      <span class="s">'react-hooks/rules-of-hooks'</span>: <span class="s">'error'</span>,
+      <span class="s">'react-hooks/exhaustive-deps'</span>: <span class="s">'warn'</span>,
+      eqeqeq: <span class="s">'error'</span>,
+    },
+  },
+  prettier,
+];</code></pre>
+  <div class="walk-note"><p><b><code>ignores</code></b> keeps built files out.</p><p>The recommended sets give a good start. Your own object adds or changes rules for <code>src</code>.</p><p><b><code>prettier</code></b> comes last. It turns off every rule that would fight with Prettier.</p></div></div><div class="play" data-play="js" id="play-eslint-prettier-husky-rule">
+  <h3>Try it: a tiny lint rule</h3><p>Add a line with <code>==</code> to the source and run again. Then add a second unused variable.</p>
+  <label for="play-eslint-prettier-husky-rule-code">Your code</label>
+  <textarea id="play-eslint-prettier-husky-rule-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">const source = [
+  'const total = 10;',
+  'const unused = 5;',
+  'if (total === 10) console.log(total);'
+];
+
+const problems = [];
+source.forEach((line, i) =&gt; {
+  if (/[^=!]==[^=]/.test(line)) problems.push(`line ${i + 1}: use === (eqeqeq)`);
+  const m = line.match(/^const (\w+)/);
+  if (m &amp;&amp; !source.some((l, j) =&gt; j !== i &amp;&amp; l.includes(m[1]))) problems.push(`line ${i + 1}: '${m[1]}' is never used (no-unused-vars)`);
+});
+console.log(problems.length ? problems.join('\n') : 'no problems');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-eslint-prettier-husky-rule-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-eslint-prettier-husky-rule-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> A rule is set to <code>&quot;warn&quot;</code>, and the team has 400 warnings. What usually happens?</p><details class="qa"><summary>Show the answer</summary><p>People stop reading them. Make rules you care about errors, turn the others off, and fix or remove the rest.</p></details></div><h3>Step 3: Make ESLint and Prettier get along</h3><p>Some older ESLint rules also check layout, such as where a comma goes. Prettier may write it one way and ESLint complain about it.</p><ul><li>Put <b><code>eslint-config-prettier</code></b> last in the config. It switches off all layout rules.</li><li>Run Prettier on its own, with <code>prettier --check .</code> in CI and <code>prettier --write .</code> on your machine.</li><li>Add a <b><code>.prettierignore</code></b> for built files, and keep the options in <b><code>.prettierrc</code></b>, so editors and CI agree.</li></ul><div class="codewalk"><div class="codebar"><span>JSON</span><span class="what">.prettierrc</span><button data-copy>Copy</button></div><pre tabindex="0" data-label=".prettierrc"><code>{
+  <span class="a">&quot;singleQuote&quot;</span>: <span class="n">true</span>,
+  <span class="a">&quot;trailingComma&quot;</span>: <span class="s">&quot;all&quot;</span>,
+  <span class="a">&quot;printWidth&quot;</span>: <span class="n">100</span>
+}</code></pre>
+  <div class="walk-note"><p>A short file is the point. Pick once, and nobody discusses it again.</p></div></div><div class="think"><p><b>Stop and think.</b> Why is <code>prettier --check</code> in CI better than reviewers asking for formatting?</p><details class="qa"><summary>Show the answer</summary><p>It is exact and takes no human time. The review can then be about what the code does.</p></details></div><h3>Step 4: Run them before each commit</h3><div class="new-word"><p><b>Git hook:</b> Git can run a script before a commit. Husky stores hooks in a <code>.husky</code> folder inside the repository, so every developer gets them after <code>npm install</code>.</p></div><div class="new-word"><p><b>Staged files:</b> Checking the whole project on every commit is slow. lint-staged runs the tools only on the files in this commit.</p></div><div class="codewalk"><div class="codebar"><span>Shell</span><span class="what">setup</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="setup"><code><span class="k">npm</span> install <span class="a">--save-dev</span> husky lint-staged
+<span class="k">npx</span> husky init
+<span class="k">echo</span> <span class="s">&quot;npx lint-staged&quot;</span> &gt; .husky/pre-commit</code></pre>
+  <div class="walk-note"><p><b><code>husky init</code></b> creates <code>.husky/pre-commit</code> and adds a <code>prepare</code> script to <code>package.json</code>, which installs the hooks.</p><p>The last line makes the pre-commit hook run lint-staged.</p></div></div><div class="codewalk"><div class="codebar"><span>JSON</span><span class="what">package.json (part)</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="package.json (part)"><code><span class="a">&quot;lint-staged&quot;</span>: {
+  <span class="a">&quot;*.{ts,tsx,js}&quot;</span>: [<span class="s">&quot;eslint --fix&quot;</span>, <span class="s">&quot;prettier --write&quot;</span>],
+  <span class="a">&quot;*.{css,md,json}&quot;</span>: <span class="s">&quot;prettier --write&quot;</span>
+}</code></pre>
+  <div class="walk-note"><p>Fixable problems are fixed and added to the commit. Real errors stop the commit with a message.</p></div></div><div class="play" data-play="js" id="play-eslint-prettier-husky-staged">
+  <h3>Try it: which files does lint-staged touch?</h3><p>Stage <code>README.md</code> too by adding it to <code>staged</code>. Which command runs for it?</p>
+  <label for="play-eslint-prettier-husky-staged-code">Your code</label>
+  <textarea id="play-eslint-prettier-husky-staged-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">const staged = ['src/cart.tsx', 'src/styles.css'];
+const all = [...staged, 'src/old-page.tsx', 'docs/notes.md'];
+
+const tasks = [
+  { match: f =&gt; /\.(ts|tsx|js)$/.test(f), run: ['eslint --fix', 'prettier --write'] },
+  { match: f =&gt; /\.(css|md|json)$/.test(f), run: ['prettier --write'] }
+];
+
+for (const f of staged) {
+  const t = tasks.find(t =&gt; t.match(f));
+  console.log(f, '-&gt;', t ? t.run.join(' then ') : 'nothing');
+}
+console.log('not checked now:', all.filter(f =&gt; !staged.includes(f)));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-eslint-prettier-husky-staged-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-eslint-prettier-husky-staged-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> A developer runs <code>git commit --no-verify</code>. What still catches their mistakes?</p><details class="qa"><summary>Show the answer</summary><p>CI. Hooks are a convenience on one machine and can be skipped, so CI must run lint and format checks too.</p></details></div><h3>Step 5: CI: the check nobody can skip</h3><p>Add the same commands to the pipeline, and make the merge wait for them:</p><div class="codewalk"><div class="codebar"><span>JSON</span><span class="what">package.json scripts</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="package.json scripts"><code><span class="a">&quot;scripts&quot;</span>: {
+  <span class="a">&quot;lint&quot;</span>: <span class="s">&quot;eslint .&quot;</span>,
+  <span class="a">&quot;format:check&quot;</span>: <span class="s">&quot;prettier --check .&quot;</span>,
+  <span class="a">&quot;typecheck&quot;</span>: <span class="s">&quot;tsc --noEmit&quot;</span>
+}</code></pre>
+  <div class="walk-note"><p>CI runs <code>npm run lint</code>, <code>npm run format:check</code> and <code>npm run typecheck</code>. Any failure blocks the merge.</p><p>Use <code>eslint --max-warnings 0</code> if warnings should block too.</p></div></div><div class="think"><p><b>Stop and think.</b> You add ESLint to an old project and get 2,000 errors. How do you start without blocking everyone?</p><details class="qa"><summary>Show the answer</summary><p>Turn on a few important rules first, fix them in one commit, then add more step by step. Some teams also lint only changed files at first.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Rules that need types</h3><p>Some typescript-eslint rules, such as finding promises nobody waits for, need type information. They are slower, so many teams turn them on only for CI.</p><h3>Writing your own rule</h3><p>A custom rule walks the syntax tree of the code. Teams write them for their own patterns, such as &quot;do not import from another team's folder&quot;.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>What each layer does on a normal day:</p><div class="lines-box"><p class="lines-title">From typing to merging</p><dl class="by-line"><div><dt><code>editor on save</code></dt><dd>Prettier formats the file, ESLint underlines problems.</dd></div><div><dt><code>git commit</code></dt><dd>The pre-commit hook runs lint-staged on the staged files.</dd></div><div><dt><code>git push</code></dt><dd>CI runs lint, format check, type check and tests.</dd></div><div><dt><code>merge</code></dt><dd>Allowed only when every check is green.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Using ESLint rules for spaces and quotes next to Prettier.</p><p><span class="right">Right</span> Let Prettier format, and put eslint-config-prettier last.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Hundreds of warnings that nobody fixes.</p><p><span class="right">Right</span> Make important rules errors and turn the rest off.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Relying only on Git hooks.</p><p><span class="right">Right</span> Hooks can be skipped. Run the same checks in CI.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Linting the whole project in the pre-commit hook.</p><p><span class="right">Right</span> Use lint-staged, so only changed files are checked.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Keeping an old <code>.eslintrc</code> file with ESLint 9.</p><p><span class="right">Right</span> Move to <code>eslint.config.js</code>, the flat config format.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“A formatter like Prettier decides how code looks and rewrites it, and a linter like ESLint finds code that is likely wrong, such as unused variables or broken rules of hooks. I keep their jobs separate and put eslint-config-prettier last, so ESLint never complains about layout.”</p><p>“ESLint 9 uses a flat config, eslint.config.js, which exports an array of settings, usually the recommended sets plus typescript-eslint and the React hooks plugin.”</p><p>“Husky runs lint-staged before each commit on the staged files only, and CI runs lint, prettier --check and tsc --noEmit on every pull request, because hooks can be skipped.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What does <code>eslint --fix</code> do?</summary><p>It rewrites the code for rules that have a safe automatic fix, such as removing an unused import.</p></details><details class="qa"><summary>Why is <code>exhaustive-deps</code> often a warning and not an error?</summary><p>It sometimes asks for dependencies that the author left out on purpose. Many teams still treat it as an error and fix the code instead.</p></details><details class="qa"><summary>How do you stop a rule for one line?</summary><p>With a comment such as <code>// eslint-disable-next-line no-console</code>, and a short reason after it.</p></details><details class="qa"><summary>Should the formatter run in CI?</summary><p>Yes, as <code>prettier --check</code>, so unformatted code cannot be merged.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which tool finds an unused variable?</summary><h4>Answer</h4><p>ESLint, the linter.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which tool decides single or double quotes?</summary><h4>Answer</h4><p>Prettier, the formatter.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is the name of the ESLint 9 config file?</summary><h4>Answer</h4><p><code>eslint.config.js</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does eslint-config-prettier do?</summary><h4>Answer</h4><p>It turns off ESLint rules that would fight with Prettier.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does lint-staged check?</summary><h4>Answer</h4><p>Only the files staged for the commit.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why run the checks in CI too?</summary><h4>Answer</h4><p>Hooks can be skipped with <code>--no-verify</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Formatter for looks, linter for likely bugs.</li><li>ESLint 9 uses eslint.config.js, a list of settings.</li><li>Put eslint-config-prettier last.</li><li>Husky plus lint-staged checks only the staged files.</li><li>CI runs the same checks, because hooks can be skipped.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://eslint.org/docs/latest/use/configure/configuration-files" target="_blank" rel="noopener noreferrer">ESLint: Configuration files</a></li><li><a href="https://typescript-eslint.io/getting-started/" target="_blank" rel="noopener noreferrer">typescript-eslint: Getting started</a></li><li><a href="https://prettier.io/docs/integrating-with-linters" target="_blank" rel="noopener noreferrer">Prettier: Integrating with linters</a></li><li><a href="https://typicode.github.io/husky/get-started.html" target="_blank" rel="noopener noreferrer">Husky: Get started</a></li><li><a href="https://github.com/lint-staged/lint-staged" target="_blank" rel="noopener noreferrer">lint-staged</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../react/rules-of-hooks.html">What are the rules of hooks, and why?</a> <span class="tag Medium">Medium</span></li><li><a href="../js/sonarqube-quality-gates-security.html">Enforce SonarQube quality gates and close open security findings on squad-owned surfaces</a> <span class="tag Hard">Hard</span></li><li><a href="../js/gitlab-ci-mfe-pipeline.html">Design a fast, trustworthy GitLab CI pipeline for a micro-frontend repository</a> <span class="tag Hard">Hard</span></li><li><a href="../ts/tsconfig-declarations.html">tsconfig.json, strict mode and .d.ts files: set up TypeScript in a frontend project</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/eslint-prettier-husky">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/vite-dev-vs-prod.html"><small>Previous</small>What Vite does in development vs production, and why dev starts so fast</a><a class="next" href="../js/event-loop.html"><small>Next</small>What is the event loop?</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>eslint-prettier-husky</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

@@ -4452,5 +4452,38 @@
    ],
    "Path aliases": "paths"
   }
+ },
+ "eslint-prettier-husky": {
+  "topics": {
+   "Linting versus formatting": [
+    "Linter",
+    "Formatter"
+   ],
+   "Rules and levels off, warn, error": [
+    "\"off\"",
+    "\"warn\"",
+    "\"error\""
+   ],
+   "ESLint 9 flat config eslint.config.js": [
+    "Flat config",
+    "eslint\\.config\\.js"
+   ],
+   "typescript-eslint and React hooks plugin": [
+    "typescript-eslint",
+    "react-hooks"
+   ],
+   "eslint-config-prettier last": "eslint-config-prettier",
+   "prettier --check in CI": "prettier --check",
+   "Husky pre-commit hook": [
+    "Husky",
+    "pre-commit"
+   ],
+   "lint-staged on staged files": [
+    "lint-staged",
+    "Staged files"
+   ],
+   "--no-verify and CI as the final check": "--no-verify",
+   "eslint-disable comments": "eslint-disable-next-line"
+  }
  }
 }
