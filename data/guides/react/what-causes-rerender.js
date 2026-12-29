@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'What makes a React component re-render (and what does not)',
     concepts: ['react', 'rendering', 'performance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say for every render why it happened, and avoid unnecessary ones in a simple way.',
     ask: ['What are the exact reasons a React component re-renders?', 'If a parent component re-renders and a child receives **no props at all**, does the child re-render?', 'Does re-rendering mean React touches the real DOM every time?', 'What does **not** trigger a re-render (mutating state, refs, changing local variables)?'],
     plain: 'When does React call my component again? And is it bad if it happens often?',
@@ -112,6 +112,21 @@
           '`memo` helps only if the props really stay the same. An object or a function that is created in the JSX is new at every render, and then `memo` does nothing. The React Compiler can do this work for you.',
           { think: { q: '`<Row onClick={() => open(id)} />`, and `Row` is wrapped in `memo`. Is the render skipped?', a: 'No. The arrow function is a new one at each render, so the props are different.' } }
         ]
+      },
+      {
+        title: 'What useMemo and useCallback have to do with it',
+        body: [
+          'Many people believe that `useMemo` and `useCallback` prevent renders. **By themselves, they do not.** Look at the list of reasons in this guide again: state, the parent, a context. The two hooks are not among them.',
+          'What do they do then? They keep a **value** the same from one render to the next. `useMemo` keeps an object or a calculated result, `useCallback` keeps a function. This is only useful if somebody **compares** it. And the one who compares is `memo`.',
+          { play: { id: 'chain', title: 'Try it: who compares?', task: 'Only one of the four children is skipped. Why exactly this one?', js: "function parentRender(kept) {\n  return { newFunction: () => {}, keptFunction: kept };\n}\nconst kept = () => {};                       // what useCallback does\nconst first = parentRender(kept);\nconst second = parentRender(kept);\n\nconst skipped = (withMemo, prop) => withMemo && Object.is(first[prop], second[prop]);\nconst show = (name, yes) => console.log(name.padEnd(28), yes ? 'skipped' : 'renders');\n\nshow('normal child, new function', skipped(false, 'newFunction'));\nshow('normal child, useCallback', skipped(false, 'keptFunction'));\nshow('memo child, new function', skipped(true, 'newFunction'));\nshow('memo child, useCallback', skipped(true, 'keptFunction'));" } },
+          { table: { title: 'The three belong together', head: ['Tool', 'Its part', 'Alone'], rows: [
+            ['`memo`', 'compares the props and skips the child', 'works if all props are texts and numbers'],
+            ['`useCallback`', 'keeps a function the same', 'saves no render'],
+            ['`useMemo`', 'keeps an object the same, or saves a long calculation', 'saves no render, but perhaps computing time']
+          ] } },
+          'So the way is: **first** find a slow child with the Profiler, **then** wrap it in `memo`, and **then** keep exactly those props the same that would otherwise be new. One forgotten prop is enough, and everything was for nothing.',
+          { think: { q: 'A component has 30 `useCallback`, but no `memo` anywhere. What do you do?', a: 'Take them out, except those that stand in the dependencies of an effect. They cost a little time and a lot of reading, and prevent nothing.' } }
+        ]
       }
     ],
     deeper: [
@@ -140,7 +155,8 @@
       { wrong: 'Every render changes the DOM.', right: 'React changes only the differences. Often there are none.' },
       { wrong: '`items.push(x); setItems(items)`', right: 'The same list means: no render. Make a new one.' },
       { wrong: '`memo` around every component.', right: 'First move the state down, or use `children`. Use `memo` where you have measured a problem.' },
-      { wrong: 'Looking for the reason by guessing.', right: 'The Profiler tells you.' }
+      { wrong: 'Looking for the reason by guessing.', right: 'The Profiler tells you.' },
+      { wrong: '`useCallback` prevents renders.', right: 'It only keeps the function the same. Without a `memo` that compares, the child renders anyway.' }
     ],
     say: [
       'After the first time, a component renders for three reasons: its own state changes, its parent renders, or a context or store that it reads changes. Changed props are not a reason of their own.',
@@ -151,7 +167,8 @@
       ['Why does the `children` trick work?', 'React skips a part when it gets exactly the same element object as last time. The object was created by the component above, and this has not rendered.'],
       ['Is it bad if a component renders often?', 'Only if the work takes too long and the user notices it. I measure first.'],
       ['What does batching mean?', 'React collects several state changes and renders once. Since React 18 this also works after an `await` and in timers.'],
-      ['Does the whole app render when a context changes?', 'No, only the readers and what is below them. But if the provider creates the children itself, they render because their parent did.']
+      ['Does the whole app render when a context changes?', 'No, only the readers and what is below them. But if the provider creates the children itself, they render because their parent did.'],
+      ['Do `useMemo` and `useCallback` prevent renders?', 'Not alone. They keep a value the same, so that `memo` can skip a child. `useMemo` can also save a long calculation.']
     ],
     quiz: [
       ['A child has no props, and the parent renders. Does the child render?', 'Yes, unless it is wrapped in `memo` or was passed as `children`.'],
@@ -159,7 +176,8 @@
       ['Does `ref.current = 3` cause a render?', 'No.'],
       ['What is the first way to avoid renders?', 'Move the state into the component that needs it.'],
       ['Why does `memo` not help with `style={{ color: \'red\' }}`?', 'The object is new at each render, so the props are different.'],
-      ['Where do you see why a component rendered?', 'In the Profiler of React DevTools.']
+      ['Where do you see why a component rendered?', 'In the Profiler of React DevTools.'],
+      ['`useCallback` for a function that goes to a normal child. Is the child skipped?', 'No. A normal child renders with its parent, without comparing.']
     ],
     takeaways: [
       'Three reasons: own state, the parent, a context or store.',

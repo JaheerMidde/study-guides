@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Compose Error Boundaries and Suspense so one broken widget does not blank the page',
     concepts: ['react', 'errors', 'suspense', 'resilience'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can protect a page so that one broken part does not take everything with it, and offer a proper "Try again".',
     ask: ['Why does **one** error in a component make the **whole** page white?', 'What does an **error boundary** not catch?', 'Does `<ErrorBoundary>` stand around `<Suspense>`, or the other way round?', 'How do you build a "Try again" that really works?'],
     plain: 'One box on the page has an error. Why is the whole page gone, and how do you prevent it?',
@@ -46,16 +46,16 @@
         body: [
           { word: ['Error boundary', 'It is the only thing for which you still need a **class** today. There is no hook for it.'] },
           { lines: { title: 'The smallest version', lang: 'jsx', rows: [
-            ['class ErrorBoundary extends Component {', ''],
+            ['class ErrorBoundary extends Component {', 'A component as a class.'],
             ['  state = { error: null };', 'At the beginning everything is fine.'],
             ['  static getDerivedStateFromError(error) {', 'React calls this if something below throws.'],
             ['    return { error };', 'The new state.'],
-            ['  }', ''],
+            ['  }', 'The end of this method.'],
             ['  componentDidCatch(error, info) { report(error, info); }', 'The place for reporting it.'],
-            ['  render() {', ''],
+            ['  render() {', 'What is shown:'],
             ['    return this.state.error ? <p>…failed</p> : this.props.children;', 'Fallback or the normal content.'],
-            ['  }', ''],
-            ['}', '']
+            ['  }', 'The end of this method.'],
+            ['}', 'The end of the class.']
           ] } },
           { word: ['Fallback', 'Say what is missing and what one can do: "The reviews cannot be shown at the moment. Try again." Not: "Something went wrong."'] },
           'In projects you usually take the package `react-error-boundary`. It is exactly this class, with a few extras.',
@@ -70,6 +70,33 @@
           { demo: 0 },
           'In a handler use `try … catch` and show the message **near the button**. That is better for the user anyway: the page is still there, only the saving has failed.',
           { think: { q: 'Why does React not remove the page if an `onClick` fails?', a: 'The page is already finished and still right. The error does not make the display wrong.' } }
+        ]
+      },
+      {
+        title: 'Report errors in one place',
+        body: [
+          'Each boundary can report in `componentDidCatch`. But then somebody forgets it in one of twenty boundaries. And errors that **no** boundary catches never get there. Since React 19 you can say it once, where the app starts:',
+          { lines: { title: 'main.jsx', lang: 'jsx', rows: [
+            ["createRoot(document.getElementById('root'), {", 'The second argument takes settings.'],
+            ['  onCaughtError(error, info) {', 'A boundary has caught it. Only one part of the page is affected.'],
+            ["    report('part', error, info.componentStack);", '`report` is your own function, which sends it to a service.'],
+            ['  },', 'The end.'],
+            ['  onUncaughtError(error, info) {', '**Nobody** has caught it. The page is white.'],
+            ["    report('whole page', error, info.componentStack);", 'This one is urgent.'],
+            ['  },', 'The end.'],
+            ['  onRecoverableError(error, info) {', 'React has helped itself, for example after HTML that did not match.'],
+            ["    report('repaired', error, info.componentStack);", 'The user noticed little. But look at it, if it comes often.'],
+            ['  }', 'The end.'],
+            ['}).render(<App />);', 'Start as always.']
+          ] } },
+          '`componentStack` is the way through your components: `at Price, at ProductCard, at Page`. The normal stack trace shows only functions, often with shortened names. This one tells you **which place on the page** it was.',
+          { table: { title: 'How urgent is it?', head: ['Function', 'What does the visitor see?', 'What do you do?'], rows: [
+            ['`onUncaughtError`', 'a white page', 'alarm, at any time'],
+            ['`onCaughtError`', 'a message in one part', 'look at it today'],
+            ['`onRecoverableError`', 'mostly nothing', 'collect, and look at it once a week']
+          ] } },
+          'Errors in `onClick` and in timers do not arrive here, because React has nothing to do with them. For these there are `window.addEventListener(\'error\', …)` and `\'unhandledrejection\'`. Tools such as Sentry register all of this for you.',
+          { think: { q: 'Is `onCaughtError` a replacement for the boundary?', a: 'No. It only **reports**. What the visitor sees instead of the broken part is still decided by the boundary.' } }
         ]
       },
       {
@@ -144,7 +171,8 @@
       ['Write the class yourself, or take a package?', '`react-error-boundary`. But I can explain what is inside, because it is only about twenty lines.'],
       ['Should every failed request end in a boundary?', 'No. "No results" or "wrong password" are normal answers. The boundary is for what makes it impossible to show the part.'],
       ['How do you test it?', 'Render a component that throws, and check that the message appears and the rest of the page remains. Then press "Try again".'],
-      ['Why do I see the error twice in development?', 'React tries to render once more before it gives up, and it also logs the error. In the finished version this looks quieter.']
+      ['Why do I see the error twice in development?', 'React tries to render once more before it gives up, and it also logs the error. In the finished version this looks quieter.'],
+      ['Where do you report rendering errors?', 'At the root, with `onCaughtError`, `onUncaughtError` and `onRecoverableError` of `createRoot`. So no boundary can forget it. In addition the global `error` and `unhandledrejection` events.']
     ],
     quiz: [
       ['What does React do with an uncaught error while rendering?', 'It removes the whole app.'],
@@ -152,14 +180,16 @@
       ['Name two things that a boundary does not catch.', 'Event handlers and timers. Also the server and itself.'],
       ['Who shows something while waiting?', '`<Suspense>`'],
       ['Which one stands outside?', 'The error boundary.'],
-      ['What must happen first at "Try again"?', 'The cause must go: a new request.']
+      ['What must happen first at "Try again"?', 'The cause must go: a new request.'],
+      ['Which function is called if no boundary catches the error?', '`onUncaughtError`.']
     ],
     takeaways: [
       'Without a border, one error takes everything with it.',
       'Boundary = failed, Suspense = not ready yet.',
       'Boundary outside, Suspense inside.',
       'Handlers need `try … catch`.',
-      'Try again: new promise, then reset.'
+      'Try again: new promise, then reset.',
+      'Report once at the root, and separate caught from uncaught.'
     ],
     figures: [
       {
@@ -223,7 +253,8 @@
       ['React Docs: Suspense', 'https://react.dev/reference/react/Suspense'],
       ['React Docs: createRoot, error options', 'https://react.dev/reference/react-dom/client/createRoot'],
       ['react-error-boundary', 'https://github.com/bvaughn/react-error-boundary'],
-      ['Next.js Docs: error.js', 'https://nextjs.org/docs/app/api-reference/file-conventions/error']
+      ['Next.js Docs: error.js', 'https://nextjs.org/docs/app/api-reference/file-conventions/error'],
+      ['React Docs: createRoot, error handlers', 'https://react.dev/reference/react-dom/client/createRoot']
     ],
     portal: {
       good: ['Boundary outside, Suspense inside: waiting shows the skeleton, and a failure shows a message with a retry in this one box.', 'It misses handlers, timers, the server and itself. Reset with a `key` or `resetKeys`, and create a new request before you retry.'],

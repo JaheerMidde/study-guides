@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'useEffect: the dependency array, cleanup, and when you do not need an effect',
     concepts: ['react', 'hooks', 'effects', 'async'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write an effect that starts and stops correctly, and you notice when you do not need one.',
     ask: ['Explain how `useEffect`\'s dependency array works (no array vs `[]` vs `[a, b]`).', 'When exactly does a `useEffect` cleanup function run?', 'Why shouldn\'t you silence the `exhaustive-deps` ESLint rule?', 'Give 3 examples of code people mistakenly put inside `useEffect` that shouldn\'t be there.'],
     plain: 'My component should talk to something outside of React, such as a timer or a server. When does this code run, and how do I stop it again?',
@@ -25,7 +25,8 @@
       need: 'Think of an effect as a pair: **start** and **stop**. If you always write both, you avoid most mistakes.'
     },
     words: [
-      ['Effect', 'Code that runs after the render and connects something outside of React.'], ['Setup', 'The part of the effect that starts something.'], ['Cleanup', 'The function that stops it again.'], ['Dependency', 'A value from the component that the effect uses.'], ['Dependency array', 'The list at the end that says when the effect runs again.'], ['Stale value', 'An old value that a function still holds.'], ['Race', 'Two answers come in the wrong order.'], ['exhaustive-deps', 'The lint rule that checks the list.']
+      ['Effect', 'Code that runs after the render and connects something outside of React.'], ['Setup', 'The part of the effect that starts something.'], ['Cleanup', 'The function that stops it again.'], ['Dependency', 'A value from the component that the effect uses.'], ['Dependency array', 'The list at the end that says when the effect runs again.'], ['Stale value', 'An old value that a function still holds.'], ['Race', 'Two answers come in the wrong order.'], ['exhaustive-deps', 'The lint rule that checks the list.'],
+      ['useSyncExternalStore', 'A hook for reading a value that lives outside of React and changes by itself.']
     ],
     big: [
       'A component should only calculate what the page looks like. But sometimes it needs more: a timer, a listener on the window, a connection to a server. This belongs in an effect.',
@@ -94,6 +95,23 @@
         ]
       },
       {
+        title: 'In which order do parent and child run?',
+        body: [
+          'Suppose a parent and a child both have an effect. Which one comes first? Many people guess the parent. It is the **child**.',
+          { play: { id: 'order', title: 'Try it: down, then up', task: 'Read the order. Then add a second child.', js: "const child = { name: 'Child', children: [] };\nconst parent = { name: 'Parent', children: [child] };\n\nconst effects = [];\nfunction render(c) {\n  console.log('render ', c.name);\n  c.children.forEach(render);                 // first deeper …\n  effects.push(c.name);                       // … and only then is this one finished\n}\n\nrender(parent);\nconsole.log('--- the page is changed ---');\neffects.forEach(name => console.log('effect ', name));" } },
+          'Rendering goes from the top to the bottom: the parent must run first, because only then is it known which children exist. An effect belongs to a **finished** component. And the parent is only finished when all its children are.',
+          { table: { title: 'The whole order', head: ['When', 'Order'], rows: [
+            ['Render', 'parent, then child'],
+            ['Effects at the start', 'child, then parent'],
+            ['`id` changes, both depend on it', '**all** cleanups (child, parent), then all setups (child, parent)'],
+            ['Several effects in one component', 'in the order in which they are written']
+          ] } },
+          'The third row is important: first everything old is stopped, and only then does anything new start. So the old connection of one component never meets the new one of another.',
+          'What follows from this? In the effect of the parent, the children are already on the page, so it can measure them. But an effect of the **child** must not rely on something that the parent only prepares in its own effect. It does not exist yet.',
+          { think: { q: 'The parent creates a map in an effect, and the child adds a marker in its effect. The marker fails. Why?', a: 'The effect of the child runs first, and the map does not exist yet. Put the map into the state of the parent, and render the child only once it is there.' } }
+        ]
+      },
+      {
         title: 'Loading data',
         body: [
           'A request is an effect too, and it has a trap. The user clicks on Asha and then quickly on Ravi. The answer for Asha is slow and comes **last**. Then the page shows Asha, although Ravi was chosen.',
@@ -119,6 +137,32 @@
           { table: { title: 'Without an effect', head: ['What you want', 'Wrong', 'Right'], rows: [['Calculate something', 'An effect sets `fullName`', '`const fullName = a + b` in the component'], ['React to a click', 'An effect waits for `sent === true`', 'Do it in the click function'], ['Reset the state for another user', 'An effect sets everything back', '`key={user.id}`']] } },
           'An effect that only sets state renders twice, and for a short moment the user sees the old value.',
           { think: { q: 'After the click on "Buy" you want to show a message. Effect or click function?', a: 'The click function. You know exactly there that somebody has clicked. In an effect you only see that a value is different, and not why.' } }
+        ]
+      },
+      {
+        title: 'Subscribing to something outside: useSyncExternalStore',
+        body: [
+          'In the first example an effect listened to the window and copied its width into the state. This works, but there is a gap: between the first render and the effect the value may already have changed, and you miss it.',
+          { word: ['useSyncExternalStore', 'It is made for exactly this case: a value lives **outside** of React and changes by itself. You tell React how to subscribe and how to read. React does the rest.'] },
+          { lines: { title: 'Is the browser online?', lang: 'jsx', rows: [
+            ['function subscribe(callback) {', 'React hands over a function. Call it whenever something has changed.'],
+            ["  window.addEventListener('online', callback);", 'The browser reports that the network is back.'],
+            ["  window.addEventListener('offline', callback);", 'Or gone.'],
+            ['  return () => {', 'And a function for stopping, as in an effect.'],
+            ["    window.removeEventListener('online', callback);", 'Stop the first one.'],
+            ["    window.removeEventListener('offline', callback);", 'Stop the second one.'],
+            ['  };', 'The end of the cleanup.'],
+            ['}', 'The end.'],
+            ['const online = useSyncExternalStore(', 'In the component:'],
+            ['  subscribe,', 'How to listen. Written **outside** of the component, so that it stays the same function.'],
+            ['  () => navigator.onLine,', 'How to read the value now.'],
+            ['  () => true', 'What applies on the server, where there is no `navigator`.'],
+            [');', 'The end.']
+          ] } },
+          'React reads the value during the render, compares it after each report, and renders only if it is different. It also checks directly after the first render whether something has changed in the meantime. So the gap is closed.',
+          '**One trap:** the reading function must return the **same** value as long as nothing has changed. `() => ({ online: navigator.onLine })` creates a new object each time. React believes that something has changed, and never stops rendering.',
+          'Libraries such as Zustand and Redux use this hook inside. You write it yourself for things of the browser: the online state, `matchMedia`, or the history.',
+          { think: { q: 'When is an effect with `setState` still right for a subscription?', a: 'If the values come as **events** and there is nothing that you could read at any time, for example messages of a chat. There you collect them in the state.' } }
         ]
       }
     ],
@@ -150,7 +194,8 @@
       { wrong: 'No cleanup for a timer, a listener or a connection.', right: 'Whoever starts something also stops it.' },
       { wrong: '`useEffect(async () => { … })`', right: 'Write an async function inside and call it.' },
       { wrong: 'An effect that calculates state from other state.', right: 'Calculate it directly in the component.' },
-      { wrong: 'An effect without a list that sets state.', right: 'This can become an endless loop: render, effect, set, render.' }
+      { wrong: 'An effect without a list that sets state.', right: 'This can become an endless loop: render, effect, set, render.' },
+      { wrong: 'An effect of the child uses something that the parent creates in its effect.', right: 'Child effects run first. Pass it down through the state.' }
     ],
     say: [
       'An effect connects my component with something outside of React. It runs after the commit. Without a dependency array it runs after every render, with an empty one only at the start, and otherwise when one of the values is different.',
@@ -161,7 +206,9 @@
       ['How do you stop an old answer from overwriting a new one?', 'With an `ignore` flag that the cleanup sets, or with an `AbortController`.'],
       ['What is the difference between `useEffect` and `useLayoutEffect`?', 'The second one runs before the user sees the page. I need it only for measuring and moving.'],
       ['An effect needs an object from the props, and runs every time. What do you do?', 'I take the simple values out of it, and put those in the list: `const { id } = options`.'],
-      ['How do you load data without an effect?', 'With a library such as TanStack Query, or on the server if the framework can do it.']
+      ['How do you load data without an effect?', 'With a library such as TanStack Query, or on the server if the framework can do it.'],
+      ['In which order do effects of parent and child run?', 'The child first, then the parent, because an effect runs when a component is finished. At a change, all cleanups come before all new setups.'],
+      ['What is `useSyncExternalStore` for?', 'For reading a value outside of React that changes by itself. I give it a subscribe and a read function. It closes the gap between the first render and the effect.']
     ],
     quiz: [
       ['What does `[]` mean?', 'The effect runs only after the first render.'],
@@ -169,7 +216,9 @@
       ['Which values belong in the list?', 'All values from the component that the effect uses.'],
       ['Why does the counter with `setCount(count + 1)` and `[]` stop at 1?', 'The function always sees the `count` of the first render, so 0.'],
       ['You want to show the sum of a list. Do you need an effect?', 'No. Calculate it in the component.'],
-      ['What runs first when `id` changes: the cleanup or the new setup?', 'The cleanup.']
+      ['What runs first when `id` changes: the cleanup or the new setup?', 'The cleanup.'],
+      ['Whose effect runs first, that of the parent or of the child?', 'That of the child.'],
+      ['What must the read function of `useSyncExternalStore` never do?', 'Return a new object each time, although nothing has changed.']
     ],
     takeaways: [
       'An effect is for things outside of React.',
@@ -250,7 +299,8 @@
     sources: [
       ['React Docs: Synchronizing with Effects', 'https://react.dev/learn/synchronizing-with-effects'],
       ['React Docs: You Might Not Need an Effect', 'https://react.dev/learn/you-might-not-need-an-effect'],
-      ['React Docs: useEffect', 'https://react.dev/reference/react/useEffect']
+      ['React Docs: useEffect', 'https://react.dev/reference/react/useEffect'],
+      ['React Docs: useSyncExternalStore', 'https://react.dev/reference/react/useSyncExternalStore']
     ],
     portal: {
       good: ['The array lists what the effect reads: none means every render, `[]` once per mount, `[a]` when `a` differs. Cleanup runs before each new run and on removal.', 'Do not use effects for calculated values, reactions to clicks, or resetting state. Guard requests with an ignore flag.'],

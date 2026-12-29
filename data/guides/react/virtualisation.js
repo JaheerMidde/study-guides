@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'How do you render a list of 10,000 rows?',
     concepts: ['react', 'performance', 'rendering', 'virtualisation'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can show a list with 10,000 rows without a slow page, and you know what this costs and when something simpler is enough.',
     ask: ['Why is it slow to put **10,000 rows** into the page?', 'Show the **calculation**: from `scrollTop` to the rows that must exist.', 'What changes if the rows have **different heights**?', 'What does a virtual list **break**, and when do you take pages or `content-visibility` instead?'],
     plain: 'Nobody sees 10,000 rows at the same time. So why should the browser build them all?',
@@ -25,7 +25,8 @@
       need: 'The trick is a small calculation with division. We do it once by hand, then it becomes code.'
     },
     words: [
-      ['Virtual list', 'A list in which only the visible rows really exist.'], ['DOM', 'All elements of the page in the memory of the browser.'], ['scrollTop', 'How many pixels a box is scrolled down.'], ['Spacer', 'An empty element with the height of the whole list.'], ['Overscan', 'A few extra rows above and below as a reserve.'], ['Estimate', 'A guessed height, until the real one has been measured.'], ['content-visibility', 'A line of CSS with which the browser skips what cannot be seen.']
+      ['Virtual list', 'A list in which only the visible rows really exist.'], ['DOM', 'All elements of the page in the memory of the browser.'], ['scrollTop', 'How many pixels a box is scrolled down.'], ['Spacer', 'An empty element with the height of the whole list.'], ['Overscan', 'A few extra rows above and below as a reserve.'], ['Estimate', 'A guessed height, until the real one has been measured.'], ['content-visibility', 'A line of CSS with which the browser skips what cannot be seen.'],
+      ['Sticky header', 'A heading that stays at the top as long as its group is visible.']
     ],
     big: [
       { figure: 'window' },
@@ -72,6 +73,24 @@
           { stepper: 'scroll' },
           'One detail matters: do not store `scrollTop`, but the **number of the first row**. It changes only every 40 pixels. If the state gets the same number again, React does not render.',
           { think: { q: 'Which `key` does a row get: the index or its id?', a: 'Its id. Otherwise a checkbox or a typed text moves to the wrong row when you sort or insert something.' } }
+        ]
+      },
+      {
+        title: 'Headings that stay at the top',
+        body: [
+          'An address book has groups: A, B, C. The letter should stay at the top while its names scroll past. In a normal list, one line of CSS does it: `position: sticky; top: 0`.',
+          { word: ['Sticky header', 'In a virtual list this fails for two reasons. The rows are `position: absolute`, so `sticky` has no effect on them. And worse: the heading "A" is **far above**. It is removed as soon as it leaves the window.'] },
+          'So calculate which heading is needed at the moment, and render it **in addition** to the visible rows:',
+          { play: { id: 'sticky', title: 'Try it: which heading stands at the top?', task: 'What appears at first = 2? And why does the list go through the headings from the back?', js: "const rows = ['A', 'Asha', 'Amit', 'B', 'Bina', 'Balu', 'Bela', 'C', 'Chitra'];\nconst headings = rows.flatMap((r, i) => r.length === 1 ? [i] : []);\nconsole.log('headings at', headings.join(', '));\n\nconst activeHeading = first => headings.findLast(i => i <= first);\n\nfor (const first of [0, 2, 4, 8]) {\n  const at = activeHeading(first);\n  console.log('first visible row', first, '(' + rows[first] + ') -> at the top:', rows[at]);\n}" } },
+          { lines: { title: 'In the list', lang: 'jsx', rows: [
+            ['const heading = activeHeading(first);', 'The last heading that is not behind the first visible row.'],
+            ['const wanted = new Set([heading, ...visible]);', 'Always create it as well, even if it is far away.'],
+            ["style={i === heading ? { position: 'sticky', top: 0, zIndex: 1 } : { position: 'absolute', top: i * ROW }}", 'The active one sticks. All others lie at their calculated place.']
+          ] } },
+          'It must also stand **first** in the page, before the absolute rows. Otherwise `sticky` calculates its place from the wrong position. And it needs a background colour, or the names shine through.',
+          'TanStack Virtual has an option for exactly this: `rangeExtractor`. You get the visible range and return the numbers that you want to have, so with the heading added.',
+          'For a **table** the head is simpler. It stands outside of the virtual rows, at the beginning of the scroll box, and is always there. There `position: sticky` works as usual.',
+          { think: { q: 'With many headings (10,000 groups), what do you improve in `findLast`?', a: 'It goes through all of them each time. The list is sorted, so a binary search needs only about 14 steps.' } }
         ]
       },
       {
@@ -135,7 +154,8 @@
       { wrong: 'Storing `scrollTop` in the state.', right: 'Then it renders at every pixel. Store the number of the first row.' },
       { wrong: 'The index as the `key`.', right: 'Use the id, otherwise state gets into the wrong row.' },
       { wrong: 'A lot of reserve is always better.', right: 'Then you draw too much again. Begin with 5.' },
-      { wrong: 'It scrolls smoothly, so it is finished.', right: 'Test keyboard, search, printing and going back.' }
+      { wrong: 'It scrolls smoothly, so it is finished.', right: 'Test keyboard, search, printing and going back.' },
+      { wrong: 'Only `position: sticky` on the headings of a virtual list.', right: 'The heading is removed once it is out of view. Calculate the active one, and always render it.' }
     ],
     say: [
       'First I ask whether somebody really needs 10,000 rows in one list. Often a search with pages is better, because every page has an address and Ctrl+F works.',
@@ -146,7 +166,8 @@
       ['How do you jump to row 5,000?', '`box.scrollTop = 5000 * ROW`. With different heights: jump to the estimate, measure, and correct.'],
       ['Should the rows be wrapped in `memo`?', 'Yes, if they are expensive. When scrolling by one row, 20 of 21 rows stay the same.'],
       ['Is a scroll listener not slow?', 'React registers it in a way that does not hold up the scrolling. And we calculate only one division.'],
-      ['How would you test it?', 'The calculation as a function with a few numbers. And in the browser: jump to the end, and count the elements.']
+      ['How would you test it?', 'The calculation as a function with a few numbers. And in the browser: jump to the end, and count the elements.'],
+      ['How do you build sticky group headings in a virtual list?', 'I calculate the last heading before the first visible row, always render it as well, and make only this one sticky. In TanStack Virtual this goes into `rangeExtractor`.']
     ],
     quiz: [
       ['`scrollTop` 800, row height 40: what is the first row?', '20.'],
@@ -154,7 +175,8 @@
       ['What is the reserve for?', 'Against empty places when scrolling quickly.'],
       ['Why does Ctrl+F not find everything?', 'The other rows do not exist in the page.'],
       ['What do you do with different heights?', 'Estimate, measure, correct, or simply take a library.'],
-      ['What is the advantage of `content-visibility`?', 'All elements exist, so search and printing work.']
+      ['What is the advantage of `content-visibility`?', 'All elements exist, so search and printing work.'],
+      ['Why does a sticky heading disappear in a virtual list?', 'Its row is removed from the page as soon as it is outside of the window.']
     ],
     takeaways: [
       'Create only what is visible.',

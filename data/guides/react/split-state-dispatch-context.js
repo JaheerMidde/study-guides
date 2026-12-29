@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Split state and dispatch contexts so action-only components stop re-rendering',
     concepts: ['react', 'context', 'performance', 'state'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why buttons render that show nothing new, and stop it with two contexts instead of one.',
     ask: ['Why does an "Add" button render again at every change of the cart, if both use one context?', 'How do **two** contexts help, one for the state and one for `dispatch`?', 'Why do you also need **`children`** for this?', 'When is a store such as Zustand or Redux the better choice?'],
     plain: 'A button only sends something. Why does it render again whenever something changes somewhere else?',
@@ -75,15 +75,24 @@
         ]
       },
       {
+        title: 'Count it: what does the split save?',
+        body: [
+          'Let us count both versions with a small model. 60 buttons only send, 1 display reads:',
+          { play: { id: 'count', title: 'Try it: count the renders', task: 'Set `buttons` to 3 and `clicks` to 1. Is the split still worth it?', js: "const buttons = 60, displays = 1, clicks = 10;\n\nfunction createContext() {\n  const readers = [];\n  let value;\n  return {\n    read: count => readers.push(count),\n    set(next) {\n      const renders = Object.is(value, next) ? 0 : readers.reduce((a, b) => a + b, 0);\n      value = next;\n      return renders;\n    },\n  };\n}\nconst dispatch = () => {};\n\nconst one = createContext();\none.read(buttons); one.read(displays);\nlet together = 0;\nfor (let i = 0; i < clicks; i++) together += one.set({ state: i, dispatch });\n\nconst state = createContext(), send = createContext();\nstate.read(displays); send.read(buttons);\nsend.set(dispatch);                       // the very first time\nlet split = 0;\nfor (let i = 0; i < clicks; i++) split += state.set({ items: i }) + send.set(dispatch);\n\nconsole.log('one context: ', together, 'renders');\nconsole.log('two contexts:', split, 'renders');" } },
+          'With many senders and few readers, the difference is large. With three buttons nobody notices it. So this is the first question before you rebuild anything: **how many** components only send?',
+          { think: { q: 'What if there are 60 readers and one single sender?', a: 'Then the split saves one render out of 61. The readers are the problem, and for this you need smaller parts of the state: selectors.' } }
+        ]
+      },
+      {
         title: 'Hide it behind hooks',
         body: [
           'Nobody outside should know how many contexts there are. So offer two hooks, and nothing else:',
           { lines: { title: 'Two small hooks', lang: 'jsx', rows: [
-            ['export function useCart() {', ''],
-            ['  const state = useContext(CartStateContext);', ''],
+            ['export function useCart() {', 'The only way in from outside.'],
+            ['  const state = useContext(CartStateContext);', 'Read the context.'],
             ["  if (state === null) throw new Error('useCart needs a <CartProvider>');", 'A clear message instead of "cannot read properties of null".'],
-            ['  return state;', ''],
-            ['}', ''],
+            ['  return state;', 'Everything is fine.'],
+            ['}', 'The end.'],
             ['export function useCartDispatch() { … }', 'The same for `dispatch`.']
           ] } },
           'If you later change to a store, you change only this file.',

@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Tabs',
     concepts: ['react', 'accessibility', 'aria', 'keyboard', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '30 min', needs: ['Click and arrow keys change the tab', 'Only the active tab is in the Tab order', 'Tab and panel are connected', 'Panels keep or lose their state on purpose'], hints: ['Keep one id in state: the active tab.', 'The roles are `tablist`, `tab` and `tabpanel`. Connect each tab to its panel with ids.', 'Only the active tab has `tabIndex={0}`, the others have `-1`. The arrow keys move the focus and the choice.'] },
     goal: 'After this guide you can build tabs that work with the arrow keys, and you can explain why only one of them can be reached with the Tab key.',
     ask: ['Build tabs. A **click** and the **arrow keys** must change the page.', 'Which **roles and attributes** does each part need, and where does the **Tab key** go?', 'Should a tab open when it gets the focus, or only on **Enter**?', 'What happens to half-typed **text** when the user changes the tab?'],
@@ -121,6 +121,23 @@
           'Both are right in some cases. The important thing is that you decide **on purpose** and say it in the interview. For forms: keep them. For large pages: draw a page when it is opened for the first time, and keep it from then on.',
           { think: { q: 'What do you use if the tabs should have an address of their own, such as `/settings/profile`?', a: 'Then they are not tabs but a navigation. Use links in a `<nav>` with `aria-current="page"`. The Back button then works too.' } }
         ]
+      },
+      {
+        title: 'Tabs that one can close',
+        body: [
+          'In an editor or a browser, a tab has a small cross. The state then changes from a fixed list to a list that can shrink. One question decides everything: **which tab is active afterwards**, and where is the focus?',
+          { play: { id: 'close', title: 'Try it: who takes over?', task: 'Guess all four results. What must the page show if the last tab is closed?', js: "function close(state, id) {\n  const i = state.ids.indexOf(id);\n  const ids = state.ids.filter(x => x !== id);\n  if (id !== state.active) return { ids, active: state.active };   // another one: nothing changes\n  return { ids, active: ids[i] ?? ids[i - 1] ?? null };             // right neighbour, else left, else none\n}\n\nconst start = { ids: ['a', 'b', 'c'], active: 'b' };\nconsole.log('close b:', close(start, 'b').active);\nconsole.log('close a:', close(start, 'a').active);\nconsole.log('close c, active c:', close({ ...start, active: 'c' }, 'c').active);\nconsole.log('close the only one:', close({ ids: ['a'], active: 'a' }, 'a').active);" } },
+          { lines: { title: 'Why ids[i]?', lang: 'js', rows: [
+            ['state.ids.indexOf(id)', 'The place **before** removing. Afterwards you no longer know it.'],
+            ['ids[i]', 'In the shorter list, the right neighbour has moved up to exactly this place.'],
+            ['?? ids[i - 1]', 'There was none on the right: take the left one.'],
+            ['?? null', 'No tab left. Show something for this case.']
+          ] } },
+          '**The cross must not be a button inside the button.** A `<button>` in a `<button>` is not allowed in HTML, and inside `role="tab"` a screen reader does not find it. Put the cross **beside** the tab in the row, for the mouse, with `tabIndex={-1}` and a name such as "Close Reviews".',
+          'For the keyboard there is the **Delete** key on the focused tab. This is what the W3C recommends. Say so to the user, for example with `aria-description="Press Delete to close"`.',
+          'After closing, put the **focus** on the new active tab. Otherwise it is lost with the removed button, and the next Tab key begins at the top of the page.',
+          { think: { q: 'The user closes a tab with half-typed text. What do you do?', a: 'Do not delete it silently. Ask only if there is something unsaved, or offer "Undo" for a few seconds, as browsers do with Ctrl+Shift+T.' } }
+        ]
       }
     ],
     deeper: [
@@ -152,7 +169,8 @@
       { wrong: 'Changing the page with an arrow key, but not the focus.', right: 'Move both, or the user loses their place.' },
       { wrong: '`(i - 1) % n` for going left.', right: 'At 0 this gives -1. Write `(i - 1 + n) % n`.' },
       { wrong: 'Tabs for the main menu of a website.', right: 'These are links to pages. Use `<nav>`.' },
-      { wrong: 'Losing typed text without thinking about it.', right: 'Decide on purpose: keep the page with `hidden`, or drop it.' }
+      { wrong: 'Losing typed text without thinking about it.', right: 'Decide on purpose: keep the page with `hidden`, or drop it.' },
+      { wrong: 'A cross as a button inside the tab button.', right: 'Put it beside the tab, and support the Delete key.' }
     ],
     say: [
       'I store only the id of the active tab. The row has the role tablist, each button the role tab with aria-selected, and each page the role tabpanel. Tab and page are connected by ids.',
@@ -163,7 +181,8 @@
       ['When would you not use tabs?', 'When the user wants to compare the contents, when each page has an address of its own, or on a phone with many tabs. Then an accordion or links are better.'],
       ['How do you test the arrow keys?', 'Put the focus on the first tab, press arrow right, and check which tab is selected, has the focus, and which page is visible.'],
       ['The active tab is removed. What now?', 'I choose the neighbour. I check this while drawing: if the stored id no longer exists, I take the first tab.'],
-      ['How do you load the page only when it is needed?', 'I remember which tabs have already been opened, and draw only those. After that they stay.']
+      ['How do you load the page only when it is needed?', 'I remember which tabs have already been opened, and draw only those. After that they stay.'],
+      ['How do you close a tab?', 'With a button beside it and with the Delete key. If it was the active one, the right neighbour takes over, otherwise the left one, and gets the focus.']
     ],
     quiz: [
       ['What is stored?', 'The id of the active tab.'],
@@ -171,7 +190,8 @@
       ['Which attribute marks the active tab?', '`aria-selected="true"`.'],
       ['Three tabs, the last one is active, arrow right. Which one comes?', 'The first one.'],
       ['When is manual activation better?', 'When the page must be loaded first.'],
-      ['How do you keep the typed text of a hidden page?', 'Do not remove it. Hide it with `hidden`.']
+      ['How do you keep the typed text of a hidden page?', 'Do not remove it. Hide it with `hidden`.'],
+      ['The active tab is closed. Which one becomes active?', 'The right neighbour. If there is none, the left one.']
     ],
     takeaways: [
       'One state: the id of the active tab.',

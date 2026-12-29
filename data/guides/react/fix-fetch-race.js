@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Fix a fetch race: the order details show the wrong order',
     concepts: ['react', 'async', 'hooks', 'reliability'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why a page sometimes shows the wrong data, and repair it with one line or with an `AbortController`.',
     ask: ['Why can clicking order 101 and then quickly 102 end up showing **order 101**?', 'Repair it with **`let ignore = false`**, and with **`AbortController`**.', 'Why can `finally { setLoading(false); }` still be a bug?', 'How do libraries such as TanStack Query avoid all of this?'],
     plain: 'You click on product 2, but product 1 appears. No error message. What happened?',
@@ -64,14 +64,29 @@
         ]
       },
       {
+        title: 'Prove it with a test',
+        body: [
+          'A race that you only see now and then cannot be tested with luck. You have to decide the order **yourself**. For this you need promises that you can finish by hand:',
+          { play: { id: 'test', title: 'Try it: the old answer comes last', wait: 100, task: 'Take out the line with `ignore`. The test must become red.', js: "function byHand() {\n  let finish;\n  const promise = new Promise(done => { finish = done; });\n  return { promise, finish };\n}\n\n// the component, reduced to its logic\nlet page = 'empty', cleanup = () => {};\nfunction show(answer) {\n  cleanup();\n  let ignore = false;\n  answer.promise.then(order => { if (!ignore) page = order; });\n  cleanup = () => { ignore = true; };\n}\n\nasync function test() {\n  const first = byHand(), second = byHand();\n  show(first);                     // click on 101\n  show(second);                    // click on 102\n  second.finish('order 102');      // the new one is quicker\n  first.finish('order 101');       // the old one comes last\n  await null; await null;\n  console.log(page === 'order 102' ? 'green' : 'RED: page shows ' + page);\n}\ntest();" } },
+          { lines: { title: 'What is special about it?', lang: 'js', rows: [
+            ['let finish;', 'We take the function `resolve` out of the promise.'],
+            ['return { promise, finish };', 'So the test holds both: the waiting and the button for ending it. In new browsers this is built in: `Promise.withResolvers()`.'],
+            ["second.finish('order 102');", 'We decide the order. No time, no chance.'],
+            ['await null;', 'Give the `then` functions their turn before we check.']
+          ] } },
+          'A good test must be red once **without** the repair. Otherwise you do not know whether it checks anything at all.',
+          { think: { q: 'Why not simply `setTimeout` with 200 and 50 milliseconds, as in the first example?', a: 'On a slow computer the times can shift, and the test is sometimes red without a reason. Besides, each such test waits for real time.' } }
+        ]
+      },
+      {
         title: 'The loading message has a race too',
         body: [
           'Many add `finally { setLoading(false); }` at the end. `finally` also runs for a **cancelled** request. At that time, the new one is already loading:',
           { ordered: ['Click on 102. Cleanup: request 101 is cancelled.', 'The new effect calls `setLoading(true)`.', 'Now the `finally` of 101 runs: `setLoading(false)`.', 'The spinner disappears, although 102 is still loading.'] },
           { lines: { title: 'The same question again', lang: 'jsx', rows: [
-            ['finally {', ''],
+            ['finally {', 'Runs in every case: after success, after an error and after a cancellation.'],
             ['  if (!signal.aborted) setLoading(false);', 'Only the current run may switch it off.'],
-            ['}', '']
+            ['}', 'The end.']
           ] } },
           'The rule: **no setter after an `await` without a check**. That holds in `try`, in `catch` and in `finally`.',
           { demo: 0 },

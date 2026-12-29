@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Debug a stale closure: a countdown that never goes below 59',
     concepts: ['react', 'hooks', 'closures', 'debugging'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why a timer in React works with an old value, and you know two good repairs.',
     ask: ['Why does this countdown drop from `60` to `59` and stay stuck at `59` forever?', 'Compare `setCount(c => c - 1)` with adding `[count]` to the dependency list.', 'What if the interval also needs to call an `onFinish()` prop?', 'What does `useEffectEvent` (React 19.2) do?'],
     plain: 'The timer runs, but the number no longer changes. What does the timer see?',
@@ -96,6 +96,24 @@
           'For a real countdown, do not count. Remember the **end time**, and calculate the difference with the clock at every tick:',
           { play: { id: 'clock', title: 'Try it: end time instead of ticks', wait: 700, js: "const endAt = Date.now() + 500;\nconst left = () => Math.max(0, Math.ceil((endAt - Date.now()) / 100));\n\nconsole.log('start', left());\n\nsetTimeout(() => console.log('after a long pause', left()), 320);\nsetTimeout(() => console.log('end', left()), 520);", task: 'The timer did not tick in the pause. Why is the number right all the same?' } },
           { think: { q: 'Where should the end time come from if it is about money, for example "reserved for 10 minutes"?', a: 'From the server. The clock on the device of the user can be wrong, and the server decides in the end.' } }
+        ]
+      },
+      {
+        title: 'Find it: three questions',
+        body: [
+          'This bug hides behind many faces. You can find it with three questions that you ask of each function in a component:',
+          { ordered: ['**When is it created?** In which render?', '**When does it run?** In the same render, or much later?', '**Which values from the component does it read?** Can they have changed in between?'] },
+          { table: { title: 'Who runs later?', head: ['Place', 'Runs', 'Danger'], rows: [
+            ['directly in the component', 'at once', 'none'],
+            ['`onClick={() => …}`', 'later, but it is created anew at each render', 'hardly any'],
+            ['after an `await` in a handler', 'seconds later', '**yes**, for everything that you read after the `await`'],
+            ['`setInterval`, `addEventListener` with `[]`', 'as long as the component exists', '**yes**'],
+            ['a function in `useCallback` or `useMemo`', 'until a dependency changes', '**yes**, if one is missing']
+          ] } },
+          'The third row surprises many people. Here nobody has forgotten a list:',
+          { play: { id: 'await', title: 'Try it: old after the await', wait: 400, task: 'The user types on while the draft is being saved. Which text does the last line see? Repair it with a ref.', js: "let text = 'Hel';                                // the state of React\nconst pause = ms => new Promise(done => setTimeout(done, ms));\n\nfunction render() {\n  const seen = text;                             // the snapshot of this render\n  return async function save() {\n    console.log('saving:', seen);\n    await pause(100);\n    console.log('saved. Is it still the same?', seen === text ? 'yes' : 'no, now it is ' + text);\n  };\n}\n\nconst save = render();\nsave();\nsetTimeout(() => { text = 'Hello Asha'; }, 50);  // the user types on" } },
+          'Here the old value is not always wrong. For "What did I save?" the snapshot is even right. It is wrong for "What applies **now**?". So decide for each reading which of the two you mean.',
+          { think: { q: 'After saving you call `setText(\'\')` to empty the field. What happens to what was typed in the meantime?', a: 'It is lost. Better: `setText(t => t === seen ? \'\' : t)`. So the field is only emptied if nothing has been added.' } }
         ]
       }
     ],

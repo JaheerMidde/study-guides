@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'React.memo, useMemo and useCallback: what each one does and when it helps',
     concepts: ['react', 'performance', 'hooks', 'memoization'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can keep `memo`, `useMemo` and `useCallback` apart, and you know when they do nothing at all.',
     ask: ['What is the exact difference between `React.memo`, `useMemo`, and `useCallback`?', 'Why is wrapping a function in `useCallback` pointless when passed to a **plain un-memoized** child?', 'When can memoization actually make an app **slower**?', 'How does the React Compiler change how often you write these manually?'],
     plain: 'React repeats work at every render. Which three tools can skip work, and which one do I need when?',
@@ -88,6 +88,16 @@
         ]
       },
       {
+        title: 'How does useMemo remember?',
+        body: [
+          'There is no magic behind it. React keeps a small note for each hook of a component: the last result, and the dependencies that belonged to it. At the next render it compares the dependencies one by one.',
+          { play: { id: 'own', title: 'Try it: build useMemo yourself', task: 'Call `render` with a new list that has the same content. Is it calculated again?', js: "let note = null;                               // React keeps one per hook\n\nfunction useMemo(calculate, deps) {\n  const same = note && deps.every((d, i) => Object.is(d, note.deps[i]));\n  if (same) return note.value;                  // take the old result\n  note = { value: calculate(), deps };          // calculate, and remember\n  return note.value;\n}\nconst useCallback = (fn, deps) => useMemo(() => fn, deps);\n\nfunction render(list, max) {\n  return useMemo(() => {\n    console.log('  calculating …');\n    return list.filter(n => n <= max);\n  }, [list, max]);\n}\n\nconst list = [3, 9, 5];\nconst a = render(list, 5);\nconst b = render(list, 5);\nconsole.log('same object?', a === b);\nrender(list, 9);" } },
+          'From this you can read three things that otherwise look arbitrary:',
+          { list: ['It remembers only the **last** result. If you switch between two filters, it calculates each time.', 'It compares with `Object.is`, only one level deep. A new list with the same content counts as different.', 'The function that you pass is created at each render in any case. `useCallback` does not save this. It only **gives back** the old one.'] },
+          { think: { q: 'React has one note per hook. How does it know which note belongs to which hook?', a: 'By the order of the calls: first hook, second hook, and so on. That is why hooks must not stand in an `if`. One missing call, and all later ones would get the wrong note.' } }
+        ]
+      },
+      {
         title: 'One gap breaks the chain',
         body: [
           'All parts must fit together. A single new object is enough, and `memo` does nothing:',
@@ -153,7 +163,8 @@
       ['What is the difference between `useMemo` and `memo`?', '`memo` wraps a component from the outside. `useMemo` is a hook inside a component and remembers one value.'],
       ['When is `useCallback` useful without `memo`?', 'When the function is a dependency of an effect, or when a hook of mine returns it.'],
       ['How do you check whether `memo` works?', 'In the Profiler. A skipped component is shown in grey, with "Did not render".'],
-      ['Does the React Compiler make `memo` unnecessary?', 'Mostly. It remembers values and elements by itself. For special cases, for example a dependency of an effect, you can still write it.']
+      ['Does the React Compiler make `memo` unnecessary?', 'Mostly. It remembers values and elements by itself. For special cases, for example a dependency of an effect, you can still write it.'],
+      ['How many results does `useMemo` remember?', 'Only the last one. For several, I need a `Map` of my own or a library for caching.']
     ],
     quiz: [
       ['Which tool remembers a component?', '`memo`.'],
@@ -161,7 +172,8 @@
       ['Why does `useCallback` not help with a normal child?', 'The child does not compare its props. It renders with the parent anyway.'],
       ['`<Row options={{ big: true }} />`, and `Row` is wrapped in `memo`. Is it skipped?', 'No, the object is new at each render.'],
       ['Does a `memo` component render when its own state changes?', 'Yes.'],
-      ['What do you do before you use these tools?', 'Measure, and see whether the state can move down.']
+      ['What do you do before you use these tools?', 'Measure, and see whether the state can move down.'],
+      ['How does `useMemo` compare the dependencies?', 'One by one with `Object.is`, so only one level deep.']
     ],
     takeaways: [
       '`memo`: component. `useMemo`: value. `useCallback`: function.',

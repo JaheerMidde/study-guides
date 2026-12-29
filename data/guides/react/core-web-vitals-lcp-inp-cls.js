@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Core Web Vitals: what LCP, INP and CLS measure, and how to collect them',
     concepts: ['performance', 'web-vitals', 'rum', 'browser'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you know the three numbers with which Google measures a page, and you know where to begin when one of them is bad.',
     ask: ['What do LCP, INP, and CLS measure, and what are the "Good" thresholds for each?', 'Why did **INP** replace **FID**?', 'Why does **lab data** (Lighthouse) often disagree with **field data** (CrUX / RUM)?', 'How do you collect Core Web Vitals reliably in production using JS?'],
     plain: 'How do you measure whether a page feels fast?',
@@ -24,7 +24,9 @@
     },
     words: [
       ['Core Web Vitals', 'Three numbers for the quality of a page: LCP, INP and CLS.'], ['LCP', 'The time until the largest visible content is there.'], ['INP', 'The time until the page shows an answer to a click or a key.'], ['CLS', 'A number for how much the page jumps.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['Lab data', 'Measured on one computer, in a test.'], ['Field data', 'Measured with real users.'], ['p75', 'The value that 75 of 100 visits reach or beat.'],
-      ['Input delay', 'The first part of INP: from the click until the event handler starts, because the main thread is still busy.'], ['Processing time', 'The second part of INP: how long the event handlers run.'], ['Presentation delay', 'The third part of INP: from the end of the handlers until the next frame is on the screen.']
+      ['Input delay', 'The first part of INP: from the click until the event handler starts, because the main thread is still busy.'], ['Processing time', 'The second part of INP: how long the event handlers run.'], ['Presentation delay', 'The third part of INP: from the end of the handlers until the next frame is on the screen.'],
+      ['Session window', 'A group of jumps that follow each other closely. The worst group counts.'],
+      ['FCP', 'The time until anything at all is visible.']
     ],
     big: [
       { figure: 'three' },
@@ -42,6 +44,22 @@
           { word: ['TTFB', 'The first part: how long the server takes to answer.'] },
           { table: { title: 'Which part is long?', head: ['Part', 'Typical reason', 'Repair'], rows: [['Server answer', 'Slow server, redirects', 'Cache, CDN'], ['Waiting for the start', 'JavaScript inserts the image late', 'Put the `<img>` into the HTML'], ['Loading', 'The file is too large', 'Smaller size, AVIF or WebP'], ['Drawing', 'CSS or JavaScript blocks', 'Less of it, `defer`']] } },
           { think: { q: 'The large picture has `loading="lazy"`. Is this good for LCP?', a: 'No. The browser then waits before it loads the picture. Use it only for images further down. For the main picture, use `fetchpriority="high"`.' } }
+        ]
+      },
+      {
+        title: 'FCP: is anything there at all?',
+        body: [
+          { word: ['FCP', 'First Contentful Paint. The time until the browser draws the **first** text or picture. Good is up to 1.8 seconds. It is not one of the three main numbers, but a helper for searching.'] },
+          'FCP and LCP together tell you **where** the time goes. TTFB, FCP and LCP lie one behind the other on the same line:',
+          { table: { title: 'Read the three together', head: ['TTFB', 'FCP', 'LCP', 'What is slow?'], rows: [
+            ['1.8 s', '2.0 s', '2.4 s', 'The **server**. The browser is quick as soon as it has something.'],
+            ['0.3 s', '2.6 s', '2.8 s', '**CSS or JavaScript** in the head. The HTML is there, but may not be drawn.'],
+            ['0.3 s', '0.8 s', '3.9 s', 'The **main picture**: found late, or too large.'],
+            ['0.3 s', '0.6 s', '1.1 s', 'Nothing. Everything is fine.']
+          ] } },
+          { play: { id: 'read', title: 'Try it: which part is long?', task: 'Enter the numbers of your own page. You find them in Lighthouse.', js: "function diagnose({ ttfb, fcp, lcp }) {\n  const parts = {\n    'server (TTFB)': ttfb,\n    'blocked by CSS or JS (FCP - TTFB)': fcp - ttfb,\n    'main content late (LCP - FCP)': lcp - fcp,\n  };\n  const [worst] = Object.entries(parts).sort((a, b) => b[1] - a[1]);\n  return worst[0] + ': ' + worst[1].toFixed(1) + ' s';\n}\n\nconsole.log(diagnose({ ttfb: 1.8, fcp: 2.0, lcp: 2.4 }));\nconsole.log(diagnose({ ttfb: 0.3, fcp: 2.6, lcp: 2.8 }));\nconsole.log(diagnose({ ttfb: 0.3, fcp: 0.8, lcp: 3.9 }));" } },
+          'A loading circle makes FCP look good, although the visitor cannot read anything yet. That is the reason why Google does not judge by FCP, but by LCP.',
+          { think: { q: 'FCP and LCP are exactly the same, 1.2 seconds. Is something wrong with the measurement?', a: 'No. The largest thing was drawn at the first moment, for example a large heading. This is the best case.' } }
         ]
       },
       {
@@ -74,6 +92,22 @@
           { list: ['Images without a size: always write `width` and `height`.', 'Advertisements and videos: reserve the place with `min-height` or `aspect-ratio`.', 'Banners that push everything down: lay them over the page.', 'Fonts that load late: use a similar fallback font.'] },
           'What moves within half a second after a click does not count. The user has expected it.',
           { think: { q: 'Why does a skeleton screen help CLS only if it has the right size?', a: 'If it is smaller than the real content, everything below still jumps when the content appears.' } }
+        ]
+      },
+      {
+        title: 'How the jumps are added up',
+        body: [
+          'First one single jump. The browser calculates two shares of the visible window and multiplies them: how much **area** was affected, and how **far** it moved.',
+          { lines: { title: 'An example: a banner of 25 % pushes a block of 50 % down', lang: 'text', rows: [
+            ['affected area: 0.75', 'The block took up 50 % before. Together with its new place, 75 % are affected.'],
+            ['distance: 0.25', 'It moved by a quarter of the height.'],
+            ['0.75 × 0.25 = 0.1875', 'So this one jump alone is over the good limit of 0.1.']
+          ] } },
+          'What if there are several? At first all of them were simply added up. This was unfair to pages that stay open for hours, such as a mailbox. So today it is done in groups:',
+          { word: ['Session window', 'Jumps with less than **1 second** between them belong to one group. A group lasts **5 seconds** at most. The sum of the **worst** group is the CLS of the page.'] },
+          { play: { id: 'win', title: 'Try it: calculate CLS', task: 'Move the third jump from 9.0 to 2.5. Why does the CLS rise, although no jump became larger?', js: "const shifts = [                       // time in seconds, size\n  { at: 1.0, size: 0.06 },\n  { at: 1.8, size: 0.03 },\n  { at: 9.0, size: 0.05 },\n];\n\nlet worst = 0, sum = 0, start = -Infinity, last = -Infinity;\nfor (const { at, size } of shifts) {\n  const sameGroup = at - last < 1 && at - start < 5;\n  if (!sameGroup) { sum = 0; start = at; }        // a new group begins\n  sum += size;\n  last = at;\n  worst = Math.max(worst, sum);\n  console.log(at.toFixed(1) + ' s', sameGroup ? 'same group' : 'new group ', 'sum', sum.toFixed(2));\n}\nconsole.log('CLS =', worst.toFixed(2));\nconsole.log('all added up:', shifts.reduce((s, x) => s + x.size, 0).toFixed(2));" } },
+          'This helps you when searching. Do not look at all jumps of the visit. Find the **one** group that decides, and repair what happens in those few seconds. Mostly it is the loading of the page.',
+          { think: { q: 'A page loads more articles while you scroll, and each time there is a small jump of 0.04. Can this become bad?', a: 'Yes, if you scroll quickly. Then the jumps lie less than a second apart and count as one group: after three of them, the limit of 0.1 is passed.' } }
         ]
       },
       {
@@ -148,7 +182,9 @@
       ['The picture is small, but LCP is 4 seconds. Where do you look?', 'At the four parts: is the server slow, is the picture found late, or is the drawing blocked?'],
       ['How do you improve INP?', 'I show something at once, split long work into pieces, and load scripts of other companies later or not at all.'],
       ['What is the difference between TBT and INP?', 'TBT is measured in the lab while the page loads. INP is measured with real clicks.'],
-      ['How do you prevent it from getting worse again?', 'With limits in the build, for example for the size of the JavaScript, and by watching the field data after each release.']
+      ['How do you prevent it from getting worse again?', 'With limits in the build, for example for the size of the JavaScript, and by watching the field data after each release.'],
+      ['How is CLS calculated from several jumps?', 'Jumps with less than one second between them form a session window, of at most five seconds. The window with the largest sum is the CLS.'],
+      ['What does FCP tell you that LCP does not?', 'Where the time goes. If FCP is late, CSS or JavaScript is blocking. If FCP is early and LCP late, the main content is the problem.']
     ],
     quiz: [
       ['Which number belongs to "The page jumps"?', 'CLS.'],
@@ -156,7 +192,9 @@
       ['Up to which value is INP good?', '200 milliseconds.'],
       ['What does p75 of 2 seconds mean?', '75 of 100 visits needed 2 seconds or less.'],
       ['Why does Lighthouse not show INP in its normal test?', 'Nobody clicks there. It shows TBT.'],
-      ['How do you prevent an image from causing a jump?', 'Write `width` and `height`.']
+      ['How do you prevent an image from causing a jump?', 'Write `width` and `height`.'],
+      ['Two jumps lie 3 seconds apart. Are they added up?', 'No. They belong to different session windows.'],
+      ['TTFB 0.3 s, FCP 2.6 s. What do you suspect?', 'CSS or JavaScript that blocks the drawing.']
     ],
     takeaways: [
       'LCP: is it here? INP: does it answer? CLS: does it stay still?',
@@ -208,7 +246,9 @@
       ['web.dev: Web Vitals', 'https://web.dev/articles/vitals'],
       ['web.dev: Interaction to Next Paint (INP)', 'https://web.dev/articles/inp'],
       ['web.dev: LCP and its four parts', 'https://web.dev/articles/optimize-lcp'],
-      ['GitHub: the web-vitals library', 'https://github.com/GoogleChrome/web-vitals']
+      ['GitHub: the web-vitals library', 'https://github.com/GoogleChrome/web-vitals'],
+      ['web.dev: Cumulative Layout Shift (CLS)', 'https://web.dev/articles/cls'],
+      ['web.dev: First Contentful Paint (FCP)', 'https://web.dev/articles/fcp']
     ],
     portal: { good: ['At the p75 of real visits: LCP up to 2.5 s, INP up to 200 ms (it replaced FID), CLS up to 0.1.', 'Split LCP and INP into parts before repairing. Send values with `sendBeacon` when the page is hidden.'], code: { lang: 'javascript', tags: ['performance', 'web-vitals', 'rum'], src: 'import { onCLS, onINP, onLCP } from \'web-vitals/attribution\';\nonLCP(add); onINP(add); onCLS(add); // queue the latest value\ndocument.addEventListener(\'visibilitychange\', () => {\n  if (document.visibilityState === \'hidden\') flush(); // navigator.sendBeacon\n});' } },
   });

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'What are the rules of hooks, and why?',
     concepts: ['react', 'hooks', 'internals', 'fiber'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you know the two rules of hooks, can explain the reason with a small picture, and repair each typical mistake.',
     ask: ['What are the **two rules** of hooks?', '**Why** may a hook not stand inside an `if`, in a loop or after an early `return`?', 'How do you **repair** code that does it anyway?', 'Why may **`use`** be called in conditions?'],
     plain: 'Why does React complain if you write `useState` inside an `if`?',
@@ -42,6 +42,22 @@
           'We can rebuild this in a few lines:',
           { play: { id: 'mini', title: 'Try it: a tiny useState', wait: 100, js: "const slots = [];\nlet position = 0;\n\nfunction useState(start) {\n  const mine = position++;\n  if (!(mine in slots)) slots[mine] = start;\n  const set = value => { slots[mine] = value; };\n  return [slots[mine], set];\n}\n\nfunction Profile() {\n  const [name, setName] = useState('Asha');\n  const [city, setCity] = useState('Pune');\n  console.log(name, city);\n  return { setName, setCity };\n}\n\nfunction render() { position = 0; return Profile(); }\n\nconst actions = render();\nactions.setCity('Delhi');\nrender();\nconsole.log('slots:', slots.join(', '));", task: 'Swap the two `useState` lines only for the second render. (Hint: use an `if` with a counter.) What is printed?' } },
           { think: { q: 'Why does `render` set `position` back to 0?', a: 'So that the first hook reads slot 0 again. Each render counts from the beginning.' } }
+        ]
+      },
+      {
+        title: 'And how does an effect use its slot?',
+        body: [
+          'A slot holds more than the value of `useState`. Each kind of hook puts down what it needs the next time:',
+          { table: { title: 'What lies in the slot?', head: ['Hook', 'Contents'], rows: [
+            ['`useState`', 'the value, and changes that are still waiting'],
+            ['`useRef`', 'the object `{ current: … }`'],
+            ['`useMemo`, `useCallback`', 'the last result and its dependencies'],
+            ['`useEffect`', 'the dependencies of last time and the cleanup function'],
+            ['`useContext`, `use`', 'nothing. They read from outside.']
+          ] } },
+          { play: { id: 'effect', title: 'Try it: a tiny useEffect', task: 'Change the id in the third render. What is printed?', js: "const slots = [];\nlet position = 0;\n\nfunction useEffect(setup, deps) {\n  const mine = position++;\n  const old = slots[mine];\n  const same = old && deps.every((d, i) => Object.is(d, old.deps[i]));\n  if (same) return;                       // nothing has changed: leave it alone\n  old?.cleanup?.();                       // stop the old one\n  slots[mine] = { deps, cleanup: setup() };   // start, and remember how to stop\n}\n\nfunction Room({ id }) {\n  useEffect(() => {\n    console.log('connect', id);\n    return () => console.log('disconnect', id);\n  }, [id]);\n}\n\nconst render = props => { position = 0; Room(props); };\nrender({ id: 1 });\nrender({ id: 1 });\nrender({ id: 2 });" } },
+          'Now imagine that this effect gets the slot of another hook by mistake. It would compare its dependencies with those of somebody else, and call the wrong cleanup. A connection would stay open, and nobody would see why.',
+          { think: { q: 'React itself runs effects only after the page has been changed. What would our tiny version have to do for this?', a: 'Not call `setup` at once, but put it on a list, and work the list off after the render. The principle with the slots stays the same.' } }
         ]
       },
       {
