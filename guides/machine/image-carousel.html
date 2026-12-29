@@ -440,8 +440,16 @@ var Guide = (function () {
       // Without a doctype the browser would switch to its old layout rules.
       return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
     }
-    function run() { frame.setAttribute('srcdoc', page()); }
-    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
     function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
     if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
     Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
