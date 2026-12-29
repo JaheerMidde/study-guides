@@ -358,11 +358,12 @@ const TRACK_ROADMAPS = {
   ts: {
     code: 'ts',
     headline: 'TypeScript, explained from zero',
-    intro: '6 focused guides from any/unknown/never to discriminated unions, types from values, generic React components, branded Zod APIs and conditional/mapped types.',
+    intro: '7 focused guides from any/unknown/never to discriminated unions, types from values, generic React components, branded Zod APIs and conditional/mapped types.',
     cols: { Easy: 'Easy: top & bottom types', Medium: 'Medium: everyday TS', Hard: 'Hard: React & type-level' },
     sections: { Easy: 'Easy: the safety basics', Medium: 'Medium: narrowing and deriving types', Hard: 'Hard: typing React, Zod and type-level code' },
     caption: 'Each arrow means "read this one first". Knowing unknown and never unlocks narrowing, which pairs with typeof/keyof to power React generics, Zod validation and conditional types.',
     labels: {
+      'tsconfig-declarations': "tsconfig & .d.ts",
       'unknown': 'any, unknown, never',
       'ts-narrowing-unions': 'Narrowing & unions',
       'ts-types-from-values': 'Types from values',
@@ -371,6 +372,8 @@ const TRACK_ROADMAPS = {
       'ts-conditional-mapped-types': 'Conditional & mapped'
     },
     edges: [
+      ['unknown', 'tsconfig-declarations'],
+
       ['unknown', 'ts-narrowing-unions'],
       ['unknown', 'ts-types-from-values'],
       ['ts-narrowing-unions', 'ts-branded-zod'],

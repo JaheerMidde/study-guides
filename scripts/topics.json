@@ -4414,5 +4414,43 @@
    "Icon buttons and visually hidden text": "visually-hidden",
    "Landmarks": "Landmarks"
   }
+ },
+ "tsconfig-declarations": {
+  "topics": {
+   "Common compilerOptions: target, lib, module, jsx": [
+    "\"target\"",
+    "\"lib\"",
+    "\"module\"",
+    "\"jsx\""
+   ],
+   "moduleResolution bundler": "moduleResolution",
+   "noEmit: bundler builds, tsc checks": [
+    "noEmit",
+    "tsc --noEmit"
+   ],
+   "strict and the checks it turns on": [
+    "strictNullChecks",
+    "noImplicitAny"
+   ],
+   "noUncheckedIndexedAccess": "noUncheckedIndexedAccess",
+   "verbatimModuleSyntax and import type": [
+    "verbatimModuleSyntax",
+    "import type"
+   ],
+   "skipLibCheck": "skipLibCheck",
+   "Declaration files and @types": [
+    "\\.d\\.ts",
+    "@types"
+   ],
+   "declare module for untyped libraries and assets": [
+    "declare module",
+    "\\*\\.svg"
+   ],
+   "declare global for Window": [
+    "declare global",
+    "interface Window"
+   ],
+   "Path aliases": "paths"
+  }
  }
 }

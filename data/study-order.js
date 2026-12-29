@@ -65,7 +65,7 @@ const STUDY_ORDER = [
   ]],
   ['TypeScript', [
     'ts-narrowing-unions', 'ts-types-from-values', 'ts-typing-react', 'ts-branded-zod',
-    'ts-conditional-mapped-types'
+    'ts-conditional-mapped-types', 'tsconfig-declarations'
   ]],
   ['HTML and CSS', [
     'semantic-html-landmarks', 'box-model', 'display-types', 'specificity', 'specificity-calculation',
