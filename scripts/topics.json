@@ -4590,5 +4590,32 @@
    "Blocking clicks while busy": "busy",
    "Accessible buttons with aria-pressed": "aria-pressed"
   }
+ },
+ "shopping-cart": {
+  "topics": {
+   "Store id and quantity only": "Line item",
+   "Derived subtotal and total": [
+    "Derived state",
+    "totals\\("
+   ],
+   "Cart reducer with add, setQty, remove": [
+    "Reducer",
+    "setQty"
+   ],
+   "Quantity limits in the reducer": "Math.min",
+   "Money in minor units": [
+    "Minor units",
+    "0.30000000000000004"
+   ],
+   "Formatting with Intl.NumberFormat": "Intl.NumberFormat",
+   "Rounding the discount once": "Math.round",
+   "Persisting to localStorage with a versioned key": [
+    "Persistence",
+    "cart:v1"
+   ],
+   "Lazy initial state": "useReducer\\(cartReducer, undefined, load\\)",
+   "Server recalculates at checkout": "server",
+   "Keys are product ids": "index"
+  }
  }
 }

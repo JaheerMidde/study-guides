@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Shopping Cart · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/shopping-cart">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">shopping-cart</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 182 of 376</span><span class="tag chip id-chip">shopping-cart</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/usereducer">useReducer</a><a class="tag chip concept-chip" href="../../index.html#/tag/derived-state">derived state</a><a class="tag chip concept-chip" href="../../index.html#/tag/money">money</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Shopping Cart</h1>
+  <p class="lede">After this guide you can build a shopping cart with a reducer, keep totals correct by deriving them, handle money without rounding errors, and save the cart in localStorage.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a <b>product list</b> and a <b>cart</b>: add, change quantity, remove.</li><li>Show a <b>subtotal</b>, apply a <b>discount code</b>, and show the <b>total</b>.</li><li>Where does each piece of data live, and how do you avoid <b>wrong totals</b>?</li></ol></div>
+    <h3>What you should build</h3><ul><li>A product list with Add to cart</li><li>A cart with quantity buttons and Remove</li><li>Subtotal, discount code and total that are always right</li><li>The cart survives a page reload</li></ul><p>In an interview you have about 40 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/shopping-cart">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Store only ids and quantities in the cart, and look up prices from the products.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Put all cart changes in one reducer.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>Keep money in whole cents and format only when showing it.</p></details></div>
+    <p>In everyday words: <em>“I can add items to a list. But my totals sometimes show 0.30000000000000004, and when I change a price the cart still shows the old one. What is the clean way?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know <code>useState</code>, <code>useEffect</code>, and how to render lists with keys.</p><p>Two ideas carry this task: <b>store the smallest state</b> and calculate the rest, and <b>keep money in whole cents</b>.</p><p>It helps to read <a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> and <a href="../machine/counter-quantity-stepper.html">Counter / Quantity Stepper (step, min, max)</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Line item</dt><dd>One row in the cart: a product id and a quantity.</dd></div><div><dt>Reducer</dt><dd>A pure function <code>(state, action) =&gt; newState</code> that holds every rule for changing the cart.</dd></div><div><dt>Derived state</dt><dd>Values such as the subtotal that you calculate from the cart and products, instead of storing them.</dd></div><div><dt>Minor units</dt><dd>Money as whole numbers of the smallest coin, such as cents or paise, so 19.99 is stored as 1999.</dd></div><div><dt>Persistence</dt><dd>Saving the cart so it is still there after a reload, here in <code>localStorage</code>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-shopping-cart-data"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Stored and derived"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="shopping-cart-data-t shopping-cart-data-d" preserveAspectRatio="xMidYMid meet">
+  <title id="shopping-cart-data-t">Stored and derived</title><desc id="shopping-cart-data-d">Products hold name and price. The cart holds id and quantity. Totals are calculated from both.</desc><rect class="f-blue" x="10" y="15" width="150" height="54" rx="8"/><text class="d-bold d-mid" x="85" y="38">products</text><text class="d-dim d-small d-mid" x="85" y="56">id, name, priceCents</text><rect class="f-green" x="10" y="85" width="150" height="54" rx="8"/><text class="d-bold d-mid" x="85" y="108">cart</text><text class="d-dim d-small d-mid" x="85" y="126">id, qty, code</text><path class="d-arrow" d="M164 42 L196 70"/><path class="d-arrow" d="M164 112 L196 84"/><rect class="f-yellow" x="200" y="50" width="150" height="54" rx="8"/><text class="d-bold d-mid" x="275" y="73">totals()</text><text class="d-dim d-small d-mid" x="275" y="91">subtotal, discount, total</text></svg></div>
+  <figcaption>Two small sources, one calculated result.</figcaption></figure><p>The cart never stores a price or a total. It stores <b>what</b> and <b>how many</b>. Everything with a number in it is calculated when you render.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: The smallest state</h3><div class="new-word"><p><b>Line item:</b> A cart is <code>{ items: [{ id: 'p1', qty: 2 }] }</code>. The product name, price and image stay in the product list.</p></div><div class="new-word"><p><b>Derived state:</b> The subtotal is the sum of <code>price * qty</code> for each line. If you stored it, every action would have to remember to update it.</p></div><div class="think"><p><b>Stop and think.</b> The shop changes the price of a product while it sits in someone's cart. Which design shows the new price?</p><details class="qa"><summary>Show the answer</summary><p>The one that stores only the id. A copied price would stay old until the user removes and adds the item again.</p></details></div><h3>Step 2: All rules in one reducer</h3><div class="new-word"><p><b>Reducer:</b> Each button sends an action such as <code>{ type: 'add', id }</code>. The reducer decides what happens. Components only dispatch.</p></div><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">cartReducer.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="cartReducer.js"><code><span class="k">export</span> <span class="k">function</span> <span class="f">cartReducer</span>(state, action) {
+  <span class="k">switch</span> (action.<span class="k">type</span>) {
+    <span class="k">case</span> <span class="s">'add'</span>: {
+      <span class="k">const</span> found = state.items.<span class="f">find</span>(i =&gt; i.id === action.id);
+      <span class="k">const</span> items = found
+        ? state.items.<span class="f">map</span>(i =&gt; i.id === action.id ? { ...i, qty: Math.<span class="f">min</span>(i.qty + <span class="n">1</span>, <span class="n">10</span>) } : i)
+        : [...state.items, { id: action.id, qty: <span class="n">1</span> }];
+      <span class="k">return</span> { ...state, items };
+    }
+    <span class="k">case</span> <span class="s">'setQty'</span>: {
+      <span class="k">if</span> (action.qty &lt;= <span class="n">0</span>) <span class="k">return</span> { ...state, items: state.items.<span class="f">filter</span>(i =&gt; i.id !== action.id) };
+      <span class="k">return</span> { ...state, items: state.items.<span class="f">map</span>(i =&gt; i.id === action.id ? { ...i, qty: Math.<span class="f">min</span>(action.qty, <span class="n">10</span>) } : i) };
+    }
+    <span class="k">case</span> <span class="s">'remove'</span>:
+      <span class="k">return</span> { ...state, items: state.items.<span class="f">filter</span>(i =&gt; i.id !== action.id) };
+    <span class="k">case</span> <span class="s">'applyCode'</span>:
+      <span class="k">return</span> { ...state, code: action.code };
+    <span class="k">default</span>:
+      <span class="k">return</span> state;
+  }
+}</code></pre>
+  <div class="walk-note"><p><b>Add twice</b> raises the quantity instead of making a second line.</p><p><b>Quantity 0</b> removes the line, so there are no empty rows.</p><p>A <b>limit of 10</b> is a common rule. Put it in the reducer, so every button follows it.</p></div></div><div class="play" data-play="js" id="play-shopping-cart-reducer">
+  <h3>Try it: run the reducer</h3><p>Add the same product 12 times. Then set p2 to quantity 0. What is left?</p>
+  <label for="play-shopping-cart-reducer-code">Your code</label>
+  <textarea id="play-shopping-cart-reducer-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19">function cart(state, a) {
+  switch (a.type) {
+    case 'add': {
+      const f = state.items.find(i =&gt; i.id === a.id);
+      const items = f ? state.items.map(i =&gt; i.id === a.id ? { ...i, qty: Math.min(i.qty + 1, 10) } : i)
+                      : [...state.items, { id: a.id, qty: 1 }];
+      return { ...state, items };
+    }
+    case 'setQty':
+      return { ...state, items: a.qty &lt;= 0 ? state.items.filter(i =&gt; i.id !== a.id)
+        : state.items.map(i =&gt; i.id === a.id ? { ...i, qty: a.qty } : i) };
+    default: return state;
+  }
+}
+
+let s = { items: [] };
+for (const a of [{ type: 'add', id: 'p1' }, { type: 'add', id: 'p2' }, { type: 'add', id: 'p1' }]) s = cart(s, a);
+console.log(JSON.stringify(s.items));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-shopping-cart-reducer-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-shopping-cart-reducer-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why is a reducer easier to test than four <code>useState</code> setters spread over components?</p><details class="qa"><summary>Show the answer</summary><p>It is one pure function. You call it with a state and an action and check the result, with no rendering at all.</p></details></div><h3>Step 3: Money without surprises</h3><div class="new-word"><p><b>Minor units:</b> JavaScript numbers are binary floats, so <code>0.1 + 0.2</code> is <code>0.30000000000000004</code>. Whole numbers up to about 9 quadrillion are exact, so count in cents.</p></div><div class="play" data-play="js" id="play-shopping-cart-money">
+  <h3>Try it: floats against cents</h3><p>Add a third item priced 0.10 to both. Then format the total in Indian rupees with en-IN and INR.</p>
+  <label for="play-shopping-cart-money-code">Your code</label>
+  <textarea id="play-shopping-cart-money-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">const prices = [0.1, 0.2];
+console.log('as floats:', prices.reduce((a, b) =&gt; a + b, 0));
+
+const cents = [10, 20];
+const total = cents.reduce((a, b) =&gt; a + b, 0);
+console.log('as cents :', total);
+
+const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+console.log('shown as :', fmt.format(total / 100));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-shopping-cart-money-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-shopping-cart-money-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Round once, at a clear place. A 15 percent discount on 1999 cents is 299.85 cents. Decide whether you round each line or the whole order, and write the rule down.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">totals.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="totals.js"><code><span class="k">export</span> <span class="k">function</span> <span class="f">totals</span>(items, products, code) {
+  <span class="k">const</span> byId = <span class="k">new</span> <span class="f">Map</span>(products.<span class="f">map</span>(p =&gt; [p.id, p]));
+  <span class="k">const</span> subtotal = items.<span class="f">reduce</span>((sum, i) =&gt; sum + byId.<span class="k">get</span>(i.id).priceCents * i.qty, <span class="n">0</span>);
+  <span class="k">const</span> percent = code === <span class="s">'SAVE10'</span> ? <span class="n">10</span> : <span class="n">0</span>;
+  <span class="k">const</span> discount = Math.<span class="f">round</span>(subtotal * percent / <span class="n">100</span>);
+  <span class="k">return</span> { subtotal, discount, total: subtotal - discount };
+}</code></pre>
+  <div class="walk-note"><p>A <b>Map</b> turns the price lookup into one step per line.</p><p>The discount is <b>rounded once</b>, so the total is always a whole number of cents.</p><p>In a real shop the server checks the code and the prices again. The client total is only a preview.</p></div></div><div class="think"><p><b>Stop and think.</b> Why must the server compute the total again at checkout?</p><details class="qa"><summary>Show the answer</summary><p>Anything in the browser can be changed by the user. The server is the only place that decides what is charged.</p></details></div><h3>Step 4: Keep it after a reload</h3><div class="new-word"><p><b>Persistence:</b> Read <code>localStorage</code> once to start, and write to it when the cart changes.</p></div><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">useCart.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="useCart.js"><code><span class="k">const</span> KEY = <span class="s">'cart:v1'</span>;
+
+<span class="k">function</span> <span class="f">load</span>() {
+  <span class="k">try</span> { <span class="k">return</span> JSON.<span class="f">parse</span>(localStorage.<span class="f">getItem</span>(KEY)) ?? { items: [], code: <span class="s">''</span> }; }
+  <span class="k">catch</span> { <span class="k">return</span> { items: [], code: <span class="s">''</span> }; }
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">useCart</span>() {
+  <span class="k">const</span> [state, dispatch] = <span class="f">useReducer</span>(cartReducer, <span class="n">undefined</span>, load);
+  <span class="f">useEffect</span>(() =&gt; { localStorage.<span class="f">setItem</span>(KEY, JSON.<span class="f">stringify</span>(state)); }, [state]);
+  <span class="k">return</span> [state, dispatch];
+}</code></pre>
+  <div class="walk-note"><p>The third argument of <code>useReducer</code> runs <b>once</b> to build the first state.</p><p><b><code>try</code></b> protects against old or broken saved data.</p><p>The <b><code>v1</code></b> in the key lets you change the shape later without crashing old visitors.</p></div></div><div class="think"><p><b>Stop and think.</b> A product in a saved cart no longer exists. What should the page do?</p><details class="qa"><summary>Show the answer</summary><p>Drop that line when you load or when you render, and tell the user that an item is no longer available.</p></details></div><h3>Step 5: The screen and its details</h3><div class="svg-stepper" data-stepper id="stepper-shopping-cart-flow">
+  <div class="stepper-head"><b>One click, start to end</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: One click, start to end"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="shopping-cart-flow-t shopping-cart-flow-d" preserveAspectRatio="xMidYMid meet">
+  <title id="shopping-cart-flow-t">One click, start to end</title><desc id="shopping-cart-flow-d">A click dispatches an action. The reducer returns a new cart. React renders, totals are derived, and the effect saves the cart.</desc><g class="step-frame" data-caption="The user taps plus. The button dispatches add with the product id."><rect class="f-blue" x="20" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="90" y="56">button</text><text class="d-dim d-small d-mid" x="90" y="74">dispatch(add)</text><path class="d-arrow" d="M164 60 H196"/><rect class="f-grey" x="200" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="270" y="65">reducer</text></g><g class="step-frame" data-caption="The reducer returns a new cart with the quantity raised by one."><rect class="f-grey" x="20" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="90" y="65">reducer</text><path class="d-arrow" d="M164 60 H196"/><rect class="f-green" x="200" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="270" y="56">new cart</text><text class="d-dim d-small d-mid" x="270" y="74">qty 3</text></g><g class="step-frame" data-caption="React renders. totals() calculates the new subtotal and total from the cart and the products."><rect class="f-green" x="20" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="90" y="65">new cart</text><path class="d-arrow" d="M164 60 H196"/><rect class="f-yellow" x="200" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="270" y="56">totals()</text><text class="d-dim d-small d-mid" x="270" y="74">new total</text></g><g class="step-frame is-last" data-caption="After the render, the effect saves the cart to localStorage."><rect class="f-green" x="20" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="90" y="65">new cart</text><path class="d-arrow" d="M164 60 H196"/><rect class="f-grey" x="200" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="270" y="56">localStorage</text><text class="d-dim d-small d-mid" x="270" y="74">cart:v1</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The user taps plus. The button dispatches add with the product id.</li><li>The reducer returns a new cart with the quantity raised by one.</li><li>React renders. totals() calculates the new subtotal and total from the cart and the products.</li><li>After the render, the effect saves the cart to localStorage.</li></ol>
+  <div class="stepper-controls"></div></div><ul><li><b>Quantity buttons</b> need labels such as &quot;Increase quantity of Blue mug&quot;, not only a plus sign.</li><li><b>Announce changes</b> with a polite live region: &quot;Blue mug added. 3 items in cart.&quot;</li><li><b>Empty cart</b> gets its own message and a link back to the products.</li><li><b>Keys</b> in the cart list are product ids, never array positions.</li></ul><div class="think"><p><b>Stop and think.</b> Why is the array index a bad key for cart rows?</p><details class="qa"><summary>Show the answer</summary><p>When a row is removed, every row after it gets a new index. React then reuses the wrong row, and an input inside it can show the wrong value.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Cart in context</h3><p>When the header badge and the cart page both need the cart, put <code>useCart</code> in a context provider at the top. Split the state and the dispatch into two contexts, so buttons that only dispatch do not re-render on every change.</p><h3>Optimistic server carts</h3><p>A logged-in cart usually lives on the server. Update the screen at once, send the change, and roll back with a message if the server says the item is out of stock.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>How the parts fit:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Cart.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Cart.jsx"><code><span class="k">export</span> <span class="k">function</span> <span class="f">Cart</span>({ products }) {
+  <span class="k">const</span> [cart, dispatch] = <span class="f">useCart</span>();
+  <span class="k">const</span> byId = <span class="k">new</span> <span class="f">Map</span>(products.<span class="f">map</span>(p =&gt; [p.id, p]));
+  <span class="k">const</span> lines = cart.items.<span class="f">filter</span>(i =&gt; byId.<span class="f">has</span>(i.id));
+  <span class="k">const</span> { subtotal, discount, total } = <span class="f">totals</span>(lines, products, cart.code);
+  <span class="k">const</span> money = c =&gt; <span class="k">new</span> Intl.<span class="f">NumberFormat</span>(<span class="s">'en-IN'</span>, { style: <span class="s">'currency'</span>, currency: <span class="s">'INR'</span> }).<span class="f">format</span>(c / <span class="n">100</span>);
+
+  <span class="k">if</span> (!lines.length) <span class="k">return</span> &lt;p&gt;Your cart is empty.&lt;/p&gt;;
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span> <span class="a">aria-label</span>=<span class="s">&quot;Cart&quot;</span>&gt;
+      <span class="t">&lt;ul</span>&gt;
+        {lines.<span class="f">map</span>(({ id, qty }) =&gt; (
+          <span class="t">&lt;li</span> <span class="a">key</span>={id}&gt;
+            {byId.<span class="k">get</span>(id).name}
+            <span class="t">&lt;button</span> <span class="a">aria-label</span>={<span class="s">`Decrease ${byId.get(id).name}`</span>} <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'setQty'</span>, id, qty: qty - <span class="n">1</span> })}&gt;-<span class="t">&lt;/button</span>&gt;
+            <span class="t">&lt;span</span>&gt;{qty}<span class="t">&lt;/span</span>&gt;
+            <span class="t">&lt;button</span> <span class="a">aria-label</span>={<span class="s">`Increase ${byId.get(id).name}`</span>} <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'add'</span>, id })}&gt;+<span class="t">&lt;/button</span>&gt;
+            <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'remove'</span>, id })}&gt;Remove&lt;/button&gt;
+          <span class="t">&lt;/li</span>&gt;
+        ))}
+      <span class="t">&lt;/ul</span>&gt;
+      <span class="t">&lt;p</span>&gt;Subtotal {<span class="f">money</span>(subtotal)}<span class="t">&lt;/p</span>&gt;
+      {discount &gt; <span class="n">0</span> &amp;&amp; <span class="t">&lt;p</span>&gt;Discount -{<span class="f">money</span>(discount)}<span class="t">&lt;/p</span>&gt;}
+      <span class="t">&lt;p</span>&gt;<span class="t">&lt;strong</span>&gt;Total {<span class="f">money</span>(total)}<span class="t">&lt;/strong</span>&gt;<span class="t">&lt;/p</span>&gt;
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><b>Lines</b> without a matching product are dropped before any total is calculated.</p><p><b>Totals</b> come from one function, so the badge, the page and the checkout agree.</p><p><b>Formatting</b> happens only here, at the edge.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Copying the price and name into the cart.</p><p><span class="right">Right</span> Store id and quantity, look the rest up.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Storing the subtotal in state.</p><p><span class="right">Right</span> Calculate it from the lines each render.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Adding prices as floats.</p><p><span class="right">Right</span> Keep money in whole cents and format at the end.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Using the array index as key.</p><p><span class="right">Right</span> Use the product id.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Trusting the client total at checkout.</p><p><span class="right">Right</span> The server checks prices and codes again.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“The cart state is only line items of product id and quantity, plus a discount code. Names and prices are looked up from the products, so a price change shows at once, and subtotal, discount and total are derived in one totals function.”</p><p>“All changes go through a reducer: add raises the quantity of an existing line, quantity zero removes it, and limits live there too, which makes it easy to test.”</p><p>“Money is in whole cents and rounded once, formatted with Intl.NumberFormat only for display. I save the cart to localStorage with a versioned key, and the server recalculates the total at checkout.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you show the item count in the header?</summary><p>Derive it as the sum of quantities, from the same cart context.</p></details><details class="qa"><summary>How do you handle a product that went out of stock?</summary><p>Mark the line, block checkout, and let the user remove it or lower the quantity.</p></details><details class="qa"><summary>Why not useState for the cart?</summary><p>It works, but a reducer keeps all rules in one testable place once there are several actions.</p></details><details class="qa"><summary>How do you sync the cart across tabs?</summary><p>Listen for the <code>storage</code> event and reload the state when the key changes.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does a cart line store?</summary><h4>Answer</h4><p>A product id and a quantity.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why not store the total?</summary><h4>Answer</h4><p>It is derived, and stored copies get out of date.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is <code>0.1 + 0.2</code> in JavaScript?</summary><h4>Answer</h4><p><code>0.30000000000000004</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you store 19.99?</summary><h4>Answer</h4><p>As 1999 cents.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does the third argument of <code>useReducer</code> do?</summary><h4>Answer</h4><p>It builds the first state once, for example from localStorage.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Who decides the real price?</summary><h4>Answer</h4><p>The server, at checkout.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Store id and quantity, derive the rest.</li><li>One reducer holds every cart rule.</li><li>Money in whole cents, formatted at the edge.</li><li>Save with a versioned key and handle bad data.</li><li>The server recalculates at checkout.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://react.dev/learn/extracting-state-logic-into-a-reducer" target="_blank" rel="noopener noreferrer">React Docs: Extracting state logic into a reducer</a></li><li><a href="https://react.dev/learn/choosing-the-state-structure" target="_blank" rel="noopener noreferrer">React Docs: Choosing the state structure</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat" target="_blank" rel="noopener noreferrer">MDN: Intl.NumberFormat</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER" target="_blank" rel="noopener noreferrer">MDN: Number.MAX_SAFE_INTEGER</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span></li><li><a href="../react/split-state-dispatch-context.html">Split state and dispatch contexts so action-only components stop re-rendering</a> <span class="tag Medium">Medium</span></li><li><a href="../design/browser-storage-options.html">Cookies, localStorage, sessionStorage and IndexedDB: what goes where</a> <span class="tag Easy">Easy</span></li><li><a href="../i18n/intl-apis.html">The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/shopping-cart">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/counter-quantity-stepper.html"><small>Previous</small>Counter / Quantity Stepper (step, min, max)</a><a class="next" href="../machine/toggle-switch.html"><small>Next</small>Toggle Switch</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>shopping-cart</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>
