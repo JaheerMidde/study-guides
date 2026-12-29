@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Vitest shows 86% coverage, SonarQube shows 0% (then 61%): make coverage numbers trustworthy',
     concepts: ['testing', 'vitest', 'sonarqube', 'ci'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why two tools show different coverage for the same code, repair the way between them, and say what the number is worth.',
     ask: ['Is it exactly **0 percent**, or only another number?', 'Do the tests and the scan run in the same job?', 'Which files does each of the two count?', 'Is it about all code or only about **new** code?'],
     plain: 'Vitest prints 86 percent. SonarQube shows 0. After a repair it shows 61. Three numbers, one code base. Which one is right? All three, only each one measures something different.',
@@ -92,7 +92,9 @@
           'Coverage says: this line was **run**. It does not say that somebody **checked** the result.',
           { play: { id: 'empty', title: 'Try it: 100 percent and useless', js: "function price(amount, isMember) {\n  if (isMember) return amount * 1.1;       // mistake: should be 0.9\n  return amount;\n}\n\n// a test that covers everything and finds nothing\nprice(100, true);\nprice(100, false);\nconsole.log('100 % covered, no complaint');\n\n// a test that checks\nconst result = price(100, true);\nconsole.log(result === 90 ? 'fine' : 'found: expected 90, received ' + result.toFixed(0));", task: 'By how much does the second test raise the coverage?' } },
           'So read it the other way round: a line that is **not** covered is certainly not tested. This is the useful information.',
-          { think: { q: 'What happens if the boss demands 90 percent everywhere?', a: 'People write tests for the easy parts and without checking anything. The number rises, the safety does not.' } }
+          { think: { q: 'What happens if the boss demands 90 percent everywhere?', a: 'People write tests for the easy parts and without checking anything. The number rises, the safety does not.' } },
+          '**A better question than "how many percent?"** Take one line that is not covered and ask: what would happen if this line were wrong? If the answer is "somebody pays twice", write a test today. If the answer is "a log text is wrong", leave it.',
+          { table: { title: 'Where a test is worth most', head: ['Code', 'Worth a test?'], rows: [['Calculating prices, checking rights, dates', 'Yes, with all borders'], ['Error branches: no network, empty list', 'Yes. Nobody tries them by hand.'], ['Passing a value on to a component', 'Hardly. An integration test covers it anyway.'], ['Generated code, configuration', 'No. Exclude it openly.']] } }
         ]
       },
       {

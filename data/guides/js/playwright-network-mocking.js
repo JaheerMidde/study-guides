@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Mocking network requests in Playwright: route ordering, service workers, HAR replay and race-free waits',
     concepts: ['testing', 'playwright', 'network', 'async'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can replace the answers of a server in browser tests, without the replacement being skipped and without tests that fail by chance.',
     ask: ['Shall the test check the **page**, or also the real server?', 'Does the page have a service worker?', 'Which answers are difficult to get: errors, slow ones, empty ones?', 'Are there other replacements already, for example in a fixture?'],
     plain: 'You want to test what the page shows when the server answers with an error. The real server does not do this on command. So the test itself must answer in its place. How does this work, and why does it sometimes not work although the code looks right?',
@@ -25,7 +25,9 @@
       need: 'Playwright controls a real browser. It can put itself **between** the page and the network, like somebody at the door who answers certain questions himself.'
     },
     words: [
-      ['Playwright', 'Controls a real browser from a test.'], ['Mock', 'A replacement for the real answer.'], ['Route', 'A rule: requests to this address go to me.'], ['Handler', 'The function that decides about the request.'], ['fulfill', 'Answer it yourself.'], ['fallback', 'Pass it on to the next rule.'], ['Browser context', 'A fresh browser window for one test.'], ['Service worker', 'A script of the page that can answer requests itself.'], ['HAR file', 'A recording of real answers.'], ['Race', 'The result depends on who is quicker.']
+      ['Playwright', 'Controls a real browser from a test.'], ['Mock', 'A replacement for the real answer.'], ['Route', 'A rule: requests to this address go to me.'], ['Handler', 'The function that decides about the request.'], ['fulfill', 'Answer it yourself.'], ['fallback', 'Pass it on to the next rule.'], ['Browser context', 'A fresh browser window for one test.'], ['Service worker', 'A script of the page that can answer requests itself.'], ['HAR file', 'A recording of real answers.'], ['Race', 'The result depends on who is quicker.'],
+      ['WebSocket mock', 'Your test plays the server at the other end of a lasting connection.'],
+      ['Storage state', 'A file with the cookies and the local storage of a signed-in user.']
     ],
     big: [
       { figure: 'door' },
@@ -82,6 +84,23 @@
         ]
       },
       {
+        title: 'GraphQL: one address for everything',
+        body: [
+          'With a normal API, each thing has its own address: `/api/orders`, `/api/user`. With **GraphQL** there is only one, mostly `/graphql`. The page sends the question in the content of the request. So the address no longer tells you which request it is.',
+          'You have to look inside. A GraphQL request is JSON with three fields: `operationName` (the name of the question), `query` (the question itself) and `variables` (the values for it).',
+          { lines: { title: 'Decide by the name of the question', lang: 'js', rows: [
+            ["await page.route('**/graphql', async route => {", 'One rule for all questions.'],
+            ['  const { operationName, variables } = route.request().postDataJSON();', '`postDataJSON` reads the content of the request as an object.'],
+            ["  if (operationName !== 'GetOrder') return route.fallback();", 'Not my question: ask the next rule.'],
+            ["  await route.fulfill({ json: { data: { order: { id: variables.id, total: 90 } } } });", 'The answer lies in the field `data`, in the shape that the question asked for.'],
+            ['});', 'The end.']
+          ] } },
+          '**A trap with errors.** GraphQL mostly answers with status **200**, even if something went wrong. The error is in the content: `{ "errors": [{ "message": "Not found" }] }`. If you mock a 500, you test the wrong case.',
+          'So test both: the 200 with `errors` inside, and a broken connection. The page has to notice both, and `response.ok` only helps with the second.',
+          { think: { q: 'Some clients send several questions in one request, as an array. What happens to the rule above?', a: '`postDataJSON()` returns an array then, and `operationName` is `undefined`. So the rule never fits. Switch this bundling off in tests, or go through the array.' } }
+        ]
+      },
+      {
         title: 'Notice forgotten requests',
         body: [
           'Put one rule at the very bottom that catches everything nobody has answered. It is registered **first** and is therefore asked last:',
@@ -99,6 +118,41 @@
           { word: ['HAR file', 'One more way: record real answers once and play them back later: `context.routeFromHAR(\'orders.har\')`. Practical for pages with very many requests.'] },
           'But it compares method, address and content **exactly**. Another order of the parameters, and nothing fits any more. And look before you save it: recordings often contain tokens.',
           { think: { q: 'If the worker is always switched off, who tests it?', a: 'A few tests of its own in which it is on, without replaced answers.' } }
+        ]
+      },
+      {
+        title: 'WebSockets have a rule of their own',
+        body: [
+          'A chat or a list of live prices does not use `fetch`. It opens a **WebSocket**: a connection that stays open, through which both sides send messages whenever they like. `page.route` does not see these messages.',
+          { word: ['WebSocket mock', 'With `page.routeWebSocket(address, handler)` your test takes the place of the server. It gets each message of the page and can send its own.'] },
+          { lines: { title: 'A price that changes', lang: 'js', rows: [
+            ['let server;', 'We want to send something later, so we remember the connection.'],
+            ["await page.routeWebSocket('wss://example.com/prices', ws => {", 'Before opening the page, as with `route`.'],
+            ['  server = ws;', 'The end of the connection that belongs to us.'],
+            ["  ws.onMessage(text => {", 'The page has sent something.'],
+            ["    if (text === 'subscribe') ws.send(JSON.stringify({ price: 90 }));", 'Answer like the real server.'],
+            ['  });', 'The end of the listener.'],
+            ['});', 'The end of the rule.'],
+            ["await page.goto('/prices');", 'Now the page connects.'],
+            ["await expect(page.getByTestId('price')).toHaveText('90');", 'The first price is there.'],
+            ['server.send(JSON.stringify({ price: 95 }));', 'The test decides **when** the next message comes. No waiting for a real market.'],
+            ["await expect(page.getByTestId('price')).toHaveText('95');", 'Does the page follow?']
+          ] } },
+          'By default nothing reaches the real server. If you want to pass messages on and change only some, call `ws.connectToServer()` in the handler. It gives you the connection to the real one.',
+          'The most valuable test is the ugly one: call `server.close()` and look whether the page says "connection lost" and connects again.',
+          { think: { q: 'Why is this better than a real test server that sends prices?', a: 'You know exactly what comes and when. So you can check "after 95 the page shows 95", and also things that hardly ever happen, such as two messages in a wrong order.' } }
+        ]
+      },
+      {
+        title: 'Sign in once, not in every test',
+        body: [
+          'Almost all tests need a signed-in user. If each test fills in the sign-in form, this costs a few seconds every time. With 200 tests, that is many minutes for something that you check only once.',
+          { word: ['Storage state', 'A sign-in is in the end only a cookie or an entry in the store of the browser. Playwright can write both into a file and start each new context with it.'] },
+          { code: { label: 'auth.setup.js', lang: 'js', src: "import { test as setup, expect } from '@playwright/test';\n\nsetup('sign in', async ({ page }) => {\n  await page.goto('/login');\n  await page.getByLabel('Email').fill('asha@example.com');\n  await page.getByLabel('Password').fill(process.env.TEST_PASSWORD);\n  await page.getByRole('button', { name: 'Sign in' }).click();\n  await expect(page.getByText('Hello Asha')).toBeVisible();   // really signed in?\n  await page.context().storageState({ path: 'playwright/.auth/asha.json' });\n});", notes: ['**`setup`** is an ordinary test that runs before all the others.', '**The check before saving** matters. Without it you may save the state before the cookie has arrived.', '**`storageState`** writes cookies and local storage into the file.'] } },
+          { code: { label: 'playwright.config.js', lang: 'js', src: "projects: [\n  { name: 'setup', testMatch: /.*\\.setup\\.js/ },\n  {\n    name: 'chromium',\n    use: { storageState: 'playwright/.auth/asha.json' },\n    dependencies: ['setup'],        // first sign in, then test\n  },\n]" } },
+          { table: { title: 'Three rules for this file', head: ['Rule', 'Why'], rows: [['Into `.gitignore`', 'It contains a valid sign-in. Whoever has it **is** this user.'], ['One user per worker, if tests change data', 'Otherwise they disturb each other on the server'], ['Make it new in each run', 'Sign-ins expire. An old file makes all tests red at once.']] } },
+          'For the tests of the sign-in itself, switch it off: `test.use({ storageState: { cookies: [], origins: [] } })`.',
+          { think: { q: 'The app keeps its token in `sessionStorage`. The saved file does not help. Why?', a: '`storageState` holds cookies and local storage, but not `sessionStorage`. You would have to save this part yourself and put it back with `addInitScript`.' } }
         ]
       },
       {
@@ -147,7 +201,9 @@
       { wrong: '`continue()` when you mean "somebody else shall answer".', right: '`fallback()`' },
       { wrong: 'Forgetting the part after the question mark.', right: '`?*` or a regular expression.' },
       { wrong: 'Leaving the service worker switched on.', right: '`serviceWorkers: \'block\'`' },
-      { wrong: 'Click, then `await page.waitForResponse(…)`.', right: 'Begin to listen before the click.' }
+      { wrong: 'Click, then `await page.waitForResponse(…)`.', right: 'Begin to listen before the click.' },
+      { wrong: 'Answering a GraphQL error with status 500 only.', right: 'Also test status 200 with a field `errors`. This is the usual case.' },
+      { wrong: 'Putting the saved sign-in file into Git.', right: 'It is a valid key. It belongs in `.gitignore`.' }
     ],
     say: [
       'Playwright puts itself between page and network. With `route` I set up a rule, and the handler answers, breaks off, or passes on.',
@@ -159,7 +215,10 @@
       ['How do you test a loading display?', 'The handler waits for a promise that my test ends. First I check that the display is there, then I end it, then that it is gone.'],
       ['Why not test everything against the real server?', 'It is slow, its data change, and I cannot order errors from it. A few such tests for the most important ways are enough.'],
       ['Would you use MSW?', 'It is good if the same replacements are also needed in unit tests and while developing. In pure Playwright tests the built-in rules are simpler.'],
-      ['Where do you keep the usual answers?', 'In a fixture on the context, with small functions like `anOrder({ price: 0 })`, so that each test names only what matters to it.']
+      ['Where do you keep the usual answers?', 'In a fixture on the context, with small functions like `anOrder({ price: 0 })`, so that each test names only what matters to it.'],
+      ['How do you mock GraphQL when everything goes to one address?', 'I read the content of the request with `postDataJSON()` and decide by `operationName`. Everything I do not know goes on with `fallback()`.'],
+      ['How do you test a live display with WebSockets?', 'With `page.routeWebSocket`. My test plays the server, sends messages when I want, and also closes the connection once.'],
+      ['How do you avoid signing in for each test?', 'One setup test signs in and saves the `storageState`. The other tests start with this file. Only the sign-in tests start empty.']
     ],
     quiz: [
       ['Which rule is asked first?', 'The newest of the page, then those of the context.'],
@@ -167,14 +226,19 @@
       ['Does `**/api/orders` fit `/api/orders?day=1`?', 'No.'],
       ['Why can a mock do nothing?', 'A service worker answers first, or the address does not fit.'],
       ['When does one begin with `waitForResponse`?', 'Before the click.'],
-      ['What do mocked tests not prove?', 'That the real server answers like this.']
+      ['What do mocked tests not prove?', 'That the real server answers like this.'],
+      ['Does `page.route` see the messages of a WebSocket?', 'No. For this there is `page.routeWebSocket`.'],
+      ['By what do you distinguish two GraphQL requests?', 'By `operationName` in the content, because the address is the same.'],
+      ['What is in the file of `storageState`?', 'Cookies and local storage of the signed-in user.']
     ],
     takeaways: [
       'Set up the rule before opening the page.',
       'Newest first, page before context.',
       'fallback, not continue.',
       'Report forgotten requests.',
-      'Listen first, then click.'
+      'Listen first, then click.',
+      'GraphQL: look into the content. WebSocket: `routeWebSocket`.',
+      'Sign in once, save the state, and keep the file out of Git.'
     ],
     figures: [
       {
@@ -231,7 +295,9 @@
       ['Playwright: Page (route, routeFromHAR, waitForResponse)', 'https://playwright.dev/docs/api/class-page'],
       ['Playwright: Service Workers', 'https://playwright.dev/docs/service-workers'],
       ['Playwright: Release notes (1.57, service worker requests)', 'https://playwright.dev/docs/release-notes'],
-      ['Playwright source: page.ts and network.ts in the client', 'https://github.com/microsoft/playwright/tree/v1.66.1/packages/playwright-core/src/client']
+      ['Playwright source: page.ts and network.ts in the client', 'https://github.com/microsoft/playwright/tree/v1.66.1/packages/playwright-core/src/client'],
+      ['Playwright: Authentication', 'https://playwright.dev/docs/auth'],
+      ['Playwright: WebSocketRoute', 'https://playwright.dev/docs/api/class-websocketroute']
     ],
     portal: {
       good: ['Page routes before context routes, newest first. `fallback()` asks the next rule, `continue()` goes straight to the network. A catch-all registered first (501 plus a list) reveals forgotten mocks.', 'A glob must match the whole URL with its query. Block service workers in mocked tests, HAR replay compares exactly, and `waitForResponse` begins before the click. Better wait for what the visitor sees.'],

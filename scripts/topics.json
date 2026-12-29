@@ -544,9 +544,7 @@
    "Scope chain lookup": "outward|outside|chain",
    "What is `this` in each context": "this",
    "Class fields and TDZ": "class",
-   "How closures keep the environment": "closure"
-  },
-  "gaps": {
+   "How closures keep the environment": "closure",
    "Environment records (lexical, variable)": "environment",
    "Call stack of contexts": "stack",
    "TDZ in default parameters": "parameter|default"
@@ -565,9 +563,7 @@
    "Table of results": "\\| |undefined",
    "Combining with ??": "\\?\\?",
    "delete with ?.": "delete",
-   "What TypeScript or Babel turns it into": "compil|transpil"
-  },
-  "gaps": {
+   "What TypeScript or Babel turns it into": "compil|transpil",
    "Optional call on a wrong type (TypeError)": "TypeError"
   }
  },
@@ -588,9 +584,7 @@
    "Values that are not functions": "not a function|nothing to do|passes",
    "Promise.resolve identity": "same promise|Promise\\.resolve",
    "async return await": "return await",
-   "Writing race and any": "race|any\\("
-  },
-  "gaps": {
+   "Writing race and any": "race|any\\(",
    "Unhandled then handled later": "rejectionhandled|later",
    "Subclassing": "subclass|species"
   }
@@ -623,9 +617,7 @@
    "Strongly connected parts / order (post-order)": "order",
    "Tool to find cycles": "madge|dependency-cruiser|no-cycle",
    "Dependency inversion": "interface|third file|leaf",
-   "Function hoisting surviving": "function"
-  },
-  "gaps": {
+   "Function hoisting surviving": "function",
    "class extends in a cycle": "extends"
   }
  },
@@ -634,9 +626,7 @@
    "Source maps in production": "source map",
    "Case-sensitive paths": "case|capital",
    "Chunk load errors after deploy": "old chunk|404|chunk",
-   "CJS default interop": "default"
-  },
-  "gaps": {
+   "CJS default interop": "default",
    "CSS order and missing CSS": "css",
    "Polyfills and target": "target|polyfill|older browser",
    "process.env not defined": "process"
@@ -655,9 +645,7 @@
  "playwright-network-mocking": {
   "topics": {
    "page.route and context.route": "context\\.route",
-   "abort and error simulation": "abort"
-  },
-  "gaps": {
+   "abort and error simulation": "abort",
    "WebSocket mocking": "websocket",
    "GraphQL mocking": "graphql",
    "Auth state reuse": "storageState|sign in|signed in"
@@ -670,9 +658,7 @@
    "Trace viewer": "trace",
    "Animations off": "animation",
    "Network idle trap": "networkidle",
-   "Sharding": "shard|fewer"
-  },
-  "gaps": {
+   "Sharding": "shard|fewer",
    "toPass and poll": "toPass|poll",
    "test.describe.serial": "serial"
   }
@@ -693,9 +679,7 @@
    "Severity": "sever",
    "Coverage on new code": "coverage",
    "SCA, DAST and secret scans": "secret|DAST|dependency",
-   "Pull request decoration": "merge request|comment"
-  },
-  "gaps": {
+   "Pull request decoration": "merge request|comment",
    "OWASP Top 10": "OWASP",
    "Duplications": "duplicat",
    "Cognitive complexity": "complexity"
@@ -704,9 +688,7 @@
  "gitlab-ci-mfe-pipeline": {
   "topics": {
    "resource_group": "resource_group|one after the other",
-   "Versioned manifest": "pointer|manifest"
-  },
-  "gaps": {
+   "Versioned manifest": "pointer|manifest",
    "Caching in CI": "cache",
    "Preview environments": "preview|review app",
    "Cache headers for files": "cache-control|immutable",

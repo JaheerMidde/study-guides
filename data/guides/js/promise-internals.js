@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Promise internals: thenable adoption ticks, settle-once, finally, combinators and unhandled rejections',
     concepts: ['javascript', 'promises', 'spec', 'async'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain what happens inside a promise: why only the first result counts, why some things take a round longer, and where errors get lost.',
     ask: ['Is it about the **result** or about the **order**?', 'Is it a real promise or an object with a `then` method?', 'Browser or Node? Forgotten errors are treated differently there.', 'May I write a small version of a promise myself?'],
     plain: 'You use promises every day. Now the interviewer opens the box: "What is the difference between resolved and fulfilled? Why does `finally` not change the result? What happens to an error that nobody catches?"',
@@ -25,7 +25,8 @@
       need: 'A promise is a small box with a **state** and a list of functions that are waiting. We build one ourselves in this guide. After that most of the questions answer themselves.'
     },
     words: [
-      ['Pending', 'No result yet.'], ['Fulfilled', 'Finished with a value.'], ['Rejected', 'Finished with an error.'], ['Settled', 'Fulfilled or rejected: it no longer changes.'], ['Resolved', 'The fate is decided. It may still be waiting for another promise.'], ['Thenable', 'Any object with a `then` method.'], ['Adoption', 'A promise takes over the result of another one.'], ['Combinator', '`all`, `allSettled`, `race`, `any`.'], ['AggregateError', 'One error that contains several.'], ['Unhandled rejection', 'An error that nobody has caught.']
+      ['Pending', 'No result yet.'], ['Fulfilled', 'Finished with a value.'], ['Rejected', 'Finished with an error.'], ['Settled', 'Fulfilled or rejected: it no longer changes.'], ['Resolved', 'The fate is decided. It may still be waiting for another promise.'], ['Thenable', 'Any object with a `then` method.'], ['Adoption', 'A promise takes over the result of another one.'], ['Combinator', '`all`, `allSettled`, `race`, `any`.'], ['AggregateError', 'One error that contains several.'], ['Unhandled rejection', 'An error that nobody has caught.'],
+      ['Late handling', 'A catch that is added after the error has already been reported.']
     ],
     big: [
       { figure: 'states' },
@@ -114,7 +115,16 @@
           ] } },
           'If you do not want to wait for something on purpose, add a `catch` right there: `sendStatistics(event).catch(report)`.',
           { demo: 1 },
-          { think: { q: 'You start `const a = f(), b = g();` and write `await a; await b;`. What is wrong if `b` fails first?', a: 'While you are waiting for `a`, nobody is listening to `b`: unhandled. Better `await Promise.all([a, b])`.' } }
+          { think: { q: 'You start `const a = f(), b = g();` and write `await a; await b;`. What is wrong if `b` fails first?', a: 'While you are waiting for `a`, nobody is listening to `b`: unhandled. Better `await Promise.all([a, b])`.' } },
+          '**Caught too late.** What if you add the `catch` a little later? The browser looks after each task: are there failed promises without a handler? It reports them. If somebody adds a handler afterwards, there is a second event.',
+          { word: ['Late handling', 'First `unhandledrejection`, and later `rejectionhandled` for the same promise. The error was handled after all, but the alarm has already gone off.'] },
+          { lines: { title: 'When is it too late?', lang: 'js', rows: [
+            ['const p = load();', 'Fails quickly.'],
+            ['await wait(1000);', 'During this second nobody is listening to `p`. **Alarm.** Node ends the program here.'],
+            ['try { await p; } catch { … }', 'Comes too late.'],
+            ['p.catch(() => {});', 'Remedy: directly after the first line. It marks `p` as "somebody looks after it". The later `await p` still throws.']
+          ] } },
+          'The last line looks like swallowing, but it is not: it creates a **new** promise and leaves `p` as it is. Still, better start `p` only when you wait for it, or give both to `Promise.all`.'
         ]
       }
     ],
@@ -124,6 +134,11 @@
       ] },
       { title: 'With a foreign thenable', body: [
         'It needs only one round more, because its `then` may call back at once. A badly made one may call back twice: a real promise ignores the second call.'
+      ] },
+      { title: 'A class of your own from Promise', body: [
+        'You can write `class Task extends Promise`. Then something surprising happens: `then` does not return a normal promise, but again a `Task`. `Task.resolve` and `Task.all` do the same.',
+        'Why? `then` looks at `this.constructor` and creates its new promise with it. So your constructor is called at **every** step of a chain, with an executor as its only argument. If it expects something else, such as a name, it breaks.',
+        '`await` and `async` do not care: an `async` function always returns a normal promise. So subclasses bring many surprises and little use. Better write a class that **contains** a promise.'
       ] },
       { title: '`Promise.withResolvers()`', body: [
         'Gives you `promise`, `resolve` and `reject` as three variables. Handy if the result comes from an event outside.'
@@ -147,7 +162,8 @@
       { wrong: '`new Promise(r => r(p))` around a promise.', right: '`Promise.resolve(p)`, or simply `p`.' },
       { wrong: '"`finally` can change the result."', right: 'Only by throwing an error.' },
       { wrong: '"`race` cancels the slower ones."', right: 'They go on running.' },
-      { wrong: 'Calling something async without `await` and without `catch`.', right: 'One of the two, always.' }
+      { wrong: 'Calling something async without `await` and without `catch`.', right: 'One of the two, always.' },
+      { wrong: 'Starting a promise, waiting for something else, and adding the `catch` afterwards.', right: 'The alarm comes in between. Attach the handler at once, or use `Promise.all`.' }
     ],
     say: [
       'A promise has a state, a value and a list of waiting functions. It changes exactly once, so the first call of `resolve` or `reject` wins.',
@@ -159,7 +175,9 @@
       ['Can one cancel a promise?', 'No. It is only the box for the result. One stops the **work**, with an `AbortSignal`, and the promise then fails with this reason.'],
       ['Why does `then` always return a new promise?', 'Because each step may have a result of its own. The first promise is already finished and can no longer change.'],
       ['How do you test that no error is lost?', 'In the tests listen for `unhandledrejection`, and let the test fail then. Vitest does this by itself.'],
-      ['Why does `race([])` not throw?', 'It waits for the first one to finish, and there is none. The standard has left it like this. One should catch the empty list oneself.']
+      ['Why does `race([])` not throw?', 'It waits for the first one to finish, and there is none. The standard has left it like this. One should catch the empty list oneself.'],
+      ['What is the event `rejectionhandled`?', 'It comes when a failed promise that was already reported gets a handler after all. A monitoring tool can then take the report back.'],
+      ['What happens if you extend `Promise`?', '`then` creates its new promises with the constructor of the class. So each step gives an instance of my class, and the constructor must accept an executor.']
     ],
     quiz: [
       ['What happens at a second `resolve`?', 'Nothing. The first one counts.'],
@@ -167,14 +185,16 @@
       ['What does `then` return?', 'A new promise.'],
       ['When does `finally` change the result?', 'When it throws, or returns a promise that fails.'],
       ['What does `Promise.any([])` do?', 'It fails at once.'],
-      ['What does Node do with an unhandled rejection?', 'It ends the program.']
+      ['What does Node do with an unhandled rejection?', 'It ends the program.'],
+      ['A promise fails, and the `catch` is added one second later. Is there an alarm?', 'Yes, `unhandledrejection` at once, and `rejectionhandled` afterwards. Node would already have ended.']
     ],
     takeaways: [
       'One change, then never again.',
       'Resolved can still be waiting.',
       '`then` gives a new promise and never runs at once.',
       '`finally` clears up and passes on.',
-      'No promise without somebody who listens.'
+      'No promise without somebody who listens.',
+      'Attach the handler at once. A late one does not prevent the alarm.'
     ],
     figures: [
       {
@@ -233,7 +253,8 @@
       ['MDN: Promise.any()', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/any'],
       ['HTML Standard: unhandled promise rejections', 'https://html.spec.whatwg.org/multipage/webappapis.html#unhandled-promise-rejections'],
       ['Node.js docs: --unhandled-rejections', 'https://nodejs.org/api/cli.html#--unhandled-rejectionsmode'],
-      ['V8 blog: Faster async functions and promises', 'https://v8.dev/blog/fast-async']
+      ['V8 blog: Faster async functions and promises', 'https://v8.dev/blog/fast-async'],
+      ['MDN: Window: rejectionhandled event', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/rejectionhandled_event']
     ],
     portal: {
       good: ['A promise settles once. Resolved is not fulfilled: resolving with a thenable adopts it, and it can still reject. Returning a native promise from a callback costs two extra microtask rounds, a foreign thenable one. `Promise.resolve(p)` returns `p` itself.', '`finally` passes the result on unless it throws or rejects. `race([])` waits for ever, `any([])` rejects at once, and none of them stops the losers. Node ends the program on an unhandled rejection.'],

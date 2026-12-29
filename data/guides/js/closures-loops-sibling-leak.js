@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Closures in loops, per-iteration bindings, and the leak a sibling closure causes',
     concepts: ['javascript', 'closures', 'memory', 'v8'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can predict what functions from a loop print, and you can find and repair a leak that comes from a function nobody even calls.',
     ask: ['Is it about the **output**, or about memory that grows?', 'Which kind of loop, and is `var` or `let` in it?', 'In which engine? V8 is in Chrome and Node.', 'Does the memory grow with **each** repetition, or is it only high?'],
     plain: 'Two questions belong together. First: five functions are made in a loop, what does each print? Second: a page uses more and more memory, although no list grows. The answer to both: a closure keeps **variables**, not values.',
@@ -103,7 +103,10 @@
           'Now the repair. Three ways, the first one is the best:',
           { ordered: ['Move the short-lived work into a function **outside**: `logChange(card?.score, score)`. It has a scope of its own.', 'Keep only the number that you need, and not the whole object.', 'Make a method of the long-lived function that uses `this.score`. Then it captures nothing at all.'] },
           'Setting `previous = null` at the end would work, too. But whoever adds a line later brings the leak back without noticing.',
-          { think: { q: 'How do you make sure that it stays repaired?', a: 'With a test that repeats the action a few hundred times and compares the memory before and after. It takes longer, so it perhaps runs only at night.' } }
+          { think: { q: 'How do you make sure that it stays repaired?', a: 'With a test that repeats the action a few hundred times and compares the memory before and after. It takes longer, so it perhaps runs only at night.' } },
+          '**Two numbers beside each object.** In a snapshot you see two sizes, and beginners read the wrong one:',
+          { table: { title: 'Shallow and retained size', head: ['Column', 'Meaning', 'Here'], rows: [['Shallow size', 'The object itself', 'One card: a few bytes'], ['Retained size', 'Everything that would become free together with it', 'One card with **all** its predecessors: many MB']] } },
+          'So sort by retained size. A tiny function with a huge retained size is the sign of this leak. The function is small, but its box holds a lot.'
         ]
       }
     ],
@@ -149,7 +152,8 @@
       ['Is `setTimeout(log, 0, i)` a remedy for the `var` loop?', 'Yes. The value is handed over at once as an argument, so nobody reads `i` later.'],
       ['Why does the engine not make a box for each function?', 'It would cost time and memory for every function, and changes to shared variables would have to be kept equal. The common box is quicker in almost all cases.'],
       ['How do you find such a leak in a foreign program?', 'Repeat one action many times, compare snapshots, take the kind of object whose number grows in step, and follow the retainers upwards.'],
-      ['Does it happen in React, too?', 'Yes. Every render makes new functions in the same scope. If a long-lived one (for example in a `useRef` or a global listener) is among them, it holds everything the others captured.']
+      ['Does it happen in React, too?', 'Yes. Every render makes new functions in the same scope. If a long-lived one (for example in a `useRef` or a global listener) is among them, it holds everything the others captured.'],
+      ['What is the retained size of an object?', 'All the memory that would become free if this object were gone. A small closure can have a very large one, because its box holds other objects.']
     ],
     quiz: [
       ['What does `for (var i …)` with three functions print?', 'Three times 3.'],
@@ -157,7 +161,8 @@
       ['What does a function see that was made in the start of the head?', 'Always the starting value.'],
       ['What do sibling closures share?', 'The box with all captured variables of their scope.'],
       ['How do you recognise a leak?', 'The number grows with each repetition.'],
-      ['Which repair is best?', 'Move the short-lived work into a function outside.']
+      ['Which repair is best?', 'Move the short-lived work into a function outside.'],
+      ['Which column shows you the culprit: shallow size or retained size?', 'Retained size.']
     ],
     takeaways: [
       'Closures keep variables.',
@@ -214,8 +219,8 @@
         read: 'Always ask the same: how often is this variable made?'
       }
     ],
-    prereqs: [['closures', 'what a closure is'], ['var-let-const', 'why `var` in a loop shares one variable'], ['memory-leak-8hr-retail-session', 'taking and comparing heap snapshots']],
-    related: ['find-memory-leak', 'execution-context-tdz', 'stale-closure-countdown', 'catalog-5000-dom-gpu-heap', 'this-rules'],
+    prereqs: [['closures', 'what a closure is'], ['var-let-const', 'why `var` in a loop shares one variable']],
+    related: ['memory-leak-8hr-retail-session', 'find-memory-leak', 'execution-context-tdz', 'stale-closure-countdown', 'catalog-5000-dom-gpu-heap', 'this-rules'],
     staff: [
       'Treat one Context per scope as an engine trade-off, measured in your engine, not a language guarantee.',
       'Review long-lived callbacks by asking what else lives in the scope where they were made.',

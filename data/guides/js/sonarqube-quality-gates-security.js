@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Enforce SonarQube quality gates and close open security findings on squad-owned surfaces',
     concepts: ['security', 'sonarqube', 'ci', 'governance'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can introduce a rule that stops bad code, without stopping the whole team, and work off old security findings in a sensible order.',
     ask: ['Is it about **new** code or about the old findings?', 'Is a merge really stopped today, or only reported?', 'How many teams share the code, and who is responsible for what?', 'Which findings can a stranger reach from outside?'],
     plain: 'SonarQube shows 48 open security findings. The boss says: "From tomorrow on, nothing red goes live any more." If you simply switch this on, nobody can release anything tomorrow. How do you do it better?',
@@ -25,7 +25,10 @@
       need: 'There are two separate tasks: **let nothing new in** (that is a rule) and **clear away the old** (that is a plan). Whoever mixes them fails at both.'
     },
     words: [
-      ['SonarQube', 'Reads code and looks for known mistakes, without running it.'], ['Finding', 'A place that it reports.'], ['Quality gate', 'The rule: passed or not passed.'], ['New code', 'Only what this change has touched.'], ['Reach', 'Can somebody from outside get there at all?'], ['Accepted', 'The finding is real, but we live with it.'], ['False positive', 'The tool is wrong.'], ['NOSONAR', 'A comment that switches the tool off for one line.'], ['Code owners', 'A list of who is responsible for which folder.'], ['Secret', 'A password or key in the code.']
+      ['SonarQube', 'Reads code and looks for known mistakes, without running it.'], ['Finding', 'A place that it reports.'], ['Quality gate', 'The rule: passed or not passed.'], ['New code', 'Only what this change has touched.'], ['Reach', 'Can somebody from outside get there at all?'], ['Accepted', 'The finding is real, but we live with it.'], ['False positive', 'The tool is wrong.'], ['NOSONAR', 'A comment that switches the tool off for one line.'], ['Code owners', 'A list of who is responsible for which folder.'], ['Secret', 'A password or key in the code.'],
+      ['OWASP Top 10', 'A list of the ten most important kinds of security holes in web apps.'],
+      ['Duplication', 'The same code in several places.'],
+      ['Cognitive complexity', 'A number for how hard a function is to understand.']
     ],
     big: [
       { figure: 'split' },
@@ -79,6 +82,24 @@
         ]
       },
       {
+        title: 'The OWASP Top 10: names for the holes',
+        body: [
+          { word: ['OWASP Top 10', 'OWASP (Open Worldwide Application Security Project) is a non-profit organisation. Every few years it publishes the ten most important **kinds** of holes. SonarQube marks its findings with them, for example "A05".'] },
+          'For a frontend developer, these are the ones that you meet, in the numbering of 2025:',
+          { table: { title: 'What it means in the browser', head: ['Kind', 'Example', 'Your part'], rows: [
+            ['**A01** Broken access control', 'Asha opens `/orders/18` and sees the order of Ravi', 'Hiding a button is no protection. The **server** has to check.'],
+            ['**A02** Security misconfiguration', 'Missing security headers, detailed error messages for everybody', 'CSP and the other headers, no source maps for strangers'],
+            ['**A03** Software supply chain failures', 'A package contains bad code', 'Lock file, few packages, updates, SRI'],
+            ['**A04** Cryptographic failures', 'A page without HTTPS', 'HTTPS everywhere, and no key in the code'],
+            ['**A05** Injection', 'XSS: text of a stranger becomes code', '`textContent`, no `innerHTML` with foreign text'],
+            ['**A07** Authentication failures', 'A token that any script can read', 'Cookies with `HttpOnly`, `Secure`, `SameSite`']
+          ] } },
+          'The other four are **A06** insecure design, **A08** software or data integrity failures, **A09** security logging and alerting failures, and **A10** mishandling of exceptional conditions. They concern the server and the planning more.',
+          '**What is the list good for?** As a common language, and as a check for gaps: "For which of the ten do we have a test or a rule?" It is **not** a proof of safety. Number one on the list, access control, is exactly what no scanner can see.',
+          { think: { q: 'SonarQube shows 0 findings for A01. Is your access control right?', a: 'You do not know. The tool does not know the rule "everybody sees only their own". For this you need tests that sign in as Asha and ask for the order of Ravi.' } }
+        ]
+      },
+      {
         title: 'Work off the old ones',
         body: [
           'Now to the 48. A list without names is worked on by nobody.',
@@ -87,6 +108,32 @@
           'The most important row is "NOBODY". Clear this up first, because no one will ever touch these files by themselves.',
           'Then a plan with three points: **who**, **until when**, and **which kind first**. Repair the same kind everywhere at once and add a lint rule, so that it does not come back.',
           { think: { q: 'Why one kind at a time and not one file at a time?', a: 'You need to understand the problem only once, the review is easy, and afterwards you can forbid this kind for good.' } }
+        ]
+      },
+      {
+        title: 'Two more numbers: complexity and duplicates',
+        body: [
+          'Besides security, SonarQube shows two numbers about the quality of the code. Both are often misunderstood.',
+          { word: ['Cognitive complexity', 'How much must you keep in your head to understand the function? Each `if`, each loop and each `catch` adds 1. If it lies **inside** another one, it costs 1 more for each level.'] },
+          { lines: { title: 'Counting: 6 points', lang: 'js', rows: [
+            ['function total(order) {', 'Nothing yet.'],
+            ['  let sum = 0;', 'Straight on costs nothing.'],
+            ['  if (order) {', '**+1**'],
+            ['    for (const item of order.items) {', '**+2**: 1 for the loop, 1 because it lies in the `if`'],
+            ['      if (!item.gift) {', '**+3**: 1, and 2 because it lies two levels deep'],
+            ['        sum += item.price;', 'Nothing.'],
+            ['      }', 'End of the inner `if`.'],
+            ['    }', 'End of the loop.'],
+            ['  }', 'End of the outer `if`.'],
+            ['  return sum;', 'Together 6.'],
+            ['}', 'The end.']
+          ] } },
+          { play: { id: 'flat', title: 'Try it: the same with 1 point', task: 'Both give 90. Which points have disappeared, and why?', js: "function before(order) {\n  let sum = 0;\n  if (order) {\n    for (const item of order.items) {\n      if (!item.gift) {\n        sum += item.price;\n      }\n    }\n  }\n  return sum;\n}\n\nfunction after(order) {\n  if (!order) return 0;                          // +1, the only one\n  return order.items\n    .filter(item => !item.gift)\n    .reduce((sum, item) => sum + item.price, 0);\n}\n\nconst order = { items: [{ price: 60 }, { price: 30 }, { price: 5, gift: true }] };\nconsole.log(before(order), after(order));" } },
+          'The usual limit is 15 for a function. The remedy is nearly always one of three: leave early with `return`, take the inner part out into a function with a good name, or use a table instead of many `if`s.',
+          { word: ['Duplication', 'The tool finds the same piece of code in several places. In JavaScript it compares **tokens** (words and signs), so other spaces do not hide a copy.'] },
+          'A copy is dangerous because of the next change: somebody repairs one place and does not know about the other. But not everything that looks the same **is** the same. The address forms for customers and for suppliers look alike today and will differ tomorrow.',
+          'So ask: if one changes, **must** the other change too? If yes, bring them together. If no, leave them. The limit in the gate is 3 percent of the new code, so there is some room for this.',
+          { think: { q: 'Somebody splits a function with 30 points into `part1`, `part2` and `part3`. Is it better?', a: 'Only the number. The reader now has to jump between three places whose names say nothing. A part is well cut if its name tells you what it does, so that you need not look inside.' } }
         ]
       },
       {
@@ -150,7 +197,9 @@
       { wrong: '"The gate is set up, so it stops."', right: 'Try it with a deliberate mistake.' },
       { wrong: 'Working by severity.', right: 'By reach and damage.' },
       { wrong: 'Accepting `// NOSONAR` in the review.', right: 'A status with a name and a reason.' },
-      { wrong: 'Deleting a key from the code, and finished.', right: 'First make it invalid.' }
+      { wrong: 'Deleting a key from the code, and finished.', right: 'First make it invalid.' },
+      { wrong: '"We have no findings for the OWASP Top 10, so we are safe."', right: 'The first kind on the list, access control, needs tests of your own.' },
+      { wrong: 'Bringing together everything that looks the same.', right: 'Only what has to change together.' }
     ],
     say: [
       'I separate two things: a rule so that nothing new comes in, and a plan for the old ones.',
@@ -162,7 +211,9 @@
       ['A team says the gate stops an urgent repair. What do you do?', 'There is an open way with two people. Afterwards we look: was it a real emergency, or is one of our rules nonsense?'],
       ['How do you convince teams that this is worth their time?', 'I show one finding with a working attack on our own test page. This does more than any list.'],
       ['How many findings may be open?', 'I do not look at the number but at age and reach. No open one that somebody from outside can reach, and none without an owner.'],
-      ['Is a second tool useful?', 'For another kind of problem, yes: packages, secrets, rights. Two tools for the same thing only bring double work.']
+      ['Is a second tool useful?', 'For another kind of problem, yes: packages, secrets, rights. Two tools for the same thing only bring double work.'],
+      ['Which kinds of the OWASP Top 10 concern the frontend most?', 'Injection, which includes XSS, the supply chain with its packages, and wrong settings such as missing headers. Access control concerns us too: the page may only hide, the server must check.'],
+      ['What is the difference between cognitive and cyclomatic complexity?', 'Cyclomatic complexity counts the ways through the code, so it tells me how many tests I need. Cognitive complexity also counts the nesting, so it tells me how hard it is to read.']
     ],
     quiz: [
       ['What does the supplied gate look at?', 'Only new code.'],
@@ -170,14 +221,19 @@
       ['By what do you sort findings?', 'By reach and damage.'],
       ['Which findings do you assign first?', 'Those without an owner.'],
       ['What is dangerous about `NOSONAR`?', 'It switches off all rules for the line and appears nowhere.'],
-      ['What is the first step with a key in the code?', 'Make it invalid.']
+      ['What is the first step with a key in the code?', 'Make it invalid.'],
+      ['Under which kind of the OWASP Top 10 does XSS fall?', 'Injection.'],
+      ['Why does an `if` in a loop count more than one alone?', 'Because of the nesting. Each level adds a point.'],
+      ['When do you bring two similar pieces of code together?', 'If a change in one must always happen in the other as well.']
     ],
     takeaways: [
       'Rule for the new, plan for the old.',
       'Test that the gate really stops.',
       'Reach before colour.',
       'Every finding has a name and a date.',
-      'Green does not mean secure.'
+      'Green does not mean secure.',
+      'The OWASP Top 10 is a common language, not a proof.',
+      'Nesting costs most. Leave early, and cut out parts with good names.'
     ],
     figures: [
       {
@@ -237,7 +293,9 @@
       ['SonarJS: rules and eslint-plugin-sonarjs', 'https://github.com/SonarSource/SonarJS'],
       ['GitLab: Auto-merge and "Pipelines must succeed"', 'https://docs.gitlab.com/user/project/merge_requests/auto_merge/'],
       ['GitLab: Code Owners', 'https://docs.gitlab.com/user/project/codeowners/'],
-      ['MDN: Window.postMessage, security concerns', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage']
+      ['MDN: Window.postMessage, security concerns', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage'],
+      ['OWASP Top 10:2025', 'https://top10.owasp.org/2025/'],
+      ['SonarSource: Cognitive Complexity', 'https://www.sonarsource.com/resources/cognitive-complexity/']
     ],
     portal: {
       good: ['Gate new code only (no new findings, 80% coverage, at most 3% copied), let the scanner wait (`sonar.qualitygate.wait=true`), demand a green pipeline, and test it with a deliberate mistake. Old findings get an owner and a date, sorted by reach and damage.', 'Accepted, false positive, exclusions and `NOSONAR` all turn it green without a repair, so review them. Newer versions replace hotspots by normal findings. A clean scan is no proof: missing checks of rights are not seen.'],

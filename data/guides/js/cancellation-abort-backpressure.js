@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure',
     concepts: ['javascript', 'async', 'streams', 'abortcontroller'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can really stop work that nobody needs any more, combine several reasons for stopping, and prevent a fast source from flooding a slow reader.',
     ask: ['Is it enough to ignore the result, or should the work **stop**?', 'Who may cancel: the user, leaving the page, a time limit?', 'Is it reading or **saving**? Saving one does not simply cancel.', 'Do the data come in one piece or as a stream?'],
     plain: 'Somebody types "p", "pe", "pen" into a search box. Three requests are on their way, and only the last one counts. How do you stop the other two, not only on the screen but really?',
@@ -25,7 +25,8 @@
       need: 'A promise cannot be cancelled. It is only the box for the result. What one cancels is the **work**, and for that one hands it a signal.'
     },
     words: [
-      ['AbortController', 'The switch with which you cancel.'], ['AbortSignal', 'The cable from the switch to the work.'], ['Abort reason', 'Why it was cancelled.'], ['throwIfAborted', 'Throws if it has already been cancelled.'], ['Async generator', 'A function that delivers values one after the other.'], ['Push source', 'Sends whenever it wants.'], ['Pull source', 'Sends only when somebody asks.'], ['Backpressure', 'The reader slows down the source.'], ['High water mark', 'How much may be waiting at most.']
+      ['AbortController', 'The switch with which you cancel.'], ['AbortSignal', 'The cable from the switch to the work.'], ['Abort reason', 'Why it was cancelled.'], ['throwIfAborted', 'Throws if it has already been cancelled.'], ['Async generator', 'A function that delivers values one after the other.'], ['Push source', 'Sends whenever it wants.'], ['Pull source', 'Sends only when somebody asks.'], ['Backpressure', 'The reader slows down the source.'], ['High water mark', 'How much may be waiting at most.'],
+      ['Idempotent', 'Doing it twice has the same effect as doing it once.']
     ],
     big: [
       { figure: 'cable' },
@@ -77,7 +78,15 @@
           'A good async function accepts a signal, just as `fetch` does. Three duties belong to it:',
           { play: { id: 'wait', title: 'Try it: a pause that can be cancelled', js: "function wait(ms, signal) {\n  return new Promise((resolve, reject) => {\n    signal?.throwIfAborted();                        // 1. already cancelled?\n    const stop = () => { clearTimeout(timer); reject(signal.reason); };\n    const timer = setTimeout(() => {\n      signal?.removeEventListener('abort', stop);    // 3. unhook again\n      resolve();\n    }, ms);\n    signal?.addEventListener('abort', stop, { once: true });   // 2. react\n  });\n}\n\nconst c = new AbortController();\nwait(30, c.signal).then(() => console.log('pause over'));\nwait(500, c.signal).catch(e => console.log('second:', e.name));\nsetTimeout(() => c.abort(), 60);", task: 'Why does `throwIfAborted` work here, although it throws and does not call `reject`?' } },
           'Duty 3 is often forgotten. If a signal belongs to the whole page and you hook on to it a thousand times, a thousand functions remain hanging: a leak.',
-          { think: { q: 'Would you pass such a signal to a payment as well?', a: 'No. Perhaps the server has already received it. Cancelling only means that you do not hear the answer. A payment needs a key against doing it twice, not a cancel button.' } }
+          { think: { q: 'Would you pass such a signal to a payment as well?', a: 'No. Perhaps the server has already received it. Cancelling only means that you do not hear the answer. A payment needs a key against doing it twice, not a cancel button.' } },
+          '**And saving?** There the question is not "how do I cancel?" but "how do I make a second attempt harmless?"',
+          { word: ['Idempotent', 'If the same request arrives twice, the result is the same as with one. The browser creates a random key, and the server does the work only once per key.'] },
+          { lines: { title: 'Saving with a key', lang: 'js', rows: [
+            ['const key = crypto.randomUUID();', 'One key per **order**, not per attempt.'],
+            ["await fetch('/orders', { method: 'POST', body, headers: { 'Idempotency-Key': key } });", 'The server remembers the key and its answer.'],
+            ['// no answer? Send the same request with the same key again', 'If the first one had arrived, the server returns the old answer and orders nothing twice.']
+          ] } },
+          'The name of the header is a common agreement, and the server has to support it. Without this support, the key does nothing.'
         ]
       },
       {
@@ -147,7 +156,8 @@
       ['Is debouncing enough for the search box?', 'It makes fewer requests out of many, but does not prevent an old one from being slow. I take both.'],
       ['Why does a promise not have a `cancel()`?', 'Several places can wait for the same promise. If one of them could cancel it, the others would be left with nothing. That is why the right to cancel is separate.'],
       ['What if a library does not accept a signal?', 'Then I can only wait no longer, with `Promise.race`. The work itself goes on. I say this honestly.'],
-      ['How do you test that it really is cancelled?', 'I look whether `signal.aborted` is true at the pretended request, and in Playwright whether the request ends as failed.']
+      ['How do you test that it really is cancelled?', 'I look whether `signal.aborted` is true at the pretended request, and in Playwright whether the request ends as failed.'],
+      ['What do you do with a payment request that gets no answer?', 'I do not know whether it arrived. So I send it again with the same key, and the server does the work only once. Cancelling would not help.']
     ],
     quiz: [
       ['What does `abort()` do with a running `fetch`?', 'It ends the transfer, and the promise fails.'],
@@ -155,7 +165,8 @@
       ['How do you connect three signals?', '`AbortSignal.any([…])`'],
       ['What happens at `break` in `for await`?', '`return()` is called, and the `finally` of the generator runs.'],
       ['What is backpressure?', 'A slow reader slows down the source.'],
-      ['Which source can flood you?', 'A push source.']
+      ['Which source can flood you?', 'A push source.'],
+      ['What does idempotent mean?', 'Doing it twice has the same effect as doing it once.']
     ],
     takeaways: [
       'Cancel the work, not the promise.',

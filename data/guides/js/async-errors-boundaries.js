@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Errors across async boundaries: lost stack traces, swallowed failures and finally overrides',
     concepts: ['javascript', 'async', 'errors', 'observability'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can find the places where async code swallows errors, pass errors on without losing the cause, and catch what is left over.',
     ask: ['Is an error **lost**, or is it only unclear where it comes from?', 'Is it about React? Then handlers and drawing are two different cases.', 'Where do the reports arrive: console, monitoring tool, server log?', 'Who should see the error: the user, us, or both?'],
     plain: 'A customer says: "I press Save and nothing happens." The console is empty, and so is the error report. Somewhere on the way the error has disappeared. Where does this happen, and how do you prevent it?',
@@ -72,7 +72,19 @@
           { word: ['cause', 'The new error says what you wanted to do, and the old one is inside it, complete with its stack trace:'] },
           { play: { id: 'cause', title: 'Try it: with and without cause', js: "async function request() {\n  const error = new Error('answer 503');\n  error.status = 503;\n  throw error;\n}\nasync function saveOrder(id) {\n  try {\n    await request();\n  } catch (error) {\n    throw new Error('Order ' + id + ' could not be saved', { cause: error });\n  }\n}\n\nsaveOrder(17).catch(error => {\n  let step = error, depth = 0;\n  while (step) {\n    console.log('  '.repeat(depth++) + step.message, step.status ?? '');\n    step = step.cause;\n  }\n});", task: 'Write `\'…\' + error.message` instead of `cause`. What is lost?' } },
           'Do not wrap on every level. Only where you **know something** that is not in there yet.',
-          { think: { q: 'How does the page above find out whether it was a 503, so that it can offer "Try again"?', a: 'With `error.cause.status`. Or better: an error class of your own, such as `class NetworkError extends Error`, that one can ask for with `instanceof`.' } }
+          { think: { q: 'How does the page above find out whether it was a 503, so that it can offer "Try again"?', a: 'With `error.cause.status`. Or better: an error class of your own, such as `class NetworkError extends Error`, that one can ask for with `instanceof`.' } },
+          '**Your own error class** is the cleaner way if the page has to decide something:',
+          { lines: { lang: 'js', rows: [
+            ['class NetworkError extends Error {', 'A kind of its own.'],
+            ['  constructor(message, { status, cause } = {}) {', 'Message, and what the page needs for its decision.'],
+            ['    super(message, { cause });', 'The normal part: message, stack trace and cause.'],
+            ["    this.name = 'NetworkError';", 'So that the report says more than "Error".'],
+            ['    this.status = status;', 'For the decision.'],
+            ['  }', 'The end of the constructor.'],
+            ['}', 'The end.'],
+            ['if (error instanceof NetworkError && error.status >= 500) …', 'The page asks for the **kind** and never compares texts.']
+          ] } },
+          'Never decide by the text of the message. Somebody corrects a typing mistake in it, and your `if` silently stops working.'
         ]
       },
       {
@@ -152,7 +164,8 @@
       ['Should every function catch errors?', 'No. Only where I can add something, change something, or tell the user something. Everywhere else I let them pass.'],
       ['Why does Chrome keep the way across `await`, but not across `then`?', 'With `await` the function continues later, so the engine knows it and who is waiting for it. With `then` it only has a loose function.'],
       ['How do you find swallowed errors in old code?', 'With lint rules: `no-floating-promises`, `no-unsafe-finally`, `no-empty`. They find most of them within minutes.'],
-      ['What belongs in an error report?', 'Message, stack trace, the chain of causes, version, page, request id. No personal data.']
+      ['What belongs in an error report?', 'Message, stack trace, the chain of causes, version, page, request id. No personal data.'],
+      ['How does the page know whether "Try again" makes sense?', 'By the kind of the error and its status, for example a `NetworkError` with 500 or more. I never compare the message text.']
     ],
     quiz: [
       ['Why does `catch` not run with `try { return load(); }`?', 'The promise has already left the `try`.'],
@@ -160,7 +173,8 @@
       ['What is `cause` for?', 'It keeps the original error inside the new one.'],
       ['Does an error boundary see errors in `onClick`?', 'No.'],
       ['Which two events catch the rest?', '`error` and `unhandledrejection`.'],
-      ['How do you get all errors of several uploads?', '`allSettled` and an `AggregateError`.']
+      ['How do you get all errors of several uploads?', '`allSettled` and an `AggregateError`.'],
+      ['Why an error class of your own?', 'So that code can ask for the kind with `instanceof`, and does not have to compare texts.']
     ],
     takeaways: [
       'Write `await`, and `return await` in a `try`.',
@@ -198,7 +212,7 @@
         read: '"Goes to the caller" is often exactly right. Only "disappears" is never right.'
       }
     ],
-    prereqs: [['promise-internals', 'states, `finally`, and unhandled rejections'], ['predict-event-loop-output', 'which code runs when'], ['async-await-waterfalls', 'waiting one after the other or at the same time']],
+    prereqs: [['predict-event-loop-output', 'which code runs when'], ['async-await-waterfalls', 'waiting one after the other or at the same time']],
     related: ['promise-internals', 'cancellation-abort-backpressure', 'async-await-waterfalls', 'find-memory-leak', 'typed-event-emitter'],
     staff: [
       'Define a small error taxonomy at the API layer so the UI branches on types, not message text.',
