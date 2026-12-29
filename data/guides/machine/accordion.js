@@ -15,7 +15,7 @@
     title: 'Accordion (single or multiple open)',
     concepts: ['react', 'accessibility', 'state', 'aria', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '25 min', needs: ['One or several panels open', 'Real buttons inside headings', 'aria-expanded and aria-controls', 'Optional first open panel'] },
+    build: { time: '25 min', needs: ['One or several panels open', 'Real buttons inside headings', 'aria-expanded and aria-controls', 'Optional first open panel'], hints: ['Keep one array in state: the ids of the open panels.', 'Write one function that takes the array and an id and returns the next array. The rule for "only one" or "several" lives there.', 'Each header is a `<button>` inside a heading, with `aria-expanded` and `aria-controls`. A closed panel has `hidden`.'] },
     goal: 'After this guide you can build an accordion in which one or several parts are open, and that works with the keyboard and a screen reader.',
     ask: ['Build a page of questions as an accordion. **Only one** answer may be open. Then allow **several**.', 'What **HTML and ARIA** does each question need, and what do the keys do?', 'What do you keep in **state**, and can the parent control it?', 'When would you use **`details` and `summary`** instead of your own component?'],
     plain: 'A list of questions. A click on a question opens the answer. How do I build this well?',

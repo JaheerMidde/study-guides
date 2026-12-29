@@ -198,7 +198,7 @@
         read: 'Ask about an event. People can tell about events, but they cannot write specifications.'
       }
     ],
-    prereqs: [['star', 'the shape of a story'], ['beh-incomplete-data-decision', 'deciding without knowing everything'], ['beh-push-back-scope', 'agreeing on what is left out']],
+    prereqs: [['star', 'the shape of a story'], ['beh-push-back-scope', 'agreeing on what is left out']],
     related: ['beh-incomplete-data-decision', 'beh-push-back-scope', 'staff-rfc-design-doc', 'star', 'beh-quality-vs-speed'],
     staff: [
       'Say so when a problem is not worth solving.',

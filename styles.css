@@ -585,3 +585,18 @@ figure.diagram svg{max-height:560px}
 .play-buttons .play-run{background:var(--accent);color:#0a0c14;border-color:var(--accent)}
 [data-theme="light"] .play-buttons .play-run{color:#fff}
 @media print{.play iframe,.play-buttons{display:none!important}}
+
+/* Outline that folds on a phone, the stages of the study order, and the practice box of coding guides */
+.toc-fold>summary{padding:0 10px 6px;margin-bottom:4px;border-bottom:1px solid var(--line);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:11px;cursor:pointer}
+@media(max-width:64em){.toc-fold>summary{padding:4px 0;font-size:13px}.toc-fold:not([open])>summary{margin:0;border:0}}
+.stages li{margin:6px 0}
+.stages small{color:var(--muted);margin-left:6px}
+.practice-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 4px}
+.practice-clock{font:600 1.7rem/1.2 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;min-width:5.2ch}
+.practice-clock.over{color:#f87171}
+[data-theme="light"] .practice-clock.over{color:#b91c1c}
+.practice-row{border:0;border-top:1px solid var(--line);margin:0;padding:10px 0}
+.practice-row legend{float:left;width:100%;padding:0;margin-bottom:4px}
+.practice-row label{display:inline-flex;align-items:center;gap:4px;margin-right:18px;min-height:32px;cursor:pointer}
+.practice-row legend+*{clear:both}
+@media print{.practice{display:none!important}}

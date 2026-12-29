@@ -17,7 +17,7 @@
     title: 'Todo List (add, toggle, edit, delete, filter)',
     concepts: ['react', 'useReducer', 'state', 'forms', 'accessibility', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '35 min', needs: ['Add, edit, tick off and delete', 'Filter all, active and done', 'Focus goes to a sensible place after delete', 'Stable ids as keys'] },
+    build: { time: '35 min', needs: ['Add, edit, tick off and delete', 'Filter all, active and done', 'Focus goes to a sensible place after delete', 'Stable ids as keys'], hints: ['Decide the shape of one item first: `{ id, text, done }`.', 'Keep the items and the filter in state. Calculate the visible rows and the number of open items.', 'Use `map` to change one item and `filter` to remove one. Never change the array in place.'] },
     goal: 'After this guide you can build a to-do list with adding, ticking off, editing, deleting and filtering, in a clean order and with a reason for each decision.',
     ask: ['Build a list in which you can **add, tick off, edit and delete** things, and filter them.', 'What is in the **state**, and what do you calculate? Why a reducer?', 'What happens to the **keyboard focus** when a row disappears?', 'How do you **keep** the list after a reload, and what can go wrong?'],
     plain: 'The classic task: a to-do list. How do I build it so that the interviewer sees that I can do more than the basics?',

@@ -17,7 +17,7 @@
     title: 'Toast Notification System (queue, pause-on-hover, live regions)',
     concepts: ['react', 'context', 'timers', 'accessibility', 'live regions', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '60 min', needs: ['Call it from anywhere', 'Queue with a maximum', 'Pauses on hover and focus', 'Announced without stealing focus'] },
+    build: { time: '60 min', needs: ['Call it from anywhere', 'Queue with a maximum', 'Pauses on hover and focus', 'Announced without stealing focus'], hints: ['Keep the list of messages and their timers in a store outside React, so that every file can add one.', 'Store why the timers wait in a `Set`: mouse, focus, hidden tab. The timers run only while the set is empty.', 'Put the live regions on the page from the start. A region that is added together with its text is often not announced.'] },
     goal: 'After this guide you can build small messages that any code can send, that wait while somebody is reading, and that a screen reader reads out.',
     ask: ['How many may be visible at the same time?', 'Do errors disappear by themselves as well?', 'Are there buttons in them, such as "Undo"?', 'Must they be callable from code outside of React?'],
     plain: 'After saving, "Saved" appears at the bottom and disappears after five seconds. Simple? Then twenty come at once. Somebody is reading, and it disappears in the middle of the sentence. Somebody with a screen reader notices nothing. And an error that vanishes by itself was never seen by anyone. What belongs to it?',

@@ -17,7 +17,7 @@
     title: 'Tic-Tac-Toe (N x N, history, keyboard)',
     concepts: ['react', 'algorithms', 'state', 'accessibility', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '45 min', needs: ['Any board size', 'Finds winner and draw efficiently', 'Go back to an earlier move', 'Playable with the keyboard'] },
+    build: { time: '45 min', needs: ['Any board size', 'Finds winner and draw efficiently', 'Go back to an earlier move', 'Playable with the keyboard'], hints: ['Store the list of moves. Calculate the board, the next player and the winner from it.', 'Only the last move can finish a line. Look in four directions from this cell, each both ways.', 'Going back in time is one number: how many moves of the list count.'] },
     goal: 'After this guide you can build tic-tac-toe for any board size, find the winner quickly, and go back to earlier moves.',
     ask: ['Build tic-tac-toe for **3 by 3**. Then make it work for **N by N**.', 'How do you find a **winner** without checking the whole board after each move?', 'How do you go **back to an earlier move**?', 'How does somebody play with the **keyboard**?'],
     plain: 'Two players, X and O. Whoever has a full row first wins. This is a popular interview task, because it can be extended step by step.',

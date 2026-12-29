@@ -17,7 +17,7 @@
     title: 'Dropdown Menu Button',
     concepts: ['react', 'accessibility', 'menu button', 'focus management', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '35 min', needs: ['Opens by click and keyboard', 'Arrow keys, Home, End and Escape', 'Closes on outside click', 'Focus returns to the button'] },
+    build: { time: '35 min', needs: ['Opens by click and keyboard', 'Arrow keys, Home, End and Escape', 'Closes on outside click', 'Focus returns to the button'], hints: ['Keep `open` in state, and hold a ref to the button and to the menu.', 'On opening, move the focus to the first item. On Escape and after a choice, move it back to the button.', 'Listen for `pointerdown` on the document while the menu is open. Ignore presses inside the wrapper.'] },
     goal: 'After this guide you can build a button that opens a menu, with the right keys and a focus that never gets lost.',
     ask: ['Build an **"Actions"** button that opens a menu: Edit, Copy, Delete.', 'Where is the **focus** when the menu opens, and where when it closes?', 'Which **keys** does the menu need?', 'How do you close it with a **click outside**?'],
     plain: 'A button with three dots, and a small list opens. You have used it a thousand times. What must it be able to do?',

@@ -1,12 +1,3 @@
-const PATH = [
-  ['The core (1–7).', 'Web Foundations through TypeScript. Easy guides first.'],
-  ['Practice (8–10).', 'HTML & CSS, then Machine Coding and Coding Extras. Build against a timer.'],
-  ['Design rounds (11–12).', 'Learn the method, then practise system design.'],
-  ['Senior rounds (13–15).', 'Security, testing and AI interfaces.'],
-  ['Every interview.', 'Prepare your Behavioural stories. Before a screening call, try Rapid Fire.'],
-  ['Pick by job.', 'The remaining tracks, only if the role asks for them.']
-];
-
 const TRACKS = [
   { id: 'web', name: 'Web Foundations', blurb: 'How the web works, HTML, CSS, JavaScript, the DOM, async code, DevTools, Git, npm, accessibility, TypeScript, React, testing, performance, security and Big-O.' },
   { id: 'js', name: 'Core JS & Tooling', blurb: 'Scope and hoisting, closures, the event loop, promises, ES modules, Vite, Vitest, Playwright, SonarQube and GitLab CI.' },
@@ -34,6 +25,3 @@ const TRACKS = [
   { id: 'i18n', name: 'Internationalisation', blurb: 'Locales and Unicode, the Intl APIs, translating a React app, right-to-left and bidirectional layout, and internationalisation at scale.' },
   { id: 'obs', name: 'Observability & Tooling', blurb: 'What observability means for a frontend, error monitoring and source maps, real-user monitoring, how bundlers work, monorepos, and shipping safely with flags and staged rollouts.' }
 ];
-const STEPS = ['Step 1 · Skim', 'Step 2 · Core', 'Step 3 · Core', 'Step 4 · Core', 'Step 5 · Core', 'Step 6 · Core', 'Step 7 · Core', 'Step 8 · Skim if strong', 'Step 9 · Core practice', 'Step 10 · Core practice', 'Step 11 · Core', 'Step 12 · Core', 'Step 13 · Senior rounds', 'Step 14 · Senior rounds', 'Step 15 · Current',
-  'Pick by target', 'Pick by target', 'Every interview loop', 'Enterprise React', 'Senior rounds', 'Screening rounds', 'Only if the job asks', 'Only if the job asks', 'Only if the job asks', 'Only if the job asks'];
-TRACKS.forEach((t, i) => { t.step = STEPS[i]; });

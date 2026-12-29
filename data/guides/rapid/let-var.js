@@ -60,7 +60,7 @@
           { word: ['Temporal dead zone', 'The short form is TDZ.'] },
           { play: { id: 'tdz', title: 'Try it: use it before the line', wait: 100, js: "console.log(a);\nvar a = 1;\n\ntry {\n  console.log(b);\n  let b = 2;\n} catch (error) {\n  console.log(error.name + ':', error.message);\n}", task: 'Delete the line `let b = 2`. The error message changes. Why?' } },
           'The error is better than `undefined`: you notice the mistake at once.',
-          { think: { q: 'Is `let` hoisted?', a: 'Do not argue about the word, but say what happens. "The name is known from the beginning of the block. But it cannot be used before its line."' } }
+          { think: { q: 'Is `let` hoisted?', a: 'Yes, but it is locked. JavaScript knows the name from the beginning of the block, and that is what hoisting means. It has no value yet, so using it before its line throws a `ReferenceError`. A `var` is hoisted too, but it starts with `undefined`.' } }
         ]
       },
       {

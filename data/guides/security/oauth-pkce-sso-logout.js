@@ -201,7 +201,7 @@
         read: 'Each level closes one more gap.'
       }
     ],
-    prereqs: [['auth-token-storage', 'where tokens may lie'], ['cookies-samesite-csrf', 'cookies and forged requests'], ['mfe-auth-bff-step-up', 'the small server in between']],
+    prereqs: [['auth-token-storage', 'where tokens may lie'], ['cookies-samesite-csrf', 'cookies and forged requests']],
     related: ['auth-token-storage', 'cookies-samesite-csrf', 'mfe-auth-bff-step-up', 'mfe-cross-device-upgrade-flow', 'security-headers-csp'],
     staff: [
       'Fetch keys again for an unknown `kid`, but once a minute at most.',

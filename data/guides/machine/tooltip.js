@@ -17,7 +17,7 @@
     title: 'Tooltip (flip, shift, hover and focus)',
     concepts: ['react', 'accessibility', 'positioning', 'popover', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '40 min', needs: ['Appears on hover and focus', 'Moves to the other side when space is short', 'Escape closes it', 'Connected with aria-describedby'] },
+    build: { time: '40 min', needs: ['Appears on hover and focus', 'Moves to the other side when space is short', 'Escape closes it', 'Connected with aria-describedby'], hints: ['Store hover and focus separately. The tooltip is open if one of them is true.', 'Escape closes it, and the pointer may move onto it.', 'Write the placement as a pure function: above, below if there is no room, and shifted into the screen.'] },
     goal: 'After this guide you can build a small hint that appears on hover and focus, stays on the screen, and can be closed with Escape.',
     ask: ['Build a **tooltip** for a button that shows only an icon.', 'Why must it also open on **focus**, not only on **hover**?', 'What do **flip** and **shift** mean?', 'What does **not** belong into a tooltip?'],
     plain: 'You move the mouse onto an icon, and a small text appears. How do you build it so that everybody can use it?',

@@ -16,10 +16,10 @@
   <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
   <a class="ui-btn" href="../../index.html#/guide/debounce">Interactive view</a>
 </header>
-<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">debounce</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">debounce</span><span class="tag chip">About 12 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a></p>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 32 of 311</span><span class="tag chip id-chip">debounce</span><span class="tag chip">About 12 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a></p>
   <h1>Implement debounce</h1>
   <p class="lede">After this guide you can write <code>debounce</code> from an empty file, explain every line of it, and answer the usual follow-up questions.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
   <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
@@ -145,10 +145,15 @@ setTimeout(() =&gt; save('abc'), 100);</textarea>
     <p><b>Related guides</b></p><ul><li><a href="../vanilla/throttle-leading-trailing.html">Throttle (leading / trailing, cancel)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/custom-hooks-debounce-fetch.html">Write custom hooks: useDebouncedValue and a small, correct useFetch</a> <span class="tag Medium">Medium</span></li><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span></li><li><a href="../web/async-js.html">Asynchronous JavaScript: callbacks, promises, async/await and fetch</a> <span class="tag Easy">Easy</span></li><li><a href="../js/debounce-throttle-full.html">Implement debounce and throttle, with cancel, flush and leading/trailing options</a> <span class="tag Medium">Medium</span></li></ul>
     <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a><a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/debounce">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../js/gitlab-ci-mfe-pipeline.html"><small>Previous</small>Design a fast, trustworthy GitLab CI pipeline for a micro-frontend repository</a><a class="next" href="../vanilla/throttle-leading-trailing.html"><small>Next</small>Throttle (leading / trailing, cancel)</a></nav>
+  <nav class="pager" aria-label="More guides"><a href="../js/async-await-waterfalls.html"><small>Previous</small>async/await: accidental waterfalls, parallel work, and error handling that does not swallow failures</a><a class="next" href="../vanilla/array-flat-polyfill.html"><small>Next</small>Array.prototype.flat polyfill</a></nav>
   <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>debounce</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
   var btn=document.querySelector('[data-answers]');
   if(btn){

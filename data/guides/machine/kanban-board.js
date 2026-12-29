@@ -17,7 +17,7 @@
     title: 'Custom Drag-and-Drop Kanban Board (pointer + keyboard)',
     concepts: ['react', 'drag and drop', 'pointer events', 'accessibility', 'state', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '90 min', needs: ['Move cards with pointer and keyboard', 'Clear place marker while dragging', 'Moves are saved, and undone on error', 'Screen readers hear each move'] },
+    build: { time: '90 min', needs: ['Move cards with pointer and keyboard', 'Clear place marker while dragging', 'Moves are saved, and undone on error', 'Screen readers hear each move'], hints: ['Describe a move as a small object: which card, to which column, after which card.', 'Write one pure function that takes the board and a move and returns a new board. Test it before you draw anything.', 'Let the keyboard and the pointer create the same object. Show the move at once, and take only this move back if saving fails.'] },
     goal: 'After this guide you can build a board on which cards are moved with mouse, finger and keyboard, and on which nothing gets lost if saving fails.',
     ask: ['Only between columns, or also within one?', 'Do several people work on the board at the same time?', 'Is it saved at once?', 'Must it work without dragging? (Yes.)'],
     plain: 'Three columns: "To do", "Doing", "Done". One drags a card from one to the other. It looks like a task about the mouse. But the difficult questions are others: how do you **describe** a move so that it is still right when a colleague has just moved something, too? How does somebody do it who cannot drag? And what happens if the second of three moves fails?',

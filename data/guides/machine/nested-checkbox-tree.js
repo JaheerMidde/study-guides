@@ -17,7 +17,7 @@
     title: 'Nested Checkbox Tree (indeterminate parents)',
     concepts: ['react', 'recursion', 'trees', 'forms', 'accessibility', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '45 min', needs: ['Parent controls all children', 'Partly selected parents', 'Any depth', 'State is calculated, not stored twice'] },
+    build: { time: '45 min', needs: ['Parent controls all children', 'Partly selected parents', 'Any depth', 'State is calculated, not stored twice'], hints: ['Store only the ids of the chosen leaves, in a `Set`.', 'For a parent, collect its leaves and count how many are chosen: none, all or some.', 'The dash is the property `indeterminate`. There is no attribute for it, so set it through a ref.'] },
     goal: 'After this guide you can build a tree of checkboxes at any depth, in which a parent ticks all its children and shows a dash when only some are chosen.',
     ask: ['Build a list of checkboxes in which a **parent** ticks everything below it.', 'When does a parent show a **dash** instead of a tick?', 'What do you **store**: the state of every box, or less?', 'How do you draw a tree of **any depth**?'],
     plain: 'You tick "Fruit", and apples and pears are ticked too. You remove the pears, and "Fruit" shows a dash. How does this work?',

@@ -15,7 +15,7 @@
     title: 'Tabs',
     concepts: ['react', 'accessibility', 'aria', 'keyboard', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '30 min', needs: ['Click and arrow keys change the tab', 'Only the active tab is in the Tab order', 'Tab and panel are connected', 'Panels keep or lose their state on purpose'] },
+    build: { time: '30 min', needs: ['Click and arrow keys change the tab', 'Only the active tab is in the Tab order', 'Tab and panel are connected', 'Panels keep or lose their state on purpose'], hints: ['Keep one id in state: the active tab.', 'The roles are `tablist`, `tab` and `tabpanel`. Connect each tab to its panel with ids.', 'Only the active tab has `tabIndex={0}`, the others have `-1`. The arrow keys move the focus and the choice.'] },
     goal: 'After this guide you can build tabs that work with the arrow keys, and you can explain why only one of them can be reached with the Tab key.',
     ask: ['Build tabs. A **click** and the **arrow keys** must change the page.', 'Which **roles and attributes** does each part need, and where does the **Tab key** go?', 'Should a tab open when it gets the focus, or only on **Enter**?', 'What happens to half-typed **text** when the user changes the tab?'],
     plain: 'Three buttons at the top, and below them always one page. How do I build this, also for the keyboard?',

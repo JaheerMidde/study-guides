@@ -201,7 +201,7 @@
         read: 'The start values show how most people do it without preparation.'
       }
     ],
-    prereqs: [['beh-tell-me-about-yourself', 'the first answer of the interview']],
+    prereqs: [],
     related: ['beh-tell-me-about-yourself', 'beh-proudest-project', 'beh-failed-missed-deadline', 'beh-conflict-peer-senior', 'beh-disagree-and-commit'],
     staff: [
       'Name what you decided not to do.',

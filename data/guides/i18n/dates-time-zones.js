@@ -204,7 +204,7 @@
         read: 'Your browser calculates it with the rules of the zones.'
       }
     ],
-    prereqs: [['intl-apis', 'show times in the right way'], ['intl', 'first steps with Intl'], ['js-objects-arrays', 'objects and their fields']],
+    prereqs: [['intl', 'first steps with Intl'], ['js-objects-arrays', 'objects and their fields']],
     related: ['intl-apis', 'intl', 'calendar-date-picker', 'i18n-at-scale', 'design-frontend-i18n'],
     staff: [
       'Field names tell the kind.',

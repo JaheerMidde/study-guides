@@ -210,7 +210,7 @@
         read: 'Ask twice: does it reach somebody from outside? And can that person influence it?'
       }
     ],
-    prereqs: [['security-headers-csp', 'from where the page may load'], ['xss', 'what foreign code can do on the page'], ['mfe-partner-remote-checkout-sandbox', 'a window for partners']],
+    prereqs: [['security-headers-csp', 'from where the page may load'], ['xss', 'what foreign code can do on the page']],
     related: ['security-headers-csp', 'xss', 'trusted-types-dom-sinks', 'mfe-partner-remote-checkout-sandbox', 'tame-third-party-scripts'],
     staff: [
       '"Do we have it?" has to take five minutes.',

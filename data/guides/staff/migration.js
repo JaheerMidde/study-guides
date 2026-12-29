@@ -207,7 +207,7 @@
         read: 'Each time it is about the same thing: stay able to go back, and stay able to compare.'
       }
     ],
-    prereqs: [['staff-influence-without-authority', 'winning other teams over'], ['staff-estimating-roadmapping', 'an honest date'], ['migrate-monolith-to-mfe', 'the same with a focus on architecture']],
+    prereqs: [],
     related: ['migrate-monolith-to-mfe', 'staff-influence-without-authority', 'staff-estimating-roadmapping', 'mfe-independent-deploys-canaries', 'staff-tech-debt-business'],
     staff: [
       'Calculate not moving as well, over the years it still has to live.',

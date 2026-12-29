@@ -16,10 +16,10 @@
   <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
   <a class="ui-btn" href="../../index.html#/guide/autocomplete-build">Interactive view</a>
 </header>
-<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">autocomplete-build</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">autocomplete-build</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/debounce">debounce</a><a class="tag chip concept-chip" href="../../index.html#/tag/abortcontroller">abortcontroller</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/combobox">combobox</a></p>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 159 of 311</span><span class="tag chip id-chip">autocomplete-build</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/debounce">debounce</a><a class="tag chip concept-chip" href="../../index.html#/tag/abortcontroller">abortcontroller</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/combobox">combobox</a></p>
   <h1>Build an autocomplete box</h1>
   <p class="lede">After this guide you can build a search box that shows suggestions while typing, with the right answers, all keys and good messages.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
   <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
@@ -27,7 +27,11 @@
   <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
 </defs></svg>
   <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a search box that suggests products <b>while you type</b>.</li><li>What happens if an <b>old answer</b> arrives after a new one?</li><li>How does somebody choose with the <b>keyboard only</b>?</li><li>Which <b>ARIA attributes</b> does it need?</li></ol></div>
-    <h3>What you should build</h3><ul><li>Debounced requests, old answers ignored</li><li>Arrow keys, Enter and Escape</li><li>Loading, empty and error states</li><li>Combobox roles and highlighted matches</li></ul><p>In an interview you have about 50 min for this. When you do it for the first time, take as long as you like.</p>
+    <h3>What you should build</h3><ul><li>Debounced requests, old answers ignored</li><li>Arrow keys, Enter and Escape</li><li>Loading, empty and error states</li><li>Combobox roles and highlighted matches</li></ul><p>In an interview you have about 50 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/autocomplete-build">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Write down the states first: idle, loading, found, nothing found, failed.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Wait 250 ms after the last key before you send a request. In the cleanup of the effect, clear the timer and abort the request.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>Keep the focus in the input. The arrow keys change an index, and <code>aria-activedescendant</code> names the active option.</p></details></div>
     <p>In everyday words: <em>“You type &quot;pe&quot;, and below it &quot;Pen&quot; and &quot;Pencil&quot; appear. What sounds small needs five things at the same time.”</em></p>
     <div class="callout callout-tip"><h4>Before you start</h4><p>You know controlled inputs, <code>useEffect</code> with cleanup, and debounce.</p><p>We do not build everything at once. First a fixed list, then the request, then the messages, then the keyboard. In an interview you do it in the same order.</p><p>It helps to read <a href="../react/custom-hooks-debounce-fetch.html">Write custom hooks: useDebouncedValue and a small, correct useFetch</a> and <a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> and <a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
     <dl class="words glossary"><div><dt>Autocomplete</dt><dd>Suggestions while typing.</dd></div><div><dt>Combobox</dt><dd>A text field with a list that belongs to it.</dd></div><div><dt>Listbox</dt><dd>The list of choices.</dd></div><div><dt>Debounce</dt><dd>Wait for a short pause before you ask.</dd></div><div><dt>Race</dt><dd>Two requests are on their way, and the order of the answers is random.</dd></div><div><dt>AbortController</dt><dd>Cancels a request.</dd></div><div><dt>Active option</dt><dd>The row that is marked with the arrow keys.</dd></div><div><dt>aria-activedescendant</dt><dd>Points to the active row, while the focus stays in the field.</dd></div><div><dt>Live region</dt><dd>Text that a screen reader reads out when it changes.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-autocomplete-build-parts"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The parts of the component"><svg class="dg dg-fit" viewBox="0 0 360 200" role="img" aria-labelledby="autocomplete-build-parts-t autocomplete-build-parts-d" preserveAspectRatio="xMidYMid meet">
@@ -59,6 +63,8 @@
   <span class="k">const</span> [open, setOpen] = <span class="f">useState</span>(<span class="n">false</span>);
   <span class="k">const</span> [active, setActive] = <span class="f">useState</span>(-<span class="n">1</span>);
   <span class="k">const</span> [answer, setAnswer] = <span class="f">useState</span>({ query: <span class="s">''</span>, items: [], error: <span class="n">false</span> });
+  <span class="k">const</span> [attempt, setAttempt] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> input = <span class="f">useRef</span>(<span class="n">null</span>);
 
   <span class="k">const</span> query = open &amp;&amp; text.<span class="f">trim</span>().length &gt;= <span class="n">2</span> ? text.<span class="f">trim</span>() : <span class="s">''</span>;
   <span class="k">const</span> ready = query !== <span class="s">''</span> &amp;&amp; answer.query === query;
@@ -76,7 +82,13 @@
       }
     }, <span class="n">250</span>);
     <span class="k">return</span> () =&gt; { <span class="f">clearTimeout</span>(timer); controller.<span class="f">abort</span>(); };
-  }, [query, search]);
+  }, [query, search, attempt]);
+
+  <span class="k">function</span> <span class="f">tryAgain</span>() {
+    <span class="f">setAnswer</span>({ query: <span class="s">''</span>, items: [], error: <span class="n">false</span> });
+    <span class="f">setAttempt</span>(n =&gt; n + <span class="n">1</span>);
+    input.current.<span class="f">focus</span>();
+  }
 
   <span class="k">function</span> <span class="f">choose</span>(item) {
     <span class="f">setText</span>(item.name);
@@ -106,15 +118,16 @@
   <span class="k">let</span> message = <span class="s">''</span>;
   <span class="k">if</span> (query !== <span class="s">''</span>) {
     <span class="k">if</span> (!ready) message = <span class="s">'Loading…'</span>;
-    <span class="k">else</span> <span class="k">if</span> (answer.error) message = <span class="s">'That did not work. Please type again.'</span>;
+    <span class="k">else</span> <span class="k">if</span> (answer.error) message = <span class="s">'That did not work.'</span>;
     <span class="k">else</span> <span class="k">if</span> (items.length === <span class="n">0</span>) message = <span class="s">'No results for '</span> + query;
     <span class="k">else</span> message = items.length + <span class="s">' results'</span>;
   }
 
   <span class="k">return</span> (
-    <span class="t">&lt;div</span> <span class="a">onBlur</span>={() =&gt; <span class="f">setOpen</span>(<span class="n">false</span>)}&gt;
+    <span class="t">&lt;div</span> <span class="a">onBlur</span>={event =&gt; { <span class="k">if</span> (!event.currentTarget.<span class="f">contains</span>(event.relatedTarget)) <span class="f">setOpen</span>(<span class="n">false</span>); }}&gt;
       <span class="t">&lt;label</span> <span class="a">htmlFor</span>={id}&gt;{label}<span class="t">&lt;/label</span>&gt;
       <span class="t">&lt;input</span>
+        <span class="a">ref</span>={input}
         <span class="a">id</span>={id}
         <span class="a">role</span>=<span class="s">&quot;combobox&quot;</span>
         <span class="a">autoComplete</span>=<span class="s">&quot;off&quot;</span>
@@ -141,10 +154,11 @@
         ))}
       <span class="t">&lt;/ul</span>&gt;
       <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;{message}<span class="t">&lt;/p</span>&gt;
+      {ready &amp;&amp; answer.error &amp;&amp; <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={tryAgain}&gt;Try again&lt;/button&gt;}
     <span class="t">&lt;/div</span>&gt;
   );
 }</code></pre>
-  <div class="walk-note"><p><b><code>query</code></b> is calculated: empty if the list is closed or the text is too short. So choosing starts no new request.</p><p><b><code>ready</code></b> compares the question of the answer with the current one. An old answer is never shown.</p><p><b>The cleanup</b> cancels both: the waiting timer and the running request.</p><p><b><code>message</code></b> is also calculated, out of what we already have.</p></div></div><p>And this is how it is used:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">App.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="App.jsx"><code><span class="k">async</span> <span class="k">function</span> <span class="f">searchProducts</span>(query, signal) {
+  <div class="walk-note"><p><b><code>query</code></b> is calculated: empty if the list is closed or the text is too short. So choosing starts no new request.</p><p><b><code>ready</code></b> compares the question of the answer with the current one. An old answer is never shown.</p><p><b>The cleanup</b> cancels both: the waiting timer and the running request.</p><p><b><code>message</code></b> is also calculated, out of what we already have.</p><p><b><code>tryAgain</code></b> forgets the failed answer and increases <code>attempt</code>. <code>attempt</code> is in the dependency list, so the effect runs again and sends the same question once more. The focus goes back to the input, because the button disappears.</p><p><b><code>onBlur</code></b> of the <code>&lt;div&gt;</code> also runs when the focus moves from the input to the button. <code>relatedTarget</code> is the element that gets the focus. If it lies inside the <code>&lt;div&gt;</code>, the list stays open.</p></div></div><p>And this is how it is used:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">App.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="App.jsx"><code><span class="k">async</span> <span class="k">function</span> <span class="f">searchProducts</span>(query, signal) {
   <span class="k">const</span> response = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">'/api/products?q='</span> + <span class="f">encodeURIComponent</span>(query), { signal });
   <span class="k">if</span> (!response.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Status '</span> + response.status);
   <span class="k">return</span> response.<span class="f">json</span>();
@@ -166,6 +180,11 @@
   <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>autocomplete-build</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
   var btn=document.querySelector('[data-answers]');
   if(btn){

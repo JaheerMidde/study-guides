@@ -56,7 +56,7 @@
         body: [
           { code: { label: 'works, but …', lang: 'jsx', src: "useEffect(() => {\n  const id = setInterval(() => setCount(count - 1), 1000);\n  return () => clearInterval(id);\n}, [count]);" } },
           { word: ['Cleanup', 'Now the effect runs after each change. The cleanup clears the old interval, and a new one with the new `count` is created.'] },
-          'The numbers are right. But the timer is thrown away and rebuilt every second. If the component renders often for other reasons as well, seconds can get lost.',
+          'The numbers are right. But after every change of `count`, the cleanup clears the interval and the effect creates a new one. Each new interval begins its 1,000 ms only after the render, so small delays add up and the countdown runs a little slow.',
           { think: { q: 'What would happen without the cleanup?', a: 'The old intervals would keep running. After a few seconds there would be many of them, and the number would jump wildly.' } }
         ]
       },

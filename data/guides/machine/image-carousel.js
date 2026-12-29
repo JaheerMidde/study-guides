@@ -17,7 +17,7 @@
     title: 'Image Carousel (autoplay, pause, swipe)',
     concepts: ['react', 'accessibility', 'pointer events', 'timers', 'performance', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '45 min', needs: ['Next, previous and dots', 'Autoplay that can be paused and respects reduced motion', 'Swipe on touch screens', 'Only nearby images are loaded'] },
+    build: { time: '45 min', needs: ['Next, previous and dots', 'Autoplay that can be paused and respects reduced motion', 'Swipe on touch screens', 'Only nearby images are loaded'], hints: ['Keep one number in state: the index of the visible picture.', 'For next and previous, use the remainder operator: `(index + 1) % n` and `(index - 1 + n) % n`.', 'Start a new timeout for each slide, clear it in the cleanup, and stop autoplay for good when somebody presses a control.'] },
     goal: 'After this guide you can build a picture carousel with arrows, dots, autoplay and swiping that nobody is annoyed by.',
     ask: ['Build a carousel with **arrows, dots, autoplay and swipe**.', 'When must the **autoplay** stop?', 'How do you recognise a **swipe**, without preventing the page from scrolling?', 'Which pictures are **loaded** at the beginning?'],
     plain: 'Five pictures, but only one can be seen. Arrows, dots, and after a few seconds it goes on by itself. What must you think of?',

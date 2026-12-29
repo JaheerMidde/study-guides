@@ -202,7 +202,7 @@
         read: 'For grey one can calculate the contrast directly from the lightness. With colours it is only nearly right.'
       }
     ],
-    prereqs: [['custom-properties-tokens', 'raw values, tasks and themes'], ['css-basics', 'colours and the cascade'], ['accessibility-basics', 'why contrast matters']],
+    prereqs: [['css-basics', 'colours and the cascade'], ['accessibility-basics', 'why contrast matters']],
     related: ['custom-properties-tokens', 'styling-approaches', 'accessibility-basics', 'css-animation', 'hydration-mismatch-production'],
     staff: [
       'Brand colour and button colour are two pots.',

@@ -149,9 +149,11 @@
     ],
     walk: [
       'Here is a complete `debounce`. It waits until the user has stopped typing, and only then runs a function:',
-      { code: { label: 'debounce.js', lang: 'js', src: "function debounce(fn, ms) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\n\nconst search = debounce(text => console.log('search', text), 300);\n\ninput.addEventListener('input', event => search(event.target.value));", notes: [
+      { code: { label: 'debounce.js', lang: 'js', src: "function debounce(fn, ms) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), ms);\n  };\n}\n\nconst search = debounce(text => console.log('search', text), 300);\n\ninput.addEventListener('input', event => search(event.target.value));", notes: [
         '**`timer`** is the memory between the calls. It is private and belongs only to this one function.',
         '**`fn` and `ms`** are remembered too. They are the settings of the prepared function.',
+        '**`...args`** collects all values of the call in an array. `fn.apply(this, args)` calls `fn` with the same `this` and the same values.',
+        '**`function`, and not an arrow, for the returned function.** Only a `function` gets a `this` of its own from the call, so `debounce` also works for a method of an object. The arrow inside it takes over that `this`.',
         '**At every key**, the old timer is stopped and a new one is started. Only after a pause of 300 ms does the search run.'
       ] } },
       { play: { id: 'own', title: 'Write it yourself', task: 'Write `once(fn)`. The returned function runs `fn` only at the first call. After that it returns the same result again.', js: "function once(fn) {\n  \n}\n\nconst start = once(() => {\n  console.log('started');\n  return 42;\n});\n\nconsole.log(start());\nconsole.log(start());", solution: "function once(fn) {\n  let done = false;\n  let result;\n  return (...args) => {\n    if (!done) {\n      done = true;\n      result = fn(...args);\n    }\n    return result;\n  };\n}\n\nconst start = once(() => {\n  console.log('started');\n  return 42;\n});\n\nconsole.log(start());\nconsole.log(start());" } }

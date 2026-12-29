@@ -17,7 +17,7 @@
     title: 'Toggle Switch',
     concepts: ['react', 'accessibility', 'forms', 'css', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '15 min', needs: ['Turns on and off by click, Space and Enter', 'Uses role="switch" or a real checkbox', 'Disabled state', 'Visible focus and a label'] },
+    build: { time: '15 min', needs: ['Turns on and off by click, Space and Enter', 'Uses role="switch" or a real checkbox', 'Disabled state', 'Visible focus and a label'], hints: ['Begin with a real `<button>` that has `role="switch"` and `aria-checked`.', 'Style both looks from the attribute: `[aria-checked="true"]`. Then the look and the state cannot disagree.', 'Show the new value at once. If saving fails, set it back and show a message.'] },
     goal: 'After this guide you can build a switch that works with the mouse, the keyboard and a screen reader, and that tells the truth while it is saving.',
     ask: ['Build a switch that works with **click**, **Space** and **Enter**.', 'Would you use a **button** with `role="switch"` or a real **checkbox**? Why?', 'What should happen if **saving** the setting fails?', 'When is a switch the **wrong** control?'],
     plain: 'A small control for on and off, as in the settings of a phone. How do I build it properly?',

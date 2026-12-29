@@ -15,7 +15,7 @@
     title: 'Stopwatch (start, pause, reset, laps)',
     concepts: ['react', 'timers', 'useRef', 'requestAnimationFrame', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '30 min', needs: ['Start, pause, reset and laps', 'Correct time even if the tab was in the background', 'Timer stops when the component is removed', 'Readable time format'] },
+    build: { time: '30 min', needs: ['Start, pause, reset and laps', 'Correct time even if the tab was in the background', 'Timer stops when the component is removed', 'Readable time format'], hints: ['Do not count ticks. Store when the watch was started, and how much time was collected before.', 'The time is `banked + (now - startedAt)`.', 'Use `requestAnimationFrame` only to render again, and cancel it in the cleanup of the effect.'] },
     goal: 'After this guide you can build a stopwatch that is right even after ten minutes in the background, and explain why most first solutions are not.',
     ask: ['Build a stopwatch with **start, pause, reset and laps**.', 'Why does adding 10 to a counter every 10 milliseconds give a **wrong time**?', 'Where do you keep the start time: in **state** or in a **ref**?', 'How do you show the time of **each lap**, and mark the fastest and the slowest?'],
     plain: 'A stopwatch with the buttons Start, Pause, Lap and Reset. How do I build it so that the time is really right?',

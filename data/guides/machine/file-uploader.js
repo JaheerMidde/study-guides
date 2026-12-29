@@ -17,7 +17,7 @@
     title: 'File Uploader (drop zone, validation, concurrent queue, progress, cancel/retry)',
     concepts: ['react', 'files', 'drag and drop', 'concurrency', 'XMLHttpRequest', 'accessibility', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '75 min', needs: ['Drop zone and file button', 'Type and size checks with clear messages', 'A few uploads at a time, with progress', 'Cancel and retry for each file'] },
+    build: { time: '75 min', needs: ['Drop zone and file button', 'Type and size checks with clear messages', 'A few uploads at a time, with progress', 'Cancel and retry for each file'], hints: ['Give each file its own record: id, name, status and progress.', 'Write a function `next()` that starts waiting files while fewer than three are running. Call it in the `finally` of each upload.', '`fetch` cannot report upload progress in every browser. `XMLHttpRequest` can, with `upload.onprogress`.'] },
     goal: 'After this guide you can build an upload with drop zone, checks, a queue of three, progress, cancelling and trying again.',
     ask: ['Which files, how large, how many?', 'How many at the same time?', 'Should failed ones be tried again automatically?', 'Does the server take them itself, or a storage service?'],
     plain: 'Somebody drags twenty photos onto the page. If you send all at once, the line is blocked. If you send one after another, it takes for ever. One is too large, one breaks off at 80 %, one should be cancelled. And if somebody misses the drop zone by a centimetre, the browser opens the photo and the page is gone. Where do you begin?',

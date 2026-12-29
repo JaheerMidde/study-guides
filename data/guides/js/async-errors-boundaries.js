@@ -198,7 +198,7 @@
         read: '"Goes to the caller" is often exactly right. Only "disappears" is never right.'
       }
     ],
-    prereqs: [['promise-internals', 'states, `finally`, and unhandled rejections'], ['predict-event-loop-output', 'which code runs when'], ['async-await-waterfalls', 'waiting one after the other or at the same time']],
+    prereqs: [['predict-event-loop-output', 'which code runs when'], ['async-await-waterfalls', 'waiting one after the other or at the same time']],
     related: ['promise-internals', 'cancellation-abort-backpressure', 'async-await-waterfalls', 'find-memory-leak', 'typed-event-emitter'],
     staff: [
       'Define a small error taxonomy at the API layer so the UI branches on types, not message text.',

@@ -17,7 +17,7 @@
     title: 'Multi-level Nested Comments (reply, edit, delete, collapse)',
     concepts: ['react', 'recursion', 'normalized state', 'trees', 'accessibility', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '60 min', needs: ['Reply, edit, delete and collapse', 'Flat storage for a deep tree', 'Deleted parents keep their replies', 'Focus and drafts are not lost'] },
+    build: { time: '60 min', needs: ['Reply, edit, delete and collapse', 'Flat storage for a deep tree', 'Deleted parents keep their replies', 'Focus and drafts are not lost'], hints: ['Store the comments flat: a map from id to comment, and each comment knows the id of its parent.', 'Define the `Comment` component at the top level of the file. Inside another component it would be a new type in every render, and React would unmount it.', 'If a deleted comment has replies, keep a placeholder in its place.'] },
     goal: 'After this guide you can build comments with replies to replies, in which no half-written text is lost and no hole appears when something is deleted.',
     ask: ['How deep may replies be nested?', 'What happens to the replies if a comment is deleted?', 'Does a reply appear at once, or only after the answer of the server?', 'How many comments are there?'],
     plain: 'Under an article there are comments, below them replies, and replies to these. Drawing that is quickly done with a component that calls itself. But then you change a comment five levels down, and have to copy half the tree. You type a reply, somebody else sends one, and your text is **gone**. What went wrong?',

@@ -17,7 +17,7 @@
     title: 'Multi-step Form Wizard',
     concepts: ['react', 'forms', 'validation', 'state management', 'accessibility', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '50 min', needs: ['Each step is checked before the next', 'Going back keeps the answers', 'Progress is visible', 'Errors move the focus'] },
+    build: { time: '50 min', needs: ['Each step is checked before the next', 'Going back keeps the answers', 'Progress is visible', 'Errors move the focus'], hints: ['Keep all answers in one object above the steps.', 'Let Next be the submit button of the current step, and check only the fields of this step.', 'After an error, move the focus to the first wrong field. After Next, move it to the heading of the new step.'] },
     goal: 'After this guide you can build a form in several steps that checks each step, forgets nothing, and is sent only once.',
     ask: ['Build a form in **steps**: about you, address, check and send.', 'Where do the **answers** live?', 'What does **Next** check, and what does **Back** check?', 'What happens on a **reload**, and with a **double click** on "Send"?'],
     plain: 'A long form is divided into several pages, with "Back" and "Next". What can get lost on the way?',

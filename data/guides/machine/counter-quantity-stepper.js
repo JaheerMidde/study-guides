@@ -17,7 +17,7 @@
     title: 'Counter / Quantity Stepper (step, min, max)',
     concepts: ['react', 'state', 'forms', 'accessibility', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '20 min', needs: ['Plus and minus buttons that stop at min and max', 'Typing a number, corrected when the field loses focus', 'A parent can control the value', 'Works with the keyboard and has labels'] },
+    build: { time: '20 min', needs: ['Plus and minus buttons that stop at min and max', 'Typing a number, corrected when the field loses focus', 'A parent can control the value', 'Works with the keyboard and has labels'], hints: ['Write one function `clamp(value, min, max)`, and let every change go through it.', 'While somebody is typing, keep the text in a separate draft state. Correct it on blur and on Enter.', 'Give the buttons names such as "One less", and support the arrow keys in the field.'] },
     goal: 'After this guide you can build a quantity field with plus and minus that never contains a wrong number, and explain every decision.',
     ask: ['Build a quantity stepper with **min**, **max** and **step**.', 'What happens if somebody types **99** when the maximum is 10?', 'How do you make it usable with a **keyboard** and a screen reader?', 'How can a **parent** control the value?'],
     plain: 'You know it from every shopping cart: a minus, a number, a plus. How do I build this well?',

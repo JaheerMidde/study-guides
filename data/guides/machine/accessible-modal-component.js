@@ -17,7 +17,7 @@
     title: 'Accessible Modal Dialog (focus trap, inert background, stacking)',
     concepts: ['react', 'accessibility', 'dialog', 'focus management', 'portals', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '60 min', needs: ['Focus moves in, stays in and returns', 'Background is inert and does not scroll', 'Escape and backdrop close it', 'Modals on top of modals'] },
+    build: { time: '60 min', needs: ['Focus moves in, stays in and returns', 'Background is inert and does not scroll', 'Escape and backdrop close it', 'Modals on top of modals'], hints: ['Which value decides whether the dialog is open: the `open` prop, or the state inside the browser\'s `<dialog>`? Let only one of them decide.', 'Call `showModal()` in a layout effect when `open` becomes true, and `close()` in the cleanup of that effect.', 'Listen for the `cancel` event, which Escape triggers. Prevent it and call `onClose`, so that the parent decides.'] },
     goal: 'After this guide you can build a `<Modal>` for React that stays in step with the browser, can lie above others, and survives the second press of Escape.',
     ask: ['May I use `<dialog>`, or should I build the trap by hand?', 'Can modals open on top of each other?', 'Should a click beside it close it?', 'Can something be running (saving) while it is open?'],
     plain: 'You want to write `<Modal open={open} onClose={…}>`. React says whether it is open. But the browser also wants a say: with Escape it closes the window **by itself**. Then React thinks "open", and the browser says "closed". The button that opens it does nothing any more. How do you keep both in step?',

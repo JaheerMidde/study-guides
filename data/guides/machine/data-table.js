@@ -17,7 +17,7 @@
     title: 'Data Table (sort, filter, paginate, select with indeterminate)',
     concepts: ['react', 'tables', 'derived state', 'accessibility', 'performance', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '75 min', needs: ['Sort, filter and pages in the right order', 'Selection survives paging', 'Header checkbox with a partial state', 'Loading, empty and error rows'] },
+    build: { time: '75 min', needs: ['Sort, filter and pages in the right order', 'Selection survives paging', 'Header checkbox with a partial state', 'Loading, empty and error rows'], hints: ['Only four values belong in state: search text, sorting, page and the selected ids. Calculate everything else.', 'Always calculate in the same order: search, then sort, then cut out the page.', 'When the search text changes, set the page back to 1 in the same update.'] },
     goal: 'After this guide you can build a table that searches, sorts, cuts into pages and selects, with very little state and in the right order.',
     ask: ['How many rows are there, and does the server or the browser do the work?', 'What exactly does "select all" mean?', 'Does the selection survive changing the page?', 'Which columns can be sorted, and what type are they?'],
     plain: 'A table with 43 orders: search field, sorting by column, pages of ten, a box in front of each row. Each thing by itself is easy. Together they disturb each other: after searching, the page is empty. Sorting only sorts the ten visible ones. And "select all, delete" deletes rows that nobody sees at the moment. What is the order in this?',

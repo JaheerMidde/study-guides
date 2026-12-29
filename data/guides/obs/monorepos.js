@@ -221,7 +221,7 @@
         read: 'Small packages by subject are the cheapest way to speed up CI.'
       }
     ],
-    prereqs: [['bundlers', 'what a build does'], ['gitlab-ci-mfe-pipeline', 'stages and jobs in CI'], ['shipping-safely', 'releasing the parts separately']],
+    prereqs: [['bundlers', 'what a build does'], ['shipping-safely', 'releasing the parts separately']],
     related: ['bundlers', 'shipping-safely', 'gitlab-ci-mfe-pipeline', 'design-system-component-library', 'mfe-design-system-distribution'],
     staff: [
       'Every month: how many packages does an average change affect?',

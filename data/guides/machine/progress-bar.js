@@ -15,7 +15,7 @@
     title: 'Progress Bar (determinate and indeterminate)',
     concepts: ['react', 'accessibility', 'css', 'animation', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '20 min', needs: ['Shows a value from 0 to 100', 'A second mode for unknown length', 'Correct progressbar role and values', 'Smooth without moving the layout'] },
+    build: { time: '20 min', needs: ['Shows a value from 0 to 100', 'A second mode for unknown length', 'Correct progressbar role and values', 'Smooth without moving the layout'], hints: ['Clamp the value to 0 to 100 before you render it.', 'For an unknown progress, leave out `aria-valuenow` and run an animation.', 'Animate `transform: scaleX()` instead of `width`, so that the browser does not calculate the layout again.'] },
     goal: 'After this guide you can build a progress bar that is right in both cases: when you know how much is left, and when you do not.',
     ask: ['Build a progress bar that shows a value from **0 to 100**, and has a second mode for an **unknown** amount.', 'What does a **screen reader** get in each mode?', 'How do you animate it **without moving the layout**?', 'How do you show the **real progress of an upload**?'],
     plain: 'Something takes a while. How do I show the user how far it is?',

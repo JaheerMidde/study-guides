@@ -17,7 +17,7 @@
     title: 'Countdown Timer (useCountdown hook)',
     concepts: ['react', 'custom hooks', 'timers', 'dates', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '30 min', needs: ['Counts down to a date', 'No drift over time', 'Stops at zero and calls back once', 'Pause and cleanup'] },
+    build: { time: '30 min', needs: ['Counts down to a date', 'No drift over time', 'Stops at zero and calls back once', 'Pause and cleanup'], hints: ['Store the moment of the end, not the seconds that are left.', 'In each tick, calculate `endAt - Date.now()`. Then a late tick does no harm.', 'Round up when you show the seconds, and call the callback in the tick that reaches zero, not in the render.'] },
     goal: 'After this guide you can write a hook that counts down correctly, even if the tab was in the background, and reports the end exactly once.',
     ask: ['Write a hook **`useCountdown`** and a small page for it.', 'Why do you store the **moment of the end** and not a number that you reduce?', 'How do you make sure that the end is reported **exactly once**?', 'What changes when you count down to a **date**?'],
     plain: 'Every second, reduce a number by one. That sounds like three lines. Why is it wrong after a few minutes?',

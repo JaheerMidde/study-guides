@@ -214,8 +214,8 @@
         read: 'Always ask the same: how often is this variable made?'
       }
     ],
-    prereqs: [['closures', 'what a closure is'], ['var-let-const', 'why `var` in a loop shares one variable'], ['memory-leak-8hr-retail-session', 'taking and comparing heap snapshots']],
-    related: ['find-memory-leak', 'execution-context-tdz', 'stale-closure-countdown', 'catalog-5000-dom-gpu-heap', 'this-rules'],
+    prereqs: [['closures', 'what a closure is'], ['var-let-const', 'why `var` in a loop shares one variable']],
+    related: ['find-memory-leak', 'execution-context-tdz', 'stale-closure-countdown', 'catalog-5000-dom-gpu-heap', 'this-rules', 'memory-leak-8hr-retail-session'],
     staff: [
       'Treat one Context per scope as an engine trade-off, measured in your engine, not a language guarantee.',
       'Review long-lived callbacks by asking what else lives in the scope where they were made.',

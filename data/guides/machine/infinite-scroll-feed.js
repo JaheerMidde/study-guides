@@ -17,7 +17,7 @@
     title: 'Infinite Scroll Feed with IntersectionObserver',
     concepts: ['react', 'IntersectionObserver', 'pagination', 'performance', 'accessibility', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '50 min', needs: ['Loads more near the end', 'No double requests and no duplicates', 'Error with retry, and a clear end', 'Scroll position survives going back'] },
+    build: { time: '50 min', needs: ['Loads more near the end', 'No double requests and no duplicates', 'Error with retry, and a clear end', 'Scroll position survives going back'], hints: ['Write down the states of the feed: idle, loading, error, end. Load only when it is idle.', 'Watch an empty element at the end of the list with an `IntersectionObserver` and a `rootMargin`.', 'Create the observer again after each page. It reports only changes, so a short first page would stop the feed.'] },
     goal: 'After this guide you can build a list that loads more by itself, never twice the same, and that still lets people reach the footer and go back.',
     ask: ['How does the server give pages: with a number or with a cursor?', 'Do new entries come in at the top while somebody is reading?', 'Is there something important in the footer?', 'Should the position be the same after going back?'],
     plain: 'You scroll down, and shortly before the end more entries appear by themselves. The first version has ten lines and works. Then the reports come: "Some entries are there twice." "After an error it sends requests like mad." "I can never reach the footer." "After Back I am at the top again." What did the ten lines forget?',

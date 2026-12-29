@@ -90,6 +90,7 @@ runFile(path.join(DATA, 'concepts.js'));
 runFile(path.join(ROOT, 'highlight.js'));
 runFile(path.join(ROOT, 'learn.js'));
 runFile(path.join(ROOT, 'guide-runtime.js'));
+runFile(path.join(ROOT, 'practice.js'));
 runFile(path.join(ROOT, 'render2.js'));
 runFile(path.join(ROOT, 'render3.js'));
 const RUNTIME = fs.readFileSync(path.join(ROOT, 'guide-runtime.js'), 'utf8').trim();
@@ -137,6 +138,11 @@ function rewriteLinks(html) {
 // Without JS, full guide text, #section TOC anchors, <details> toggles, and prev/next links still work.
 const staticScript = `<script>
 (function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
   var btn=document.querySelector('[data-answers]');
   if(btn){
@@ -227,6 +233,10 @@ for (const stub of pages) {
     .replace(
       /<div id="demo(\d+)"><\/div>/g,
       `<div id="demo$1"><p class="static-note"><a href="${interactiveHref}">Open the interactive view</a> to try this demo.</p></div>`
+    )
+    .replace(
+      /<div data-practice="[^"]*" data-minutes="\d+"><\/div>/,
+      `<p class="static-note"><a href="${interactiveHref}">Open the interactive view</a> for the timer and the score sheet.</p>`
     )
     .replace(
       /<div class="notes-section">[\s\S]*?<\/div>/,

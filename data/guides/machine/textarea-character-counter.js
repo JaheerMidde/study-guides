@@ -15,7 +15,7 @@
     title: 'Textarea with Character Counter',
     concepts: ['react', 'forms', 'accessibility', 'unicode', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '20 min', needs: ['Live count of characters left', 'Clear state near and past the limit', 'Counts emoji the way people do', 'Screen readers hear the limit without being flooded'] },
+    build: { time: '20 min', needs: ['Live count of characters left', 'Clear state near and past the limit', 'Counts emoji the way people do', 'Screen readers hear the limit without being flooded'], hints: ['Keep only the text in state. Calculate the count while rendering.', '`.length` counts UTF-16 units, so one emoji can count as 2 or more. `Intl.Segmenter` counts visible characters.', 'Connect the counter with `aria-describedby`, and announce it only near the limit.'] },
     goal: 'After this guide you can build a text field with a counter, and you know why an emoji is sometimes two or even eight characters long.',
     ask: ['Build a textarea with a **character counter** and a limit.', 'What is **one character**? Does an emoji count as one?', 'Would you **block** typing at the limit, or let people go over it?', 'How does a **screen reader** user learn how much room is left?'],
     plain: 'A text field may contain at most 100 characters. How do I show how many are left, and what happens at the end?',

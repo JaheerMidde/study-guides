@@ -17,7 +17,7 @@
     title: 'Traffic Light',
     concepts: ['react', 'state machines', 'timers', 'useEffect', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '20 min', needs: ['Cycles through the colours with its own time for each', 'Times come from data, not from if statements', 'Timers are cleaned up', 'The state is readable without colour'] },
+    build: { time: '20 min', needs: ['Cycles through the colours with its own time for each', 'Times come from data, not from if statements', 'Timers are cleaned up', 'The state is readable without colour'], hints: ['Describe the phases as data: name, duration and next phase.', 'Keep one value in state: the current phase.', 'Start one `setTimeout` per phase in an effect, and clear it in the cleanup.'] },
     goal: 'After this guide you can build a traffic light that changes by itself, and you know why the rules belong in data and not in if statements.',
     ask: ['Build a traffic light that shows **red, green and yellow**, each for **its own time**.', 'Where do the **times and the order** live, and how would you add a phase?', 'What happens to your **timer** when the component is removed, paused or run in StrictMode?', 'How does somebody who **cannot tell the colours apart** read the light?'],
     plain: 'Red for 4 seconds, green for 3, yellow for 1, and then from the beginning. How do I build something that changes by itself?',

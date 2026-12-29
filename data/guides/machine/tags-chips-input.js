@@ -17,7 +17,7 @@
     title: 'Tags / Chips Input (invite by email)',
     concepts: ['react', 'forms', 'validation', 'accessibility', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '40 min', needs: ['Enter or comma adds a tag', 'Pasting a list adds several', 'Backspace removes the last one', 'Duplicates and wrong values are explained'] },
+    build: { time: '40 min', needs: ['Enter or comma adds a tag', 'Pasting a list adds several', 'Backspace removes the last one', 'Duplicates and wrong values are explained'], hints: ['Keep two states: the list of finished chips, and the text that is being typed.', 'Write one function `commit(text)` for Enter, comma, paste and blur.', 'Before you remove a chip, move the focus to its neighbour or to the field.'] },
     goal: 'After this guide you can build a field in which each email address becomes a small chip that can be removed again.',
     ask: ['Build a field in which each address becomes a **chip**.', 'Which **separators** do you accept, and what happens to a **pasted list**?', 'What do you do with a **wrong** or a **doubled** address?', 'How do you remove a chip with the **keyboard**, and where is the focus after that?'],
     plain: 'You know it from the "To" field of a mail program: type an address, press Enter, and it becomes a small box with a cross.',

@@ -17,7 +17,7 @@
     title: 'Virtualized List with Dynamic Row Heights',
     concepts: ['react', 'virtualization', 'performance', 'ResizeObserver', 'algorithms', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '75 min', needs: ['Only visible rows are in the page', 'Rows may have any height', 'No jumping when heights are measured', 'Scroll to a row, and keyboard support'] },
+    build: { time: '75 min', needs: ['Only visible rows are in the page', 'Rows may have any height', 'No jumping when heights are measured', 'Scroll to a row, and keyboard support'], hints: ['Start with a guessed height for every row, and store the measured height as soon as a row is rendered.', 'Calculate where each row starts with a running sum, and find the first visible row with a binary search.', 'Remember which row is at the top and how far into it, not `scrollTop`. Calculate `scrollTop` from that after every change.'] },
     goal: 'After this guide you can show a list with ten thousand rows of different heights without drawing them all and without anything jumping.',
     ask: ['How many rows are there, and is a virtual list really necessary?', 'Are the heights known, or do they come from the content?', 'Does something get added at the top?', 'Must one be able to jump to a certain row?'],
     plain: 'Ten thousand messages in one list. If you draw them all, the page freezes. So you only draw those in the window. With rows of equal height that is easy: row 7,000 begins at 7,000 times 40. But messages have one line or twenty. Where does row 7,000 begin, if nobody has ever drawn the ones before it?',

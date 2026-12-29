@@ -17,7 +17,7 @@
     title: 'Pagination with Ellipsis',
     concepts: ['react', 'algorithms', 'accessibility', 'navigation', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '30 min', needs: ['First, last and neighbouring pages', 'Dots only where pages are missing', 'Works for very few and very many pages', 'Current page is announced'] },
+    build: { time: '30 min', needs: ['First, last and neighbouring pages', 'Dots only where pages are missing', 'Works for very few and very many pages', 'Current page is announced'], hints: ['Forget React for now. Write a function that takes the page and the total, and returns a list such as `[1, "…", 5, 6, 7, "…", 20]`.', 'There are four shapes: few pages, near the start, in the middle, near the end.', 'Render the list inside `<nav>`, and mark the current page with `aria-current="page"`.'] },
     goal: 'After this guide you can calculate which page numbers to show, and build the navigation out of real links.',
     ask: ['Build a pagination with the **first**, the **last**, the current page and its **neighbours**, and dots for the rest.', 'What does it show on page 1, in the middle, at the end, and with only 5 pages?', 'Are the numbers **links or buttons**?', 'Where is the **current page** stored?'],
     plain: 'You know it from search results: 1 … 4 5 6 … 20. How do you calculate which numbers appear?',

@@ -32,6 +32,46 @@ const levels = list => ['Easy', 'Medium', 'Hard'].map(l => {
   return n ? `<span class="tag ${l}">${n} ${l}</span>` : '';
 }).join('');
 
+// The one-by-one order: GUIDES is already sorted by it (data/study-order.js).
+const nextGuide = () => {
+  const g = GUIDES.find(x => !store.get('done:' + x.id));
+  return g ? `Your next guide is number ${GUIDES.indexOf(g) + 1}: <a href="#/guide/${g.id}">${rich(g.title)}</a>.` : 'You have finished every guide.';
+};
+const stageList = () => {
+  let at = 0;
+  return STAGES.map(([name, n, note]) => {
+    const list = GUIDES.slice(at, at + n), from = at + 1, done = list.filter(g => store.get('done:' + g.id)).length;
+    at += n;
+    return `<li><a href="#/guide/${list[0].id}">${esc(name)}</a> <small>guides ${from} to ${at}${note ? `, ${esc(note)}` : ''}${done ? `, ${done} finished` : ''}</small></li>`;
+  }).join('');
+};
+
+// ---------------------------------------------------------------- Review again after 3, 7 and 21 days
+const REVIEW_DAYS = [3, 7, 21], DAY = 864e5;
+const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / DAY);
+// 'review:<id>' holds "<how many reviews are done>:<day number of the next one>".
+const reviewOf = id => { const [n, day] = store.get('review:' + id).split(':').map(Number); return day ? { n, day } : null; };
+const isDue = id => { const r = reviewOf(id); return Boolean(r && r.day <= today()); };
+const planReview = (id, n) => store.set('review:' + id, n < REVIEW_DAYS.length ? `${n}:${today() + REVIEW_DAYS[n]}` : '');
+const dueGuides = () => GUIDES.filter(g => isDue(g.id));
+function dueCard() {
+  const due = dueGuides();
+  return due.length ? `<div class="card due"><h3>Review again: ${plural(due.length, 'guide')}</h3>
+    <p>You finished these some days ago. Answer the check questions without reading first, and mark them as reviewed.</p>
+    <ul>${due.slice(0, 10).map(g => `<li><a href="#/guide/${g.id}">${rich(g.title)}</a></li>`).join('')}</ul>${due.length > 10 ? `<p>And ${due.length - 10} more.</p>` : ''}</div>` : '';
+}
+function doneBox(id) {
+  const r = reviewOf(id), left = r && r.day - today();
+  return `<button id="done" data-id="${id}">${store.get('done:' + id) ? '✅ Finished (undo)' : 'Mark as finished'}</button>
+    ${r && left <= 0 ? ` <button data-reviewed="${id}">I reviewed it</button>` : ''}
+    <span class="muted" role="status">${!r ? '' : left > 0 ? `Review it again in ${plural(left, 'day')}.` : 'Time to review this guide again.'}</span>`;
+}
+
+function redrawDone(id) {
+  document.getElementById('done-box').innerHTML = doneBox(id);
+  document.getElementById('done').focus();
+}
+
 function guidesHome() {
   const done = GUIDES.filter(g => store.get('done:' + g.id)).length, all = questions();
   return `<h1>Beginner study guides</h1>
@@ -39,17 +79,20 @@ function guidesHome() {
   a worked example, a demo and a short spoken answer. ${all.length} questions in ${TRACKS.length} topics.
   You have finished ${done}.</p>
   <div class="card"><h3>How to use these guides</h3><ol>
-    <li>Follow the topic order below, or jump to what your interview needs.</li>
+    <li>Go one guide at a time, in the order below. Each guide builds only on earlier ones.</li>
     <li>Read <b>Words you need first</b> before the explanation.</li>
     <li>In each demo, guess the result <i>before</i> you move a control.</li>
     <li>Answer the check questions without peeking.</li>
     <li>Say the interview answer out loud, in your own words.</li></ol></div>
-  <div class="card"><h3>Suggested path</h3><ol>
-    ${PATH.map(([b, t]) => `<li><b>${b}</b> ${t}</li>`).join('')}</ol></div>
+  <div class="card"><h3>The order, one guide at a time</h3>
+    <p>${nextGuide()}</p><ol class="stages">${stageList()}</ol>
+    <p>The question list and the <b>Next</b> link under each guide follow this order.</p></div>
+  ${dueCard()}
   <p><a href="#/concepts">Browse all guides by concept</a></p>
+  <h2>Browse by topic</h2>
   <div class="grid topics">${TRACKS.map(t => {
     const list = all.filter(x => x.track === t);
-    return `<a class="tile" href="#/track/${t.id}"><span class="levels">${levels(list)}<span class="tag step">${esc(t.step)}</span></span>
+    return `<a class="tile" href="#/track/${t.id}"><span class="levels">${levels(list)}<span class="tag step">from guide ${GUIDES.findIndex(g => g.track === t.id) + 1}</span></span>
     <b class="name">${esc(t.name)}</b><small>${rich(t.blurb)}</small>
     <span class="count">${plural(list.length, 'question')} available</span></a>`;
   }).join('')}</div>
@@ -386,9 +429,8 @@ function guide(id) {
   if (!stub) return notFound();
   const g = GUIDE_CACHE[id];
   if (!g) return `<p class="muted">Loading guide…</p>`;
-  const ordered = TRACKS.flatMap(guidesIn);
-  const at = ordered.findIndex(x => x.id === id);
-  const prev = ordered[at - 1], next = ordered[at + 1];
+  const at = GUIDES.indexOf(stub);
+  const prev = GUIDES[at - 1], next = GUIDES[at + 1];
   const t = TRACKS.find(x => x.id === g.track);
   const v2 = g.schema >= 2;
   const e = v2 ? { goal: g.goal } : extras(g);
@@ -396,18 +438,22 @@ function guide(id) {
   // Schema 2 pages carry diagrams and demo code; only their prose counts towards reading time.
   const text = parts.map(p => p[1]).join(' ');
   const words = (v2 ? text.replace(/<(svg|pre|style)\b[\s\S]*?<\/\1>/g, ' ') : text).replace(/<[^>]+>/g, ' ').split(/\s+/).length;
-  return `<div class="portal guide layout"><aside class="toc" aria-label="On this page"><button class="close-menu" data-close-menu>Close</button><small>On this page</small>
-    ${parts.map(([h], i) => `<a href="#s${i + 1}" data-jump="${i + 1}">${h}</a>`).join('')}</aside><article id="main" tabindex="-1">
+  return `<div class="portal guide layout"><aside class="toc" aria-label="On this page"><button class="close-menu" data-close-menu>Close</button><details class="toc-fold" open><summary>On this page</summary>
+    ${parts.map(([h], i) => `<a href="#s${i + 1}" data-jump="${i + 1}">${h}</a>`).join('')}</details></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="#/guides">Guides</a></li><li><a href="#/track/${t.id}">${esc(t.name)}</a></li><li aria-current="page">${esc(g.id)}</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip ${g.level}">${g.level}</span><span class="tag chip id-chip">${esc(g.id)}</span><span class="tag chip">About ${Math.ceil(words / 200)} min read</span>${g.concepts.map(c => tagLink(c, 'tag chip concept-chip')).join('')}</p>
+  <p class="hero-chips"><span class="tag chip ${g.level}">${g.level}</span><span class="tag chip">Guide ${at + 1} of ${GUIDES.length}</span><span class="tag chip id-chip">${esc(g.id)}</span><span class="tag chip">About ${Math.ceil(words / 200)} min read</span>${g.concepts.map(c => tagLink(c, 'tag chip concept-chip')).join('')}</p>
   <h1>${rich(g.title)}</h1>
   <p class="lede">${rich(e.goal)}</p>${v2 ? DIAGRAM_SPRITE : ''}
   ${parts.map(([h, body], i) => `<section id="s${i + 1}"><h2><span class="num">${i + 1}</span>${h}</h2>${body}</section>`).join('')}
   <div class="notes-section"><h2>My notes</h2>${notesBox(g.id)}
-  <p><button id="done" data-id="${g.id}">${store.get('done:' + g.id) ? '✅ Finished (undo)' : 'Mark as finished'}</button></p></div>
+  <p id="done-box">${doneBox(g.id)}</p></div>
   <nav class="pager" aria-label="More guides">${prev ? `<a href="#/guide/${prev.id}"><small>Previous</small>${rich(prev.title)}</a>` : ''}${next ? `<a class="next" href="#/guide/${next.id}"><small>Next</small>${rich(next.title)}</a>` : ''}</nav>${v2 ? `
   <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>${esc(g.id)}</code>. Works offline.</p></footer>` : ''}</article></div>`;
 }
+
+// On a phone the outline would fill the first screen, so it starts folded there.
+const isNarrow = () => matchMedia('(max-width: 64em)').matches;
+const foldToc = () => { const fold = document.querySelector('.toc-fold'); if (fold && isNarrow()) fold.open = false; };
 
 // Mark the section being read using IntersectionObserver (with bottom-of-page fallback).
 let _tocObserver = null;
@@ -519,7 +565,7 @@ const found = (x, terms) => {
   return terms.every(t => text.includes(t));
 };
 const shown = (x, terms) => (!view.level || x.level === view.level)
-  && (!view.done || (view.done === 'done') === Boolean(store.get('done:' + x.id))) && found(x, terms);
+  && (!view.done || (view.done === 'due' ? isDue(x.id) : (view.done === 'done') === Boolean(store.get('done:' + x.id)))) && found(x, terms);
 
 // Questions with the words in their title come first. Equal ones keep the study order.
 const best = (list, terms) => {
@@ -564,7 +610,7 @@ function fillCard(details) {
 
 const pill = (group, value, name) => `<button data-${group}="${value}" aria-pressed="${view[group] === value}">${name}</button>`;
 const filters = () => `<div class="filters"><div role="group" aria-label="Difficulty">${[['', 'All levels'], ['Easy', 'Easy'], ['Medium', 'Medium'], ['Hard', 'Hard']].map(x => pill('level', ...x)).join('')}</div>
-  <div role="group" aria-label="Progress">${[['', 'All'], ['todo', 'To do'], ['done', 'Finished']].map(x => pill('done', ...x)).join('')}</div></div>`;
+  <div role="group" aria-label="Progress">${[['', 'All'], ['todo', 'To do'], ['done', 'Finished'], ['due', 'Review again']].map(x => pill('done', ...x)).join('')}</div></div>`;
 
 const nothing = (id, terms) => `<div class="card empty"><p><b>No questions match.</b></p><p>
   ${terms.length ? '<button data-reset="search">Clear search</button>' : ''}
@@ -637,7 +683,9 @@ function saveNotes() {
 const backup = () => ({
   app: 'staff-prep', version: 1,
   notes: Object.fromEntries(GUIDES.map(g => [g.id, store.get('notes:' + g.id)]).filter(([, text]) => text)),
-  done: GUIDES.filter(g => store.get('done:' + g.id)).map(g => g.id)
+  done: GUIDES.filter(g => store.get('done:' + g.id)).map(g => g.id),
+  reviews: Object.fromEntries(GUIDES.map(g => [g.id, store.get('review:' + g.id)]).filter(([, text]) => text)),
+  scores: Object.fromEntries(GUIDES.map(g => [g.id, store.get('score:' + g.id)]).filter(([, text]) => text))
 });
 // Takes only notes and finished marks of guides that exist. Anything else in the file is ignored.
 function readBackup(text) {
@@ -647,14 +695,17 @@ function readBackup(text) {
   const known = new Set(GUIDES.map(g => g.id));
   return {
     notes: Object.entries(data.notes).filter(([id, note]) => known.has(id) && typeof note === 'string' && note),
-    done: data.done.filter(id => known.has(id))
+    done: data.done.filter(id => known.has(id)),
+    // Older backups have no reviews and no scores.
+    reviews: Object.entries(data.reviews || {}).filter(([id, text]) => known.has(id) && /^\d+:\d+$/.test(text)),
+    scores: Object.entries(data.scores || {}).filter(([id, text]) => known.has(id) && /^[0-2]{5}:\d+:[\d-]{10}$/.test(text))
   };
 }
 function restore(text) {
-  const { notes, done } = readBackup(text);
+  const { notes, done, reviews, scores } = readBackup(text);
   const replaced = notes.filter(([id, note]) => store.get('notes:' + id) && store.get('notes:' + id) !== note).length;
   if (!confirm(`Restore ${plural(notes.length, 'note')} and ${plural(done.length, 'finished guide')}?${replaced ? ` This replaces ${plural(replaced, 'note')} you have here now.` : ''} Nothing else is deleted.`)) return 'Nothing was changed.';
-  const ok = [...notes.map(([id, note]) => store.set('notes:' + id, note)), ...done.map(id => store.set('done:' + id, '1'))].every(Boolean);
+  const ok = [...notes.map(([id, note]) => store.set('notes:' + id, note)), ...done.map(id => store.set('done:' + id, '1')), ...reviews.map(([id, r]) => store.set('review:' + id, r)), ...scores.map(([id, s]) => store.set('score:' + id, s))].every(Boolean);
   return ok ? `Restored ${plural(notes.length, 'note')} and ${plural(done.length, 'finished guide')}.` : 'Could not save everything: this browser blocks storage or it is full.';
 }
 const notesAsMarkdown = () => {
@@ -726,6 +777,7 @@ function route(moved) {
     // Tell screen readers that the page changed, but leave focus alone on the first load.
     const heading = target || h1;
     if (moved && heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+    foldToc();
     setupTocSpy();
   };
 
@@ -744,6 +796,7 @@ function route(moved) {
 function showGuide(id, show) {
   show(guide(id));
   const g = GUIDE_CACHE[id];
+  mountPractice(app.querySelector('[data-practice]'));
   if (g.schema >= 2) return mountGuide2(g, app);
   [g.demo, ...(g.demos || [])].forEach((d, i) => mountDemo(d, i ? 'demo' + i : 'demo'));
 }
@@ -793,6 +846,7 @@ app.addEventListener('click', e => {
     const sec = document.getElementById('s' + jump.dataset.jump);
     const heading = sec?.querySelector('h2');
     if (sec) {
+      foldToc();
       sec.scrollIntoView();
       setActiveToc(sec.id);
       if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
@@ -835,9 +889,12 @@ app.addEventListener('click', e => {
     status.textContent = 'Saved to your downloads.';
   }
   if (button.id === 'done') {
-    const key = 'done:' + data.id, ok = store.set(key, store.get(key) ? '' : '1');
-    button.textContent = !ok ? 'Could not save: this browser blocks storage' : store.get(key) ? '✅ Finished (undo)' : 'Mark as finished';
+    const key = 'done:' + data.id, now = !store.get(key), ok = store.set(key, now ? '1' : '');
+    if (!ok) { button.textContent = 'Could not save: this browser blocks storage'; return; }
+    planReview(data.id, now ? 0 : REVIEW_DAYS.length);
+    redrawDone(data.id);
   }
+  if (data.reviewed) { planReview(data.reviewed, reviewOf(data.reviewed).n + 1); redrawDone(data.reviewed); }
 });
 app.addEventListener('toggle', e => {
   if (e.target.matches?.('.q')) fillCard(e.target);

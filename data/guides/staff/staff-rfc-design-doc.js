@@ -197,7 +197,7 @@
         read: 'Go through your last document with the same eyes.'
       }
     ],
-    prereqs: [['staff-influence-without-authority', 'winning people who do not report to you'], ['client-feature-flags-no-flicker', 'switches, so that a plan can go back'], ['beh-disagree-and-commit', 'supporting a decision that you did not want']],
+    prereqs: [['client-feature-flags-no-flicker', 'switches, so that a plan can go back']],
     related: ['staff-influence-without-authority', 'beh-disagree-and-commit', 'migration', 'staff-tech-debt-business', 'staff-estimating-roadmapping'],
     staff: [
       'Find out who can say yes before you write.',

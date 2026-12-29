@@ -16,10 +16,10 @@
   <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
   <a class="ui-btn" href="../../index.html#/guide/closures">Interactive view</a>
 </header>
-<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">closures</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">closures</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a><a class="tag chip concept-chip" href="../../index.html#/tag/scope">scope</a><a class="tag chip concept-chip" href="../../index.html#/tag/functions">functions</a></p>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 23 of 311</span><span class="tag chip id-chip">closures</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a><a class="tag chip concept-chip" href="../../index.html#/tag/scope">scope</a><a class="tag chip concept-chip" href="../../index.html#/tag/functions">functions</a></p>
   <h1>What a closure is, with three practical uses</h1>
   <p class="lede">After this guide you can explain what a closure is, use it in three practical ways, and avoid its typical traps.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
   <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
@@ -162,16 +162,16 @@ console.log(list[0](), list[1](), list[2]());</textarea>
   <iframe title="Result of your code" aria-describedby="play-closures-loop-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="new-word"><p><b>Stale closure:</b> <b>Trap 2.</b> In React, every render creates new variables. An old function still sees the old ones. You learn the repair in the guides about React.</p></div><p><b>Trap 3: memory.</b> As long as a function exists, its variables exist too. A listener that is never removed can keep large data alive. So remove listeners and timers that you no longer need.</p><div class="think"><p><b>Stop and think.</b> A function uses only a small number, but next to it there is an array with a million items. Is the array kept?</p><details class="qa"><summary>Show the answer</summary><p>Usually not, because the engine keeps only what the inner functions use. But if <b>another</b> function from the same place uses the array, it stays for both.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
     <h3>Does every function have a closure?</h3><p>Strictly speaking, yes. Every function has a connection to the scope where it was written. In conversation, people use the word when a function uses variables from outside <b>after</b> the outer code has finished.</p><h3>Closure or class?</h3><p>Both can hide data. A class with <code>#balance</code> shares its methods between all objects. A closure creates new functions for each object, but it needs no <code>this</code>, so you can pass the functions on without a problem.</p><h3>Closure and this</h3><p>These are two different things. A closure finds <b>names</b> by the place where the function is written. <code>this</code> depends on the <b>call</b>. Only an arrow function takes its <code>this</code> from outside, similar to a variable.</p><h3>Finding what keeps memory alive</h3><p>Take two heap snapshots in the DevTools, in the panel Memory: one before and one after an action. Compare them. The tool shows which function or listener still holds the data.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Here is a complete <code>debounce</code>. It waits until the user has stopped typing, and only then runs a function:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">debounce.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="debounce.js"><code><span class="k">function</span> <span class="f">debounce</span>(fn, ms) {
   <span class="k">let</span> timer;
-  <span class="k">return</span> (...args) =&gt; {
+  <span class="k">return</span> <span class="k">function</span> (...args) {
     <span class="f">clearTimeout</span>(timer);
-    timer = <span class="f">setTimeout</span>(() =&gt; <span class="f">fn</span>(...args), ms);
+    timer = <span class="f">setTimeout</span>(() =&gt; fn.<span class="f">apply</span>(<span class="k">this</span>, args), ms);
   };
 }
 
 <span class="k">const</span> search = <span class="f">debounce</span>(text =&gt; console.<span class="f">log</span>(<span class="s">'search'</span>, text), <span class="n">300</span>);
 
 input.<span class="f">addEventListener</span>(<span class="s">'input'</span>, event =&gt; <span class="f">search</span>(event.target.value));</code></pre>
-  <div class="walk-note"><p><b><code>timer</code></b> is the memory between the calls. It is private and belongs only to this one function.</p><p><b><code>fn</code> and <code>ms</code></b> are remembered too. They are the settings of the prepared function.</p><p><b>At every key</b>, the old timer is stopped and a new one is started. Only after a pause of 300 ms does the search run.</p></div></div><div class="play" data-play="js" id="play-closures-own" data-solution="function once(fn) {
+  <div class="walk-note"><p><b><code>timer</code></b> is the memory between the calls. It is private and belongs only to this one function.</p><p><b><code>fn</code> and <code>ms</code></b> are remembered too. They are the settings of the prepared function.</p><p><b><code>...args</code></b> collects all values of the call in an array. <code>fn.apply(this, args)</code> calls <code>fn</code> with the same <code>this</code> and the same values.</p><p><b><code>function</code>, and not an arrow, for the returned function.</b> Only a <code>function</code> gets a <code>this</code> of its own from the call, so <code>debounce</code> also works for a method of an object. The arrow inside it takes over that <code>this</code>.</p><p><b>At every key</b>, the old timer is stopped and a new one is started. Only after a pause of 300 ms does the search run.</p></div></div><div class="play" data-play="js" id="play-closures-own" data-solution="function once(fn) {
   let done = false;
   let result;
   return (...args) =&gt; {
@@ -218,6 +218,11 @@ console.log(start());</textarea>
   <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>closures</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
   var btn=document.querySelector('[data-answers]');
   if(btn){

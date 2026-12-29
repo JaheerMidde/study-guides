@@ -17,7 +17,7 @@
     title: 'OTP / Verification Code Input',
     concepts: ['react', 'forms', 'accessibility', 'focus management', 'machine coding'],
     verified: '2026-12-25',
-    build: { time: '40 min', needs: ['Moves forward and back between boxes', 'Pasting the whole code works', 'Phone autofill works', 'One clear label and error'] },
+    build: { time: '40 min', needs: ['Moves forward and back between boxes', 'Pasting the whole code works', 'Phone autofill works', 'One clear label and error'], hints: ['Keep one array of digits in state.', 'Write one function that spreads a string over the boxes from a given index. Use it for typing and for pasting.', 'Backspace in an empty box moves the focus to the previous box and clears that one.'] },
     goal: 'After this guide you can build an input with six boxes for a code, in which typing, deleting, pasting and the suggestion of the phone work.',
     ask: ['Build an input for a **six-digit code**, one box for each digit.', 'What happens when somebody **pastes** the whole code?', 'How does **Backspace** behave in an empty box?', 'What does somebody hear who **cannot see** the boxes?'],
     plain: 'You get a code by text message and type it into six small boxes. What looks simple has many small traps.',

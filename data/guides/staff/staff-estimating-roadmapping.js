@@ -209,7 +209,7 @@
         read: 'In all good answers the scope moves, and not the truth.'
       }
     ],
-    prereqs: [['staff-rfc-design-doc', 'writing a proposal down before building'], ['beh-push-back-scope', 'saying no to a part of it'], ['star', 'telling it as a story']],
+    prereqs: [['staff-rfc-design-doc', 'writing a proposal down before building'], ['star', 'telling it as a story']],
     related: ['staff-rfc-design-doc', 'beh-push-back-scope', 'beh-failed-missed-deadline', 'staff-tech-debt-business', 'migration'],
     staff: [
       'A number loses its range on the way up. Give a sentence that can be copied.',

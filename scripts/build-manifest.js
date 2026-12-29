@@ -22,7 +22,15 @@ for (const dir of fs.readdirSync(GUIDES_DIR, { withFileTypes: true })) {
   if (!trackIds.includes(dir.name)) console.warn(`Warning: folder "${dir.name}" is not a track in tracks.js`);
   for (const f of fs.readdirSync(path.join(GUIDES_DIR, dir.name)).filter(f => f.endsWith('.js'))) run(path.join(GUIDES_DIR, dir.name, f));
 }
-guides.sort((a, b) => trackIds.indexOf(a.track) - trackIds.indexOf(b.track) || a.order - b.order);
+run(path.join(DATA, 'study-order.js'));
+const stages = vm.runInContext('STUDY_ORDER', ctx);
+const place = new Map(stages.flatMap(([, ids]) => ids).map((id, i) => [id, i]));
+const orderErrors = guides.filter(g => !place.has(g.id)).map(g => `${g.id} is not in data/study-order.js`);
+if (place.size !== stages.reduce((n, [, ids]) => n + ids.length, 0)) orderErrors.push('data/study-order.js names a guide twice');
+for (const id of place.keys()) if (!guides.some(g => g.id === id)) orderErrors.push(`data/study-order.js names an unknown guide: ${id}`);
+for (const g of guides) for (const [id] of g.prereqs || []) if (place.get(id) > place.get(g.id)) orderErrors.push(`${g.id} comes before ${id}, which it builds on`);
+if (orderErrors.length) { console.error(orderErrors.join('\n')); process.exit(1); }
+guides.sort((a, b) => place.get(a.id) - place.get(b.id));
 
 // Extracts a crisp, balanced one-line card description from a guide's `goal`.
 function makeSummary(goal) {
@@ -124,7 +132,8 @@ const note = '// Written by scripts/build-manifest.js. Do not edit by hand.\n';
 const output = {
   'manifest.js': note + 'const GUIDE_CACHE = {};\nconst registerGuide = (id, data) => { GUIDE_CACHE[id] = data; };\n'
     + 'let PORTAL_INDEX = null;\nconst registerIndex = data => { PORTAL_INDEX = data; };\n'
-    + lines('const GUIDES = [', stubs.map(s => JSON.stringify(s)), '];'),
+    + lines('const GUIDES = [', stubs.map(s => JSON.stringify(s)), '];')
+    + `// The stages of the one-by-one order: [name, number of guides, who needs it].\nconst STAGES = ${JSON.stringify(stages.map(([name, ids, note]) => [name, ids.length, note]))};\n`,
   'portal-index.js': note + lines('registerIndex({', Object.entries(index).map(([id, e]) => `${JSON.stringify(id)}:${JSON.stringify(e)}`), '});')
 };
 

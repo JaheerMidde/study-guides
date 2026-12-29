@@ -193,7 +193,7 @@
         read: 'In no case is the page empty.'
       }
     ],
-    prereqs: [['migrate-monolith-to-mfe', 'whether to split at all'], ['gitlab-ci-mfe-pipeline', 'how one part is built'], ['service-worker-caching-strategies', 'what browsers keep']],
+    prereqs: [['migrate-monolith-to-mfe', 'whether to split at all'], ['service-worker-caching-strategies', 'what browsers keep']],
     related: ['mfe-independent-deploys-canaries', 'mfe-react-version-skew', 'mfe-fault-isolation-degradation', 'migrate-monolith-to-mfe', 'gitlab-ci-mfe-pipeline'],
     staff: [
       'Begin with a JSON file in Git and a check in the pipeline.',

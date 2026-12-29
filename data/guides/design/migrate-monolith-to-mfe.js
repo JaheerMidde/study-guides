@@ -205,7 +205,7 @@
         read: 'Whoever has not measured the first number before the beginning can never answer this question.'
       }
     ],
-    prereqs: [['gitlab-ci-mfe-pipeline', 'how one part is released'], ['design-method', 'ask first, then draw'], ['mfe-remote-entry-contracts', 'what the parts promise each other']],
+    prereqs: [['design-method', 'ask first, then draw']],
     related: ['mfe-remote-entry-contracts', 'mfe-independent-deploys-canaries', 'mfe-fault-isolation-degradation', 'mfe-federated-nextjs-routing', 'gitlab-ci-mfe-pipeline'],
     staff: [
       'Each step must be worth it by itself.',

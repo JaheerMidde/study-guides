@@ -15,7 +15,7 @@
     title: 'Password Field (show/hide, rules, strength)',
     concepts: ['react', 'forms', 'accessibility', 'security', 'machine coding'],
     verified: '2026-12-24',
-    build: { time: '25 min', needs: ['Show and hide button', 'Live list of rules', 'Strength shown with text, not only colour', 'Focus stays in the field when toggling'] },
+    build: { time: '25 min', needs: ['Show and hide button', 'Live list of rules', 'Strength shown with text, not only colour', 'Focus stays in the field when toggling'], hints: ['You need two states: the text, and whether it is visible. Calculate the rules from the text.', 'The show button needs `type="button"`, or it submits the form.', 'Connect the rules to the field with `aria-describedby`, and allow pasting.'] },
     goal: 'After this guide you can build a password field with a show button and a live list of rules, and you know which rules make sense today.',
     ask: ['Build a password field with a **show and hide** button, a **live list of rules** and a **strength** shown in words.', 'Where does the **focus** go when somebody presses Show?', 'Which **rules** should a password really have today?', 'What must the **server** still do?'],
     plain: 'A field for a new password. The user should be able to see what they type, and which rules are already met. How do I build this?',
