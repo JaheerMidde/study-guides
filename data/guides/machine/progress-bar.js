@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Progress Bar (determinate and indeterminate)',
     concepts: ['react', 'accessibility', 'css', 'animation', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '20 min', needs: ['Shows a value from 0 to 100', 'A second mode for unknown length', 'Correct progressbar role and values', 'Smooth without moving the layout'], hints: ['Clamp the value to 0 to 100 before you render it.', 'For an unknown progress, leave out `aria-valuenow` and run an animation.', 'Animate `transform: scaleX()` instead of `width`, so that the browser does not calculate the layout again.'] },
     goal: 'After this guide you can build a progress bar that is right in both cases: when you know how much is left, and when you do not.',
     ask: ['Build a progress bar that shows a value from **0 to 100**, and has a second mode for an **unknown** amount.', 'What does a **screen reader** get in each mode?', 'How do you animate it **without moving the layout**?', 'How do you show the **real progress of an upload**?'],
@@ -24,7 +24,9 @@
       need: 'The bar itself is two boxes. The interesting questions are: what is a wrong number, what happens if I do not know the progress, and is it still smooth?'
     },
     words: [
-      ['Determinate', 'You know the progress, for example 40%.'], ['Indeterminate', 'You only know that something is happening.'], ['Track', 'The empty background of the bar.'], ['Fill', 'The coloured part.'], ['role="progressbar"', 'Tells a screen reader what this is.'], ['Clamp', 'Push a number into the range from 0 to 100.'], ['scaleX', 'Makes something narrower without changing the layout.']
+      ['Determinate', 'You know the progress, for example 40%.'], ['Indeterminate', 'You only know that something is happening.'], ['Track', 'The empty background of the bar.'], ['Fill', 'The coloured part.'], ['role="progressbar"', 'Tells a screen reader what this is.'], ['Clamp', 'Push a number into the range from 0 to 100.'], ['scaleX', 'Makes something narrower without changing the layout.'],
+      ['aria-valuetext', 'A text that a screen reader says in place of the number.'],
+      ['Stream', 'Data that arrives in pieces, so that you can use each piece at once.']
     ],
     big: [
       'A progress bar is a box in a box. The inner one gets wider:',
@@ -60,11 +62,34 @@
             ['  aria-label="Upload"', 'Its name.'],
             ['  aria-valuemin={0} aria-valuemax={100}', 'The range.'],
             ['  aria-valuenow={value}', 'The current value.'],
-            ['>', ''],
+            ['>', 'The opening tag ends here. The fill stands inside.'],
             ['  <div className="fill" style={{ width: value + \'%\' }} />', 'The coloured part.'],
             ['</div>', 'The end.']
           ] } },
           { think: { q: 'Why is there no text such as "40%" in the code yet?', a: 'A screen reader makes "40 percent" out of the numbers itself. For the eye you can write the number next to the bar.' } }
+        ]
+      },
+      {
+        title: 'When a percentage says too little',
+        body: [
+          'From `aria-valuenow="40"` a screen reader makes "40 percent". Often this is right. But sometimes the number alone says nothing:',
+          { word: ['aria-valuetext', 'A text for the value. If it is there, the screen reader says it **in place of** the percentage.'] },
+          { table: { title: 'Which text?', head: ['Situation', 'Without the text', 'With `aria-valuetext`'], rows: [
+            ['step 3 of 5 in a form', '"60 percent"', '"Step 3 of 5: address"'],
+            ['files', '"25 percent"', '"3 of 12 files"'],
+            ['a rating of the disk', '"92 percent"', '"92 percent, nearly full"']
+          ] } },
+          { lines: { title: 'with a text', lang: 'jsx', rows: [
+            ['<div', 'The track, as before.'],
+            ['  role="progressbar" aria-label="Upload"', 'Role and name stay.'],
+            ['  aria-valuemin={0} aria-valuemax={12}', 'The limits in the real unit: 12 files.'],
+            ['  aria-valuenow={3}', 'The number is still needed. Programs calculate with it.'],
+            ['  aria-valuetext="3 of 12 files"', 'This is what is read out.'],
+            ['>', 'The opening tag ends. The fill follows inside.']
+          ] } },
+          'Two rules: never give the text without the number, and keep it short. It is read out completely each time somebody comes to the bar.',
+          'If a plain "40 percent" says everything, leave the text out. More words are not better.',
+          { think: { q: 'The bar shows 3 of 12 files. A colleague writes `aria-valuetext="3"`. What does a blind user hear?', a: 'Only "3". That is less than before. The text must be complete: "3 of 12 files".' } }
         ]
       },
       {
@@ -93,6 +118,22 @@
         ]
       },
       {
+        title: 'What the browser does for one step',
+        body: [
+          'Why is `transform` cheaper than `width`? The browser makes a picture in several stages:',
+          { table: { title: 'The stages of a picture', head: ['Stage', 'What it does', '`width` changes', '`transform` changes'], rows: [
+            ['style', 'which CSS rules apply?', 'yes', 'yes'],
+            ['layout', 'where is everything, and how large?', '**yes, again**', 'no'],
+            ['paint', 'colour the pixels', '**yes, again**', 'no'],
+            ['composite', 'put finished layers together', 'yes', 'yes']
+          ] } },
+          'With `width`, all four stages run for each picture, 60 times per second. With `transform`, the bar is already painted. The graphics chip only stretches it. The rest of the page is not touched.',
+          'And a second advantage: the chip does this even while your JavaScript is busy. An animation of `width` would stop then.',
+          'There is one small price: `scaleX` stretches **everything**, also round corners. A corner of 4 px becomes flat at 10 %. So give the round corners to the track, with `overflow: hidden`, and not to the fill. That is why the CSS above looks like this.',
+          { think: { q: 'Would you see the difference for one bar on a page?', a: 'Hardly. On a fast laptop both look smooth. On a cheap phone, with twenty uploads at once, you see it. And it costs nothing to do it right from the start.' } }
+        ]
+      },
+      {
         title: 'When you do not know the progress',
         body: [
           'Never invent a number. If you do not know anything, say so:',
@@ -118,13 +159,28 @@
             ["xhr.upload.addEventListener('progress', e => {", 'Is called several times during the upload.'],
             ['  if (e.lengthComputable) {', 'Is the total size known?'],
             ['    setPercent(e.loaded / e.total * 100);', 'Already sent, divided by everything.'],
-            ['  }', ''],
+            ['  }', 'The end of the check. Without a known size we do not change the number.'],
             ['});', 'The end.'],
             ["xhr.addEventListener('load', () => setDone(true));", 'Only now has the server answered.']
           ] } },
           { figure: 'phases' },
           '100% sent does not mean finished. The server still has to store the file. So show 99%, or change to "Processing…", until the answer is there.',
-          { think: { q: 'How do you show the progress of a **download** with `fetch`?', a: 'Read the answer in pieces with `res.body.getReader()`, add up the sizes, and divide by the header `Content-Length`. If it is missing, use the unknown mode.' } }
+          { think: { q: 'How do you show the progress of a **download** with `fetch`?', a: 'Read the answer in pieces with `res.body.getReader()`, add up the sizes, and divide by the header `Content-Length`. If it is missing, use the unknown mode.' } },
+          'For a **download**, the way is different. `fetch` gives you the answer as a stream:',
+          { word: ['Stream', 'Data that arrives in pieces. You do not have to wait for the whole file.'] },
+          { lines: { title: 'download with a number', lang: 'js', rows: [
+            ["const response = await fetch('/report.pdf');", 'The head of the answer is here. The file itself is still coming.'],
+            ["const total = Number(response.headers.get('content-length'));", 'The whole size in bytes, if the server says it. Otherwise 0.'],
+            ['let loaded = 0;', 'How much has arrived.'],
+            ['const parts = [];', 'The pieces.'],
+            ['for await (const piece of response.body) {', 'Waits for the next piece again and again, until the end.'],
+            ['  parts.push(piece); loaded += piece.length;', 'Keep it, and count its bytes.'],
+            ['  show(total ? loaded / total * 100 : null);', 'Without a size: `null`, so the bar without a number.'],
+            ['}', 'The file is complete.'],
+            ['const file = new Blob(parts);', 'Put the pieces together again.']
+          ] } },
+          'Beware: if the server compresses the answer, `content-length` is the compressed size, but the pieces are unpacked. The number would run past 100 %. That is another reason for the `clamp`.',
+          'Not every browser knows `for await` on a body yet. The form that works everywhere is `const reader = response.body.getReader()` and then `await reader.read()` in a loop.'
         ]
       }
     ],
@@ -157,7 +213,8 @@
       { wrong: '`aria-valuenow={0}` when the progress is unknown.', right: 'This says "0 percent". Leave the attribute out.' },
       { wrong: 'Inventing a progress.', right: 'Use the unknown mode with a short text.' },
       { wrong: '100% as soon as all bytes are sent.', right: 'The server is still working. Wait for its answer.' },
-      { wrong: 'A bar without a name.', right: 'Add `aria-label` or `aria-labelledby`.' }
+      { wrong: 'A bar without a name.', right: 'Add `aria-label` or `aria-labelledby`.' },
+      { wrong: '`aria-valuetext` without `aria-valuenow`.', right: 'Always give both. The number is for programs, the text for people.' }
     ],
     say: [
       'First I would ask whether the native progress element is enough. If I need my own design, I build a track with a fill inside and give it the role progressbar, a name and the values.',
@@ -168,7 +225,8 @@
       ['How do you announce the progress?', 'Not every percent. Only the start, the end and errors, with `role="status"`.'],
       ['Why does `fetch` not report the progress of an upload?', 'It has no event for it. That is why people still use `XMLHttpRequest` or a library for this.'],
       ['How do you test it?', 'The value goes into `aria-valuenow`, 120 becomes 100, and without a value the attribute is missing.'],
-      ['What if the number goes backwards?', 'For example when a second file is added. I add up all bytes. If it still goes back, I show the highest value so far, because a shrinking bar worries people.']
+      ['What if the number goes backwards?', 'For example when a second file is added. I add up all bytes. If it still goes back, I show the highest value so far, because a shrinking bar worries people.'],
+      ['When do you use `aria-valuetext`?', 'When the percentage alone says too little, for example "Step 3 of 5" or "3 of 12 files". It replaces the number in the speech.']
     ],
     quiz: [
       ['Which native element shows progress?', '`<progress>`.'],
@@ -176,7 +234,8 @@
       ['Why `transform-origin: left`?', 'So that the fill begins at the left edge.'],
       ['3 of 12 files are finished. How many percent?', '25.'],
       ['Which object reports the progress of an upload?', '`XMLHttpRequest`, with `xhr.upload`.'],
-      ['Why `Math.floor` and not `Math.round`?', '99.6 should not already be shown as 100.']
+      ['Why `Math.floor` and not `Math.round`?', '99.6 should not already be shown as 100.'],
+      ['Why does the bar run past 100 % in some downloads?', 'The size in the header is the compressed one, and the pieces are unpacked. So limit the number, or show the bar without a number.']
     ],
     takeaways: [
       'First think of `<progress>`.',

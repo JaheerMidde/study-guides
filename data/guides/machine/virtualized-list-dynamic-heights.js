@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Virtualized List with Dynamic Row Heights',
     concepts: ['react', 'virtualization', 'performance', 'ResizeObserver', 'algorithms', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '75 min', needs: ['Only visible rows are in the page', 'Rows may have any height', 'No jumping when heights are measured', 'Scroll to a row, and keyboard support'], hints: ['Start with a guessed height for every row, and store the measured height as soon as a row is rendered.', 'Calculate where each row starts with a running sum, and find the first visible row with a binary search.', 'Remember which row is at the top and how far into it, not `scrollTop`. Calculate `scrollTop` from that after every change.'] },
     goal: 'After this guide you can show a list with ten thousand rows of different heights without drawing them all and without anything jumping.',
     ask: ['How many rows are there, and is a virtual list really necessary?', 'Are the heights known, or do they come from the content?', 'Does something get added at the top?', 'Must one be able to jump to a certain row?'],
@@ -71,6 +71,21 @@
         ]
       },
       {
+        title: 'Follow the numbers once',
+        body: [
+          'Take the first screen of a list: window 200 pixels high, 1,000 rows, guess 50 each. What happens in the first moments?',
+          { table: { title: 'The first rounds', head: ['Round', 'Known heights', 'Rows drawn', 'Total height'], rows: [
+            ['1', 'none, all guessed 50', '0 to 3', '50,000'],
+            ['after measuring', 'rows 0 to 3: 80, 30, 120, 60', '0 to 2 (230 is enough)', '50,090'],
+            ['2', 'nothing new', 'the same', '50,090. **Quiet.**']
+          ] } },
+          'You see why it comes to rest: each round can only measure rows that were not known before. If nothing new comes, nothing changes.',
+          'And how good must the guess be? If it is far too small, the scroll bar shrinks while scrolling. If it is right on average, one hardly notices anything.',
+          { play: { id: 'guess', title: 'Try it: a better guess', task: 'Let the list learn: use the average of all measured rows as the guess for the others.', js: "const real = Array.from({ length: 1000 }, (_, i) => 40 + (i * 37) % 80);   // the true heights\nconst truth = real.reduce((a, b) => a + b);\nfor (const guess of [20, 50, 80, 200]) {\n  const seen = 100;                                                         // rows measured so far\n  const total = real.slice(0, seen).reduce((a, b) => a + b) + (1000 - seen) * guess;\n  console.log('guess', String(guess).padStart(3), '-> total', total, 'off by', Math.round((total / truth - 1) * 100) + ' %');\n}" } },
+          { think: { q: 'Is it bad if the total height is wrong at first?', a: 'Not for reading, because the visible rows are always right. Only the scroll bar changes its size a little. If somebody pulls it to 70 %, they land near row 700, not exactly on it.' } }
+        ]
+      },
+      {
         title: 'The place, not the pixels',
         body: [
           'Now the real problem. Somebody is reading message 812. Above it, a row is measured: 200 instead of the guessed 60. All starts below move by 140. If `scrollTop` stays the same, the text jumps down by 140 pixels in the middle of reading.',
@@ -80,6 +95,31 @@
           { word: ['Scroll anchoring', 'Browsers try something similar themselves. Two correctors disturb each other, so switch theirs off: `overflow-anchor: none`.'] },
           { demo: 0 },
           { think: { q: 'When must the correction of `scrollTop` happen so that nobody sees the jump?', a: 'Before the browser paints: in `useLayoutEffect`. In `useEffect` it would flicker for one picture.' } }
+        ]
+      },
+      {
+        title: 'Sideways, and in two directions',
+        body: [
+          'A row of cards, a calendar with many days, or a table with 200 columns: there you scroll sideways. Is this a new component? No. Exchange the words, and the calculation stays the same:',
+          { table: { title: 'Down or sideways', head: ['Down', 'Sideways'], rows: [
+            ['`scrollTop`', '`scrollLeft`'],
+            ['height of a row', 'width of a column'],
+            ['`clientHeight`', '`clientWidth`'],
+            ['`translateY`', '`translateX`']
+          ] } },
+          'So write the core without the words "height" and "top". It gets **sizes** and an **offset**. Then it can be used for both.',
+          'In a page from right to left, `scrollLeft` is 0 at the beginning and then **negative**. Take `Math.abs(scrollLeft)`, and set `inset-inline-start` instead of `translateX`.',
+          'And a **grid**, for example a large table? Use the core twice, once for the rows and once for the columns. Drawn is only where both overlap:',
+          { play: { id: 'grid', title: 'Try it: how many cells are drawn?', task: 'Add an overscan of 2 on each side. How many cells are there then?', js: "function range(sizes, offset, view) {                       // knows nothing about rows or columns\n  let start = 0, sum = 0;\n  while (start < sizes.length && sum + sizes[start] <= offset) sum += sizes[start++];\n  let end = start, seen = sum;\n  while (end < sizes.length && seen < offset + view) seen += sizes[end++];\n  return { start, end };                                    // from start up to, but not including, end\n}\nconst rows = Array(10_000).fill(40);                        // 40 pixels high\nconst cols = Array.from({ length: 200 }, (_, i) => (i % 3 === 0 ? 180 : 100));\n\nconst r = range(rows, 41_300, 600);\nconst c = range(cols, 2_500, 1_000);\nconsole.log('rows   ', r.start, 'to', r.end - 1);\nconsole.log('columns', c.start, 'to', c.end - 1);\nconsole.log('drawn', (r.end - r.start) * (c.end - c.start), 'cells of', (rows.length * cols.length).toLocaleString('en'));" } },
+          { table: { title: 'What is different in a grid?', head: ['Question', 'Answer'], rows: [
+            ['who sets the height of a row?', 'the highest cell, but you only know the visible ones. Better take **fixed** heights in a grid.'],
+            ['where do the headings stay?', 'the first row and column are always drawn, with `position: sticky`'],
+            ['what does a screen reader learn?', '`role="grid"` with `aria-rowcount`, `aria-colcount`, and the real position in `aria-rowindex` and `aria-colindex`'],
+            ['overscan?', 'small. Two more on each side already means many more cells.']
+          ] } },
+          'A **gallery with pictures** of the same width is simpler. Several pictures form one row. If five fit side by side, 10,000 pictures become 2,000 rows, and you use the normal list for the rows.',
+          'If the window becomes narrower, only four fit. Then picture 812 stands in another row. If you have remembered the **place** ("picture 812 at the top") and not the pixels, you calculate the new row and are at the right picture again.',
+          { think: { q: 'Why are cells with a free height so difficult in a grid?', a: 'A column that is not drawn could hold the highest cell of the row. When you scroll sideways, the row would suddenly grow, and everything below would jump.' } }
         ]
       },
       {
@@ -149,7 +189,8 @@
       ['How do you jump to message 7,000?', 'I set the place to its id with offset 0. The list draws there, measures, and since the place stays, it remains exactly there, although the heights above were only guessed.'],
       ['How do you test it?', '`rowStarts` and `rowAt` are pure functions. The jumping I test in a real browser: remember the position of a row, add something at the top, compare.'],
       ['Why not `position: sticky` or padding instead of `transform`?', 'Two empty boxes above and below also work. With `transform` rows can stand anywhere, for example the one with the focus far away.'],
-      ['What if the content of a row unfolds?', 'The observer reports the new height, the rows below move, and what is above stays. No code of its own is necessary.']
+      ['What if the content of a row unfolds?', 'The observer reports the new height, the rows below move, and what is above stays. No code of its own is necessary.'],
+      ['Does the same list work sideways, or as a grid?', 'The core only knows sizes and an offset, so yes. For a grid I use it twice, for rows and columns, and draw where both overlap. There I prefer fixed heights.']
     ],
     quiz: [
       ['Where do the heights come from?', 'First guessed, then measured with a ResizeObserver.'],
@@ -157,7 +198,8 @@
       ['What do you remember instead of `scrollTop`?', 'An entry and the distance into it.'],
       ['Under what do you store the heights?', 'Under the id.'],
       ['Which row must never disappear?', 'The one with the focus.'],
-      ['What do you try first with a few thousand rows?', '`content-visibility: auto`.']
+      ['What do you try first with a few thousand rows?', '`content-visibility: auto`.'],
+      ['10,000 rows and 200 columns: why does one draw only some dozens of cells?', 'About 15 rows and about 9 columns are in view. Only these are in the page.']
     ],
     takeaways: [
       'Guess, draw, measure.',

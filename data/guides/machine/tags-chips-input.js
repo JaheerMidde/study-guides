@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Tags / Chips Input (invite by email)',
     concepts: ['react', 'forms', 'validation', 'accessibility', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '40 min', needs: ['Enter or comma adds a tag', 'Pasting a list adds several', 'Backspace removes the last one', 'Duplicates and wrong values are explained'], hints: ['Keep two states: the list of finished chips, and the text that is being typed.', 'Write one function `commit(text)` for Enter, comma, paste and blur.', 'Before you remove a chip, move the focus to its neighbour or to the field.'] },
     goal: 'After this guide you can build a field in which each email address becomes a small chip that can be removed again.',
     ask: ['Build a field in which each address becomes a **chip**.', 'Which **separators** do you accept, and what happens to a **pasted list**?', 'What do you do with a **wrong** or a **doubled** address?', 'How do you remove a chip with the **keyboard**, and where is the focus after that?'],
@@ -50,6 +50,23 @@
           { word: ['Regular expression', '`/[,;\\s]+/` means: one or more of comma, semicolon, or any kind of space.'] },
           { play: { id: 'read', title: 'Try it: read a list', js: "function read(text) {\n  return text\n    .split(/[,;\\s]+/)                          // take apart\n    .map(part => part.replace(/^<|>$/g, ''))    // remove < and >\n    .filter(part => part !== '')                // no empty parts\n    .map(part => part.toLowerCase());\n}\n\nconsole.log(read('asha@example.com, ravi@example.com'));\nconsole.log(read('asha@example.com;;  ravi@example.com;'));\nconsole.log(read('asha@example.com\\nravi@example.com\\nmeena@example.com'));\nconsole.log(read('<Asha@Example.com>'));", task: 'What happens with "Asha Rao <asha@example.com>"? How would you keep only the address?' } },
           { think: { q: 'Why the `filter`?', a: 'With a comma at the end, the last part is empty. Without the filter this would become an empty chip.' } }
+        ]
+      },
+      {
+        title: 'Reading a regular expression',
+        body: [
+          'In this guide you see `/[,;\\s]+/` and `/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/`. They look like a typing accident. Read them piece by piece:',
+          { table: { title: 'The signs', head: ['Sign', 'Meaning', 'Example'], rows: [
+            ['`[,;\\s]`', '**one** character out of this list. `\\s` is any space, tab or line break.', '`,` or `;` or a space'],
+            ['`+`', 'the thing before it, once or more', '`[,;\\s]+` fits ", " as a whole'],
+            ['`[^\\s@]`', 'one character that is **not** in the list', 'a letter, a digit, a dot'],
+            ['`\\.`', 'a real dot. Without `\\` a dot means "any character".', '`.`'],
+            ['`^` and `$`', 'the beginning and the end of the text', 'nothing may stand before or after it']
+          ] } },
+          'Now the second one, from left to right. After the beginning come some characters without space and without `@`. Then `@`, again such characters, a dot, again some, and the end.',
+          { play: { id: 'regex', title: 'Try it: does it fit?', task: 'Remove `^` and `$`. What happens to the fourth line?', js: "const isEmail = text => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(text);\nfor (const text of ['asha@example.com', 'asha@example', 'asha example.com', 'to: asha@example.com', 'a@b@c.com', 'asha.rao+shop@mail.example.com'])\n  console.log(isEmail(text) ? 'fits    ' : 'does not', text);\n\nconsole.log('a, b;c\\n d'.split(/[,;\\s]+/));" } },
+          'Do not try to write the perfect pattern for all addresses. The official rules are very long, and strict patterns refuse real people, for example with a `+` or a long ending. The pattern should only catch typing mistakes.',
+          { think: { q: 'Is `x@y.z` a real address?', a: 'The pattern says yes, and nobody can say whether it exists. Only a mail with a link that somebody presses proves it.' } }
         ]
       },
       {
@@ -95,6 +112,30 @@
           { demo: 1 },
           { think: { q: 'How does somebody who cannot see the chips learn that something has changed?', a: 'With a message in `role="status"`: "asha@example.com removed".' } }
         ]
+      },
+      {
+        title: 'Change the order',
+        body: [
+          'In some fields the order counts: the first tag is shown on the product, or the first address is the main contact. Then people want to move chips.',
+          'First think of the **result**: a list in which one entry stands in another place. This is a small pure function, and everything else only calls it:',
+          { play: { id: 'reorder', title: 'Try it: move one entry', task: 'Move "a" to the end. Which number do you need for `to`?', js: "function moveItem(list, from, to) {\n  if (from === to || to < 0 || to >= list.length) return list;   // nothing to do\n  const next = list.toSpliced(from, 1);                          // a new list without the entry\n  return next.toSpliced(to, 0, list[from]);                      // put it in at the new place\n}\nconst chips = ['a', 'b', 'c', 'd'];\nconsole.log('c to the front:   ', moveItem(chips, 2, 0));\nconsole.log('b one to the right:', moveItem(chips, 1, 2));\nconsole.log('too far to the left:', moveItem(chips, 0, -1));\nconsole.log('the old list:     ', chips);" } },
+          'Now three ways to call this function. Build them in this order:',
+          { ordered: ["**Keyboard:** the chip's button has the focus. Alt+arrow left and Alt+arrow right move it. The focus stays on it.", '**Buttons:** in a small menu of the chip: "Move left", "Move right", "Move to the front". This helps people who cannot drag.', '**Dragging:** with pointer events, as in the guide on the Kanban board.'] },
+          { lines: { title: 'with the keyboard', lang: 'jsx', rows: [
+            ['function onChipKeyDown(event, index) {', 'At the button of each chip.'],
+            ['  if (!event.altKey) return;', 'Without Alt, the arrow keys only go from chip to chip.'],
+            ['  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];', 'One place to the left or right. For other keys `undefined`.'],
+            ['  if (!step) return;', 'Another key: not for us.'],
+            ['  event.preventDefault();', 'In some browsers Alt+arrow left means "one page back".'],
+            ['  setChips(moveItem(chips, index, index + step));', 'Move it.'],
+            ['  setMessage(`${chips[index]}, place ${index + step + 1} of ${chips.length}`);', 'A screen reader says the new place.'],
+            ['}', 'The end.']
+          ] } },
+          'While dragging, how do you know where the chip would land? Chips stand in several lines, so left and right are not enough. The simplest way: find the chip under the pointer with `document.elementFromPoint(x, y)`. If the pointer is in its left half, insert before it, otherwise after it.',
+          'For this the `key` of each chip must be its text and not the index. With the index, React would keep the elements in their places and only exchange the texts. The focus would stay at the old place.',
+          { callout: { kind: 'warn', title: 'Say that the order counts', paras: ['If nobody knows that the first chip is special, sorting is useless. Write "Main tag" at the first one.'] } },
+          { think: { q: 'Why must the function give back the same list when `to` is too large?', a: 'Then `setChips` gets the same object, and React draws nothing. Without the check, the chip would land in a strange place or an `undefined` would appear.' } }
+        ]
       }
     ],
     deeper: [
@@ -126,7 +167,8 @@
       { wrong: 'Recognising the comma in `onKeyDown`.', right: 'Look into the new text. On phones the key event does not help.' },
       { wrong: 'A wrong address disappears.', right: 'Show it in red and name it. Otherwise somebody is missing, and nobody knows why.' },
       { wrong: 'Enter always makes a chip.', right: 'With an empty field, Enter may send the form.' },
-      { wrong: 'The cross is a `<span>`.', right: 'A button with the name "Remove asha@example.com".' }
+      { wrong: 'The cross is a `<span>`.', right: 'A button with the name "Remove asha@example.com".' },
+      { wrong: 'Moving chips only by dragging.', right: 'Add Alt with the arrow keys, or a small menu "Move left, move right". Both call the same function.' }
     ],
     say: [
       'I separate the finished list, which belongs to the page, from the draft, which belongs to the field.',
@@ -137,7 +179,8 @@
       ['What if at most eight are allowed?', 'Add until it is full. Leave the rest in the text field and say: "Only 8 are possible, 2 were not added."'],
       ['Is `Asha@example.com` the same as `asha@example.com`?', 'In practice yes. That is why we write everything in small letters before comparing.'],
       ['Why not check every address with a very exact pattern?', 'The real rules are complicated, and strict patterns reject right addresses. A simple check finds typing mistakes, a mail proves the rest.'],
-      ['Controlled or uncontrolled?', 'The list is controlled by the parent. The draft interests nobody outside, so it stays inside.']
+      ['Controlled or uncontrolled?', 'The list is controlled by the parent. The draft interests nobody outside, so it stays inside.'],
+      ['How do you let people sort the chips?', 'A pure function moves one entry in the list. Keyboard, buttons and dragging all call it. I announce the new place, and the key is the text and not the index.']
     ],
     quiz: [
       ['Which two values are in the state?', 'The list of chips and the draft.'],
@@ -145,7 +188,8 @@
       ['Why do we read the clipboard ourselves?', 'A one-line field removes line breaks.'],
       ['What happens to a wrong address?', 'It is shown as a red chip and named.'],
       ['When does Enter send the form?', 'If the field is empty.'],
-      ['Where does the focus go after removing?', 'To the next chip, otherwise into the text field.']
+      ['Where does the focus go after removing?', 'To the next chip, otherwise into the text field.'],
+      ['What does `[^@]` mean in a regular expression?', 'One character that is not `@`. The `^` at the beginning of the brackets means "not".']
     ],
     takeaways: [
       'Finished list and draft separately.',

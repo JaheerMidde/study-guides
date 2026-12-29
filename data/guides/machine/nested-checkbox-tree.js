@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Nested Checkbox Tree (indeterminate parents)',
     concepts: ['react', 'recursion', 'trees', 'forms', 'accessibility', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '45 min', needs: ['Parent controls all children', 'Partly selected parents', 'Any depth', 'State is calculated, not stored twice'], hints: ['Store only the ids of the chosen leaves, in a `Set`.', 'For a parent, collect its leaves and count how many are chosen: none, all or some.', 'The dash is the property `indeterminate`. There is no attribute for it, so set it through a ref.'] },
     goal: 'After this guide you can build a tree of checkboxes at any depth, in which a parent ticks all its children and shows a dash when only some are chosen.',
     ask: ['Build a list of checkboxes in which a **parent** ticks everything below it.', 'When does a parent show a **dash** instead of a tick?', 'What do you **store**: the state of every box, or less?', 'How do you draw a tree of **any depth**?'],
@@ -27,7 +27,8 @@
     },
     words: [
       ['Tree', 'Data in which an entry can contain other entries.'], ['Node', 'One entry in the tree.'], ['Leaf', 'An entry without children.'], ['Parent', 'An entry with children.'], ['Recursion', 'A function or component calls itself.'], ['Indeterminate', 'The third look of a checkbox: a dash.'], ['Set', 'A collection without duplicates.'], ['Derived value', 'Calculated, not stored.'], ['Ref callback', 'A function that gets the DOM element after rendering.'],
-      ['Derived state', 'A value that is calculated from the stored one. Here: whether a parent is ticked.']
+      ['Derived state', 'A value that is calculated from the stored one. Here: whether a parent is ticked.'],
+      ['Lazy loading', 'Children are fetched only when their parent is opened.']
     ],
     big: [
       { figure: 'tree' },
@@ -64,6 +65,17 @@
         ]
       },
       {
+        title: 'What the computer remembers',
+        body: [
+          'Recursion works because each call has its **own** notes. Where are they? On the call stack, a pile of papers. Each call puts a paper on top. When it is finished, the paper is taken away, and the one below goes on.',
+          { play: { id: 'trace', title: 'Try it: watch the pile', task: 'Add a child below `pear`. How deep does it get?', js: "const tree = { id: 'food', children: [\n  { id: 'fruit', children: [{ id: 'apple' }, { id: 'pear' }] },\n  { id: 'bread' },\n] };\nlet deepest = 0;\nfunction leavesOf(node, depth = 1) {\n  deepest = Math.max(deepest, depth);\n  console.log('  '.repeat(depth - 1) + 'begin ' + node.id);\n  const result = node.children ? node.children.flatMap(c => leavesOf(c, depth + 1)) : [node.id];\n  console.log('  '.repeat(depth - 1) + 'end   ' + node.id + ' ->', result.join(', '));\n  return result;\n}\nleavesOf(tree);\nconsole.log('at most', deepest, 'papers on the pile');" } },
+          'Look at the order of "begin" and "end": `food` begins first and ends **last**. It waits until all its children are finished.',
+          'The pile has a limit, about ten thousand calls. A tree of a normal page is perhaps ten levels deep, so this is never a problem. But if a node contains itself, it never ends, and you see "Maximum call stack size exceeded".',
+          'How often is a node visited? For one call exactly once. With 1,000 nodes, that is 1,000 steps. But if **each** parent calls `leavesOf` when it is drawn, a leaf at depth 10 is visited ten times. That is why the look of large trees is calculated once from the bottom to the top.',
+          { think: { q: 'What does `flatMap` do that `map` does not?', a: "`map` would give a list of lists: `[['apple', 'pear'], ['bread']]`. `flatMap` puts them together into one: `['apple', 'pear', 'bread']`." } }
+        ]
+      },
+      {
         title: 'One rule for every click',
         body: [
           'Whatever is clicked, leaf or parent, the rule is the same:',
@@ -93,6 +105,37 @@
           'Screen readers say "partly ticked" by themselves.',
           { demo: 1 },
           { think: { q: 'Does the server receive the dash when the form is sent?', a: 'No, it is only a look. Only ticked boxes with a `name` are sent. So give a name only to the leaves.' } }
+        ]
+      },
+      {
+        title: 'Children that are not loaded yet',
+        body: [
+          'Until now the whole tree was there. With 50,000 product groups you load only the first level, and the children when somebody opens a node.',
+          { word: ['Lazy loading', 'Children are fetched only when they are needed. Until then a node says only: "I have children, and you do not know them."'] },
+          'This breaks our nice rule. We stored only leaves. But if somebody ticks "Food" and its children are not loaded, **we do not know the leaves**.',
+          'The way out: also remember what was ticked as a whole. The selection is then a list of decisions:',
+          { table: { title: 'What we store now', head: ['Action', 'Stored'], rows: [
+            ['tick "Food", children unknown', '"everything below `food`": yes'],
+            ['open "Food" and take away "Bread"', 'in addition: "everything below `bread`": no']
+          ] } },
+          'For any node the rule is: **the nearest decision above it counts**, itself included. It is like rules in a company: what the nearest boss says is valid.',
+          { play: { id: 'nearest', title: 'Try it: who decides?', task: 'Tick `rye` again. What do you store, and what does `bread` show?', js: "const parent = { fruit: 'food', bread: 'food', rye: 'bread', white: 'bread', apple: 'fruit' };\nconst decisions = new Map([['food', true], ['bread', false]]);   // all of Food, but no bread\n\nfunction isChosen(id) {\n  for (let at = id; at !== undefined; at = parent[at]) {          // go upwards\n    if (decisions.has(at)) return decisions.get(at);              // the nearest one decides\n  }\n  return false;                                                   // nobody has decided: not chosen\n}\nfor (const id of ['apple', 'fruit', 'rye', 'white']) console.log(id.padEnd(6), isChosen(id) ? 'chosen' : '-');" } },
+          'And the dash? A parent shows it if a node somewhere below has decided **differently**. For this you only look through the decisions, not through 50,000 nodes.',
+          { lines: { title: 'loading a node', lang: 'jsx', rows: [
+            ['async function open(node) {', 'A click on the arrow.'],
+            ['  setOpenIds(ids => new Set(ids).add(node.id));', 'Open it at once, so that something happens.'],
+            ['  if (children.has(node.id)) return;', 'Already loaded earlier.'],
+            ['  setBusy(node.id, true);', 'Show "Loading …" as the only child.'],
+            ['  try {', 'The request can fail.'],
+            ['    const list = await fetchChildren(node.id);', 'Ask only for this level.'],
+            ['    setChildren(c => new Map(c).set(node.id, list));', 'Remember it. Next time no request is needed.'],
+            ['  } catch { setError(node.id); }', 'A line "Could not load. Try again" below this node.'],
+            ['  finally { setBusy(node.id, false); }', 'In both cases the waiting is over.'],
+            ['}', 'The end.']
+          ] } },
+          'What is sent to the server? The **decisions**: "all of `food` except `bread`". That is short, and the server knows all leaves. Sending 50,000 ids would be impossible, and you do not even know them.',
+          { callout: { kind: 'warn', title: 'Say how many', paras: ['"Food (12,400)" next to the tick. Otherwise nobody notices that one click has chosen twelve thousand things. The server sends the number together with the node.'] } },
+          { think: { q: 'Tomorrow a new fruit is added. "Food" was ticked as a whole. Is the new one chosen?', a: 'With decisions: yes, because "everything below `food`" is stored. With a list of leaves: no. Neither is wrong, but you must know which one is wanted.' } }
         ]
       }
     ],
@@ -129,7 +172,8 @@
       { wrong: '`<input indeterminate>`', right: 'There is no such attribute. Set the property with a ref.' },
       { wrong: 'An empty folder shows a tick.', right: '`every` is `true` for an empty list. First check whether there is anything.' },
       { wrong: 'One component for each level.', right: 'One component that uses itself.' },
-      { wrong: '`chosen.add(id)` and then `setChosen(chosen)`.', right: 'The same object: React draws nothing. Make a new `Set`.' }
+      { wrong: '`chosen.add(id)` and then `setChosen(chosen)`.', right: 'The same object: React draws nothing. Make a new `Set`.' },
+      { wrong: 'Ticking a parent whose children are not loaded, and storing only the known leaves.', right: 'Store the decision "everything below this node". The nearest decision above a node counts.' }
     ],
     say: [
       'I store only the ids of the chosen leaves in a Set. What a parent shows is derived state: none, all or some of the leaves below it. So parents and children can never contradict each other.',
@@ -140,7 +184,8 @@
       ['How would you test it?', 'With rules that must always hold: a parent has a tick exactly if all its leaves are chosen, and two clicks on the same parent end up with "none" or "all".'],
       ['How do you add "Choose all"?', 'Call `onToggle({ children: tree })`. The whole list is simply one more parent.'],
       ['Is `role="tree"` needed?', 'No. A list with checkboxes in a list is easy to understand, and Tab works. `role="tree"` demands arrow keys and much more.'],
-      ['The data arrives as a flat list with `parentId`. What do you do?', 'Build the tree once: a `Map` from the id to the node, and then hang each one under its parent.']
+      ['The data arrives as a flat list with `parentId`. What do you do?', 'Build the tree once: a `Map` from the id to the node, and then hang each one under its parent.'],
+      ['The children are loaded only when opening. What changes in the selection?', 'I store decisions per node, not leaves: "food yes, bread no". The nearest decision above counts. The server gets these few decisions and resolves them.']
     ],
     quiz: [
       ['What is a leaf?', 'An entry without children.'],
@@ -148,7 +193,8 @@
       ['When does a parent show a dash?', 'If some, but not all leaves below it are chosen.'],
       ['What does a click on a dash do?', 'It chooses everything below it.'],
       ['How do you set the dash?', 'With `element.indeterminate = true` in a ref.'],
-      ['How does the component manage any depth?', 'It uses itself for the children.']
+      ['How does the component manage any depth?', 'It uses itself for the children.'],
+      ['Which call of a recursion ends last?', 'The first one. It waits for all calls that it has started.']
     ],
     takeaways: [
       'Store the leaves, calculate the parents.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Tic-Tac-Toe (N x N, history, keyboard)',
     concepts: ['react', 'algorithms', 'state', 'accessibility', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '45 min', needs: ['Any board size', 'Finds winner and draw efficiently', 'Go back to an earlier move', 'Playable with the keyboard'], hints: ['Store the list of moves. Calculate the board, the next player and the winner from it.', 'Only the last move can finish a line. Look in four directions from this cell, each both ways.', 'Going back in time is one number: how many moves of the list count.'] },
     goal: 'After this guide you can build tic-tac-toe for any board size, find the winner quickly, and go back to earlier moves.',
     ask: ['Build tic-tac-toe for **3 by 3**. Then make it work for **N by N**.', 'How do you find a **winner** without checking the whole board after each move?', 'How do you go **back to an earlier move**?', 'How does somebody play with the **keyboard**?'],
@@ -80,6 +80,23 @@
         ]
       },
       {
+        title: 'Quicker: count and do not search',
+        body: [
+          'Our function looks at the lines around the last move. For an N × N board this is at most 4 × N cells. Interviewers sometimes ask: "Can you do it in **one** step per move?"',
+          'Yes, with counting. For each row, each column and both diagonals keep one number. X adds 1, O takes away 1. If a number reaches N or -N, the line belongs to one player completely.',
+          { play: { id: 'count', title: 'Try it: one step per move', task: 'Set `n = 4` and play a full diagonal.', js: "function createCounter(n) {\n  const rows = Array(n).fill(0), cols = Array(n).fill(0);\n  let down = 0, up = 0;                                  // the two diagonals\n  return function play(r, c, mark) {\n    const v = mark === 'X' ? 1 : -1;\n    rows[r] += v; cols[c] += v;\n    if (r === c) down += v;                              // on the diagonal from top left\n    if (r + c === n - 1) up += v;                        // on the diagonal from top right\n    const full = [rows[r], cols[c], down, up].some(x => Math.abs(x) === n);\n    return full ? mark : null;\n  };\n}\nconst play = createCounter(3);\nfor (const [r, c, m] of [[0, 0, 'X'], [0, 1, 'O'], [1, 1, 'X'], [0, 2, 'O'], [2, 2, 'X']])\n  console.log(m, 'at', r, c, '->', play(r, c, m) ?? 'nobody yet');" } },
+          'Why does it work? In a row with N cells the sum can be N only if **all** are X. One single O makes it smaller, and it can never reach N again.',
+          { table: { title: 'Search or count?', head: ['', 'Search around the last move', 'Count'], rows: [
+            ['steps per move', 'up to 4 × N', 'always the same few'],
+            ['"four in a row on 10 × 10"', '**works**', 'does not work, because it only knows full lines'],
+            ['which cells have won?', 'known, one can colour them', 'one knows only the line'],
+            ['going back a move', 'calculate anew from the list', 'subtract the last move']
+          ] } },
+          'For the interview: build the search, because it is more flexible. Then mention counting as an answer to "faster".',
+          { think: { q: 'Why is `r + c === n - 1` the other diagonal?', a: 'On a 3 × 3 board its cells are (0,2), (1,1), (2,0). The sum is always 2, so `n - 1`.' } }
+        ]
+      },
+      {
         title: 'Play a move, go back',
         body: [
           'A move is allowed only if the cell is empty and nobody has won. If somebody has gone back and then plays, the later moves are cut off:',
@@ -97,6 +114,25 @@
           'Do not use `disabled` for full cells. The cell on which you have just played would lose the focus. Better `aria-disabled`, and the function `play` refuses.',
           'With 9 cells Tab is fine. With a large board, arrow keys are better: a "roving tabindex", as in the guide on the keyboard.',
           { think: { q: 'How does somebody learn whose turn it is?', a: 'With a line in `role="status"`: "Next: O" or "X has won".' } }
+        ]
+      },
+      {
+        title: 'The arrow keys on a large board',
+        body: [
+          'A board of 10 × 10 has 100 buttons. With Tab you would have to press 100 times to get past it. So the whole board becomes **one** stop for Tab, and inside one moves with the arrow keys.',
+          'This is the "roving tabindex": exactly one cell has `tabIndex={0}`, and all others have `-1`. The one with 0 wanders along with the focus.',
+          { play: { id: 'arrows', title: 'Try it: from cell to cell', task: 'At the edge we stay. How would you jump to the next row instead?', js: "function nextCell(index, key, n) {\n  let r = Math.floor(index / n), c = index % n;          // from the number to row and column\n  if (key === 'ArrowUp') r--;\n  if (key === 'ArrowDown') r++;\n  if (key === 'ArrowLeft') c--;\n  if (key === 'ArrowRight') c++;\n  if (key === 'Home') c = 0;\n  if (key === 'End') c = n - 1;\n  if (r < 0 || r >= n || c < 0 || c >= n) return index;  // outside: stay\n  return r * n + c;                                      // back to the number\n}\nlet at = 0;\nfor (const key of ['ArrowRight', 'ArrowDown', 'End', 'ArrowRight', 'ArrowUp', 'Home']) {\n  at = nextCell(at, key, 3);\n  console.log(key.padEnd(11), '-> cell', at);\n}" } },
+          { lines: { title: 'in the component', lang: 'jsx', rows: [
+            ['<button', 'One cell.'],
+            ['  ref={el => { cells.current[i] = el; }}', 'Remember the element, so that we can give it the focus.'],
+            ['  tabIndex={i === focused ? 0 : -1}', 'Only one is reachable with Tab.'],
+            ['  onKeyDown={e => {', 'A key was pressed in this cell.'],
+            ['    const to = nextCell(i, e.key, n);', 'Where would it go?'],
+            ['    if (to !== i) { e.preventDefault(); setFocused(to); cells.current[to].focus(); }', 'Do not scroll the page, remember the new one, and go there.'],
+            ['  }}', 'Other keys are left alone. So Enter and Space still play a move.'],
+            ['>', 'The mark X or O follows.']
+          ] } },
+          { think: { q: 'Why do we call `focus()` directly and not in an effect?', a: 'The cell already exists, so we can do it at once. An effect that runs whenever `focused` changes would also steal the focus at the beginning.' } }
         ]
       }
     ],
@@ -139,7 +175,8 @@
       ['How much faster is it than checking everything?', 'About 4 × N steps instead of N × N. For 3 by 3 nobody notices it, for large boards one does.'],
       ['How would you test the winner function?', 'All rows, columns and both diagonals for sizes 3 to 5, each with every cell as the last move. And boards without a winner.'],
       ['What if three people play?', 'The mark is `players[i % players.length]`. Nothing else changes.'],
-      ['Would you use `useReducer`?', 'Yes, gladly, as soon as there are more actions. The rules then stand in one function without React.']
+      ['Would you use `useReducer`?', 'Yes, gladly, as soon as there are more actions. The rules then stand in one function without React.'],
+      ['Can you find the winner in one step per move?', 'With one counter per row, column and diagonal: X plus one, O minus one. If a number is N or minus N, somebody has won. But this works only for full lines.']
     ],
     quiz: [
       ['Which row and column does cell 5 have on a 3 by 3 board?', 'Row 1, column 2 (counted from 0).'],
@@ -147,7 +184,8 @@
       ['Who made move number 3 (counted from 0)?', 'O, because 3 is odd.'],
       ['Where do we look for a winner?', 'Only in the lines through the last move.'],
       ['Why both ways?', 'Because the last move can close a gap in the middle.'],
-      ['What happens if you go back and then play?', 'The later moves are cut off.']
+      ['What happens if you go back and then play?', 'The later moves are cut off.'],
+      ['How many cells of a board have `tabIndex={0}` with a roving tabindex?', 'Exactly one. With Tab one enters the board, and with the arrow keys one moves in it.']
     ],
     takeaways: [
       'Store moves, calculate the board.',

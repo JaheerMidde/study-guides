@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Counter / Quantity Stepper (step, min, max)',
     concepts: ['react', 'state', 'forms', 'accessibility', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '20 min', needs: ['Plus and minus buttons that stop at min and max', 'Typing a number, corrected when the field loses focus', 'A parent can control the value', 'Works with the keyboard and has labels'], hints: ['Write one function `clamp(value, min, max)`, and let every change go through it.', 'While somebody is typing, keep the text in a separate draft state. Correct it on blur and on Enter.', 'Give the buttons names such as "One less", and support the arrow keys in the field.'] },
     goal: 'After this guide you can build a quantity field with plus and minus that never contains a wrong number, and explain every decision.',
     ask: ['Build a quantity stepper with **min**, **max** and **step**.', 'What happens if somebody types **99** when the maximum is 10?', 'How do you make it usable with a **keyboard** and a screen reader?', 'How can a **parent** control the value?'],
@@ -26,7 +26,8 @@
       need: 'This looks like a five-minute task. That is why it is popular in interviews: the interviewer sees who thinks of the special cases. Read the steps in order, because each one adds one case.'
     },
     words: [
-      ['Stepper', 'A number with a button for less and one for more.'], ['min and max', 'The smallest and the largest number allowed.'], ['step', 'By how much a click changes the number.'], ['Clamp', 'To push a number back into the allowed range.'], ['Draft', 'The text in the field while somebody is still typing.'], ['Commit', 'Taking over the draft as the real value.'], ['Blur', 'The moment when a field loses the focus.'], ['Controlled', 'The parent holds the value and passes it down.']
+      ['Stepper', 'A number with a button for less and one for more.'], ['min and max', 'The smallest and the largest number allowed.'], ['step', 'By how much a click changes the number.'], ['Clamp', 'To push a number back into the allowed range.'], ['Draft', 'The text in the field while somebody is still typing.'], ['Commit', 'Taking over the draft as the real value.'], ['Blur', 'The moment when a field loses the focus.'], ['Controlled', 'The parent holds the value and passes it down.'],
+      ['Updater function', 'A function that you give to `setValue`. React hands it the newest value.']
     ],
     big: [
       'Before you write code, ask the interviewer three questions. This already makes a good impression:',
@@ -54,6 +55,22 @@
           ] } },
           'It works, and you can show it. Now improve it step by step, and say each time what you do.',
           { think: { q: 'What is wrong with this version? Name two things.', a: 'You can go below 0 and above every limit. And a screen reader reads only "minus, button" without saying what it is for.' } }
+        ]
+      },
+      {
+        title: 'Two quick clicks',
+        body: [
+          'There is a small trap in the simplest version. Look at `setValue(value + 1)`. Which `value` is this? It is the value **from the last time the component was drawn**.',
+          'React does not draw at once when you call `setValue`. It notes the wish, lets your function finish, and draws afterwards. If two changes happen before the next drawing, both begin with the same old number.',
+          { word: ['Updater function', 'You give `setValue` a function and not a number: `setValue(v => v + 1)`. React calls it with the newest value, one after the other.'] },
+          { play: { id: 'queue', title: 'Try it: what React does with two changes', task: 'Change the second list so that the result is 4. Then mix a number and a function.', js: "// This small function works like the queue inside React.\nfunction run(start, queue) {\n  let value = start;\n  for (const item of queue) {\n    value = typeof item === 'function' ? item(value) : item;   // call it, or take the number\n  }\n  return value;\n}\n\nconst value = 1;                                          // the value of the last drawing\nconsole.log('two numbers:  ', run(1, [value + 1, value + 1]));       // both say \"2\"\nconsole.log('two functions:', run(1, [v => v + 1, v => v + 1]));     // 1, then 2, then 3" } },
+          { table: { title: 'Which form do you use?', head: ['Situation', 'Form'], rows: [
+            ['The new value depends on the old one', '`setValue(v => v + 1)`'],
+            ['The new value is known, for example from a text field', '`setValue(5)`'],
+            ['The parent holds the value', '`onChange(value + 1)`. Here the parent draws again between two clicks, so it is right.']
+          ] } },
+          'With normal clicks you rarely notice the mistake, because React draws between two clicks. You notice it when one click calls the function twice, or when a timer changes the value.',
+          { think: { q: 'A button should add 10 by calling `setValue(value + 1)` ten times in a loop. What comes out?', a: 'Only 1 more. All ten calls use the same `value` from the last drawing. With `v => v + 1` it would be 10 more.' } }
         ]
       },
       {
@@ -125,7 +142,7 @@
             ['<button', 'The plus button.'],
             ['  aria-disabled={value >= max}', 'Only a message. The button still reacts.'],
             ['  onClick={() => change(value + step)}', '`change` corrects the number to `max`. So nothing happens.'],
-            ['>', ''],
+            ['>', 'The opening tag ends here. The text between the tags follows.'],
           ] } },
           { demo: 0 },
           { think: { q: 'Is `disabled` wrong then?', a: 'No, many teams use it, and it is one line. Say in the interview that you know the disadvantage. That is what counts.' } }
@@ -148,7 +165,35 @@
             ['}', 'The end of the component.']
           ] } },
           'In the `Stepper`, `change` then calls `onChange(next)` in place of `setValue(next)`. Only the draft stays inside, because nobody outside needs it.',
-          { think: { q: 'Why does the draft not go to the parent too?', a: 'The parent would then get half-typed texts, and the sum would jump. It should only hear about finished numbers.' } }
+          { think: { q: 'Why does the draft not go to the parent too?', a: 'The parent would then get half-typed texts, and the sum would jump. It should only hear about finished numbers.' } },
+          'There is one more step in larger apps: some parents want to hold the value, others do not care. Then the component supports both:',
+          { lines: { title: 'both ways', lang: 'jsx', rows: [
+            ['const [own, setOwn] = useState(defaultValue ?? min);', 'A value of its own, used only if the parent gives none.'],
+            ['const current = value ?? own;', '`??` means: take the left one, unless it is `undefined` or `null`.'],
+            ['function change(next) {', 'The one function for all changes.'],
+            ['  const fixed = clamp(next, min, max);', 'Correct it first.'],
+            ['  if (value === undefined) setOwn(fixed);', 'Nobody outside holds it, so remember it here.'],
+            ['  onChange?.(fixed);', 'Tell the parent, if it gave a function. `?.` does nothing if there is none.'],
+            ['}', 'The end.']
+          ] } },
+          'This is how `<input>` works too: `value` for the first case, `defaultValue` for the second.'
+        ]
+      },
+      {
+        title: 'How do you test it?',
+        body: [
+          'At the end, interviewers like to ask: "How do you know that it works?" Do not click around without a plan. Write down the cases:',
+          { table: { title: 'Cases for the stepper', head: ['What you do', 'What must come out'], rows: [
+            ['plus at the maximum', 'the number stays, and the button says that it is off'],
+            ['type 999, leave the field', 'the maximum'],
+            ['type nothing, leave the field', 'the old number is back'],
+            ['type `abc`, leave the field', 'the old number is back'],
+            ['arrow up, arrow down', 'one step more, one step less, and the page does not scroll'],
+            ['Home and End', 'smallest and largest number']
+          ] } },
+          'The first four are about `clamp` and the draft. You can check them as pure functions, without a page:',
+          { play: { id: 'cases', title: 'Try it: a table of cases', task: "Add the case `'7.6'`. Which answer would you want, and what do you change?", js: "const clamp = (n, min, max) => Math.min(max, Math.max(min, n));\n\n// What the field does when it is left. Returns the new number.\nfunction commit(draft, old, min, max) {\n  const n = Number(draft);\n  if (draft.trim() === '' || !Number.isFinite(n)) return old;   // nothing usable was typed\n  return clamp(n, min, max);\n}\n\nconst cases = [['999', 10], ['-4', 1], ['', 3], ['  ', 3], ['abc', 3], ['5', 5]];\nfor (const [draft, wanted] of cases) {\n  const got = commit(draft, 3, 1, 10);\n  console.log(got === wanted ? 'ok   ' : 'WRONG', JSON.stringify(draft), '->', got);\n}" } },
+          { think: { q: 'Why is it worth having `commit` as a function without React?', a: 'You can check all cases in a second, without a browser. The component then only draws and passes on events.' } }
         ]
       }
     ],
@@ -193,7 +238,8 @@
       ['Why not `type="number"`?', 'It is a fair choice and less code. I took a text field to control the typing and the limits myself.'],
       ['How do you test it?', 'Click up to the limit and beyond, type 99, abc and an empty text, use the arrow keys, and check that `onChange` is called only for real changes.'],
       ['What if `max` gets smaller while the page is open?', 'The parent holds the value, so it should correct it too. I would do it where the new maximum arrives.'],
-      ['How do you save each change to the server?', 'Not at every click. I wait until there is a short pause, with a debounce, and send the last number.']
+      ['How do you save each change to the server?', 'Not at every click. I wait until there is a short pause, with a debounce, and send the last number.'],
+      ['When do you need the updater form of `setState`?', 'When the new value depends on the old one and several changes can happen before the next drawing. Then each function gets the newest value.']
     ],
     quiz: [
       ['What does `clamp(99, 1, 10)` give?', '10.'],
@@ -201,7 +247,8 @@
       ['Why is the draft `null` and not an empty text when nobody is typing?', 'An empty text is also something that a user can type. `null` clearly means "no draft".'],
       ['Which role does the field have?', '`spinbutton`.'],
       ['Why `aria-disabled` and not `disabled`?', 'The button keeps the focus when the limit is reached.'],
-      ['Who holds the number in the finished version?', 'The parent.']
+      ['Who holds the number in the finished version?', 'The parent.'],
+      ['`setValue(value + 1)` is called twice in one click, `value` is 1. What is shown?', '2. Both calls calculate 1 + 1. With `v => v + 1` it would be 3.']
     ],
     takeaways: [
       'Ask first: limits, typing, who holds the value?',

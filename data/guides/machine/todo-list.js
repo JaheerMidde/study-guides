@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Todo List (add, toggle, edit, delete, filter)',
     concepts: ['react', 'useReducer', 'state', 'forms', 'accessibility', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '35 min', needs: ['Add, edit, tick off and delete', 'Filter all, active and done', 'Focus goes to a sensible place after delete', 'Stable ids as keys'], hints: ['Decide the shape of one item first: `{ id, text, done }`.', 'Keep the items and the filter in state. Calculate the visible rows and the number of open items.', 'Use `map` to change one item and `filter` to remove one. Never change the array in place.'] },
     goal: 'After this guide you can build a to-do list with adding, ticking off, editing, deleting and filtering, in a clean order and with a reason for each decision.',
     ask: ['Build a list in which you can **add, tick off, edit and delete** things, and filter them.', 'What is in the **state**, and what do you calculate? Why a reducer?', 'What happens to the **keyboard focus** when a row disappears?', 'How do you **keep** the list after a reload, and what can go wrong?'],
@@ -64,6 +64,24 @@
         ]
       },
       {
+        title: 'Why "do not change" is so important',
+        body: [
+          '"Never change the old list" sounds like a rule of style. It has a real reason. Look at what React does with `setItems(next)`:',
+          'It asks only one question: `Object.is(old, next)`. Is it the **same object** in memory? It does not look into the list. Comparing 1,000 items one by one at each change would be slow. One comparison is always quick.',
+          { play: { id: 'memory', title: 'Try it: which objects are new?', task: 'Toggle `x2` instead. Which line of the output changes?', js: "const items = [\n  { id: 'x1', text: 'Buy a pen', done: false },\n  { id: 'x2', text: 'Send the email', done: true },\n];\nconst next = items.map(i => i.id === 'x1' ? { ...i, done: !i.done } : i);\n\nconsole.log('the list is new:       ', next !== items);\nconsole.log('x1 is a new object:    ', next[0] !== items[0]);\nconsole.log('x2 is still the old one:', next[1] === items[1]);\nconsole.log('the old list is unharmed:', items[0].done === false);" } },
+          'The third line is the clever part. Only the changed item is new, and all others are the same objects as before. So a row that is wrapped in `memo` sees: "my item is the same", and does not draw again. With 1,000 rows, one is drawn and not 1,000.',
+          'And the fourth line gives you undo for free: the old list still exists, complete and correct.',
+          { table: { title: 'Which array functions may you use?', head: ['Changes the old list, so **not**', 'Gives a new list'], rows: [
+            ['`push`, `unshift`', '`[...items, x]`, `[x, ...items]`'],
+            ['`splice`', '`filter`, `toSpliced`'],
+            ['`sort`', '`toSorted`'],
+            ['`reverse`', '`toReversed`'],
+            ['`items[0] = x`', '`items.with(0, x)`, `map`']
+          ] } },
+          { think: { q: 'Somebody writes `items.sort(byName); setItems(items)`. What is on the page?', a: 'The old order. `sort` changed the list itself, so it is the same object, and React does not draw. Sometimes the new order appears later by accident, when something else draws. Such mistakes are hard to find.' } }
+        ]
+      },
+      {
         title: 'Everything in one reducer',
         body: [
           { word: ['Reducer', 'You collect the changes in one function. It is normal JavaScript and can be tested without React.'] },
@@ -77,10 +95,10 @@
             ["    case 'toggled':", 'Ticked off, or not any more:'],
             ['      return items.map(i => i.id === action.id ? { ...i, done: !i.done } : i);', 'You know this line.'],
             ["    case 'edited':", 'Another text:'],
-            ['      return items.map(i => i.id === action.id ? { ...i, text: action.text } : i);', ''],
+            ['      return items.map(i => i.id === action.id ? { ...i, text: action.text } : i);', 'Replace the text of this one item. All others stay the same objects.'],
             ["    case 'deleted':", 'Deleted:'],
-            ['      return items.filter(i => i.id !== action.id);', ''],
-            ['  }', ''],
+            ['      return items.filter(i => i.id !== action.id);', 'Keep everything except this one.'],
+            ['  }', 'The end of the `switch`.'],
             ['}', 'The end.']
           ] } },
           { play: { id: 'reducer', title: 'Try it', task: 'Follow the list step by step. Then add an action `cleared` that removes all done items.', js: "function reducer(items, action) {\n  switch (action.type) {\n    case 'added': return [...items, { id: action.id, text: action.text, done: false }];\n    case 'toggled': return items.map(i => i.id === action.id ? { ...i, done: !i.done } : i);\n    case 'deleted': return items.filter(i => i.id !== action.id);\n  }\n}\n\nlet items = [];\nfor (const action of [\n  { type: 'added', id: 1, text: 'Pen' },\n  { type: 'added', id: 2, text: 'Bag' },\n  { type: 'toggled', id: 1 },\n  { type: 'deleted', id: 2 }\n]) {\n  items = reducer(items, action);\n  console.log(action.type, items.map(i => (i.done ? '[x] ' : '[ ] ') + i.text));\n}", solution: "function reducer(items, action) {\n  switch (action.type) {\n    case 'added': return [...items, { id: action.id, text: action.text, done: false }];\n    case 'toggled': return items.map(i => i.id === action.id ? { ...i, done: !i.done } : i);\n    case 'deleted': return items.filter(i => i.id !== action.id);\n    case 'cleared': return items.filter(i => !i.done);\n  }\n}\n\nlet items = [];\nfor (const action of [\n  { type: 'added', id: 1, text: 'Pen' },\n  { type: 'added', id: 2, text: 'Bag' },\n  { type: 'toggled', id: 1 },\n  { type: 'cleared' }\n]) {\n  items = reducer(items, action);\n  console.log(action.type, items.map(i => (i.done ? '[x] ' : '[ ] ') + i.text));\n}" } },
@@ -108,6 +126,31 @@
             ['</li>', 'The end.']
           ] } },
           { think: { q: 'What happens with `key={index}` when you delete the first row while another one is being edited?', a: 'React keeps the first row and removes the last one. The open edit field then suddenly belongs to another item.' } }
+        ]
+      },
+      {
+        title: 'Saving on a server',
+        body: [
+          'In real work, the list is not only in the browser. The interviewer asks: "And with an API?" Then each change has three moments: sent, accepted, refused.',
+          'The simple way: wait for the server and then change the list. It is always correct, but each tick feels slow, perhaps half a second.',
+          'The quick way: change at once, send, and take it back if it fails. The difficult part is taking back **only this one** change:',
+          { lines: { title: 'tick off, with a server', lang: 'js', rows: [
+            ['async function toggle(item) {', 'Runs at the click.'],
+            ["  dispatch({ type: 'toggled', id: item.id });", 'Show it at once.'],
+            ['  try {', 'Now try to save it.'],
+            ['    await api.save(item.id, { done: !item.done });', 'Send the wanted **value**, not "turn it round".'],
+            ['  } catch {', 'The server refused, or there is no connection.'],
+            ["    dispatch({ type: 'toggled', id: item.id });", 'Turn exactly this item back. Other changes since then stay.'],
+            ['    setMessage(`"${item.text}" could not be saved.`);', 'Say it. A tick that disappears silently is confusing.'],
+            ['  }', 'The end of the error case.'],
+            ['}', 'The end.']
+          ] } },
+          { table: { title: 'Who makes the id?', head: ['Way', 'Good', 'Not so good'], rows: [
+            ['the browser, `crypto.randomUUID()`', 'the item has its final id at once, and sending it twice is harmless', 'the server must accept foreign ids'],
+            ['the server', 'one place decides', 'the new row needs a temporary id first, and it must be exchanged later']
+          ] } },
+          'Libraries such as TanStack Query do much of this for you. But in an interview they want to hear the three moments and what you do with the failed one.',
+          { think: { q: 'Somebody ticks the same item twice quickly, and the first answer comes after the second. What can go wrong?', a: 'The server may store the older value last. Send the changes of one item one after the other, or give each a number so that the server ignores older ones.' } }
         ]
       },
       {
@@ -179,7 +222,8 @@
       ['How do you connect it to a server?', 'I show the change at once, send the request, and go back with a message if it fails. A library such as TanStack Query helps with this.'],
       ['How do you test the reducer?', 'Without React: give it a list and an action, and compare the result. One line for each case.'],
       ['How do you add "Mark all as done"?', 'One more action: `items.map(i => ({ ...i, done: true }))`. The page gets one button. This is the advantage of the reducer.'],
-      ['How would you sort by dragging?', 'With a library, because the keyboard must work too. In the interview I would offer two buttons, "up" and "down".']
+      ['How would you sort by dragging?', 'With a library, because the keyboard must work too. In the interview I would offer two buttons, "up" and "down".'],
+      ['How does React notice that the list has changed?', 'It compares only whether it is the same object, with `Object.is`. So I always make a new list, and new objects for the changed items.']
     ],
     quiz: [
       ['Which two things are in the state?', 'The items and the filter.'],
@@ -187,7 +231,8 @@
       ['How do you tick one off?', '`items.map(i => i.id === id ? { ...i, done: !i.done } : i)`.'],
       ['Why is adding a `<form>`?', 'So that Enter works too.'],
       ['What does Escape do while editing?', 'It cancels, and the old text stays.'],
-      ['Where should the focus go after deleting?', 'To the next row, or to the input field.']
+      ['Where should the focus go after deleting?', 'To the next row, or to the input field.'],
+      ['After `map` with one changed item: how many item objects are new?', 'One. The others are the same objects as before. So rows with `memo` do not draw again.']
     ],
     takeaways: [
       'Data first, then changes, then the page.',

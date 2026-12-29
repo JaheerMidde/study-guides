@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Multi-level Nested Comments (reply, edit, delete, collapse)',
     concepts: ['react', 'recursion', 'normalized state', 'trees', 'accessibility', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '60 min', needs: ['Reply, edit, delete and collapse', 'Flat storage for a deep tree', 'Deleted parents keep their replies', 'Focus and drafts are not lost'], hints: ['Store the comments flat: a map from id to comment, and each comment knows the id of its parent.', 'Define the `Comment` component at the top level of the file. Inside another component it would be a new type in every render, and React would unmount it.', 'If a deleted comment has replies, keep a placeholder in its place.'] },
     goal: 'After this guide you can build comments with replies to replies, in which no half-written text is lost and no hole appears when something is deleted.',
     ask: ['How deep may replies be nested?', 'What happens to the replies if a comment is deleted?', 'Does a reply appear at once, or only after the answer of the server?', 'How many comments are there?'],
@@ -26,7 +26,9 @@
       need: 'The data should lie **flat**, in one table: each comment knows its parent. The **picture** is nested, the data are not. And each reply form keeps its own text, so that nothing around it can destroy it.'
     },
     words: [
-      ['Tree', 'Things that have children, which have children in turn.'], ['Flat map', 'All entries side by side, found by their id.'], ['Parent', 'The comment that is being replied to.'], ['Recursion', 'A component that draws itself inside itself.'], ['Draft', 'A text that has not been sent yet.'], ['Remount', 'React throws a component away and creates it anew.'], ['Optimistic', 'Show it before the server has answered.'], ['Placeholder', '"This comment was deleted."'], ['Idempotent', 'Sending it twice has the same effect as once.']
+      ['Tree', 'Things that have children, which have children in turn.'], ['Flat map', 'All entries side by side, found by their id.'], ['Parent', 'The comment that is being replied to.'], ['Recursion', 'A component that draws itself inside itself.'], ['Draft', 'A text that has not been sent yet.'], ['Remount', 'React throws a component away and creates it anew.'], ['Optimistic', 'Show it before the server has answered.'], ['Placeholder', '"This comment was deleted."'], ['Idempotent', 'Sending it twice has the same effect as once.'],
+      ['Mention', 'A name with @ that refers to a person.'],
+      ['Token', 'One piece of a text with a kind, for example "bold" or "mention".']
     ],
     big: [
       { figure: 'flat' },
@@ -41,6 +43,21 @@
           { word: ['Parent', 'Each one only remembers whom it answers:'] },
           { play: { id: 'flat', title: 'Try it: from the list to both tables', js: "const fromServer = [\n  { id: 'a', parent: null, text: 'Good article' },\n  { id: 'b', parent: 'a', text: 'I think so too' },\n  { id: 'c', parent: 'b', text: 'Me too' },\n  { id: 'd', parent: null, text: 'Too long' },\n];\nconst comments = new Map(fromServer.map(c => [c.id, c]));\nconst replies = Map.groupBy(fromServer, c => c.parent);          // parent -> list\n\nconst print = (parent, depth) => (replies.get(parent) ?? []).forEach(c => {\n  console.log('  '.repeat(depth) + comments.get(c.id).text);\n  print(c.id, depth + 1);\n});\ncomments.set('c', { ...comments.get('c'), text: 'Me too!' });    // one entry, no matter how deep\nprint(null, 0);", task: 'Add a reply to "c". How many lines do you need?' } },
           { think: { q: 'Why does the server also like to send a flat list?', a: 'In a database the comments lie flat anyway, with a column `parent_id`. And one can send them in pages.' } }
+        ]
+      },
+      {
+        title: 'Follow one change',
+        body: [
+          'Why is it so important that the data is flat? Compare one change of the text of comment `x`, which stands five levels deep:',
+          { table: { title: 'Change one text five levels deep', head: ['', 'Stored as a tree', 'Stored flat'], rows: [
+            ['finding it', 'search through all branches', "`comments.get('x')`, one step"],
+            ['changing it', 'copy it and **all five parents**, because nothing may be changed in place', 'copy one entry'],
+            ['what is drawn again', 'everything on the way down, if one is not careful', 'only this comment']
+          ] } },
+          { play: { id: 'depth', title: 'Try it: the change in the tree', task: 'How many lines would the flat version need? Write it.', js: "const tree = { id: 'a', replies: [{ id: 'b', replies: [{ id: 'c', replies: [{ id: 'x', text: 'old', replies: [] }] }] }] };\nlet copied = 0;\nfunction setText(node, id, text) {\n  if (node.id === id) { copied++; return { ...node, text }; }\n  const replies = node.replies.map(r => setText(r, id, text));\n  if (replies.every((r, i) => r === node.replies[i])) return node;      // nothing changed below: the same object\n  copied++;\n  return { ...node, replies };                                          // the parent must become new as well\n}\nconst next = setText(tree, 'x', 'new');\nconsole.log('copied objects:', copied);\nconsole.log('the old one is unharmed:', JSON.stringify(tree).includes('old'));\nconsole.log('the new text:', JSON.stringify(next).match(/\"text\":\"(\\w+)\"/)[1]);" } },
+          'The tree still exists, but only **on the page**. In the memory there are two tables: the comments by their id, and for each id the list of its replies. The component puts them together while drawing.',
+          'Databases do it in the same way. Each row has an `id` and a `parent_id`. So what the server sends already fits.',
+          { think: { q: 'What do you need if somebody opens a link to comment `x`?', a: 'All its parents. In the flat table one goes upwards: `x`, its parent, the parent of that, until there is none.' } }
         ]
       },
       {
@@ -100,6 +117,34 @@
           { demo: 1 },
           { think: { q: 'Why `<ul>` in `<li>` and not only `padding-left`?', a: 'So the nesting is also in the HTML. A screen reader says "list with 3 entries, level 2".' } }
         ]
+      },
+      {
+        title: 'Names with @ and bold text',
+        body: [
+          '"Can one write `@Asha` and **bold** words?" Now the text is more than text. The most important decision comes first: **what is stored?**',
+          { table: { title: 'What do we store?', head: ['Way', 'Example', 'Judgement'], rows: [
+            ['finished HTML', '`<b>great</b>`', 'dangerous. Somebody could store a `<script>` in it.'],
+            ['the typed text with signs', '`**great**, @[u7]`', '**good.** Short, readable, harmless.'],
+            ['a tree of data', "`[{ kind: 'bold', … }]`", 'good for large editors']
+          ] } },
+          { word: ['Mention', 'Store the **id** of the person and not the name: `@[u7]`. People change their names, and two can have the same one.'] },
+          'From the stored text you make pieces, and from the pieces you make elements. No HTML text comes into being on the way, so nothing can be smuggled in.',
+          { word: ['Token', 'One piece with its kind: normal text, bold, or a mention.'] },
+          { play: { id: 'tokens', title: 'Try it: from the text to the pieces', task: 'Add italics with `_word_`. Which part of the pattern do you need?', js: "function tokens(text) {\n  const pattern = /\\*\\*(.+?)\\*\\*|@\\[(\\w+)\\]/g;                 // **bold**  or  @[id]\n  const out = [];\n  let from = 0;\n  for (const hit of text.matchAll(pattern)) {\n    if (hit.index > from) out.push({ kind: 'text', value: text.slice(from, hit.index) });   // what stood before it\n    out.push(hit[1] ? { kind: 'bold', value: hit[1] } : { kind: 'mention', value: hit[2] });\n    from = hit.index + hit[0].length;\n  }\n  if (from < text.length) out.push({ kind: 'text', value: text.slice(from) });              // the rest\n  return out;\n}\nfor (const t of tokens('Thanks @[u7], that was **very** good <script>alert(1)</script>')) console.log(t.kind.padEnd(8), t.value);" } },
+          'Look at the last piece: the `<script>` is ordinary text. React writes it on the page as letters, and nothing is run.',
+          { lines: { title: 'drawing the pieces', lang: 'jsx', rows: [
+            ['{tokens(comment.text).map((t, i) => {', 'Go through all pieces. Here the index as the key is fine, because pieces never move.'],
+            ["  if (t.kind === 'bold') return <strong key={i}>{t.value}</strong>;", 'A real element for "important".'],
+            ["  if (t.kind === 'mention') return <a key={i} href={`/people/${t.value}`}>@{people.get(t.value)?.name ?? 'unknown'}</a>;", 'The name of today. If the account is gone, "unknown".'],
+            ['  return t.value;', 'Ordinary text.'],
+            ['})}', 'The end.']
+          ] } },
+          '**The list of names while typing.** Somebody types `@as`, and names appear. This is the autocomplete box again, with the same keys. New is only: when does it open, and what does one search for?',
+          { play: { id: 'at', title: 'Try it: is a name being typed?', task: 'Try an email address: `asha@exa`. Should the list open?', js: "function mentionAt(text, cursor) {\n  const before = text.slice(0, cursor);\n  const hit = before.match(/(^|\\s)@(\\w*)$/);          // an @ at the beginning or after a space, and we are still in the word\n  return hit ? hit[2] : null;\n}\nconsole.log(mentionAt('Hello @as', 9));               // search for \"as\"\nconsole.log(mentionAt('Hello @as how', 13));          // the word is finished\nconsole.log(mentionAt('@', 1) === '');                // just typed: show the most frequent names\nconsole.log(mentionAt('mail asha@exa', 13));" } },
+          'A textarea can only show plain text. So while writing one sees `@Asha`, and only when sending does it become `@[u7]`. Remember for this which name belongs to which id. If names should be coloured **while** writing, you need an editor such as Lexical or TipTap. Do not build that in an interview.',
+          { callout: { kind: 'warn', title: 'The server decides', paras: ['It checks again who is mentioned, and sends the notices. Nobody may mention a person who is not allowed to see the discussion, otherwise the notice reveals its content.'] } },
+          { think: { q: 'Why not store `@Asha` as text?', a: 'If Asha marries and changes the name, or if there are two Ashas, nobody knows any more who was meant. The id stays the same.' } }
+        ]
       }
     ],
     deeper: [
@@ -132,7 +177,8 @@
       { wrong: '`function Comment` inside another component.', right: 'At the top level. Otherwise all texts are lost.' },
       { wrong: 'The id of the server replaces your own.', right: 'Keep both. The `key` must not change.' },
       { wrong: 'Removing a failed reply.', right: 'It stays, with "Try again".' },
-      { wrong: 'Deleting everything below as well.', right: 'A placeholder, as long as there are replies.' }
+      { wrong: 'Deleting everything below as well.', right: 'A placeholder, as long as there are replies.' },
+      { wrong: 'Storing comments as HTML.', right: 'Store the typed text with signs, and build elements from pieces. Then nothing foreign can run.' }
     ],
     say: [
       'I normalise the data: a map from id to comment, and for each parent the list of its replies. A change touches one entry, no matter how deep.',
@@ -144,7 +190,9 @@
       ['How do you count all replies, not only the direct ones?', 'With a small recursive function over the second table, or the server delivers the number. With many comments I would store it.'],
       ['What about two tabs in which somebody edits the same comment?', 'Send a version number along. If it is no longer the current one, the server refuses, and the person sees both versions.'],
       ['Is this a `role="tree"`?', 'No. That role is for things like a folder tree and demands arrow keys. Nested lists are right for comments.'],
-      ['How would you show new comments live?', 'Not insert them at once, that would move the text. A button "2 new replies" at the right place.']
+      ['How would you show new comments live?', 'Not insert them at once, that would move the text. A button "2 new replies" at the right place.'],
+      ['How do you store "@Asha"?', 'As the id of the person, `@[u7]`. The name is looked up when drawing. So a new name is shown everywhere at once.'],
+      ['How do you show bold text without `dangerouslySetInnerHTML`?', 'I split the text into pieces with a kind, and each piece becomes an element. Foreign HTML stays plain text.']
     ],
     quiz: [
       ['How are the comments stored?', 'Flat, each with the id of its parent.'],
@@ -152,7 +200,8 @@
       ['Where does the draft live?', 'In the reply form itself.'],
       ['Which id is the `key` of a new reply?', 'Your own, permanently.'],
       ['What happens when deleting with replies?', 'The text goes, the place stays.'],
-      ['When does the placeholder go?', 'With its last reply.']
+      ['When does the placeholder go?', 'With its last reply.'],
+      ['Changing a text five levels deep in a tree: how many objects become new?', 'Six: the comment and its five parents. Stored flat it is only one.']
     ],
     takeaways: [
       'Data flat, picture nested.',

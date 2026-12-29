@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Textarea with Character Counter',
     concepts: ['react', 'forms', 'accessibility', 'unicode', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '20 min', needs: ['Live count of characters left', 'Clear state near and past the limit', 'Counts emoji the way people do', 'Screen readers hear the limit without being flooded'], hints: ['Keep only the text in state. Calculate the count while rendering.', '`.length` counts UTF-16 units, so one emoji can count as 2 or more. `Intl.Segmenter` counts visible characters.', 'Connect the counter with `aria-describedby`, and announce it only near the limit.'] },
     goal: 'After this guide you can build a text field with a counter, and you know why an emoji is sometimes two or even eight characters long.',
     ask: ['Build a textarea with a **character counter** and a limit.', 'What is **one character**? Does an emoji count as one?', 'Would you **block** typing at the limit, or let people go over it?', 'How does a **screen reader** user learn how much room is left?'],
@@ -72,6 +72,24 @@
         ]
       },
       {
+        title: 'How does a computer store a character?',
+        body: [
+          'Why does an emoji count as 2 or even as 11? To understand this, look at how text is stored.',
+          'Each character has a number in a large list called **Unicode**. `A` is 65, `क` is 2325, and 😀 is 128512. JavaScript stores text in small boxes, and each box can hold numbers up to 65535. This is one **code unit**.',
+          "Numbers above 65535 do not fit. So they are split into **two** boxes. That is why `'😀'.length` is 2.",
+          'And a family emoji is several emojis, glued together with an invisible sign (number 8205, "zero width joiner"). You see one picture, but it consists of many boxes:',
+          { play: { id: 'units', title: 'Try it: look into the boxes', task: 'Try your own name, a flag, and a letter in Hindi or Telugu.', js: "const seg = new Intl.Segmenter('en', { granularity: 'grapheme' });\nfor (const text of ['A', 'é', 'क्षि', '😀', '👨‍👩‍👧']) {\n  const units = text.length;                                    // boxes\n  const points = [...text].length;                              // numbers in the Unicode list\n  const seen = [...seg.segment(text)].length;                   // what people see\n  const bytes = new TextEncoder().encode(text).length;          // size when it is sent\n  console.log(text, 'units', units, '| points', points, '| seen', seen, '| bytes', bytes);\n}" } },
+          { table: { title: 'Four ways to count', head: ['Way', 'Code', 'Who counts like this?'], rows: [
+            ['code units', '`text.length`', 'JavaScript, `maxLength`'],
+            ['code points', '`[...text].length`', 'many databases, for example PostgreSQL with `varchar(100)`'],
+            ['graphemes', '`Intl.Segmenter`', 'people'],
+            ['bytes', '`new TextEncoder().encode(text).length`', 'limits of a file or a message on the network']
+          ] } },
+          'So always ask: "100 **what**?" A text of 100 visible characters can have 400 bytes. If the database counts bytes, it refuses a text that your page has allowed.',
+          { think: { q: 'Your page counts graphemes, the database counts code points. A text with 100 family emojis is sent. What happens?', a: 'The page says "100, fine", but the database sees 500 code points and refuses. So the limit in the database must be higher, or both must count in the same way.' } }
+        ]
+      },
+      {
         title: 'Block or let them go over?',
         body: [
           { word: ['Hard limit', 'With `maxLength={100}` on the field. The browser does it, but it cuts off a pasted text **silently**.'] },
@@ -124,12 +142,27 @@
             ['  if (left < 0) {', 'Too long:'],
             ['    field.current.focus();', 'back into the field. The screen reader reads the description there.'],
             ['    return;', 'Do not send.'],
-            ['  }', ''],
+            ['  }', 'The end of the check. We only come here if the text is short enough.'],
             ['  onSend(text);', 'Everything is fine.'],
             ['}', 'The end.']
           ] } },
           'Also set `aria-invalid={over}` on the field. Then the screen reader says "invalid entry".',
           { think: { q: 'The page checks the length. Must the server check it too?', a: 'Always. Anybody can send a request without your page.' } }
+        ]
+      },
+      {
+        title: 'How often does it draw, and is this too slow?',
+        body: [
+          'Each key press changes the state, and the component is drawn again. Many beginners fear this. But look at what really happens:',
+          { ordered: ['You press a key. The browser reports `input`.', '`setText` stores the new text. React runs your function `Comment` once.', 'React compares the result with the last one. Only the number and perhaps a class are different.', 'It changes exactly these two places in the page.'] },
+          'For one text field this takes far less than a millisecond. The eye notices something only from about 100 milliseconds on.',
+          'When does it become slow? If the text is stored **high up** in a large page. Then the whole page runs again at each letter. The repair is not a trick but a place: keep the text in the small component, and hand it up only when it is sent.',
+          { table: { title: 'Where does the text live?', head: ['Place', 'What runs at each key press'], rows: [
+            ['in `Comment`', 'only `Comment`'],
+            ['in the page with 500 comments', 'the page and all 500'],
+            ['in the page, rows with `memo`', 'the page and the one changed row']
+          ] } },
+          { think: { q: 'Would a debounce for the number help?', a: 'It would make it worse. The number would limp behind the typing. Counting is cheap. Only the spoken message needs a pause.' } }
         ]
       }
     ],
@@ -173,7 +206,8 @@
       ['What if the server counts bytes?', 'Then I count bytes too: `new TextEncoder().encode(text).length`. The number on the page and the check must fit together.'],
       ['How do you test the announcement?', 'With fake timers: type, check that nothing is there yet, move the clock by one second, and check the text.'],
       ['Would you disable the button?', 'I would rather leave it active and explain what is wrong. A grey button does not tell anybody why.'],
-      ['How do you keep the text if the user closes the page by accident?', 'I save a draft in `localStorage` after a short pause.']
+      ['How do you keep the text if the user closes the page by accident?', 'I save a draft in `localStorage` after a short pause.'],
+      ["Why is `'😀'.length` 2?", 'JavaScript stores text in units of 16 bits. The number of this emoji does not fit into one unit, so it takes two.']
     ],
     quiz: [
       ['How many states does the counter itself need?', 'One: the text.'],
@@ -181,7 +215,8 @@
       ['Which browser function counts what people see?', '`Intl.Segmenter` with `grapheme`.'],
       ['What is the disadvantage of `maxLength` when pasting?', 'It cuts off the text silently.'],
       ['Which attribute connects the counter with the field?', '`aria-describedby`.'],
-      ['Why does the spoken text wait for a second?', 'So that it does not talk at every key press.']
+      ['Why does the spoken text wait for a second?', 'So that it does not talk at every key press.'],
+      ['Which way of counting does `maxLength` use?', 'Code units, like `.length`. So an emoji counts at least double.']
     ],
     takeaways: [
       'Only the text is state. Calculate the rest.',

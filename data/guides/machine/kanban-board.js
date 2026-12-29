@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Custom Drag-and-Drop Kanban Board (pointer + keyboard)',
     concepts: ['react', 'drag and drop', 'pointer events', 'accessibility', 'state', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '90 min', needs: ['Move cards with pointer and keyboard', 'Clear place marker while dragging', 'Moves are saved, and undone on error', 'Screen readers hear each move'], hints: ['Describe a move as a small object: which card, to which column, after which card.', 'Write one pure function that takes the board and a move and returns a new board. Test it before you draw anything.', 'Let the keyboard and the pointer create the same object. Show the move at once, and take only this move back if saving fails.'] },
     goal: 'After this guide you can build a board on which cards are moved with mouse, finger and keyboard, and on which nothing gets lost if saving fails.',
     ask: ['Only between columns, or also within one?', 'Do several people work on the board at the same time?', 'Is it saved at once?', 'Must it work without dragging? (Yes.)'],
@@ -41,6 +41,22 @@
           { word: ['Pure function', 'One function calculates the new board from the old one:'] },
           { play: { id: 'move', title: 'Try it: position or neighbour', js: "function move(columns, { card, to, after }) {\n  const next = {};\n  for (const [name, ids] of Object.entries(columns)) next[name] = ids.filter(id => id !== card);\n  const at = after === null ? 0 : next[to].indexOf(after) + 1 || next[to].length;     // gone? then at the end\n  next[to] = next[to].toSpliced(at, 0, card);\n  return next;\n}\nconst board = { todo: ['A', 'B', 'C'], doing: ['D', 'E'] };\nconsole.log(move(board, { card: 'A', to: 'doing', after: 'D' }));\n\n// a colleague has inserted X at the top in the meantime\nconst now = { ...board, doing: ['X', 'D', 'E'] };\nconsole.log('neighbour: ', move(now, { card: 'A', to: 'doing', after: 'D' }).doing);\nconsole.log('position 1:', now.doing.toSpliced(1, 0, 'A'));", task: 'Move B within `todo` to the very top. What does `after` have to be?' } },
           { think: { q: 'Why does the function first remove the card everywhere?', a: 'It can stand in any column. So one need not know where it was, and it can never be there twice.' } }
+        ]
+      },
+      {
+        title: 'Why "after card B" and not "place 2"?',
+        body: [
+          "In our move stands `after: 'B'`. Many would write `index: 2`. With one person it makes no difference. With two it does:",
+          { play: { id: 'places', title: 'Try it: place or neighbour', task: 'Which result did Asha want? Now let Ravi delete B in place of adding X.', js: "const start = ['A', 'B', 'C', 'D'];\nconst insertAt = (list, card, index) => list.filter(c => c !== card).toSpliced(index, 0, card);\nconst insertAfter = (list, card, after) => {\n  const rest = list.filter(c => c !== card);\n  return rest.toSpliced(after === null ? 0 : rest.indexOf(after) + 1, 0, card);\n};\n// Asha pulls D behind B. She sees A B D C.\nconsole.log('Asha sees:          ', insertAfter(start, 'D', 'B').join(' '));\n// But a moment earlier Ravi has put X at the top. The server has X A B C D.\nconst server = ['X', ...start];\nconsole.log('with the place 2:   ', insertAt(server, 'D', 2).join(' '));\nconsole.log('with the neighbour: ', insertAfter(server, 'D', 'B').join(' '));" } },
+          '"Behind B" is what the person meant. "Place 2" is only how it looked at that moment.',
+          'How does a database store the order? If each card has a number 1, 2, 3, one must change all numbers behind it at each move. Better are keys with room between them:',
+          { table: { title: 'Order in the database', head: ['Way', 'Moving one card between two others', 'Drawback'], rows: [
+            ['whole numbers 1, 2, 3', 'change all cards behind it', 'many changes'],
+            ['numbers in the middle: between 1 and 2 comes 1.5', 'change **one** card', 'after about 50 moves in the same place the digits run out'],
+            ['texts in the middle: between `a` and `b` comes `an`', 'change **one** card', 'the texts slowly become longer']
+          ] } },
+          'The third way is called "fractional indexing". Figma and many board programs use it. In the interview it is enough to know the name and the idea.',
+          { think: { q: 'What does the server do if the neighbour B does not exist any more?', a: 'It must have a rule, for example "at the end of the column". Then it sends the confirmed board, and everybody sees the same.' } }
         ]
       },
       {
@@ -79,6 +95,24 @@
           'The card itself follows with `transform`, past React. React only draws when the marker jumps to another place.',
           { word: ['touch-action', 'On a phone, a finger normally scrolls. `touch-action: none` on a small **handle** of the card says: here one drags. The rest of the card still scrolls.'] },
           { think: { q: 'Why is the marker only a line and not a gap?', a: 'A gap would shift all the cards below, and the measured middles would be wrong.' } }
+        ]
+      },
+      {
+        title: 'From the finger to the place, step by step',
+        body: [
+          'Dragging consists of four short moments. Each has its own task:',
+          { table: { title: 'Four moments', head: ['Moment', 'What happens', 'What not'], rows: [
+            ['`pointerdown`', 'remember the card and the point', 'do not lift it yet: perhaps it is only a click'],
+            ['first 5 to 10 pixels', 'now it is dragging: catch the pointer, measure **all** cards once', 'do not draw everything at each pixel'],
+            ['`pointermove`', 'card follows with `transform`, look for the place among the measured numbers', 'do not measure again: this forces the browser to calculate the layout each time'],
+            ['`pointerup`', 'make a `move` out of card, column and neighbour', 'do not change the page by hand']
+          ] } },
+          'Measure only once, because nothing moves while dragging. That is why the marker is a line and no gap. If the cards made room, all measured numbers would be wrong after each step.',
+          'On a phone there is a problem: does the finger want to **scroll** or to **drag**? Both begin in the same way. The usual answer is a long press:',
+          { play: { id: 'press', title: 'Try it: scroll or drag?', task: 'Make it 150 ms. Which mistake happens more often then?', js: "function decide(events, holdMs = 250, tolerance = 8) {\n  const down = events[0];\n  for (const e of events.slice(1)) {\n    const moved = Math.hypot(e.x - down.x, e.y - down.y);\n    const waited = e.t - down.t;\n    if (waited < holdMs && moved > tolerance) return 'scroll (moved too early)';\n    if (waited >= holdMs) return 'drag (held long enough)';\n  }\n  return 'tap';\n}\nconsole.log(decide([{ t: 0, x: 0, y: 0 }, { t: 60, x: 2, y: 30 }]));\nconsole.log(decide([{ t: 0, x: 0, y: 0 }, { t: 120, x: 1, y: 2 }, { t: 260, x: 2, y: 3 }]));\nconsole.log(decide([{ t: 0, x: 0, y: 0 }, { t: 90, x: 1, y: 1 }]));" } },
+          'The other way is a small handle at each card, with `touch-action: none` only on this handle. Then there is no question: whoever pulls the handle wants to drag. The rest of the card scrolls.',
+          'And if you pull a card to the lower edge, the column must scroll by itself. For this, a function runs with `requestAnimationFrame` as long as the pointer is near the edge. Afterwards the measured places must be moved by the scrolled pixels.',
+          { think: { q: 'Why is there a threshold of some pixels also with the mouse?', a: 'A hand is never quite still. Without a threshold, each click would be a tiny dragging, and one could no longer open the card.' } }
         ]
       },
       {
@@ -148,7 +182,9 @@
       ['How do you test it?', '`move` and the store without a page, with invented saving that fails on purpose. The keyboard with Testing Library. The dragging in a real browser with Playwright, with mouse and touch.'],
       ['How do you drag several cards at once?', 'The move gets a list of cards. The marker shows "3 cards". The function removes all and inserts them together.'],
       ['Why not the drag and drop of HTML?', 'It does not work with fingers, the preview can hardly be designed, and one has little influence on it. For files from the desktop it is the right one.'],
-      ['What if the board is wider than the window?', 'Scroll the area slowly when the pointer is near the edge, with `requestAnimationFrame`. Then the measured places have to be corrected by the scrolled distance.']
+      ['What if the board is wider than the window?', 'Scroll the area slowly when the pointer is near the edge, with `requestAnimationFrame`. Then the measured places have to be corrected by the scrolled distance.'],
+      ['Why do you send the neighbour and not the place?', 'The place is only right for the board that I see. If somebody has changed it in the meantime, "after B" still says what was meant.'],
+      ['How does the phone know whether I scroll or drag?', 'By a long press of about 250 milliseconds, or by a handle with `touch-action: none`.']
     ],
     quiz: [
       ['What does a move consist of?', 'Card, column, and the card behind which it goes.'],
@@ -156,7 +192,8 @@
       ['Why is the focus gone after changing the column?', 'React creates the card anew there.'],
       ['When does React draw while dragging?', 'Only when the target place changes.'],
       ['Why a list "Move to"?', 'So it works with single taps, without dragging.'],
-      ['What does one see on the board?', 'The confirmed board plus the open moves.']
+      ['What does one see on the board?', 'The confirmed board plus the open moves.'],
+      ['How often are the cards measured during one dragging?', 'Once, at the beginning. While dragging nothing moves, so the numbers stay right.']
     ],
     takeaways: [
       'First the move, then the mouse.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Multi-step Form Wizard',
     concepts: ['react', 'forms', 'validation', 'state management', 'accessibility', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '50 min', needs: ['Each step is checked before the next', 'Going back keeps the answers', 'Progress is visible', 'Errors move the focus'], hints: ['Keep all answers in one object above the steps.', 'Let Next be the submit button of the current step, and check only the fields of this step.', 'After an error, move the focus to the first wrong field. After Next, move it to the heading of the new step.'] },
     goal: 'After this guide you can build a form in several steps that checks each step, forgets nothing, and is sent only once.',
     ask: ['Build a form in **steps**: about you, address, check and send.', 'Where do the **answers** live?', 'What does **Next** check, and what does **Back** check?', 'What happens on a **reload**, and with a **double click** on "Send"?'],
@@ -54,6 +54,23 @@
         ]
       },
       {
+        title: 'State, address or storage?',
+        body: [
+          'Where is what? In a wizard there are four places, and beginners mix them up:',
+          { table: { title: 'Four places', head: ['Place', 'What belongs there', 'How long does it live?'], rows: [
+            ['state of the wizard', 'answers, current step, errors', 'until the page is reloaded'],
+            ['address (`?step=2`)', 'the current step', 'as long as the address exists. The back button works.'],
+            ['`sessionStorage`', 'the draft', 'until the tab is closed'],
+            ['server', 'the draft with an account, and the sent form', 'for ever']
+          ] } },
+          'The question "what if somebody closes the tab and goes on tomorrow on the phone?" can only be answered with the server. For a short form this is too much. For an insurance application with 40 questions it is a must.',
+          'If the step is in the address, somebody can type `?step=3` directly. So check it: **the first step with an error decides** how far one may go.',
+          { play: { id: 'reach', title: 'Try it: how far may somebody go?', task: 'Empty the city. What happens to somebody who opens step 3?', js: "const steps = [\n  { title: 'About you', check: d => d.name !== '' && d.email.includes('@') },\n  { title: 'Address',   check: d => d.city !== '' },\n  { title: 'Overview',  check: () => true },\n];\nfunction allowedStep(wanted, data) {\n  const firstBad = steps.findIndex(s => !s.check(data));       // -1 if everything is right\n  const furthest = firstBad === -1 ? steps.length - 1 : firstBad;\n  return Math.min(Math.max(wanted, 0), furthest);              // never further than allowed\n}\nconst empty = { name: '', email: '', city: '' };\nconst half = { name: 'Asha', email: 'asha@example.com', city: '' };\nconst full = { ...half, city: 'Pune' };\nfor (const [name, data] of [['empty', empty], ['half', half], ['full', full]])\n  console.log(name.padEnd(6), 'wants step 3, gets step', allowedStep(2, data) + 1);" } },
+          'You see again: "how far" is **not stored**. It follows from the answers. So it can never contradict them.',
+          { think: { q: 'Somebody goes back to step 1 and deletes the email address. May they jump to step 3 afterwards?', a: 'No. The first step with an error is now step 1. With a stored `finished = [1, 2]` one would have had to remember to correct this.' } }
+        ]
+      },
+      {
         title: 'Next checks, Back does not',
         body: [
           { word: ['Validation', 'One function gets the fields of the step and the answers. It returns an object with messages. Empty means: everything is right.'] },
@@ -61,6 +78,22 @@
           '"Next" is the submit button of the form. Then Enter works as well. "Back" is `type="button"` and checks nothing: whoever wants to look something up must not be locked in.',
           { demo: 0 },
           { think: { q: 'Why not lock the "Next" button until everything is right?', a: 'Then nobody learns what is missing. Better let people press, and answer them.' } }
+        ]
+      },
+      {
+        title: 'Which rule belongs where?',
+        body: [
+          'One and the same rule can be checked in three places. Each has another task:',
+          { table: { title: 'Three places for checks', head: ['Place', 'When', 'Task'], rows: [
+            ['in the field', 'when leaving it', 'help quickly: "There is no @ in it"'],
+            ['at "Next"', 'for the whole step', 'do not go on with a mistake'],
+            ['on the server', 'after sending', '**the only real check**']
+          ] } },
+          'When should a message appear at the field? If you check at every key press, "a" is already "not an email address". This is annoying. A good rule has two halves:',
+          { ordered: ['**Before** the first error: check when leaving the field.', '**After** an error: check at each key press, so that the message disappears as soon as it is right.'] },
+          { play: { id: 'when', title: 'Try it: when is it shown?', task: 'Follow the list. At which letter does the message disappear?', js: "let touched = false, shown = '';\nconst problem = v => v.includes('@') ? '' : 'There is no @ in it';\nfunction onChange(value) { if (touched) shown = problem(value); report('types ' + value); }\nfunction onBlur(value)   { touched = true; shown = problem(value); report('leaves the field'); }\nconst report = what => console.log(what.padEnd(20), shown === '' ? '-' : 'ERROR: ' + shown);\n\nonChange('a'); onChange('ash');      // still typing for the first time: leave them alone\nonBlur('ash');                       // now it is wrong\nonChange('asha'); onChange('asha@'); // typing again: it disappears at once" } },
+          'To write a rule only once and use it in all three places, take a schema, for example with Zod. The browser and the server then import the same file.',
+          { think: { q: 'Why check on the server if the page has already checked?', a: 'Nobody has to use your page. A request can be sent with one line in a terminal. The check in the page is only comfort.' } }
         ]
       },
       {
@@ -137,7 +170,9 @@
       ['How do you make the "Back" button of the browser work?', 'Put the step into the address: `?step=2`. When reading it, allow at most the first unfinished step.'],
       ['Does the user have to press "Next" three times after a change at the end?', 'No. Remember that they come from the last step, and lead them back there directly.'],
       ['How would you test it?', 'Once completely through, once with a mistake in every step, going back, reloading, and sending with an error.'],
-      ['Does it work without JavaScript?', 'If every step is a page of its own with a normal form, and the server keeps the answers. Next.js with Server Actions can do this.']
+      ['Does it work without JavaScript?', 'If every step is a page of its own with a normal form, and the server keeps the answers. Next.js with Server Actions can do this.'],
+      ['How do you stop somebody who opens `?step=3` directly?', 'I calculate the first step with an error from the answers and never go further than that. Nothing about "finished steps" is stored.'],
+      ['When do you show an error at a field?', 'First when the field is left. After that at each key press, so that it disappears as soon as it is right.']
     ],
     quiz: [
       ['Where do the answers live?', 'In one object above all steps.'],
@@ -145,7 +180,8 @@
       ['What does "Back" check?', 'Nothing.'],
       ['Where does the focus go after "Next"?', 'To the heading of the new step.'],
       ['What is `sessionStorage` for here?', 'So that the answers survive a reload.'],
-      ['What is an idempotency key?', 'It shows the server that this is the same attempt again.']
+      ['What is an idempotency key?', 'It shows the server that this is the same attempt again.'],
+      ['Where is the only real check?', 'On the server. Requests can be sent without your page.']
     ],
     takeaways: [
       'One state above all steps.',

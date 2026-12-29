@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Build an autocomplete box',
     concepts: ['react', 'async', 'debounce', 'abortcontroller', 'accessibility', 'combobox'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '50 min', needs: ['Debounced requests, old answers ignored', 'Arrow keys, Enter and Escape', 'Loading, empty and error states', 'Combobox roles and highlighted matches'], hints: ['Write down the states first: idle, loading, found, nothing found, failed.', 'Wait 250 ms after the last key before you send a request. In the cleanup of the effect, clear the timer and abort the request.', 'Keep the focus in the input. The arrow keys change an index, and `aria-activedescendant` names the active option.'] },
     goal: 'After this guide you can build a search box that shows suggestions while typing, with the right answers, all keys and good messages.',
     ask: ['Build a search box that suggests products **while you type**.', 'What happens if an **old answer** arrives after a new one?', 'How does somebody choose with the **keyboard only**?', 'Which **ARIA attributes** does it need?'],
@@ -66,6 +66,32 @@
         ]
       },
       {
+        title: 'Before typing: recent searches',
+        body: [
+          'Click into the empty field of a large shop. A list appears: your last searches. This is a common follow-up question, and it raises three points: where to store it, what belongs in it, and how to use it with the keyboard.',
+          'Store it in `localStorage`, in the browser of this person. A short list is enough: the newest first, no duplicates, at most five.',
+          { play: { id: 'recent', title: 'Try it: the list of recent searches', task: 'Search for "Pen " with a capital letter and a space. Should this be a new entry? Repair it.', js: "function remember(list, text, max = 5) {\n  const clean = text.trim();\n  if (clean === '') return list;                        // nothing was searched\n  const others = list.filter(t => t !== clean);         // remove the old entry with the same text\n  return [clean, ...others].slice(0, max);              // newest first, and not too many\n}\n\nlet list = [];\nfor (const text of ['pen', 'bag', 'pen', 'ink', '', 'paper', 'glue', 'tape']) {\n  list = remember(list, text);\n  console.log((text || '(empty)').padEnd(8), list);\n}" } },
+          { table: { title: 'When do you store a search?', head: ['Moment', 'Store it?'], rows: [
+            ['each letter that is typed', 'no. The list would be "p", "pe", "pen".'],
+            ['a row was chosen', 'yes'],
+            ['Enter was pressed', 'yes'],
+            ['the request found nothing', 'better not. Nobody wants to repeat it.']
+          ] } },
+          'Reading and writing `localStorage` can fail: in a private window, if it is full, or if somebody has put something else there. So wrap both in `try` and `catch`, and go on without the list.',
+          { lines: { title: 'reading carefully', lang: 'js', rows: [
+            ['function load() {', 'Called once, at the first drawing.'],
+            ['  try {', 'It may fail.'],
+            ["    const list = JSON.parse(localStorage.getItem('recent') ?? '[]');", '`null` if nothing is stored. Then take an empty list.'],
+            ["    return Array.isArray(list) ? list.filter(t => typeof t === 'string') : [];", 'Somebody may have stored something else. Trust nothing.'],
+            ['  } catch { return []; }', 'Then there are simply no recent searches.'],
+            ['}', 'The end.']
+          ] } },
+          'On the page it is the **same list** with the same arrow keys and roles. Only the rows come from another place: if the field is empty, show `recent`, otherwise the answer of the server. Write a heading above it: "Recent searches".',
+          'And give people control: a button "Clear". Searches are private, and a computer is sometimes shared. When somebody logs out, delete the list.',
+          { think: { q: 'Where do the little crosses for deleting a single entry go? A row has the role `option`.', a: 'A row of this kind may not contain a button, because the keyboard cannot reach it. Take one button "Clear" below the list, or let the Delete key remove the active row and say so in a hint.' } }
+        ]
+      },
+      {
         title: 'The keyboard',
         body: [
           { word: ['Active option', 'The focus **stays in the text field**, so that you can go on typing. The arrow keys only move a mark.'] },
@@ -78,6 +104,23 @@
           'For the arrow keys you need `event.preventDefault()`. Otherwise the cursor jumps to the beginning or the end of the text.',
           { code: { label: 'round and round', lang: 'js', src: "const next = (active + 1) % items.length;                    // down\nconst previous = (active - 1 + items.length) % items.length;  // up" } },
           { think: { q: 'The list changes while row 5 is active, and now it has only 2 rows. What must happen?', a: 'Set the active row back whenever the text changes. Otherwise it points to nothing.' } }
+        ]
+      },
+      {
+        title: 'One table for all keys and states',
+        body: [
+          'The most difficult thing about this component is not one function but the **mixture**: a key means something else depending on whether the list is open. Write it as a table before you write code:',
+          { table: { title: 'Key and state', head: ['Key', 'List closed', 'List open, no row active', 'List open, a row active'], rows: [
+            ['arrow down', 'open the list', 'first row', 'next row, after the last the first'],
+            ['arrow up', 'open the list', 'last row', 'row before it'],
+            ['Enter', 'send the form', 'search for the typed text', 'choose the row, **do not** send the form'],
+            ['Escape', 'empty the field', 'close', 'close, the typed text stays'],
+            ['Tab', 'go on', 'close, go on', 'close, go on']
+          ] } },
+          'Many solutions fail in one cell: Enter with an active row **and** the form is sent. So `preventDefault()` only if a row is active.',
+          { play: { id: 'keys', title: 'Try it: the table as a function', task: 'Add `Home` and `End`. In a text field they normally move the cursor. Do you want to change this?', js: "// active: -1 means \"no row\". Returns the new state, and what should be done.\nfunction press(key, { open, active }, count) {\n  if (!open) return key.startsWith('Arrow') ? { open: true, active: -1 } : { open, active };\n  switch (key) {\n    case 'ArrowDown': return { open, active: (active + 1) % count };\n    case 'ArrowUp':   return { open, active: active <= 0 ? count - 1 : active - 1 };\n    case 'Escape':    return { open: false, active: -1 };\n    case 'Enter':     return { open: false, active: -1, choose: active };   // -1: search for the text\n    default:          return { open, active: -1 };                          // typing: no row is active\n  }\n}\n\nlet state = { open: false, active: -1 };\nfor (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'Enter']) {\n  state = press(key, state, 3);\n  console.log(key.padEnd(10), JSON.stringify(state));\n}" } },
+          'A function like this is easy to test: one line for each cell of the table. In the component you only call it and store the result.',
+          { think: { q: 'Why does ArrowUp check `active <= 0` and not calculate with `%` like ArrowDown?', a: 'At the beginning `active` is -1. `(-1 - 1 + 3) % 3` would be 1, so the middle row. We want the last one.' } }
         ]
       },
       {
@@ -141,7 +184,8 @@
       { wrong: 'The arrow keys move the focus into the list.', right: 'Then you can no longer type. The focus stays in the field.' },
       { wrong: 'Closing on blur with a timer.', right: '`preventDefault` on `mousedown` keeps the focus.' },
       { wrong: 'Showing an error after every `catch`.', right: 'Cancelling also ends there. First check `signal.aborted`.' },
-      { wrong: '"No results" as a row of the list.', right: 'It is a message: `role="status"`.' }
+      { wrong: '"No results" as a row of the list.', right: 'It is a message: `role="status"`.' },
+      { wrong: 'Storing each typed letter as a recent search.', right: 'Store it only when a row was chosen or Enter was pressed.' }
     ],
     say: [
       'I start with the states: nothing typed, loading, found, nothing found, error. Then I build the field with a fixed list, so that something works soon.',
@@ -152,7 +196,8 @@
       ['Should the first row be marked automatically?', 'Only if Enter should always take a suggestion. If free text is allowed, better not: somebody presses Enter and gets something else.'],
       ['How do you show thousands of suggestions?', 'Not at all. The server returns the best 10. Nobody reads more.'],
       ['What would you test?', 'Type and choose with the keyboard, an old answer that arrives late, an error, and "No results".'],
-      ['How would TanStack Query change the code?', 'The effect disappears. It takes care of cancelling, storing and errors. Pause, keyboard and roles remain.']
+      ['How would TanStack Query change the code?', 'The effect disappears. It takes care of cancelling, storing and errors. Pause, keyboard and roles remain.'],
+      ['How do you show recent searches?', 'If the field is empty and focused, the same list shows entries from `localStorage`: newest first, no duplicates, at most five, with a "Clear" button. Reading is in `try` and `catch`.']
     ],
     quiz: [
       ['Why do we wait 250 milliseconds?', 'So that not every key starts a request.'],
@@ -160,7 +205,8 @@
       ['Where is the focus while you use the arrow keys?', 'In the text field.'],
       ['What does `aria-activedescendant` contain?', 'The `id` of the active row.'],
       ['Why `preventDefault` on `mousedown`?', 'So that the field does not lose the focus before the click.'],
-      ['What is `role="status"` for?', 'A screen reader reads out changes in it.']
+      ['What is `role="status"` for?', 'A screen reader reads out changes in it.'],
+      ['Enter is pressed, and a row is active. What must not happen?', 'The form must not be sent. Choose the row and call `preventDefault()`.']
     ],
     takeaways: [
       'First list the states.',

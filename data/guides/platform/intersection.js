@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'How do you know when something scrolls into view?',
     concepts: ['performance', 'browser-apis', 'dom'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can let the browser tell you when an element comes into view, and load pictures or more entries with it.',
     ask: ['How can a page **find out** that an element has come into view?', 'What do **`root`**, **`rootMargin`** and **`threshold`** mean?', 'Why is this better than listening to **`scroll`**?', 'What can it **not** tell you?'],
     plain: 'You want to load something only when the user scrolls to it. How do you notice that moment?',
@@ -25,7 +25,10 @@
       need: 'Turn the thinking round: **you** do not ask all the time "is it visible now?". You ask the browser to tell you when something changes.'
     },
     words: [
-      ['Viewport', 'The part of the page that is visible in the window.'], ['IntersectionObserver', 'An object that reports when elements come into view or leave it.'], ['Target', 'The element that is watched.'], ['Root', 'The box with which it is compared. Usually the viewport.'], ['rootMargin', 'Makes this box larger or smaller, to be told earlier or later.'], ['threshold', 'How much of the element must be visible.'], ['Entry', 'One report: which element, visible or not, how much.'], ['Sentinel', 'An empty element at the end of a list that is watched.']
+      ['Viewport', 'The part of the page that is visible in the window.'], ['IntersectionObserver', 'An object that reports when elements come into view or leave it.'], ['Target', 'The element that is watched.'], ['Root', 'The box with which it is compared. Usually the viewport.'], ['rootMargin', 'Makes this box larger or smaller, to be told earlier or later.'], ['threshold', 'How much of the element must be visible.'], ['Entry', 'One report: which element, visible or not, how much.'], ['Sentinel', 'An empty element at the end of a list that is watched.'],
+      ['scrollMargin', 'Like `rootMargin`, but for boxes in between that also scroll.'],
+      ['trackVisibility', 'Asks the browser to check whether something covers the element.'],
+      ['content-visibility', 'A CSS property. The browser skips the content of far away parts.']
     ],
     big: [
       { figure: 'box' },
@@ -83,6 +86,28 @@
         ]
       },
       {
+        title: 'Let CSS do it: `content-visibility`',
+        body: [
+          'Often you do not want to **load** something but only save drawing work: a long article with 60 sections, of which two are in view. For this you need no observer and no JavaScript.',
+          { word: ['content-visibility', 'With the value `auto`, the browser skips the layout and the painting of everything inside, as long as the part is far away. If it comes near, it is drawn.'] },
+          { lines: { title: 'two lines', lang: 'css', rows: [
+            ['.section {', 'Each long part of the page.'],
+            ['  content-visibility: auto;', 'Far away: only the frame counts, the content is skipped.'],
+            ['  contain-intrinsic-size: auto 600px;', '"Assume 600 pixels until you know it. Afterwards remember the real height."'],
+            ['}', 'Without the second line the height would be 0, and the scroll bar would jump.']
+          ] } },
+          'Everything stays in the page. The search with Ctrl+F finds it, Tab reaches it, and a screen reader reads it. That is the great advantage over "removing what is not visible".',
+          { table: { title: 'Which tool for what?', head: ['Wish', 'Tool'], rows: [
+            ['a picture or a video in an `iframe`, later', '`loading="lazy"`'],
+            ['save drawing in a long page', '`content-visibility: auto`'],
+            ['do something **once** when it comes: load data, count, fade in', '`IntersectionObserver`'],
+            ['only draw 20 of 50,000 rows', 'a virtual list']
+          ] } },
+          'If you need to know when the browser skips a part, there is an event for it: `contentvisibilityautostatechange`. With it you can stop an animation in a chart that nobody sees.',
+          { think: { q: 'Does `content-visibility: auto` save loading time over the network?', a: 'No. The HTML is there completely. It only saves calculating and painting. Pictures in it still need `loading="lazy"`.' } }
+        ]
+      },
+      {
         title: 'Loading more at the end',
         body: [
           { word: ['Sentinel', 'If it comes into view, the user is at the end of the list.'] },
@@ -98,6 +123,37 @@
           'If you want to count whether something was really seen, you need time as well. For example: half visible for at least one second, while the tab is in the foreground.',
           { demo: 1 },
           { think: { q: 'How do you measure "one second visible"?', a: 'Start a timer when it comes in, and stop it when it goes out. Only if the timer runs through does it count.' } }
+        ]
+      },
+      {
+        title: 'A row inside the page: `scrollMargin`',
+        body: [
+          "A page shows a row of cards that you move sideways. You want to load the pictures 200 pixels before they come. So you write `rootMargin: '200px'`. It does not work. Why?",
+          "`rootMargin` makes the **window** larger. But the cards are cut off by the **row**, which scrolls itself. A card to the right of the row's edge is cut off completely, however large the window is.",
+          { word: ['scrollMargin', 'The same distance, but for every scrolling box between the element and the window.'] },
+          { lines: { title: 'for nested boxes', lang: 'js', rows: [
+            ['const io = new IntersectionObserver(callback, {', 'The root is the window.'],
+            ["  rootMargin: '300px 0px',", 'Makes the window larger: useful for scrolling downwards.'],
+            ["  scrollMargin: '0px 200px',", 'Makes each scrolling box in between larger: useful for the row.'],
+            ['});', 'Known by the current versions of all large browsers since September 2025.']
+          ] } },
+          "For older browsers, make a separate observer for the row: `root: rowElement` and `rootMargin: '0px 200px'`. Now the row is the root, and `rootMargin` works on it.",
+          { think: { q: 'You have ten such rows on the page. How many observers do you need without `scrollMargin`?', a: 'Ten, one per row, because each has another root. With `scrollMargin` one is enough.' } }
+        ]
+      },
+      {
+        title: 'Is something in front of it?',
+        body: [
+          '"In view" only means: the two boxes overlap. If a cookie banner lies over your element, `isIntersecting` is still `true`. For most tasks this does not matter. For advertising, or for a "Pay" button on which nobody may be deceived, it does.',
+          { word: ['trackVisibility', 'A setting. The browser also checks whether the element is **covered**, transparent, or changed by a filter. The answer is in `entry.isVisible`.'] },
+          { lines: { title: 'the stricter question', lang: 'js', rows: [
+            ['const io = new IntersectionObserver(([entry]) => {', 'One element.'],
+            ['  if (entry.isVisible) startCounting();', 'Really to be seen, with nothing in front of it.'],
+            ['}, { trackVisibility: true, delay: 100 });', 'This check is expensive. So the browser demands at least 100 milliseconds between two reports.']
+          ] } },
+          'Two warnings. At the moment only Chrome and its relatives know it. In others `entry.isVisible` is `undefined`, so write: `entry.isVisible ?? entry.isIntersecting`.',
+          'And the browser is careful: in cases of doubt it says "not visible". Even `opacity: 0.99` is enough for this.',
+          { think: { q: 'Why does the browser not check this for everybody?', a: 'To know whether something is in front of it, it must look at all elements at this place, again and again. This costs a lot, and nearly nobody needs it.' } }
         ]
       }
     ],
@@ -129,7 +185,8 @@
       { wrong: 'An observer for each picture.', right: 'One for all with the same settings.' },
       { wrong: '`threshold: 1` for a high element.', right: 'It can never be completely visible. Take 0 or a small number.' },
       { wrong: 'Never stopping.', right: '`unobserve` when finished, `disconnect` in the cleanup function.' },
-      { wrong: 'Hiding content until the script shows it.', right: 'It must also be readable without the script.' }
+      { wrong: 'Hiding content until the script shows it.', right: 'It must also be readable without the script.' },
+      { wrong: '`rootMargin` for cards in a row that scrolls itself.', right: 'The row cuts them off. Take `scrollMargin`, or make the row the `root`.' }
     ],
     say: [
       'I use an IntersectionObserver. I give it a function and the elements, and the browser calls me when one comes into view or leaves it. So I do not have to measure at every scroll.',
@@ -140,7 +197,9 @@
       ['Why is it better than `scroll` with throttle?', 'I do not measure anything myself, and I am only called when something changes. Less code and no forced layout.'],
       ['What is the difference between `unobserve` and `disconnect`?', '`unobserve` stops for one element, `disconnect` for all.'],
       ['How do you make an endless list usable by keyboard?', 'With a button "Load more" in addition. And the footer must remain reachable.'],
-      ['Does it work for elements in a scrolling box?', 'Yes, then set `root` to this box. The element must lie inside it.']
+      ['Does it work for elements in a scrolling box?', 'Yes, then set `root` to this box. The element must lie inside it.'],
+      ['Can the observer tell whether an element is covered?', 'Normally not. With `trackVisibility: true` and a `delay` of at least 100 there is `entry.isVisible`, but only in Chrome and its relatives.'],
+      ['When is `content-visibility: auto` enough?', 'When I only want to save layout and painting in a long page. It needs no JavaScript, and the content can still be found and focused.']
     ],
     quiz: [
       ['Which property tells you whether the element is visible?', '`isIntersecting`.'],
@@ -148,7 +207,8 @@
       ['What does `threshold: 0.5` mean?', 'It reports when half of the element is visible.'],
       ['When is the function called for the first time?', 'Right after `observe`, for every element.'],
       ['What do you need for normal pictures?', 'Only `loading="lazy"`.'],
-      ['How do you stop for all elements?', '`disconnect()`.']
+      ['How do you stop for all elements?', '`disconnect()`.'],
+      ['What does `contain-intrinsic-size` do?', 'It gives a skipped part an assumed height. Otherwise it would be 0, and the scroll bar would jump.']
     ],
     takeaways: [
       'The browser tells you, you do not ask.',
@@ -226,7 +286,9 @@
       ['MDN: CSS scroll-driven animations', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Scroll-driven_animations'],
       ['MDN: Page Visibility API', 'https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API'],
       ['webstatus.dev: Intersection observer', 'https://webstatus.dev/features/intersection-observer'],
-      ['webstatus.dev: Scroll-driven animations', 'https://webstatus.dev/features/scroll-driven-animations']
+      ['webstatus.dev: Scroll-driven animations', 'https://webstatus.dev/features/scroll-driven-animations'],
+      ['MDN: scrollMargin', 'https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/scrollMargin'],
+      ['MDN: content-visibility', 'https://developer.mozilla.org/en-US/docs/Web/CSS/content-visibility']
     ],
     portal: {
       good: ['Use one `IntersectionObserver` for many elements, set `rootMargin` to load early and `threshold` for the visible share, check `isIntersecting`, and unobserve or disconnect when done.', 'Know the limits: tall targets, the silent sentinel, covered or transparent elements, and content that must stay visible without the script.'],

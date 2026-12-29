@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Tooltip (flip, shift, hover and focus)',
     concepts: ['react', 'accessibility', 'positioning', 'popover', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '40 min', needs: ['Appears on hover and focus', 'Moves to the other side when space is short', 'Escape closes it', 'Connected with aria-describedby'], hints: ['Store hover and focus separately. The tooltip is open if one of them is true.', 'Escape closes it, and the pointer may move onto it.', 'Write the placement as a pure function: above, below if there is no room, and shifted into the screen.'] },
     goal: 'After this guide you can build a small hint that appears on hover and focus, stays on the screen, and can be closed with Escape.',
     ask: ['Build a **tooltip** for a button that shows only an icon.', 'Why must it also open on **focus**, not only on **hover**?', 'What do **flip** and **shift** mean?', 'What does **not** belong into a tooltip?'],
@@ -56,6 +56,21 @@
         ]
       },
       {
+        title: 'The three rules of the standard',
+        body: [
+          'There is an official list of rules for accessible pages, WCAG. Rule 1.4.13 is about exactly this: content that appears with hover or focus. It asks for three things, and interviewers like to hear all three:',
+          { table: { title: 'Rule 1.4.13', head: ['Word', 'Meaning', 'In our component'], rows: [
+            ['dismissible', 'one can close it without moving the mouse', 'Escape sets `dismissed`'],
+            ['hoverable', 'the mouse can move onto it', 'short delay on closing, listeners on the wrapper'],
+            ['persistent', 'it stays until one leaves it', 'no timer that closes it after three seconds']
+          ] } },
+          'Why "hoverable"? Some people enlarge the screen by 400 %. They see only a small part and move the picture with the mouse. If the tooltip closed as soon as the mouse left the button, they could never read it.',
+          'And "persistent": a tooltip that closes after three seconds is gone before a slow reader has finished.',
+          { play: { id: 'reasons', title: 'Try it: play through the events', task: "Add the event `['click', …]`: many tooltips close on a click. What do you set?", js: "let hover = false, focus = false, dismissed = false;\nconst open = () => (hover || focus) && !dismissed;\n\nconst events = [\n  ['mouse onto the button', () => { hover = true; }],\n  ['Tab to the button',     () => { focus = true; }],\n  ['mouse away',            () => { hover = false; }],\n  ['Escape',                () => { dismissed = true; }],\n  ['Tab to the next one',   () => { focus = false; }],\n  ['nobody there: forget the Escape', () => { if (!hover && !focus) dismissed = false; }],\n  ['mouse onto the button', () => { hover = true; }],\n];\nfor (const [name, act] of events) { act(); console.log(name.padEnd(34), open() ? 'OPEN' : 'closed'); }" } },
+          { think: { q: 'Without the sixth event, what would happen at the seventh?', a: 'The tooltip would stay closed for ever, because the old Escape still counts.' } }
+        ]
+      },
+      {
         title: 'Wait a moment',
         body: [
           { word: ['Delay', 'Without a delay, tooltips flash everywhere while the mouse crosses the page. So: open only after about 400 milliseconds. On **focus** open at once.'] },
@@ -91,6 +106,21 @@
           { word: ['Top layer', 'With `popover="manual"` and `showPopover()` the tooltip lies above everything, and no parent with `overflow: hidden` cuts it off.'] },
           { demo: 1 },
           { think: { q: 'And on a phone, where there is no hover?', a: 'There a tooltip practically does not exist. So nothing important may stand only there. Better: write the text visibly beside it.' } }
+        ]
+      },
+      {
+        title: 'Where does "in front of everything" come from?',
+        body: [
+          'A tooltip in a table is cut off at the edge, although it has `z-index: 9999`. This confuses many people. Two different rules of CSS play together here:',
+          { ordered: ['**Cutting off.** An element with `overflow: hidden` or `auto` cuts off everything inside it that sticks out. `z-index` does not change this. It only decides who lies in front, not who is cut.', '**Groups.** Some properties, for example `transform` or `opacity` below 1, make a closed group (a "stacking context"). Inside, a `z-index` counts only within this group. 9999 in a group that lies at the back is still at the back.'] },
+          { table: { title: 'Three ways out', head: ['Way', 'How', 'What is the price?'], rows: [
+            ['portal', 'draw the tooltip at the end of `<body>`, with `createPortal`', 'it is far from the button in the page, so ids must connect them'],
+            ['`position: fixed`', 'counts from the window and is not cut off', 'a parent with `transform` breaks it'],
+            ['top layer', '`popover="manual"` and `showPopover()`', 'you must place it yourself']
+          ] } },
+          'The top layer is a level above the whole page. No `z-index` and no `overflow` reaches it. The browser itself uses it for `<dialog>`. So today it is the best way.',
+          { play: { id: 'cut', title: 'Try it: cut off or not', task: 'Give the box `overflow: visible`. Then the first one is complete too.', html: "<style>\n  .box { overflow: hidden; border: 1px solid #888; padding: 30px 10px 6px; position: relative; height: 40px; }\n  .tip { position: absolute; top: -8px; background: #333; color: white; padding: 6px; z-index: 9999; }\n  [popover] { inset: auto; margin: 0; background: #333; color: white; border: 0; padding: 6px; }\n</style>\n<div class=\"box\"><span class=\"tip\">z-index 9999, but cut off</span>first</div>\n<br>\n<div class=\"box\" id=\"box\">second <div popover=\"manual\" id=\"tip2\">top layer, complete</div></div>\n<script>\n  tip2.showPopover();\n  const r = box.getBoundingClientRect();\n  tip2.style.left = r.left + 10 + 'px';\n  tip2.style.top = r.top - 8 + 'px';\n</script>" } },
+          { think: { q: 'A tooltip with `position: fixed` stands in a wrong place, but only inside one card. What do you look for?', a: 'A `transform`, `filter` or `perspective` on the card or above it. Then "fixed" counts from this element and not from the window.' } }
         ]
       }
     ],
@@ -134,7 +164,9 @@
       ['How do you test the place?', 'The pure function with numbers: middle, top edge, left and right edge. No browser is needed for this.'],
       ['What happens when the page is scrolled?', 'The tooltip would stand still. Simplest: close it on scrolling. Libraries follow the button.'],
       ['Tooltip or popover: what is the difference?', 'A tooltip is only text and opens on hover and focus. A popover opens on click and may contain buttons and links.'],
-      ['Can you do it with CSS only?', 'Showing on `:hover` and `:focus-visible` yes. But Escape and shifting at the edge need more.']
+      ['Can you do it with CSS only?', 'Showing on `:hover` and `:focus-visible` yes. But Escape and shifting at the edge need more.'],
+      ['Which rules must content on hover follow?', 'WCAG 1.4.13: it can be closed with Escape, the mouse can move onto it, and it stays until one leaves it.'],
+      ['Why does `z-index` not help when a tooltip is cut off?', '`overflow` cuts, `z-index` only sorts. I take the top layer with `popover`, or a portal.']
     ],
     quiz: [
       ['Why does the icon button need an `aria-label`?', 'Otherwise it has no name for screen readers.'],
@@ -142,7 +174,8 @@
       ['What does flip do?', 'It changes to the other side if there is no space.'],
       ['What does shift do?', 'It moves the tooltip along the edge into the screen.'],
       ['Where do we listen for Escape?', 'On the document.'],
-      ['Why `useLayoutEffect`?', 'So that it is measured and placed before it can be seen.']
+      ['Why `useLayoutEffect`?', 'So that it is measured and placed before it can be seen.'],
+      ['Does a tooltip with `position: fixed` always count from the window?', 'No. If a parent has `transform` or `filter`, it counts from this parent.']
     ],
     takeaways: [
       'Name for the button, tooltip only as an addition.',

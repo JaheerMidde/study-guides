@@ -1584,9 +1584,7 @@
    "Loading and rollback": "back|fail",
    "Focus style": "focus",
    "Label placement": "label",
-   "Forms value": "form|value"
-  },
-  "gaps": {
+   "Forms value": "form|value",
    "Right to left": "right to left|rtl",
    "Indeterminate": "indeterminate|mixed"
   }
@@ -1607,9 +1605,7 @@
    "meter compared": "<meter|meter",
    "Upload and download progress": "upload|download",
    "Steps progress": "step|file",
-   "Reduced motion": "reduced|motion"
-  },
-  "gaps": {
+   "Reduced motion": "reduced|motion",
    "aria-valuetext": "aria-valuetext"
   }
  },
@@ -1631,9 +1627,7 @@
    "HTTPS and hashing": "hash",
    "Allow paste": "paste",
    "Length limits": "64|15|long",
-   "Passkeys": "passkey"
-  },
-  "gaps": {
+   "Passkeys": "passkey",
    "Caps lock hint": "caps lock|getModifierState"
   }
  },
@@ -1685,9 +1679,7 @@
    "Highlight match": "highlight|<mark",
    "Minimum length": "at least|2 characters|minimum",
    "Virtual list": "thousand|10,000|virtual",
-   "IME": "composition|composing|several key"
-  },
-  "gaps": {
+   "IME": "composition|composing|several key",
    "Recent searches": "recent"
   }
  },
@@ -1698,9 +1690,7 @@
    "Typing ahead": "type-ahead|letter",
    "Submenus": "submenu",
    "Checkbox items": "menuitemcheckbox|tick",
-   "Portal or popover": "popover"
-  },
-  "gaps": {
+   "Portal or popover": "popover",
    "Context menu": "right-click|context menu"
   }
  },
@@ -1719,9 +1709,7 @@
    "Page size choice": "per page|size",
    "Clamp of wrong pages": "clamp|too large|999",
    "Loading state": "load",
-   "Total unknown": "unknown|no page numbers"
-  },
-  "gaps": {
+   "Total unknown": "unknown|no page numbers",
    "Mobile version": "phone|narrow"
   }
  },
@@ -1731,9 +1719,7 @@
    "Days and time zones": "day|zone",
    "Server time offset": "offset|server",
    "Notifications at the end": "notif|sound",
-   "Testing": "fake|test"
-  },
-  "gaps": {
+   "Testing": "fake|test",
    "Shared ticker": "one timer|shared"
   }
  },
@@ -1744,9 +1730,7 @@
    "Error state and clear": "wrong|error",
    "Letters allowed": "letter",
    "Accessibility labels": "label|legend",
-   "Expiry timer": "expire|again|seconds"
-  },
-  "gaps": {
+   "Expiry timer": "expire|again|seconds",
    "Auto submit": "submit"
   }
  },
@@ -1757,9 +1741,7 @@
    "Pasting many": "paste",
    "Email check": "@",
    "Maximum number": "at most|maximum|limit|20",
-   "Live messages": "live|role="
-  },
-  "gaps": {
+   "Live messages": "live|role=",
    "Drag to order": "drag"
   }
  },
@@ -1771,9 +1753,7 @@
    "Pause on focus/hover": "hover|focus",
    "Dots navigation": "dot|tab",
    "Keyboard arrows": "arrow",
-   "Reduced motion": "motion"
-  },
-  "gaps": {
+   "Reduced motion": "motion",
    "Lazy images": "lazy"
   }
  },
@@ -1794,9 +1774,7 @@
    "Search in tree": "search|filter",
    "Counts per folder": "count|number",
    "Form values": "form|name",
-   "Memo for speed": "memo|slow|large"
-  },
-  "gaps": {
+   "Memo for speed": "memo|slow|large",
    "Lazy loaded children": "load"
   }
  },
@@ -1838,9 +1816,7 @@
    "Focus and F6 shortcut": "F6|focus",
    "Limits and grouping": "at most|group|duplicate",
    "SSR": "server",
-   "Exit animation": "animat|softly|disappear"
-  },
-  "gaps": {
+   "Exit animation": "animat|softly|disappear",
    "Swipe to dismiss": "swipe",
    "Promise toasts": "promise|loading"
   }
@@ -1863,9 +1839,7 @@
    "Libraries": "TanStack|library",
    "Resize of width": "width|resize",
    "Sticky group headers": "sticky",
-   "content-visibility": "content-visibility"
-  },
-  "gaps": {
+   "content-visibility": "content-visibility",
    "Horizontal/grid": "horizontal|grid|column"
   }
  },
@@ -1877,9 +1851,7 @@
    "Export CSV": "CSV|export",
    "Multi-sort": "second|several columns|two columns",
    "Filter per column": "filter",
-   "Empty and loading": "empty|load"
-  },
-  "gaps": {
+   "Empty and loading": "empty|load",
    "Editable cells": "edit"
   }
  },
@@ -1890,9 +1862,7 @@
    "Permissions": "right|owner|allowed",
    "Votes": "vote|like|best",
    "Optimistic ids": "id|key",
-   "Virtualising": "thousand|virtual"
-  },
-  "gaps": {
+   "Virtualising": "thousand|virtual",
    "Mentions and formatting": "mention|markdown"
   }
  },
@@ -1901,9 +1871,7 @@
    "Image previews (createObjectURL)": "createObjectURL|preview",
    "Chunked upload": "chunk|piece|large",
    "Retry with backoff": "again|backoff",
-   "Total progress": "total|all files"
-  },
-  "gaps": {
+   "Total progress": "total|all files",
    "Folder upload": "folder|webkitdirectory",
    "Paste to upload": "paste"
   }
@@ -1992,9 +1960,7 @@
    "Progress": "progress|done",
    "Priority queue": "priority|first",
    "Batch compare": "group",
-   "Order of results": "order|place"
-  },
-  "gaps": {
+   "Order of results": "order|place",
    "Rate limit compared": "per second|rate"
   }
  },
@@ -2857,9 +2823,7 @@
    "React hook": "React|useEffect",
    "Multiple targets": "several|each",
    "once pattern": "unobserve",
-   "Root with overflow": "root"
-  },
-  "gaps": {
+   "Root with overflow": "root",
    "trackVisibility (v2)": "trackVisibility|isVisible",
    "Scroll margin": "scrollMargin",
    "content-visibility": "content-visibility"

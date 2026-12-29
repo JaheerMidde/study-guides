@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Data Table (sort, filter, paginate, select with indeterminate)',
     concepts: ['react', 'tables', 'derived state', 'accessibility', 'performance', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '75 min', needs: ['Sort, filter and pages in the right order', 'Selection survives paging', 'Header checkbox with a partial state', 'Loading, empty and error rows'], hints: ['Only four values belong in state: search text, sorting, page and the selected ids. Calculate everything else.', 'Always calculate in the same order: search, then sort, then cut out the page.', 'When the search text changes, set the page back to 1 in the same update.'] },
     goal: 'After this guide you can build a table that searches, sorts, cuts into pages and selects, with very little state and in the right order.',
     ask: ['How many rows are there, and does the server or the browser do the work?', 'What exactly does "select all" mean?', 'Does the selection survive changing the page?', 'Which columns can be sorted, and what type are they?'],
@@ -26,7 +26,9 @@
       need: 'Only **four** things come from the person: search text, sorting, page, selected ids. Everything else is **calculated** from these, always in the same order: search, sort, cut. If you store nothing in addition, nothing can contradict anything.'
     },
     words: [
-      ['Derived', 'Calculated from something else, so not stored.'], ['Comparator', 'A function that says which of two comes first.'], ['Intl.Collator', 'Compares texts as people do: "ä" at "a", 9 before 10.'], ['Stable sorting', 'Equal ones keep their order.'], ['Reducer', 'Changes several things in one step.'], ['indeterminate', 'The half state of a checkbox: some, not all.'], ['aria-sort', 'Tells by which column it is sorted.'], ['scope', 'Says for which cells a header counts.'], ['caption', 'The heading of a table.'], ['Bulk action', 'One action for many rows.']
+      ['Derived', 'Calculated from something else, so not stored.'], ['Comparator', 'A function that says which of two comes first.'], ['Intl.Collator', 'Compares texts as people do: "ä" at "a", 9 before 10.'], ['Stable sorting', 'Equal ones keep their order.'], ['Reducer', 'Changes several things in one step.'], ['indeterminate', 'The half state of a checkbox: some, not all.'], ['aria-sort', 'Tells by which column it is sorted.'], ['scope', 'Says for which cells a header counts.'], ['caption', 'The heading of a table.'], ['Bulk action', 'One action for many rows.'],
+      ['Editable cell', 'A cell whose value can be changed directly in the table.'],
+      ['Draft', 'The typed text that is not yet accepted.']
     ],
     big: [
       { figure: 'pipe' },
@@ -75,6 +77,22 @@
         ]
       },
       {
+        title: 'How fast must it be?',
+        body: [
+          'The four steps run at each change: search, sort, cut, draw. How much time do they take? Do not guess, measure:',
+          { play: { id: 'speed', title: 'Try it: where does the time go?', task: 'Change `count` to 100,000. Which step grows the most?', js: "const count = 5000;\nconst rows = Array.from({ length: count }, (_, i) => ({ id: i, name: 'Bag ' + (i * 7919) % count }));\nconst collator = new Intl.Collator('en', { numeric: true });\nconst time = (name, f) => { const t = performance.now(); const r = f(); console.log(name.padEnd(28), (performance.now() - t).toFixed(1), 'ms'); return r; };\n\nconst found = time('search', () => rows.filter(r => r.name.includes('1')));\ntime('sort with the collator', () => found.toSorted((a, b) => collator.compare(a.name, b.name)));\ntime('sort, a new one each time', () => found.slice(0, 500).toSorted((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })));\ntime('cut out ten', () => found.slice(0, 10));" } },
+          'The third line sorts only 500 rows. `localeCompare` with settings may prepare everything anew for each comparison, and there are thousands of comparisons. That is why the `Collator` is made once.',
+          'A picture must be ready within 16 milliseconds, otherwise typing feels tough. For up to some thousand rows the calculation is far below that. The **drawing** costs more: 5,000 rows with 6 cells are 30,000 elements. That is why one cuts, and does not only calculate quickly.',
+          { table: { title: 'What helps?', head: ['Problem', 'Remedy'], rows: [
+            ['the calculation runs although only a tick has changed', '`useMemo` with `rows, text, key, direction`'],
+            ['typing is tough', '`useDeferredValue(text)`: the field reacts at once, the table a little later'],
+            ['too many rows on one page', 'fewer per page, or a virtual list'],
+            ['too many rows in the browser', 'search, sort and cut on the server']
+          ] } },
+          { think: { q: 'Why is `cut` so cheap?', a: '`slice(0, 10)` only takes ten references. It does not look at the other thousands.' } }
+        ]
+      },
+      {
         title: 'What does "all" mean?',
         body: [
           'This is the most important question in the whole guide, and one asks it **before** building. "Select all" can mean three things: these 10, all 43 that fit the search, or all 5,000 in the database.',
@@ -102,6 +120,45 @@
           { demo: 1 },
           'And do not forget the other states: loading, empty ("Nothing found for "xyz""), error. Each as one row over all columns.',
           { think: { q: 'Why not simply `<th onClick>`?', a: 'A header cannot take the focus and does not react to Enter. The mouse would work, the keyboard not.' } }
+        ]
+      },
+      {
+        title: 'Change a value in the table',
+        body: [
+          '"Can one edit the price directly?" This follow-up comes nearly always. It sounds small, but it brings a second mode into the table: **reading** and **editing**.',
+          { word: ['Editable cell', 'It shows a value. After a press it becomes a field. Then it is saved or cancelled, and it shows the value again.'] },
+          { table: { title: 'What people expect', head: ['Action', 'Result'], rows: [
+            ['press on the button in the cell, or Enter', 'a field with the old value, everything selected'],
+            ['Enter', 'save, focus back on the button in the cell'],
+            ['Escape', 'cancel, the old value is there again'],
+            ['Tab', 'save, and go to the next one'],
+            ['leaving the field', 'save. Many forget Enter.'],
+            ['a value that is not allowed', 'the field stays open, with a message']
+          ] } },
+          { word: ['Draft', 'What is in the field while typing. It is not yet the value of the table.'] },
+          'The draft lives in the **cell** and not in the state of the table. Otherwise the table would sort anew at each letter, and the row would jump away under your fingers.',
+          { lines: { title: 'one cell', lang: 'jsx', rows: [
+            ['function PriceCell({ row, onSave }) {', 'Gets the row, and a function that saves.'],
+            ['  const [draft, setDraft] = useState(null);', '`null` means: only reading.'],
+            ['  const button = useRef(null);', 'For the focus afterwards.'],
+            ['  if (draft === null) return (', 'The normal look.'],
+            ['    <button ref={button} aria-label={`Price of order ${row.id}: ${row.price}. Edit`} onClick={() => setDraft(String(row.price))}>', 'A real button. So the keyboard works, and the name says what it is about.'],
+            ['      {row.price}', 'The value.'],
+            ['    </button>', 'The end of the reading mode.'],
+            ['  );', 'From here on: editing.'],
+            ['  function finish(save) {', 'Called with `true` for saving, `false` for cancelling.'],
+            ['    const n = Number(draft);', 'Text becomes a number.'],
+            ["    if (save && (draft.trim() === '' || !(n >= 0))) return;", 'Not allowed: stay open. The message stands below the field.'],
+            ['    if (save && n !== row.price) onSave(row.id, { price: n });', 'Only if something has really changed.'],
+            ['    setDraft(null);', 'Back to reading.'],
+            ['  }', 'The end.']
+          ] } },
+          'And after `setDraft(null)`: set the focus back to the button, in a layout effect, because the button comes into being only with the next drawing.',
+          '**The trap with sorting.** The table is sorted by price. Somebody changes 10 to 900. The row belongs on page 5 now and disappears. Correct, but confusing. Two answers:',
+          { ordered: ['Do not sort again at once. Keep the order until somebody presses the header or searches.', 'Or sort at once and say it: "Order 7 is now on page 5", with a link to it.'] },
+          { play: { id: 'order', title: 'Try it: keep the order while editing', task: 'Press "sort" again at the end. Where does order 2 go?', js: "let rows = [{ id: 1, price: 10 }, { id: 2, price: 20 }, { id: 3, price: 30 }];\nlet order = rows.toSorted((a, b) => a.price - b.price).map(r => r.id);      // remember only the ids\n\nconst byId = id => rows.find(r => r.id === id);\nconst show = title => console.log(title.padEnd(26), order.map(id => `#${id}: ${byId(id).price}`).join('  '));\nshow('sorted by price');\n\nrows = rows.map(r => r.id === 2 ? { ...r, price: 900 } : r);                // somebody edits order 2\nshow('edited, same order');                                                 // it stays under the mouse\n\norder = rows.toSorted((a, b) => a.price - b.price).map(r => r.id);          // only on request\nshow('sorted again');" } },
+          '**Saving** goes as in the other guides: show the new value at once, send it, and take back only this cell if it fails. Then open the field again with the typed text and the reason. Nothing is worse than typing everything once more.',
+          { think: { q: 'Two people edit the same order. The second one overwrites the first one without knowing it. How do you notice this?', a: 'Send the version of the row, a number that the server raises at each change. If it is no longer the current one, the server answers 409 (conflict), and you show both values.' } }
         ]
       }
     ],
@@ -134,7 +191,8 @@
       { wrong: 'First cut, then sort.', right: 'Cut last.' },
       { wrong: 'An effect that sets the page to 1.', right: 'Both in one step, in the reducer.' },
       { wrong: 'Deleting all selected ids.', right: 'Only the ones that are visible in the search. Name the rest.' },
-      { wrong: 'The server cuts, the browser sorts.', right: 'One side does everything.' }
+      { wrong: 'The server cuts, the browser sorts.', right: 'One side does everything.' },
+      { wrong: 'The draft of a cell in the state of the whole table.', right: 'Then the table sorts at each letter. Keep the draft in the cell, and give only the finished value to the table.' }
     ],
     say: [
       'I begin with the state. Only four things come from the person: search, sorting, page, selected ids. Everything else I calculate in a pure function: search, sort, cut.',
@@ -146,7 +204,9 @@
       ['How do you do it with 100,000 rows?', 'On the server: search, sorting and page as parameters, with an index per sortable column. The browser shows ten rows. I cancel old requests, so that a late answer does not overwrite a newer one.'],
       ['How does one sort by several columns?', 'A list of sortings. The comparator goes through them until one does not give 0.'],
       ['How do you make the header stick?', '`position: sticky; top: 0` on the `<th>`, with a background colour. The box around it must be the one that scrolls.'],
-      ['Which library would you take?', 'TanStack Table: it does exactly this calculation and leaves the HTML to you.']
+      ['Which library would you take?', 'TanStack Table: it does exactly this calculation and leaves the HTML to you.'],
+      ['How do you make a cell editable?', 'A button that becomes a field. Enter and leaving save, Escape cancels, the focus goes back to the button. The draft lives in the cell, and I do not sort again while editing.'],
+      ['Two people change the same row. What happens?', 'I send the version number of the row. If it is old, the server answers 409, and I show both values.']
     ],
     quiz: [
       ['Which four things are state?', 'Search text, sorting, page, selected ids.'],
@@ -154,7 +214,8 @@
       ['Where do empty values go?', 'Always to the end.'],
       ['What must happen when searching?', 'The page goes back to 1, in the same step.'],
       ['How do you set the half state?', 'With the property `indeterminate` on the element.'],
-      ['Which rows does "Delete" hit?', 'Only selected ones that fit the search.']
+      ['Which rows does "Delete" hit?', 'Only selected ones that fit the search.'],
+      ['The table is sorted by price, and somebody edits a price. Should the row jump at once?', 'Better not. Keep the order until somebody sorts or searches again, or tell where the row has gone.']
     ],
     takeaways: [
       'Little state, calculate the rest.',

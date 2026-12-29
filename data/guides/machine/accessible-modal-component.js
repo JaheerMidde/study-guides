@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Accessible Modal Dialog (focus trap, inert background, stacking)',
     concepts: ['react', 'accessibility', 'dialog', 'focus management', 'portals', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '60 min', needs: ['Focus moves in, stays in and returns', 'Background is inert and does not scroll', 'Escape and backdrop close it', 'Modals on top of modals'], hints: ['Which value decides whether the dialog is open: the `open` prop, or the state inside the browser\'s `<dialog>`? Let only one of them decide.', 'Call `showModal()` in a layout effect when `open` becomes true, and `close()` in the cleanup of that effect.', 'Listen for the `cancel` event, which Escape triggers. Prevent it and call `onClose`, so that the parent decides.'] },
     goal: 'After this guide you can build a `<Modal>` for React that stays in step with the browser, can lie above others, and survives the second press of Escape.',
     ask: ['May I use `<dialog>`, or should I build the trap by hand?', 'Can modals open on top of each other?', 'Should a click beside it close it?', 'Can something be running (saving) while it is open?'],
@@ -48,6 +48,30 @@
         ]
       },
       {
+        title: 'What `showModal()` does for you',
+        body: [
+          'One line does a surprising amount of work. If you know these points, you can later also build it by hand, and you know what is missing if somebody uses a `<div>`:',
+          { table: { title: 'The work of the browser', head: ['Duty', 'What happens'], rows: [
+            ['in front of everything', 'the dialog goes into the top layer. No `z-index` is needed.'],
+            ['the rest is blocked', 'everything outside is inert: no click, no focus, not read out'],
+            ['focus in', 'the first control in the dialog gets the focus, or the one with `autofocus`'],
+            ['Escape', 'sends `cancel`, then closes'],
+            ['focus back', 'after closing, the element that had it before gets it again'],
+            ['area behind it', '`::backdrop`, which you can colour'],
+            ['role', 'a screen reader says "dialog" and its name']
+          ] } },
+          'One thing it does **not** do: the page behind it can still be scrolled with the wheel. That is why there is the CSS line with `html:has(dialog:modal)`.',
+          'And there are three ways to open a dialog. They look alike and are very different:',
+          { table: { title: 'Three ways', head: ['Way', 'In front of everything?', 'Rest blocked?'], rows: [
+            ['`dialog.showModal()`', 'yes', '**yes**'],
+            ['`dialog.show()`', 'no', 'no'],
+            ['the attribute `open` in the HTML', 'no', 'no']
+          ] } },
+          'So `<dialog open={open}>` in React looks nice and is wrong for a modal. It shows the box, but the page behind it stays usable, and Escape does nothing.',
+          { think: { q: 'Somebody opens with `show()` and puts a dark `<div>` behind it. What is missing?', a: 'With Tab one reaches the page behind the dark area, a screen reader reads it, and Escape does not work. It only looks like a modal.' } }
+        ]
+      },
+      {
         title: 'Escape becomes a question',
         body: [
           { word: ['cancel', 'With Escape the browser first fires `cancel`, and then closes by itself. You can prevent this and ask the parent instead:'] },
@@ -55,6 +79,25 @@
           'Now the parent decides. If something is being saved right now, it simply does nothing, and the window stays open.',
           { stepper: 'ask' },
           { think: { q: 'Why does `onClose` get a reason such as `\'escape\'`?', a: 'So the parent can decide differently: with the "x" close at once, with Escape and unsaved text ask first.' } }
+        ]
+      },
+      {
+        title: 'Where should the focus go?',
+        body: [
+          'By default the first button gets the focus. Often this is the cross for closing. Is this good? It depends on what is in the window:',
+          { table: { title: 'Focus at the beginning', head: ['Content', 'Best place', 'Why'], rows: [
+            ['a form', 'the first field', 'one can type at once'],
+            ['"Really delete?"', 'the button "Cancel"', 'Enter by accident does no harm'],
+            ['a long text to read', 'the heading, with `tabIndex={-1}`', 'a screen reader begins at the top, and the page does not jump down']
+          ] } },
+          'In React, `autoFocus` on a field works differently from the HTML attribute. React calls `focus()` itself when the element is created. If the content is only created when the dialog opens, this fits.',
+          { lines: { title: 'focus on the heading', lang: 'jsx', rows: [
+            ['<h2 id={titleId} tabIndex={-1} autoFocus>{title}</h2>', '`tabIndex={-1}`: may have the focus, but is not a stop for Tab.']
+          ] } },
+          'And the way back? After closing, the browser gives the focus to the button that opened it. But what if this button does **not exist any more**? You delete a row with the "Delete" button in this very row. Then the focus falls to the beginning of the page.',
+          { play: { id: 'back', title: 'Try it: where does the focus go?', task: 'Delete the last row (`c`). Where does the focus go then?', js: "// Which element gets the focus after the dialog has closed?\nfunction focusAfter(rows, deleted) {\n  const i = rows.indexOf(deleted);\n  const left = rows.filter(r => r !== deleted);\n  if (left.length === 0) return 'the heading of the list';       // nothing is left\n  return 'the button in row ' + (left[i] ?? left.at(-1));       // the next one, or the last one\n}\nconsole.log('b deleted:   ', focusAfter(['a', 'b', 'c'], 'b'));\nconsole.log('c deleted:   ', focusAfter(['a', 'b', 'c'], 'c'));\nconsole.log('only one row:', focusAfter(['a'], 'a'));" } },
+          'The dialog cannot know this. So the parent decides it, after it has removed the row.',
+          { think: { q: 'Why is "Cancel" the better start for "Really delete?"', a: 'Many people press Enter quickly when a window appears. The first button should then not destroy anything.' } }
         ]
       },
       {
@@ -125,7 +168,7 @@
       { lines: { title: 'And the CSS that belongs to it', lang: 'css', rows: [
         ['dialog { padding: 0; border: 0; }', 'Otherwise its own edge would count as "outside".'],
         ['.modal-body { padding: 24px; }', 'The content fills the window completely.'],
-        ['dialog::backdrop { background: rgb(0 0 0 / 0.5); }', ''],
+        ['dialog::backdrop { background: rgb(0 0 0 / 0.5); }', '`::backdrop` is the area behind an open dialog. The browser creates it. Here it becomes black, half transparent.'],
         ['html:has(dialog:modal) { overflow: hidden; }', 'Scroll lock.']
       ] } },
       'This is how it is used, with a question above a form:',
@@ -136,7 +179,8 @@
       { wrong: 'Only `onCancel` and no `onClose` on the dialog.', right: 'If the browser closes by itself, React does not notice.' },
       { wrong: '"A click on the dialog is a click outside."', right: 'Only if the press also began there.' },
       { wrong: 'Remember `overflow` and put it back.', right: 'Gets stuck with two windows. CSS with `:has(dialog:modal)`.' },
-      { wrong: 'First the focus, then remove `inert`.', right: 'The other way round.' }
+      { wrong: 'First the focus, then remove `inert`.', right: 'The other way round.' },
+      { wrong: '`<dialog open={open}>` for a modal.', right: 'The attribute only shows the box. Only `showModal()` blocks the rest and puts it in front.' }
     ],
     say: [
       'I build on `<dialog>`, because `showModal()` brings the top layer, inert page, focus and Escape. The component is controlled: `open` comes from the parent, and everything else only calls `onClose`.',
@@ -148,7 +192,9 @@
       ['Do you need a portal with `<dialog>`?', 'No, the top layer already lifts it above everything. By hand yes, otherwise an `overflow` or `transform` further up spoils it.'],
       ['How do you test it?', 'With real keys in a browser: Escape once and twice, two windows, marking text and pulling out, Escape while saving. jsdom cannot do much of this.'],
       ['Why not `autoFocus` in React?', 'React sets the focus itself but does not write the attribute. `showModal()` therefore takes the first button. I write the attribute `autofocus` through a ref, or set the focus after opening.'],
-      ['How do you animate the closing?', 'With CSS: `transition` on `display` and `overlay` with `allow-discrete`. The content must then remain until the end, so not `{open && …}` alone.']
+      ['How do you animate the closing?', 'With CSS: `transition` on `display` and `overlay` with `allow-discrete`. The content must then remain until the end, so not `{open && …}` alone.'],
+      ['What does `showModal()` do that a `<div>` does not?', 'Top layer, the rest is inert, focus in and back, Escape, a backdrop and the role. What it does not do: lock the scrolling of the page.'],
+      ['Where does the focus go if the button that opened the dialog is gone?', 'The parent sets it: to the next row, the last row, or the heading of the list.']
     ],
     quiz: [
       ['Who decides whether it is open?', 'The state in the parent.'],
@@ -156,7 +202,8 @@
       ['What is `onClose` on the dialog for?', 'For the case that the browser closes by itself.'],
       ['Why remember where the press began?', 'Marking text and letting go outside is not a click beside it.'],
       ['Why compare `target` and `currentTarget`?', 'Events of an inner modal also reach the outer one in React.'],
-      ['What comes first when closing by hand?', 'Remove `inert`, then set the focus.']
+      ['What comes first when closing by hand?', 'Remove `inert`, then set the focus.'],
+      ['Is the page behind a modal dialog locked against scrolling?', 'Not by itself. One CSS line does it: `html:has(dialog:modal) { overflow: hidden; }`.']
     ],
     takeaways: [
       'One boss: the state.',

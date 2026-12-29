@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Accordion (single or multiple open)',
     concepts: ['react', 'accessibility', 'state', 'aria', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '25 min', needs: ['One or several panels open', 'Real buttons inside headings', 'aria-expanded and aria-controls', 'Optional first open panel'], hints: ['Keep one array in state: the ids of the open panels.', 'Write one function that takes the array and an id and returns the next array. The rule for "only one" or "several" lives there.', 'Each header is a `<button>` inside a heading, with `aria-expanded` and `aria-controls`. A closed panel has `hidden`.'] },
     goal: 'After this guide you can build an accordion in which one or several parts are open, and that works with the keyboard and a screen reader.',
     ask: ['Build a page of questions as an accordion. **Only one** answer may be open. Then allow **several**.', 'What **HTML and ARIA** does each question need, and what do the keys do?', 'What do you keep in **state**, and can the parent control it?', 'When would you use **`details` and `summary`** instead of your own component?'],
@@ -86,6 +86,22 @@
         ]
       },
       {
+        title: 'What happens at a click, step by step',
+        body: [
+          'Follow one click through React once completely. Then you understand every component that has a list and an open state.',
+          { ordered: ['You click on "How do I pay?". The browser calls the function in `onClick`. It knows the id, because it was made in the loop: `() => toggle(item.id)`.', "`toggle` calculates a **new** list, for example `['a', 'c']`, and hands it to `setOpen`.", 'React compares the old and the new list. They are two different arrays, so it runs `Accordion` again.', 'In the loop each part asks `open.includes(item.id)`. For `c` the answer is now `true`.', 'React compares the picture before and after. Two things differ: `aria-expanded` and `hidden` of one part. It changes exactly these two in the page.'] },
+          'Step 3 explains why you must not write `open.push(id)`. The array would be the same one, React would see no difference, and nothing would happen on the page.',
+          { play: { id: 'same', title: 'Try it: is it a new list?', task: 'Write a function `close(id)` that gives a new list too.', js: "const open = ['a'];\n\nconst pushed = open;          // the same array under a second name\npushed.push('c');             // changes the old one\nconsole.log('push:  ', pushed, 'same array?', Object.is(open, pushed));\n\nconst next = [...open, 'd'];  // a new array with everything in it\nconsole.log('spread:', next, 'same array?', Object.is(open, next));\n\n// React asks exactly this question. If the answer is \"same\", it does not draw." } },
+          { table: { title: 'Array or Set for the open ids?', head: ['', 'Array', '`Set`'], rows: [
+            ['asking', '`includes` goes through the list', '`has` finds it at once'],
+            ['a new one', '`[...open, id]`', '`new Set(open).add(id)`'],
+            ['can be stored as JSON', '**yes**', 'no, only after changing it into an array'],
+            ['good for', 'an accordion with ten parts', 'a tree with thousands of nodes']
+          ] } },
+          { think: { q: 'With 10 parts, is `includes` in the loop too slow?', a: 'No. That is at most 100 short comparisons, far less than a thousandth of a millisecond each. Choose what is easier to read.' } }
+        ]
+      },
+      {
         title: 'Ids that fit',
         body: [
           '`aria-controls` needs the id of the panel, and ids must be unique on the **whole page**. If you use the accordion twice, `p1` would be there twice.',
@@ -124,6 +140,23 @@
           'For a simple page of questions, `details` is the best answer. In the interview: name it first, and then build what is asked for.',
           { think: { q: 'How do you print a page with an accordion?', a: 'Closed panels are missing on paper. A rule helps: `@media print { [hidden] { display: block !important; } }`, but only for the panels of the accordion.' } }
         ]
+      },
+      {
+        title: 'Opening softly',
+        body: [
+          '"Can you animate it?" comes nearly always. The difficulty: the height of the content is not known, and CSS could not animate from 0 to `auto` for a long time. The trick with a grid works in every browser:',
+          { lines: { title: 'the grid trick', lang: 'css', rows: [
+            ['.panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s; }', 'A grid with one row. `0fr` means: no share of the space, so the height is 0.'],
+            ['.panel.open { grid-template-rows: 1fr; }', '`1fr`: as high as the content needs. From 0fr to 1fr CSS can animate.'],
+            ['.panel > div { overflow: hidden; min-height: 0; }', 'The content may become smaller than its text, and what sticks out is cut off.'],
+            ['@media (prefers-reduced-motion: reduce) { .panel { transition: none; } }', 'Whoever does not want movement gets it at once.']
+          ] } },
+          'Now there is a new problem. With `hidden`, the closed part was really gone. With height 0 it is only **invisible**. Links in it can still be reached with Tab, and a screen reader reads them. So take them out in another way:',
+          { code: { label: 'jsx', lang: 'jsx', src: "<div className={isOpen ? 'panel open' : 'panel'} inert={!isOpen}>\n  <div>{item.text}</div>\n</div>", notes: ['`inert` takes the whole part out: no focus, no clicks, no reading.'] } },
+          { play: { id: 'grow', title: 'Try it: open softly', task: 'Remove `inert` in both places and press Tab while it is closed. Where does the focus go?', html: "<style>\n  .panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s; }\n  .panel.open { grid-template-rows: 1fr; }\n  .panel > div { overflow: hidden; min-height: 0; }\n</style>\n<button aria-expanded=\"false\" id=\"b\">How long does delivery take?</button>\n<div class=\"panel\" id=\"p\" inert><div>Two days. <a href=\"#more\">More about delivery</a></div></div>\n<button>The next button</button>\n<script>\n  b.onclick = () => {\n    const open = b.getAttribute('aria-expanded') !== 'true';\n    b.setAttribute('aria-expanded', open);\n    p.classList.toggle('open', open);\n    p.inert = !open;\n  };\n</script>" } },
+          'Newer browsers can do it directly, with `interpolate-size: allow-keywords` and `height: auto`. Chrome and Edge know it, others not yet. There it simply opens without movement, and that is fine.',
+          { think: { q: 'Why is `overflow: hidden` on the inner element and not on the grid?', a: 'The grid row should shrink below the height of its content. For this the **content** must allow it: `min-height: 0`, and cut off what sticks out.' } }
+        ]
       }
     ],
     deeper: [
@@ -155,7 +188,8 @@
       { wrong: 'Storing `isOpen` in each item of the data.', right: 'The data comes from outside. Store only the open ids.' },
       { wrong: '`open.push(id); setOpen(open)`', right: 'The same list, so no render. Make a new one.' },
       { wrong: 'Closing only with `height: 0`.', right: 'Tab still gets to the links in it. Use `hidden`.' },
-      { wrong: 'Fixed ids such as `panel1`.', right: 'With two accordions they are there twice. Use `useId`.' }
+      { wrong: 'Fixed ids such as `panel1`.', right: 'With two accordions they are there twice. Use `useId`.' },
+      { wrong: 'Closing with height 0 only.', right: 'Links in the closed part can still be reached with Tab. Add `inert`, or use `hidden`.' }
     ],
     say: [
       'I store one list with the ids of the open parts. If only one may be open, the next list contains only the clicked id, otherwise I add it. This is one small function that I can test without React.',
@@ -166,7 +200,8 @@
       ['What is the difference between an accordion and tabs?', 'In tabs exactly one part is always visible, and the arrow keys change between them. In an accordion, none, one or several can be open.'],
       ['How do you load the content only when it is needed?', 'I draw a panel only from the moment when it was opened for the first time, and keep it afterwards.'],
       ['What do you test?', 'Click, `aria-expanded`, that the other part closes in single mode, and that a closed panel is not visible.'],
-      ['How do you build "Open all"?', 'The parent holds the list and sets it to all ids. For this the accordion must be controlled and allow several.']
+      ['How do you build "Open all"?', 'The parent holds the list and sets it to all ids. For this the accordion must be controlled and allow several.'],
+      ['How do you animate the opening?', 'A grid whose row goes from `0fr` to `1fr`, and `overflow: hidden` on the content. The closed part gets `inert`, and with reduced motion there is no transition.']
     ],
     quiz: [
       ['What is in the state?', 'The list of the open ids.'],
@@ -174,7 +209,8 @@
       ['Which attribute says "open" or "closed"?', '`aria-expanded`.'],
       ['Why `hidden` and not only `opacity: 0`?', 'Because otherwise Tab and the screen reader still get into it.'],
       ['Single mode, `a` is open, click on `b`. What is the new list?', "`['b']`."],
-      ['How does `details` allow only one open part?', 'All get the same `name`.']
+      ['How does `details` allow only one open part?', 'All get the same `name`.'],
+      ['Why does `open.push(id); setOpen(open)` draw nothing?', 'It is the same array. React compares old and new, sees no difference and does nothing.']
     ],
     takeaways: [
       'One list with the open ids.',

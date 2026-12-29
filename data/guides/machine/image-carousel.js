@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Image Carousel (autoplay, pause, swipe)',
     concepts: ['react', 'accessibility', 'pointer events', 'timers', 'performance', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '45 min', needs: ['Next, previous and dots', 'Autoplay that can be paused and respects reduced motion', 'Swipe on touch screens', 'Only nearby images are loaded'], hints: ['Keep one number in state: the index of the visible picture.', 'For next and previous, use the remainder operator: `(index + 1) % n` and `(index - 1 + n) % n`.', 'Start a new timeout for each slide, clear it in the cleanup, and stop autoplay for good when somebody presses a control.'] },
     goal: 'After this guide you can build a picture carousel with arrows, dots, autoplay and swiping that nobody is annoyed by.',
     ask: ['Build a carousel with **arrows, dots, autoplay and swipe**.', 'When must the **autoplay** stop?', 'How do you recognise a **swipe**, without preventing the page from scrolling?', 'Which pictures are **loaded** at the beginning?'],
@@ -80,12 +80,53 @@
         ]
       },
       {
+        title: 'Slow, fast or by accident?',
+        body: [
+          'Our rule "more than 50 pixels" is simple. But try it on a phone: a short, quick flick of 30 pixels does nothing, although everybody means "next". And somebody who scrolls down slightly diagonally changes the slide by mistake.',
+          'Three questions make it better: how far, how fast, and in which direction?',
+          { play: { id: 'swipe', title: 'Try it: far, fast or by accident', task: 'A picture is 300 pixels wide. Would half of it be a better limit than 50?', js: "function decide({ dx, dy, ms }) {\n  if (Math.abs(dy) > Math.abs(dx)) return 'nothing (more down than sideways)';\n  const speed = Math.abs(dx) / ms;                      // pixels per millisecond\n  const enough = Math.abs(dx) > 50 || (Math.abs(dx) > 15 && speed > 0.4);\n  if (!enough) return 'back to the old place';\n  return dx < 0 ? 'next' : 'previous';                  // the finger goes left: the next one comes\n}\nconsole.log('slow, 80 px left:   ', decide({ dx: -80, dy: 5, ms: 600 }));\nconsole.log('quick flick, 30 px: ', decide({ dx: -30, dy: 4, ms: 60 }));\nconsole.log('hesitating, 30 px:  ', decide({ dx: -30, dy: 4, ms: 500 }));\nconsole.log('scrolling down:     ', decide({ dx: -60, dy: 140, ms: 300 }));\nconsole.log('to the right:       ', decide({ dx: 90, dy: 0, ms: 200 }));" } },
+          'Why does "the finger goes left" mean "next"? Imagine paper cards in a row. You push the row to the left, and the next card comes in from the right.',
+          'In a page from right to left (Arabic) it is the other way round. Multiply `dx` by -1 there.',
+          { think: { q: 'Why should the slide jump back if the swipe was not enough?', a: 'Then the person sees: my movement was noticed, but it was too short. If it simply stayed halfway, nobody would know which slide counts.' } }
+        ]
+      },
+      {
         title: 'Load only what is needed',
         body: [
           'Five large pictures at once make the page slow, although only one is visible.',
           { table: { title: 'Order of loading', head: ['Slide', 'Loading'], rows: [['the first one', 'at once: `loading="eager"`, `fetchPriority="high"`'], ['the neighbours', 'as soon as the page is quiet'], ['all others', 'only when they become neighbours']] } },
           'In React this is simple: create the `<img>` only if the slide is the current one, a neighbour, or has already been seen.',
           { think: { q: 'Why the neighbours at all?', a: 'So that "Next" shows the picture at once, without an empty area.' } }
+        ]
+      },
+      {
+        title: 'Let the browser decide: `loading="lazy"`',
+        body: [
+          'You have used `loading` in the table. What exactly does it do?',
+          { table: { title: 'Two attributes', head: ['Attribute', 'Value', 'What the browser does'], rows: [
+            ['`loading`', '`eager` (the normal case)', 'loads the picture at once'],
+            ['`loading`', '`lazy`', 'waits until the place of the picture comes **near** the window'],
+            ['`fetchpriority`', '`high`', 'loads it before other pictures'],
+            ['`fetchpriority`', '`low`', 'loads it after other things']
+          ] } },
+          '"Near" is generous. Chrome begins about 1,250 pixels before with a quick connection, and 2,500 with a slow one. So in a row that you move sideways, slide 2 and 3 load with slide 1.',
+          'But in our carousel all slides lie **on top of each other**, in the same place. For the browser they are all in view, so `lazy` alone saves nothing. It would load all five. That is why the component decides itself:',
+          { play: { id: 'near', title: 'Try it: which pictures are created?', task: 'Go back once with index 4 after 0. Which pictures are loaded then?', js: "const count = 6;\nconst seen = new Set();                                   // whatever was loaded once stays\nfunction visit(index) {\n  const near = [index, (index + 1) % count, (index - 1 + count) % count];\n  const fresh = near.filter(i => !seen.has(i));\n  near.forEach(i => seen.add(i));\n  console.log('slide', index, '| new:', fresh, '| not loaded:', count - seen.size);\n}\n[0, 1, 2].forEach(visit);" } },
+          'Never put `lazy` on the **first** picture. It is usually the largest thing on the page, and the browser would find it later. This makes the LCP worse, which is the time until the largest thing is visible.',
+          'And always give `width` and `height`. Then the browser knows the shape before the picture is there, and the page does not jump.',
+          { lines: { title: 'the picture of one slide', lang: 'jsx', rows: [
+            ['{show && (', 'Only for the current slide, its neighbours and the ones already seen.'],
+            ['  <img', 'An ordinary picture.'],
+            ['    src={slide.src} alt={slide.alt}', 'The text describes what is in the picture.'],
+            ['    width={1200} height={600}', 'The shape. CSS may still make it smaller.'],
+            ["    loading={i === 0 ? 'eager' : 'lazy'}", 'The first one at once.'],
+            ["    fetchPriority={i === 0 ? 'high' : 'auto'}", 'In React the name has a capital P.'],
+            ['    decoding="async"', 'Unpacking a large picture may take time. Do not wait for it with the rest of the page.'],
+            ['  />', 'The tag closes itself.'],
+            [')}', 'If it is not needed yet, nothing is drawn.']
+          ] } },
+          'For different screens add `srcset`: a phone then gets a picture of 600 pixels and not one of 2,400. How this works is explained in the guide on pictures.',
+          { think: { q: 'The carousel is far down on the page. What changes?', a: 'Then the first slide may be `lazy` too, because nobody sees it at the beginning. `eager` and high priority are only for things in the first window.' } }
         ]
       },
       {
@@ -126,7 +167,8 @@
       { wrong: 'No stop button, because it pauses with the mouse.', right: 'On a phone there is no mouse. The button is required.' },
       { wrong: '`touch-action: none`', right: '`pan-y`, otherwise the page cannot be scrolled.' },
       { wrong: 'Hidden slides can be reached with Tab.', right: '`hidden` or `inert`.' },
-      { wrong: 'Loading all pictures at once.', right: 'The first one at once, then the neighbours.' }
+      { wrong: 'Loading all pictures at once.', right: 'The first one at once, then the neighbours.' },
+      { wrong: '`loading="lazy"` on the first slide.', right: 'It is the largest picture of the page. Load it at once and with high priority.' }
     ],
     say: [
       'First I ask whether a carousel is right, because a row with scroll snap does a lot without JavaScript. If it is wanted, I keep one number, the index, and calculate with modulo.',
@@ -137,7 +179,8 @@
       ['What happens with only one slide?', 'Then show no arrows, no dots and no autoplay.'],
       ['How do you test the autoplay?', 'With fake timers: move the time forward by 5 seconds, and check the label "2 of 5".'],
       ['Should the arrow keys change the slide?', 'Not on the whole page. If the dots are built like tabs, the arrow keys belong there.'],
-      ['Why does the carousel often hurt the LCP value?', 'If the first picture is loaded late or faded in. So load it with high priority, without fading.']
+      ['Why does the carousel often hurt the LCP value?', 'If the first picture is loaded late or faded in. So load it with high priority, without fading.'],
+      ['Why is `loading="lazy"` not enough in a carousel?', 'All slides lie in the same place, so the browser regards all of them as near. I create the `<img>` only for the current one and its neighbours.']
     ],
     quiz: [
       ['What does the state mainly contain?', 'One number: the index of the current slide.'],
@@ -145,7 +188,8 @@
       ['Why a new timeout for each slide?', 'So that each one gets the full time, also after a click.'],
       ['Which button is required for autoplay?', 'A stop button.'],
       ['What does `touch-action: pan-y` do?', 'The browser keeps scrolling up and down, sideways belongs to us.'],
-      ['Which pictures are loaded first?', 'The visible one, then the neighbours.']
+      ['Which pictures are loaded first?', 'The visible one, then the neighbours.'],
+      ['What does `fetchpriority="high"` do?', 'The browser loads this picture before the others. Use it for the one large picture at the top.']
     ],
     takeaways: [
       'One number, and modulo.',

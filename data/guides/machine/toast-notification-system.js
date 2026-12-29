@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Toast Notification System (queue, pause-on-hover, live regions)',
     concepts: ['react', 'context', 'timers', 'accessibility', 'live regions', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '60 min', needs: ['Call it from anywhere', 'Queue with a maximum', 'Pauses on hover and focus', 'Announced without stealing focus'], hints: ['Keep the list of messages and their timers in a store outside React, so that every file can add one.', 'Store why the timers wait in a `Set`: mouse, focus, hidden tab. The timers run only while the set is empty.', 'Put the live regions on the page from the start. A region that is added together with its text is often not announced.'] },
     goal: 'After this guide you can build small messages that any code can send, that wait while somebody is reading, and that a screen reader reads out.',
     ask: ['How many may be visible at the same time?', 'Do errors disappear by themselves as well?', 'Are there buttons in them, such as "Undo"?', 'Must they be callable from code outside of React?'],
@@ -26,7 +26,9 @@
       need: 'A toast has two sides: a **list with clocks** and a **picture** of it. The list belongs outside of React. Then every piece of code can send something. And all clocks can be stopped together while somebody is reading.'
     },
     words: [
-      ['Toast', 'A small message that appears and goes away.'], ['Store', 'Holds the list and tells listeners.'], ['useSyncExternalStore', 'Connects React with something outside.'], ['Queue', 'Those that still have to wait.'], ['Hold', 'A reason to stop the clocks.'], ['Live region', 'An area whose changes are read out.'], ['role="status"', 'Read out politely, when there is a pause.'], ['role="alert"', 'Read out at once.'], ['Snapshot', 'The state at this moment, as an unchanged object.'], ['Undo', 'Take the action back.']
+      ['Toast', 'A small message that appears and goes away.'], ['Store', 'Holds the list and tells listeners.'], ['useSyncExternalStore', 'Connects React with something outside.'], ['Queue', 'Those that still have to wait.'], ['Hold', 'A reason to stop the clocks.'], ['Live region', 'An area whose changes are read out.'], ['role="status"', 'Read out politely, when there is a pause.'], ['role="alert"', 'Read out at once.'], ['Snapshot', 'The state at this moment, as an unchanged object.'], ['Undo', 'Take the action back.'],
+      ['Swipe to dismiss', 'Pushing a message away with the finger.'],
+      ['Promise toast', 'One message that follows a task: running, done, failed.']
     ],
     big: [
       { figure: 'parts' },
@@ -56,6 +58,18 @@
         ]
       },
       {
+        title: 'One message for a whole task',
+        body: [
+          'Somebody saves a file. First "Saving …", then "Saved". With two separate toasts, the first one disappears and a second one pops up. That flickers, and two messages lie on top of each other.',
+          { word: ['Promise toast', '**One** entry that changes: "Saving …", then "Saved" or "That did not work". It keeps its `id` and its place.'] },
+          { play: { id: 'promise', title: 'Try it: the entry changes', task: 'Let the second task fail with another text. Where does the text come from?', js: "let list = [], id = 0;\nconst show = () => console.log(list.map(t => `[${t.id} ${t.kind}] ${t.text}`).join('  ') || '(empty)');\nconst add = t => { list = [...list, { id: ++id, ...t }]; show(); return id; };\nconst update = (key, change) => { list = list.map(t => t.id === key ? { ...t, ...change } : t); show(); };\n\nfunction follow(promise, { loading, success, error }) {\n  const key = add({ kind: 'loading', text: loading });        // no clock while it is running\n  promise.then(\n    value => update(key, { kind: 'status', text: success(value) }),   // from now on 5 seconds\n    reason => update(key, { kind: 'error', text: error(reason) }),    // errors stay\n  );\n  return promise;                                             // the caller can still wait for it\n}\nconst texts = { loading: 'Saving …', success: n => n + ' saved', error: e => 'Not saved: ' + e.message };\nfollow(Promise.resolve('report.pdf'), texts);\nfollow(Promise.reject(new Error('no connection')), texts).catch(() => {});" } },
+          'Four details that make the difference:',
+          { ordered: ['While it is running there is **no** clock. The time begins only with the result.', 'It returns the promise, so that the caller can go on: `await follow(save(), …)`.', 'If the task takes less than about half a second, do not show "Saving …" at all. Otherwise it only flickers.', 'A screen reader gets "Saving …" and "Saved" in the area with `role="status"`, and an error in the one with `role="alert"`.'] },
+          'What if somebody closes the message while it is still running? Then `update` finds no entry with this id and does nothing. For a success this is fine. But an **error** must appear again, because otherwise nobody learns of it.',
+          { think: { q: 'Somebody saves the same file three times quickly. Three messages?', a: 'Better one. Give it a key such as `save-7`, and let a newer task take over the entry. An answer of an older task is then ignored.' } }
+        ]
+      },
+      {
         title: 'Clocks that can pause',
         body: [
           'If the mouse is on a message, somebody is reading. The clock should stand still and later go on with the **rest**.',
@@ -64,6 +78,27 @@
           { stepper: 'pause' },
           'And pause **all** visible ones, not only the one under the mouse. Otherwise the upper ones disappear, the list slides, and somebody presses the wrong button.',
           { think: { q: 'How long should a message without a pause be visible?', a: 'At least 5 seconds, longer with longer texts. As a rule of thumb: one second per ten characters, but never under five.' } }
+        ]
+      },
+      {
+        title: 'Push it away with the finger',
+        body: [
+          'On a phone, people push a message aside. This is a known movement, and it can be added without changing the store: at the end, only `remove(id)` is called.',
+          { word: ['Swipe to dismiss', 'Press, pull sideways, let go. Far enough or fast enough: gone. Otherwise the message slides back.'] },
+          { lines: { title: 'three events', lang: 'jsx', rows: [
+            ['<li', 'One message.'],
+            ["  onPointerDown={e => { start.current = { x: e.clientX, time: e.timeStamp }; hold('swipe'); }}", 'Remember the beginning. The clocks stand still while a finger is on it.'],
+            ['  onPointerMove={e => { if (start.current) pull(e.clientX - start.current.x); }}', 'Let the message follow the finger.'],
+            ['  onPointerUp={e => finish(e.clientX - start.current.x, e.timeStamp - start.current.time)}', 'Decide: away or back.'],
+            ['  onPointerCancel={() => finish(0, 1)}', 'The browser has taken the finger, for example for scrolling: back.'],
+            ["  style={{ touchAction: 'pan-y' }}", 'Downwards the browser may scroll. Sideways belongs to us.'],
+            ['>', 'The text and the buttons follow.']
+          ] } },
+          'While pulling, do not store the distance in the state of React. It changes 60 times per second. Write it directly into the style: `element.style.transform`.',
+          { play: { id: 'away', title: 'Try it: far or fast', task: 'A message at the bottom left should only go to the left. What do you change?', js: "function decide(dx, ms, width = 320) {\n  const share = Math.abs(dx) / width;                    // how much of its own width?\n  const speed = Math.abs(dx) / ms;                       // pixels per millisecond\n  if (share > 0.4 || (Math.abs(dx) > 20 && speed > 0.5)) return dx > 0 ? 'away to the right' : 'away to the left';\n  return 'slides back';\n}\n// While pulling it becomes paler: one sees that something will happen.\nconst opacity = (dx, width = 320) => Math.max(0.2, 1 - Math.abs(dx) / width).toFixed(2);\n\nconsole.log('150 px, slowly:', decide(150, 900), '| opacity at the end', opacity(150));\nconsole.log('60 px, slowly: ', decide(60, 900), '| opacity at the end', opacity(60));\nconsole.log('60 px, quickly:', decide(-60, 80));" } },
+          { callout: { kind: 'warn', title: 'Never the only way', paras: ['Pulling is not possible with a keyboard, and hard for some hands. The button "Close" always stays. That is the rule WCAG 2.5.7: everything that needs dragging must also work with a single press.'] } },
+          'And think of the buttons in the message. Somebody presses "Undo" and moves the finger by three pixels. This is a press and no swipe. So begin to pull only after about 10 pixels.',
+          { think: { q: 'Should pushing away an "Order deleted. Undo" also mean "do not undo"?', a: 'Yes. The message is closed, and the action stays. But nothing may happen that would not have happened after waiting.' } }
         ]
       },
       {
@@ -134,7 +169,8 @@
       { wrong: '`pause()` for the mouse and `pause()` for the focus.', right: 'Collect the reasons in a set.' },
       { wrong: '`setTimeout(remove, Infinity)`.', right: 'Fires at once. No clock for messages that stay.' },
       { wrong: 'Creating the live region with the first message.', right: 'It must be there from the beginning, empty.' },
-      { wrong: 'Giving the toast the focus so that it is noticed.', right: 'Read it out, and offer a key.' }
+      { wrong: 'Giving the toast the focus so that it is noticed.', right: 'Read it out, and offer a key.' },
+      { wrong: 'Two toasts for one task: "Saving …" and "Saved".', right: 'One entry that changes its text and its kind. It keeps its place.' }
     ],
     say: [
       'I divide it: a store with list and clocks, a component that draws it, and two live regions with only the text. The store lies outside of React, so any code can call `toast`.',
@@ -146,7 +182,9 @@
       ['Would you take a library?', 'For real work gladly, if it can do live regions, pausing and the keyboard. I would test exactly these three.'],
       ['Where on the screen?', 'Below or above in the middle on phones, in a corner on large screens. Never over important buttons, and not over the keyboard of the phone.'],
       ['How does it work on the server?', '`useSyncExternalStore` needs a third function there that returns an empty list. It must always be the same one, not a new `[]` each time.'],
-      ['What if the texts come from the server?', 'Show them as text, never as HTML.']
+      ['What if the texts come from the server?', 'Show them as text, never as HTML.'],
+      ['How do you show a task that takes some time?', 'One toast that follows the promise: loading without a clock, then success with 5 seconds, or an error that stays.'],
+      ['How do you build swipe to dismiss?', 'Pointer events, `touch-action: pan-y`, the movement directly in the style. Far or fast enough means `remove(id)`. The close button always stays.']
     ],
     quiz: [
       ['Why does the list lie outside of React?', 'So that any code can send a message.'],
@@ -154,7 +192,8 @@
       ['Why do errors not count towards the three?', 'Otherwise three of them block the queue.'],
       ['When do the clocks run?', 'If the set of reasons is empty.'],
       ['Which role for "Saved"?', '`status`.'],
-      ['Does a toast take the focus?', 'Never.']
+      ['Does a toast take the focus?', 'Never.'],
+      ['When does the clock of a promise toast start?', 'When the result is there. As long as the task is running, the message stays.']
     ],
     takeaways: [
       'Store outside, picture inside.',

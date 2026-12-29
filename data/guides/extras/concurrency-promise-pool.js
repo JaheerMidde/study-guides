@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'A concurrency-limited promise pool (mapLimit)',
     concepts: ['async', 'promises', 'performance', 'algorithms'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can work through a long list of requests so that only a few run at the same time, and the results are still in the right order.',
     ask: ['Write **`mapLimit(items, limit, task)`**: at most `limit` tasks at once, results in the order of the items.', 'Why is it slower to work in **groups** with `Promise.all`?', 'What happens to the others if **one fails**?', 'What about an empty list, and a limit of 0?'],
     plain: 'You want to upload 200 pictures. One after the other takes too long, all at once overloads everything. How do you always upload exactly five?',
@@ -25,7 +25,9 @@
       need: 'The trick is surprising: you do not control the tasks, you start **workers**. Each worker takes the next task as soon as it has finished one. Five workers, so never more than five tasks.'
     },
     words: [
-      ['Concurrency', 'How many tasks are running at the same time.'], ['Limit', 'The highest allowed number.'], ['Pool', 'A fixed number of workers that share the work.'], ['Worker', 'Here: an async loop that takes one task after the other.'], ['In flight', 'Started, but not finished yet.'], ['Fail fast', 'Stop at the first error.'], ['Settle', 'A promise has ended, with success or with an error.'], ['AbortSignal', 'The sign for running tasks to stop.']
+      ['Concurrency', 'How many tasks are running at the same time.'], ['Limit', 'The highest allowed number.'], ['Pool', 'A fixed number of workers that share the work.'], ['Worker', 'Here: an async loop that takes one task after the other.'], ['In flight', 'Started, but not finished yet.'], ['Fail fast', 'Stop at the first error.'], ['Settle', 'A promise has ended, with success or with an error.'], ['AbortSignal', 'The sign for running tasks to stop.'],
+      ['Rate limit', 'So many calls **per time**, for example 10 per second.'],
+      ['Token bucket', 'A counter that refills slowly. Each call takes one token out of it.']
     ],
     big: [
       { stepper: 'pool' },
@@ -66,6 +68,23 @@
         ]
       },
       {
+        title: 'Follow the time',
+        body: [
+          'To explain a pool well, draw a line for each worker. Six tasks with the durations 3, 1, 1, 2, 1, 1 and two workers:',
+          { table: { title: 'Who works when?', head: ['Time', 'Worker A', 'Worker B'], rows: [
+            ['0 to 1', 'task 1', 'task 2'],
+            ['1 to 2', 'task 1', 'task 3'],
+            ['2 to 3', 'task 1', 'task 4'],
+            ['3 to 4', 'task 5', 'task 4'],
+            ['4 to 5', 'task 6', 'finished']
+          ] } },
+          'Nobody has planned this. Each worker simply takes the next number as soon as it is free. The one with the long task takes fewer, and the other takes more. This happens by itself.',
+          { play: { id: 'compare', title: 'Try it: groups against workers', task: 'Give the long task the last place in the list. Which one wins now, and by how much?', js: "const durations = [3, 1, 1, 2, 1, 1];\nfunction inGroups(list, size) {                          // each group waits for its slowest\n  let time = 0;\n  for (let i = 0; i < list.length; i += size) time += Math.max(...list.slice(i, i + size));\n  return time;\n}\nfunction withWorkers(list, count) {                      // who is free first takes the next one\n  const freeAt = Array(count).fill(0);\n  for (const d of list) {\n    const w = freeAt.indexOf(Math.min(...freeAt));\n    freeAt[w] += d;\n  }\n  return Math.max(...freeAt);\n}\nconsole.log('one after the other:', durations.reduce((a, b) => a + b));\nconsole.log('groups of 2:        ', inGroups(durations, 2));\nconsole.log('2 workers:          ', withWorkers(durations, 2));" } },
+          'And why does each result land in the right place, although task 3 is finished before task 1? Because the worker remembers its number: `results[i] = …`. The order in which things finish does not matter.',
+          { think: { q: 'What is the shortest possible time for these six tasks with very many workers?', a: '3, the duration of the longest one. More than six workers bring nothing.' } }
+        ]
+      },
+      {
         title: 'When one fails',
         body: [
           { word: ['Fail fast', 'If one task throws an error, `Promise.all` fails at once. But attention: the **other workers go on**, and start further tasks, although nobody needs the results any more.'] },
@@ -85,6 +104,25 @@
           { code: { label: 'at the beginning of the function', lang: 'js', src: "if (!(limit >= 1)) throw new RangeError('limit must be at least 1');" } },
           { demo: 1 },
           { think: { q: 'Why `!(limit >= 1)` and not `limit < 1`?', a: 'If somebody hands over `undefined` or `NaN`, every comparison is `false`. The form with `!` also catches this.' } }
+        ]
+      },
+      {
+        title: '"At the same time" is not "per second"',
+        body: [
+          'Many servers write in their rules: "at most 10 requests **per second**". A pool with a limit of 5 does not promise this. Two different things are limited:',
+          { table: { title: 'Two kinds of limit', head: ['', 'Concurrency', 'Rate'], rows: [
+            ['question', 'how many are running **now**?', 'how many begin **per second**?'],
+            ['analogy in the code', 'free places', 'a clock'],
+            ['protects', 'memory, connections', 'the rule of a service, costs'],
+            ['answer of the server if it is too much', 'becomes slow', '429, "Too Many Requests"']
+          ] } },
+          'Calculate it: with 5 places, and each request takes 100 milliseconds, you send 50 per second. If each takes 2 seconds, only 2.5 per second. So with the same pool you are far above or far below the rule, depending on how fast the server is.',
+          { word: ['Rate limit', 'So many calls per time. The server counts them, and refuses the rest.'] },
+          { word: ['Token bucket', 'The usual way to keep to it. A bucket holds, for example, 10 tokens. Each call takes one. Every 100 milliseconds a new one comes. If the bucket is empty, the call waits.'] },
+          { play: { id: 'bucket', title: 'Try it: five at once, then slowly', task: 'Set `size` to 1. What changes in the first line?', js: "function createBucket({ size, everyMs }) {\n  let tokens = size, last = 0;\n  return function startTime(now) {                       // when may this call begin?\n    tokens = Math.min(size, tokens + (now - last) / everyMs);   // refill for the time that has passed\n    last = now;\n    tokens -= 1;\n    return tokens >= 0 ? now : now + -tokens * everyMs;  // not enough: wait until the token is there\n  };\n}\nconst startTime = createBucket({ size: 3, everyMs: 100 });\nconsole.log(Array.from({ length: 7 }, () => startTime(0) + ' ms').join(', '));   // seven calls at once\nconsole.log('after a pause of 2 seconds:', startTime(2000) + ' ms');" } },
+          'The first three begin at once, because the bucket was full. After that one begins every 100 milliseconds. So short peaks are allowed, but on average the rule holds.',
+          'In real work you often need **both**: the bucket decides when a call may begin, and the pool decides how many are running. And if a 429 comes nevertheless, look at the header `Retry-After`. It says how many seconds you should wait.',
+          { think: { q: 'Three tabs of the same page are open. Each keeps to 10 per second. What does the server see?', a: '30 per second. A limit in the browser is only politeness. The real one is always on the server.' } }
         ]
       }
     ],
@@ -127,7 +165,8 @@
       ['How do you test that it is never more than the limit?', 'With a counter in the task: increase at the start, reduce at the end, and remember the highest value.'],
       ['How would you give the results as soon as they arrive?', 'With a callback per result, or as an async generator with `for await`.'],
       ['Would you use a package?', 'In a project yes: `p-limit` or `p-map` are small and tested. In an interview you show that you understand it.'],
-      ['Does the browser not have a limit of its own?', 'Yes, with HTTP/1.1 about six connections per server. With HTTP/2 there can be a hundred requests at once, so you must do it yourself.']
+      ['Does the browser not have a limit of its own?', 'Yes, with HTTP/1.1 about six connections per server. With HTTP/2 there can be a hundred requests at once, so you must do it yourself.'],
+      ['What is the difference between a concurrency limit and a rate limit?', 'The first limits how many run at the same moment, the second how many begin per second. With quick answers, a pool of 5 can still send 50 per second. For a rate I use a token bucket.']
     ],
     quiz: [
       ['When do the tasks of `Promise.all(items.map(task))` start?', 'At once, all of them, through `map`.'],
@@ -135,7 +174,8 @@
       ['What do the workers share?', 'The number of the next task.'],
       ['Why `results[i]` and not `push`?', 'So that the order of the items remains.'],
       ['What happens to the other workers after an error?', 'They go on, unless you stop them.'],
-      ['Does a pool make calculations faster?', 'No. It is still one thread.']
+      ['Does a pool make calculations faster?', 'No. It is still one thread.'],
+      ['The server says 429. Is a smaller pool always the right answer?', 'Not necessarily. 429 is about calls per time. Look at `Retry-After`, and use a rate limit.']
     ],
     takeaways: [
       'Start workers, not tasks.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Star Rating Widget (half stars, keyboard, read-only, form-ready)',
     concepts: ['react', 'forms', 'accessibility', 'radio group', 'pointer events', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '45 min', needs: ['Whole and half stars', 'Preview on hover', 'Arrow keys change the value', 'Read-only mode and form value'], hints: ['Use a group of radio buttons. Then the arrow keys and the form work without any code from you.', 'Keep the preview while hovering and the chosen value in two separate states.', 'The filled share of star number `n` is `min(1, max(0, value - (n - 1)))`.'] },
     goal: 'After this guide you can build a star rating with half stars that works with mouse, finger and keyboard and sends its value with a form.',
     ask: ['Whole stars only, or halves as well?', 'Can the rating be taken back?', 'Is it saved at once or with a form?', 'Is there also a display of the average?'],
@@ -66,6 +66,24 @@
         ]
       },
       {
+        title: 'What a radio group does for you',
+        body: [
+          'We have written ten `<input type="radio">` with the same `name`. What do you get for it? Compare it with what you would have to write yourself:',
+          { table: { title: 'Given by the browser', head: ['What', 'By hand it would be'], rows: [
+            ['only one is chosen', 'remove the others at each click'],
+            ['**one** stop for Tab, not ten', 'a roving tabindex'],
+            ['arrow keys go round and round', 'a key handler with a calculation'],
+            ['a screen reader says "4 stars, 8 of 10"', 'roles, names, positions'],
+            ['`required` works', 'an own check with a message'],
+            ['the value is sent with the form', 'a hidden field']
+          ] } },
+          'There is a detail that surprises many people: an arrow key does not only move, it **chooses at once**. So `change` fires at each step. For the picture this is nice, because one sees the stars grow. For saving it is a trap, as you will see later.',
+          'And where does Tab land? On the chosen one. If none is chosen, on the first (or with Shift+Tab on the last).',
+          { play: { id: 'group', title: 'Try it: arrow keys in a group of ten', task: 'What happens at 5 with "right"? Is this good for stars?', js: "const values = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];\nfunction arrow(value, key) {                              // what the browser does for you\n  const i = values.indexOf(value);                        // -1 if nothing is chosen\n  const step = key === 'right' ? 1 : -1;\n  if (i === -1) return step === 1 ? values[0] : values.at(-1);\n  return values[(i + step + values.length) % values.length];\n}\nlet v = null;\nfor (const key of ['right', 'right', 'right', 'left', 'left', 'left']) {\n  v = arrow(v, key);\n  console.log(key.padEnd(5), '->', v);\n}" } },
+          { think: { q: 'In the last step the value jumps from 0.5 to 5. Would you prevent it?', a: 'One could, with `preventDefault()` at the edge. But all radio groups behave like this, and people who use the keyboard know it. So I leave it.' } }
+        ]
+      },
+      {
         title: 'One formula for all stars',
         body: [
           'Each star needs a share between 0 (empty) and 1 (full). No ifs, just calculate:',
@@ -74,6 +92,26 @@
           { word: ['Decorative', 'The pictures get `aria-hidden="true"`. Everything important is already said by the radio buttons.'] },
           { word: ['Contrast', 'Pale gold on white is hard to see (contrast below 2). At least 3 is needed. A dark outline solves it.'] },
           { think: { q: 'Why is the same formula also good for an average of 4.3?', a: 'It does not know halves at all. Star 5 simply gets the share 0.3.' } }
+        ]
+      },
+      {
+        title: 'How does one draw half a star?',
+        body: [
+          'You know the share of a star, for example 0.5. How does it become a picture? Put two stars on top of each other. The lower one is grey, the upper one yellow. From the upper one you cut off the right part.',
+          { lines: { title: 'one star', lang: 'jsx', rows: [
+            ['function Star({ share }) {', 'A number between 0 and 1.'],
+            ['  return (', 'Two pictures in one box.'],
+            ['    <span className="star" aria-hidden="true">', 'Only decoration. The meaning is in the labels.'],
+            ['      <Shape className="empty" />', 'The grey star, always complete.'],
+            ['      <Shape className="full" style={{ clipPath: `inset(0 ${(1 - share) * 100}% 0 0)` }} />', 'Cut off from the right: with 0.5, one half of the width.'],
+            ['    </span>', 'The end of the box.'],
+            ['  );', 'The end of the picture.'],
+            ['}', 'The end.']
+          ] } },
+          '`clip-path: inset(top right bottom left)` cuts off from all four sides. With `inset(0 50% 0 0)` only the right half disappears. The element keeps its size, so nothing jumps.',
+          { play: { id: 'half', title: 'Try it: move the share', task: 'Change the grey to a very light one. Can you still see where an empty star is?', html: "<style>\n  .star { position: relative; display: inline-block; font-size: 64px; line-height: 1; }\n  .star span { display: block; }\n  .empty { color: #8a8a8a; }\n  .full { color: #b45f00; position: absolute; inset: 0; }\n</style>\n<div class=\"star\"><span class=\"empty\">★</span><span class=\"full\" id=\"full\">★</span></div>\n<p><label>Share <input type=\"range\" min=\"0\" max=\"100\" value=\"50\" id=\"r\"></label> <output id=\"o\">50 %</output></p>\n<script>\n  const draw = () => { full.style.clipPath = `inset(0 ${100 - r.value}% 0 0)`; o.textContent = r.value + ' %'; };\n  r.oninput = draw; draw();\n</script>" } },
+          'Why not two pictures, a "half star" and a "full star"? It works for halves. But for an average of 4.3 you would need a picture for each tenth.',
+          { think: { q: 'In a page from right to left, which side must be cut off?', a: 'The left one, because the stars fill from the right. So use a variable for the direction, or `inset-inline-end` on a box with `overflow: hidden`.' } }
         ]
       },
       {
@@ -131,7 +169,8 @@
       { wrong: 'One state for mouse and choice.', right: 'Two: preview and choice.' },
       { wrong: '`display: none` for the radio buttons.', right: 'Then the keyboard is gone. Hide them only from the eye.' },
       { wrong: '0 for "not rated".', right: '`null`.' },
-      { wrong: 'The average as a disabled input.', right: 'A picture with one sentence.' }
+      { wrong: 'The average as a disabled input.', right: 'A picture with one sentence.' },
+      { wrong: 'Saving at each `change`.', right: 'Each arrow key fires it. Wait a moment after the last change, then save once.' }
     ],
     say: [
       'A star rating is a choice of one out of ten values. So I build it on a radio group with `fieldset` and `legend`. Keyboard, screen reader and form then work from the beginning.',
@@ -143,7 +182,8 @@
       ['What do you test?', 'Tab and arrow keys change the value. The form contains it. Mouse over it changes only the picture. Removing gives `null` and leaves the focus in the group.'],
       ['How do you save it at once and nevertheless safely?', 'Show the new value at once, send after half a second. If the server refuses, go back to the last saved one and say why.'],
       ['How do you show it in a list with a hundred products?', 'Only the average, drawn on the server. The input component loads only on the product page.'],
-      ['Which other widgets are secretly radio buttons?', 'Many: choice of size or colour, tabs of a price table, a segmented control such as day/week/month.']
+      ['Which other widgets are secretly radio buttons?', 'Many: choice of size or colour, tabs of a price table, a segmented control such as day/week/month.'],
+      ['What do you get for free with radio buttons?', 'One stop for Tab, arrow keys, only one choice, the position in the speech, `required`, and the value in the form.']
     ],
     quiz: [
       ['Which HTML does a star rating consist of?', 'A group of radio buttons in a `fieldset`.'],
@@ -151,7 +191,8 @@
       ['What do the stars show?', 'The preview, or else the choice, or else 0.'],
       ['Which value does the form get?', 'Only the choice.'],
       ['Why not `display: none`?', 'Then one cannot reach the radio buttons with the keyboard.'],
-      ['How is an average read out?', 'As one picture: "4.3 of 5 stars".']
+      ['How is an average read out?', 'As one picture: "4.3 of 5 stars".'],
+      ['How many stops has a radio group with ten buttons for the Tab key?', 'One. Inside it one moves with the arrow keys.']
     ],
     takeaways: [
       'First ask what it really is.',

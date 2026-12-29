@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Dropdown Menu Button',
     concepts: ['react', 'accessibility', 'menu button', 'focus management', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '35 min', needs: ['Opens by click and keyboard', 'Arrow keys, Home, End and Escape', 'Closes on outside click', 'Focus returns to the button'], hints: ['Keep `open` in state, and hold a ref to the button and to the menu.', 'On opening, move the focus to the first item. On Escape and after a choice, move it back to the button.', 'Listen for `pointerdown` on the document while the menu is open. Ignore presses inside the wrapper.'] },
     goal: 'After this guide you can build a button that opens a menu, with the right keys and a focus that never gets lost.',
     ask: ['Build an **"Actions"** button that opens a menu: Edit, Copy, Delete.', 'Where is the **focus** when the menu opens, and where when it closes?', 'Which **keys** does the menu need?', 'How do you close it with a **click outside**?'],
@@ -26,7 +26,9 @@
       need: 'Showing and hiding is easy. The work lies in the **keyboard** and in the **focus**. This is exactly what is tested in an interview.'
     },
     words: [
-      ['Menu button', 'A button that opens a list of commands.'], ['role="menu"', 'Tells a screen reader: here are commands.'], ['role="menuitem"', 'One command in the menu.'], ['aria-expanded', 'Is it open or closed?'], ['aria-haspopup', 'The button opens a menu.'], ['Type-ahead', 'Press "d", and the focus jumps to "Delete".'], ['Click outside', 'Close when somebody presses somewhere else.'], ['Top layer', 'A layer above everything, never cut off.'], ['Disclosure', 'A button that shows normal content, such as links.']
+      ['Menu button', 'A button that opens a list of commands.'], ['role="menu"', 'Tells a screen reader: here are commands.'], ['role="menuitem"', 'One command in the menu.'], ['aria-expanded', 'Is it open or closed?'], ['aria-haspopup', 'The button opens a menu.'], ['Type-ahead', 'Press "d", and the focus jumps to "Delete".'], ['Click outside', 'Close when somebody presses somewhere else.'], ['Top layer', 'A layer above everything, never cut off.'], ['Disclosure', 'A button that shows normal content, such as links.'],
+      ['Context menu', 'The menu of the right mouse button or of a long press.'],
+      ['Virtual anchor', 'A point without an element, at which a menu is opened.']
     ],
     big: [
       { stepper: 'focus' },
@@ -66,6 +68,21 @@
         ]
       },
       {
+        title: 'Why not `useEffect`?',
+        body: [
+          'The guide uses `useLayoutEffect` here. The two hooks look the same. The difference is **when** they run:',
+          { ordered: ['React has changed the page. The menu is now in the DOM, but nobody has seen it yet.', '`useLayoutEffect` runs. The browser waits.', 'The browser paints. Now one sees the menu.', '`useEffect` runs.'] },
+          { table: { title: 'Which one?', head: ['Task', 'Hook', 'Why'], rows: [
+            ['move the focus into the menu', 'layout effect', 'otherwise the menu is visible for a moment without a focus, and a quick arrow key goes nowhere'],
+            ['measure and place it', 'layout effect', 'otherwise it flickers at the wrong place first'],
+            ['listen to clicks outside', 'effect', 'it does not matter if this begins a moment later'],
+            ['load data', 'effect', 'painting should not wait for it']
+          ] } },
+          'The price: everything in a layout effect delays the picture. So only quick things belong there, never a long calculation.',
+          { think: { q: 'You measure in `useEffect` and then set the position. What does the user see?', a: 'The menu appears at the top left for one picture, then it jumps to its place. This is the flicker.' } }
+        ]
+      },
+      {
         title: 'The keys in the menu',
         body: [
           { lines: { title: 'One function for all of them', lang: 'jsx', rows: [
@@ -88,6 +105,29 @@
           'The wrapper contains the button **and** the menu. This is important: if the button counted as "outside", `pointerdown` would close the menu, and the following `click` would open it again.',
           { demo: 1 },
           { think: { q: 'Why is the listener only there while the menu is open?', a: 'With 100 rows, 100 listeners would otherwise react to every click on the page.' } }
+        ]
+      },
+      {
+        title: 'The menu of the right mouse button',
+        body: [
+          'In a file list, a right click opens a menu for exactly this file. "Can your component do this too?" Nearly everything stays the same: roles, arrow keys, closing. Three things are different.',
+          { word: ['Context menu', 'The event `contextmenu` comes with a right click, with the menu key of a keyboard, with Shift+F10, and with a long press on many phones.'] },
+          '**First: the place.** There is no button to which the menu belongs. It opens at the mouse.',
+          { word: ['Virtual anchor', 'A point that you describe yourself: `event.clientX` and `event.clientY`. Your placing function treats it like a button with the size 0.'] },
+          '**Second: the edge.** Near the lower edge the menu must open upwards, and near the right edge to the left.',
+          { play: { id: 'corner', title: 'Try it: place it at the mouse', task: 'Click near the right edge: x = 950. What does the function do?', js: "function placeAt(x, y, menu, screen) {\n  const left = x + menu.width <= screen.width ? x : x - menu.width;      // enough room on the right?\n  const top = y + menu.height <= screen.height ? y : y - menu.height;    // enough room below?\n  return { left: Math.max(0, left), top: Math.max(0, top) };             // never outside\n}\nconst menu = { width: 200, height: 160 }, screen = { width: 1000, height: 600 };\nconsole.log('in the middle:', placeAt(300, 200, menu, screen));\nconsole.log('bottom right: ', placeAt(980, 590, menu, screen));\nconsole.log('narrow window:', placeAt(100, 50, menu, { width: 250, height: 600 }));" } },
+          '**Third: the focus.** After closing it goes back to the element on which was clicked, here the row of the file. So this row must be focusable, with `tabIndex={0}` or a button in it.',
+          { lines: { title: 'the event', lang: 'jsx', rows: [
+            ['<tr tabIndex={0} onContextMenu={event => {', 'The row can have the focus, and it listens to the right click.'],
+            ['  event.preventDefault();', 'The menu of the browser does not open.'],
+            ['  const byMouse = event.button === 2;', '2 is the right mouse button. With the keyboard it is another number.'],
+            ['  const box = event.currentTarget.getBoundingClientRect();', 'Where is the row on the screen?'],
+            ['  openAt(byMouse ? event.clientX : box.left + 20, byMouse ? event.clientY : box.bottom);', 'With the keyboard there is no useful mouse position. Then open below the row.'],
+            ['}}>', 'The cells of the row follow.']
+          ] } },
+          { callout: { kind: 'warn', title: 'Never the only way', paras: ['Many people do not know that a right click does something, and on an iPhone the event does not come in a web page. So each row also needs a visible "Actions" button with the same commands.'] } },
+          'And do not take the browser menu away everywhere. People need it for "Copy" and "Open in a new tab". So only on the rows, never on the whole page. With Shift and a right click, Firefox shows its own menu nevertheless.',
+          { think: { q: 'Somebody opens the context menu on row 3 and then right-clicks on row 7. What must happen?', a: 'The first menu closes and a new one opens at the second place, for file 7. The listener for clicks outside closes the first, because `pointerdown` comes before `contextmenu`.' } }
         ]
       },
       {
@@ -132,7 +172,8 @@
       { wrong: 'When closing, only `setOpen(false)`.', right: 'The focus would be lost. First back to the button.' },
       { wrong: 'After a click outside, the focus goes back to the button.', right: 'Then you take it away from where the person wanted to go.' },
       { wrong: 'The button counts as "outside".', right: 'Then it closes and opens again at once. Check the wrapper.' },
-      { wrong: '`role="menu"` for the navigation.', right: 'Links need no menu role. Use a disclosure.' }
+      { wrong: '`role="menu"` for the navigation.', right: 'Links need no menu role. Use a disclosure.' },
+      { wrong: 'Commands that are only in the context menu.', right: 'Offer the same ones on a visible button. Phones and many people do not know the right click.' }
     ],
     say: [
       'First I ask what is in it. These are commands, so I build a menu button. For links I would use a simple button with a list.',
@@ -143,7 +184,8 @@
       ['Why no state for the active item?', 'The focus is already this state. A second copy could differ from it.'],
       ['What would you test?', 'After each way of closing: where is the focus? And the arrow keys at both ends.'],
       ['A list with 200 rows and 200 menus: is that slow?', 'No. A closed menu renders only one button, and the listener is only there while it is open.'],
-      ['Why `pointerdown` and not `click`?', 'It closes at the moment of pressing, as on a normal computer. And it also works if the press ends in a scroll.']
+      ['Why `pointerdown` and not `click`?', 'It closes at the moment of pressing, as on a normal computer. And it also works if the press ends in a scroll.'],
+      ['How do you build a context menu from it?', 'The same menu, opened by `contextmenu` with `preventDefault()`, placed at the mouse position or below the row for the keyboard. After closing, the focus goes back to the row. And there is always a visible button too.']
     ],
     quiz: [
       ['Where does the focus go when the menu opens?', 'To the first item, with arrow up to the last one.'],
@@ -151,7 +193,8 @@
       ['And after a click outside?', 'It is not moved. Only close.'],
       ['Which `tabIndex` do the items have?', '-1, because the arrow keys move between them.'],
       ['What does `aria-expanded` say?', 'Whether the menu is open.'],
-      ['When is `role="menu"` wrong?', 'If the list contains links.']
+      ['When is `role="menu"` wrong?', 'If the list contains links.'],
+      ['Which event opens a context menu?', '`contextmenu`. It also comes with the menu key and Shift+F10, not only with the mouse.']
     ],
     takeaways: [
       'Commands: menu. Links: disclosure. Value: select.',

@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Traffic Light',
     concepts: ['react', 'state machines', 'timers', 'useEffect', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '20 min', needs: ['Cycles through the colours with its own time for each', 'Times come from data, not from if statements', 'Timers are cleaned up', 'The state is readable without colour'], hints: ['Describe the phases as data: name, duration and next phase.', 'Keep one value in state: the current phase.', 'Start one `setTimeout` per phase in an effect, and clear it in the cleanup.'] },
     goal: 'After this guide you can build a traffic light that changes by itself, and you know why the rules belong in data and not in if statements.',
     ask: ['Build a traffic light that shows **red, green and yellow**, each for **its own time**.', 'Where do the **times and the order** live, and how would you add a phase?', 'What happens to your **timer** when the component is removed, paused or run in StrictMode?', 'How does somebody who **cannot tell the colours apart** read the light?'],
@@ -70,6 +70,18 @@
         ]
       },
       {
+        title: 'How exact is `setTimeout`?',
+        body: [
+          '`setTimeout(f, 4000)` means: "not before 4 seconds". It does not mean "exactly after 4 seconds". To see why, look at how the browser works.',
+          'JavaScript has **one** thread, so it does one thing at a time. When the 4 seconds are over, the browser puts your function into a queue. It runs when everything before it is finished. If something takes 300 milliseconds, your light changes 300 milliseconds late.',
+          { play: { id: 'late', title: 'Try it: a busy page', task: 'Change 300 to 0 and then to 800. What happens to the lamp?', js: "const start = performance.now();\nconst since = () => Math.round(performance.now() - start) + ' ms';\n\nsetTimeout(() => console.log('the light changes after', since()), 200);   // wanted: after 200 ms\n\nconsole.log('busy work begins', since());\nwhile (performance.now() - start < 300) { /* 300 ms of hard work: nothing else can run */ }\nconsole.log('busy work ends  ', since());" } },
+          'For one light on a page this does not matter. But the delays **add up**, because each phase begins when the last one was late. After an hour, the light can be several seconds behind.',
+          'Three more facts that interviewers like to hear:',
+          { list: ['In a tab in the background, timers run at most once per second. After some minutes Chrome slows them down to once per minute.', 'The largest time is about 24.8 days (2,147,483,647 milliseconds). A larger number runs **at once**.', 'Timers inside timers get at least 4 milliseconds from the fifth level on, even if you write 0.'] },
+          { think: { q: 'Two lights stand next to each other and should always show the same. Is one timer per light a good idea?', a: 'No. Their delays differ, and after a while they drift apart. Use one state for both, or calculate the phase from the clock.' } }
+        ]
+      },
+      {
         title: 'Drawing the light',
         body: [
           { lines: { lang: 'jsx', rows: [
@@ -77,12 +89,30 @@
             ['  <span', 'One lamp.'],
             ['    key={colour}', 'The key for the list.'],
             ["    className={colour === phase ? `lamp ${colour}` : 'lamp'}", 'Only the active one gets its colour.'],
-            ['  />', ''],
+            ['  />', 'The lamp has no content, so the tag closes itself.'],
             ['))}', 'The end of the list.']
           ] } },
           'The order of the lamps (red, yellow, green) is **not** the order of the phases (red, green, yellow). So you need both: the table for time, and this list for the picture.',
           { play: { id: 'step', title: 'Try it: the machine without a timer', task: 'The function plays the light and adds up the time. Add a phase `both` (red and yellow together, 1 second) between red and green.', js: "const PHASES = {\n  red: { ms: 4000, next: 'green' },\n  green: { ms: 3000, next: 'yellow' },\n  yellow: { ms: 1000, next: 'red' }\n};\n\nlet phase = 'red';\nlet time = 0;\n\nfor (let i = 0; i < 6; i++) {\n  console.log(time / 1000 + 's', phase);\n  time += PHASES[phase].ms;\n  phase = PHASES[phase].next;\n}", solution: "const PHASES = {\n  red: { ms: 4000, next: 'both' },\n  both: { ms: 1000, next: 'green' },\n  green: { ms: 3000, next: 'yellow' },\n  yellow: { ms: 1000, next: 'red' }\n};\n\nlet phase = 'red';\nlet time = 0;\n\nfor (let i = 0; i < 6; i++) {\n  console.log(time / 1000 + 's', phase);\n  time += PHASES[phase].ms;\n  phase = PHASES[phase].next;\n}" } },
           { think: { q: 'How do you draw the phase `both`, in which two lamps are on?', a: "Give each phase a list: `lamps: ['red', 'yellow']`. In the drawing you ask `PHASES[phase].lamps.includes(colour)`." } }
+        ]
+      },
+      {
+        title: 'Two lights at a crossing',
+        body: [
+          'A popular follow-up question: "Now add a second light for the crossing street. Never may both be green."',
+          'Many people build two components with two timers and hope that they fit together. Better: it is still **one** machine. A phase simply describes both lights:',
+          { lines: { title: 'one table for both', lang: 'js', rows: [
+            ['const PHASES = {', 'Still one table.'],
+            ["  northGo:   { ms: 4000, north: 'green',  east: 'red',    next: 'northSlow' },", 'North drives, east waits.'],
+            ["  northSlow: { ms: 1000, north: 'yellow', east: 'red',    next: 'eastGo' },", 'North must stop.'],
+            ["  eastGo:    { ms: 4000, north: 'red',    east: 'green',  next: 'eastSlow' },", 'Now the other way round.'],
+            ["  eastSlow:  { ms: 1000, north: 'red',    east: 'yellow', next: 'northGo' },", 'Then from the beginning.'],
+            ['};', '"Both green" is in no row. So it cannot happen.']
+          ] } },
+          'This is the real gain of a state machine. You do not have to **check** that nothing forbidden happens. The forbidden state does not exist.',
+          { play: { id: 'safe', title: 'Try it: prove it', task: 'Add a phase `allRed` of 1 second before each green. Real lights do this.', js: "const PHASES = {\n  northGo:   { north: 'green',  east: 'red',    next: 'northSlow' },\n  northSlow: { north: 'yellow', east: 'red',    next: 'eastGo' },\n  eastGo:    { north: 'red',    east: 'green',  next: 'eastSlow' },\n  eastSlow:  { north: 'red',    east: 'yellow', next: 'northGo' },\n};\nconst seen = new Set();\nlet phase = 'northGo';\nwhile (!seen.has(phase)) {                       // until we are back at a phase that we know\n  seen.add(phase);\n  const { north, east, next } = PHASES[phase];\n  const danger = north !== 'red' && east !== 'red';\n  console.log(phase.padEnd(10), north.padEnd(7), east.padEnd(7), danger ? 'DANGER' : 'safe');\n  phase = next;\n}\nconsole.log('phases reached:', seen.size, 'of', Object.keys(PHASES).length);" } },
+          { think: { q: 'What does the last line of the output tell you?', a: 'Whether every phase can be reached. If it said 3 of 4, one row would be in the table that nobody ever uses, probably because of a typing mistake in `next`.' } }
         ]
       },
       {
@@ -171,7 +201,8 @@
       ['How do you add red and yellow together?', 'A new phase in the table, and each phase gets a list of the lamps that are on.'],
       ['How does it continue exactly after a pause?', 'I remember when the phase ends. At the pause I store the remaining time, and start the next timer with it.'],
       ['How do you make two lights that take turns?', 'One state for the whole crossing, with phases such as "A green, B red". Two separate lights could both become green.'],
-      ['When would you use a library such as XState?', 'When there are many states with many transitions, and other people should be able to see them as a drawing. Not for three phases.']
+      ['When would you use a library such as XState?', 'When there are many states with many transitions, and other people should be able to see them as a drawing. Not for three phases.'],
+      ['Two lights at a crossing: how do you make sure that both are never green?', 'One machine for both. Each phase says the colour of both lights, and no phase has two greens. So the wrong state does not exist.']
     ],
     quiz: [
       ['How many states does the simple light need?', 'One: the name of the phase.'],
@@ -179,7 +210,8 @@
       ['What belongs in the table for each phase?', 'Duration, next phase, and the word.'],
       ['How do you pause it in the effect?', '`if (paused) return;`, and `paused` in the list.'],
       ['Why is `PHASES` outside of the component?', 'So that it is the same object at each render.'],
-      ['How do you test it without waiting?', 'With fake timers.']
+      ['How do you test it without waiting?', 'With fake timers.'],
+      ['Does `setTimeout(f, 1000)` run after exactly one second?', 'No, not **before** one second. If the page is busy or the tab is in the background, it runs later.']
     ],
     takeaways: [
       'Rules as data, code only reads them.',

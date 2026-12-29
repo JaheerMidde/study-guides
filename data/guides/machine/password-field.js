@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Password Field (show/hide, rules, strength)',
     concepts: ['react', 'forms', 'accessibility', 'security', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '25 min', needs: ['Show and hide button', 'Live list of rules', 'Strength shown with text, not only colour', 'Focus stays in the field when toggling'], hints: ['You need two states: the text, and whether it is visible. Calculate the rules from the text.', 'The show button needs `type="button"`, or it submits the form.', 'Connect the rules to the field with `aria-describedby`, and allow pasting.'] },
     goal: 'After this guide you can build a password field with a show button and a live list of rules, and you know which rules make sense today.',
     ask: ['Build a password field with a **show and hide** button, a **live list of rules** and a **strength** shown in words.', 'Where does the **focus** go when somebody presses Show?', 'Which **rules** should a password really have today?', 'What must the **server** still do?'],
@@ -24,7 +24,8 @@
       need: 'Two topics come together here: a good form and security. The most important rule comes first: a password belongs in the field and in the request, and nowhere else.'
     },
     words: [
-      ['type="password"', 'The browser shows dots in place of the letters.'], ['Password manager', 'A program that creates, stores and fills in passwords.'], ['autocomplete', 'Tells the browser what the field is for.'], ['Focus', 'Where the cursor is.'], ['aria-pressed', 'Says whether a button is pressed in.'], ['Blocklist', 'A list of passwords that everybody knows, such as "password123".'], ['Hash', 'A calculated value from which nobody can get back to the password.']
+      ['type="password"', 'The browser shows dots in place of the letters.'], ['Password manager', 'A program that creates, stores and fills in passwords.'], ['autocomplete', 'Tells the browser what the field is for.'], ['Focus', 'Where the cursor is.'], ['aria-pressed', 'Says whether a button is pressed in.'], ['Blocklist', 'A list of passwords that everybody knows, such as "password123".'], ['Hash', 'A calculated value from which nobody can get back to the password.'],
+      ['getModifierState', 'Asks a key event whether a key such as Caps Lock is switched on.']
     ],
     big: [
       'You need two pieces of state: the text, and whether it is visible. Everything else is calculated:',
@@ -61,7 +62,7 @@
             ['  type="button"', '**Important.** Without it, the click would send the form.'],
             ['  aria-pressed={show}', 'On or off.'],
             ['  onClick={() => setShow(!show)}', 'Switch over.'],
-            ['>', ''],
+            ['>', 'The opening tag ends here. The text of the button follows.'],
             ['  Show password', 'Always the same text.'],
             ['</button>', 'The end.']
           ] } },
@@ -69,6 +70,27 @@
           'This is prevented by one line on the button: `onMouseDown={e => e.preventDefault()}`. The mouse then no longer takes the focus. With the Tab key you still reach the button normally.',
           { play: { id: 'show', title: 'Try it', run: true, height: 120, task: 'Type something, click on the button and type on. Then remove the comment signs in front of the `mousedown` line and try it again.', html: "<label for=\"p\">Password</label>\n<input id=\"p\" type=\"password\" autocomplete=\"off\">\n<button type=\"button\" aria-pressed=\"false\">Show password</button>\n\n<script>\nconst field = document.querySelector('#p');\nconst button = document.querySelector('button');\n\n// button.addEventListener('mousedown', e => e.preventDefault());\n\nbutton.addEventListener('click', () => {\n  const show = field.type === 'password';\n  field.type = show ? 'text' : 'password';\n  button.setAttribute('aria-pressed', show);\n});\n</script>", solution: "<label for=\"p\">Password</label>\n<input id=\"p\" type=\"password\" autocomplete=\"off\">\n<button type=\"button\" aria-pressed=\"false\">Show password</button>\n\n<script>\nconst field = document.querySelector('#p');\nconst button = document.querySelector('button');\n\nbutton.addEventListener('mousedown', e => e.preventDefault());\n\nbutton.addEventListener('click', () => {\n  const show = field.type === 'password';\n  field.type = show ? 'text' : 'password';\n  button.setAttribute('aria-pressed', show);\n});\n</script>" } },
           { think: { q: 'Why not two texts, "Show" and "Hide", **and** `aria-pressed`?', a: 'Then the user hears "Hide password, pressed". Is it now visible or not? Choose one of the two ways.' } }
+        ]
+      },
+      {
+        title: '"Caps Lock is on"',
+        body: [
+          'Somebody types the password, and it is wrong three times. The reason: **Caps Lock** is on, so everything is written in capitals. In a hidden field one cannot see it. A small hint saves a lot of trouble.',
+          'You cannot ask the browser at any time whether Caps Lock is on. But each key event knows it:',
+          { word: ['getModifierState', "A function of a keyboard event. `event.getModifierState('CapsLock')` gives `true` if Caps Lock is switched on at this moment."] },
+          { lines: { title: 'the hint', lang: 'jsx', rows: [
+            ['const [caps, setCaps] = useState(false);', 'Is it on? We learn it with the first key.'],
+            ['function look(event) {', 'Runs for each key.'],
+            ["  setCaps(event.getModifierState?.('CapsLock') ?? false);", '`?.` because a password manager can send events that do not have this function.'],
+            ['}', 'The end.'],
+            ['<input onKeyDown={look} onKeyUp={look} onBlur={() => setCaps(false)} />', 'Both events. After leaving the field the hint is not needed any more.'],
+            ["<p role=\"status\">{caps ? 'Caps Lock is on' : ''}</p>", 'The area is always there. Only the text changes, so it is read out once.']
+          ] } },
+          'Why `keydown` **and** `keyup`? When somebody presses Caps Lock itself, some systems change the state only after the key is released. With both events the hint disappears at once.',
+          { play: { id: 'caps', title: 'Try it: type with Caps Lock', task: 'Switch Caps Lock on and type. Then switch it off while the cursor is in the field.', html: "<label>Password <input type=\"password\" id=\"p\"></label>\n<p id=\"hint\" role=\"status\"></p>\n<script>\n  const hint = document.querySelector('#hint');\n  const look = event => {\n    const on = event.getModifierState && event.getModifierState('CapsLock');\n    hint.textContent = on ? 'Caps Lock is on' : '';\n  };\n  p.addEventListener('keydown', look);\n  p.addEventListener('keyup', look);\n  p.addEventListener('blur', () => { hint.textContent = ''; });\n</script>" } },
+          'Three limits: before the first key you know nothing. On a phone there is no Caps Lock key, so the hint never appears, and that is right. And Safari on a Mac already shows a small arrow of its own in the field.',
+          'It is a **hint** and not an error. Somebody may want capitals. So no red, and never block anything.',
+          { think: { q: 'Why not compare the typed letter: if it is a capital and Shift is not pressed, Caps Lock is on?', a: 'People did this earlier. It fails for numbers and for writing systems without capitals, and on some keyboards. `getModifierState` asks directly.' } }
         ]
       },
       {
@@ -113,6 +135,18 @@
         ]
       },
       {
+        title: 'How long does guessing take?',
+        body: [
+          'Why does length help more than special characters? Calculate it. An attacker with a stolen list of hashes tries out passwords, billions per second. How many are possible?',
+          'The formula is: number of possible characters, to the power of the length. With 26 small letters and length 8 this is `26 ** 8`.',
+          { play: { id: 'guess', title: 'Try it: count the possibilities', task: 'Compare 8 characters of all kinds with 15 small letters. Then change the speed to 10,000 per second, as with a slow hash.', js: "const perSecond = 10_000_000_000;               // a strong computer and a fast hash\nconst cases = [\n  ['8 small letters       ', 26, 8],\n  ['8 of all characters   ', 94, 8],\n  ['12 small letters      ', 26, 12],\n  ['15 small letters      ', 26, 15],\n  ['4 words of 7776 words ', 7776, 4],\n];\nfor (const [name, signs, length] of cases) {\n  const seconds = signs ** length / perSecond / 2;           // on average, half of them\n  const days = seconds / 86400;\n  console.log(name, days < 1 ? (seconds / 60).toFixed(1) + ' minutes' : Math.round(days).toLocaleString('en') + ' days');\n}" } },
+          'You see two things. Every further character **multiplies** the time. And special characters help only a little, because they make the base larger, not the power.',
+          'But this calculation is only true for passwords that are really random. "Password1!" has 10 characters and is guessed in the first second, because it is on every list. That is why the blocklist is so important.',
+          'And you see why the server uses a **slow** hash, such as Argon2 or bcrypt. If one attempt takes a tenth of a second and not a billionth, stealing the list is worth much less.',
+          { think: { q: 'Why is it "on average, half of them"?', a: 'Sometimes the right one comes at the beginning, sometimes at the end. On average the attacker must try half of all possibilities.' } }
+        ]
+      },
+      {
         title: 'Screen reader, sending and the server',
         body: [
           { ordered: ['Connect the list with the field: `aria-describedby`. Then the rules are read aloud **before** typing.', 'Do not announce every tick. Say only once, after a pause, how many rules are still missing.', 'Set `aria-invalid` only after the first attempt to send. Otherwise the field is "invalid" before anybody has typed.', 'At sending: if a rule is missing, put the focus into the field.'] },
@@ -152,7 +186,8 @@
       { wrong: 'Forbidding to paste.', right: 'This hurts password managers. Allow it.' },
       { wrong: '"One capital, one number, one special character".', right: 'Length and a blocklist help more.' },
       { wrong: 'Writing the password into the console or into `localStorage` for testing.', right: 'Never. It belongs only in the field and in the request.' },
-      { wrong: 'The page checks it, so the server does not have to.', right: 'Anybody can go past your page. The server checks everything again.' }
+      { wrong: 'The page checks it, so the server does not have to.', right: 'Anybody can go past your page. The server checks everything again.' },
+      { wrong: 'A red error "Caps Lock is on".', right: 'It is only a hint. Some people want capitals. Show it calmly, and never block.' }
     ],
     say: [
       'I keep the text and a show flag in the state. The button changes the type between password and text. It has type button, aria-pressed and a fixed name, and with preventDefault on mousedown the cursor stays in the field.',
@@ -163,7 +198,9 @@
       ['Why does the focus matter so much with the show button?', 'People click on it in the middle of typing. If the cursor is gone, the next letters go nowhere.'],
       ['Should the list turn red while typing?', 'No. Missing is not wrong at this moment. I show errors only after the first attempt to send.'],
       ['What is the difference at the login page?', '`autocomplete="current-password"`, no list of rules, and in case of an error only "Email or password is wrong", so that nobody finds out which accounts exist.'],
-      ['How do you test it?', 'Find the field by its label, type, look at the rules, press Show and check the type, and that the form was not sent by it.']
+      ['How do you test it?', 'Find the field by its label, type, look at the rules, press Show and check the type, and that the form was not sent by it.'],
+      ['How do you notice that Caps Lock is on?', "With `event.getModifierState('CapsLock')` at `keydown` and `keyup`. Before the first key I cannot know it."],
+      ['Why is length better than special characters?', 'Each further character multiplies the number of possibilities. A larger set of characters only makes the base a little larger.']
     ],
     quiz: [
       ['What does the show button change?', 'The `type` of the field.'],
@@ -171,7 +208,8 @@
       ['Why `type="button"` on the show button?', 'Otherwise it sends the form.'],
       ['Which rule helps the most?', 'Length.'],
       ['When do you set `aria-invalid`?', 'After the first attempt to send, if something is missing.'],
-      ['How does the server store the password?', 'As a slow hash, for example with Argon2id.']
+      ['How does the server store the password?', 'As a slow hash, for example with Argon2id.'],
+      ['When does the page learn whether Caps Lock is on?', 'With the first key event in the field. It cannot ask before.']
     ],
     takeaways: [
       'Two states: text and visible. Calculate the rules.',
@@ -233,7 +271,8 @@
       ['MDN: the autocomplete attribute', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete'],
       ['MDN: spellcheck, security and privacy', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/spellcheck'],
       ['MDN: aria-invalid', 'https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-invalid'],
-      ['zxcvbn-ts: documentation', 'https://zxcvbn-ts.github.io/zxcvbn/']
+      ['zxcvbn-ts: documentation', 'https://zxcvbn-ts.github.io/zxcvbn/'],
+      ['MDN: KeyboardEvent.getModifierState()', 'https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/getModifierState']
     ],
     portal: { good: ['Input type follows a `show` flag; `type="button"` toggle with `aria-pressed`; rules derived from the value; `aria-describedby`, and `aria-invalid` only after a try; `new-password`.', 'Length and a blocklist instead of symbol rules, paste allowed, never logged, server checks again and hashes with Argon2id.'], code: { lang: 'jsx', tags: ['react', 'forms', 'security'], src: '<input type={show ? \'text\' : \'password\'} autoComplete="new-password"\n  aria-describedby={rulesId} aria-invalid={tried && !ok} />\n<button type="button" aria-pressed={show}\n  onMouseDown={e => e.preventDefault()} onClick={toggle}>Show password</button>' } },
   });

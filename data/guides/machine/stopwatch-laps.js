@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Stopwatch (start, pause, reset, laps)',
     concepts: ['react', 'timers', 'useRef', 'requestAnimationFrame', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '30 min', needs: ['Start, pause, reset and laps', 'Correct time even if the tab was in the background', 'Timer stops when the component is removed', 'Readable time format'], hints: ['Do not count ticks. Store when the watch was started, and how much time was collected before.', 'The time is `banked + (now - startedAt)`.', 'Use `requestAnimationFrame` only to render again, and cancel it in the cleanup of the effect.'] },
     goal: 'After this guide you can build a stopwatch that is right even after ten minutes in the background, and explain why most first solutions are not.',
     ask: ['Build a stopwatch with **start, pause, reset and laps**.', 'Why does adding 10 to a counter every 10 milliseconds give a **wrong time**?', 'Where do you keep the start time: in **state** or in a **ref**?', 'How do you show the time of **each lap**, and mark the fastest and the slowest?'],
@@ -66,6 +66,24 @@
         ]
       },
       {
+        title: 'Which clock?',
+        body: [
+          'JavaScript has two clocks. Both give milliseconds, but they are made for different things.',
+          { table: { title: 'Two clocks', head: ['', '`Date.now()`', '`performance.now()`'], rows: [
+            ['counts from', '1 January 1970', 'the opening of the page'],
+            ['can jump', '**yes**: if somebody changes the time, or the computer corrects its clock over the internet', 'no, it only runs forwards'],
+            ['after a reload', 'goes on', 'begins at 0 again'],
+            ['precision', 'whole milliseconds', 'parts of a millisecond'],
+            ['good for', 'dates, "when did it happen?"', 'measuring, "how long did it take?"']
+          ] } },
+          'A computer clock is never exact. It compares itself with a time server from time to time and is then moved, by a few milliseconds or by some seconds. If this happens during a race, `Date.now()` would give a wrong time, perhaps even a negative one.',
+          { play: { id: 'jump', title: 'Try it: the clock is corrected', task: 'Set the correction to `+60000`. Which mistake would nobody notice?', js: "let real = 0;                                   // the time that really passes\nlet correction = 0;                             // what the computer changes in its clock\nconst dateNow = () => 1_700_000_000_000 + real + correction;\nconst perfNow = () => real;                     // knows nothing about corrections\n\nconst startA = dateNow(), startB = perfNow();\nreal += 5000;                                   // 5 seconds pass\ncorrection = -7000;                             // the computer puts its clock back by 7 seconds\nconsole.log('with Date.now():       ', dateNow() - startA, 'ms');\nconsole.log('with performance.now():', perfNow() - startB, 'ms');" } },
+          'Two details for the difficult questions. Browsers make `performance.now()` a little less exact on purpose, for example in steps of 0.1 milliseconds. Otherwise a page could measure other programs and guess secrets.',
+          'And while a laptop **sleeps**, the clock stands still in some systems and runs on in others. If a stopwatch must be right after an hour of sleep, `Date.now()` is the safer choice.',
+          { think: { q: 'You want to show when a lap was made: "at 14:32". Which clock?', a: '`Date.now()` or `new Date()`. `performance.now()` knows no time of day.' } }
+        ]
+      },
+      {
         title: 'Drawing it',
         body: [
           { word: ['requestAnimationFrame', 'Fits better than an interval: it runs about 60 times per second, and stops in the background. That is fine, because we do not count.'] },
@@ -76,11 +94,27 @@
             ['  let frame = requestAnimationFrame(function tick() {', 'Before the next picture:'],
             ['    setNow(performance.now());', 'look at the clock, so React draws,'],
             ['    frame = requestAnimationFrame(tick);', 'and order the next picture.'],
-            ['  });', ''],
+            ['  });', 'The end of the function `tick`. From here on it calls itself again and again.'],
             ['  return () => cancelAnimationFrame(frame);', 'Pause or component gone: stop.'],
             ['}, [startedAt]);', 'Only when it starts or stops.']
           ] } },
           { think: { q: 'What happens without `cancelAnimationFrame`?', a: 'After a pause, the drawing goes on for nothing. After each new start there is one more loop, and the page gets slower and slower.' } }
+        ]
+      },
+      {
+        title: 'What happens in one picture',
+        body: [
+          '`requestAnimationFrame` sounds complicated, but it says only one thing: "Call me **just before** you draw the next picture."',
+          'A normal screen draws 60 pictures per second, so one every 16.7 milliseconds. New ones draw 120. In each of these short moments the same happens:',
+          { ordered: ['The browser calls all functions that are waiting for the next picture. Yours calls `setNow`.', 'React draws the component and changes one text in the page.', 'The browser calculates and paints the picture.', 'Your function has asked for the next picture again. So it goes on.'] },
+          { table: { title: 'Timer or picture?', head: ['', '`setInterval(f, 10)`', '`requestAnimationFrame(f)`'], rows: [
+            ['calls per second', 'up to 100', 'as many as the screen shows'],
+            ['work for nothing', 'yes: 40 of 100 numbers are never seen', 'no'],
+            ['tab in the background', 'about once per second', '**stands still**'],
+            ['good for', 'things without a picture', 'everything that moves']
+          ] } },
+          '"Stands still in the background" would be terrible for a watch that **counts**. For ours it does not matter: when you come back, it looks at the clock, and the number is right at once.',
+          { think: { q: 'Why must the function ask for the next picture each time?', a: '`requestAnimationFrame` calls only once. This is good: if you stop asking, everything stops by itself.' } }
         ]
       },
       {
@@ -151,7 +185,8 @@
       ['Why `performance.now()` and not `Date.now()`?', 'It never jumps when the system time is corrected. For something that must survive a reload, I need `Date.now()`.'],
       ['How do you test it?', 'With fake timers that also replace the clock: press Start, move the clock by 5 seconds, press Pause, move it by a minute, and check that it still shows 5 seconds.'],
       ['How do you prevent the laps from rendering each time?', 'I put the time into a small component of its own, or wrap the list in `memo`.'],
-      ['Would `setInterval` with 100 ms also be fine?', 'For drawing, yes, if I still calculate from the clock. It is even cheaper, if tenths of a second are enough.']
+      ['Would `setInterval` with 100 ms also be fine?', 'For drawing, yes, if I still calculate from the clock. It is even cheaper, if tenths of a second are enough.'],
+      ['`Date.now()` or `performance.now()`?', 'For measuring `performance.now()`, because it never jumps when the computer corrects its time. For a time of day, or after a reload, `Date.now()`.']
     ],
     quiz: [
       ['Which two numbers does the stopwatch need?', 'The start time and the time collected so far.'],
@@ -159,7 +194,8 @@
       ['What happens to `setInterval` in a background tab?', 'It is slowed down to once a second or less.'],
       ['How do you know whether the watch is running?', '`startedAt !== null`.'],
       ['Totals of 4, 9 and 12 seconds. How long was lap 3?', '3 seconds.'],
-      ['What does the cleanup of the effect do?', '`cancelAnimationFrame`.']
+      ['What does the cleanup of the effect do?', '`cancelAnimationFrame`.'],
+      ['The tab is in the background for five minutes while the watch runs. Is the time right afterwards?', 'Yes. Nothing was drawn, but the time is calculated from the clock and not counted.']
     ],
     takeaways: [
       'Do not count, look at the clock.',

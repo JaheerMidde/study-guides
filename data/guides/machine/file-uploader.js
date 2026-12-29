@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'File Uploader (drop zone, validation, concurrent queue, progress, cancel/retry)',
     concepts: ['react', 'files', 'drag and drop', 'concurrency', 'XMLHttpRequest', 'accessibility', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '75 min', needs: ['Drop zone and file button', 'Type and size checks with clear messages', 'A few uploads at a time, with progress', 'Cancel and retry for each file'], hints: ['Give each file its own record: id, name, status and progress.', 'Write a function `next()` that starts waiting files while fewer than three are running. Call it in the `finally` of each upload.', '`fetch` cannot report upload progress in every browser. `XMLHttpRequest` can, with `upload.onprogress`.'] },
     goal: 'After this guide you can build an upload with drop zone, checks, a queue of three, progress, cancelling and trying again.',
     ask: ['Which files, how large, how many?', 'How many at the same time?', 'Should failed ones be tried again automatically?', 'Does the server take them itself, or a storage service?'],
@@ -41,10 +41,10 @@
           { lines: { title: 'The button', lang: 'jsx', rows: [
             ['<label htmlFor={id}>Choose photos</label>', 'A name for it.'],
             ['<input id={id} type="file" multiple accept="image/*"', 'Several, only pictures.'],
-            ['  onChange={e => {', ''],
+            ['  onChange={e => {', 'Runs as soon as somebody has chosen files.'],
             ['    add([...e.target.files]);', 'Copy the list, because …'],
             ["    e.target.value = '';", '… this empties it. Otherwise choosing the **same** file twice gives no event.'],
-            ['  }} />', '']
+            ['  }} />', 'The end of the function and of the tag.']
           ] } },
           { word: ['File', 'Each entry has `name`, `size` in bytes, and `type`, for example `image/png`.'] },
           { think: { q: 'After an error somebody chooses the same photo once more, and nothing happens. Why?', a: 'The value of the field has not changed, so there is no `change`. Therefore empty it each time.' } }
@@ -67,6 +67,17 @@
           { play: { id: 'queue', title: 'Try it: never more than two', wait: 900, js: "const LIMIT = 2;\nlet waiting = [], running = 0, most = 0;\nconst send = ms => new Promise((ok, no) => setTimeout(ms < 0 ? no : ok, Math.abs(ms)));\n\nfunction next() {\n  while (running < LIMIT && waiting.length) run(waiting.shift());\n}\nasync function run([name, ms]) {\n  running++; most = Math.max(most, running);\n  try { await send(ms); console.log(name, 'done'); }\n  catch { console.log(name, 'failed'); }\n  finally { running--; next(); }                  // free in every case!\n}\nwaiting = [['A', 300], ['B', -50], ['C', 80], ['D', 60]];\nnext();\nsetTimeout(() => console.log('most at the same time:', most), 600);", task: 'Move `running--; next()` from `finally` to the end of `try`. What happens after B?' } },
           { stepper: 'places' },
           { think: { q: 'Why not in groups of three with `Promise.all`?', a: 'Then the whole group waits for its slowest one. A single large photo holds up two free places.' } }
+        ]
+      },
+      {
+        title: 'Why three at once and not twenty?',
+        body: [
+          'If one upload is good, are twenty at once not better? Your line has a fixed speed. Twenty files **share** it. None is finished earlier, but all are half finished for a long time:',
+          { play: { id: 'share', title: 'Try it: how long until something is there?', task: 'Set `limit` to 1. When is the first one finished? And what speaks against 1?', js: "const files = 12, sizeMB = 5, line = 2;                    // 12 files of 5 MB, the line sends 2 MB per second\nfunction finishTimes(limit) {\n  const times = [];\n  for (let done = 0; done < files; done += limit) {\n    const n = Math.min(limit, files - done);\n    const start = times.at(-1) ?? 0;\n    for (let i = 0; i < n; i++) times.push(start + n * sizeMB / line);   // n files share the line\n  }\n  return times;\n}\nfor (const limit of [1, 3, 12]) {\n  const t = finishTimes(limit);\n  console.log('limit', String(limit).padStart(2), '| first finished after', t[0], 's | all after', t.at(-1), 's');\n}" } },
+          'The end is always at 30 seconds. But with a limit of 12, **nothing** is finished for 30 seconds. If the train goes into a tunnel after 20 seconds, everything is lost.',
+          'Why not 1, then? Between two files the line is idle for a moment, because each request has to be sent and answered first. With small files this counts a lot. Three is a good middle.',
+          'There is also a limit of the browser: with the older HTTP/1.1 at most six connections to one server at the same time. If six uploads run, your page cannot even load a picture any more.',
+          { think: { q: 'With one very large file, does the queue help?', a: 'No. For that one cuts it into pieces. Then a break costs only the last piece.' } }
         ]
       },
       {
@@ -98,6 +109,46 @@
           { play: { id: 'count', title: 'Try it: why it flickers', js: "const events = ['enter zone', 'enter text', 'leave zone', 'enter zone', 'leave text', 'leave zone'];\nlet simple = false, depth = 0;\nfor (const e of events) {\n  if (e.startsWith('enter')) { simple = true; depth++; } else { simple = false; depth--; }\n  console.log(e.padEnd(11), '| simple:', simple ? 'on ' : 'OFF', '| counted:', depth > 0 ? 'on' : 'off');\n}", task: 'At which line is the simple version wrong, although the mouse is still over the zone?' } },
           { demo: 1 },
           { think: { q: 'What does a screen reader user get from the drop zone?', a: 'Nothing, and that is all right: the button beside it does the same. But the progress must be announced, briefly: "3 of 5 uploaded". Not every percent.' } }
+        ]
+      },
+      {
+        title: 'Paste a picture',
+        body: [
+          'You make a screenshot and press Ctrl+V. In a chat this is the most common way to send a picture. It costs only a few lines, because the clipboard has the same shape as dropping: a list of files.',
+          { lines: { title: 'from the clipboard', lang: 'jsx', rows: [
+            ['function onPaste(event) {', 'Runs at Ctrl+V, if the focus is inside the box.'],
+            ['  const files = [...event.clipboardData.files];', 'Files or pictures in the clipboard. With normal text the list is empty.'],
+            ['  if (files.length === 0) return;', 'Text: let the browser paste it as usual.'],
+            ['  event.preventDefault();', "Otherwise the picture's name could be pasted as text too."],
+            ['  add(files.map(nameIt));', 'The same function as for the button and for dropping.'],
+            ['}', 'The end.']
+          ] } },
+          'Two small things. Every screenshot has the same name, `image.png`. Give it one with the time, otherwise five equal names stand in the list. And the check for size and kind runs here as well, because all three ways end in `add`.',
+          { play: { id: 'name', title: 'Try it: give screenshots a name', task: 'What happens with two pictures in the same second? Repair it.', js: "const nameIt = (file, now = new Date('2026-12-29T14:05:09')) => {\n  if (file.name !== 'image.png') return file;                      // a real file keeps its name\n  const stamp = now.toISOString().slice(0, 19).replace(/[T:]/g, '-');\n  return { ...file, name: `screenshot-${stamp}.png` };             // in the browser: new File([file], name, { type: file.type })\n};\nconsole.log(nameIt({ name: 'image.png' }).name.replace(/\\d\\d-\\d\\d-\\d\\d\\.png/, '…'));\nconsole.log(nameIt({ name: 'invoice.pdf' }).name);" } },
+          'Where do you listen? On the box of the uploader, if it can have the focus. Or on the whole document, if the page has only this one task. But then look whether somebody is writing in a text field at the moment, and do not take the text away from them.',
+          { think: { q: 'Somebody copies a picture on a web page and pastes it. Is it a file?', a: 'Usually yes, the browser puts the picture itself into the clipboard. Some pages add HTML with the address too. Take the file, and ignore the address, because you do not know whether you may load it.' } }
+        ]
+      },
+      {
+        title: 'Choose a whole folder',
+        body: [
+          'Two ways lead to a folder: a button, and dropping.',
+          '**The button** gets one attribute. The name begins with `webkit`, but since August 2025 the current versions of all large browsers know it:',
+          { lines: { title: 'a folder', lang: 'jsx', rows: [
+            ['<input type="file" webkitdirectory="" onChange={e => add([...e.target.files])} />', 'Now one can only choose folders. You get **all** files in it, also those in the folders below, as one flat list.'],
+            ['file.webkitRelativePath', 'The way to the file: `photos/summer/sea.jpg`. With it you can build the folders again.']
+          ] } },
+          'So you need two buttons, "Choose files" and "Choose folder". One button cannot do both.',
+          '**Dropping** is more difficult. If somebody drops a folder, `dataTransfer.files` contains one strange entry without content. You have to open the folder yourself. The function for this has a long name, and it reads **at most 100** entries at once:',
+          { play: { id: 'folder', title: 'Try it: walk through a folder', task: 'Add a third file to `summer`. Why does the loop go on until an empty list comes?', js: "// Small stand-ins for what the browser gives you with item.webkitGetAsEntry()\nconst file = (name, path) => ({ isFile: true, name, fullPath: path + name });\nconst folder = (name, path, inside) => ({ isDirectory: true, name, createReader() {\n  let left = [...inside];\n  return { readEntries: done => done(left.splice(0, 2)) };        // here 2 at once, in the browser 100\n} });\nconst root = folder('photos', '/', [\n  file('a.jpg', '/photos/'), file('b.jpg', '/photos/'), file('c.jpg', '/photos/'),\n  folder('summer', '/photos/', [file('sea.jpg', '/photos/summer/')]),\n]);\n\nasync function allFiles(entry) {\n  if (entry.isFile) return [entry];\n  const reader = entry.createReader(), found = [];\n  while (true) {\n    const part = await new Promise(done => reader.readEntries(done));\n    if (part.length === 0) break;                                  // only an empty list means: finished\n    for (const e of part) found.push(...await allFiles(e));        // a folder in the folder: the same again\n  }\n  return found;\n}\nallFiles(root).then(files => console.log(files.map(f => f.fullPath)));" } },
+          { callout: { kind: 'warn', title: 'Ask before you send', paras: ['A folder can hold thousands of files, also hidden ones such as `.DS_Store`. Count first and ask: "Upload 1,240 files (3.2 GB)?" And throw away files whose name begins with a dot.'] } },
+          'There is one trap with dropping. The list `dataTransfer.items` is only valid **during** the event. So call `webkitGetAsEntry()` for all items at once, before the first `await`. Afterwards the list is empty.',
+          { table: { title: 'Three ways, one function', head: ['Way', 'Where do the files come from?'], rows: [
+            ['button', '`event.target.files`'],
+            ['dropping', '`event.dataTransfer.files`, or walk through the folders'],
+            ['pasting', '`event.clipboardData.files`']
+          ] } },
+          { think: { q: 'Two folders contain a file `1.jpg`. What must you not do?', a: 'Recognise files by their name alone. Send the path with it, and use an id of your own as the key.' } }
         ]
       }
     ],
@@ -131,7 +182,8 @@
       { wrong: 'Groups with `Promise.all`.', right: 'Fill each free place at once.' },
       { wrong: 'Freeing the place only after success.', right: 'In `finally`. Otherwise it stands still after three errors.' },
       { wrong: '100 % means finished.', right: 'It means sent. Finished is when the server has answered.' },
-      { wrong: '"Upload failed" for five files.', right: 'Name and reason for each one.' }
+      { wrong: '"Upload failed" for five files.', right: 'Name and reason for each one.' },
+      { wrong: 'Calling `webkitGetAsEntry()` after an `await`.', right: 'The list of dropped things is only valid during the event. Collect all entries first, then walk through them.' }
     ],
     say: [
       'I separate three things: taking and checking files, a queue, and drawing. The queue lives in a store outside of React, and each file has exactly one state.',
@@ -143,7 +195,9 @@
       ['How do you pause an upload?', 'With a single request not at all, only cancel and begin again. Real pausing needs pieces: finish the present one, send no further one, and later ask the server what it has.'],
       ['How do you test the queue?', 'With a `send` that I finish by hand. Then I check: never more than three, the next one starts after an error and after cancelling. No page is needed for it.'],
       ['Can the browser make photos smaller beforehand?', 'Yes, with `createImageBitmap` and an `OffscreenCanvas` in a worker. This often saves 90 percent. Ask first whether the original is needed.'],
-      ['Does it go on when somebody changes the page within the app?', 'Yes, because the store lives outside of the component. A small display in the corner should then show that something is running.']
+      ['Does it go on when somebody changes the page within the app?', 'Yes, because the store lives outside of the component. A small display in the corner should then show that something is running.'],
+      ['How do you accept whole folders?', 'A second button with `webkitdirectory`, or for dropping `webkitGetAsEntry()` and a walk through the folders. `readEntries` gives at most 100 at once, so I read until an empty list comes.'],
+      ['How does pasting work?', '`clipboardData.files` in the `paste` event, then the same `add` function. Without files I leave the event alone, so that text can be pasted.']
     ],
     quiz: [
       ['What comes before the drop zone?', 'A real `<input type="file">`.'],
@@ -151,7 +205,8 @@
       ['Why `XMLHttpRequest`?', 'It reports the progress of sending.'],
       ['What does 100 % mean?', 'Everything sent, not yet accepted.'],
       ['Why the same key when trying again?', 'So that the server recognises the file.'],
-      ['Why does a drop zone flicker?', '`dragleave` also comes when moving onto something inside it.']
+      ['Why does a drop zone flicker?', '`dragleave` also comes when moving onto something inside it.'],
+      ['How do you learn in which folder a file was?', 'From `file.webkitRelativePath`, for example `photos/summer/sea.jpg`.']
     ],
     takeaways: [
       'The button first, dropping on top.',
@@ -217,7 +272,8 @@
       ['Jake Archibald: Fetch streams are not for measuring progress', 'https://jakearchibald.com/2025/fetch-streams-not-for-progress/'],
       ['MDN: progress', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/progress'],
       ['OWASP: File Upload Cheat Sheet', 'https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html'],
-      ['tus: resumable uploads', 'https://tus.io/protocols/resumable-upload']
+      ['tus: resumable uploads', 'https://tus.io/protocols/resumable-upload'],
+      ['MDN: webkitdirectory', 'https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/webkitdirectory']
     ],
     portal: {
       good: ['A queue in a store outside of React, one state per file. `next()` fills free places up to the limit and runs in the `finally` of each upload, so done, failed and cancelled all free a place.', '`XMLHttpRequest.upload.onprogress` for the progress; 100 % means sent, not accepted. First a real file button, dropping on top: count enter and leave, and prevent `dragover` and `drop` on `window`. The same key for each attempt. The server checks everything again.'],

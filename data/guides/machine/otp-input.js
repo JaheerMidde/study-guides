@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'OTP / Verification Code Input',
     concepts: ['react', 'forms', 'accessibility', 'focus management', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '40 min', needs: ['Moves forward and back between boxes', 'Pasting the whole code works', 'Phone autofill works', 'One clear label and error'], hints: ['Keep one array of digits in state.', 'Write one function that spreads a string over the boxes from a given index. Use it for typing and for pasting.', 'Backspace in an empty box moves the focus to the previous box and clears that one.'] },
     goal: 'After this guide you can build an input with six boxes for a code, in which typing, deleting, pasting and the suggestion of the phone work.',
     ask: ['Build an input for a **six-digit code**, one box for each digit.', 'What happens when somebody **pastes** the whole code?', 'How does **Backspace** behave in an empty box?', 'What does somebody hear who **cannot see** the boxes?'],
@@ -90,6 +90,26 @@
         ]
       },
       {
+        title: 'How does the phone know the code?',
+        body: [
+          'You get a text message, and above the keyboard appears "482913 from Messages". One tap, and it is filled in. Where does this come from?',
+          { list: ['**iPhone:** the system reads the message, finds the number, and offers it at a field with `autocomplete="one-time-code"`. You do not program anything.', '**Android with Chrome:** the page can ask for the message itself. This is called WebOTP. The person sees a question and has to agree.'] },
+          'For the second way, the message must have a fixed form. The last line says for which website the code is:',
+          { code: { label: 'the text message', lang: 'text', src: "Your code is 482913.\n\n@shop.example #482913", notes: ['The address after `@` protects people. A page with another address does not get the code, even if somebody was led there by a false link.'] } },
+          { lines: { title: 'asking for the message', lang: 'js', rows: [
+            ["if ('OTPCredential' in window) {", 'Does this browser know it? Safari and Firefox do not.'],
+            ['  const ac = new AbortController();', 'With this we stop waiting later.'],
+            ["  navigator.credentials.get({ otp: { transport: ['sms'] }, signal: ac.signal })", 'Wait for a message that fits this site.'],
+            ['    .then(otp => fill(0, otp.code))', 'The person has agreed. Spread the digits.'],
+            ['    .catch(() => {});', 'Refused or stopped. Then they simply type.'],
+            ["  form.addEventListener('submit', () => ac.abort());", 'Typed by hand and sent: no longer wait.'],
+            ['}', 'Without it the field works as always.']
+          ] } },
+          'In both cases the **whole** code arrives in one field at once. So this only works if your function spreads digits. This is the reason why we built it like that.',
+          { think: { q: 'Is a code by text message very safe?', a: 'Better than only a password, but not perfect. Messages can be redirected, and a false page can ask for the code. An app or a passkey is safer. A passkey cannot be typed into a false page at all.' } }
+        ]
+      },
+      {
         title: 'One name for six boxes',
         body: [
           'Without names, a screen reader says "edit, edit, edit …".',
@@ -98,6 +118,23 @@
           'When the last box is full, we report the code once. If it is **wrong**: empty the boxes, focus on the first one, and a message in `role="alert"`. If only the **connection** failed: leave the digits and offer to try again.',
           { demo: 1 },
           { think: { q: 'Where do you call `onComplete`? In an effect that watches the boxes?', a: 'Better not. In the function that has filled the last box. An effect could run several times.' } }
+        ]
+      },
+      {
+        title: 'Send by itself, or with a button?',
+        body: [
+          'The sixth digit is typed. Should the form be sent at once? Many apps do it, and it feels quick. But there are traps:',
+          { table: { title: 'Sending by itself', head: ['Situation', 'What goes wrong', 'What to do'], rows: [
+            ['the last digit is a typing mistake', 'an attempt is lost, and there are only five', 'allow a correction: do not send the same boxes while somebody is changing them'],
+            ['somebody corrects digit 3 of a full code', 'it is sent after each change', 'send only when the boxes become **full**, not at each change'],
+            ['the answer is slow', 'a second code is sent in the meantime', 'lock while checking'],
+            ['a screen reader is reading', 'the page changes without a warning', 'announce "Checking the code"']
+          ] } },
+          'A good compromise: send automatically when the code was **pasted or filled in** as a whole. There are no typing mistakes in it. And also when the last empty box was typed. But always keep the button "Check" too.',
+          { play: { id: 'full', title: 'Try it: when is it sent?', task: 'Type a wrong digit, correct it, and look at how often it is sent.', js: "let boxes = ['', '', '', ''];\nlet checking = false, sent = [];\n\nfunction change(i, digit) {\n  const wasFull = boxes.every(b => b !== '');\n  boxes = boxes.with(i, digit);\n  const isFull = boxes.every(b => b !== '');\n  if (isFull && !wasFull && !checking) { checking = true; sent.push(boxes.join('')); }   // only at the change to \"full\"\n}\n\nchange(0, '4'); change(1, '8'); change(2, '2');\nconsole.log('three digits, sent:', sent);\nchange(3, '9');\nconsole.log('four digits, sent: ', sent);\nchange(3, '1');                                  // a correction while it is being checked\nconsole.log('correction, sent:  ', sent);\nchecking = false;                                // the server said: wrong code. We empty the boxes.\nboxes = ['', '', '', ''];\n'4821'.split('').forEach((d, i) => change(i, d));\nconsole.log('second try, sent:  ', sent);" } },
+          'In the component this check stands in the function that changes the boxes, not in an effect. An effect would also run for other reasons, for example when the page is drawn again.',
+          'After sending: lock the boxes with `readOnly`, not with `disabled`. A disabled field loses the focus. When the answer is "wrong", unlock, empty, and put the cursor into the first box.',
+          { think: { q: 'Why is the button still needed?', a: 'After an error in the connection the boxes are still full, so nothing changes to "full". Then people need something to press.' } }
         ]
       }
     ],
@@ -131,7 +168,8 @@
       { wrong: '`type="number"`', right: 'Text with `inputMode="numeric"`. Zeros at the front must remain.' },
       { wrong: 'Pasting is forbidden, for safety.', right: 'It makes nothing safer and hurts many people.' },
       { wrong: 'Backspace in an empty box does nothing.', right: 'Go back and delete there.' },
-      { wrong: 'Six fields without a name.', right: '`fieldset`, `legend` and "Digit 1 of 6".' }
+      { wrong: 'Six fields without a name.', right: '`fieldset`, `legend` and "Digit 1 of 6".' },
+      { wrong: 'Sending again after every change of a full code.', right: 'Send only at the moment when the boxes **become** full, and lock while the server is checking.' }
     ],
     say: [
       'First I say that a single field is often better: it can paste, delete and use the suggestion by itself. If six boxes are wanted, they should behave like one.',
@@ -142,7 +180,8 @@
       ['How would you test it?', 'Type six digits, paste "482 913", Backspace over all boxes, and a wrong code. In each case also check where the focus is.'],
       ['Should the form be sent automatically?', 'For a code it is common, because nothing else is on the page. But the user must hear and see what is happening.'],
       ['Can a website read text messages?', 'On Android, Chrome can ask with the WebOTP API. On other devices only the suggestion of the keyboard works.'],
-      ['Why `text.replace(/\\D/g, \'\')`?', 'People paste "Your code: 482 913". Only the digits interest us.']
+      ['Why `text.replace(/\\D/g, \'\')`?', 'People paste "Your code: 482 913". Only the digits interest us.'],
+      ['Should the code be sent automatically?', 'Yes, when it becomes complete, especially after pasting or autofill. I lock it while checking, never send the same attempt twice, and keep a button for the case of a lost connection.']
     ],
     quiz: [
       ['What does `autocomplete="one-time-code"` do?', 'The phone suggests the code from the message.'],
@@ -150,7 +189,8 @@
       ['What does the function `spread` do?', 'It puts the digits into the boxes, from one place on.'],
       ['Backspace in an empty box?', 'One back and delete there.'],
       ['Where does pasting begin?', 'Always in the first box.'],
-      ['How do the six boxes get a common name?', 'With `fieldset` and `legend`.']
+      ['How do the six boxes get a common name?', 'With `fieldset` and `legend`.'],
+      ['Why `readOnly` and not `disabled` while checking?', 'A disabled field loses the focus. With `readOnly` the cursor stays, and typing has no effect.']
     ],
     takeaways: [
       'First offer a single field.',
@@ -221,7 +261,8 @@
       ['MDN: maxlength', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/maxlength'],
       ['MDN: inputmode', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode'],
       ['MDN: WebOTP API and the format of the message', 'https://developer.mozilla.org/en-US/docs/Web/API/WebOTP_API'],
-      ['MDN: paste event', 'https://developer.mozilla.org/en-US/docs/Web/API/Element/paste_event']
+      ['MDN: paste event', 'https://developer.mozilla.org/en-US/docs/Web/API/Element/paste_event'],
+      ['MDN: WebOTP API', 'https://developer.mozilla.org/en-US/docs/Web/API/WebOTP_API']
     ],
     portal: {
       good: ['One function spreads digits from a given box on; typing, pasting and the autofill of the phone all use it, so there is no `maxLength`.', 'Backspace in an empty box goes back and empties that one; `fieldset` and `legend`, "Digit 1 of 6", `one-time-code` on the first box; `onComplete` once, in the handler.'],

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Pagination with Ellipsis',
     concepts: ['react', 'algorithms', 'accessibility', 'navigation', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '30 min', needs: ['First, last and neighbouring pages', 'Dots only where pages are missing', 'Works for very few and very many pages', 'Current page is announced'], hints: ['Forget React for now. Write a function that takes the page and the total, and returns a list such as `[1, "…", 5, 6, 7, "…", 20]`.', 'There are four shapes: few pages, near the start, in the middle, near the end.', 'Render the list inside `<nav>`, and mark the current page with `aria-current="page"`.'] },
     goal: 'After this guide you can calculate which page numbers to show, and build the navigation out of real links.',
     ask: ['Build a pagination with the **first**, the **last**, the current page and its **neighbours**, and dots for the rest.', 'What does it show on page 1, in the middle, at the end, and with only 5 pages?', 'Are the numbers **links or buttons**?', 'Where is the **current page** stored?'],
@@ -60,6 +60,32 @@
         ]
       },
       {
+        title: 'On a narrow phone',
+        body: [
+          'Seven places of 44 pixels each, plus "Back" and "Next", need about 440 pixels. A small phone has 320 to 360. So the row breaks into two lines, or the buttons become too small for a thumb.',
+          'There are three common answers:',
+          { table: { title: 'What to show on a phone?', head: ['Way', 'Looks like', 'Good for'], rows: [
+            ['only a text', '`‹  Page 5 of 20  ›`', 'nearly everything'],
+            ['fewer places', '`1 … 5 … 20`', 'when people jump to a page often'],
+            ['a list to choose from', '`‹  [Page 5 ▾]  ›`', 'very many pages']
+          ] } },
+          'The simplest answer is often the best: "Page 5 of 20" with two large arrows. Nobody presses "13" on a phone.',
+          'Can CSS alone do it? Yes. You draw all places, and hide the middle ones if the room is narrow. Give every link a class that says how important it is:',
+          { lines: { title: 'narrow means: less', lang: 'css', rows: [
+            ['.pages { container-type: inline-size; }', 'Ask for the width of **this box**, not of the whole window. So it is right in a narrow column too.'],
+            ['.short { display: none; }', 'The text "Page 5 of 20". Normally hidden.'],
+            ['@container (width < 440px) {', 'If the box is narrower than seven places need:'],
+            ['  .number { display: none; }', 'No numbers and no dots.'],
+            ['  .short { display: inline; }', 'The text instead.'],
+            ['}', 'The end.']
+          ] } },
+          { play: { id: 'narrow', title: 'Try it: make the box narrow', task: 'Pull the corner of the box. At which width does it change? Then show the first and the last number also in the narrow version.', html: "<style>\n  .box { container-type: inline-size; resize: horizontal; overflow: hidden; border: 1px solid #888; padding: 8px; width: 420px; max-width: 95%; }\n  a { display: inline-block; min-width: 32px; text-align: center; line-height: 32px; }\n  .short { display: none; }\n  @container (width < 340px) { .number { display: none; } .short { display: inline; } }\n</style>\n<nav class=\"box\" aria-label=\"Pages\">\n  <a href=\"#4\" aria-label=\"Previous page\">‹</a>\n  <a class=\"number\" href=\"#1\">1</a><span class=\"number\">…</span>\n  <a class=\"number\" href=\"#4\">4</a><a class=\"number\" href=\"#5\" aria-current=\"page\"><b>5</b></a><a class=\"number\" href=\"#6\">6</a>\n  <span class=\"number\">…</span><a class=\"number\" href=\"#20\">20</a>\n  <span class=\"short\">Page 5 of 20</span>\n  <a href=\"#6\" aria-label=\"Next page\">›</a>\n</nav>" } },
+          '`display: none` also removes things for screen readers. That is right here: what nobody sees should not be read either.',
+          'Why not ask for the width in JavaScript and draw something else? On the server there is no screen. The server would guess, and the row would change after loading. CSS knows the width from the first picture on.',
+          { think: { q: 'How large should a place be for a finger?', a: 'At least 24 by 24 pixels, this is the rule WCAG 2.5.8. Better 44, as Apple recommends. Distances between the places help as well.' } }
+        ]
+      },
+      {
         title: 'Check all cases',
         body: [
           { word: ['Edge case', 'The mistakes are always at the borders. You do not have to guess: a loop can check **every** page of **every** length.'] },
@@ -76,6 +102,16 @@
           { word: ['aria-current', '`aria-current="page"` on the current number. A screen reader then says "current page".'] },
           { code: { label: 'the structure', lang: 'html', src: "<nav aria-label=\"Pages\">\n  <ul>\n    <li><a href=\"?page=4\" aria-label=\"Page 4\">4</a></li>\n    <li><a href=\"?page=5\" aria-label=\"Page 5\" aria-current=\"page\">5</a></li>\n    <li><span aria-hidden=\"true\">…</span></li>\n  </ul>\n</nav>" } },
           { think: { q: 'Why `aria-hidden` on the dots?', a: 'Reading out "three dots" helps nobody. The jump from 5 to 20 can be heard anyway.' } }
+        ]
+      },
+      {
+        title: 'What happens when a page number is clicked?',
+        body: [
+          'Follow one click on "6", so that you can explain the parts together:',
+          { ordered: ['The link has the address `?page=6`. In a plain page the browser loads the new address, and the server sends page 6.', 'In a React app the router catches the click. It changes the address without a new page (`history.pushState`).', 'The component reads the address again and gets `page = 6`.', 'It asks the server: `/api/products?page=6`. In the meantime, show the old list a little paler. Do not empty it, otherwise the page jumps.', 'The new list is there. Scroll to its beginning and set the focus to its heading.'] },
+          'How does the server find page 6? With two numbers: how many to skip, and how many to take:',
+          { play: { id: 'offset', title: 'Try it: from the page to the rows', task: 'What does page 0 give? And page -3? Protect the function.', js: "const rows = Array.from({ length: 47 }, (_, i) => 'product ' + (i + 1));\nfunction getPage(page, size) {\n  const skip = (page - 1) * size;                       // page 1 skips nothing\n  return {\n    items: rows.slice(skip, skip + size),\n    pages: Math.ceil(rows.length / size),               // 47 / 10 = 4.7, so 5 pages\n  };\n}\nfor (const page of [1, 5, 6]) {\n  const { items, pages } = getPage(page, 10);\n  console.log('page', page, 'of', pages, '->', items.length, 'items', items[0] ?? '(nothing)');\n}" } },
+          { think: { q: 'Why does the search for page 5,000 take long in many databases?', a: 'The database must go through all skipped rows before it can give the next ten. For very long lists one uses a cursor: "the next ten after this entry".' } }
         ]
       },
       {
@@ -119,7 +155,8 @@
       { wrong: 'Dots for one single missing page.', right: 'Show this page. It needs the same space.' },
       { wrong: 'Numbers as `<div onClick>`.', right: 'They have an address, so they are links.' },
       { wrong: 'The page only in `useState`.', right: 'In the address, so that reloading and "Back" work.' },
-      { wrong: 'Keeping the page number after a new search.', right: 'Go back to page 1.' }
+      { wrong: 'Keeping the page number after a new search.', right: 'Go back to page 1.' },
+      { wrong: 'Seven small numbers on a phone.', right: 'Below a certain width show "Page 5 of 20" with two large arrows. A container query does this without JavaScript.' }
     ],
     say: [
       'First I write down the rows: few pages, beginning, middle, end. With one neighbour on each side there are always seven places, so nothing jumps. I show dots only if at least two pages are missing.',
@@ -130,7 +167,8 @@
       ['What does "Results 41 to 50 of 193" look like as a formula?', '`from = (page - 1) * size + 1`, `to = Math.min(page * size, count)`.'],
       ['How do you calculate the number of pages?', '`Math.ceil(count / size)`. 193 entries with 10 each are 20 pages.'],
       ['How do you load only the list anew in React?', 'Use the `Link` of your router. It remains a real link, but without reloading the page.'],
-      ['Should "Back" be hidden on page 1?', 'Better let it stand there without effect. Otherwise all the numbers move to the left.']
+      ['Should "Back" be hidden on page 1?', 'Better let it stand there without effect. Otherwise all the numbers move to the left.'],
+      ['What do you show on a phone?', 'Only back, "Page 5 of 20" and next. A container query hides the numbers, so it also works in a narrow column and with server rendering.']
     ],
     quiz: [
       ['What does the row show on page 10 of 20?', '1 … 9 10 11 … 20'],
@@ -138,7 +176,8 @@
       ['When are there no dots?', 'With seven pages or fewer.'],
       ['Why always seven places?', 'So that the buttons do not jump.'],
       ['How do you mark the current page for screen readers?', '`aria-current="page"`'],
-      ['Where is the page stored?', 'In the address.']
+      ['Where is the page stored?', 'In the address.'],
+      ['Why `Math.ceil` for the number of pages?', '47 entries with 10 per page are 4.7 pages. The last 7 need a page too, so round up to 5.']
     ],
     takeaways: [
       'Write down the four shapes first.',

@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Toggle Switch',
     concepts: ['react', 'accessibility', 'forms', 'css', 'machine coding'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     build: { time: '15 min', needs: ['Turns on and off by click, Space and Enter', 'Uses role="switch" or a real checkbox', 'Disabled state', 'Visible focus and a label'], hints: ['Begin with a real `<button>` that has `role="switch"` and `aria-checked`.', 'Style both looks from the attribute: `[aria-checked="true"]`. Then the look and the state cannot disagree.', 'Show the new value at once. If saving fails, set it back and show a message.'] },
     goal: 'After this guide you can build a switch that works with the mouse, the keyboard and a screen reader, and that tells the truth while it is saving.',
     ask: ['Build a switch that works with **click**, **Space** and **Enter**.', 'Would you use a **button** with `role="switch"` or a real **checkbox**? Why?', 'What should happen if **saving** the setting fails?', 'When is a switch the **wrong** control?'],
@@ -26,7 +26,9 @@
       need: 'The nice picture is the smaller part of this task. More important is that everybody can use it. We begin with that, and paint it afterwards.'
     },
     words: [
-      ['Switch', 'A control with two states that takes effect at once.'], ['role="switch"', 'Tells the browser: this is a switch.'], ['aria-checked', 'Says whether it is on: `true` or `false`.'], ['Label', 'The text that says what the switch is for.'], ['Track', 'The long rounded area.'], ['Thumb', 'The circle that moves in it.'], ['Controlled', 'The parent holds the state.'], ['Optimistic', 'Show the new state at once and go back if saving fails.']
+      ['Switch', 'A control with two states that takes effect at once.'], ['role="switch"', 'Tells the browser: this is a switch.'], ['aria-checked', 'Says whether it is on: `true` or `false`.'], ['Label', 'The text that says what the switch is for.'], ['Track', 'The long rounded area.'], ['Thumb', 'The circle that moves in it.'], ['Controlled', 'The parent holds the state.'], ['Optimistic', 'Show the new state at once and go back if saving fails.'],
+      ['Logical property', 'A CSS property that says "start" and "end" and not "left" and "right". It turns round with the writing direction.'],
+      ['Mixed', 'The third value of `aria-checked`. It means: partly on.']
     ],
     big: [
       'A switch is, at its heart, a **button that remembers whether it is on**. Three things belong together:',
@@ -62,7 +64,7 @@
             ['      role="switch"', 'This is a switch.'],
             ['      aria-checked={checked}', 'On or off.'],
             ['      onClick={() => onChange(!checked)}', 'Tell the parent the opposite.'],
-            ['    >', ''],
+            ['    >', 'The opening tag ends here. What is drawn in the button follows.'],
             ['      {label}', 'The name, for example "Dark mode".'],
             ['    </button>', 'The end of the button.'],
             ['  );', 'The end.'],
@@ -105,6 +107,27 @@
         ]
       },
       {
+        title: 'In Arabic and Hebrew: from right to left',
+        body: [
+          'Arabic and Hebrew are read from right to left. The whole page is mirrored there, with `<html dir="rtl">`. A switch must be mirrored too: "off" is on the right side, and "on" is on the left.',
+          '`translateX(20px)` always moves to the **right**. In a mirrored page the circle would leave the track. There are two ways to repair it:',
+          { word: ['Logical property', 'CSS properties such as `margin-inline-start` or `inset-inline-start`. "Inline" is the direction in which the text runs. "Start" is left in English and right in Arabic.'] },
+          { lines: { title: 'The two ways', lang: 'css', rows: [
+            ["[aria-checked='true'] .thumb { transform: translateX(20px); }", 'The rule for left to right, as before.'],
+            ["[aria-checked='true']:dir(rtl) .thumb { transform: translateX(-20px); }", '`:dir(rtl)` matches if the element stands in a mirrored part. Then the circle moves to the left.'],
+            ['.thumb { margin-inline-start: 0; }', 'The second way: no transform. The distance is counted from the start side.'],
+            ["[aria-checked='true'] .thumb { margin-inline-start: 20px; }", 'In Arabic this is a distance on the right side, all by itself.']
+          ] } },
+          { play: { id: 'rtl', title: 'Try it: the same switch, mirrored', task: 'Click on both. Then remove the line with `:dir(rtl)` and click on the second one again.', html: "<style>\n  button { border: 0; background: none; padding: 8px; font: inherit; }\n  .track { display: block; width: 48px; height: 28px; border-radius: 14px; background: #888; padding: 2px; box-sizing: border-box; }\n  .thumb { display: block; width: 24px; height: 24px; border-radius: 50%; background: white; transition: transform .2s; }\n  [aria-checked='true'] .track { background: green; }\n  [aria-checked='true'] .thumb { transform: translateX(20px); }\n  [aria-checked='true']:dir(rtl) .thumb { transform: translateX(-20px); }\n</style>\n<p>English <button role=\"switch\" aria-checked=\"false\" aria-label=\"Dark mode\"><span class=\"track\"><span class=\"thumb\"></span></span></button></p>\n<p dir=\"rtl\">عربي <button role=\"switch\" aria-checked=\"false\" aria-label=\"Dark mode, mirrored\"><span class=\"track\"><span class=\"thumb\"></span></span></button></p>\n<script>\n  document.querySelectorAll('button').forEach(b => b.onclick = () =>\n    b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'));\n</script>" } },
+          { table: { title: 'Which one do you take?', head: ['Way', 'Good', 'Not so good'], rows: [
+            ['`transform` with `:dir(rtl)`', 'the movement is cheap for the browser', 'one more line'],
+            ['`margin-inline-start`', 'one rule for both directions', 'an animation calculates the layout again at each step']
+          ] } },
+          'For one small circle you will not see the difference in speed. In a list with hundreds of rows, take `transform`.',
+          { think: { q: 'Does the state change in a mirrored page?', a: 'No. `aria-checked` says the same. Only the picture is mirrored.' } }
+        ]
+      },
+      {
         title: 'The second way: a real checkbox',
         body: [
           'You can also put the role on a checkbox:',
@@ -117,6 +140,26 @@
           { table: { title: 'Button or checkbox?', head: ['', 'Button', 'Checkbox'], rows: [['Is sent with a form', 'No', '**Yes**'], ['Works without JavaScript', 'No', '**Yes**'], ['Enter switches', '**Yes**', 'No, only Space'], ['Takes effect at once', 'Fits well', 'Fits too']] } },
           'Both are right. Say which one you take and why: in a form the checkbox, for a setting that applies at once the button.',
           { think: { q: 'What does a form send for a checkbox that is not ticked?', a: 'Nothing at all. The server must know that a missing field means "off".' } }
+        ]
+      },
+      {
+        title: 'Can a switch be "half on"?',
+        body: [
+          'Imagine one switch "All notifications" above five single ones. Three are on, two are off. What does the upper one show?',
+          'For a **checkbox** there is an answer: the dash. In the code this is `indeterminate`, or `aria-checked="mixed"`.',
+          { word: ['Mixed', 'The third value of `aria-checked`. It means: some of the things below are on, others not. Only for the role `checkbox` and its relatives.'] },
+          'For a **switch** this value is not allowed. The standard says: a browser treats `mixed` on a switch like `false`. A blind person would then hear "off", although three notifications are on.',
+          { table: { title: 'What do you do instead?', head: ['Wish', 'Solution'], rows: [
+            ['show "some of them"', 'a checkbox with a dash above the list'],
+            ['one switch above everything', 'on only if **all** are on, and write "3 of 5 on" next to it'],
+            ['switch everything off', 'two plain buttons: "All on" and "All off"']
+          ] } },
+          { lines: { title: 'the text next to it', lang: 'jsx', rows: [
+            ['const onCount = settings.filter(s => s.on).length;', 'Count, do not store. The single switches are the truth.'],
+            ['<Switch label="All notifications" checked={onCount === settings.length} onChange={setAll} />', 'On only if every single one is on.'],
+            ['<p>{onCount} of {settings.length} on</p>', 'The words tell what the switch cannot show.']
+          ] } },
+          { think: { q: 'Somebody clicks on the upper switch while 3 of 5 are on. What should happen?', a: 'It shows "off", so a click switches all five on. This is what people expect: from "not all" to "all".' } }
         ]
       },
       {
@@ -137,7 +180,7 @@
             ["    setError('Could not save. Please try again.');", 'and a message.'],
             ['  } finally {', 'In both cases:'],
             ['    setSaving(false);', 'the switch can be used again.'],
-            ['  }', ''],
+            ['  }', 'The end of `finally`. It runs in both cases, after success and after an error.'],
             ['}', 'The end.']
           ] } },
           { demo: 0 },
@@ -176,7 +219,8 @@
       { wrong: 'A label that changes: "On" and "Off".', right: 'The label says what it is about. The state is in `aria-checked`.' },
       { wrong: 'Leaving out `aria-checked` when it is off.', right: 'Always write `true` or `false`.' },
       { wrong: 'Going back silently when saving fails.', right: 'The user thinks that they missed the button. Show a message.' },
-      { wrong: 'A switch in a form with "Save".', right: 'Take a checkbox there.' }
+      { wrong: 'A switch in a form with "Save".', right: 'Take a checkbox there.' },
+      { wrong: '`aria-checked="mixed"` on a switch.', right: 'Not allowed there, it is read as "off". Take a checkbox with a dash, or write "3 of 5 on".' }
     ],
     say: [
       'First I ask whether the setting applies at once. If yes, a switch fits, otherwise I take a checkbox. I build it from a real button with role switch and aria-checked, so click, Space, Enter and focus work by themselves.',
@@ -187,7 +231,8 @@
       ['Why not simply a checkbox that looks like a switch?', 'That works. With `role="switch"` the screen reader also says "on" and "off" and not "checked". It is only one attribute more.'],
       ['How do you handle very fast clicks?', 'I ignore them while something is being saved. Or I remember only the last wish and save it afterwards.'],
       ['What do you test?', 'Click, Space and Enter, the name, `aria-checked` in both states, and that it goes back with a message after an error.'],
-      ['Can a switch have three states?', 'No. For on, off and automatic I take radio buttons.']
+      ['Can a switch have three states?', 'No. For on, off and automatic I take radio buttons.'],
+      ['How does your switch behave in Arabic?', 'The page is mirrored, so "on" is on the left. I turn the movement round with `:dir(rtl)`, or I use `margin-inline-start`, which turns round by itself. The state stays the same.']
     ],
     quiz: [
       ['Which HTML element is the base for the switch?', 'A `<button type="button">`, or a checkbox.'],
@@ -195,7 +240,8 @@
       ['Do you need a `keydown` function for the button?', 'No. The browser makes a click out of Space and Enter.'],
       ['What is a good label: "Dark mode" or "Switch on dark mode"?', '"Dark mode".'],
       ['What do you do if saving fails?', 'Go back to the old state and show a message.'],
-      ['How does CSS know the state?', "With `[aria-checked='true']`."]
+      ['How does CSS know the state?', "With `[aria-checked='true']`."],
+      ['Can a switch have the state "mixed"?', 'No. A switch is only on or off. The third state belongs to the checkbox.']
     ],
     takeaways: [
       'A switch applies at once. Otherwise take a checkbox.',

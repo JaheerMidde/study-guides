@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Countdown Timer (useCountdown hook)',
     concepts: ['react', 'custom hooks', 'timers', 'dates', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '30 min', needs: ['Counts down to a date', 'No drift over time', 'Stops at zero and calls back once', 'Pause and cleanup'], hints: ['Store the moment of the end, not the seconds that are left.', 'In each tick, calculate `endAt - Date.now()`. Then a late tick does no harm.', 'Round up when you show the seconds, and call the callback in the tick that reaches zero, not in the render.'] },
     goal: 'After this guide you can write a hook that counts down correctly, even if the tab was in the background, and reports the end exactly once.',
     ask: ['Write a hook **`useCountdown`** and a small page for it.', 'Why do you store the **moment of the end** and not a number that you reduce?', 'How do you make sure that the end is reported **exactly once**?', 'What changes when you count down to a **date**?'],
@@ -26,7 +26,8 @@
       need: 'A browser timer is **not exact**. It comes late, and in a hidden tab much too rarely. So we never count its calls. We look at the clock.'
     },
     words: [
-      ['Countdown', 'Shows how much time is left.'], ['Tick', 'One call of the timer.'], ['Drift', 'The error that grows with every inaccurate tick.'], ['Date.now()', 'The current time in milliseconds.'], ['End moment', 'The time at which it is over.'], ['Round up', '`Math.ceil`: 4.2 becomes 5.'], ['useEffectEvent', 'A function for effects that always sees the newest values.'], ['Offset', 'The difference between the clock of the device and that of the server.']
+      ['Countdown', 'Shows how much time is left.'], ['Tick', 'One call of the timer.'], ['Drift', 'The error that grows with every inaccurate tick.'], ['Date.now()', 'The current time in milliseconds.'], ['End moment', 'The time at which it is over.'], ['Round up', '`Math.ceil`: 4.2 becomes 5.'], ['useEffectEvent', 'A function for effects that always sees the newest values.'], ['Offset', 'The difference between the clock of the device and that of the server.'],
+      ['Shared ticker', 'One single timer that wakes many countdowns.']
     ],
     big: [
       { stepper: 'note' },
@@ -53,6 +54,17 @@
           { word: ['Date.now()', 'Milliseconds since 1970. It goes on even while the device sleeps.'] },
           { play: { id: 'late', title: 'Try it: late ticks', js: "// a pretend clock, so that we do not have to wait\nlet now = 0;\nconst endAt = now + 10_000;     // 10 seconds\nlet counted = 10;\n\nfor (const delay of [1000, 1300, 1000, 4000, 1100]) {   // some ticks are late\n  now += delay;\n  counted = counted - 1;\n  const right = (endAt - now) / 1000;\n  console.log('counted:', counted, '| with the clock:', right.toFixed(1));\n}", task: 'By how many seconds is the counted one wrong at the end?' } },
           { think: { q: 'How do you build "Pause"?', a: 'Calculate what is left, store it, and forget the end moment. When going on: new end = now + rest.' } }
+        ]
+      },
+      {
+        title: 'From milliseconds to days, hours and minutes',
+        body: [
+          'For a date in the future you want "2 days 03:15:09". You need division with a rest. Think of it like coins: first as many large ones as possible, then the rest into smaller ones.',
+          { play: { id: 'parts', title: 'Try it: split the time', task: 'Add weeks. Where must the new line stand?', js: "function parts(ms) {\n  let rest = Math.ceil(ms / 1000);                          // whole seconds\n  const days = Math.floor(rest / 86400);  rest %= 86400;    // 86,400 seconds are one day\n  const hours = Math.floor(rest / 3600);  rest %= 3600;     // what is left after the days\n  const minutes = Math.floor(rest / 60);\n  const seconds = rest % 60;\n  return { days, hours, minutes, seconds };\n}\nconst two = n => String(n).padStart(2, '0');                // 3 becomes \"03\"\nfunction show(ms) {\n  const { days, hours, minutes, seconds } = parts(ms);\n  return (days ? days + ' days ' : '') + [hours, minutes, seconds].map(two).join(':');\n}\nfor (const ms of [183_309_000, 3_600_000, 59_100, 0]) console.log(String(ms).padStart(11), '->', show(ms));" } },
+          '`Math.floor` gives how often a day fits. `%` gives what is left. After each line, `rest` is smaller, until only seconds remain.',
+          'A trap: "a day" is not always 24 hours. When the clocks change in spring, one day has 23. A countdown to a **moment** does not care, because it only counts milliseconds.',
+          'But "in 3 days at 9 am" is a question for the calendar. Calculate this end moment with a date, not with `3 * 86_400_000`.',
+          { think: { q: 'Why round up only once, at the beginning, and then always round down?', a: 'Otherwise the parts do not fit together. With 59.1 seconds you would round up the seconds to 60 and show "00:00:60".' } }
         ]
       },
       {
@@ -93,6 +105,31 @@
           { demo: 1 },
           { think: { q: 'At 0:00 in the browser, is the offer really over?', a: 'The server decides that. The display is only a service. Anybody can change the clock of their computer.' } }
         ]
+      },
+      {
+        title: 'Fifty countdowns on one page',
+        body: [
+          'A shop shows 50 offers, and each has its own "still 01:23:45". The simple solution uses the hook 50 times. Then there are 50 timers. What is bad about it?',
+          'They do not run together. One wakes after 3 milliseconds, the next after 7. The browser is woken 50 times per second, and React draws 50 times. On a phone this costs battery.',
+          { word: ['Shared ticker', '**One** timer for the whole page. Everybody who wants to know the time registers. Once per second it tells all of them at the same moment.'] },
+          { play: { id: 'ticker', title: 'Try it: one timer for all', task: 'Let `stopB()` come one tick earlier. When does the ticker stop?', js: "function createTicker() {\n  const listeners = new Set();\n  let timer = null;\n  return {\n    subscribe(fn) {\n      listeners.add(fn);\n      if (timer === null) {                                   // the first one starts the clock\n        timer = setInterval(() => listeners.forEach(f => f()), 20);   // 20 ms, only for this test\n        console.log('ticker starts');\n      }\n      return () => {\n        listeners.delete(fn);\n        if (listeners.size === 0) { clearInterval(timer); timer = null; console.log('ticker stops'); }\n      };\n    },\n  };\n}\nconst ticker = createTicker();\nlet a = 0, b = 0;\nconst stopA = ticker.subscribe(() => a++);\nconst stopB = ticker.subscribe(() => b++);\nsetTimeout(() => { stopA(); console.log('A has seen', a >= 2 ? 'several ticks' : 'few ticks'); }, 70);\nsetTimeout(() => { stopB(); console.log('B has seen more than A:', b > a); }, 150);" } },
+          'In React, `useSyncExternalStore` connects such a store with the components. You know it from the guide on stores. Our ticker gets one small addition: a function that runs **first** at every tick.',
+          { lines: { title: 'the hook', lang: 'js', rows: [
+            ['let now = Date.now();', 'The time of the last tick. All countdowns see the same one.'],
+            ['const seconds = createTicker(() => { now = Date.now(); });', 'At each tick, the ticker first notes the time and then tells everybody.'],
+            ['function useNow() {', 'Gives the current time and draws once per second.'],
+            ['  return useSyncExternalStore(seconds.subscribe, () => now, () => null);', 'Subscribe, read, and on the server: nothing yet.'],
+            ['}', 'The end.'],
+            ['const left = Math.max(0, endAt - useNow());', 'In each offer only this line is needed.']
+          ] } },
+          'React puts all changes of one tick together. So there is **one** drawing per second and not 50. And all numbers change at the same moment, which looks calmer.',
+          { table: { title: 'Is it worth it?', head: ['On the page', 'Solution'], rows: [
+            ['one countdown', 'a timer in the hook'],
+            ['ten or more', 'a shared ticker'],
+            ['hundreds, most of them not visible', 'a ticker, and only for the visible ones (`IntersectionObserver`)']
+          ] } },
+          { think: { q: 'Why does the store give `now` and not call `Date.now()` in the second function?', a: '`useSyncExternalStore` compares the value of two reads. If it is different each time, React believes that something has changed again and again, and stops with an error. A fixed value per tick prevents this.' } }
+        ]
       }
     ],
     deeper: [
@@ -124,7 +161,8 @@
       { wrong: 'Rounding down.', right: 'Then 0 appears one second too early. Use `Math.ceil`.' },
       { wrong: 'An effect that watches `left === 0`.', right: 'Report the end in the tick that finds it.' },
       { wrong: '`onEnd` in the dependencies.', right: 'Then each render restarts the timer. Use `useEffectEvent`.' },
-      { wrong: 'A date without a time zone.', right: 'Always with an offset such as `+05:30` or `Z`.' }
+      { wrong: 'A date without a time zone.', right: 'Always with an offset such as `+05:30` or `Z`.' },
+      { wrong: 'Fifty countdowns with fifty timers.', right: 'One shared ticker. All numbers change together, and React draws once per second.' }
     ],
     say: [
       'Timers in the browser are late, and in a hidden tab they come rarely. So I do not count ticks. At the start I store the end moment, and each tick calculates end minus now.',
@@ -135,7 +173,8 @@
       ['How do you test it without waiting?', 'With fake timers: `vi.useFakeTimers()` also replaces `Date.now()`. Then you move the time forward by 60 seconds.'],
       ['Ten countdowns on one page: ten timers?', 'That is no problem. With hundreds, one common timer that updates all of them is better.'],
       ['How do you survive a reload?', 'Store `endAt` in `sessionStorage`. As it is a moment and not a rest, it is still right after the reload.'],
-      ['Why `setTimeout` and not `setInterval`?', 'Because each pause has a different length: always until the next whole second.']
+      ['Why `setTimeout` and not `setInterval`?', 'Because each pause has a different length: always until the next whole second.'],
+      ['There are 50 countdowns on a page. What do you change?', 'One timer for all of them, in a small store with `subscribe`. The first subscriber starts it, the last one stops it. Each countdown only calculates `endAt - now`.']
     ],
     quiz: [
       ['Why is counting ticks wrong?', 'They come late, and in a hidden tab only rarely.'],
@@ -143,7 +182,8 @@
       ['What does 4200 ms show?', '5 seconds, because we round up.'],
       ['How do you see that it is paused?', '`endAt` is `null`.'],
       ['Where is the end reported?', 'In the tick that finds 0.'],
-      ['Who decides whether an offer is over?', 'The server.']
+      ['Who decides whether an offer is over?', 'The server.'],
+      ['When does a shared ticker stop its timer?', 'When the last listener has gone. Otherwise it would run for ever for nobody.']
     ],
     takeaways: [
       'Never count ticks, ask the clock.',

@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Infinite Scroll Feed with IntersectionObserver',
     concepts: ['react', 'IntersectionObserver', 'pagination', 'performance', 'accessibility', 'machine coding'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     build: { time: '50 min', needs: ['Loads more near the end', 'No double requests and no duplicates', 'Error with retry, and a clear end', 'Scroll position survives going back'], hints: ['Write down the states of the feed: idle, loading, error, end. Load only when it is idle.', 'Watch an empty element at the end of the list with an `IntersectionObserver` and a `rootMargin`.', 'Create the observer again after each page. It reports only changes, so a short first page would stop the feed.'] },
     goal: 'After this guide you can build a list that loads more by itself, never twice the same, and that still lets people reach the footer and go back.',
     ask: ['How does the server give pages: with a number or with a cursor?', 'Do new entries come in at the top while somebody is reading?', 'Is there something important in the footer?', 'Should the position be the same after going back?'],
@@ -41,6 +41,23 @@
           { play: { id: 'states', title: 'Try it: only one request at a time', js: "const pages = { start: { items: ['A', 'B'], next: 'c1' }, c1: { items: ['C'], next: null } };\nlet requests = 0;\nconst load = async cursor => { requests++; return pages[cursor ?? 'start']; };\n\nlet state = 'idle', items = [], cursor = null;\nasync function more() {\n  if (state === 'loading' || state === 'end') return;        // the guard\n  state = 'loading';\n  const page = await load(cursor);\n  items = [...items, ...page.items];\n  cursor = page.next;\n  state = cursor ? 'idle' : 'end';\n}\nasync function main() {\n  await Promise.all([more(), more(), more()]);               // three calls at once\n  console.log(items, state, '| requests:', requests);\n  await more(); await more();\n  console.log(items, state, '| requests:', requests);\n}\nmain();", task: 'Remove the guard. How many requests are there, and what is in the list twice?' } },
           'The guard is a plain variable and not a `useState`. Two calls in the same moment would both still see the old value of a state.',
           { think: { q: 'Why does "end" need a state of its own?', a: 'Otherwise it would go on asking for ever. And people should see: "That was everything."' } }
+        ]
+      },
+      {
+        title: 'The whole way of one page',
+        body: [
+          'Before the details, follow one loading once from the beginning to the end. Then you know where each later problem belongs:',
+          { ordered: ['You scroll. The end of the list comes within 600 pixels of the window.', 'The browser tells the observer. It calls `feed.near()`.', 'The feed asks itself: am I `idle`? If it is loading, or at the end, or in an error, it does nothing.', 'It sets the state to `loading` and asks the server: "20 entries after the entry with the cursor `c40`".', 'The answer comes: 20 entries and a new cursor. The entries are added at the bottom, and the state is `idle` again.', 'The end of the list has moved down. It is out of view again. Now everything begins anew.'] },
+          { table: { title: 'What can go wrong at which step?', head: ['Step', 'Problem', 'Repair in this guide'], rows: [
+            ['2', 'the end stays in view, and no report comes', 'create the watcher anew after each page'],
+            ['3', 'two requests at the same time', 'a plain variable as a guard'],
+            ['4', 'entries twice or missing', 'cursor and not offset'],
+            ['5', 'an old answer for another filter', 'one feed per filter'],
+            ['5', 'an error, and then again and again', 'wait for a press on the button'],
+            ['6', 'the footer is never reached', 'stop after three automatic pages']
+          ] } },
+          'An interviewer sees with this table that you know the traps **before** you write code. Draw it on the board, and then build step by step.',
+          { think: { q: 'In which step would the problem lie that the page becomes slower and slower?', a: 'In step 5. Each page adds 20 entries to the DOM, and they stay there. After 50 pages there are 1,000. Then `content-visibility` or a virtual list helps.' } }
         ]
       },
       {
@@ -75,6 +92,21 @@
           { play: { id: 'cursor', title: 'Try it: something new at the top', js: "let entries = [10, 9, 8, 7, 6, 5];\nconst byOffset = (skip, n) => entries.slice(skip, skip + n);\nconst byCursor = (after, n) => entries.filter(e => after === null || e < after).slice(0, n);\n\nconst first = byOffset(0, 3);\nentries = [11, ...entries];                      // somebody writes something\nconsole.log('offset:', [...first, ...byOffset(3, 3)]);\nconsole.log('cursor:', [...first, ...byCursor(first.at(-1), 3)]);", task: 'Now let entry 10 be deleted in between instead of 11 coming in. What is missing with the offset?' } },
           'Duplicates one can filter out. But if something is **missing**, nobody notices it. Therefore always the cursor.',
           { think: { q: 'How do people learn of the new entries at the top?', a: 'With a button "3 new". It inserts them only when somebody presses it. Otherwise the text would jump away while reading.' } }
+        ]
+      },
+      {
+        title: 'What does the server do with the cursor?',
+        body: [
+          'Frontend people often say "cursor" without knowing what happens behind it. Look at both questions to the database:',
+          { lines: { title: 'two ways to ask', lang: 'sql', rows: [
+            ['SELECT * FROM posts ORDER BY created DESC, id DESC LIMIT 20 OFFSET 4000;', 'Offset: sort, go through 4,020 rows, throw 4,000 away, give 20. Page 200 is slow.'],
+            ["SELECT * FROM posts WHERE (created, id) < ('2026-12-01', 812) ORDER BY created DESC, id DESC LIMIT 20;", 'Cursor: jump to the entry in the index and read 20 from there. Page 200 is as quick as page 1.']
+          ] } },
+          'Why two columns, time **and** id? Two posts can have the same second. With the time alone, one of them could be lost exactly at the border between two pages. The id makes the order clear.',
+          'The cursor that you get is often such a pair, packed into unreadable text: `eyJjIjoiMjAyNi0xMi0wMSJ9`. This is not a secret. It should only tell you: "Do not build this yourself, just send it back." Then the server can change its inside later.',
+          { play: { id: 'opaque', title: 'Try it: pack and unpack a cursor', task: 'Two posts have the same time. Leave out the id in `after` and count what is missing.', js: "const posts = [[9, 'c'], [8, 'b'], [8, 'a'], [7, 'z'], [6, 'k']].map(([time, id]) => ({ time, id }));\nconst pack = p => btoa(JSON.stringify([p.time, p.id]));\nconst unpack = text => JSON.parse(atob(text));\n\nfunction page(cursor, size = 2) {\n  const [time, id] = cursor ? unpack(cursor) : [Infinity, ''];\n  const after = posts.filter(p => p.time < time || (p.time === time && p.id < id));\n  const items = after.slice(0, size);\n  return { items: items.map(p => p.time + p.id), next: after.length > size ? pack(items.at(-1)) : null };\n}\nlet cursor = null;\ndo {\n  const result = page(cursor);\n  console.log(result.items, 'next:', result.next);\n  cursor = result.next;\n} while (cursor);" } },
+          '`next: null` means: that was everything. So the server says when the end is reached. Do not conclude it from "fewer than 20 entries came". A server can remove hidden entries from a page, and then 17 come although there are more.',
+          { think: { q: 'Can one jump to page 57 with a cursor?', a: 'No. One only knows "the next ones after this entry". For a feed this is fine. For a table with page numbers one needs the offset or another idea.' } }
         ]
       },
       {
@@ -145,7 +177,8 @@
       ['How do you test the observer?', 'I replace `IntersectionObserver` in the test with a small class whose callback I call myself. The difficult cases I test directly in the feed, without a page. And one real test with Playwright.'],
       ['How do you restore the position exactly?', 'The browser does it if the page has its full height at once. The feed from the `Map` provides this. Pictures need a fixed size, otherwise it shifts.'],
       ['When do you throw old feeds away?', 'After some minutes without use, or on signing out. Otherwise the memory grows, and the data get old.'],
-      ['What if somebody jumps to the end with the End key?', 'Then a page is loaded, and they are somewhere in the middle again. One more reason for the button after three pages.']
+      ['What if somebody jumps to the end with the End key?', 'Then a page is loaded, and they are somewhere in the middle again. One more reason for the button after three pages.'],
+      ['Why is a cursor also faster on the server?', 'With an offset the database goes through all skipped rows. With a cursor it jumps to the entry in the index and reads only the next 20.']
     ],
     quiz: [
       ['Which four states does a feed have?', 'idle, loading, error, end.'],
@@ -153,7 +186,8 @@
       ['Why create it anew after each page?', 'If the end stays in view, it would otherwise say nothing.'],
       ['What is the advantage of a cursor?', 'New entries at the top do not shift anything.'],
       ['Who may try again after an error?', 'Only a person, with the button.'],
-      ['How does one reach the footer?', 'After three automatic pages only the button loads.']
+      ['How does one reach the footer?', 'After three automatic pages only the button loads.'],
+      ['17 of 20 entries came. Is this the end?', 'Not necessarily. Only `next: null`, or whatever the server says, means the end.']
     ],
     takeaways: [
       'First the states, then the scrolling.',
