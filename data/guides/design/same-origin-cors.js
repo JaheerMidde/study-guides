@@ -25,9 +25,9 @@
       need: 'Forget one wrong idea first: CORS is not the thing that blocks. CORS is the **permission**. What blocks is an older rule of the browser.'
     },
     words: [
-      ['Origin', 'Protocol, host and port of an address.'], ['Site', 'The main domain, for example `example.com`, with all its subdomains.'], ['Same-origin policy', 'The rule: a script may not read answers from other origins.'], ['CORS', 'Cross-origin resource sharing: headers with which a server allows it all the same.'], ['Preflight', 'A question in advance: "may I send this request?"'], ['Credentials', 'Here: cookies that are sent along.'], ['Proxy', 'A server that passes requests on.'],
-      ['postMessage', 'A function with which two windows of different origins can send each other messages.'],
-      ['Cross-Origin headers (CORP, COEP, COOP)', 'Three headers with which a page separates itself more strongly from others.']
+      ['Origin', 'Protocol, host and port of an address.'], ['Site', 'The main domain, for example `example.com`, with all its subdomains.'], ['Same-origin policy', 'The rule: a script may not read answers from other origins.'], ['CORS', 'Cross-origin resource sharing: headers that let a server allow it all the same.'], ['Preflight', 'A question in advance: "may I send this request?"'], ['Credentials', 'Here: cookies that are sent along.'], ['Proxy', 'A server that passes requests on.'],
+      ['postMessage', 'A function that lets two windows of different origins send each other messages.'],
+      ['Cross-Origin headers (CORP, COEP, COOP)', 'Three headers that let a page separate itself more strongly from others.']
     ],
     big: [
       { figure: 'who' },
@@ -106,7 +106,7 @@
           'Everybody can produce the origin `null`: an attacker puts their script into a frame with `sandbox`, and it sends exactly this word. With `Access-Control-Allow-Credentials: true` it could then read the data of the logged-in user.',
           { play: { id: 'nullorigin', title: 'Try it: check the origin', task: "Which line is the hole? Remove the entry `'null'`.", js: "const allowed = ['https://example.com', 'null'];\nconst check = origin => allowed.includes(origin) ? 'may read' : 'refused';\n\nconsole.log('own page:        ', check(new URL('https://example.com/cart').origin));\nconsole.log('file on the disk:', check(new URL('file:///home/asha/test.html').origin));\nconsole.log('evil, in a sandbox:', check('null'));" } },
           'So never put `null` into the list. For testing, start a small server on your computer, for example with `npx serve`. Then the page has a real origin such as `http://localhost:3000`.',
-          { think: { q: 'Why does the sandbox of the "Try it" boxes get the origin `null` at all?', a: 'So that the code in it is a stranger to the page around it. It cannot read the cookies or the storage of this site, although it lies on the same page.' } }
+          { think: { q: 'Why does the sandbox of the "Try it" boxes get the origin `null` at all?', a: 'So that the code in it is a stranger to the page around it. It cannot read the cookies or the storage of this site, although it is on the same page.' } }
         ]
       },
       {
@@ -144,7 +144,7 @@
         title: 'Three more headers: CORP, COEP, COOP',
         body: [
           'You will see these three in lists of security headers. They are not a replacement for CORS. They close side entrances.',
-          { word: ['Cross-Origin headers (CORP, COEP, COOP)', 'Pictures and scripts from other origins may always be loaded, as you saw in the table above. With a clever attack on the processor, a page could guess something about what lies in its memory. So these headers separate more strongly.'] },
+          { word: ['Cross-Origin headers (CORP, COEP, COOP)', 'Pictures and scripts from other origins may always be loaded, as you saw in the table above. With a clever attack on the processor, a page could guess something about what is in its memory. So these headers separate more strongly.'] },
           { table: { title: 'Who says what?', head: ['Header', 'Name in full', 'It says'], rows: [
             ['`CORP: same-origin`', 'Cross-Origin-Resource-Policy', 'about a **file**: "others may not embed me"'],
             ['`COOP: same-origin`', 'Cross-Origin-Opener-Policy', 'about a **window**: "I do not share a connection with windows of others that open me"'],

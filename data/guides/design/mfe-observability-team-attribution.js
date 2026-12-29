@@ -18,15 +18,15 @@
     concepts: ['microfrontends', 'observability', 'performance', 'staff'],
     verified: '2026-12-29',
     goal: 'After this guide you can find out, for each error and each slow click on a page made of several parts, which part and which team it belongs to, automatically.',
-    ask: ['How many teams put something on the same page?', 'Do the files of the parts lie in separate folders?', 'Where are the source maps?', 'Who gets a message at three in the morning?'],
-    plain: 'Four teams put their parts on one page. In the error tool stands: `TypeError: cannot read "price"`, 3,000 times since noon. The basket team says: "not ours". The product team says the same. After two hours it turns out that it was the search. The error was corrected in five minutes. Finding out **whose** it is took two hours. This can be done by a program in a millisecond.',
+    ask: ['How many teams put something on the same page?', 'Are the files of the parts in separate folders?', 'Where are the source maps?', 'Who gets a message at three in the morning?'],
+    plain: 'Four teams put their parts on one page. The error tool shows: `TypeError: cannot read "price"`, 3,000 times since noon. The basket team says: "not ours". The product team says the same. After two hours it turns out that it was the search. The error was corrected in five minutes. Finding out **whose** it is took two hours. This can be done by a program in a millisecond.',
     start: {
       know: 'You know what an error boundary is, and that each part has a folder with its version.',
-      need: 'The whole idea: the owner is **in the address**. If the code of the basket lies under `/basket/42/`, each line in the error text says where it comes from. You only have to read it. The rest of the guide deals with the cases in which this is not enough.'
+      need: 'The whole idea: the owner is **in the address**. If the code of the basket is under `/basket/42/`, each line in the error text says where it comes from. You only have to read it. The rest of the guide deals with the cases in which this is not enough.'
     },
     words: [
       ['Stack', 'The list of functions that were running when the error happened.'], ['Owner', 'The team that has to repair it.'], ['Collector', 'The one piece of code that receives all errors.'], ['CORS', 'Permission to read a file from another host.'], ['Error boundary', 'Catches errors while React draws a part.'], ['Source map', 'Translates compressed code back to yours.'], ['Release', 'Which version of a part was running.'], ['Long animation frame', 'A picture that took longer than 50 ms, with the scripts to blame.'], ['INP', 'How long the page takes to react to a click.'], ['Profiler', 'React measures how long a part needed for drawing.'],
-      ['Timing-Allow-Origin', 'Header with which a foreign host allows exact loading times to be read.']
+      ['Timing-Allow-Origin', 'Header that lets a foreign host allow exact loading times to be read.']
     ],
     big: [
       { figure: 'read' },
@@ -98,7 +98,7 @@
           { word: ['INP', 'The time from the click until something changes on the screen. Over 200 ms it feels sluggish. This number applies to the **page**. To which team does it belong?'] },
           { word: ['Long animation frame', 'The browser reports each picture that took longer than 50 ms, **with the scripts** that were running, and their addresses. So the same calculation as above works:'] },
           { play: { id: 'slow', title: 'Try it: divide up a slow click', js: "const frame = { duration: 420, scripts: [\n  { sourceURL: 'https://cdn.example/basket/42/a.js', duration: 90 },\n  { sourceURL: 'https://cdn.example/search/18/b.js', duration: 240 },\n  { sourceURL: 'https://cdn.example/shared/react.js', duration: 60 } ] };\nconst share = {};\nfor (const s of frame.scripts) {\n  const part = s.sourceURL.split('/')[3];\n  share[part] = (share[part] ?? 0) + s.duration;\n}\nshare['layout and painting'] = frame.duration - frame.scripts.reduce((a, s) => a + s.duration, 0);\nfor (const [p, ms] of Object.entries(share).sort((a, b) => b[1] - a[1])) console.log(p.padEnd(20), ms + ' ms');", task: 'The click was in the basket. Whom do you call?' } },
-          { word: ['Profiler', 'With React, "react" often stands there, since it is what calls all components. Then a `<Profiler>` around each part helps: it says how long **this** part needed for drawing.'] },
+          { word: ['Profiler', 'With React, "react" often is there, since it is what calls all components. Then a `<Profiler>` around each part helps: it says how long **this** part needed for drawing.'] },
           'The normal React build does not report this, though. For it there is `react-dom/profiling`. It is somewhat slower, so give it to a small share of the visitors.',
           { demo: 0 },
           { think: { q: 'A click in the basket, and the search costs 240 ms. How can this be?', a: 'It listens to the same store and draws itself again, although nothing in it has changed. Such things are only found if you look across the parts.' } }
@@ -135,7 +135,7 @@
         'Give each click a random number and send it along with each request (`traceparent`). So you can follow in the logs of the servers what this one click has triggered.'
       ] },
       { title: 'The owners change', body: [
-        'The list "part to team" lies next to the plan of versions, in one place. If it is maintained by hand in three tools, one of them is always wrong.'
+        'The list "part to team" is next to the plan of versions, in one place. If it is maintained by hand in three tools, one of them is always wrong.'
       ] },
       { title: 'Does this slow the page down?', body: [
         'Hardly. Evaluate later (`requestIdleCallback`), collect, and send with `sendBeacon` when leaving. The collector itself should stay below 5 KB.'
@@ -162,9 +162,9 @@
     ],
     say: [
       'The shell starts one collector, and the parts only get a `report` function. With each message go the versions of all parts on the page.',
-      'The owner is in the address, because each part lies in its own folder. I go through the stack from the top and skip shared code. If no part appears in it, the error boundary around the part decides, and otherwise it is the platform team.',
+      'The owner is in the address, because each part lives in its own folder. I go through the stack from the top and skip shared code. If no part appears in it, the error boundary around the part decides, and otherwise it is the platform team.',
       'For this, scripts have to be loaded with CORS, or there is only "Script error.". Source maps lie privately, by part and version.',
-      'For slow clicks I use long animation frames, which name the scripts. If only React stands there, a Profiler around each part helps, for a small share of the visitors.'
+      'For slow clicks I use long animation frames, which name the scripts. If only React is there, a Profiler around each part helps, for a small share of the visitors.'
     ],
     follow: [
       ['What if all teams share one bundle?', 'Then the address does not help. The bundler can write the name of the part into the names of the files (chunks), or the source map leads to the folder in the repository, and this to the owner.'],
@@ -250,7 +250,7 @@
       ['W3C: Trace Context', 'https://www.w3.org/TR/trace-context/']
     ],
     portal: {
-      good: ['One collector in the shell, the parts only get `report(error)`. The owner is the first address of a **part** in the stack, shared code is skipped. If there is none (a shared component while drawing), the **error boundary** decides, and otherwise the platform team. Send the versions of all parts, and the 1st, 10th, 100th of the same error.', 'Load scripts with `crossorigin` and the CORS header, or only "Script error." arrives. Source maps private, by part and version. Slow clicks: **long animation frames** name the scripts. If only React stands there, a `<Profiler>` per part with `react-dom/profiling` for a few visitors.'],
+      good: ['One collector in the shell, the parts only get `report(error)`. The owner is the first address of a **part** in the stack, shared code is skipped. If there is none (a shared component while drawing), the **error boundary** decides, and otherwise the platform team. Send the versions of all parts, and the 1st, 10th, 100th of the same error.', 'Load scripts with `crossorigin` and the CORS header, or only "Script error." arrives. Source maps private, by part and version. Slow clicks: **long animation frames** name the scripts. If only React is there, a `<Profiler>` per part with `react-dom/profiling` for a few visitors.'],
       code: { lang: 'js', tags: ['observability', 'stack', 'ownership', 'microfrontends'], src: "// parts: { basket: { at: 'https://cdn.example/basket/42/', team: 'buying' } }\nconst ADDRESS = /((?:https?|chrome-extension):\\/\\/[^\\s()]+?):\\d+:\\d+/g;\n\nfunction whose(error, parts, boundary) {\n  const urls = [...String(error?.stack ?? '').matchAll(ADDRESS)].map(m => m[1]);\n  if (/-extension:/.test(urls[0])) return null;             // not ours\n  for (const url of urls) {\n    if (url.includes('/shared/')) continue;                 // the caller is meant\n    const name = Object.keys(parts).find(p => url.startsWith(parts[p].at));\n    if (name) return { part: name, team: parts[name].team };\n  }\n  return parts[boundary]                                    // React calls components itself\n    ? { part: boundary, team: parts[boundary].team }\n    : { part: 'shell', team: 'platform' };\n}" }
     }
   });

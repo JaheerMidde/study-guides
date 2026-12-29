@@ -92,7 +92,7 @@
         body: [
           { word: ['Layout', 'How wide is this box? Where does the line break? It depends on the width of the window.'] },
           { word: ['Paint', 'Text, colours, borders, shadows become pixels.'] },
-          { word: ['Compositing', 'Some parts lie on layers of their own. The graphics card puts them together.'] },
+          { word: ['Compositing', 'Some parts sit on layers of their own. The graphics card puts them together.'] },
           'This is also interesting **later**, when you change something. Not every change goes through all steps:',
           { table: { title: 'What does a change cost?', head: ['You change', 'Layout', 'Paint', 'Compositing'], rows: [['`width`, `top`, the text', '**yes**', 'yes', 'yes'], ['`color`, `background`', 'no', '**yes**', 'yes'], ['`transform`, `opacity`', 'no', 'no', '**yes**']] } },
           'That is why animations should use only `transform` and `opacity`. They skip the two expensive steps.',

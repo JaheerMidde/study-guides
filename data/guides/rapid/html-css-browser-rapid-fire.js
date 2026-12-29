@@ -231,7 +231,7 @@
       },
       {
         id: 'stack', viewBox: '0 0 360 170', title: 'Why 9999 loses against 2',
-        desc: 'Group A has z-index 1 and contains a child with 9999. Group B has z-index 2 and lies above everything in group A.',
+        desc: 'Group A has z-index 1 and contains a child with 9999. Group B has z-index 2 and is above everything in group A.',
         caption: 'First the groups are compared, 1 against 2. The 9999 counts only inside group A.',
         svg: `<rect class="f-blue" x="10" y="14" width="210" height="140" rx="10"/>${T(24, 38, 'group A: 1', 'd-bold')}${B(30, 60, 170, 70, 'f-green', 'child: 9999')}<rect class="f-yellow" x="176" y="50" width="174" height="110" rx="10"/>${T(263, 98, 'group B: 2', 'd-bold d-mid')}${T(263, 120, 'is on top', 'd-small d-mid')}`
       }

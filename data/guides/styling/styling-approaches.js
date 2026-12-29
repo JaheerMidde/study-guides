@@ -65,7 +65,7 @@
           { word: ['CSS Modules', 'You write ordinary CSS in a file `tag.module.css`. While building, each class gets a unique name:'] },
           { lines: { title: 'tag.module.css and Tag.jsx', lang: 'jsx', rows: [
             ['/* tag.module.css */', 'The first file.'],
-            ['.tag { padding: 0.25rem 0.75rem; border-radius: 1rem; background: var(--color-surface-2); }', 'A normal class. The space and colours of every tag stand here.'],
+            ['.tag { padding: 0.25rem 0.75rem; border-radius: 1rem; background: var(--color-surface-2); }', 'A normal class. The space and colours of every tag are set here.'],
             ['.sale { background: var(--color-danger); color: white; }', 'An additional class for sale prices.'],
             ['/* Tag.jsx */', 'The second file.'],
             ['import css from \'./tag.module.css\';', '`css` is an object. It contains the real, unique class names.'],
@@ -190,7 +190,7 @@
       ['How do you share styles between components with CSS Modules?', 'Mostly not through classes but through a component. For values there are the tokens.'],
       ['What would you take for a component library?', 'Finished CSS files, for example from vanilla-extract or CSS Modules, so that nobody has to take over your tool. And CSS variables as the places where you may adapt it.'],
       ['How do CSS Modules avoid collisions?', 'While building each class gets a new name made of file and class. In the component I use the finished name through an object.'],
-      ['Someone passes `p-2`, the component has `p-4`. What applies?', 'The rule that stands later in the CSS file, not the one later in the attribute. So I offer a variant instead of classes from outside.']
+      ['Someone passes `p-2`, the component has `p-4`. What applies?', 'The rule that comes later in the CSS file, not the one later in the attribute. So I offer a variant instead of classes from outside.']
     ],
     quiz: [
       ['What is the problem with global CSS?', 'Names collide, and nobody dares to delete anything.'],

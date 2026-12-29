@@ -17,7 +17,7 @@
     title: 'Text editor with undo and redo: the command pattern',
     concepts: ['patterns', 'data-structures', 'ui', 'architecture'],
     verified: '2026-12-29',
-    goal: 'After this guide you can add undo and redo to a text field, so that one press takes back a whole word and the caret stands where it was.',
+    goal: 'After this guide you can add undo and redo to a text field, so that one press takes back a whole word and the caret goes back where it was.',
     ask: ['Is the undo of the browser not enough?', 'How long can the text become?', 'What should count as one step?', 'Do several people write at the same time?'],
     plain: 'Every text field already has Ctrl + Z. But as soon as **your code** changes the text, for example with "Replace all" or a button "Bold", that no longer works properly. So you keep your own history. The first idea: copy the text after each letter. With a long text, that quickly becomes hundreds of megabytes. And then the questions come: what is **one** step? Where does the caret go?',
     start: {
@@ -173,7 +173,7 @@
       'I store changes and not copies: place, what went, what came. If I swap both texts, I have the step that takes it back.',
       'There are two stacks. Undo takes a group from the first one, carries it out turned round, and puts it on the second. A new change empties the second.',
       'I find the change by comparing old and new text from both sides. This also works for pasting and autocorrect.',
-      'So that one press takes back a word, I collect steps in groups. Each group remembers the selection before and after, so that the caret stands right again.'
+      'So that one press takes back a word, I collect steps in groups. Each group remembers the selection before and after, so that the caret ends up in the right place again.'
     ],
     follow: [
       ['How would you do it for a slider that sends 60 values a second?', 'One group from pressing to letting go. Only the value before and the value after count.'],

@@ -60,7 +60,7 @@
           ['  (function search(element) {', 'An inner function, so that the caller sees neither the list nor the recursion.'],
           ['    for (const child of element.children) {', 'We begin with the children, so the root itself is never in the result.'],
           ['      if (child.classList.contains(name)) found.push(child);', '`contains` compares whole class names.'],
-          ['      search(child);', 'Go on below, also if the element has matched. Matches can lie inside each other.'],
+          ['      search(child);', 'Go on below, also if the element has matched. Matches can be inside each other.'],
           ['  })(root);', 'Start the search.']
         ] } },
         { think: { q: 'Why not `child.className.includes(name)`?', a: '`className` is one long string. `includes("btn")` is also true for "btn-group" and "nobtn". For SVG elements, `className` is not even a string but an object, and `includes` throws an error. `classList` works for both.' } }
@@ -155,7 +155,7 @@
       { play: { id: 'own', title: 'Write it yourself', run: true, height: 260, task: 'Write `byTag(root, tag)`: all elements with this tag name, below the root. `tagName` is in capital letters for HTML.', html: '<div id="root"><p>1</p><section><p>2</p><p>3 <b>x</b></p></section></div>\n<script>\nfunction byTag(root, tag) {\n  return [];\n}\nconst root = document.querySelector(\'#root\');\nfor (const tag of [\'p\', \'b\', \'div\', \'section\']) {\n  const same = byTag(root, tag).length === root.getElementsByTagName(tag).length;\n  console.log(tag, same ? \'ok\' : \'not yet\');\n}\n</script>', solution: '<div id="root"><p>1</p><section><p>2</p><p>3 <b>x</b></p></section></div>\n<script>\nfunction byTag(root, tag) {\n  const found = [];\n  for (const child of root.children) {\n    if (child.tagName === tag.toUpperCase()) found.push(child);\n    found.push(...byTag(child, tag));\n  }\n  return found;\n}\nconst root = document.querySelector(\'#root\');\nfor (const tag of [\'p\', \'b\', \'div\', \'section\']) {\n  const same = byTag(root, tag).length === root.getElementsByTagName(tag).length;\n  console.log(tag, same ? \'ok\' : \'not yet\');\n}\n</script>' } }
     ],
     mistakes: [
-      { wrong: 'Stopping at an element that has matched.', right: 'Go on with its children. Matches can lie inside each other.' },
+      { wrong: 'Stopping at an element that has matched.', right: 'Go on with its children. Matches can be inside each other.' },
       { wrong: '`className.includes(name)`', right: '`classList.contains(name)`, which compares whole names.' },
       { wrong: '`childNodes` for a search by class.', right: '`children`. A text node has no `classList`, and the code throws.' },
       { wrong: 'Changing classes while looping over a live collection.', right: 'Copy it first: `[...collection]`.' },

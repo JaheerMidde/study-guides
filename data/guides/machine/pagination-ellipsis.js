@@ -167,7 +167,7 @@
       ['What does "Results 41 to 50 of 193" look like as a formula?', '`from = (page - 1) * size + 1`, `to = Math.min(page * size, count)`.'],
       ['How do you calculate the number of pages?', '`Math.ceil(count / size)`. 193 entries with 10 each are 20 pages.'],
       ['How do you load only the list again in React?', 'Use the `Link` of your router. It remains a real link, but without reloading the page.'],
-      ['Should "Back" be hidden on page 1?', 'Better let it stand there without effect. Otherwise all the numbers move to the left.'],
+      ['Should "Back" be hidden on page 1?', 'Better leave it there without effect. Otherwise all the numbers move to the left.'],
       ['What do you show on a phone?', 'Only back, "Page 5 of 20" and next. A container query hides the numbers, so it also works in a narrow column and with server rendering.']
     ],
     quiz: [

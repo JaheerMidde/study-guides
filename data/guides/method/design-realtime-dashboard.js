@@ -105,7 +105,7 @@
       {
         title: 'Say when nothing comes',
         body: [
-          { word: ['Stale', 'The most dangerous mistake of a dashboard: the line is dead, and the last number still stands there, green. Anyone who looks at it believes that all is well.'] },
+          { word: ['Stale', 'The most dangerous mistake of a dashboard: the line is dead, and the last number still is there, green. Anyone who looks at it believes that all is well.'] },
           'So each tile has a limit: "no news for 5 seconds" means it says so. With a **word** and grey, not only with a colour: "No news since 14:03".',
           'Where is this checked? Not when a message arrives, because none is arriving. Rather with the clock, in the flush.',
           { demo: 1 },

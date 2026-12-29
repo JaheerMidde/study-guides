@@ -89,7 +89,7 @@
           { code: { label: 'App.jsx', lang: 'jsx', src: "<IntlProvider locale={locale} messages={messages} defaultLocale=\"en\">\n  <Shop />\n</IntlProvider>" } },
           'If you import all catalogues, everybody loads all languages. With `import()` only the chosen one comes:',
           { lines: { title: 'loadMessages.js', lang: 'js', rows: [
-            ['const cache = new Map();', 'Language to promise. It lies outside the component, so that it survives each render.'],
+            ['const cache = new Map();', 'Language to promise. It is outside the component, so that it survives each render.'],
             ['export function loadMessages(locale) {', 'Called at each render with the present language.'],
             ['  if (!cache.has(locale)) {', 'Only the first time.'],
             ['    cache.set(locale, import(`./messages/${locale}.json`)', 'The build tool makes one file per language.'],

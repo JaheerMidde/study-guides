@@ -89,7 +89,7 @@
         title: 'Who translates, and how does it come back?',
         body: [
           'A design without this part is only half a design. The interviewer asks: "A developer adds a new sentence. How does it get to the Hindi page?" Draw this circle:',
-          { ordered: ['**Code**: the developer adds `cart.empty` to `en.json`, with a note for the translator.', '**Send**: after the merge a job sends new and changed sentences to the translation tool.', '**Translate**: people do this there, with a picture of the place if possible.', '**Bring back**: a job opens a pull request with the finished files. The check looks for lost gaps and plural forms.', '**Release**: with the next build. Until then the English sentence stands there.'] },
+          { ordered: ['**Code**: the developer adds `cart.empty` to `en.json`, with a note for the translator.', '**Send**: after the merge a job sends new and changed sentences to the translation tool.', '**Translate**: people do this there, with a picture of the place if possible.', '**Bring back**: a job opens a pull request with the finished files. The check looks for lost gaps and plural forms.', '**Release**: with the next build. Until then the English sentence is there.'] },
           { table: { title: 'Decisions in this circle', head: ['Question', 'A good default'], rows: [
             ['Does the feature wait for all languages?', 'no, but for legal texts and prices yes'],
             ['Who may correct a mistake?', 'the translator, without a developer'],
@@ -174,7 +174,7 @@
       ['Who checks the translations?', 'People who speak the language, best with a picture of the place where the text appears. A machine can make a first version.'],
       ['How do you change the language without losing the page?', 'A link to the same page with another language in the address, and remember the choice in a cookie. Write the languages in their own names: "हिन्दी", "Deutsch".'],
       ['Which fonts do you load for seven languages?', 'One file per script with `unicode-range`, so that each visitor only loads what occurs. For Chinese and Japanese the font of the system or a font in many small pieces.'],
-      ['How does a new sentence reach all languages?', 'Merge, a job sends it to the translation tool, people translate, a pull request brings it back, a check looks at gaps and plurals. Until then English stands there.']
+      ['How does a new sentence reach all languages?', 'Merge, a job sends it to the translation tool, people translate, a pull request brings it back, a check looks at gaps and plurals. Until then English is there.']
     ],
     quiz: [
       ['Where is the language stated?', 'In the address.'],

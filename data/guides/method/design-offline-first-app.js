@@ -50,7 +50,7 @@
         title: 'Open without network',
         body: [
           { word: ['Service worker', 'It stores HTML, CSS and JavaScript of the app at the first visit, and gives them out itself after that. So the app opens in the cellar. That is **all** it does here.'] },
-          { word: ['IndexedDB', 'The data lies in the database of the browser. The screen is always calculated from it, never directly from an answer of the server.'] },
+          { word: ['IndexedDB', 'The data lives in the database of the browser. The screen is always calculated from it, never directly from an answer of the server.'] },
           'So there is no "offline mode" to be built. There is only one way, and it works everywhere.',
           { think: { q: 'Why is this also quicker with a good network?', a: 'The screen does not wait for the server. Reading from the device takes a few milliseconds.' } }
         ]
@@ -75,7 +75,7 @@
       {
         title: 'Store what was meant',
         body: [
-          'Three pens lie there. Asha takes out one, Ravi takes out one, both without network. Asha\'s device sends "now 2", and Ravi\'s too. In the end 2 stands there, but there is only 1.',
+          'Three pens lie there. Asha takes out one, Ravi takes out one, both without network. Asha\'s device sends "now 2", and Ravi\'s too. In the end 2 is there, but there is only 1.',
           { word: ['Intention', 'So do not store the **result**, but what was **meant**: "1 less". Two such changes can be carried out in any order.'] },
           { play: { id: 'meant', title: 'Try it: result or intention', js: "function apply(row, c) {\n  if (c.kind === 'set') return { ...row, [c.field]: c.value };\n  if (c.kind === 'add') return { ...row, [c.field]: row[c.field] + c.by };\n  if (c.kind === 'append') return { ...row, [c.field]: [...row[c.field], c.text] };\n}\nconst server = { pens: 3, notes: [] };\nconst results = [{ kind: 'set', field: 'pens', value: 2 }, { kind: 'set', field: 'pens', value: 2 }];\nconst meant = [{ kind: 'add', field: 'pens', by: -1 }, { kind: 'add', field: 'pens', by: -1 }];\nconsole.log('results:   ', results.reduce(apply, server));\nconsole.log('intentions:', meant.reduce(apply, server));", task: 'Add two notes from two people. Which kind do you use so that both are kept?' } },
           { word: ['Outbox', 'These changes go into the outbox in IndexedDB. The screen shows the last word of the server **plus** the outbox:'] },
@@ -156,7 +156,7 @@
     ],
     say: [
       'Offline-first means: the device is always the place where you read and write. There I store the last word of the server and an outbox with my own changes. The screen is calculated from both.',
-      'In the outbox lies what was meant, "1 less", and not the result. Such changes can be put together in any order. Only with choices can two really clash.',
+      'The outbox holds what was meant, "1 less", and not the result. Such changes can be put together in any order. Only with choices can two really clash.',
       'I send one after the other, each with its own id, so that a repeat is recognised. The server numbers all changes, and the device asks for everything since its position. Deleting leaves a mark.',
       'With a conflict, the later one at the server counts, and the other person is told. At 401 nothing is thrown away. The app always shows how much is only on this device.'
     ],

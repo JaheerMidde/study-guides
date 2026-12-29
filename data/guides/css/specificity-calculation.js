@@ -182,7 +182,7 @@
       ['`:where(.menu) a`', '0, 0, 1.'],
       ['`.a .b` is in the file before `.c.d`. Both fit. Which one wins?', '`.c.d`. Both have 0, 2, 0, so the later one.'],
       ['Which is stronger: `[type="text"]` or `input`?', '`[type="text"]`: 0, 1, 0 against 0, 0, 1.'],
-      ['`class="b a"` with `.a { color: green }` and later `.b { color: red }`. Which colour?', 'Red. `.b` stands later in the CSS.']
+      ['`class="b a"` with `.a { color: green }` and later `.b { color: red }`. Which colour?', 'Red. `.b` comes later in the CSS.']
     ],
     takeaways: [
       'Three numbers: ids, classes, elements.',

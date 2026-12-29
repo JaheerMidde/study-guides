@@ -48,7 +48,7 @@
         body: [
           'The first idea is often: always three together, wait, the next three.',
           { figure: 'groups' },
-          'Each group is as slow as its **slowest** task. The other two places stand empty and wait.',
+          'Each group is as slow as its **slowest** task. The other two places are empty and wait.',
           { demo: 0 },
           { think: { q: 'When are groups just as good?', a: 'If all tasks take equally long. With real requests this is never so.' } }
         ]

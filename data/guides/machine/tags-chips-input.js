@@ -77,7 +77,7 @@
           { word: ['Validation', 'Wrong, for example without `@`: do **not** throw it away silently. Show it as a red chip. Then the user can see and correct it.'] },
           { play: { id: 'add', title: 'Try it: add', js: "const isEmail = text => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(text);\n\nfunction add(chips, parts) {\n  const next = [...chips];\n  const doubled = [];\n  for (const part of parts) {\n    if (next.includes(part)) doubled.push(part);\n    else next.push(part);\n  }\n  return { next, doubled };\n}\n\nconst result = add(['asha@example.com'], ['ravi@example.com', 'asha@example.com', 'meena@']);\nconsole.log(result);\nconsole.log('wrong:', result.next.filter(chip => !isEmail(chip)));", task: 'Add a maximum of three chips. What do you tell the user about the rest?' } },
           'The pattern for the address is deliberately simple: something, `@`, something, a dot, something. Whether an address really exists only a mail can show.',
-          { think: { q: 'Why do we compare within the loop with `next` and not with `chips`?', a: 'Because the same address can also stand twice in the pasted list.' } }
+          { think: { q: 'Why do we compare within the loop with `next` and not with `chips`?', a: 'Because the same address can also appear twice in the pasted list.' } }
         ]
       },
       {
@@ -117,7 +117,7 @@
         title: 'Change the order',
         body: [
           'In some fields the order counts: the first tag is shown on the product, or the first address is the main contact. Then people want to move chips.',
-          'First think of the **result**: a list in which one entry stands in another place. This is a small pure function, and everything else only calls it:',
+          'First think of the **result**: a list in which one entry is in another place. This is a small pure function, and everything else only calls it:',
           { play: { id: 'reorder', title: 'Try it: move one entry', task: 'Move "a" to the end. Which number do you need for `to`?', js: "function moveItem(list, from, to) {\n  if (from === to || to < 0 || to >= list.length) return list;   // nothing to do\n  const next = list.toSpliced(from, 1);                          // a new list without the entry\n  return next.toSpliced(to, 0, list[from]);                      // put it in at the new place\n}\nconst chips = ['a', 'b', 'c', 'd'];\nconsole.log('c to the front:   ', moveItem(chips, 2, 0));\nconsole.log('b one to the right:', moveItem(chips, 1, 2));\nconsole.log('too far to the left:', moveItem(chips, 0, -1));\nconsole.log('the old list:     ', chips);" } },
           'Now three ways to call this function. Build them in this order:',
           { ordered: ["**Keyboard:** the chip's button has the focus. Alt+arrow left and Alt+arrow right move it. The focus stays on it.", '**Buttons:** in a small menu of the chip: "Move left", "Move right", "Move to the front". This helps people who cannot drag.', '**Dragging:** with pointer events, as in the guide on the Kanban board.'] },
@@ -131,7 +131,7 @@
             ['  setMessage(`${chips[index]}, place ${index + step + 1} of ${chips.length}`);', 'A screen reader says the new place.'],
             ['}', 'The end.']
           ] } },
-          'While dragging, how do you know where the chip would land? Chips stand in several lines, so left and right are not enough. The simplest way: find the chip under the pointer with `document.elementFromPoint(x, y)`. If the pointer is in its left half, insert before it, otherwise after it.',
+          'While dragging, how do you know where the chip would land? Chips wrap onto several lines, so left and right are not enough. The simplest way: find the chip under the pointer with `document.elementFromPoint(x, y)`. If the pointer is in its left half, insert before it, otherwise after it.',
           'For this the `key` of each chip must be its text and not the index. With the index, React would keep the elements in their places and only exchange the texts. The focus would stay at the old place.',
           { callout: { kind: 'warn', title: 'Say that the order counts', paras: ['If nobody knows that the first chip is special, sorting is useless. Write "Main tag" at the first one.'] } },
           { think: { q: 'Why must the function give back the same list when `to` is too large?', a: 'Then `setChips` gets the same object, and React draws nothing. Without the check, the chip would land in a strange place or an `undefined` would appear.' } }

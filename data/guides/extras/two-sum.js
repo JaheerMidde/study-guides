@@ -26,7 +26,7 @@
     },
     words: [
       ['Index', 'The position in the list. It begins at 0.'], ['Target', 'The sum that you are looking for.'], ['Partner', 'The number that is still missing: target minus the current number.'], ['Brute force', 'Trying every possibility.'], ['Map', 'A collection in which you find a value by its key at once.'], ['O(n²)', 'Twice as many numbers, four times as much work.'], ['O(n)', 'Twice as many numbers, twice as much work.'], ['Two pointers', 'One finger at each end of a sorted list.'],
-      ['Hash function', 'Calculates from a key in which drawer the entry lies.'],
+      ['Hash function', 'Works out from a key which drawer holds the entry.'],
       ['Collision', 'Two keys land in the same drawer.']
     ],
     big: [
@@ -82,11 +82,11 @@
           '"The Map knows at once whether the 1 is there." How is this possible, with 100,000 entries? If you can explain this, you understand half of all interview tasks.',
           'Imagine a cupboard with numbered drawers. To put something away, a small calculation says **which drawer**. To find it again, do the same calculation, and open exactly this one drawer. You never look through the others.',
           { word: ['Hash function', 'The small calculation. It turns a key into a number. The same key always gives the same number.'] },
-          { word: ['Collision', 'Two different keys can land in the same drawer. Then a short list lies in it, and you look through these few.'] },
+          { word: ['Collision', 'Two different keys can land in the same drawer. Then it holds a short list, and you look through these few.'] },
           { play: { id: 'hash', title: 'Try it: a small Map of your own', task: 'Use only 1 drawer. How many looks are necessary now, and what does this remind you of?', js: "function createTable(size) {\n  const drawers = Array.from({ length: size }, () => []);\n  let looks = 0;\n  const drawerOf = key => drawers[Math.abs(key * 31 + 7) % size];     // the calculation\n  return {\n    set(key, value) { drawerOf(key).push([key, value]); },\n    has(key) { return drawerOf(key).some(([k]) => { looks++; return k === key; }); },\n    looks: () => looks,\n  };\n}\nconst table = createTable(1000);\nfor (let i = 0; i < 1000; i++) table.set(i, 'value ' + i);\nconsole.log('is 777 there?', table.has(777), '| looks:', table.looks());\nconsole.log('is 5000 there?', table.has(5000), '| looks:', table.looks());" } },
           'If the cupboard becomes too full, there are many collisions, and it becomes slow. So the engine takes a cupboard twice as large in time and sorts everything in again. This costs something now and then, but divided over all entries it is very little.',
           'That is why you say: a Map needs `O(1)` **on average**. In the worst case, if everything landed in one drawer, it would be `O(n)`.',
-          { think: { q: 'Why is searching in an array with `includes` so much slower?', a: 'An array has no calculation that says where a value lies. It must be looked through from the beginning, on average half of it.' } }
+          { think: { q: 'Why is searching in an array with `includes` so much slower?', a: 'An array has no calculation that says where a value is. It must be looked through from the beginning, on average half of it.' } }
         ]
       },
       {
@@ -195,7 +195,7 @@
       ['What if the list does not fit into the memory?', 'Then I sort it on the disk and use two pointers, or divide it into parts.'],
       ['The list stays the same, and there are many targets. What do you change?', 'I build the Map once for all numbers, and then answer each question. I must check that the partner is not the same position.'],
       ['Where do you need this in frontend?', 'The idea "remember what you have seen" is everywhere: finding duplicates, joining two lists by id, grouping.'],
-      ['Why does a Map find a key in one step?', 'A hash function calculates from the key in which drawer the entry lies. Only this drawer is opened. With collisions there are a few entries in it, so it is O(1) on average.']
+      ['Why does a Map find a key in one step?', 'A hash function works out from the key which drawer holds the entry. Only this drawer is opened. With collisions there are a few entries in it, so it is O(1) on average.']
     ],
     quiz: [
       ['Target 12, current number 5. Which partner do you look for?', '7.'],

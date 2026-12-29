@@ -39,7 +39,7 @@
         body: [
         { word: ['Single source of truth', 'We keep one array of items, and the ids of those on the right in a `Set`.'] },
         { word: ['Derived value', 'Left and right are results: `items.filter(i => !right.has(i.id))` and the opposite.'] },
-        { play: { id: 'model', title: 'Try it: move', task: 'Move 1 and 3 back to the left. In which order do they stand there?', js: 'const items = [{ id: 1, name: \'Read\' }, { id: 2, name: \'Write\' }, { id: 3, name: \'Delete\' }];\nfunction move(right, ids, to) {\n  const next = new Set(right);\n  for (const id of ids) to === \'right\' ? next.add(id) : next.delete(id);\n  return next;\n}\nconst names = list => list.map(i => i.name);\nlet right = new Set([2]);\nright = move(right, [3, 1], \'right\');\nconsole.log(\'left\', names(items.filter(i => !right.has(i.id))));\nconsole.log(\'right\', names(items.filter(i => right.has(i.id))));' } },
+        { play: { id: 'model', title: 'Try it: move', task: 'Move 1 and 3 back to the left. In which order do they appear there?', js: 'const items = [{ id: 1, name: \'Read\' }, { id: 2, name: \'Write\' }, { id: 3, name: \'Delete\' }];\nfunction move(right, ids, to) {\n  const next = new Set(right);\n  for (const id of ids) to === \'right\' ? next.add(id) : next.delete(id);\n  return next;\n}\nconst names = list => list.map(i => i.name);\nlet right = new Set([2]);\nright = move(right, [3, 1], \'right\');\nconsole.log(\'left\', names(items.filter(i => !right.has(i.id))));\nconsole.log(\'right\', names(items.filter(i => right.has(i.id))));' } },
         { think: { q: 'The items keep the order of the original list. Is this always wanted?', a: 'Often it is, because people find things again. If the interviewer wants "newest at the bottom", a `Set` is still enough: it remembers the order in which ids were added. Then the right list is `[...right].map(id => byId.get(id))`. Ask before you begin.' } }
         ]
       },
@@ -163,7 +163,7 @@
       'As a next step I would make it controlled, with value and onChange, so it fits into a form.'
     ],
     follow: [
-      ['Would a reducer be better?', 'With two related states and several actions, yes, it is reasonable: `toggle` and `move` as actions, and both `Set`s in one object. The rules then stand in one pure function that is easy to test.'],
+      ['Would a reducer be better?', 'With two related states and several actions, yes, it is reasonable: `toggle` and `move` as actions, and both `Set`s in one object. The rules then live in one pure function that is easy to test.'],
       ['How do you test it?', 'I tick "Read" by its label, click "Add ticked" and check that it is now in the group "Chosen". Then I check that "Add ticked" is marked as disabled again. The internal `Set` does not appear in the test.'],
       ['What if the items change while the component is open?', 'Ids that no longer exist stay in the `Set` but have no effect, since both lists are calculated from `items`. Before saving, I filter them out.'],
       ['Why ids and not indexes?', 'An index changes when the list is filtered or sorted. An id always means the same item.'],

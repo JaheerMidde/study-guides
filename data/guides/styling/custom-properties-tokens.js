@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build a dark mode and several brands with CSS variables, and explain how design tokens are divided into layers.',
     ask: ['**How many** brands and themes are there, today and in two years?', 'Can a **part** of the page be dark while the rest is light?', 'Do an app or the emails need the same values too?', 'Who decides about a colour, and where do they write it down?', 'Which browsers have to be supported?'],
-    plain: 'The colour `#1f6feb` stands in 140 places in your CSS. Now the designers want another blue, and a dark mode as well. How do you build it so that such a change touches only one place?',
+    plain: 'The colour `#1f6feb` appears in 140 places in your CSS. Now the designers want another blue, and a dark mode as well. How do you build it so that such a change touches only one place?',
     start: {
       know: 'You know selectors, the cascade, and that some properties are inherited, such as `color`.',
       need: 'The questions above are for a design round: you ask them before you build. The tool for all of it is the CSS variable. The more important thing, though, is **how you name it**.'
@@ -39,7 +39,7 @@
           { word: ['Custom property', 'Its name begins with two hyphens. You write it like a normal property.'] },
           { word: ['var()', 'With this you read it, wherever a value is allowed.'] },
           { play: { id: 'first', title: 'Try it: one variable, two places', height: 170, html: "<style>\n  :root { --main: seagreen; }\n  button { background: var(--main); color: white; border: 0; padding: 10px 16px; border-radius: 8px; }\n  a { color: var(--main); }\n  .sale { --main: crimson; }\n</style>\n\n<p><button>Buy</button> <a href=\"#\">More</a></p>\n<div class=\"sale\">\n  <p><button>Buy</button> <a href=\"#\">More</a></p>\n</div>", task: 'Change `seagreen` once. Then give `.sale` a colour of your own. How many rules did you have to touch?' } },
-          { word: ['Inheritance', 'The value applies to the element on which it stands, and to **everything inside it**. That is why the second pair has another colour, without a new rule for buttons.'] },
+          { word: ['Inheritance', 'The value applies to the element where it is set, and to **everything inside it**. That is why the second pair has another colour, without a new rule for buttons.'] },
           'This is the great difference from a variable in Sass: a Sass variable is replaced while building and is then gone. A CSS variable lives in the browser and may be different at each place.',
           { think: { q: 'Can JavaScript change a CSS variable?', a: 'Yes: `element.style.setProperty(\'--main\', \'purple\')`. Everything that uses it follows at once.' } }
         ]
@@ -69,16 +69,16 @@
           { word: ['Theme', 'For the dark mode you do not write any new rules for components. You fill the **same names** with other values:'] },
           { play: { id: 'theme', title: 'Try it: light, dark, and both on one page', height: 260, html: "<style>\n  :root {\n    --blue-600: #1f5fbf; --blue-300: #9cc3ff;\n    color-scheme: light;\n    --color-surface: white; --color-text: #1b1f24; --color-action: var(--blue-600); --color-on-action: white;\n  }\n  [data-theme=\"dark\"] {\n    color-scheme: dark;\n    --color-surface: #14181f; --color-text: #e8ebf0; --color-action: var(--blue-300); --color-on-action: #10141a;\n  }\n  .card { background: var(--color-surface); color: var(--color-text); padding: 14px; border-radius: 10px; margin: 8px 0; border: 1px solid #8886; }\n  .card button { background: var(--color-action); color: var(--color-on-action); border: 0; padding: 8px 14px; border-radius: 8px; }\n</style>\n\n<div class=\"card\">Light <button>Buy</button> <input placeholder=\"Name\"></div>\n<div class=\"card\" data-theme=\"dark\">Dark <button>Buy</button> <input placeholder=\"Name\"></div>", task: 'Delete the line `color-scheme: dark`. What changes in the lower input?' } },
           { word: ['`color-scheme`', 'With this the browser also draws its own things in dark: input fields, scroll bars, date pickers.'] },
-          'The attribute may stand on `<html>` for the whole page or on a single section. A second brand works in the same way: `[data-brand="b"] { … }`.',
+          'The attribute may be on `<html>` for the whole page or on a single section. A second brand works in the same way: `[data-brand="b"] { … }`.',
           { think: { q: 'Why is `--color-on-action` needed in addition?', a: 'It is the text colour on the action colour. In the dark mode the button is light, and white text on it could no longer be read.' } }
         ]
       },
       {
         title: 'The trap at :root',
         body: [
-          'This is the question with which interviewers like to test whether someone has really used it:',
+          'This is the question that interviewers like to use to test whether someone has really used it:',
           { code: { label: 'does not work as one hopes', lang: 'css', src: ":root {\n  --color-action: blue;\n  --button-background: var(--color-action);   /* calculated HERE: blue */\n}\n.sale { --color-action: red; }\n.button { background: var(--button-background); }   /* stays blue in .sale */" } },
-          'A `var()` is resolved on the element **on which the line stands**. At `:root`, `--color-action` is blue. What the children inherit is the finished value "blue", and no longer the reference.',
+          'A `var()` is resolved on the element **where the line is written**. At `:root`, `--color-action` is blue. What the children inherit is the finished value "blue", and no longer the reference.',
           { stepper: 'trap' },
           { word: ['Fallback', 'The solution: do not set the component token at `:root`. Read it in the component, with the task as the replacement:'] },
           { code: { label: 'works', lang: 'css', src: ".button { background: var(--button-background, var(--color-action)); }" } },
@@ -115,7 +115,7 @@
       {
         title: 'One source, and a check',
         body: [
-          'If an app and emails need the same colours, CSS alone is not enough. Then the values stand in **one** file, often JSON, and a small program writes the CSS, the file for the app and so on.',
+          'If an app and emails need the same colours, CSS alone is not enough. Then the values live in **one** file, often JSON, and a small program writes the CSS, the file for the app and so on.',
           { word: ['Contrast', 'And the program checks: is text on its background readable in **each** theme? At least 4.5 to 1 for normal text.'] },
           { play: { id: 'contrast', title: 'Try it: calculate the contrast', js: "function light(hex) {\n  const parts = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)\n    .map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));\n  return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];\n}\nfunction contrast(a, b) {\n  const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);\n  return (hi + 0.05) / (lo + 0.05);\n}\n\nconst pairs = {\n  'light: white on blue-600': ['#ffffff', '#1f5fbf'],\n  'dark: white on blue-300': ['#ffffff', '#9cc3ff'],\n  'dark: black on blue-300': ['#10141a', '#9cc3ff'],\n};\nfor (const [name, [a, b]] of Object.entries(pairs)) {\n  const c = contrast(a, b);\n  console.log(c.toFixed(1), c >= 4.5 ? 'ok ' : 'TOO WEAK', name);\n}", task: 'Which pair shows why `--color-on-action` is needed?' } },
           { demo: 0 },
@@ -173,11 +173,11 @@
       ['What happens if a variable contains a wrong value?', 'The browser notices it only when calculating. Then the property behaves as if nothing were there: inherited or initial value. An earlier line does not come back.']
     ],
     quiz: [
-      ['To what does a CSS variable apply?', 'To the element on which it stands, and to everything inside it.'],
+      ['To what does a CSS variable apply?', 'To the element where it is set, and to everything inside it.'],
       ['Which three layers are there?', 'Raw value, task, component.'],
       ['Which layer do components use?', 'The tasks.'],
       ['What is a dark theme?', 'A block with the same names and other values.'],
-      ['Where is `var()` resolved?', 'On the element on which the line stands.'],
+      ['Where is `var()` resolved?', 'On the element where the line is written.'],
       ['What does @property make possible?', 'A type, and with it animations.'],
       ['`color: red; color: var(--x)`, and `--x` is `12px`. Which colour?', 'The inherited one. `red` was already replaced while reading.']
     ],

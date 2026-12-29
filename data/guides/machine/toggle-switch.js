@@ -80,7 +80,7 @@
           { word: ['Label', 'It says what is being switched: "Dark mode". Not "Switch on".'] },
           'A typical mistake is a text that changes together with the state:',
           { table: { title: 'What is announced?', head: ['Label', 'State', 'The user hears'], rows: [['"Dark mode"', 'on', '"Dark mode, switch, on". Clear.'], ['"Dark mode is on"', 'on', '"Dark mode is on, switch, on". Twice.'], ['"Switch off"', 'on', '"Switch off, switch, on". Nobody understands this.']] } },
-          'If the label should stand **beside** the switch, connect both with ids:',
+          'If the label should sit **beside** the switch, connect both with ids:',
           { lines: { lang: 'jsx', rows: [
             ['const id = useId();', 'An id that is unique on the page.'],
             ['<span id={id}>Dark mode</span>', 'The visible text.'],

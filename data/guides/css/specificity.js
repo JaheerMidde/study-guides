@@ -15,7 +15,7 @@
     title: 'Why is my CSS rule not applying?',
     concepts: ['css', 'cascade', 'specificity', 'debugging', 'devtools'],
     verified: '2026-12-29',
-    goal: 'After this guide you have a fixed list of questions with which you find every CSS rule that does not work.',
+    goal: 'After this guide you have a fixed list of questions that finds every CSS rule that does not work.',
     ask: ['Which **questions** do you ask, and in which order?', 'How does the browser decide which of two declarations **wins**?', 'Which mistakes make the browser **drop** a rule without any message?', 'How can a rule be correct, and matching, and still have **no effect**?'],
     plain: 'I have written a CSS rule, and nothing changes. How do I find out why?',
     start: {
@@ -97,7 +97,7 @@
           ] } },
           'The browser goes through this list **for each property separately**. So one rule can win with `color` and lose with `margin`. In the Styles tab you see this: in the same rule, one line is crossed out and the next one is not.',
           { play: { id: 'steps', title: 'Try it: look for the first difference', task: 'Give the second rule `important: true`. At which question is it decided now?', js: "const rules = [\n  { from: '.list td',  color: 'black', important: false, inline: false, spec: [0, 1, 1], order: 1 },\n  { from: '.active',   color: 'red',   important: false, inline: false, spec: [0, 1, 0], order: 2 },\n];\nconst questions = [\n  ['!important', r => [+r.important]],\n  ['style attribute', r => [+r.inline]],\n  ['specificity', r => r.spec],\n  ['order', r => [r.order]],\n];\nconst [a, b] = rules;\nfor (const [name, value] of questions) {\n  const va = value(a), vb = value(b);\n  const i = va.findIndex((v, k) => v !== vb[k]);\n  if (i === -1) { console.log(name + ': equal, next question'); continue; }\n  const winner = va[i] > vb[i] ? a : b;\n  console.log(name + ': decided. ' + winner.from + ' wins, colour ' + winner.color);\n  break;\n}" } },
-          { think: { q: 'After a fade-in animation with `forwards`, `opacity: 0.5` in a class does nothing. Why?', a: 'The animation holds its last value, and animations stand above your normal rules. Take `forwards` away, or end the animation, and write the final value into the class.' } }
+          { think: { q: 'After a fade-in animation with `forwards`, `opacity: 0.5` in a class does nothing. Why?', a: 'The animation holds its last value, and animations rank above your normal rules. Take `forwards` away, or end the animation, and write the final value into the class.' } }
         ]
       },
       {
@@ -196,7 +196,7 @@
     demos: [
       {
         title: 'Which rule wins?',
-        intro: 'An element fits both rules. Rule B stands later in the file. Choose the two selectors.',
+        intro: 'An element fits both rules. Rule B comes later in the file. Choose the two selectors.',
         markup: `<div class="demo-controls"><label>Rule A <select class="wh-a"></select></label><label>Rule B (later) <select class="wh-b"></select></label></div><div class="demo-stage"><p>A: <b class="wh-x"></b></p><p>B: <b class="wh-y"></b></p></div><p class="demo-readout wh-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

@@ -105,7 +105,7 @@
             ['useEffect(() => {', 'We need an effect, because we listen to something outside React.'],
             ['  if (!open) return;', 'While the menu is closed, there is nothing to listen for.'],
             ['  function onPointerDown(event) {', 'Called for each press of a mouse, a finger or a pen, anywhere on the page.'],
-            ['    if (!wrapperRef.current.contains(event.target)) setOpen(false);', '`contains` asks whether the pressed element lies inside our wrapper. If not, close.'],
+            ['    if (!wrapperRef.current.contains(event.target)) setOpen(false);', '`contains` asks whether the pressed element is inside our wrapper. If not, close.'],
             ['  }', ''],
             ['  document.addEventListener(\'pointerdown\', onPointerDown);', 'Listen on the whole document.'],
             ['  return () => document.removeEventListener(\'pointerdown\', onPointerDown);', 'The cleanup function. It removes the listener as soon as the menu closes or disappears.'],
@@ -143,9 +143,9 @@
         title: 'When the menu is cut off',
         body: [
           'If the button is in a table with `overflow: hidden`, the menu is cut off at the edge. A larger `z-index` does not help.',
-          { word: ['Top layer', 'With the attribute `popover` the menu lies above everything:'] },
+          { word: ['Top layer', 'With the attribute `popover` the menu is above everything:'] },
           { code: { label: 'with popover', lang: 'jsx', src: "<div role=\"menu\" popover=\"manual\" ref={menuRef}>…</div>\n\nuseLayoutEffect(() => {\n  if (open) menuRef.current.showPopover();\n}, [open]);" } },
-          'It then no longer lies next to the button by itself. You have to place it, with CSS anchor positioning or with a library such as Floating UI.',
+          'It then no longer is next to the button by itself. You have to place it, with CSS anchor positioning or with a library such as Floating UI.',
           { think: { q: 'What does a library such as Radix or React Aria do for you?', a: 'Everything in this guide, and tested in many browsers. In a real project you will often use one. In an interview you show that you know what it does.' } }
         ]
       }
@@ -265,7 +265,7 @@
         read: 'The content decides, not the look.'
       }
     ],
-    prereqs: [['keyboard-navigation-focus', 'focus, Tab and arrow keys'], ['accordion', 'a button with `aria-expanded`'], ['z-index-stacking-contexts', 'why something is cut off or lies behind']],
+    prereqs: [['keyboard-navigation-focus', 'focus, Tab and arrow keys'], ['accordion', 'a button with `aria-expanded`'], ['z-index-stacking-contexts', 'why something is cut off or is behind']],
     related: ['tabs-widget', 'autocomplete-build', 'custom-modal-overlay', 'z-index-stacking-contexts', 'keyboard-navigation-focus'],
     staff: [
       'Start from `popover="auto"` in new code, and know what it leaves to you: roles, keys, first focus.',

@@ -35,7 +35,7 @@
       {
         title: 'See the problem',
         body: [
-          { word: ['Position', 'In both windows stands `rown`. Asha inserts a `c` in front: "at 0, c". At the same moment Ravi deletes the last letter: "delete 3".'] },
+          { word: ['Position', 'Both windows show `rown`. Asha inserts a `c` in front: "at 0, c". At the same moment Ravi deletes the last letter: "delete 3".'] },
           { word: ['Concurrent', 'Both see their own change at once. Then the change of the other arrives:'] },
           { play: { id: 'drift', title: 'Try it: different texts', js: "const insert = (t, at, c) => t.slice(0, at) + c + t.slice(at);\nconst erase = (t, at) => t.slice(0, at) + t.slice(at + 1);\n\nlet asha = insert('rown', 0, 'c');      // crown\nlet ravi = erase('rown', 3);            // row\nconsole.log('own change:', asha, '|', ravi);\n\nasha = erase(asha, 3);                  // \"delete 3\" arrives\nravi = insert(ravi, 0, 'c');            // \"at 0, c\" arrives\nconsole.log('both:      ', asha, '|', ravi);", task: 'Which letter did Asha\'s window delete, and which one did Ravi mean?' } },
           { word: ['Converge', 'The least one must demand: if all changes have arrived everywhere, all have the same text. That does not yet say that it is the **desired** text. But without it nothing goes.'] },

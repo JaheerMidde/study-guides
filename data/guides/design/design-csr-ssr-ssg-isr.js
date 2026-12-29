@@ -115,9 +115,9 @@
         ]
       },
       {
-        title: 'Where does the server stand?',
+        title: 'Where is the server?',
         body: [
-          'An SSR server usually stands in **one** place, for example in Ireland. A visitor in Sydney waits about 250 milliseconds for each trip, before any work has begun.',
+          'An SSR server usually sits in **one** place, for example in Ireland. A visitor in Sydney waits about 250 milliseconds for each trip, before any work has begun.',
           { word: ['Edge rendering', 'A CDN has small servers in many cities. They can also run code. So the HTML is made near the visitor.'] },
           'That sounds as if it were always better. But look at the way of the **data**:',
           { table: { title: 'Visitor in Sydney, database in Ireland, three queries', head: ['Where is the HTML made?', 'Visitor to server', 'Server to database', 'Together'], rows: [

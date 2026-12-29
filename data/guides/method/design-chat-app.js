@@ -54,7 +54,7 @@
           { play: { id: 'tables', title: 'Try it: ask the tables', task: 'Which question needs more than one table?', js: "const rooms = [{ id: 'r1', last: 5 }];\nconst messages = [1, 2, 3, 4, 5].map(seq => ({ room: 'r1', seq, id: 'm' + seq, author: seq % 2 ? 'asha' : 'ravi', text: 'text ' + seq }));\nconst members = [{ room: 'r1', person: 'asha', read_up_to: 3 }, { room: 'r1', person: 'ravi', read_up_to: 5 }];\n\nconst after = (room, seq) => messages.filter(m => m.room === room && m.seq > seq);       // what have I missed?\nconst unread = person => members.filter(m => m.person === person)\n  .map(m => ({ room: m.room, count: rooms.find(r => r.id === m.room).last - m.read_up_to }));\nconst readBy = (room, seq) => members.filter(m => m.room === room && m.read_up_to >= seq).map(m => m.person);\n\nconsole.log('missed after 3:', after('r1', 3).map(m => m.seq));\nconsole.log('unread for asha:', unread('asha'));\nconsole.log('who has read number 4?', readBy('r1', 4));" } },
           'Look at `unread`: no message is counted. It is only a subtraction, `last - read_up_to`. With 300 rooms on the start page this makes the difference between quick and unusable.',
           "There is one flaw: your own messages count as unread too. The repair: anyone who sends a message has read up to there. So sending also raises your own `read_up_to`.",
-          'And how is it divided if one database is no longer enough? By `room`. All messages of a room lie on the same machine, and so the numbering stays simple. A search over **all** rooms then becomes difficult. For this one uses a separate search service.',
+          'And how is it divided if one database is no longer enough? By `room`. All messages of a room live on the same machine, and so the numbering stays simple. A search over **all** rooms then becomes difficult. For this one uses a separate search service.',
           { think: { q: 'Someone edits a message. Does it get a new number?', a: 'The message keeps its place, so its `seq`. But the devices must hear of the change. So the change itself is an event with a number of its own, "message 4 now reads …".' } }
         ]
       },
@@ -76,7 +76,7 @@
           { word: ['Idempotent', 'The server knows the ids. If it sees one a second time, it saves nothing and answers with the number from the first time.'] },
           { word: ['Outbox', 'And so that nothing is lost if the app closes, first write the message into an outbox in IndexedDB. It leaves only when the confirmation is there.'] },
           { play: { id: 'send', title: 'Try it: the answer is lost', wait: 300, js: "const room = [], known = new Map();\nlet calls = 0;\nasync function server({ id, text }) {\n  if (!known.has(id)) { room.push(text); known.set(id, room.length); }\n  if (++calls === 1) throw new Error('no answer');              // saved, but the answer is lost\n  return { seq: known.get(id) };\n}\nconst outbox = [{ id: 'a1', text: 'Hello' }, { id: 'a2', text: 'Are you there?' }];\nasync function empty() {\n  while (outbox.length) {\n    try { console.log(outbox[0].text, await server(outbox[0])); outbox.shift(); }\n    catch (e) { console.log(outbox[0].text, '-', e.message, ', once more'); }\n  }\n  console.log('on the server:', room);\n}\nempty();", task: 'Create a new id for each attempt. What is on the server then?' } },
-          { think: { q: 'Why one after the other and not all at once?', a: 'Otherwise the second one can be quicker and get the lower number. "Are you there?" would then stand before "Hello".' } }
+          { think: { q: 'Why one after the other and not all at once?', a: 'Otherwise the second one can be quicker and get the lower number. "Are you there?" would then come before "Hello".' } }
         ]
       },
       {
@@ -98,7 +98,7 @@
           'But people read from top to bottom. So **one number per person** is enough: "read up to 157". It only ever grows.',
           { play: { id: 'read', title: 'Try it: one number per person', js: "const readUpTo = { Asha: 157, Ravi: 160, Meena: 98 };\nconst newest = 160;\nconst readBy = seq => Object.keys(readUpTo).filter(p => readUpTo[p] >= seq);\nconsole.log('message 150 read by', readBy(150));\nconsole.log('unread for Meena:', newest - readUpTo.Meena);\nconst report = (person, seq) => { readUpTo[person] = Math.max(readUpTo[person], seq); };\nreport('Asha', 140);                                   // an old report arrives late\nconsole.log('Asha still', readUpTo.Asha);", task: 'What would happen without `Math.max`?' } },
           { word: ['Fan-out', 'When a message arrives, the server passes it on to all who are connected. Since they hang on different servers, a distribution service such as Redis Pub/Sub sits in between. Anyone who is not connected gets a push notification.'] },
-          { think: { q: 'If this distribution loses a message, is it gone?', a: 'No. It lies in the database. The phone notices the gap with the next number, or asks when connecting again.' } }
+          { think: { q: 'If this distribution loses a message, is it gone?', a: 'No. It is stored in the database. The phone notices the gap with the next number, or asks when connecting again.' } }
         ]
       },
       {
@@ -109,7 +109,7 @@
           { word: ['Jitter', 'If a server fails, a million phones come back. If all wait exactly 1, 2, 4 seconds, they also come **together**. So take a random time between 0 and the limit.'] },
           { demo: 0 },
           { demo: 1 },
-          { think: { q: 'What does the person see during this?', a: 'A small line: "Waiting for network". Messages can still be written and stand in the list with a small clock. No red error, since nothing has gone wrong yet.' } }
+          { think: { q: 'What does the person see during this?', a: 'A small line: "Waiting for network". Messages can still be written and appear in the list with a small clock. No red error, since nothing has gone wrong yet.' } }
         ]
       }
     ],

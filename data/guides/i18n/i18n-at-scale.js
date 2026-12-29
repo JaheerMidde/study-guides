@@ -160,7 +160,7 @@
     ],
     deeper: [
       { title: 'Folder, subdomain or own domain?', body: [
-        '`example.com/hi/` is the simplest: one site, one certificate, one reputation with search engines. `hi.example.com` separates the technology. `example.in` makes sense if the business in a country really stands on its own.'
+        '`example.com/hi/` is the simplest: one site, one certificate, one reputation with search engines. `hi.example.com` separates the technology. `example.in` makes sense if the business in a country really is on its own.'
       ] },
       { title: 'Load only the texts of this page', body: [
         'Do not send all texts in all languages. One file per language and area is enough: `hi/checkout.json`. Pages from the server need only the texts for interactive parts in the browser.'

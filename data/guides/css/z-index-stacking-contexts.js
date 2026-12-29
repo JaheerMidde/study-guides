@@ -17,7 +17,7 @@
     title: 'Debugging "z-index: 9999 does not work" (stacking contexts)',
     concepts: ['css', 'z-index', 'stacking context', 'layering', 'modals', 'top layer'],
     verified: '2026-12-29',
-    goal: 'After this guide you can explain why a menu lies behind another element, find the element that is to blame, and repair it.',
+    goal: 'After this guide you can explain why a menu is behind another element, find the element that is to blame, and repair it.',
     ask: ['Why does an element with **`z-index: 9999`** lie behind one with `z-index: 1`?', 'What is a **stacking context**, and what creates one?', 'How do you **find** the culprit?', 'Why do **`<dialog>`** and **popovers** not have this problem?'],
     plain: 'Your menu opens behind the next card. You write `z-index: 9999`. Nothing changes. What is going on?',
     start: {
@@ -25,7 +25,7 @@
       need: 'Almost everybody believes that the largest number is always on top. That is wrong. The numbers are only compared **within a group**. This group is called stacking context.'
     },
     words: [
-      ['z-index', 'A number that decides what lies in front.'], ['Positioned', 'Has `position` other than `static`.'], ['Stacking context', 'A closed group. Numbers inside only count inside.'], ['Painting order', 'The order in which the browser draws. What comes last is on top.'], ['Isolation', '`isolation: isolate`: makes a group on purpose.'], ['Clipping', 'Cut off by `overflow: hidden`.'], ['Portal', 'React puts an element at another place in the HTML.'], ['Top layer', 'A layer above everything, for dialogs and popovers.']
+      ['z-index', 'A number that decides what is in front.'], ['Positioned', 'Has `position` other than `static`.'], ['Stacking context', 'A closed group. Numbers inside only count inside.'], ['Painting order', 'The order in which the browser draws. What comes last is on top.'], ['Isolation', '`isolation: isolate`: makes a group on purpose.'], ['Clipping', 'Cut off by `overflow: hidden`.'], ['Portal', 'React puts an element at another place in the HTML.'], ['Top layer', 'A layer above everything, for dialogs and popovers.']
     ],
     big: [
       { stepper: 'groups' },
@@ -37,7 +37,7 @@
         body: [
           { word: ['z-index', 'Larger numbers lie further in front. Without a number, whatever comes **later** in the HTML is on top.'] },
           { word: ['Positioned', '`z-index` only works if the element has a `position` such as `relative`, `absolute`, `fixed` or `sticky`. Exception: children of flex and grid.'] },
-          { play: { id: 'pos', title: 'Try it: the number without an effect', html: "<div class=\"a\">A</div>\n<div class=\"b\">B</div>\n\n<style>\n  div { width: 90px; height: 60px; padding: 8px; color: black; }\n  .a { background: gold; z-index: 5; }\n  .b { background: lightblue; margin: -40px 0 0 40px; }\n</style>", task: 'A has the larger number, but lies below. Add `position: relative` to `.a`.', solution: "<div class=\"a\">A</div>\n<div class=\"b\">B</div>\n\n<style>\n  div { width: 90px; height: 60px; padding: 8px; color: black; }\n  .a { background: gold; z-index: 5; position: relative; }\n  .b { background: lightblue; margin: -40px 0 0 40px; }\n</style>", height: 150 } },
+          { play: { id: 'pos', title: 'Try it: the number without an effect', html: "<div class=\"a\">A</div>\n<div class=\"b\">B</div>\n\n<style>\n  div { width: 90px; height: 60px; padding: 8px; color: black; }\n  .a { background: gold; z-index: 5; }\n  .b { background: lightblue; margin: -40px 0 0 40px; }\n</style>", task: 'A has the larger number, but is below. Add `position: relative` to `.a`.', solution: "<div class=\"a\">A</div>\n<div class=\"b\">B</div>\n\n<style>\n  div { width: 90px; height: 60px; padding: 8px; color: black; }\n  .a { background: gold; z-index: 5; position: relative; }\n  .b { background: lightblue; margin: -40px 0 0 40px; }\n</style>", height: 150 } },
           { think: { q: 'Two elements both have `z-index: 1`. Which one is on top?', a: 'The one that comes later in the HTML.' } }
         ]
       },
@@ -47,18 +47,18 @@
           { word: ['Painting order', 'The browser draws like a painter: first the back, then the front. Within one group the order is:'] },
           { ordered: ['The background of the group itself.', 'Children with a **negative** `z-index`.', 'Normal elements without `position`.', 'Positioned elements without a number or with 0.', 'Children with a **positive** `z-index`, the smallest first.'] },
           { figure: 'order' },
-          'So a positioned element already lies above normal text, without any number.',
+          'So a positioned element already is above normal text, without any number.',
           { think: { q: 'An element has `z-index: -1` and disappears behind the page. Why?', a: 'It is drawn before all normal elements. If they have a background, it covers it.' } }
         ]
       },
       {
         title: 'What makes a group?',
         body: [
-          { word: ['Stacking context', 'An element that forms a group. For the outside world, all its children lie on **its** level.'] },
+          { word: ['Stacking context', 'An element that forms a group. For the outside world, all its children sit on **its** level.'] },
           'The obvious case: `position` together with a `z-index`. But many other properties do it too, without anybody thinking of it:',
           { table: { title: 'These also create a group', head: ['Property', 'Typical place'], rows: [['`opacity` below 1', 'faded cards'], ['`transform`, `scale`, `rotate`', 'moving on hover'], ['`filter`, `backdrop-filter`', 'blurred header'], ['`position: fixed` or `sticky`', 'always, also without a number'], ['`will-change: transform`', 'well-meant for speed'], ['an animation of these properties', 'fade in while loading']] } },
           { demo: 0 },
-          { think: { q: 'A card gets `transform: scale(1.02)` on hover. Why does its menu suddenly lie behind the next card?', a: 'The card becomes a group on level 0. The next card on level 0 comes later in the HTML, so it lies above, including the menu.' } }
+          { think: { q: 'A card gets `transform: scale(1.02)` on hover. Why does its menu suddenly lie behind the next card?', a: 'The card becomes a group on level 0. The next card on level 0 comes later in the HTML, so it is above, including the menu.' } }
         ]
       },
       {
@@ -90,17 +90,17 @@
         title: 'Let a program compare the chains',
         body: [
           'The rule "compare the first ones that differ" can be written as code. Then it is clear why 9999 loses:',
-          { play: { id: 'chains', title: 'Try it: who lies in front?', task: 'Give `card 1` the level 1. Then take the group away from card 1 (delete its entry).', js: "// each step: [name, level, place in the HTML]\nconst menu = [['page', 0, 0], ['card 1', 0, 1], ['menu', 9999, 2]];\nconst card2 = [['page', 0, 0], ['card 2', 0, 3]];\n\nfunction inFront(a, b) {\n  for (let i = 0; ; i++) {\n    if (!a[i]) return [b, 'lies inside the other one'];\n    if (!b[i]) return [a, 'lies inside the other one'];\n    const [nameA, levelA, placeA] = a[i], [nameB, levelB, placeB] = b[i];\n    if (nameA === nameB) continue;                                   // still the same group\n    if (levelA !== levelB) return [levelA > levelB ? a : b, 'level ' + levelA + ' against ' + levelB + ' (' + nameA + ', ' + nameB + ')'];\n    return [placeA > placeB ? a : b, 'same level, later in the HTML (' + nameA + ', ' + nameB + ')'];\n  }\n}\nconst [winner, why] = inFront(menu, card2);\nconsole.log(winner.at(-1)[0], 'is in front:', why);" } },
+          { play: { id: 'chains', title: 'Try it: who is in front?', task: 'Give `card 1` the level 1. Then take the group away from card 1 (delete its entry).', js: "// each step: [name, level, place in the HTML]\nconst menu = [['page', 0, 0], ['card 1', 0, 1], ['menu', 9999, 2]];\nconst card2 = [['page', 0, 0], ['card 2', 0, 3]];\n\nfunction inFront(a, b) {\n  for (let i = 0; ; i++) {\n    if (!a[i]) return [b, 'is inside the other one'];\n    if (!b[i]) return [a, 'is inside the other one'];\n    const [nameA, levelA, placeA] = a[i], [nameB, levelB, placeB] = b[i];\n    if (nameA === nameB) continue;                                   // still the same group\n    if (levelA !== levelB) return [levelA > levelB ? a : b, 'level ' + levelA + ' against ' + levelB + ' (' + nameA + ', ' + nameB + ')'];\n    return [placeA > placeB ? a : b, 'same level, later in the HTML (' + nameA + ', ' + nameB + ')'];\n  }\n}\nconst [winner, why] = inFront(menu, card2);\nconsole.log(winner.at(-1)[0], 'is in front:', why);" } },
           'Read the output: the comparison ends at the second step, with `card 1` against `card 2`. The function never gets to the 9999. This is exactly what the browser does.',
           'In Chrome, the panel "Layers" shows the painted pieces. The extension "z-index context" names the reason for a group.',
-          { think: { q: 'Card 1 now has `z-index: 1`. Is its menu above card 2?', a: 'Yes. At the second step it is 1 against 0. The whole of card 1 lies in front, with everything in it.' } }
+          { think: { q: 'Card 1 now has `z-index: 1`. Is its menu above card 2?', a: 'Yes. At the second step it is 1 against 0. The whole of card 1 is in front, with everything in it.' } }
         ]
       },
       {
         title: 'It looks similar, but it is something else',
         body: [
           { word: ['Clipping', 'If the menu is **cut off** at the edge of the card, `z-index` is not the reason. A parent has `overflow: hidden`.'] },
-          { table: { title: 'Which problem is it?', head: ['What you see', 'Reason'], rows: [['The menu lies **behind** another element', 'stacking context'], ['The menu ends **exactly at an edge**', '`overflow: hidden` or `auto`'], ['The menu cannot be seen at all', 'perhaps `display`, or its size is 0']] } },
+          { table: { title: 'Which problem is it?', head: ['What you see', 'Reason'], rows: [['The menu shows up **behind** another element', 'stacking context'], ['The menu ends **exactly at an edge**', '`overflow: hidden` or `auto`'], ['The menu cannot be seen at all', 'perhaps `display`, or its size is 0']] } },
           { demo: 1 },
           { think: { q: 'How do you test quickly whether it is clipping?', a: 'Switch off `overflow` at the parents in DevTools, one after the other. If the menu appears, you have found it.' } }
         ]
@@ -123,13 +123,13 @@
           'The race of numbers arises because nobody knows which numbers exist already. So decide them once, in one place:',
           { code: { label: 'levels.css', lang: 'css', src: ":root {\n  --z-sticky: 10;      /* headers that stay at the top */\n  --z-drawer: 20;      /* side menu on the phone */\n  --z-toast: 30;       /* small messages */\n}\n.header { position: sticky; top: 0; z-index: var(--z-sticky); }\n.toast  { position: fixed; bottom: 16px; z-index: var(--z-toast); }", notes: ['There are steps of ten, so that something can come in between later.'] } },
           'Dialogs, menus and tooltips are missing in the list on purpose. They belong in the top layer (`<dialog>`, `popover`), where no number counts.',
-          'And **inside** a component? There you may use 1 and 2, as long as the component is a group itself. Write `isolation: isolate` on its outer element. Then its 2 can never lie above your header.',
+          'And **inside** a component? There you may use 1 and 2, as long as the component is a group itself. Write `isolation: isolate` on its outer element. Then its 2 can never be above your header.',
           { table: { title: 'Which way?', head: ['You want', 'Take'], rows: [
             ['a dialog, menu or tooltip', 'top layer'],
             ['a fixed part of the page', 'a named level'],
             ['something inside a component', 'small numbers and `isolation: isolate`']
           ] } },
-          { think: { q: 'A toast message lies behind an open `<dialog>`. Which number helps?', a: 'None. The dialog is in the top layer. Make the toast a popover as well (`popover="manual"`) and show it after the dialog was opened.' } }
+          { think: { q: 'A toast message is behind an open `<dialog>`. Which number helps?', a: 'None. The dialog is in the top layer. Make the toast a popover as well (`popover="manual"`) and show it after the dialog was opened.' } }
         ]
       }
     ],
@@ -149,27 +149,27 @@
     ],
     walk: [
       'The whole mistake in small. Card 1 has a menu, and an accidental `opacity`:',
-      { play: { id: 'bug', title: 'Find and repair it', html: "<div class=\"card one\">\n  Card 1\n  <div class=\"menu\">Menu with z-index 9999</div>\n</div>\n<div class=\"card two\">Card 2</div>\n\n<style>\n  body { color: black; }\n  .card { position: relative; border: 2px solid black; padding: 12px; margin: 6px; background: white; }\n  .one { opacity: 0.99; }\n  .menu { position: absolute; top: 34px; left: 60px; background: gold; padding: 10px; z-index: 9999; }\n</style>", task: 'Remove one line, and the menu lies in front. Which one?', solution: "<div class=\"card one\">\n  Card 1\n  <div class=\"menu\">Menu with z-index 9999</div>\n</div>\n<div class=\"card two\">Card 2</div>\n\n<style>\n  body { color: black; }\n  .card { position: relative; border: 2px solid black; padding: 12px; margin: 6px; background: white; }\n  .menu { position: absolute; top: 34px; left: 60px; background: gold; padding: 10px; z-index: 9999; }\n</style>", height: 150 } },
+      { play: { id: 'bug', title: 'Find and repair it', html: "<div class=\"card one\">\n  Card 1\n  <div class=\"menu\">Menu with z-index 9999</div>\n</div>\n<div class=\"card two\">Card 2</div>\n\n<style>\n  body { color: black; }\n  .card { position: relative; border: 2px solid black; padding: 12px; margin: 6px; background: white; }\n  .one { opacity: 0.99; }\n  .menu { position: absolute; top: 34px; left: 60px; background: gold; padding: 10px; z-index: 9999; }\n</style>", task: 'Remove one line, and the menu is in front. Which one?', solution: "<div class=\"card one\">\n  Card 1\n  <div class=\"menu\">Menu with z-index 9999</div>\n</div>\n<div class=\"card two\">Card 2</div>\n\n<style>\n  body { color: black; }\n  .card { position: relative; border: 2px solid black; padding: 12px; margin: 6px; background: white; }\n  .menu { position: absolute; top: 34px; left: 60px; background: gold; padding: 10px; z-index: 9999; }\n</style>", height: 150 } },
       { lines: { title: 'What happens here?', lang: 'css', rows: [
         ['.one { opacity: 0.99 }', 'Card 1 becomes a group on level 0.'],
         ['.menu { z-index: 9999 }', 'Counts only inside card 1.'],
-        ['.two', 'Positioned, level 0, later in the HTML: lies above the whole group.']
+        ['.two', 'Positioned, level 0, later in the HTML: is above the whole group.']
       ] } },
-      'A test in a real browser that asks what really lies in front:',
-      { code: { label: 'menu.spec.js', lang: 'js', src: "test('the menu lies in front', async ({ page }) => {\n  await page.goto('/cards');\n  await page.getByRole('button', { name: 'Open menu' }).click();\n  const inFront = await page.locator('.menu').evaluate(menu => {\n    const box = menu.getBoundingClientRect();\n    const top = document.elementFromPoint(box.left + box.width / 2, box.bottom - 4);\n    return menu.contains(top);\n  });\n  expect(inFront).toBe(true);\n});", notes: ['**`toBeVisible()` is not enough.** It does not notice that something lies above.', '**`elementFromPoint`** says which element a click would hit.'] } }
+      'A test in a real browser that asks what really is in front:',
+      { code: { label: 'menu.spec.js', lang: 'js', src: "test('the menu is in front', async ({ page }) => {\n  await page.goto('/cards');\n  await page.getByRole('button', { name: 'Open menu' }).click();\n  const inFront = await page.locator('.menu').evaluate(menu => {\n    const box = menu.getBoundingClientRect();\n    const top = document.elementFromPoint(box.left + box.width / 2, box.bottom - 4);\n    return menu.contains(top);\n  });\n  expect(inFront).toBe(true);\n});", notes: ['**`toBeVisible()` is not enough.** It does not notice that something is above.', '**`elementFromPoint`** says which element a click would hit.'] } }
     ],
     mistakes: [
-      { wrong: 'It lies behind, so the number is too small.', right: 'First ask in which group the number counts.' },
+      { wrong: 'It is behind, so the number is too small.', right: 'First ask in which group the number counts.' },
       { wrong: 'Only `z-index` creates a stacking context.', right: 'Also `opacity`, `transform`, `filter`, `fixed` and `sticky`.' },
       { wrong: 'The menu is cut off, so I need more `z-index`.', right: 'That is `overflow`. A number does not help there.' },
       { wrong: '`z-index` without `position`.', right: 'It has no effect, except in flex and grid.' },
       { wrong: 'Menus and dialogs with `z-index: 99999`.', right: 'Use popover and `<dialog>`: the top layer.' },
-      { wrong: 'A larger number for a toast that lies behind a modal dialog.', right: 'Put the toast into the top layer too, for example with `popover="manual"`.' }
+      { wrong: 'A larger number for a toast that is behind a modal dialog.', right: 'Put the toast into the top layer too, for example with `popover="manual"`.' }
     ],
     say: [
-      'A z-index is only compared within one stacking context. Such a group is painted as one piece. So a menu with 9999 in a card on level 0 lies behind the next card on level 0.',
+      'A z-index is only compared within one stacking context. Such a group is painted as one piece. So a menu with 9999 in a card on level 0 is behind the next card on level 0.',
       'Groups are not only created by z-index, but also by opacity, transform, filter, fixed and sticky. I compare the chains of both elements and look at the first pair below the common parent.',
-      'First I remove an accidental stacking context. For menus and dialogs I use popover and dialog, because the top layer lies above everything and is not cut off. Within components I use isolation: isolate.'
+      'First I remove an accidental stacking context. For menus and dialogs I use popover and dialog, because the top layer is above everything and is not cut off. Within components I use isolation: isolate.'
     ],
     follow: [
       ['How do you see stacking contexts in DevTools?', 'Edge has a 3D view, and there are extensions. Chrome shows layers. The small script does it in most cases.'],
@@ -183,7 +183,7 @@
       ['Name three properties that create one by accident.', '`opacity`, `transform`, `filter`.'],
       ['Same level: who is on top?', 'The element that comes later in the HTML.'],
       ['The menu ends exactly at the edge of the card. Reason?', '`overflow: hidden` on a parent.'],
-      ['What lies above every `z-index`?', 'The top layer: `<dialog>` and popovers.'],
+      ['What is above every `z-index`?', 'The top layer: `<dialog>` and popovers.'],
       ['What does `isolation: isolate` do?', 'It makes the element a group. The numbers inside can no longer disturb anybody outside.']
     ],
     takeaways: [
@@ -204,11 +204,11 @@
     steppers: [
       {
         id: 'groups', viewBox: '0 0 360 200', title: 'Why 9999 loses against 1',
-        desc: 'Two groups: A with level 1 and a menu 9999, B with level 2 and a button 1. First A is compared with B. B wins, so also its button lies above the menu.',
+        desc: 'Two groups: A with level 1 and a menu 9999, B with level 2 and a button 1. First A is compared with B. B wins, so also its button is above the menu.',
         svg: frames([
           ['Two groups. In A there is a menu with 9999, in B a button with 1.', `${B(8, 20, 164, 120, 'f-blue', '')}${T(20, 42, 'Group A: 1', 'd-bold')}${B(24, 60, 132, 60, 'f-green', 'menu', 'z-index 9999')}${B(188, 20, 164, 120, 'f-yellow', '')}${T(200, 42, 'Group B: 2', 'd-bold')}${B(204, 60, 132, 60, 'f-green', 'button', 'z-index 1')}`],
-          ['The browser first compares the groups: 1 against 2. B lies in front.', `${B(8, 20, 164, 120, 'f-blue', '')}${T(20, 42, 'Group A: 1', 'd-bold')}${B(24, 60, 132, 60, 'f-grey', 'menu', '9999 does not count')}${B(188, 20, 164, 120, 'f-yellow', '')}${T(200, 42, 'Group B: 2', 'd-bold')}${B(204, 60, 132, 60, 'f-grey', 'button', '1 does not count')}${T(180, 170, '1 loses against 2', 'd-bold d-mid')}`],
-          ['So the whole of B lies above the whole of A. Also above the menu.', `${B(30, 14, 200, 120, 'f-blue', '')}${T(42, 36, 'Group A: 1', 'd-bold')}${B(46, 50, 160, 60, 'f-green', 'menu', '9999')}${B(140, 84, 200, 100, 'f-yellow', 'Group B: 2', 'lies above everything')}`]
+          ['The browser first compares the groups: 1 against 2. B is in front.', `${B(8, 20, 164, 120, 'f-blue', '')}${T(20, 42, 'Group A: 1', 'd-bold')}${B(24, 60, 132, 60, 'f-grey', 'menu', '9999 does not count')}${B(188, 20, 164, 120, 'f-yellow', '')}${T(200, 42, 'Group B: 2', 'd-bold')}${B(204, 60, 132, 60, 'f-grey', 'button', '1 does not count')}${T(180, 170, '1 loses against 2', 'd-bold d-mid')}`],
+          ['So the whole of B is above the whole of A. Also above the menu.', `${B(30, 14, 200, 120, 'f-blue', '')}${T(42, 36, 'Group A: 1', 'd-bold')}${B(46, 50, 160, 60, 'f-green', 'menu', '9999')}${B(140, 84, 200, 100, 'f-yellow', 'Group B: 2', 'is above everything')}`]
         ])
       }
     ],
@@ -220,7 +220,7 @@
         css: `.zg-s{position:relative;height:150px;isolation:isolate}.zg-ca,.zg-cb,.zg-cm{position:absolute;border:2px solid var(--line);border-radius:8px;padding:8px;background:var(--card)}.zg-ca{left:8px;top:8px;width:120px;height:70px}.zg-cm{left:40px;top:34px;width:110px;height:50px;background:var(--accent);color:var(--card)}.zg-cb{left:110px;top:60px;width:130px;height:60px;text-align:right}`,
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const a = +$('.zg-a').value || 0, b = +$('.zg-b').value || 0; $('.zg-ca').style.zIndex = a; $('.zg-cb').style.zIndex = b; $('.zg-cm').style.zIndex = +$('.zg-m').value || 0; G.put($('.zg-r'), 'Compared are ' + a + ' and ' + b + '. ' + (a > b ? 'Card A lies in front, with its menu.' : a === b ? 'Equal: B comes later in the HTML and lies in front.' : 'Card B lies in front of everything in A, whatever number the menu has.')); }
+          function draw() { const a = +$('.zg-a').value || 0, b = +$('.zg-b').value || 0; $('.zg-ca').style.zIndex = a; $('.zg-cb').style.zIndex = b; $('.zg-cm').style.zIndex = +$('.zg-m').value || 0; G.put($('.zg-r'), 'Compared are ' + a + ' and ' + b + '. ' + (a > b ? 'Card A is in front, with its menu.' : a === b ? 'Equal: B comes later in the HTML and is in front.' : 'Card B is in front of everything in A, whatever number the menu has.')); }
           root.addEventListener('input', draw); draw();
         },
         read: 'Change the number of the menu as much as you like. Only the levels of the cards count.'
@@ -232,7 +232,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          const Q = [['The menu ends exactly at the lower edge of the card', 'o', 'Cut off exactly at an edge: a parent has overflow hidden or auto.'], ['The menu lies behind the next card, which covers a part of it', 's', 'Something else is drawn above. Compare the chains.'], ['Since the card moves on hover, the menu lies behind', 's', 'transform has created a group.'], ['The list can be scrolled, and the menu appears only when you scroll inside it', 'o', 'The menu lies in a scroll container.']]; let at = 0;
+          const Q = [['The menu ends exactly at the lower edge of the card', 'o', 'Cut off exactly at an edge: a parent has overflow hidden or auto.'], ['The menu is behind the next card, which covers a part of it', 's', 'Something else is drawn above. Compare the chains.'], ['Since the card moves on hover, the menu is behind', 's', 'transform has created a group.'], ['The list can be scrolled, and the menu appears only when you scroll inside it', 'o', 'The menu lies in a scroll container.']]; let at = 0;
           function draw() { G.put($('.bc-q'), Q[at][0]); G.put($('.bc-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => G.put($('.bc-r'), (b.dataset.a === Q[at][1] ? 'Right. ' : 'No. ') + Q[at][2]));
           $('.bc-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
@@ -263,7 +263,7 @@
     ],
     portal: {
       good: ['A `z-index` counts only inside its stacking context. Compare the chains of contexts of both elements; the first pair below the last shared context decides.', 'Remove accidental contexts (`transform`, `opacity`, `will-change`, animations with `both`), isolate components, and use `popover` or `<dialog>` for what must be on top.'],
-      code: { lang: 'css', tags: ['css', 'z-index', 'stacking context'], src: "/* .card has opacity below 1: it is a group on level 0,\n   so the 9999 counts only inside the card */\n.card { opacity: 0.99; }\n.menu { position: absolute; z-index: 9999; }\n\n/* better: <ul popover> lies in the top layer, above everything */\n.menu:popover-open { margin: 0; }" }
+      code: { lang: 'css', tags: ['css', 'z-index', 'stacking context'], src: "/* .card has opacity below 1: it is a group on level 0,\n   so the 9999 counts only inside the card */\n.card { opacity: 0.99; }\n.menu { position: absolute; z-index: 9999; }\n\n/* better: <ul popover> is in the top layer, above everything */\n.menu:popover-open { margin: 0; }" }
     }
   });
 })();

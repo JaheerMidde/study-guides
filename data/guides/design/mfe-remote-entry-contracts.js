@@ -37,7 +37,7 @@
       {
         title: 'Never overwrite',
         body: [
-          { word: ['remoteEntry.js', 'The shell loads this file first. In it stands which other files belong to the part, for example `chunk-a1.js`.'] },
+          { word: ['remoteEntry.js', 'The shell loads this file first. It lists which other files belong to the part, for example `chunk-a1.js`.'] },
           { word: ['Chunk', 'These are often loaded only later, when someone opens a dialog.'] },
           'Suppose each release overwrites the folder `/basket/latest/`. Someone has had the page open since the morning. At noon there is a release. At one o\'clock they open the dialog:',
           { play: { id: 'latest', title: 'Try it: the page from this morning', js: "const files = new Set(['/latest/remoteEntry.js', '/latest/chunk-a1.js', '/41/remoteEntry.js', '/41/chunk-a1.js']);\nfunction release() {\n  files.delete('/latest/chunk-a1.js'); files.add('/latest/chunk-b2.js');       // overwritten\n  files.add('/42/remoteEntry.js'); files.add('/42/chunk-b2.js');               // a new folder\n}\nrelease();\nconst get = f => f + ' -> ' + (files.has(f) ? 200 : 404);\nconsole.log(get('/latest/chunk-a1.js'));\nconsole.log(get('/41/chunk-a1.js'));", task: 'How long must the folder `/41/` stay?' } },
@@ -154,7 +154,7 @@
       { wrong: 'Calling `get` before `init`.', right: 'Then the part does not know the common packages yet and brings its own React.' }
     ],
     say: [
-      'I separate finished files from the decision which of them count. Each version lies in its own folder and is never overwritten. A small list names the current one for each part. A release is a change to this list.',
+      'I separate finished files from the decision which of them count. Each version lives in its own folder and is never overwritten. A small list names the current one for each part. A release is a change to this list.',
       'What the parts promise each other is a contract as data. Before each change the registry compares all contracts in the list that would then be live, and says who is affected.',
       'For a break there are three steps: understand both, change over, remove the old one. Each is released by one team alone.',
       'The page fetches the list once and keeps to it. If it does not come, the last good one counts, and then a built-in one. Each error report carries its revision.'

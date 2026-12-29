@@ -46,7 +46,7 @@
       {
         title: 'Why "after card B" and not "place 2"?',
         body: [
-          "In our move stands `after: 'B'`. Many would write `index: 2`. With one person it makes no difference. With two it does:",
+          "Our move holds `after: 'B'`. Many would write `index: 2`. With one person it makes no difference. With two it does:",
           { play: { id: 'places', title: 'Try it: place or neighbour', task: 'Which result did Asha want? Now let Ravi delete B in place of adding X.', js: "const start = ['A', 'B', 'C', 'D'];\nconst insertAt = (list, card, index) => list.filter(c => c !== card).toSpliced(index, 0, card);\nconst insertAfter = (list, card, after) => {\n  const rest = list.filter(c => c !== card);\n  return rest.toSpliced(after === null ? 0 : rest.indexOf(after) + 1, 0, card);\n};\n// Asha pulls D behind B. She sees A B D C.\nconsole.log('Asha sees:          ', insertAfter(start, 'D', 'B').join(' '));\n// But a moment earlier Ravi has put X at the top. The server has X A B C D.\nconst server = ['X', ...start];\nconsole.log('with the place 2:   ', insertAt(server, 'D', 2).join(' '));\nconsole.log('with the neighbour: ', insertAfter(server, 'D', 'B').join(' '));" } },
           '"Behind B" is what the person meant. "Place 2" is only how it looked at that moment.',
           'How does a database store the order? If each card has a number 1, 2, 3, you must change all numbers behind it at each move. Better are keys with room between them:',

@@ -148,7 +148,7 @@
     say: [
       'A web component is a tag of my own that the browser understands without a framework.',
       'In come attributes, properties and slots. Out go events. That is the agreement.',
-      'The shadow DOM keeps the styles of the page out. I use it if the element has to stand on pages that I do not know.',
+      'The shadow DOM keeps the styles of the page out. I use it if the element has to be on pages that I do not know.',
       'Inside one React app I would write a React component, because it is simply more convenient there.'
     ],
     follow: [

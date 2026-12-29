@@ -170,7 +170,7 @@
       { wrong: 'Trusting that a message has the right form.', right: 'Check it when sending and count the problems. Other parts may have an older version.' }
     ],
     say: [
-      'I first ask whether a message is needed. Filters stand in the address, lasting things on the server. Only what another part should show at once becomes an event. I do not take a shared store, because its form ties all releases together.',
+      'I first ask whether a message is needed. Filters go in the address, lasting things on the server. Only what another part should show at once becomes an event. I do not take a shared store, because its form ties all releases together.',
       'An event says what is: name, state, and a revision from the server. The greater number counts. So late answers lose, and a missed event is put right by the next.',
       'Parts load late, so the newest message per name is kept on the page. If there is none, the part asks the server.',
       'I send new forms beside the old ones in the same message until nobody reads the old one. Nothing secret is in it, since each script on the page can listen.'

@@ -66,7 +66,7 @@
           ] } },
           { play: { id: 'range', title: 'Try it: does it fit?', task: 'Which range would you write for a part that has been tested with 18 and 19?', js: "const parse = v => v.split('.').map(Number);\nconst cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];\nfunction one(version, range) {\n  const v = parse(version), r = parse(range.replace(/^[\\^~>=]+/, '').split('.').concat(0, 0).slice(0, 3).join('.'));\n  if (range.startsWith('^')) return v[0] === r[0] && cmp(v, r) >= 0;\n  if (range.startsWith('~')) return v[0] === r[0] && v[1] === r[1] && cmp(v, r) >= 0;\n  if (range.startsWith('>=')) return cmp(v, r) >= 0;\n  return cmp(v, r) === 0;\n}\nconst fits = (version, range) => range.split('||').some(r => one(version, r.trim()));\nfor (const range of ['^19.0.0', '~19.0.0', '19.0.0', '^18.2.0 || ^19.0.0', '>=18']) console.log(range.padEnd(20), ['18.3.1', '19.0.4', '19.2.1'].map(v => `${v}: ${fits(v, range) ? 'yes' : 'no '}`).join('   '));" } },
           'The line with `~` is the typical accident. Someone wanted to be careful. When the shell goes from 19.0 to 19.1, this part suddenly no longer "fits", although nothing would break. With `singleton` you only get a warning, with `strictVersion` an error.',
-          'So the rule for shared packages: `^` with the **smallest** version that you have really tested. Not the newest that lies on your computer.',
+          'So the rule for shared packages: `^` with the **smallest** version that you have really tested. Not the newest one on your computer.',
           { think: { q: 'A part demands `^19.2.0`, the shell offers 19.1. What happens, and who has to do something?', a: 'The part gets 19.1 and a warning. Perhaps it uses something that only exists from 19.2 on. Either the shell updates, or the part honestly states that it can also do 19.1.' } }
         ]
       },
@@ -87,7 +87,7 @@
           'Now all shall go to the next large React version. "On the 1st all change over" does not work with six teams. The trick: first everybody learns **both**, then only one moves.',
           { stepper: 'wave' },
           { ordered: ['Each part works through the warnings of the old version.', 'Each part runs its tests with both versions and says so: "I can do 18 and 19".', 'When all can do both, the **shell** moves alone. First for one percent of the visitors.', 'Afterwards the parts drop the old version, each when it wants.'] },
-          { play: { id: 'ready', title: 'Try it: may the shell move?', js: "const parts = { search: ['18', '19'], basket: ['18', '19'], account: ['18'], product: ['18', '19'] };\nfunction mayMove(target) {\n  const missing = Object.keys(parts).filter(p => !parts[p].includes(target));\n  return missing.length ? 'no, still missing: ' + missing : 'yes, the shell alone';\n}\nconsole.log('to 19:', mayMove('19'));\nparts.account.push('19');\nconsole.log('to 19:', mayMove('19'));", task: 'What must be checked: what lies in the repositories, or what is live?' } },
+          { play: { id: 'ready', title: 'Try it: may the shell move?', js: "const parts = { search: ['18', '19'], basket: ['18', '19'], account: ['18'], product: ['18', '19'] };\nfunction mayMove(target) {\n  const missing = Object.keys(parts).filter(p => !parts[p].includes(target));\n  return missing.length ? 'no, still missing: ' + missing : 'yes, the shell alone';\n}\nconsole.log('to 19:', mayMove('19'));\nparts.account.push('19');\nconsole.log('to 19:', mayMove('19'));", task: 'What must be checked: what is in the repositories, or what is live?' } },
           'No part needs a release on the day itself. And the way back is also only one step: the shell.',
           { think: { q: 'Which code cannot do both at the same time?', a: 'Code that already uses something from the new version, such as `use()`. So new features only after step 4.' } }
         ]
@@ -135,7 +135,7 @@
         'The same rule applies there: one tree, one React. If the server puts HTML together from several apps, each app has its own, and that is fine, since only text comes out.'
       ] },
       { title: 'Import maps instead', body: [
-        'With native modules, an import map in the page says where `react` lies. All parts then get the same file. This is simpler than negotiating, but each part must be built in such a way that it leaves React out.'
+        'With native modules, an import map in the page says where `react` lives. All parts then get the same file. This is simpler than negotiating, but each part must be built in such a way that it leaves React out.'
       ] },
       { title: 'Vue or Preact in a part', body: [
         'No problem as an island. It has its own drawer anyway. The contract is the same: `mount`, `update`, `unmount`.'

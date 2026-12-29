@@ -39,7 +39,7 @@
         body: [
           { word: ['Seen', 'There are two different things. "Seen" means: the list was open. Then the number at the bell goes to 0.'] },
           { word: ['Read', 'And "read" means: this single message was opened. Then it is no longer shown in bold.'] },
-          { word: ['Badge', 'The number counts what is **new since the last look**, not what is unread. Otherwise it stands at 214 forever, and nobody looks at it any more.'] },
+          { word: ['Badge', 'The number counts what is **new since the last look**, not what is unread. Otherwise it stays at 214 forever, and nobody looks at it any more.'] },
           { demo: 0 },
           { think: { q: 'Why is one "read" mark for everything not enough?', a: 'You open the list, and see three messages, but you open only one. The other two are seen, but still unread.' } }
         ]
@@ -142,7 +142,7 @@
           'During a break, messages are missed. So after every new connection, the page asks: "**What comes after number 7?**" The last number is all it has to remember.',
           { demo: 1 },
           { word: ['Live region', 'The number itself is no live region: with twenty messages it would interrupt twenty times. Say one sentence when it has become quiet: "3 new notifications".'] },
-          { list: ['The button has the name "Notifications, 3 new", because a bare "3" says nothing.', '`aria-expanded` says whether the list is open.', 'In the list, the word "New" stands at the message, not only a coloured dot.'] },
+          { list: ['The button has the name "Notifications, 3 new", because a bare "3" says nothing.', '`aria-expanded` says whether the list is open.', 'In the list, the word "New" appears next to the message, not only a coloured dot.'] },
           { think: { q: 'You have opened the list, and everything counts as seen. How do you still show what was new?', a: 'Remember the old "seen up to" from before the press. Everything after it gets the word "New".' } }
         ]
       }

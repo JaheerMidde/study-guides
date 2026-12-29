@@ -18,7 +18,7 @@
     concepts: ['styling', 'responsive design', 'container queries'],
     verified: '2026-12-29',
     goal: 'After this guide you can decide for each part of a page whether it needs no query at all, a media query or a container query, and give the reason.',
-    ask: ['Does the component stand in **one** place or in several?', 'Is this about the layout of the page or about a part of it?', 'Which browsers have to be supported?', 'Would Grid or Flexbox manage it **without** any query at all?', 'Is it perhaps not about width at all, but about printing, motion or dark mode?'],
+    ask: ['Is the component used in **one** place or in several?', 'Is this about the layout of the page or about a part of it?', 'Which browsers have to be supported?', 'Would Grid or Flexbox manage it **without** any query at all?', 'Is it perhaps not about width at all, but about printing, motion or dark mode?'],
     plain: '"Media queries or container queries?" The question sounds as if you had to choose one of them. In fact both ask **different** questions. And often the best answer is: neither of the two.',
     start: {
       know: 'You know `@media (min-width: …)`, and you have used Grid or Flexbox. You have built one card with it. New here is when to take which, in a whole design.',
@@ -57,7 +57,7 @@
         title: 'The component asks its box',
         body: [
           'Now the same card is in the wide middle **and** in the narrow side column. The window has only one width, but the card needs two designs. A media query cannot solve this.',
-          { word: ['Container query', 'So the card asks the box in which it stands:'] },
+          { word: ['Container query', 'So the card asks the box it sits in:'] },
           { lines: { title: 'Two parts', lang: 'css', rows: [
             ['.place { container-type: inline-size; }', 'This box may be asked.'],
             ['@container (min-width: 25rem) {', 'Is the box at least this wide?'],
@@ -66,7 +66,7 @@
           ] } },
           { word: ['Container', 'It must be a box **around** the card. No element can ask itself: its width would depend on the design, and the design on its width.'] },
           { stepper: 'places' },
-          { think: { q: 'You used to help yourself with a class `card--small` for the side column. What is the disadvantage?', a: 'Everybody who uses the card must know where it stands and choose the right class. If the column becomes wider, it is wrong.' } }
+          { think: { q: 'You used to help yourself with a class `card--small` for the side column. What is the disadvantage?', a: 'Everybody who uses the card must know where it is used and choose the right class. If the column becomes wider, it is wrong.' } }
         ]
       },
       {
@@ -88,7 +88,7 @@
           'So the browser demands: the **width** of the container may not depend on its content. Then it can calculate from outside to inside, once, and is finished.',
           'From this you can derive all the peculiarities yourself:',
           { table: { title: 'Why is it like this?', head: ['Observation', 'Reason'], rows: [
-            ['a container cannot ask itself', 'it would change itself. Only what lies **inside** can react.'],
+            ['a container cannot ask itself', 'it would change itself. Only what is **inside** can react.'],
             ['`inline-size` and not `size`', 'the height may still depend on the content. With `size` you would have to give a height.'],
             ['in a flex row the box becomes 0 wide', 'nobody gives it a width from outside, and the content is not asked']
           ] } },
@@ -120,7 +120,7 @@
         title: 'Decide',
         body: [
           'Three questions, in this order:',
-          { ordered: ['Does it work without a query (Grid, wrapping, `clamp`)? Then **none**.', 'Does it change with the arrangement of the **page**? Then `@media`.', 'Does it change with the **place** in which the component stands? Then `@container`.'] },
+          { ordered: ['Does it work without a query (Grid, wrapping, `clamp`)? Then **none**.', 'Does it change with the arrangement of the **page**? Then `@media`.', 'Does it change with the **place** where the component is used? Then `@container`.'] },
           { demo: 1 },
           'In a finished project you therefore often find: three or four media queries for the whole page, a container query in some components, and many places without any.',
           { think: { q: 'A colleague wants to replace all media queries by container queries. What do you say?', a: '"Which question does this one ask? For the layout of the page the window is the right one. If it is about the card, I am with you."' } }

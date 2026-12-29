@@ -81,7 +81,7 @@
           { lines: { title: 'One fragment per component', lang: 'graphql', rows: [
             ['fragment PriceBox on Product {', 'The name, and the type for which it is meant.'],
             ['  price', 'The price box needs these two fields.'],
-            ['  currency', 'They stand in the same file as the component.'],
+            ['  currency', 'They live in the same file as the component.'],
             ['}', 'The end of the fragment.'],
             ['query Page($id: ID!) {', 'The one query of the page.'],
             ['  product(id: $id) {', 'Fetch the product.'],

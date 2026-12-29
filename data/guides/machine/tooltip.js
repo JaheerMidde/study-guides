@@ -23,7 +23,7 @@
     plain: 'You move the mouse onto an icon, and a small text appears. How do you build it so that everybody can use it?',
     start: {
       know: 'You know `useState`, `useRef`, `useLayoutEffect` and events.',
-      need: 'Two questions are hidden in it. **When** is it open? And **where** does it stand? We answer them one after the other.'
+      need: 'Two questions are hidden in it. **When** is it open? And **where** does it appear? We answer them one after the other.'
     },
     words: [
       ['Tooltip', 'A small text that explains an element.'], ['Hover', 'The mouse is on the element.'], ['aria-label', 'The name of an element for screen readers.'], ['aria-describedby', 'Points to a text that explains the element.'], ['Delay', 'Wait a moment before something opens or closes.'], ['Flip', 'Change to the other side if there is no space.'], ['Shift', 'Move along the edge so that nothing sticks out.'], ['Top layer', 'Above everything, never cut off.']
@@ -106,7 +106,7 @@
         ]
       },
       {
-        title: 'Where does it stand? Flip and shift',
+        title: 'Where does it appear? Flip and shift',
         body: [
           'We want it above the button, in the middle. But at the edge of the screen this does not work.',
           { word: ['Flip', 'If there is no space above, put it below.'] },
@@ -121,16 +121,16 @@
         title: 'Measure before it is seen',
         body: [
           'For the calculation you need the size of the tooltip. It is only known once it is in the DOM. So: draw, measure, move, and only then show. `useLayoutEffect` runs exactly in between.',
-          { word: ['Top layer', 'With `popover="manual"` and `showPopover()` the tooltip lies above everything, and no parent with `overflow: hidden` cuts it off.'] },
+          { word: ['Top layer', 'With `popover="manual"` and `showPopover()` the tooltip is above everything, and no parent with `overflow: hidden` cuts it off.'] },
           { demo: 1 },
-          { think: { q: 'And on a phone, where there is no hover?', a: 'There a tooltip practically does not exist. So nothing important may stand only there. Better: write the text visibly beside it.' } }
+          { think: { q: 'And on a phone, where there is no hover?', a: 'There a tooltip practically does not exist. So nothing important may be only there. Better: write the text visibly beside it.' } }
         ]
       },
       {
         title: 'Where does "in front of everything" come from?',
         body: [
           'A tooltip in a table is cut off at the edge, although it has `z-index: 9999`. This confuses many people. Two different rules of CSS play together here:',
-          { ordered: ['**Cutting off.** An element with `overflow: hidden` or `auto` cuts off everything inside it that sticks out. `z-index` does not change this. It only decides who lies in front, not who is cut.', '**Groups.** Some properties, for example `transform` or `opacity` below 1, make a closed group (a "stacking context"). Inside, a `z-index` counts only within this group. 9999 in a group that lies at the back is still at the back.'] },
+          { ordered: ['**Cutting off.** An element with `overflow: hidden` or `auto` cuts off everything inside it that sticks out. `z-index` does not change this. It only decides who is in front, not who is cut.', '**Groups.** Some properties, for example `transform` or `opacity` below 1, make a closed group (a "stacking context"). Inside, a `z-index` counts only within this group. 9999 in a group that is at the back is still at the back.'] },
           { table: { title: 'Three ways out', head: ['Way', 'How', 'What is the price?'], rows: [
             ['portal', 'draw the tooltip at the end of `<body>`, with `createPortal`', 'it is far from the button in the page, so ids must connect them'],
             ['`position: fixed`', 'counts from the window and is not cut off', 'a parent with `transform` breaks it'],
@@ -159,7 +159,7 @@
     walk: [
       'The complete component:',
       { code: { label: 'Tooltip.jsx', lang: 'jsx', src: "function place(button, tip, screen, gap = 8) {\n  const above = button.top - gap - tip.height;\n  const top = above >= gap ? above : button.bottom + gap;\n  const middle = button.left + button.width / 2 - tip.width / 2;\n  const left = Math.max(gap, Math.min(middle, screen.width - tip.width - gap));\n  return { left, top };\n}\n\nfunction IconButton({ label, tip, icon, onClick }) {\n  const id = useId();\n  const [hover, setHover] = useState(false);\n  const [focus, setFocus] = useState(false);\n  const [dismissed, setDismissed] = useState(false);\n  const open = (hover || focus) && !dismissed;\n\n  const timer = useRef(null);\n  const buttonRef = useRef(null);\n  const tipRef = useRef(null);\n\n  function later(value, ms) {\n    clearTimeout(timer.current);\n    timer.current = setTimeout(() => {\n      if (value) setDismissed(false);\n      setHover(value);\n    }, ms);\n  }\n  useEffect(() => () => clearTimeout(timer.current), []);\n\n  useEffect(() => {\n    if (!open) return;\n    function onKeyDown(event) {\n      if (event.key === 'Escape') setDismissed(true);\n    }\n    document.addEventListener('keydown', onKeyDown);\n    return () => document.removeEventListener('keydown', onKeyDown);\n  }, [open]);\n\n  useLayoutEffect(() => {\n    if (!open) return;\n    const tipElement = tipRef.current;\n    tipElement.showPopover?.();\n    const { left, top } = place(\n      buttonRef.current.getBoundingClientRect(),\n      tipElement.getBoundingClientRect(),\n      { width: document.documentElement.clientWidth },\n    );\n    tipElement.style.left = left + 'px';\n    tipElement.style.top = top + 'px';\n  }, [open, tip]);\n\n  return (\n    <span onPointerEnter={() => later(true, 400)} onPointerLeave={() => later(false, 150)}>\n      <button\n        ref={buttonRef}\n        type=\"button\"\n        aria-label={label}\n        aria-describedby={open ? id : undefined}\n        onFocus={() => { setDismissed(false); setFocus(true); }}\n        onBlur={() => setFocus(false)}\n        onClick={onClick}\n      >\n        {icon}\n      </button>\n      {open && <div ref={tipRef} id={id} role=\"tooltip\" popover=\"manual\">{tip}</div>}\n    </span>\n  );\n}", notes: [
-        '**The wrapper** gets the mouse events. The tooltip lies inside it, so moving onto it does not count as leaving.',
+        '**The wrapper** gets the mouse events. The tooltip is inside it, so moving onto it does not count as leaving.',
         '**`showPopover?.()`** with a question mark: if a browser does not know it, the tooltip still appears.',
         '**No state for the place.** It is written directly to the element. So React does not have to render a second time.',
         '**The last cleanup** clears the timer if the component disappears.'
@@ -174,13 +174,13 @@
       { wrong: 'It disappears by itself after three seconds.', right: 'Some people read slowly. It stays until one leaves or presses Escape.' }
     ],
     say: [
-      'I separate two questions: when is it open, and where does it stand. The button has its own name, the tooltip is only a description with aria-describedby.',
+      'I separate two questions: when is it open, and where does it appear. The button has its own name, the tooltip is only a description with aria-describedby.',
       'Hover and focus are two reasons that I store separately, Escape is a third value. The mouse waits 400 milliseconds, the focus opens at once, and closing has a short delay, so that you can move onto the tooltip.',
-      'The place is calculated by a pure function: above, otherwise flip to below, and shift into the screen. I measure in useLayoutEffect, before anything is seen. On a phone there is no hover, so nothing important stands only there.'
+      'The place is calculated by a pure function: above, otherwise flip to below, and shift into the screen. I measure in useLayoutEffect, before anything is seen. On a phone there is no hover, so nothing important should be only there.'
     ],
     follow: [
       ['How do you test the place?', 'The pure function with numbers: middle, top edge, left and right edge. No browser is needed for this.'],
-      ['What happens when the page is scrolled?', 'The tooltip would stand still. Simplest: close it on scrolling. Libraries follow the button.'],
+      ['What happens when the page is scrolled?', 'The tooltip would not move. Simplest: close it on scrolling. Libraries follow the button.'],
       ['Tooltip or popover: what is the difference?', 'A tooltip is only text and opens on hover and focus. A popover opens on click and may contain buttons and links.'],
       ['Can you do it with CSS only?', 'Showing on `:hover` and `:focus-visible` yes. But Escape and shifting at the edge need more.'],
       ['Which rules must content on hover follow?', 'WCAG 1.4.13: it can be closed with Escape, the mouse can move onto it, and it stays until one leaves it.'],

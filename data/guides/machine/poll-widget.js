@@ -73,7 +73,7 @@
           { word: ['Controlled radio', '`checked={selected === option.id}` and `onChange={() => setSelected(option.id)}`. React decides, and the browser shows it. If you give `checked` without `onChange`, nobody can choose anything any more.'] },
           { play: { id: 'radio', title: 'Try it: the browser helps', task: 'Click the first one, then use the arrow keys. Then give the third another `name`. What breaks?', html: "<fieldset>\n  <legend>Tabs or spaces?</legend>\n  <label><input type=\"radio\" name=\"p1\" value=\"a\"> Tabs</label><br>\n  <label><input type=\"radio\" name=\"p1\" value=\"b\"> Spaces</label><br>\n  <label><input type=\"radio\" name=\"p1\" value=\"c\"> Whatever the formatter does</label>\n</fieldset>\n<p id=\"out\">nothing chosen</p>\n<script>\n  document.querySelector('fieldset').addEventListener('change', e => { document.querySelector('#out').textContent = 'chosen: ' + e.target.value; });\n</script>" } },
           'How do you still style them nicely? `accent-color: seagreen` changes the colour with one line. For cards, hide the circle **visually** (not with `display: none`!) and style the label with `label:has(input:checked)`.',
-          { think: { q: 'Two polls stand on one page, both with `name="option"`. What happens?', a: 'They become one group. Choosing in one clears the other. So take a name from `useId()`.' } }
+          { think: { q: 'Two polls sit on one page, both with `name="option"`. What happens?', a: 'They become one group. Choosing in one clears the other. So take a name from `useId()`.' } }
         ]
       },
       {
@@ -120,7 +120,7 @@
         title: 'The results',
         body: [
         'After voting, a list replaces the form. Each row shows text, percentage and a bar.',
-        { ordered: ['The bar is decoration. The numbers stand beside it as text, so the bar gets `aria-hidden`.', 'Mark your own choice in words: "Your vote", and not only with a colour.', 'The form disappears together with the focus. So move the focus to the heading of the results.'] },
+        { ordered: ['The bar is decoration. The numbers appear beside it as text, so the bar gets `aria-hidden`.', 'Mark your own choice in words: "Your vote", and not only with a colour.', 'The form disappears together with the focus. So move the focus to the heading of the results.'] },
         { word: ['Idempotent', 'Design the request as "my vote in poll p1 is b" and not as "add one". Sent twice, it has the same result. It also allows changing the vote.'] },
         { think: { q: 'How does the bar grow smoothly?', a: 'With `transform: scaleX(share)`, `transform-origin: left` and a transition. Changing the `width` would make the browser calculate the layout in each frame. For the first appearance, `@starting-style` gives the start value 0.' } }
         ]
@@ -132,7 +132,7 @@
           { ordered: ['**Do not animate `width`.** It makes the browser calculate the layout at each frame. Take `transform: scaleX(0.34)` with `transform-origin: left`. This only moves a finished picture.', '**A bar of 0 percent** should still be visible as a line. Give the track a colour of its own.', '**Compare with the same scale.** All bars have the same full width. Do not blow up the largest one to 100 percent, unless you say so.'] },
           { play: { id: 'bar', title: 'Try it: a bar that grows', task: 'Replace `scale` by `width`. You see the same, but look at what has to be done for each frame.', html: "<style>\n  .track { background: #ccc; height: 14px; border-radius: 7px; overflow: hidden; margin-bottom: 10px; }\n  .fill { height: 100%; background: seagreen; transform-origin: left; transform: scaleX(var(--part)); animation: grow 600ms ease-out; }\n  @keyframes grow { from { transform: scaleX(0); } }\n  @media (prefers-reduced-motion: reduce) { .fill { animation: none; } }\n</style>\n<div>Tabs: <b>63%</b> (12 votes)</div><div class=\"track\" aria-hidden=\"true\"><div class=\"fill\" style=\"--part: 0.63\"></div></div>\n<div>Spaces: <b>37%</b> (7 votes)</div><div class=\"track\" aria-hidden=\"true\"><div class=\"fill\" style=\"--part: 0.37\"></div></div>" } },
           'Show the number of votes as well. "100 %" with one vote is something quite different from "100 %" with a thousand.',
-          "And the order? Leave the options in the order in which they stood in the question. If the list is sorted after voting, everything jumps, and you look for your own vote.",
+          "And the order? Leave the options in the order they had in the question. If the list is sorted after voting, everything jumps, and you look for your own vote.",
           { think: { q: 'Should you see the results before voting?', a: 'Better not. People tend to follow the majority, and then the poll measures itself. Offer a link "See results without voting" if necessary.' } }
         ]
       }

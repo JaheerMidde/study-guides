@@ -250,7 +250,7 @@
         svg: frames([
           ['The tag is in the page, but the script is still loading. It is an ordinary, unknown element.', 'unknown tag', 'no setter', 'no value', 'f-grey'],
           ['Other code sets items. There is no setter, so it becomes an ordinary property.', 'unknown tag', 'no setter', 'items = list', 'f-yellow'],
-          ['define runs. The class has a setter, but the ordinary property lies in front of it.', 'shop-list', 'has a setter', 'items = list', 'f-red'],
+          ['define runs. The class has a setter, but the ordinary property is in front of it.', 'shop-list', 'has a setter', 'items = list', 'f-red'],
           ['In connectedCallback: remember, delete, set again. Now the setter runs.', 'shop-list', 'setter runs', 'list is drawn', 'f-green']
         ].map(([t, a, b, c, k]) => [t, B(10, 40, 160, 80, k === 'f-grey' || k === 'f-yellow' ? 'f-grey' : 'f-blue', a, b) + B(200, 40, 150, 80, k, c)]))
       }

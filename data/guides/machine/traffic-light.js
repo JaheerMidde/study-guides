@@ -78,7 +78,7 @@
           'For one light on a page this does not matter. But the delays **add up**, because each phase begins when the last one was late. After an hour, the light can be several seconds behind.',
           'Three more facts that interviewers like to hear:',
           { list: ['In a tab in the background, timers run at most once per second. After some minutes Chrome slows them down to once per minute.', 'The largest time is about 24.8 days (2,147,483,647 milliseconds). A larger number runs **at once**.', 'Timers inside timers get at least 4 milliseconds from the fifth level on, even if you write 0.'] },
-          { think: { q: 'Two lights stand next to each other and should always show the same. Is one timer per light a good idea?', a: 'No. Their delays differ, and after a while they drift apart. Use one state for both, or calculate the phase from the clock.' } }
+          { think: { q: 'Two lights sit next to each other and should always show the same. Is one timer per light a good idea?', a: 'No. Their delays differ, and after a while they drift apart. Use one state for both, or calculate the phase from the clock.' } }
         ]
       },
       {

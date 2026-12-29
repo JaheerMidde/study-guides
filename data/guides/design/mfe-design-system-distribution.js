@@ -18,7 +18,7 @@
     concepts: ['microfrontends', 'css', 'design-systems', 'architecture'],
     verified: '2026-12-29',
     goal: 'After this guide you can give six independently released parts the same look, without their styles overwriting each other.',
-    ask: ['Should all look the same at every moment, or is a week of difference all right?', 'Who may change the colours?', 'Do several parts stand on one page?', 'Are there old parts with old CSS?'],
+    ask: ['Should all look the same at every moment, or is a week of difference all right?', 'Who may change the colours?', 'Are several parts on one page?', 'Are there old parts with old CSS?'],
     plain: 'Six teams use the same button from the design system, but not all in the same version. On the start page it is round. You click into the account and back again, and now it is square. Nobody has changed anything. After a reload it is round again. What is happening here?',
     start: {
       know: 'You know CSS custom properties, `@layer`, and that a page can be made of parts from several teams.',
@@ -130,7 +130,7 @@
         'Some CSS-in-JS libraries write their rules into the page while drawing. Then the order depends on what was drawn first. They must write into a layer, and with a prefix per part.'
       ] },
       { title: 'Overlays', body: [
-        'A dialog of a part should lie above everything. With `<dialog>` and `popover` it lies in the top layer, and nobody has to fight about `z-index` any more.'
+        'A dialog of a part should be above everything. With `<dialog>` and `popover` it is in the top layer, and nobody has to fight about `z-index` any more.'
       ] },
       { title: 'Icons', body: [
         'As single components in the package and not as a font. A font would again be something that applies to the whole page.'

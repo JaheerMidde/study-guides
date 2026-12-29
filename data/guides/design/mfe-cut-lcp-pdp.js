@@ -59,7 +59,7 @@
         title: 'Into the first HTML',
         body: [
           { word: ['Preload scanner', 'As soon as the first piece of HTML arrives, the browser quickly looks through it and asks for everything it finds, even before any script runs.'] },
-          'So the picture has to **stand in the HTML** as an ordinary `<img>`. Then the whole chain is no longer needed for it. This is the largest step of all.',
+          'So the picture has to **be in the HTML** as an ordinary `<img>`. Then the whole chain is no longer needed for it. This is the largest step of all.',
           { table: { title: 'What hides it from the browser', head: ['Mistake', 'Why'], rows: [
             ['drawn only by JavaScript', 'the scanner finds nothing'],
             ['as `background-image` in the CSS', 'only known when the CSS is there'],

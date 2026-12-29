@@ -32,7 +32,7 @@
       { lines: { title: 'All you need', lang: 'css', rows: [
         ['.slot { container-type: inline-size; }', 'This element may be asked for its width.'],
         ['@container (width >= 400px) {', 'If it is at least 400px wide …'],
-        ['  .card { display: flex; }', '… picture and text stand next to each other.'],
+        ['  .card { display: flex; }', '… picture and text sit next to each other.'],
         ['}', 'The end of the condition.']
       ] } }
     ],
@@ -64,7 +64,7 @@
           { stepper: 'loop' },
           'So you need two elements: one that is asked, and one that adapts.',
           { code: { label: 'the usual form', lang: 'html', src: "<div class=\"slot\">          <!-- is asked -->\n  <article class=\"card\">   <!-- adapts -->\n    …\n  </article>\n</div>" } },
-          { think: { q: 'In a list, what can be the wrapper?', a: 'The `<li>` that you have anyway. The card lies inside it.' } }
+          { think: { q: 'In a list, what can be the wrapper?', a: 'The `<li>` that you have anyway. The card is inside it.' } }
         ]
       },
       {
@@ -141,7 +141,7 @@
       { wrong: 'Asking `@container` for the element that is itself the container.', right: 'It asks only elements above it. Put a wrapper around it.' }
     ],
     say: [
-      'A media query asks for the window, but my card stands in places of different widths. So it has to ask for its own place.',
+      'A media query asks for the window, but my card sits in places of different widths. So it has to ask for its own place.',
       'I put a wrapper around it with container-type inline-size and a name. The basis is the narrow design, and @container adds the wider ones. The wrapper is necessary because an element cannot ask itself.',
       'The price: the container is calculated as if it were empty, so it needs its width from outside. And I use cqi only in clamp together with rem.'
     ],

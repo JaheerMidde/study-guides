@@ -65,7 +65,7 @@
           { word: ['Implicit flow', 'It comes from the year 2012. At that time a page in the browser could not talk to another domain, because CORS was hardly available. So it could not exchange a code. The token had to come directly.'] },
           'What is bad about it?',
           { table: { title: 'Three problems', head: ['Problem', 'With a code and PKCE'], rows: [
-            ['the token is in the address: in the history, and foreign scripts on the page can read it', 'only a code stands there. It is valid for one minute and once.'],
+            ['the token is in the address: in the history, and foreign scripts on the page can read it', 'only a code is there. It is valid for one minute and once.'],
             ['nobody checks for whom it was meant. A token from another app could be slipped in.', 'the secret of PKCE belongs to exactly this sign-in'],
             ['there may be no refresh token, so a hidden iframe had to fetch new ones', 'normal renewing']
           ] } },

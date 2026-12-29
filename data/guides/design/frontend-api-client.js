@@ -49,7 +49,7 @@
         body: [
           { word: ['Timeout', '`AbortSignal.timeout(8000)` cancels after 8 seconds. `AbortSignal.any` combines it with the signal of the page, for example if someone leaves it.'] },
           { lines: { title: 'one attempt', lang: 'js', rows: [
-            ['async function attempt(url, options, stop) {', 'One single attempt. `stop` is the signal with which the user can cancel everything.'],
+            ['async function attempt(url, options, stop) {', 'One single attempt. `stop` is the signal that lets the user cancel everything.'],
             ['  const signal = AbortSignal.any([stop, AbortSignal.timeout(8000)]);', '`AbortSignal.any` combines two signals: the user cancels, **or** 8 seconds are over. Whichever comes first wins.'],
             ['  const response = await fetch(url, { ...options, signal });', 'Send the request with the combined signal.'],
             ['  const text = await response.text();', 'Read the answer as text. The time limit also covers this part.'],

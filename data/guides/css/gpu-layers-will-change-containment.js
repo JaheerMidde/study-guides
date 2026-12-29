@@ -54,8 +54,8 @@
           { play: { id: 'memory', title: 'Try it: calculate the memory', js: "const megabytes = (width, height, ratio) => width * height * ratio ** 2 * 4 / 1_000_000;\n\nfor (const ratio of [1, 2, 3]) {\n  const one = megabytes(320, 400, ratio);\n  console.log('ratio', ratio, '| one card:', one.toFixed(1), 'MB | 200 cards:', Math.round(one * 200), 'MB');\n}", task: 'What does a layer cost that covers the whole phone (390 x 844, ratio 3)?' } },
           'On your computer with ratio 1 you do not notice this. On a phone, the browser closes the tab because of too much memory.',
           { demo: 0 },
-          'And one more trap: something lies **on top of** a layer. Then it often has to become a layer itself, so that the order is right. So one moving element at the very bottom can create dozens of others.',
-          { think: { q: 'An animated background lies behind 50 cards. What happens, and how do you prevent it?', a: 'All 50 cards may become layers, since they lie above it. Give the background a container of its own with `isolation: isolate`, or put it on top of nothing.' } }
+          'And one more trap: something is **on top of** a layer. Then it often has to become a layer itself, so that the order is right. So one moving element at the very bottom can create dozens of others.',
+          { think: { q: 'An animated background is behind 50 cards. What happens, and how do you prevent it?', a: 'All 50 cards may become layers, since they lie above it. Give the background a container of its own with `isolation: isolate`, or put it on top of nothing.' } }
         ]
       },
       {
@@ -101,7 +101,7 @@
           { play: { id: 'vt', title: 'Try it: a soft change', task: 'Press the button. Then remove the two lines with `view-transition-name`. What is different?', html: "<style>\n  .box { background: steelblue; color: white; width: 60px; height: 60px; display: grid; place-items: center; view-transition-name: box; }\n  .big { width: 200px; height: 120px; margin-left: 60px; }\n</style>\n<button>Change</button>\n<div class=\"box\">Pen</div>\n<script>\n  document.querySelector('button').onclick = () => {\n    const change = () => document.querySelector('.box').classList.toggle('big');\n    if (document.startViewTransition) document.startViewTransition(change); else change();\n  };\n</script>" } },
           'What does it cost? While it runs, there are two pictures for each name, and one of the whole page. On a phone these are some megabytes for a quarter of a second. So do not give fifty cards a name.',
           'And during the pictures the page **freezes**. If your function takes 500 ms because it loads data, the page looks frozen for this time. So load first, and then start the transition.',
-          { think: { q: 'In a browser that does not know this function, what does your page do?', a: 'It changes at once, without a movement. That is why the line `if (document.startViewTransition)` stands there.' } }
+          { think: { q: 'In a browser that does not know this function, what does your page do?', a: 'It changes at once, without a movement. That is why the line `if (document.startViewTransition)` is there.' } }
         ]
       },
       {

@@ -97,7 +97,7 @@
             ["document.addEventListener('keydown', event => {", 'Listens on the whole page.'],
             ["  if (event.target.closest('input, textarea, select, [contenteditable]')) return;", '**1.** Someone is typing. Then "/" is simply a letter.'],
             ['  if (event.ctrlKey || event.metaKey || event.altKey) return;', '**2.** Leave combinations to the browser, for example Ctrl + F.'],
-            ["  if (event.key !== '/') return;", '**3.** Only our key. `key` is the character, no matter where it lies on the keyboard.'],
+            ["  if (event.key !== '/') return;", '**3.** Only our key. `key` is the character, no matter where it is on the keyboard.'],
             ['  event.preventDefault();', 'Otherwise the "/" would land in the field.'],
             ["  document.querySelector('#search').focus();", 'Do it.'],
             ['});', 'The end.']

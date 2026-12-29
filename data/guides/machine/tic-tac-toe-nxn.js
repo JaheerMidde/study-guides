@@ -175,7 +175,7 @@
       ['How much faster is it than checking everything?', 'About 4 × N steps instead of N × N. For 3 by 3 nobody notices it, for large boards one does.'],
       ['How would you test the winner function?', 'All rows, columns and both diagonals for sizes 3 to 5, each with every cell as the last move. And boards without a winner.'],
       ['What if three people play?', 'The mark is `players[i % players.length]`. Nothing else changes.'],
-      ['Would you use `useReducer`?', 'Yes, gladly, as soon as there are more actions. The rules then stand in one function without React.'],
+      ['Would you use `useReducer`?', 'Yes, gladly, as soon as there are more actions. The rules then live in one function without React.'],
       ['Can you find the winner in one step per move?', 'With one counter per row, column and diagonal: X plus one, O minus one. If a number is N or minus N, someone has won. But this works only for full lines.']
     ],
     quiz: [

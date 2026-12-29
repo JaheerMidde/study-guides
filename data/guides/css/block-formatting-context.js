@@ -31,7 +31,7 @@
     big: [
       { figure: 'border' },
       { word: ['Block formatting context', 'The page itself is the first one. Each element that creates a new one becomes a closed region for everything in it.'] },
-      { ordered: ['**Margins** of children do not leave the region.', '**Floats** inside count for the height of the region.', 'The region does **not lie under** floats from outside, but beside them.'] }
+      { ordered: ['**Margins** of children do not leave the region.', '**Floats** inside count for the height of the region.', 'The region does **not be under** floats from outside, but beside them.'] }
     ],
     lesson: [
       {
@@ -55,11 +55,11 @@
             ['children of flex or grid', 'another way of arranging things'],
             ['floats, `position: absolute`, `inline-block`', 'they are outside the normal flow, or have their own context'],
             ['padding, border or text in between', 'the margins do not touch'],
-            ['the parent has `display: flow-root` or `overflow` other than `visible`', 'the border of a formatting context lies in between']
+            ['the parent has `display: flow-root` or `overflow` other than `visible`', 'the border of a formatting context is in between']
           ] } },
           'Why does this strange rule exist at all? For texts. If each paragraph has 16 pixels above and below, you want 16 between two of them, and not 32. For articles it is practical, for components it is a nuisance.',
           'So many teams do without margins on components. The **parent** sets the distance: `display: flex; flex-direction: column; gap: 16px`. A `gap` never collapses.',
-          { think: { q: 'Two cards with `margin: 16px 0` stand in a normal list. You change the list to flex. What happens to the distance?', a: 'It becomes 32 pixels, because in flex nothing collapses. Remove the margins and use `gap: 16px`.' } }
+          { think: { q: 'Two cards with `margin: 16px 0` sit in a normal list. You change the list to flex. What happens to the distance?', a: 'It becomes 32 pixels, because in flex nothing collapses. Remove the margins and use `gap: 16px`.' } }
         ]
       },
       {
@@ -68,7 +68,7 @@
         'Margins also collapse between a parent and its **first** or **last** child, if nothing separates them: no padding, no border, no text.',
         { play: { id: 'parent', title: 'Try it: the card moves, not the heading', task: 'Add `display: flow-root` to `.card`. Then remove it and add `padding-top: 1px`. Both help. Why?', html: '<style>\n  body { margin: 0; background: #fef9c3; }\n  .card { background: #bfdbfe; }\n  h2 { margin: 30px 0; font-size: 18px; }\n</style>\n<div class="card"><h2>I have a margin of 30px</h2></div>' } },
         { word: ['flow-root', 'It makes the card the root of a new flow. Margins from inside stay inside.'] },
-        { think: { q: 'Why does the 1px padding help as well?', a: 'Then the margin of the heading does not touch the margin of the card any more. The padding lies between them. It works, but nobody understands the 1px later. `flow-root` says what is meant.' } }
+        { think: { q: 'Why does the 1px padding help as well?', a: 'Then the margin of the heading does not touch the margin of the card any more. The padding is between them. It works, but nobody understands the 1px later. `flow-root` says what is meant.' } }
         ]
       },
       {
@@ -79,7 +79,7 @@
         { word: ['Clear', '`clear: both` on an element behind the floats pushes it below them. The parent then reaches down to it.'] },
         { word: ['Clearfix', '`.box::after { content: ""; display: block; clear: both; }` puts such an element there with CSS.'] },
         { play: { id: 'float', title: 'Try it: the box collapses', task: 'Add `display: flow-root` to `.box`.', html: '<style>\n  .box { background: #e5e7eb; border: 2px solid #374151; }\n  .pic { float: left; width: 60px; height: 60px; background: #86efac; margin: 6px; }\n</style>\n<div class="box"><div class="pic"></div></div>\n<p>The next paragraph.</p>' } },
-        { think: { q: 'Why does a new formatting context include the floats?', a: 'By definition, floats belong to the context in which they stand. If the box is a context of its own, the float is part of its content, so the height of the box must include it. If it is not, the float belongs to a context further outside.' } }
+        { think: { q: 'Why does a new formatting context include the floats?', a: 'By definition, floats belong to the context they are in. If the box is a context of its own, the float is part of its content, so the height of the box must include it. If it is not, the float belongs to a context further outside.' } }
         ]
       },
       {
@@ -94,7 +94,7 @@
         title: 'Find the mistake with the developer tools',
         body: [
           '"There is a gap at the top, and I do not know where it comes from." Do not guess. This is the way to find it in one minute:',
-          { ordered: ['**Hover** over the elements in the "Elements" panel. The browser colours margin orange, padding green and the content blue. The orange area shows you whose margin it is.', 'If the orange lies **outside** the card although it belongs to the heading inside, a margin has left its parent.', 'If a box has the **height 0** although there is something in it, all its children are floats or absolutely positioned.', 'If text begins further to the right than expected, look for a float **above** it that reaches down into this area.'] },
+          { ordered: ['**Hover** over the elements in the "Elements" panel. The browser colours margin orange, padding green and the content blue. The orange area shows you whose margin it is.', 'If the orange is **outside** the card although it belongs to the heading inside, a margin has left its parent.', 'If a box has the **height 0** although there is something in it, all its children are floats or absolutely positioned.', 'If text begins further to the right than expected, look for a float **above** it that reaches down into this area.'] },
           { play: { id: 'find', title: 'Try it: three symptoms', task: 'Which rule repairs all three at once? Add it to `.card`.', html: "<style>\n  body { margin: 0; background: #ddd; }\n  .card { background: #8ecae6; margin-bottom: 8px; }\n  .card h3 { margin: 24px 0; }\n  .pic { float: left; width: 60px; height: 60px; background: seagreen; }\n</style>\n<div class=\"card\"><h3>1. The gap is above the card</h3></div>\n<div class=\"card\"><div class=\"pic\"></div></div>\n<div class=\"card\">2. The second card has no height, and its picture reaches into this one.</div>" } },
           'The answer is `display: flow-root`. It draws a border around the inside: margins stay in, floats are counted, and nothing reaches out.',
           'Try it as a **question** as well: if `flow-root` repairs a layout problem, it was one of these three. If it changes nothing, look elsewhere. In this way you find out quickly what kind of problem you have.',
@@ -143,11 +143,11 @@
     ],
     follow: [
       ['Do horizontal margins collapse?', 'No, never. Neither do margins in flex or grid containers, nor those of floats and absolutely positioned elements.'],
-      ['How do you find a collapsed margin?', 'In the DevTools I hover over the elements: the orange area shows the margin. If it lies outside of the parent, it has collapsed through the edge.'],
+      ['How do you find a collapsed margin?', 'In the DevTools I hover over the elements: the orange area shows the margin. If it is outside of the parent, it has collapsed through the edge.'],
       ['Should you prevent margin collapse in general?', 'Not in running text, there it is useful. For components I use `gap` or a rule such as `* + *` in a stack, so that a component has no outer margin of its own.'],
       ['Does `overflow: clip` create a formatting context?', 'No. It cuts off like `hidden`, but creates neither a scroll container nor a formatting context. With `flow-root` added, you get both.'],
       ['How large is the distance with margins of 30 and -10?', '20 pixels. The largest positive and the most negative one are added.'],
-      ['How do you find out why there is a gap at the top?', 'In the developer tools: hovering shows the margins in orange. If it lies outside the parent although it belongs to a child, it has left its parent. `display: flow-root` on the parent proves it.']
+      ['How do you find out why there is a gap at the top?', 'In the developer tools: hovering shows the margins in orange. If it is outside the parent although it belongs to a child, it has left its parent. `display: flow-root` on the parent proves it.']
     ],
     quiz: [
       ['Two paragraphs with `margin: 16px 0`. How large is the distance?', '16px.'],

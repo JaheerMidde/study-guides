@@ -174,7 +174,7 @@
         '**The cleanup** cancels both: the waiting timer and the running request.',
         '**`message`** is also calculated, out of what we already have.',
         '**`tryAgain`** forgets the failed answer and increases `attempt`. `attempt` is in the dependency list, so the effect runs again and sends the same question once more. The focus goes back to the input, because the button disappears.',
-        '**`onBlur`** of the `<div>` also runs when the focus moves from the input to the button. `relatedTarget` is the element that gets the focus. If it lies inside the `<div>`, the list stays open.'
+        '**`onBlur`** of the `<div>` also runs when the focus moves from the input to the button. `relatedTarget` is the element that gets the focus. If it is inside the `<div>`, the list stays open.'
       ] } },
       'And this is how it is used:',
       { code: { label: 'App.jsx', lang: 'jsx', src: "async function searchProducts(query, signal) {\n  const response = await fetch('/api/products?q=' + encodeURIComponent(query), { signal });\n  if (!response.ok) throw new Error('Status ' + response.status);\n  return response.json();\n}\n\nfunction App() {\n  return <Autocomplete label=\"Product\" search={searchProducts} onChoose={item => console.log(item)} />;\n}", notes: ['**`searchProducts` is outside of the component.** So it is always the same function, and the effect does not start again without need.', '**`encodeURIComponent`:** so that `&` or `#` in the text do not destroy the address.'] } }

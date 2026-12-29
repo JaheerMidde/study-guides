@@ -72,7 +72,7 @@
       {
         title: 'Clocks that can pause',
         body: [
-          'If the mouse is on a message, someone is reading. The clock should stand still and later continue with the **rest**.',
+          'If the mouse is on a message, someone is reading. The clock should pause and later continue with the **rest**.',
           'A `setTimeout` cannot be paused. So: remember when it started, clear it, and calculate the rest.',
           { play: { id: 'clock', title: 'Try it: a clock with a rest', wait: 900, js: "function createClock(ms, done) {\n  let left = ms, since = null, timer;\n  return {\n    start() { if (since !== null) return; since = Date.now(); timer = setTimeout(done, left); },\n    stop() { if (since === null) return; clearTimeout(timer); left -= Date.now() - since; since = null; },\n    left: () => Math.round(left / 50) * 50,\n  };\n}\nconst begin = Date.now();\nconst clock = createClock(300, () => console.log('gone after about', Math.round((Date.now() - begin) / 100) * 100, 'ms'));\nclock.start();\nsetTimeout(() => { clock.stop(); console.log('mouse on it, left:', clock.left()); }, 100);\nsetTimeout(() => { console.log('mouse away'); clock.start(); }, 400);", task: 'Remove the first check in `stop`, and call `stop` twice. What does the clock then calculate with?' } },
           { stepper: 'pause' },
@@ -87,7 +87,7 @@
           { word: ['Swipe to dismiss', 'Press, pull sideways, let go. Far enough or fast enough: gone. Otherwise the message slides back.'] },
           { lines: { title: 'three events', lang: 'jsx', rows: [
             ['<li', 'One message.'],
-            ["  onPointerDown={e => { start.current = { x: e.clientX, time: e.timeStamp }; hold('swipe'); }}", 'Remember the beginning. The clocks stand still while a finger is on it.'],
+            ["  onPointerDown={e => { start.current = { x: e.clientX, time: e.timeStamp }; hold('swipe'); }}", 'Remember the beginning. The clocks pause while a finger is on it.'],
             ['  onPointerMove={e => { if (start.current) pull(e.clientX - start.current.x); }}', 'Let the message follow the finger.'],
             ['  onPointerUp={e => finish(e.clientX - start.current.x, e.timeStamp - start.current.time)}', 'Decide: away or back.'],
             ['  onPointerCancel={() => finish(0, 1)}', 'The browser has taken the finger, for example for scrolling: back.'],
@@ -108,7 +108,7 @@
           'With `pause()` and `resume()` something goes wrong. The mouse goes away while the focus is still in it, and the clock runs again. Therefore collect the reasons in a `Set`:',
           { play: { id: 'holds', title: 'Try it: overlapping reasons', js: "const holds = new Set();\nconst state = () => (holds.size ? 'stops' : 'runs').padEnd(12) + ' reasons: ' + ([...holds].join(', ') || 'none');\nconst hold = why => { holds.add(why); console.log('+', why.padEnd(6), state()); };\nconst release = why => { holds.delete(why); console.log('-', why.padEnd(6), state()); };\n\nhold('mouse');\nhold('focus');\nrelease('mouse');      // the focus is still in it\nrelease('focus');", task: 'What would happen with a simple `paused = true / false` at the third line?' } },
           'The rule is then one sentence: **the clocks run if the set is empty.**',
-          { think: { q: 'Why should the clocks stand still if the tab is in the background?', a: 'Nobody is looking. If the person comes back after a minute, the message would otherwise long be gone.' } }
+          { think: { q: 'Why should the clocks pause if the tab is in the background?', a: 'Nobody is looking. If the person comes back after a minute, the message would otherwise long be gone.' } }
         ]
       },
       {
@@ -143,7 +143,7 @@
         'Mark the entry with `leaving: true`, and remove it after 200 ms with an ordinary timer. Do not rely on `transitionend`: the event does not come if the tab is hidden or movement is switched off.'
       ] },
       { title: 'Above an open dialog', body: [
-        'An open modal lies in the top layer, and the rest of the page is inert. A toast below it is neither visible nor read out. Show it with `popover="manual"` in the top layer, or report in the dialog itself.'
+        'An open modal is in the top layer, and the rest of the page is inert. A toast below it is neither visible nor read out. Show it with `popover="manual"` in the top layer, or report in the dialog itself.'
       ] },
       { title: 'Testing', body: [
         'The store is ordinary code. With fake timers (`vi.useFakeTimers()`) one tests waiting and pausing in milliseconds, without a page.'
@@ -173,7 +173,7 @@
       { wrong: 'Two toasts for one task: "Saving …" and "Saved".', right: 'One entry that changes its text and its kind. It keeps its place.' }
     ],
     say: [
-      'I divide it: a store with list and clocks, a component that draws it, and two live regions with only the text. The store lies outside of React, so any code can call `toast`.',
+      'I divide it: a store with list and clocks, a component that draws it, and two live regions with only the text. The store is outside of React, so any code can call `toast`.',
       'Three with a clock are visible. The clock starts only when one is visible. Errors stay until someone closes them, and do not count.',
       'For pausing I keep a set of reasons: mouse, focus, hidden tab. The clocks run only if it is empty, and always all together.',
       'The focus stays where it is. F8 jumps to the messages, and after pressing a button the focus goes back.'
@@ -187,7 +187,7 @@
       ['How do you build swipe to dismiss?', 'Pointer events, `touch-action: pan-y`, the movement directly in the style. Far or fast enough means `remove(id)`. The close button always stays.']
     ],
     quiz: [
-      ['Why does the list lie outside of React?', 'So that any code can send a message.'],
+      ['Why does the list live outside of React?', 'So that any code can send a message.'],
       ['When does the clock start?', 'When the message becomes visible.'],
       ['Why do errors not count towards the three?', 'Otherwise three of them block the queue.'],
       ['When do the clocks run?', 'If the set of reasons is empty.'],

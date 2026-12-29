@@ -18,7 +18,7 @@
     concepts: ['css', 'typography', 'clamp', 'responsive design', 'accessibility', 'zoom'],
     verified: '2026-12-29',
     goal: 'After this guide you can calculate a text size that grows with the window and still becomes larger when someone zooms.',
-    ask: ['How large should the heading be on a phone, and how large on a desktop?', 'Between which two widths should it grow?', 'Is it about the window, or about the box in which the text stands?'],
+    ask: ['How large should the heading be on a phone, and how large on a desktop?', 'Between which two widths should it grow?', 'Is it about the window, or about the box that holds the text?'],
     plain: 'The designer wants the heading 28 pixels on a phone and 48 on a large screen, and softly growing in between. You write `font-size: 4vw`. It looks good. Then someone who does not see well zooms to 200 %, and the heading does not become larger. Why, and how is it done properly?',
     start: {
       know: 'You know `px` and media queries. `1vw` is one hundredth of the width of the window.',

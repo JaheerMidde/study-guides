@@ -83,7 +83,7 @@
           'How early? People scroll perhaps 1000 pixels per second, and the answer takes 0.5 seconds. So at least 500 pixels, better twice as much.',
           'While a request is running, start **no** second one. Otherwise the same page arrives twice.',
           { demo: 0 },
-          { think: { q: 'What do you show if the next page fails?', a: 'The posts that are there remain. At the end stands: "Could not load more" with a button "Try again".' } }
+          { think: { q: 'What do you show if the next page fails?', a: 'The posts that are there remain. At the end you see: "Could not load more" with a button "Try again".' } }
         ]
       },
       {

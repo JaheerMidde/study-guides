@@ -19,7 +19,7 @@
     concepts: ['css', 'display', 'layout', 'accessibility'],
     goal: 'After this guide you can say for every element how it takes part in the layout, and explain why `width` sometimes has no effect.',
     ask: ['What is the difference between **block**, **inline** and **inline-block**?', 'Why does `width` do nothing on a `<span>`?', 'Where does the small **gap** between two inline-blocks come from?', '`display: none`, `visibility: hidden` or `opacity: 0`: what is the difference?'],
-    plain: 'Two elements stand side by side, two others stand below each other. One accepts a width, the other one ignores it. All of this is decided by a single property. How does it work?',
+    plain: 'Two elements sit side by side, two others sit one below the other. One accepts a width, the other one ignores it. All of this is decided by a single property. How does it work?',
     start: {
       know: 'You know the box model: content, padding, border and margin.',
       need: '`display` answers two questions at once. How does this element behave among its **neighbours**? And how are its **children** arranged? Always ask both.'
@@ -27,7 +27,7 @@
     words: [
       ['Normal flow', 'How the browser arranges elements if you say nothing else: blocks from top to bottom, text in lines.'], ['Block', 'Takes a line of its own and, without a width, the whole available width.'], ['Inline', 'Flows in a line like a word. It has no width and no height of its own.'], ['Inline-block', 'Stands in a line like a word, but has a box with width and height.'], ['Line box', 'The invisible rectangle around one line of text.'], ['Outer and inner display type', 'Outside: block or inline. Inside: how the children are arranged, for example `flow`, `flex` or `grid`.'], ['Accessibility tree', 'What the browser tells a screen reader about the page.'],
       ['Anonymous box', 'A box that the browser adds itself, for example around loose text.'],
-      ['Baseline', 'The line on which letters stand. Inline elements are lined up on it.']
+      ['Baseline', 'The line that letters sit on. Inline elements are lined up on it.']
     ],
     big: [
       { figure: 'three' },
@@ -38,7 +38,7 @@
         title: 'Block',
         body: [
         { word: ['Normal flow', 'Without any layout CSS, a page is already readable. That is the normal flow.'] },
-        { word: ['Block', 'It fills the width of its parent. So two blocks never stand side by side, even if both are narrow.'] },
+        { word: ['Block', 'It fills the width of its parent. So two blocks never sit side by side, even if both are narrow.'] },
         { play: { id: 'block', title: 'Try it: narrow, and still alone', task: 'Change `display` of `.a` to `inline-block`, and do the same for `.b`.', html: '<style>\n  .a, .b { background: #dbeafe; border: 1px solid #1d4ed8; padding: 8px; }\n  .a { width: 80px; }\n  .b { width: 80px; }\n</style>\n<div class="a">one</div>\n<div class="b">two</div>' } },
         { think: { q: 'Do you need `width: 100%` for a block?', a: 'No, and it can do harm. `auto` means: take the available width **including** padding and border. With `width: 100%` and `box-sizing: content-box`, padding and border are added, and the element sticks out of its parent.' } }
         ]
@@ -64,7 +64,7 @@
         title: 'The gap under a picture',
         body: [
           'Another classic: you put a picture into a box, and below it there are four or five pixels of nothing. No margin, no padding. Where does it come from?',
-          { word: ['Baseline', 'Letters stand on an invisible line. Some of them, such as g and p, reach below it. An `<img>` is **inline**, so it stands on this line like a large letter. The place for the lower parts of the letters stays free below it.'] },
+          { word: ['Baseline', 'Letters sit on an invisible line. Some of them, such as g and p, reach below it. An `<img>` is **inline**, so it sits on this line like a large letter. The place for the lower parts of the letters stays free below it.'] },
           { play: { id: 'picture', title: 'Try it: the gap below', task: 'Try each of the three solutions on the picture: `display: block`, `vertical-align: bottom`, or `line-height: 0` on the box.', html: "<style>\n  .box { background: gold; width: 160px; }\n  .box img { width: 160px; height: 60px; background: seagreen; }\n</style>\n<div class=\"box\"><img alt=\"\"></div>\n<p>The yellow strip below the picture is the space for g, p and y.</p>" } },
           'The usual solution is `img { display: block; }`. Many projects have this line in their basic CSS. The picture is then no longer part of a line, so there is no baseline.',
           'If the picture should stay in a line of text, for example a small icon, use `vertical-align: middle`. Or better: make the parent a flex container with `align-items: center`.',
@@ -72,7 +72,7 @@
             ['**between** two inline-blocks', 'the line break in the HTML becomes a space', 'flex with `gap`'],
             ['**below** a picture', 'room for g, p and y', '`display: block`']
           ] } },
-          { think: { q: 'Why does `vertical-align: middle` do nothing on a `<div>`?', a: 'It only works for inline elements and table cells, that is, for things that stand in a line. For a block use flex or grid.' } }
+          { think: { q: 'Why does `vertical-align: middle` do nothing on a `<div>`?', a: 'It only works for inline elements and table cells, that is, for things that sit in a line. For a block use flex or grid.' } }
         ]
       },
       {
@@ -122,7 +122,7 @@
     ],
     deeper: [
       { title: 'Replaced elements', body: [
-        'An `<img>` is inline, but `width` works on it. Images, videos and form fields are "replaced elements": their content comes from outside and has a size of its own. Because an image is inline, it stands on the baseline of the text. That is the small gap below it. `display: block` removes it.'
+        'An `<img>` is inline, but `width` works on it. Images, videos and form fields are "replaced elements": their content comes from outside and has a size of its own. Because an image is inline, it is on the baseline of the text. That is the small gap below it. `display: block` removes it.'
       ] },
       { title: 'display and tables', body: [
         '`display: table-cell` was the trick for vertical centring before Flexbox. You still find it in emails, because some mail programs know neither Flexbox nor Grid. In web pages, use tables only for tabular data.'
@@ -136,8 +136,8 @@
     ],
     walk: [
       'A navigation from a list. Each `display` has a reason:',
-      { code: { label: 'nav.css', lang: 'css', src: '.nav ul {\n  display: flex;\n  gap: 4px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.nav a {\n  display: block;\n  padding: 12px 16px;\n}\n.nav .badge {\n  display: inline-block;\n  min-width: 1.5em;\n  text-align: center;\n}\n.nav [hidden] {\n  display: none;\n}', notes: ['**`ul` as flex:** the items stand side by side, and `gap` replaces the accidental space.', '**`a` as block:** the whole area with its padding becomes clickable, not only the text.', '**`.badge` as inline-block:** a number in the text that needs a minimum width.', '**`[hidden]`**: any `display` of yours wins over the rule of the browser for `hidden`. So this line is needed as soon as you set `display` on such elements.'] } },
-      { play: { id: 'own', title: 'Build it yourself', task: 'Make three equally tall "tiles" stand in one line, with 8px between them, without a gap that comes from the HTML. The links should be clickable over their whole area.', html: '<style>\n  ul { padding: 0; list-style: none; }\n  a { background: #dbeafe; padding: 16px; }\n</style>\n<ul>\n  <li><a href="#a">Home</a></li>\n  <li><a href="#b">Orders</a></li>\n  <li><a href="#c">Help</a></li>\n</ul>', solution: '<style>\n  ul { padding: 0; list-style: none; display: flex; gap: 8px; }\n  a { background: #dbeafe; padding: 16px; display: block; }\n</style>\n<ul>\n  <li><a href="#a">Home</a></li>\n  <li><a href="#b">Orders</a></li>\n  <li><a href="#c">Help</a></li>\n</ul>' } }
+      { code: { label: 'nav.css', lang: 'css', src: '.nav ul {\n  display: flex;\n  gap: 4px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.nav a {\n  display: block;\n  padding: 12px 16px;\n}\n.nav .badge {\n  display: inline-block;\n  min-width: 1.5em;\n  text-align: center;\n}\n.nav [hidden] {\n  display: none;\n}', notes: ['**`ul` as flex:** the items sit side by side, and `gap` replaces the accidental space.', '**`a` as block:** the whole area with its padding becomes clickable, not only the text.', '**`.badge` as inline-block:** a number in the text that needs a minimum width.', '**`[hidden]`**: any `display` of yours wins over the rule of the browser for `hidden`. So this line is needed as soon as you set `display` on such elements.'] } },
+      { play: { id: 'own', title: 'Build it yourself', task: 'Put three equally tall "tiles" in one line, with 8px between them, without a gap that comes from the HTML. The links should be clickable over their whole area.', html: '<style>\n  ul { padding: 0; list-style: none; }\n  a { background: #dbeafe; padding: 16px; }\n</style>\n<ul>\n  <li><a href="#a">Home</a></li>\n  <li><a href="#b">Orders</a></li>\n  <li><a href="#c">Help</a></li>\n</ul>', solution: '<style>\n  ul { padding: 0; list-style: none; display: flex; gap: 8px; }\n  a { background: #dbeafe; padding: 16px; display: block; }\n</style>\n<ul>\n  <li><a href="#a">Home</a></li>\n  <li><a href="#b">Orders</a></li>\n  <li><a href="#c">Help</a></li>\n</ul>' } }
     ],
     mistakes: [
       { wrong: '`width` on a `<span>` or `<a>`.', right: 'Set `display: inline-block` or `block` first.' },
@@ -156,7 +156,7 @@
       ['Which display does an unknown element have, for example `<my-card>`?', '`inline`. So custom elements usually need `:host { display: block }`, or they do not take a width.'],
       ['Does `display: none` prevent an image from loading?', 'For an `<img>`, no: it is loaded anyway, unless it has `loading="lazy"`. A CSS background image on an element with a hidden parent is usually not loaded.'],
       ['Why does a `<button>` accept a width?', 'Browsers style it as `inline-block`. So it is in the text and still has a box.'],
-      ['Why is there a small gap under an image?', 'The image is inline and stands on the baseline of the line. The room for letters such as g and p stays free below it. `display: block` removes it.'],
+      ['Why is there a small gap under an image?', 'The image is inline and is on the baseline of the line. The room for letters such as g and p stays free below it. `display: block` removes it.'],
       ['What happens with a `<div>` inside a `<span>`?', 'The browser breaks the span into pieces and puts the block between them. In a `<p>` it even closes the paragraph beforehand.']
     ],
     quiz: [

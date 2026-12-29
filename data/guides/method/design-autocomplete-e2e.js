@@ -107,7 +107,7 @@
       {
         title: 'Caches and failures',
         body: [
-          { word: ['Edge', 'Between browser and server stands the CDN. Most people type the same beginnings, so nearly everything is answered there:'] },
+          { word: ['Edge', 'The CDN sits between browser and server. Most people type the same beginnings, so nearly everything is answered there:'] },
           { lines: { title: 'One line decides', lang: 'text', rows: [
             ['Cache-Control: public,', 'May be shared, there is nothing private in it.'],
             ['max-age=60,', 'A minute in the browser.'],

@@ -27,7 +27,7 @@
     words: [
       ['Origin', 'Protocol, domain and port together.'], ['iframe', 'A page within the page.'], ['sandbox', 'Takes rights away from an iframe.'], ['postMessage', 'Send a message to another window.'], ['MessageChannel', 'A private line between two windows.'], ['Ticket', 'A signed note with only the necessary data.'], ['Signature', 'Proves who wrote something and that nobody has changed it.'], ['Webhook', 'The server of the partner calls yours.'], ['CSP', 'A list of what the page may load at all.'], ['Supply chain', 'Everything foreign that your page rests on.'],
       ['Clickjacking', 'Someone puts your page invisibly over their own, so that people click on it without knowing.'],
-      ['Partitioned cookie', 'A cookie that has a drawer of its own for each page in which the window stands.']
+      ['Partitioned cookie', 'A cookie that has a drawer of its own for each page that shows the window.']
     ],
     big: [
       { figure: 'wall' },
@@ -122,10 +122,10 @@
       {
         title: 'It must work without it',
         body: [
-          'The partner is down on the busiest day of the year. Does your checkout stand still?',
+          'The partner is down on the busiest day of the year. Does your checkout come to a halt?',
           'The window gets a time limit of about four seconds. If no greeting comes until then, take it away, and the checkout goes on without insurance. "Pay" must **never** wait for it.',
           { play: { id: 'late', title: 'Try it: wait, but not forever', wait: 500, js: "function openBox(answersAfter, limit = 100) {\n  return new Promise(done => {\n    const t = setTimeout(() => done('no greeting: window closed, the checkout goes on'), limit);\n    setTimeout(() => { clearTimeout(t); done('window is ready'); }, answersAfter);\n  });\n}\nopenBox(30).then(console.log);\nopenBox(5000).then(console.log);\nconsole.log('the Pay button works from the beginning');", task: 'The window opens after 4.5 seconds after all. What should happen?' } },
-          'Reserve room for it, so that nothing jumps. And have a switch with which you can turn off the partner in seconds.',
+          'Reserve room for it, so that nothing jumps. And have a switch that turns off the partner in seconds.',
           { demo: 1 },
           { think: { q: 'How do you test all this without the partner?', a: 'With a pretended window of your own on a second test domain: one that is good, one that is silent, one that sends nonsense. Your side must survive all three.' } }
         ]
@@ -159,7 +159,7 @@
     ],
     mistakes: [
       { wrong: 'Including the partner as a script or by Module Federation.', right: 'An iframe on another domain.' },
-      { wrong: 'The window lies on a subdomain of yours.', right: 'A separate domain. Otherwise cookies for the whole domain go along.' },
+      { wrong: 'The window lives on a subdomain of yours.', right: 'A separate domain. Otherwise cookies for the whole domain go along.' },
       { wrong: '`event.origin.startsWith(…)`', right: 'Compare exactly.' },
       { wrong: '`postMessage(ticket, "*")`', right: 'Name the exact receiver.' },
       { wrong: 'Marking the order as insured because the window says so.', right: 'Only the signed message between the servers counts.' },
@@ -176,7 +176,7 @@
       ['How do you change the vocabulary later?', 'A version in the address of the window (`/v1`) and in the greeting. New words are ignored by old sides. For breaks a `/v2`, with both side by side for a while.'],
       ['Is a sandbox without `allow-same-origin` not safer?', 'It is stricter: the window then has no storage and its origin is `null`. Many partners do not work like this, and then you can no longer check `event.origin`. With a foreign domain the gain is small.'],
       ['Who pays if the partner reports a wrong amount?', 'This belongs in the contract and not only in the code. Technically: note every deviation, and a person has a look.'],
-      ['What is clickjacking, and what helps?', 'Your page lies invisibly over a foreign one, and people click on it unknowingly. The header `frame-ancestors` forbids embedding, and `SameSite` cookies make sure nobody is signed in there.'],
+      ['What is clickjacking, and what helps?', 'Your page sits invisibly over a foreign one, and people click on it unknowingly. The header `frame-ancestors` forbids embedding, and `SameSite` cookies make sure nobody is signed in there.'],
       ['Why does the sign-in of a partner fail inside an iframe?', 'Its cookie is a third-party cookie there. It needs `SameSite=None; Secure; Partitioned`, or better a design without cookies, with a signed ticket.']
     ],
     quiz: [

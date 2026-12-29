@@ -72,7 +72,7 @@
           { stepper: 'climb' },
           'Each step has a **minimum of time and of visits**. Ten minutes at night with three visits say nothing.',
           { play: { id: 'steps', title: 'Try it: the staircase', js: "const steps = [1, 5, 25, 50, 100];\nfunction next(state, seen) {                                      // seen: since the last step\n  if (seen.verdict === 'STOP') return { ...state, share: 0, done: 'stopped' };\n  if (seen.minutes < 10 || seen.visits < 500) return state;        // not enough yet\n  const i = steps.indexOf(state.share);\n  return steps[i + 1] ? { ...state, share: steps[i + 1] } : { ...state, done: 'is the new stable one' };\n}\nlet s = { version: 42, share: 1 };\nfor (const seen of [{ minutes: 10, visits: 40 }, { minutes: 90, visits: 520 }, { minutes: 10, visits: 1300 }, { minutes: 4, visits: 3000, verdict: 'STOP' }]) {\n  s = next(s, seen);\n  console.log(JSON.stringify(seen), '->', JSON.stringify(s));\n}", task: 'How long does it take at least until 100 percent? Is this too slow for an urgent correction?' } },
-          'A stop needs no person. A person is told afterwards. Going up is also automatic, since otherwise everything stands at 5 percent over the weekend.',
+          'A stop needs no person. A person is told afterwards. Going up is also automatic, since otherwise everything stays at 5 percent over the weekend.',
           { demo: 0 },
           { think: { q: 'For a correction in an emergency you want to skip the steps. Allowed?', a: 'Going **back** is always at once. For a new version there is a quick way with shorter steps, and it has to be confirmed by a second person.' } }
         ]
@@ -87,7 +87,7 @@
             ['the question', '"Is this version broken?"', '"Should people have this function?"'],
             ['lasts', 'an hour', 'days to weeks'],
             ['who switches?', 'a program', 'often the product manager'],
-            ['finds', 'everything, also what one did not think of: a package, a setting', 'only what lies behind the `if`'],
+            ['finds', 'everything, also what one did not think of: a package, a setting', 'only what is behind the `if`'],
             ['clean up', 'by itself', '**someone has to delete it**']
           ] } },
           { play: { id: 'flags', title: 'Try it: one after the other', task: 'The new checkout has an error. What do you switch, and who does not notice anything?', js: "const visitors = Array.from({ length: 10_000 }, (_, i) => 'v' + i);\nconst bucket = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h % 100; };\nconst share = { canary: 100, flag: 5 };\nconst sees = v => {\n  const version = bucket(v + ':basket:42') < share.canary ? 42 : 41;\n  const fresh = version === 42 && bucket(v + ':new-checkout') < share.flag;      // the flag only exists in 42\n  return `${version}${fresh ? ' + new checkout' : ''}`;\n};\nconst count = {};\nfor (const v of visitors) count[sees(v)] = (count[sees(v)] ?? 0) + 1;\nconsole.log(count);" } },
@@ -103,7 +103,7 @@
           'Basket tries 42, and at the same time search tries 18. If both hit the **same** people, errors of one are also counted for the other.',
           'The name of the part is in the calculation, so the groups are independent of each other. In both groups of the basket there are then equally many people with the new search:',
           { play: { id: 'both', title: 'Try it: two at once', js: "function place(text) { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) % 10000 / 100; }\nconst people = Array.from({ length: 20000 }, (_, i) => 'v' + i);\nfunction blame(withName) {\n  const has = (v, part) => place((withName ? part + ':' : '') + v) < 20;\n  const r = { new: [0, 0], old: [0, 0] };\n  for (const v of people) {\n    const g = has(v, 'basket') ? r.new : r.old;\n    g[0]++; if (has(v, 'search')) g[1]++;                         // search 18 is broken, basket 42 is fine\n  }\n  return 'errors with new basket ' + (r.new[1] / r.new[0] * 100).toFixed(0) + ' %, with old ' + (r.old[1] / r.old[0] * 100).toFixed(0) + ' %';\n}\nconsole.log('same groups:       ', blame(false));\nconsole.log('independent groups:', blame(true));", task: 'What would the judge of the basket team do in the first case?' } },
-          'In addition each error report says which versions stood on the page, and from which part the error comes. So the right team is told.',
+          'In addition each error report says which versions were on the page, and from which part the error comes. So the right team is told.',
           { think: { q: 'Two parts have changed their contract with each other, and the new ones only fit together. What now?', a: 'This should not happen: first both have to understand both forms. Otherwise independent releases are not possible.' } }
         ]
       },
@@ -152,7 +152,7 @@
       { wrong: 'The new version changes the stored form, and the old one cannot read it.', right: 'First read both, then write the new one.' }
     ],
     say: [
-      'I separate uploading from switching on. Each version is built once and lies in a folder that never changes. A small plan says which one is stable, which is next, and for how many percent. Going back is one number.',
+      'I separate uploading from switching on. Each version is built once and kept in a folder that never changes. A small plan says which one is stable, which is next, and for how many percent. Going back is one number.',
       'Who gets it is calculated from part, version and visitor. So people keep their version, other people are hit next time, and two teams can try something at the same time.',
       'A program compares every minute with the old version at the same moment, and asks whether the difference could be chance. It goes 1, 5, 25, 50, 100, each with a minimum of time and visits. It stops by itself.',
       'What the switch does not bring back is data. So first a version that reads both forms, and then one that writes the new one.'
@@ -160,7 +160,7 @@
     follow: [
       ['How many visits do you need at 1 percent?', 'To find a doubling from 1 to 2 percent errors, some thousands. With little traffic, therefore begin at 10 percent, or stay longer on one step.'],
       ['What if the plan itself is wrong?', 'It is checked like code: do these versions exist, do their contracts fit, is the share between 0 and 100? And the last good plan stays, so that you can also take back the plan.'],
-      ['How do the visitors notice that they have the canary?', 'Not at all. But support can see it: the versions stand in each error report and at the bottom of the page for staff.'],
+      ['How do the visitors notice that they have the canary?', 'Not at all. But support can see it: the versions appear in each error report and at the bottom of the page for staff.'],
       ['Who may press the switch?', 'For going back, everybody on duty, without asking. For going up, the team itself. Both are written down with name and reason.'],
       ['Feature flag or canary?', 'Canary asks whether a version is broken, for an hour, judged by a program. A flag asks whether people should have a function, for days, decided by the product. Usually first the canary with the flag off, then the flag.']
     ],

@@ -116,7 +116,7 @@
           ] } },
           { word: ['Derived value', 'Look at the end: `loading` is stored nowhere. We compare: does the stored answer belong to the address asked for? If not, we are loading.'] },
           'This also avoids a small lie: directly after a change, the hook never returns the **old** data for the new address.',
-          { think: { q: 'Why does `setResult({ status: \'loading\' })` not stand at the beginning of the effect?', a: 'It would cause one more render, and between the two the old data would be visible for a moment. Comparing is simpler and always right.' } }
+          { think: { q: 'Why does `setResult({ status: \'loading\' })` not be at the beginning of the effect?', a: 'It would cause one more render, and between the two the old data would be visible for a moment. Comparing is simpler and always right.' } }
         ]
       },
       {

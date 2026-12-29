@@ -20,7 +20,7 @@
     plain: 'The browser has four places in which a page can keep something. Which one do you take for what?',
     start: {
       know: 'You can write JavaScript objects and turn them into text with `JSON.stringify`.',
-      need: 'Everything in this guide lies on the **device of the user**. So the user can see it, change it and delete it. Never store there what only you may know.'
+      need: 'Everything in this guide lives on the **device of the user**. So the user can see it, change it and delete it. Never store there what only you may know.'
     },
     words: [
       ['Cookie', 'A small text that the browser sends along with every request.'], ['localStorage', 'Text under a name. Stays until someone deletes it.'], ['sessionStorage', 'The same, but only for this tab.'], ['IndexedDB', 'A small database in the browser.'], ['Origin', 'Protocol, host and port. Each origin has its own storage.'], ['Synchronous', 'The page waits until it is finished.'], ['Token', 'A text that proves who you are.'], ['Quota', 'How much a page may store.'],

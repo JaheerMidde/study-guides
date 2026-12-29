@@ -61,7 +61,7 @@ for (const delay of [1000, 1300, 1000, 4000, 1100]) {   // some ticks are late
   <div class="play-buttons"></div>
   <p class="play-label" id="play-countdown-timer-late-label">Output</p>
   <iframe title="Result of your code" aria-describedby="play-countdown-timer-late-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> How do you build &quot;Pause&quot;?</p><details class="qa"><summary>Show the answer</summary><p>Calculate what is left, store it, and forget the end moment. When going on: new end = now + rest.</p></details></div><h3>Step 3: From milliseconds to days, hours and minutes</h3><p>For a date in the future you want &quot;2 days 03:15:09&quot;. You need division with a rest. Think of it like coins: first as many large ones as possible, then the rest into smaller ones.</p><div class="play" data-play="js" id="play-countdown-timer-parts">
-  <h3>Try it: split the time</h3><p>Add weeks. Where must the new line stand?</p>
+  <h3>Try it: split the time</h3><p>Add weeks. Where must the new line go?</p>
   <label for="play-countdown-timer-parts-code">Your code</label>
   <textarea id="play-countdown-timer-parts-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">function parts(ms) {
   let rest = Math.ceil(ms / 1000);                          // whole seconds

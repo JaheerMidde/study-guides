@@ -46,7 +46,7 @@
             ['      { id: \'apple\', name: \'Apple\' },', 'An apple has no children.'],
             ['      { id: \'pear\', name: \'Pear\' },', 'A pear has none either.'],
             ['    ] },', ''],
-            ['    { id: \'bread\', name: \'Bread\' },', '"Bread" lies on the same level as "Fruit".'],
+            ['    { id: \'bread\', name: \'Bread\' },', '"Bread" is on the same level as "Fruit".'],
             ['  ] },', ''],
             ['];', '']
           ] } },

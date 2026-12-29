@@ -34,7 +34,7 @@
     lesson: [
       { title: 'Ask, and set the limits', body: [
         { ordered: ['Who uses it? **Owners, support staff, accountants.** About five people per shop, on a laptop.', 'How much? **50,000 payments a day, up to 100 million in total.**', 'How fresh? **A new payment appears within about ten seconds.**', 'Not today: **setting up a shop, disputes, a mobile app.**'] },
-        'Search engines are not important, and the page stands behind a login. So a page that is rendered in the browser is fine. The first load may cost a little more, because people work with it all day.',
+        'Search engines are not important, and the page sits behind a login. So a page that is rendered in the browser is fine. The first load may cost a little more, because people work with it all day.',
         { think: { q: 'Which rule would you write in large letters above this design?', a: '"Better no number than a wrong one." If a value cannot be loaded, the tile shows a dash and "could not be loaded", never a 0. An old value gets its time: "as of 14:02". A person makes decisions with these numbers.' } }
       ] },
       { title: 'Money as data', body: [
@@ -52,7 +52,7 @@
       { title: 'Payments as a state machine', body: [
         { word: ['State machine', 'A payment is `pending`, `succeeded`, `failed`, `partly refunded` or `refunded`. Not each change is possible.'] },
         { stepper: 'states' },
-        'The server sends the state and the actions that are allowed: `actions: ["refund"]`. The page shows a button for each. So the rules stand in one place, and an old page does not offer something impossible.',
+        'The server sends the state and the actions that are allowed: `actions: ["refund"]`. The page shows a button for each. So the rules live in one place, and an old page does not offer something impossible.',
         { think: { q: 'How do you show the states?', a: 'With a word and a colour, never with the colour alone. "Failed" also needs the reason in plain words: "The bank refused the card." The technical code belongs in the details for support. An unknown state, which a newer server might send, appears as its text and does not crash the page.' } }
       ] },
       { title: 'Deep dive: a refund', body: [
@@ -128,7 +128,7 @@
       'The page shows rights, the server enforces them.'
     ],
     figures: [
-      { id: 'layout', viewBox: '0 0 360 200', title: 'The page', desc: 'Period and filters on top, tiles, table, and details at the side.', caption: 'The period and the filters stand above everything, because everything depends on them.',
+      { id: 'layout', viewBox: '0 0 360 200', title: 'The page', desc: 'Period and filters on top, tiles, table, and details at the side.', caption: 'The period and the filters sit above everything, because everything depends on them.',
         svg: `${B(4, 4, 352, 30, 'f-yellow', 'period, filter, search (URL)')}${B(4, 42, 112, 42, 'f-blue', 'income')}${B(124, 42, 112, 42, 'f-blue', 'number')}${B(244, 42, 112, 42, 'f-blue', 'failed')}${B(4, 92, 232, 104, 'f-green', 'payments', '50 rows, cursor')}${B(244, 92, 112, 104, 'f-purple', 'one payment', 'refund')}` }
     ],
     steppers: [

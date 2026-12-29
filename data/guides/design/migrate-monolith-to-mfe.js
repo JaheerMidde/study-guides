@@ -107,7 +107,7 @@
             ['Module Federation', 'several parts on one page', 'shared versions, more that can break'],
             ['`<iframe>`', 'foreign, separate things', 'height, focus and sharing are laborious']
           ] } },
-          'Begin with links: `/shop` is one app, `/account` another. Each page belongs to one team. This is already 90 percent of the benefit.',
+          'Begin with links: `/shop` is one app, `/account` another. Each page belongs to one team. That alone gives 90 percent of the benefit.',
           { think: { q: 'How does the page look the same everywhere, although there are several apps?', a: 'With a shared package for header, colours and buttons. Therefore you need a design system **before** one splits.' } }
         ]
       },
@@ -178,7 +178,7 @@
     ],
     follow: [
       ['How do you convince someone who wants to do it all at once?', 'With numbers: how many months would nothing new appear? And I offer the first part in six weeks. After that one can decide again with experience.'],
-      ['How do the parts share the basket?', 'The truth lies on the server. Each part asks for it. For the small number in the header an event is enough. A shared state in the browser ties the parts together again.'],
+      ['How do the parts share the basket?', 'The truth lives on the server. Each part asks for it. For the small number in the header an event is enough. A shared state in the browser ties the parts together again.'],
       ['What do you do with shared libraries?', 'React and the design system in the same major version everywhere, agreed on for a period. Each team updates by itself within it.'],
       ['How do you roll back if the database has changed?', 'Data only in small steps: first add, then use, then remove the old one. As long as the old part is running, its form must still be filled.'],
       ['What do old and new share during the move?', 'One sign-in, one header, one system for errors, and the data through an API. Never the database and never the memory of the browser of one app.']

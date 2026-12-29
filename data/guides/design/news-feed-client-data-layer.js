@@ -145,7 +145,7 @@
       { wrong: 'A failed comment disappears.', right: 'Keep the text, with "Try again".' }
     ],
     say: [
-      'I use a normalised store: posts and people stand once by id, and lists contain only ids. So a change is visible everywhere at once.',
+      'I use a normalised store: posts and people are stored once by id, and lists contain only ids. So a change is visible everywhere at once.',
       'My own changes are kept separately from the data of the server. What you see is calculated from both. If a like fails, only this optimistic change is rolled back.',
       'Per post only one request runs, and it takes the newest wish. New comments get an id from the browser. Each card listens to its own post, so a like draws one card. In a project I begin with TanStack Query.'
     ],

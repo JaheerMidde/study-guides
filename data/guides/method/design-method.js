@@ -23,7 +23,7 @@
       need: 'There is no single right solution here. The interviewer wants to see **how you think**. So a clear order is worth more than many technical words.'
     },
     words: [
-      ['Requirements', 'What the thing must be able to do.'], ['Scope', 'What belongs to the task and what does not.'], ['Component tree', 'Which component lies inside which other one.'], ['Data model', 'What the data looks like.'], ['API', 'The agreed requests between page and server.'], ['Trade-off', 'You win something and pay for it with something else.'], ['Deep dive', 'One part that you explain in detail.']
+      ['Requirements', 'What the thing must be able to do.'], ['Scope', 'What belongs to the task and what does not.'], ['Component tree', 'Which component is inside which other one.'], ['Data model', 'What the data looks like.'], ['API', 'The agreed requests between page and server.'], ['Trade-off', 'You win something and pay for it with something else.'], ['Deep dive', 'One part that you explain in detail.']
     ],
     big: [
       'Learn this plan by heart. It fits nearly every design question:',

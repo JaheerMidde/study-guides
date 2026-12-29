@@ -62,7 +62,7 @@
           { word: ['AVIF, WebP', 'The same photo often needs only half or a third of the bytes. For old browsers you offer JPEG as well:'] },
           { code: { label: 'the browser takes the first one it knows', lang: 'html', src: "<picture>\n  <source type=\"image/avif\" srcset=\"pen-400.avif 400w, pen-800.avif 800w\" sizes=\"(width < 700px) 100vw, 600px\">\n  <source type=\"image/webp\" srcset=\"pen-400.webp 400w, pen-800.webp 800w\" sizes=\"(width < 700px) 100vw, 600px\">\n  <img src=\"pen-800.jpg\" alt=\"A blue pen\" width=\"800\" height=\"600\">\n</picture>" } },
           'The `<img>` inside is always necessary. It carries the `alt`, the size and all styles. The `<source>` lines only offer other files.',
-          { think: { q: 'In which order do the formats stand?', a: 'The best one first. The browser takes the first that it understands.' } }
+          { think: { q: 'In which order do the formats go?', a: 'The best one first. The browser takes the first that it understands.' } }
         ]
       },
       {
@@ -104,7 +104,7 @@
           '`mandatory` always stops at a photo. The other value, `proximity`, only stops if one is near. It fits long texts, in which you also want to stop in between.',
           { play: { id: 'swipe', title: 'Try it: swipe, and the dots follow', task: 'Take away `scroll-snap-stop: always` and swipe strongly on a phone.', html: "<style>\n  .photos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 260px; }\n  .photos > div { flex: 0 0 100%; height: 110px; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; font-size: 28px; color: white; }\n  .dots button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #777; background: none; }\n  .dots [aria-current] { background: #0a58ca; }\n</style>\n<div class=\"photos\" id=\"row\" tabindex=\"0\" role=\"region\" aria-label=\"Photos of the pen\">\n  <div style=\"background:#0a58ca\">1</div><div style=\"background:#5c2d91\">2</div><div style=\"background:#146c43\">3</div>\n</div>\n<div class=\"dots\" id=\"dots\"></div>\n<script>\n  const slides = [...row.children];\n  slides.forEach((s, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Photo ' + (i + 1));\n    b.onclick = () => s.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); dots.append(b); });\n  const mark = () => { const at = Math.round(row.scrollLeft / row.clientWidth);\n    [...dots.children].forEach((b, i) => b.toggleAttribute('aria-current', i === at)); };\n  row.addEventListener('scroll', mark); mark();\n</script>" } },
           'How do the dots know which photo is visible? The script asks while scrolling: scrolled distance divided by the width. With an `IntersectionObserver` and `threshold: 0.6` it goes without calculating.',
-          'Now loading matters again. In a row, photo 2 lies directly **beside** the visible one. For the browser it is "near", so `loading="lazy"` fetches it early. That is good for the second one. For photo 3 to 6 only load when photo 2 is reached.',
+          'Now loading matters again. In a row, photo 2 sits directly **beside** the visible one. For the browser it is "near", so `loading="lazy"` fetches it early. That is good for the second one. For photo 3 to 6 only load when photo 2 is reached.',
           { table: { title: 'Computer and phone', head: ['', 'Computer', 'Phone'], rows: [
             ['choosing', 'small photos beside it', 'swipe, dots below'],
             ['enlarging', 'click opens a dialog', 'two fingers'],
@@ -155,7 +155,7 @@
     ],
     say: [
       'I offer each photo in several widths with srcset, and say with sizes how wide the place is. The browser chooses, because it knows the density of the screen. With picture I offer AVIF and WebP, JPEG for old ones.',
-      'The first photo has high priority and is never lazy. The box has a fixed ratio, so nothing jumps, and the photo lies in it with contain.',
+      'The first photo has high priority and is never lazy. The box has a fixed ratio, so nothing jumps, and the photo fits inside it with contain.',
       'When someone chooses another photo, the old one stays until the new one is loaded and decoded. Only the last choice counts. The file for the zoom is loaded only when it is opened.'
     ],
     follow: [

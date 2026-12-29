@@ -80,7 +80,7 @@
           'Why is this bad? A search engine visits only a limited number of pages per day. If it spends them on filter combinations, it finds your new products weeks later. And the "good reputation" of a page is spread over many addresses.',
           { word: ['Canonical', 'A line in the head that says: "The official address of this page is …". The search engine then puts all variants together under this one.'] },
           { lines: { title: 'in the head of the page', lang: 'html', rows: [
-            ['<link rel="canonical" href="https://shop.example/shoes?colour=red">', 'Always complete, with `https://`. It stands on **all** variants and shows the same one.'],
+            ['<link rel="canonical" href="https://shop.example/shoes?colour=red">', 'Always complete, with `https://`. It is on **all** variants and points to the same one.'],
             ['<meta name="robots" content="noindex, follow">', 'For combinations that nobody searches for: do not list them, but follow the links on them.']
           ] } },
           'Take **one** of the two per page. "This is the official one" and "do not list me" at the same time contradict each other.',

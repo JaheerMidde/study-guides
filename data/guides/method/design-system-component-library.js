@@ -48,7 +48,7 @@
           { code: { label: 'Too many switches', lang: 'jsx', src: "<Card title=\"Pen\" icon=\"star\" showMenu menuItems={items} footerAlign=\"right\" noPadding compact />" } },
           'Each wish is one more property, and each combination has to work. Instead cut it into parts:',
           { code: { label: 'Parts', lang: 'jsx', src: "<Card>\n  <CardHeader><h3>Pen</h3> <Menu items={items} /></CardHeader>\n  <CardBody>…</CardBody>\n</Card>" } },
-          'What lies in between belongs to the team. The library only takes care of distances and borders. Two more rules: **pass on** what you do not know (`...rest`), and be **safe** by default:',
+          'What is in between belongs to the team. The library only takes care of distances and borders. Two more rules: **pass on** what you do not know (`...rest`), and be **safe** by default:',
           { play: { id: 'button', title: 'Try it: safe by default', js: "function buttonProps({ kind = 'plain', className = '', ...rest }) {\n  return { type: 'button', ...rest, className: ['btn', 'btn-' + kind, className].filter(Boolean).join(' ') };\n}\nconsole.log(buttonProps({ kind: 'main', 'aria-describedby': 'hint' }));\nconsole.log(buttonProps({ type: 'submit', className: 'wide' }));", task: 'Put `type` behind `...rest`. Which button can then no longer be built?' } },
           { word: ['Headless', 'For difficult behaviour (menu, date picker, combobox) take a finished library without looks, such as React Aria or Radix, and put your looks on it.'] },
           { think: { q: 'Why `type="button"` by default?', a: 'In a form, a button without `type` sends the form. This is one of the most frequent mistakes, and the library can prevent it for all.' } }
@@ -57,7 +57,7 @@
       {
         title: 'Colours by purpose',
         body: [
-          { word: ['Token', 'If `#2456d6` stands in 300 places, nobody can change it. So give the value a name.'] },
+          { word: ['Token', 'If `#2456d6` appears in 300 places, nobody can change it. So give the value a name.'] },
           { word: ['Raw value', 'But which? `blue-600` is only another way of writing the raw value. If the second brand is green, `blue-600` is green.'] },
           { word: ['Purpose', 'So name it by what it is **for**:'] },
           { stepper: 'tokens' },
@@ -170,7 +170,7 @@
       { code: { label: 'In a team', lang: 'jsx', src: "function OrderForm({ error, onSubmit }) {\n  return (\n    <form onSubmit={onSubmit}>\n      <Field label=\"Email\" hint=\"We only use it for the order.\" error={error}>\n        {props => <input type=\"email\" {...props} />}\n      </Field>\n      <Button kind=\"main\" type=\"submit\">Order</Button>\n    </form>\n  );\n}" } }
     ],
     mistakes: [
-      { wrong: 'One more property for each wish.', right: 'Cut into parts. What lies between belongs to the team.' },
+      { wrong: 'One more property for each wish.', right: 'Cut into parts. What is between belongs to the team.' },
       { wrong: '`blue-600` in a component.', right: 'The purpose: `action`.' },
       { wrong: '`--button: var(--action)` at `:root`.', right: 'Put the detour into the component, otherwise nested themes break.' },
       { wrong: 'All components in one file.', right: 'One file per component, and `sideEffects` only for CSS.' },
@@ -180,7 +180,7 @@
     say: [
       'I treat the design system as a product for the teams. First I look at what they build again and again and get wrong. That is often the form field and not the button.',
       'I cut components into parts instead of giving them ever more switches. They pass on what they do not know and are safe by default. For difficult behaviour I take a headless library.',
-      'Colours are named by their purpose. A theme is another set of values, and a test checks the contrast of all pairs. The CSS lies in a layer, so that the teams have the last word.',
+      'Colours are named by their purpose. A theme is another set of values, and a test checks the contrast of all pairs. The CSS is in a layer, so that the teams have the last word.',
       'It is delivered with one file per component. I change something in steps: both names, a codemod, count, and only then the large version.'
     ],
     follow: [

@@ -55,7 +55,7 @@
         body: [
           'Do not let anybody wait two minutes to hear "too large". Check before sending, and say for **each** file what is wrong:',
           { play: { id: 'check', title: 'Try it: sort out', js: "const MAX = 5_000_000, TYPES = ['image/png', 'image/jpeg'];\nfunction problem(file) {\n  if (!TYPES.includes(file.type)) return 'only PNG and JPG are possible';\n  if (file.size === 0) return 'is empty';\n  if (file.size > MAX) return 'has ' + (file.size / 1e6).toFixed(1) + ' MB, at most ' + MAX / 1e6 + ' are possible';\n  return null;\n}\nconst files = [\n  { name: 'pen.png', size: 200_000, type: 'image/png' },\n  { name: 'bag.jpg', size: 8_400_000, type: 'image/jpeg' },\n  { name: 'list.pdf', size: 90_000, type: 'application/pdf' },\n];\nfor (const f of files) console.log(f.name.padEnd(9), problem(f) ?? 'fine');", task: 'Add: at most ten files altogether. For which ones do you then write the message?' } },
-          'The good ones go on, the bad ones stand in the list with their reason. Do not refuse all twenty because of one.',
+          'The good ones go on, the bad ones stay in the list with their reason. Do not refuse all twenty because of one.',
           { think: { q: 'Is the server then allowed to trust these checks?', a: 'No. `type` comes only from the file ending, and anybody can send without your page. The server checks size, contents and rights again. Your check is a courtesy.' } }
         ]
       },
@@ -137,7 +137,7 @@
             ['  add(files.map(nameIt));', 'The same function as for the button and for dropping.'],
             ['}', 'The end.']
           ] } },
-          'Two small things. Every screenshot has the same name, `image.png`. Give it one with the time, otherwise five equal names stand in the list. And the check for size and kind runs here as well, because all three ways end in `add`.',
+          'Two small things. Every screenshot has the same name, `image.png`. Give it one with the time, otherwise five equal names appear in the list. And the check for size and kind runs here as well, because all three ways end in `add`.',
           { play: { id: 'name', title: 'Try it: give screenshots a name', task: 'What happens with two pictures in the same second? Repair it.', js: "const nameIt = (file, now = new Date('2026-12-29T14:05:09')) => {\n  if (file.name !== 'image.png') return file;                      // a real file keeps its name\n  const stamp = now.toISOString().slice(0, 19).replace(/[T:]/g, '-');\n  return { ...file, name: `screenshot-${stamp}.png` };             // in the browser: new File([file], name, { type: file.type })\n};\nconsole.log(nameIt({ name: 'image.png' }).name.replace(/\\d\\d-\\d\\d-\\d\\d\\.png/, '…'));\nconsole.log(nameIt({ name: 'invoice.pdf' }).name);" } },
           'Where do you listen? On the box of the uploader, if it can have the focus. Or on the whole document, if the page has only this one task. But then look whether someone is writing in a text field at the moment, and do not take the text away from them.',
           { think: { q: 'Someone copies a picture on a web page and pastes it. Is it a file?', a: 'Usually yes, the browser puts the picture itself into the clipboard. Some pages add HTML with the address too. Take the file, and ignore the address, because you do not know whether you may load it.' } }

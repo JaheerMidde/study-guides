@@ -48,7 +48,7 @@
       {
         title: 'Follow one change',
         body: [
-          'Why is it so important that the data is flat? Compare one change of the text of comment `x`, which stands five levels deep:',
+          'Why is it so important that the data is flat? Compare one change of the text of comment `x`, which is five levels deep:',
           { table: { title: 'Change one text five levels deep', head: ['', 'Stored as a tree', 'Stored flat'], rows: [
             ['finding it', 'search through all branches', "`comments.get('x')`, one step"],
             ['changing it', 'copy it and **all five parents**, because nothing may be changed in place', 'copy one entry'],

@@ -145,7 +145,7 @@
             ['  to { transform: translateX(70%) scaleX(0.3); }', 'The same piece on the right.'],
             ['}', 'The end.']
           ] } },
-          'For people who have switched on "reduce motion", let it stand still or blink slowly.',
+          'For people who have switched on "reduce motion", keep it still or let it blink slowly.',
           { demo: 0 },
           { think: { q: 'Many programs jump to 90% and then wait. Is this a good idea?', a: 'It is a lie, and users notice it. Better: first the real upload in percent, and after that the unknown mode with the text "Processing…".' } }
         ]

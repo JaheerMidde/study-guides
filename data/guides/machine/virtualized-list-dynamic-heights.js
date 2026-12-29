@@ -37,7 +37,7 @@
         title: 'Where does each row begin?',
         body: [
           { word: ['Virtual list', 'Instead of 10,000 rows only about 20 are in the page: those in the window and a few around it.'] },
-          { word: ['Spacer', 'So that the scroll bar is right, they lie in an empty box as high as all together. Each row is moved to its place in it.'] },
+          { word: ['Spacer', 'So that the scroll bar is right, they sit in an empty box as tall as all of them together. Each row is moved to its place in it.'] },
           { word: ['Estimate', 'For the height you need numbers. Take the measured one if there is one, otherwise a guess, for example 60.'] },
           { word: ['Row starts', 'From this calculate where each row begins: each one begins where the one before it ends.'] },
           { play: { id: 'starts', title: 'Try it: calculate the starts', js: "const measured = new Map([['m1', 40], ['m3', 200]]);      // already drawn once\nconst ESTIMATE = 60;\n\nfunction rowStarts(ids) {\n  const starts = [0];\n  for (const id of ids) starts.push(starts.at(-1) + (measured.get(id) ?? ESTIMATE));\n  return starts;                                         // the last one is the total height\n}\nconst ids = ['m1', 'm2', 'm3', 'm4', 'm5'];\nconsole.log(rowStarts(ids));\n\nconst many = Array.from({ length: 10000 }, (_, i) => 'x' + i);\nconst t = performance.now(); rowStarts(many);\nconsole.log('10,000 rows in under 20 ms:', performance.now() - t < 20);", task: 'Row m2 is now measured: 90 instead of 60. Which starts change?' } },
@@ -67,7 +67,7 @@
           ] } },
           { stepper: 'measure' },
           'After one or two rounds it is quiet, because the visible rows are all measured.',
-          { think: { q: 'Would it not be simpler to measure all rows once at the beginning, invisibly?', a: 'Then you would have drawn all ten thousand. Exactly this is what you wanted to avoid.' } }
+          { think: { q: 'Would it not be simpler to measure all rows once at the beginning, invisibly?', a: 'Then you would have drawn all ten thousand. That is exactly what you wanted to avoid.' } }
         ]
       },
       {
@@ -118,7 +118,7 @@
             ['overscan?', 'small. Two more on each side already means many more cells.']
           ] } },
           'A **gallery with pictures** of the same width is simpler. Several pictures form one row. If five fit side by side, 10,000 pictures become 2,000 rows, and you use the normal list for the rows.',
-          'If the window becomes narrower, only four fit. Then picture 812 stands in another row. If you have remembered the **place** ("picture 812 at the top") and not the pixels, you calculate the new row and are at the right picture again.',
+          'If the window becomes narrower, only four fit. Then picture 812 ends up in another row. If you have remembered the **place** ("picture 812 at the top") and not the pixels, you calculate the new row and are at the right picture again.',
           { think: { q: 'Why are cells with a free height so difficult in a grid?', a: 'A column that is not drawn could hold the highest cell of the row. When you scroll sideways, the row would suddenly grow, and everything below would jump.' } }
         ]
       },
@@ -188,7 +188,7 @@
     follow: [
       ['How do you jump to message 7,000?', 'I set the place to its id with offset 0. The list draws there, measures, and since the place stays, it remains exactly there, although the heights above were only guessed.'],
       ['How do you test it?', '`rowStarts` and `rowAt` are pure functions. The jumping I test in a real browser: remember the position of a row, add something at the top, compare.'],
-      ['Why not `position: sticky` or padding instead of `transform`?', 'Two empty boxes above and below also work. With `transform` rows can stand anywhere, for example the one with the focus far away.'],
+      ['Why not `position: sticky` or padding instead of `transform`?', 'Two empty boxes above and below also work. With `transform` rows can be anywhere, for example the one with the focus far away.'],
       ['What if the content of a row unfolds?', 'The observer reports the new height, the rows below move, and what is above stays. No code of its own is necessary.'],
       ['Does the same list work sideways, or as a grid?', 'The core only knows sizes and an offset, so yes. For a grid I use it twice, for rows and columns, and draw where both overlap. There I prefer fixed heights.']
     ],

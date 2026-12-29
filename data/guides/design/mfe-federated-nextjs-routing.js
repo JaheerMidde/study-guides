@@ -87,7 +87,7 @@
             ['cookies, `localStorage`', 'common for the whole domain. So names with a prefix: `shop.filter`']
           ] } },
           'The service worker is the nastiest trap.',
-          "It lies at `/`, and so it catches the requests of **all** zones. If the shop team writes \"answer everything from the cache\" into it, they also break the account pages of others. So: one worker for the whole domain, and one team that owns it. Or a scope: `register('/shop/sw.js', { scope: '/shop/' })`.",
+          "It sits at `/`, and so it catches the requests of **all** zones. If the shop team writes \"answer everything from the cache\" into it, they also break the account pages of others. So: one worker for the whole domain, and one team that owns it. Or a scope: `register('/shop/sw.js', { scope: '/shop/' })`.",
           { play: { id: 'common', title: 'Try it: who overwrites whom?', task: 'Give both zones a prefix. What does the program say?', js: "const zones = {\n  main: { files: ['/robots.txt', '/sw.js'], storage: ['theme'], cookies: ['session'] },\n  shop: { files: ['/sw.js', '/api/shop/list'], storage: ['filter', 'theme'], cookies: ['session', 'shop.ab'] },\n};\nfor (const kind of ['files', 'storage', 'cookies']) {\n  const owner = {};\n  for (const [zone, z] of Object.entries(zones)) for (const name of z[kind]) (owner[name] ??= []).push(zone);\n  for (const [name, who] of Object.entries(owner)) if (who.length > 1) console.log(kind.padEnd(8), name.padEnd(8), 'used by', who.join(' and '));\n}" } },
           'Not every double use is a mistake. `session` and `theme` are common **on purpose**. But this must be written down: who writes it, who only reads it, and which values are allowed.',
           { think: { q: 'After a release of the shop, visitors of the account page see old content. What do you suspect?', a: 'A service worker of the shop with the scope `/`. It also answers for the other zones. Limit its scope, or give it to one common team.' } }
@@ -101,7 +101,7 @@
           'Nobody can remember this. So write one component that asks the table:',
           { play: { id: 'link', title: 'Try it: which link?', js: "const ownerOf = p => p.startsWith('/shop') ? 'shop' : p.startsWith('/account') ? 'account' : 'main';\nconst link = (here, href) => ownerOf(href) === here ? '<Link>' : '<a>   ';\nfor (const href of ['/shop/pen', '/shop', '/account', '/about']) console.log(link('shop', href), href);", task: 'What changes when `/about` moves to the shop?' } },
           { word: ['Speculation Rules', 'So that the crossing is quick anyway, the browser can load the next page in advance, for example when the pointer rests on a link.'] },
-          { think: { q: 'The basket number is in a React state. What happens when crossing?', a: 'It is gone, since the page is loaded again. So the truth must lie on the server or in a cookie, and each zone reads it from there.' } }
+          { think: { q: 'The basket number is in a React state. What happens when crossing?', a: 'It is gone, since the page is loaded again. So the truth must live on the server or in a cookie, and each zone reads it from there.' } }
         ]
       },
       {

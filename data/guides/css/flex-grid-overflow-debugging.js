@@ -36,7 +36,7 @@
         title: 'Find the culprit',
         body: [
           { word: ['Overflow', 'Something is wider than its place. In most cases it sticks out to the right.'] },
-          { word: ['Viewport', 'So you look for the element whose right edge lies outside the screen. Paste this into the console of DevTools:'] },
+          { word: ['Viewport', 'So you look for the element whose right edge is outside the screen. Paste this into the console of DevTools:'] },
           { code: { label: 'in the console', lang: 'js', src: "const width = document.documentElement.clientWidth;\n\nfor (const element of document.querySelectorAll('body *')) {\n  const right = element.getBoundingClientRect().right;\n  if (right > width + 1) console.log(Math.round(right - width), 'px too wide', element);\n}" } },
           { lines: { title: 'What does it do?', lang: 'js', rows: [
             ['clientWidth', 'Width of the screen without the scroll bar.'],
@@ -61,7 +61,7 @@
         title: 'Look at the calculation in DevTools',
         body: [
           'You do not have to guess which limit is at work. The browser shows it to you:',
-          { ordered: ['Select the flex container. In the "Elements" panel there is a small badge `flex` beside it. Click on it, and lines appear around all items.', 'Select the item that is too wide. In Firefox, the tab "Layout" shows the whole calculation: basis, growth, shrinking, and **"Clamped to its minimum size"**.', 'In Chrome, look at `min-width` in the tab "Computed". If `auto` stands there, you have found the hidden limit.'] },
+          { ordered: ['Select the flex container. In the "Elements" panel there is a small badge `flex` beside it. Click on it, and lines appear around all items.', 'Select the item that is too wide. In Firefox, the tab "Layout" shows the whole calculation: basis, growth, shrinking, and **"Clamped to its minimum size"**.', 'In Chrome, look at `min-width` in the tab "Computed". If `auto` is there, you have found the hidden limit.'] },
           'In your code you can ask for the smallest possible width as well. Set `width: min-content` for a moment and measure:',
           { play: { id: 'smallest', title: 'Try it: how narrow can it get?', task: 'Put a space into the long number. What is the smallest width now?', html: "<style> .item { border: 1px solid grey; padding: 4px; font-family: monospace; } </style>\n<div class=\"item\">Order A7F3-99120-PUNE-000417</div>\n<script>\n  const el = document.querySelector('.item');\n  const was = el.style.width;\n  el.style.width = 'min-content';\n  console.log('smallest width:', el.offsetWidth, 'px');\n  el.style.width = 'max-content';\n  console.log('all in one line:', el.offsetWidth, 'px');\n  el.style.width = was;\n</script>" } },
           'If the smallest width is already larger than the place on the phone, no `flex-shrink` can help. Then only two things do: allow the word to break, or let the box become narrower than its content with `min-width: 0`.',
@@ -71,7 +71,7 @@
       {
         title: 'Every level needs permission',
         body: [
-          'You have written `min-width: 0`, and nothing changes? Then look at the parents. If a flex item lies in another flex item, **both** have the automatic minimum.',
+          'You have written `min-width: 0`, and nothing changes? Then look at the parents. If a flex item is inside another flex item, **both** have the automatic minimum.',
           { figure: 'chain' },
           { ordered: ['Start with the element that is too wide.', 'Go up to the parent. Is it a flex or grid item?', 'If yes: `min-width: 0`.', 'Continue until you reach the page.'] },
           { think: { q: 'Does this also exist for the height?', a: 'Yes. With `flex-direction: column`, `min-height: 0` is the cure. You need it if a list in the middle is to scroll.' } }
@@ -93,7 +93,7 @@
         body: [
           { table: { title: 'Look here too', head: ['Culprit', 'Repair'], rows: [['a large picture', '`max-width: 100%; height: auto`'], ['`width: 100vw`', '`width: 100%`. 100vw also counts the scroll bar'], ['`width: 100%` plus padding', '`box-sizing: border-box`'], ['`white-space: nowrap`', 'only for short texts'], ['a fixed `width: 400px`', '`max-width: 400px`'], ['a wide table', 'its own scroll area, see next step']] } },
           { demo: 0 },
-          { think: { q: 'Why does `width: 100vw` only make trouble on some computers?', a: 'Because the scroll bar takes up space on some systems and lies above the page on others.' } }
+          { think: { q: 'Why does `width: 100vw` only make trouble on some computers?', a: 'Because the scroll bar takes up space on some systems and is above the page on others.' } }
         ]
       },
       {
@@ -255,7 +255,7 @@
       ['W3C WAI: Understanding reflow (1.4.10)', 'https://www.w3.org/WAI/WCAG22/Understanding/reflow.html']
     ],
     portal: {
-      good: ['Find the first box whose right edge lies outside `documentElement.clientWidth`. Flex items and `1fr` tracks have an automatic minimum of their content, and every nested level must give it up with `min-width: 0` or `minmax(0, 1fr)`.', 'Then decide about the content: `overflow-wrap`, `max-width: 100%`, or a named scroll area for tables. Do not hide it, and test at 320 px.'],
+      good: ['Find the first box whose right edge is outside `documentElement.clientWidth`. Flex items and `1fr` tracks have an automatic minimum of their content, and every nested level must give it up with `min-width: 0` or `minmax(0, 1fr)`.', 'Then decide about the content: `overflow-wrap`, `max-width: 100%`, or a named scroll area for tables. Do not hide it, and test at 320 px.'],
       code: { lang: 'css', tags: ['css', 'flexbox', 'grid'], src: ".list {\n  display: grid; gap: 1rem;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n}\n.text { flex: 1; min-width: 0; overflow-wrap: break-word; }\n.scroll { overflow-x: auto; } /* tabindex=\"0\" role=\"region\" aria-label */" }
     }
   });

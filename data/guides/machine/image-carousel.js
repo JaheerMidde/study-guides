@@ -190,7 +190,7 @@
       ['How do you test the autoplay?', 'With fake timers: move the time forward by 5 seconds, and check the label "2 of 5".'],
       ['Should the arrow keys change the slide?', 'Not on the whole page. If the dots are built like tabs, the arrow keys belong there.'],
       ['Why does the carousel often hurt the LCP value?', 'If the first picture is loaded late or faded in. So load it with high priority, without fading.'],
-      ['Why is `loading="lazy"` not enough in a carousel?', 'All slides lie in the same place, so the browser regards all of them as near. I create the `<img>` only for the current one and its neighbours.']
+      ['Why is `loading="lazy"` not enough in a carousel?', 'All slides sit in the same place, so the browser regards all of them as near. I create the `<img>` only for the current one and its neighbours.']
     ],
     quiz: [
       ['What does the state mainly contain?', 'One number: the index of the current slide.'],

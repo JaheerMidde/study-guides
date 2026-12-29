@@ -119,7 +119,7 @@
           { word: ['Focus return', 'When closing, the browser puts the focus back on the button that opened the dialog. So one goes on where one was.'] },
           'But if exactly this button no longer exists? You have deleted the row, together with its button. Then the focus falls to the beginning of the page, and someone with a keyboard has to go through everything again. Choose the next place yourself:',
           { play: { id: 'next', title: 'Try it: which row gets the focus?', js: "function nextFocus(rows, deleted) {\n  const index = rows.indexOf(deleted);\n  const left = rows.filter(r => r !== deleted);\n  return left[index] ?? left.at(-1) ?? 'the heading of the list';      // the next, the previous, or the heading\n}\nconsole.log(nextFocus(['Pen', 'Bag', 'Book'], 'Bag'));\nconsole.log(nextFocus(['Pen', 'Bag', 'Book'], 'Book'));\nconsole.log(nextFocus(['Pen'], 'Pen'));", task: 'Why is the heading a good place if the list is empty?' } },
-          { think: { q: 'After deleting, a small message says "Deleted". Where must it stand so that a screen reader reads it?', a: 'In an area with `role="status"` on the page, and only **after** the dialog has closed. While it is open, the page is inert, and nothing is read out there.' } }
+          { think: { q: 'After deleting, a small message says "Deleted". Where must it go so that a screen reader reads it?', a: 'In an area with `role="status"` on the page, and only **after** the dialog has closed. While it is open, the page is inert, and nothing is read out there.' } }
         ]
       },
       {
@@ -207,7 +207,7 @@
       {
         id: 'layers', viewBox: '0 0 360 180', title: 'Three levels',
         desc: 'Page inert below, backdrop, dialog in the top layer.',
-        caption: 'The dialog lies above everything. The page below cannot be reached by any way.',
+        caption: 'The dialog is above everything. The page below cannot be reached by any way.',
         svg: `<rect class="f-grey d-dash" x="10" y="98" width="240" height="70" rx="8"/>${T(130, 128, 'page', 'd-bold d-mid')}${T(130, 148, 'inert: no Tab, no click', 'd-dim d-small d-mid')}<rect class="f-grey" x="40" y="54" width="240" height="38" rx="8"/>${T(160, 78, 'backdrop', 'd-dim d-small d-mid')}${B(90, 8, 240, 40, 'f-green', 'dialog in the top layer')}`
       }
     ],

@@ -204,7 +204,7 @@
         ['view(…)', 'Pure. Search, sort, cut can be tested without React.'],
         ['const hit = matching.filter(isOn)', 'Only what fits the search may be deleted.'],
         ['full', 'Decides about the tick, the offer "all 43", and what a click does.'],
-        ['Math.min(page, pages)', 'After deleting, you never stand on an empty page.']
+        ['Math.min(page, pages)', 'After deleting, you never be on an empty page.']
       ] } }
     ],
     mistakes: [

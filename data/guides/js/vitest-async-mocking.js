@@ -172,7 +172,7 @@
         'Almost everything has the same name: `jest.fn` and `vi.fn`, `jest.useFakeTimers` and `vi.useFakeTimers`. There are differences in detail, for example with `mockReset`. So look into the documentation of your version.'
       ] },
       { title: 'Do not test your own replacement', body: [
-        'If you mock `loadProduct` and then check that `loadProduct` returns a pen, you have tested only the mock. Something of your real code must lie between.'
+        'If you mock `loadProduct` and then check that `loadProduct` returns a pen, you have tested only the mock. Something of your real code must be between.'
       ] },
       { title: 'Unhandled rejection', body: [
         'If this message appears although the tests are green, an error has occurred that nobody was waiting for. Vitest counts it as a failure. Look for a missing `await`.'

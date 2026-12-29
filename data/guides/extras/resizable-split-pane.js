@@ -36,7 +36,7 @@
       {
         title: 'The grid does the work',
         body: [
-          { word: ['Pane', 'Three columns: first pane, bar, second pane. All sizes stand in one line of CSS:'] },
+          { word: ['Pane', 'Three columns: first pane, bar, second pane. All sizes fit in one line of CSS:'] },
           { word: ['minmax()', 'The first column has the wished size, but never less than 120 pixels.'] },
           { word: ['fr', 'The last column takes what is left, but not less than 160 pixels.'] },
           { play: { id: 'grid', title: 'Try it: a number is enough', html: '<label>Size <input type="range" min="0" max="100" value="40" id="s"></label>\n<div class="split" id="box"><div>List</div><i></i><div>Text</div></div>\n<p id="o"></p>\n<style>\n.split { display: grid; grid-template-columns: minmax(120px, var(--size)) 8px minmax(160px, 1fr); height: 90px; --size: 40%; }\n.split div { background: #8883; padding: 8px } .split i { background: #888 }\n</style>\n<script>\ns.oninput = () => {\n  box.style.setProperty("--size", s.value + "%");\n  o.textContent = "wish: " + s.value + " %, really: " + box.firstElementChild.offsetWidth + " px";\n};\ns.oninput();\n</script>', run: true, height: 230, task: 'Move to 0 and to 100. Who stops the size, JavaScript or CSS?' } },
@@ -145,10 +145,10 @@
       {
         title: 'In a page from right to left',
         body: [
-          'In Arabic and Hebrew, the first pane stands on the **right**. The grid turns round by itself: columns are counted from the start of the line, and with `dir="rtl"` this is on the right. You change nothing in the CSS.',
+          'In Arabic and Hebrew, the first pane is on the **right**. The grid turns round by itself: columns are counted from the start of the line, and with `dir="rtl"` this is on the right. You change nothing in the CSS.',
           'But the **calculation** does not turn round. `clientX` always counts from the left edge of the window. If the hand moves 50 pixels to the left, the first pane must become **larger** there:',
           { play: { id: 'rtl', title: 'Try it: one factor turns everything', task: 'What do Home and End do in a mirrored page? Must they be turned round too?', js: "const limit = n => Math.min(100, Math.max(0, n));\n\nfunction sizeAfterMove({ from, startX, x, width, rtl }) {\n  const moved = (x - startX) * (rtl ? -1 : 1);                 // to the left counts as \"more\" there\n  return limit((from + moved) / width * 100);\n}\nfunction sizeAfterKey(size, key, rtl) {\n  const step = { ArrowLeft: -5, ArrowRight: 5 }[key] ?? 0;\n  return limit(size + step * (rtl ? -1 : 1));\n}\nconst drag = { from: 400, startX: 600, x: 550, width: 1000 };  // the hand goes 50 pixels to the left\nconsole.log('left to right:', sizeAfterMove({ ...drag, rtl: false }), '%');\nconsole.log('right to left:', sizeAfterMove({ ...drag, rtl: true }), '%');\nconsole.log('arrow left:   ', sizeAfterKey(40, 'ArrowLeft', false), 'or', sizeAfterKey(40, 'ArrowLeft', true));" } },
-          { word: ['Logical direction', 'The bar follows the **hand** and the **arrow**. The size counts from the start of the line. In between stands one factor, 1 or -1.'] },
+          { word: ['Logical direction', 'The bar follows the **hand** and the **arrow**. The size counts from the start of the line. In between is one factor, 1 or -1.'] },
           'Where do you learn the direction? Not from the language of the app, because a single part of the page can be mirrored too. Ask the element itself, when pressing:',
           { lines: { title: 'ask the element', lang: 'js', rows: [
             ["const rtl = getComputedStyle(bar).direction === 'rtl';", 'What applies at this place, wherever it was set.'],

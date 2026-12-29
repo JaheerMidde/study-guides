@@ -90,7 +90,7 @@
       { code: { label: 'interfaces', lang: 'text', src: 'GET /api/stock/42\n200  Cache-Control: public, max-age=5\n{ "S1": 4, "S2": 0, "S3": 2 }\n\nPOST /api/cart/items\nIdempotency-Key: 5f1c…\n{ "sku": "S1", "count": 1, "seenPrice": { "amount": 54900, "currency": "INR" } }\n\n200 { "cart": { "count": 3 }, "priceChanged": false }\n409 { "error": "not_enough_stock", "available": 1 }', notes: ['**54900** is the price in paise. Whole numbers avoid rounding mistakes such as `0.1 + 0.2`.', '**5 seconds of cache** for the stock mean that 1,000 visitors cause one question to the warehouse and not 1,000.', '**409** says "your request is fine, but it conflicts with the present state".'] } }
     ],
     mistakes: [
-      { wrong: 'The whole page is rendered in the browser.', right: 'Name, price and picture stand in the HTML from the server.' },
+      { wrong: 'The whole page is rendered in the browser.', right: 'Name, price and picture are in the HTML from the server.' },
       { wrong: 'One cache time for everything.', right: 'Each part by its age.' },
       { wrong: 'The main picture is lazy-loaded.', right: 'It gets priority. Everything below is lazy.' },
       { wrong: 'The browser sends the price that is to be paid.', right: 'It sends the price it has seen. The server decides.' },

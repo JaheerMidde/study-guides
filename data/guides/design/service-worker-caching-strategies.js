@@ -200,7 +200,7 @@
     say: [
       'A service worker is between page and network. For each kind of request I ask two things: can the content change under this address, and what does an old answer cost?',
       'Files with a hash: cache first. Pages: network first with a limit of three seconds, then the copy, then an offline page. Lists: stale-while-revalidate, so the old one at once and the new one in the background. Account and everything that writes: network only.',
-      'A new worker waits until the old one is no longer needed. I offer the update, reload after a yes, and delete old caches in activate. For emergencies a worker lies ready that deletes everything and removes itself.'
+      'A new worker waits until the old one is no longer needed. I offer the update, reload after a yes, and delete old caches in activate. For emergencies a worker is ready that deletes everything and removes itself.'
     ],
     follow: [
       ['Which cache wins, that of the worker or the HTTP cache?', 'The worker is asked first. If it calls `fetch`, this request goes through the HTTP cache as usual.'],

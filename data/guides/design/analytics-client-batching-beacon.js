@@ -71,7 +71,7 @@
           'Where does this number come from? A random id that exists only for this visit, in `sessionStorage`. It says nothing about the person. An id that stays for months would recognise people again. For that you need their consent.',
           { table: { title: 'What do you learn from it?', head: ['Picture', 'Possible reason', 'Look at it'], rows: [
             ['many leave at "address"', 'too many fields, an error message that nobody understands', 'which error message comes most often there?'],
-            ['many leave at "pay", only on phones', 'a button lies under the keyboard', 'try it out on a phone'],
+            ['many leave at "pay", only on phones', 'a button is under the keyboard', 'try it out on a phone'],
             ['nobody comes to "done"', 'the note for it is missing!', 'first check your own measurement']
           ] } },
           'The last line is more frequent than you think. If a number looks unbelievable, first suspect the measurement and then the people.',
@@ -153,7 +153,7 @@
       { wrong: 'Counting sales with it.', right: 'Ad blockers make holes. Money is counted on the server.' }
     ],
     say: [
-      'First I ask which decision needs a number. All events and their details stand in an allow list, everything else is thrown away.',
+      'First I ask which decision needs a number. All events and their details are listed in an allow list, everything else is thrown away.',
       'track only puts a note into a list. After 20 notes or 10 seconds the list is sent, and a note stays until the server has confirmed it. An id prevents counting twice.',
       'The last notes are the most important. When the page is hidden, I hand over the rest with sendBeacon. Before a yes nothing is sent, after a no everything is deleted, and a mistake never disturbs the page.'
     ],

@@ -56,7 +56,7 @@
       {
         title: 'Follow one example on paper',
         body: [
-          'Before the code, go through a small example by hand. In the interview, draw exactly this on the board. The cache has room for 2 entries. On the left stands the oldest:',
+          'Before the code, go through a small example by hand. In the interview, draw exactly this on the board. The cache has room for 2 entries. The oldest is on the left:',
           { table: { title: 'Step by step', head: ['Call', 'Afterwards (oldest … newest)', 'What happened?'], rows: [
             ["`set('a', 1)`", 'a', 'first entry'],
             ["`set('b', 2)`", 'a, b', 'room for it'],
@@ -91,7 +91,7 @@
           { ordered: ['A table (`Map` or object): key → entry. For finding.', 'A list in which each entry knows its neighbours. For the order.'] },
           { word: ['Linked list', 'Each entry has `prev` and `next`. To take one out, you only connect its two neighbours. Nothing has to be moved.'] },
           { figure: 'list' },
-          { word: ['Sentinel', 'At the beginning and at the end stands an empty entry. So every real entry **always** has two neighbours, and you need no `if` for the edges.'] },
+          { word: ['Sentinel', 'At the beginning and at the end sits an empty entry. So every real entry **always** has two neighbours, and you need no `if` for the edges.'] },
           { lines: { title: 'the two small steps', lang: 'js', rows: [
             ['function unlink(node) {', 'Takes a node out of the list.'],
             ['  node.prev.next = node.next;', 'The neighbour before it now points to the neighbour after it.'],
@@ -132,7 +132,7 @@
           '"How large do you make it?" is a good question to ask yourself. A cache of size 10 that is asked for 1,000 different things almost never hits. One of size 100,000 fills the memory of a phone.',
           'The number that decides is the **hit rate**: hits divided by all questions. Do not guess it, try it with real or similar data:',
           { play: { id: 'rate', title: 'Try it: try sizes', task: 'Make all things equally popular: `Math.floor(random() * 1000)`. Does a cache still help?', js: "let seed = 42;\nconst random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // always the same \"random\" numbers\nconst popular = () => Math.floor(1000 * random() ** 12);                   // small numbers come much more often\n\nfor (const max of [10, 50, 100, 300, 600, 1000]) {\n  seed = 42;\n  const map = new Map(); let hits = 0;\n  for (let i = 0; i < 20_000; i++) {\n    const key = popular();\n    if (map.has(key)) { hits++; map.delete(key); }\n    map.set(key, true);\n    if (map.size > max) map.delete(map.keys().next().value);\n  }\n  console.log('size', String(max).padStart(4), '-> hits', (hits / 200).toFixed(1) + ' %');\n}" } },
-          'You see a typical picture: at the beginning each step helps a lot, later hardly at all. The good size lies where the numbers flatten out. Above it you pay memory for very little.',
+          'You see a typical picture: at the beginning each step helps a lot, later hardly at all. The good size is where the numbers flatten out. Above it you pay memory for very little.',
           'Behind this is an experience: a few things are asked for all the time, and most things rarely. The newest news, the best-selling products. Exactly then LRU is good.',
           { think: { q: 'The hit rate is 3 %. What do you do?', a: 'Ask whether a cache makes sense here at all. With 3 % one has all the disadvantages, memory and old data, and nearly no gain.' } }
         ]

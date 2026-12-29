@@ -92,7 +92,7 @@
           'Padding and width can never be negative, but a margin can. This looks like a mistake at first, but you meet it in many real layouts.',
           { word: ['Negative margin', 'It pulls. What happens depends on the side: at the **top** and **left**, the box itself moves there. At the **bottom** and **right**, the neighbours come closer.'] },
           { table: { title: 'Which side does what?', head: ['You write', 'Effect'], rows: [
-            ['`margin-top: -20px`', 'the box moves up and lies over the one before'],
+            ['`margin-top: -20px`', 'the box moves up and is over the one before'],
             ['`margin-left: -20px`', 'the box moves to the left'],
             ['`margin-bottom: -20px`', 'the box stays, the **next** one moves up'],
             ['`margin-inline: -16px`, without a width', 'the box becomes **wider**: 16 pixels on each side']

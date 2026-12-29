@@ -61,7 +61,7 @@
           ] } },
           { demo: 0 },
           'Modern browsers also understand a shorter form: `@media (width >= 600px)`. It means the same.',
-          { think: { q: 'Is a rule in a media query stronger than one outside?', a: 'No. The strength of the selector stays the same. That is why media queries stand **below** the normal rules: with equal strength, the later one wins.' } }
+          { think: { q: 'Is a rule in a media query stronger than one outside?', a: 'No. The strength of the selector stays the same. That is why media queries go **below** the normal rules: with equal strength, the later one wins.' } }
         ]
       },
       {
@@ -131,14 +131,14 @@
             ['  body { color: black; background: white; font-size: 11pt; }', 'Browsers leave out background colours. White text would then be invisible.'],
             ['  a[href^="http"]::after { content: " (" attr(href) ")"; }', 'Write the address behind the link. On paper you cannot click.'],
             ['  .invoice-row { break-inside: avoid; }', 'Do not cut this row in the middle at the end of a page.'],
-            ['  h2 { break-after: avoid; }', 'A heading must not stand alone at the bottom.'],
+            ['  h2 { break-after: avoid; }', 'A heading must not be left alone at the bottom.'],
             ['  thead { display: table-header-group; }', 'Repeat the head of a table on every page.'],
             ['}', 'The end.'],
             ['@page { margin: 2cm; }', 'The edge of the paper. Stands outside of the media query.']
           ] } },
           'You do not need any paper for testing. Open DevTools, then "Rendering", and choose "print" under "Emulate CSS media type". Or press Ctrl + P and look at the preview.',
           'If a colour is really important, for example in a chart, write `print-color-adjust: exact` on this element. Otherwise the browser saves ink and leaves it out.',
-          { think: { q: 'A page is printed, and the second half of the list is missing. What is the reason?', a: 'The list lies in a box with a fixed height and `overflow: auto`. Paper cannot scroll. Set `height: auto; overflow: visible` for printing. A virtual list needs a page of its own for printing.' } }
+          { think: { q: 'A page is printed, and the second half of the list is missing. What is the reason?', a: 'The list sits in a box with a fixed height and `overflow: auto`. Paper cannot scroll. Set `height: auto; overflow: visible` for printing. A virtual list needs a page of its own for printing.' } }
         ]
       }
     ],
@@ -147,7 +147,7 @@
         'With `srcset` and `sizes`, you offer several files, and the browser chooses. So a phone does not load a picture of 2000 pixels.'
       ] },
       { title: 'Phones with a notch', body: [
-        'With `viewport-fit=cover`, the page goes to the edge. Then use `padding: env(safe-area-inset-bottom)`, so that a button does not lie under the bar of the phone.'
+        'With `viewport-fit=cover`, the page goes to the edge. Then use `padding: env(safe-area-inset-bottom)`, so that a button does not be under the bar of the phone.'
       ] },
       { title: 'Tables', body: [
         'A wide table may scroll sideways, but only the table and not the page: put it into a `<div>` with `overflow-x: auto`.'
@@ -231,7 +231,7 @@
           }
           $('.mq-w').addEventListener('input', draw); draw();
         },
-        read: 'At 500 pixels, **both** queries are true. That is why the one with the larger number must stand further down.'
+        read: 'At 500 pixels, **both** queries are true. That is why the one with the larger number must come further down.'
       },
       {
         title: 'What does your device say?',

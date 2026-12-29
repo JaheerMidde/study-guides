@@ -25,7 +25,7 @@
       need: 'We go from simple to difficult: first save on the device, then on the server, then with two people at the same time. Each step solves exactly one problem.'
     },
     words: [
-      ['Autosave', 'Saving without a button.'], ['Draft', 'The version that is not finished yet.'], ['Debounce', 'Wait for a pause while typing.'], ['Version', 'A number that grows with every save.'], ['Conflict', 'Two people have changed the same thing.'], ['409', 'Status code "conflict": the server refuses.'], ['Base', 'The version with which both have begun.'], ['Three-way merge', 'Compare base, mine and theirs, field by field.'], ['visibilitychange', 'The event when the page is hidden.'],
+      ['Autosave', 'Saving without a button.'], ['Draft', 'The version that is not finished yet.'], ['Debounce', 'Wait for a pause while typing.'], ['Version', 'A number that grows with every save.'], ['Conflict', 'Two people have changed the same thing.'], ['409', 'Status code "conflict": the server refuses.'], ['Base', 'The version that both started from.'], ['Three-way merge', 'Compare base, mine and theirs, field by field.'], ['visibilitychange', 'The event when the page is hidden.'],
       ['ETag', 'A label for the present version of something. The server sends it along.'],
       ['If-Match', '"Only do it if the label is still this one."'],
       ['412', 'Status code: the condition was not fulfilled.']
@@ -111,7 +111,7 @@
         title: 'Merge field by field',
         body: [
           { word: ['Conflict', 'Many 409 answers are no real problem: Asha has changed the title, Ravi the text. Both can stay.'] },
-          { word: ['Base', 'To see this, you need three versions: the one with which both began, mine, and theirs.'] },
+          { word: ['Base', 'To see this, you need three versions: the one both started from, mine, and theirs.'] },
           { word: ['Three-way merge', 'For each field: who has changed it? Only one? Take that one. Both, differently? Only then ask.'] },
           { play: { id: 'merge', title: 'Try it: merge', js: "function merge(base, mine, theirs) {\n  const fields = {}, conflicts = [];\n  for (const name of Object.keys(base)) {\n    const iChanged = mine[name] !== base[name];\n    const theyChanged = theirs[name] !== base[name];\n    fields[name] = iChanged ? mine[name] : theirs[name];\n    if (iChanged && theyChanged && mine[name] !== theirs[name]) conflicts.push(name);\n  }\n  return { fields, conflicts };\n}\n\nconst base   = { title: 'Letter', city: 'Pune',  text: 'Hello' };\nconst mine   = { title: 'My letter', city: 'Pune',  text: 'Hello Asha' };\nconst theirs = { title: 'Letter', city: 'Delhi', text: 'Dear Asha' };\n\nconsole.log(merge(base, mine, theirs));", task: 'What happens if both have written the same text? Try it.' } },
           { demo: 1 },

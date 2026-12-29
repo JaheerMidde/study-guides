@@ -141,7 +141,7 @@
           "A test is now short and says only what is special about it: `renderApp(<OrderList />, { route: '/orders', user: asha })`.",
           { play: { id: 'leak', title: 'Try it: why a new one each time?', task: 'Create the client inside of `runTest`. What does the second line say then?', js: "const createClient = () => ({ cache: new Map() });\nconst client = createClient();                                  // ONE for all tests\n\nfunction runTest(name, serverAnswer) {\n  if (!client.cache.has('orders')) client.cache.set('orders', serverAnswer);   // like a query: ask only once\n  console.log(name.padEnd(22), 'sees', client.cache.get('orders'));\n}\nrunTest('test 1: two orders', ['Pen', 'Bag']);\nrunTest('test 2: empty list', []);" } },
           'Test 2 sees the orders of test 1. Alone it would be green, together with the other it is red. Such mistakes cost hours, and the reason is always the same: something is shared that should be new.',
-          { think: { q: 'Should the providers be real or pretended?', a: 'Real, if they are quick and need no network. Only what lies outside is replaced: the network with MSW, the clock, chance.' } }
+          { think: { q: 'Should the providers be real or pretended?', a: 'Real, if they are quick and need no network. Only what is outside is replaced: the network with MSW, the clock, chance.' } }
         ]
       },
       {

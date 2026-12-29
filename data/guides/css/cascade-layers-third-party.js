@@ -74,7 +74,7 @@
       {
         title: 'Close the other doors',
         body: [
-          { word: ['Unlayered', 'CSS that lies in **no** layer is stronger than all layers. That is intended: so old CSS continues to work. But it is also the most frequent trap.'] },
+          { word: ['Unlayered', 'CSS that is in **no** layer is stronger than all layers. That is intended: so old CSS continues to work. But it is also the most frequent trap.'] },
           'If foreign CSS gets in through another door, it has no layer and beats everything of yours again:',
           { table: { title: 'Doors', head: ['Door', 'Solution'], rows: [
             ['`import \'lib/dialog.css\'` in a JavaScript file', 'import it in the CSS, with `layer(vendor)`'],
@@ -83,7 +83,7 @@
             ['`style="…"` on the element', 'layers do not help here, only `!important` or a setting']
           ] } },
           { demo: 1 },
-          { think: { q: 'How do you find out in the developer tools whether a rule lies in a layer?', a: 'In the "Styles" tab the name of the layer is above the rule, for example "Layer vendor". If nothing is there, it has none.' } }
+          { think: { q: 'How do you find out in the developer tools whether a rule is in a layer?', a: 'In the "Styles" tab the name of the layer is above the rule, for example "Layer vendor". If nothing is there, it has none.' } }
         ]
       },
       {

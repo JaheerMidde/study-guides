@@ -110,7 +110,7 @@
           'With an offset, the database walks through the sorted list and counts: 1, 2, 3 … It cannot jump to number 100,000, because the index is sorted by time and not numbered. With a cursor it knows the **value** and finds the place in about 20 steps.',
           'This only works if the index fits the sorting exactly: `CREATE INDEX ON posts (created DESC, id DESC)`. Without it, the database sorts a million rows for each request, and the cursor does not help at all.',
           'The same applies to the number of pages. "Page 3 of 50,000" needs a `COUNT(*)` over everything. For large tables, show "more than 10,000" or leave the number out.',
-          { think: { q: 'You filter by category as well. What must the index look like?', a: '`(category, created DESC, id DESC)`. First the column with "equal", then the ones for sorting. Then all rows of a category lie next to each other, already sorted.' } }
+          { think: { q: 'You filter by category as well. What must the index look like?', a: '`(category, created DESC, id DESC)`. First the column with "equal", then the ones for sorting. Then all rows of a category sit next to each other, already sorted.' } }
         ]
       },
       {

@@ -27,7 +27,7 @@
     words: [
       ['Lightness', 'The first number in oklch: 0 is black, 1 is white.'], ['Chroma', 'The second number: how strong the colour is. 0 is grey.'], ['Hue', 'The third number: which colour, as an angle from 0 to 360.'], ['oklch', 'A notation made of lightness, chroma and hue.'], ['HSL', 'An older notation in which the lightness misleads.'], ['`color-mix()`', 'Mixes two colours.'], ['`color-scheme`', 'Says which looks an element supports.'], ['`light-dark()`', 'Two values: one for light, one for dark.'], ['Contrast', 'The difference in brightness between text and background.'], ['Flash', 'For a moment the wrong theme is seen on loading.'],
       ['`contrast-color()`', 'The browser chooses black or white itself, whichever is easier to read on a colour.'],
-      ['Colour space', 'The set of rules with which numbers become a colour.']
+      ['Colour space', 'The set of rules that turns numbers into a colour.']
     ],
     big: [
       { figure: 'three' },
@@ -74,7 +74,7 @@
         title: 'Why does grey appear in the middle?',
         body: [
           'You mix blue and yellow, or draw a gradient between them, and in the middle there is a dirty grey. Nobody chose this grey. Where does it come from?',
-          { word: ['Colour space', 'A set of rules: which numbers stand for a colour, and what lies **between** two colours. Another space means another way from one to the other.'] },
+          { word: ['Colour space', 'A set of rules: which numbers stand for a colour, and what is **between** two colours. Another space means another way from one to the other.'] },
           'In sRGB the browser takes the middle of red, green and blue separately. Blue is `0 0 255`, yellow `255 255 0`. The middle is `128 128 128`, and that is grey.',
           { play: { id: 'middle', title: 'Try it: the middle between two colours', task: 'Calculate the way from red `[255, 0, 0]` to cyan `[0, 255, 255]`. What is in the middle?', js: "const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));\nconsole.log('in sRGB:');\nfor (const t of [0, 0.25, 0.5, 0.75, 1]) console.log(' ', mix([0, 0, 255], [255, 255, 0], t).join(' '));\n// in oklch: lightness, chroma and hue separately, the hue goes round the circle\nconst blue = [0.45, 0.31, 264], yellow = [0.97, 0.21, 110];\nconsole.log('in oklch:');\nfor (const t of [0, 0.25, 0.5, 0.75, 1]) console.log(' ', blue.map((v, i) => (v + (yellow[i] - v) * t).toFixed(i === 2 ? 0 : 2)).join(' '));" } },
           'In oklch the chroma stays high the whole way, and the hue walks round the circle over green. So the middle is a strong green. In oklab the way goes straight through, without a detour: the middle is weaker, but the lightness is even.',

@@ -49,7 +49,7 @@
       {
         title: 'From the text to the keys',
         body: [
-          { word: ['Key', 'One step. After a dot stands a name, in square brackets a number.'] },
+          { word: ['Key', 'One step. After a dot comes a name, and in square brackets a number.'] },
           { play: { id: 'keys', title: 'Try it: toKeys', js: "function toKeys(path) {\n  const keys = [];\n  for (const match of path.matchAll(/([^.[\\]]+)|\\[(\\d+)\\]/g)) {\n    if (match[2] !== undefined) keys.push(Number(match[2]));   // [0]\n    else keys.push(match[1]);                                  // name\n  }\n  return keys;\n}\n\nconsole.log(toKeys('name'));\nconsole.log(toKeys('address.city'));\nconsole.log(toKeys('items[0].name'));\nconsole.log(toKeys('rows[2][5]'));", task: 'What does `toKeys(\'items.0.name\')` return? What is different from `items[0].name`?' } },
           { lines: { title: 'Read the pattern', lang: 'js', rows: [
             ['[^.[\\]]+', 'One or more characters that are no dot and no bracket: a name.'],
@@ -65,7 +65,7 @@
         body: [
           "Real data has names such as `first.name`, `Content-Type` or `price (INR)`. In JavaScript you write brackets with quotation marks for them: `user['first.name']`. Can our paths do this too?",
           { word: ['Quoted key', "In the path: `headers['Content-Type']`. Everything between the quotation marks is **one** name, also dots, spaces and brackets."] },
-          "Our short pattern would cut `['first.name']` at the dot. So it needs a third possibility, and it must stand **before** the others:",
+          "Our short pattern would cut `['first.name']` at the dot. So it needs a third possibility, and it must come **before** the others:",
           { play: { id: 'quoted', title: 'Try it: three kinds of parts', task: "Let `toKeys(\"a['b']c\")` throw an error, because a dot is missing between them.", js: "function toKeys(path) {\n  const pattern = /\\[(\\d+)\\]|\\[([\"'])(.*?)\\2\\]|([^.[\\]]+)/g;\n  //              number      quoted name      ordinary name\n  return [...path.matchAll(pattern)].map(m => m[1] !== undefined ? Number(m[1]) : m[3] ?? m[4]);\n}\nconsole.log(toKeys(\"items[0].name\"));\nconsole.log(toKeys(\"headers['Content-Type']\"));\nconsole.log(toKeys(`user[\"first.name\"].length`));\nconsole.log(toKeys(\"rows[2]['price (INR)']\"));" } },
           { table: { title: "Read the middle part: `\\[([\"'])(.*?)\\2\\]`", head: ['Piece', 'Meaning'], rows: [
             ['`\\[`', 'a real opening bracket'],
@@ -77,7 +77,7 @@
           "Why \"as little as possible\"? Take the path `['a']['b']`. Without the question mark, `.*` would run on to the **last** quotation mark and read `a']['b` as one name.",
           "Where does the short pattern end? Names that themselves contain a quotation mark, `['it\\'s']`, would need a rule for `\\'`. For this, you no longer write a pattern but a small reader that goes from sign to sign.",
           { callout: { kind: 'warn', title: 'The best answer: accept a list', paras: ["A text path is comfortable for people. For programs, a list is always clear: `get(user, ['first.name', 'length'])`. One line does it: `const keys = Array.isArray(path) ? path : toKeys(path)`."] } },
-          { think: { q: 'Why must the quoted part stand before the ordinary one in the pattern?', a: 'The pattern tries its parts from left to right at each place. An ordinary name may not contain brackets, so here it would also work the other way round. But with the special part first, you do not have to think about this when you change something later.' } }
+          { think: { q: 'Why must the quoted part come before the ordinary one in the pattern?', a: 'The pattern tries its parts from left to right at each place. An ordinary name may not contain brackets, so here it would also work the other way round. But with the special part first, you do not have to think about this when you change something later.' } }
         ]
       },
       {

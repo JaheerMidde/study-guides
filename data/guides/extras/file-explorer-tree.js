@@ -19,13 +19,13 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build a folder tree as in an editor: open, close, walk through with the keyboard, rename and remove.',
     ask: ['How many files, and are they all loaded at once?', 'Can files be renamed, moved, removed?', 'Can several be selected?', 'What must the keyboard be able to do?'],
-    plain: 'On the left of a code editor there is a tree: folders, in them folders, in them files. One opens them, walks with the arrow keys, presses F2 and types a new name. If the data is stored like the picture, one in the other, every change becomes laborious. And the arrow keys: what does "down" mean, if the next row lies three levels higher?',
+    plain: 'On the left of a code editor there is a tree: folders, in them folders, in them files. One opens them, walks with the arrow keys, presses F2 and types a new name. If the data is stored like the picture, one in the other, every change becomes laborious. And the arrow keys: what does "down" mean, if the next row is three levels higher?',
     start: {
       know: 'You know components, `Map` and `Set`, and how `tabIndex` works.',
       need: 'Two things are stored: the **entries** (each one knows its parent) and the **open** folders. From these you calculate a third one: a flat list of the rows that are visible right now. With this list everything becomes easy: "down" is the next row.'
     },
     words: [
-      ['Entry', 'A file or a folder with its own id.'], ['Parent', 'The folder it lies in.'], ['Visible rows', 'The flat list of what can be seen now.'], ['Level', 'How deep a row lies.'], ['Intl.Collator', 'Compares names as people would.'], ['role="tree"', 'Tells a screen reader that this is a tree.'], ['Roving tabindex', 'Only one row can be reached with Tab.'], ['Type-ahead', 'Typing a letter jumps to a name.'], ['Blur', 'A field loses the focus.']
+      ['Entry', 'A file or a folder with its own id.'], ['Parent', 'The folder it is in.'], ['Visible rows', 'The flat list of what can be seen now.'], ['Level', 'How deep a row is.'], ['Intl.Collator', 'Compares names as people would.'], ['role="tree"', 'Tells a screen reader that this is a tree.'], ['Roving tabindex', 'Only one row can be reached with Tab.'], ['Type-ahead', 'Typing a letter jumps to a name.'], ['Blur', 'A field loses the focus.']
     ],
     big: [
       { figure: 'rows' },
@@ -36,7 +36,7 @@
         title: 'Store only the parent',
         body: [
           { word: ['Entry', 'Each file and each folder has an id that never changes, a name, and whether it is a folder.'] },
-          { word: ['Parent', 'And the id of the folder it lies in. This is **all** that is known of the order.'] },
+          { word: ['Parent', 'And the id of the folder it is in. This is **all** that is known of the order.'] },
           { play: { id: 'path', title: 'Try it: move a whole folder', js: "const files = new Map([\n  [1, { name: 'src', parent: null, folder: true }],\n  [2, { name: 'cart', parent: 1, folder: true }],\n  [3, { name: 'total.js', parent: 2 }],\n  [4, { name: 'old', parent: null, folder: true }],\n]);\nconst path = id => {\n  const f = files.get(id);\n  return (f.parent === null ? '' : path(f.parent) + '/') + f.name;\n};\nconsole.log(path(3));\nfiles.get(2).parent = 4;                        // one single change\nconsole.log(path(3));\nfiles.get(4).name = 'archive';\nconsole.log(path(3));", task: 'If the path itself were the id: how many ids would have to change now?' } },
           'Do not store a list of children as well. Two places for the same fact contradict each other sooner or later.',
           { think: { q: 'What must you check when moving a folder?', a: 'That it is not moved into itself or into one of its own subfolders. Otherwise both hang in a circle that belongs to nothing.' } }
@@ -127,7 +127,7 @@
         title: 'Remove, and where to go',
         body: [
           'If a folder is removed, everything in it goes as well. Collect the ids first by walking through.',
-          'Then the focus needs a new place. The next row in the list could be a child that is just disappearing. So: the next row that lies **not deeper**. If there is none, the one above.',
+          'Then the focus needs a new place. The next row in the list could be a child that is just disappearing. So: the next row that is **not deeper**. If there is none, the one above.',
           { play: { id: 'next', title: 'Try it: where to?', js: "const rows = [['src', 1], ['cart', 2], ['total.js', 3], ['list.js', 3], ['app.js', 2], ['docs', 1]]\n  .map(([id, level]) => ({ id, level }));\nfunction after(id) {\n  const at = rows.findIndex(r => r.id === id);\n  const next = rows.slice(at + 1).find(r => r.level <= rows[at].level);\n  return (next ?? rows[at - 1])?.id ?? null;\n}\nfor (const id of ['cart', 'list.js', 'docs', 'src']) console.log(id.padEnd(8), '->', after(id));", task: 'If `list.js` is removed, the focus goes to `app.js`. Would `total.js` be better?' } },
           'Do not ask "Are you sure?" each time. Remove at once, and offer "Undo". For this only keep the removed entries for a while.',
           { demo: 1 },

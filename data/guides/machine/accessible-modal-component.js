@@ -18,7 +18,7 @@
     concepts: ['react', 'accessibility', 'dialog', 'focus management', 'portals', 'machine coding'],
     verified: '2026-12-29',
     build: { time: '60 min', needs: ['Focus moves in, stays in and returns', 'Background is inert and does not scroll', 'Escape and backdrop close it', 'Modals on top of modals'], hints: ['Which value decides whether the dialog is open: the `open` prop, or the state inside the browser\'s `<dialog>`? Let only one of them decide.', 'Call `showModal()` in a layout effect when `open` becomes true, and `close()` in the cleanup of that effect.', 'Listen for the `cancel` event, which Escape triggers. Prevent it and call `onClose`, so that the parent decides.'] },
-    goal: 'After this guide you can build a `<Modal>` for React that stays in step with the browser, can lie above others, and survives the second press of Escape.',
+    goal: 'After this guide you can build a `<Modal>` for React that stays in step with the browser, can be above others, and survives the second press of Escape.',
     ask: ['May I use `<dialog>`, or should I build the trap by hand?', 'Can modals open on top of each other?', 'Should a click beside it close it?', 'Can something be running (saving) while it is open?'],
     plain: 'You want to write `<Modal open={open} onClose={…}>`. React says whether it is open. But the browser also wants a say: with Escape it closes the window **by itself**. Then React thinks "open", and the browser says "closed". The button that opens it does nothing any more. How do you keep both in step?',
     start: {
@@ -107,7 +107,7 @@
           { word: ['close', 'But this event always comes. So use it as a safety net:'] },
           { play: { id: 'sync', title: 'Try it: in step or not', js: "function run(withNet) {\n  let state = true, browser = true;            // both open\n  const onClose = () => { state = false; };\n  const closedByBrowser = () => { browser = false; if (withNet && state && !browser) onClose(); };\n\n  closedByBrowser();                           // second Escape\n  const press = () => { if (state) return 'nothing happens (React: already open)'; state = browser = true; return 'opens'; };\n  return 'state ' + state + ', browser ' + browser + ' | button \"Open\": ' + press();\n}\nconsole.log('without a net:', run(false));\nconsole.log('with onClose: ', run(true));", task: 'Why does the button do nothing in the first case, although it calls `setOpen(true)`?' } },
           { word: ['StrictMode', 'One detail: in development React opens, closes and opens once more. The event `close` of this comes **late**, when the window has long been open again. So check whether it is **really** closed: `!event.currentTarget.open`.'] },
-          { think: { q: 'So which condition stands in `onClose` of the dialog?', a: '`if (open && !event.currentTarget.open) onClose(\'browser\')`: the state says open, the browser says closed. Only then is there something to report.' } }
+          { think: { q: 'So which condition goes in `onClose` of the dialog?', a: '`if (open && !event.currentTarget.open) onClose(\'browser\')`: the state says open, the browser says closed. Only then is there something to report.' } }
         ]
       },
       {
@@ -124,7 +124,7 @@
         title: 'Several on top of each other',
         body: [
           { word: ['Stack', 'A form is open, and "Discard?" opens above it. With `<dialog>` this works by itself: the last one is on top, the first one becomes inert. Escape reaches only the topmost one.'] },
-          'But React has a peculiarity: it passes events upwards through the **components**. If the inner window lies in the outer one in JSX, the outer one also receives its `cancel` and `close`. Hence the line `if (event.target !== event.currentTarget) return`.',
+          'But React has a peculiarity: it passes events upwards through the **components**. If the inner window is inside the outer one in JSX, the outer one also receives its `cancel` and `close`. Hence the line `if (event.target !== event.currentTarget) return`.',
           { word: ['Scroll lock', 'The usual way: remember `body.style.overflow`, set `hidden`, put it back when closing. With two windows the order goes wrong, and the page can never be scrolled again. One line of CSS knows it better:'] },
           { code: { label: 'modal.css', lang: 'css', src: "html:has(dialog:modal) { overflow: hidden; }" } },
           { demo: 0 },

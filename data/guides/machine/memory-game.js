@@ -18,7 +18,7 @@
     title: 'Build a memory game: turn two cards, find the pairs',
     concepts: ['react', 'useReducer', 'timers', 'game state', 'machine coding'],
     build: { time: '45 min', needs: ['Shuffled cards, each picture twice', 'Two cards open: a pair stays, others turn back after a second', 'Quick clicking breaks nothing', 'Number of moves, end of the game, new game'], hints: ['Write down the state first: the cards, the open ones (at most two), the found ones, the number of moves.', 'Let a reducer decide everything. A click on a third, an open or a found card changes nothing there.', 'The timer for turning back belongs in an effect that depends on the open cards, with a cleanup.'] },
-    goal: 'After this guide you can build a small game whose rules stand in one function, and that stays right even when someone clicks very fast.',
+    goal: 'After this guide you can build a small game whose rules live in one function, and that stays right even when someone clicks very fast.',
     ask: ['Which **state** describes the game completely?', 'What happens at a click on a **third** card while two are open?', 'Where does the **timer** belong?', 'How do you **shuffle** fairly?'],
     plain: 'Sixteen cards lie face down. You turn two of them. If they are equal, they stay. If not, they turn back. The game is simple. The mistakes come from the second in between, in which two cards are open and someone goes on clicking.',
     start: {
@@ -57,7 +57,7 @@
       {
         title: 'The rules as a reducer',
         body: [
-        { word: ['Reducer', 'All rules stand in one place, and each one can be tested without a page.'] },
+        { word: ['Reducer', 'All rules live in one place, and each one can be tested without a page.'] },
         { word: ['Guard', 'The first lines sort out every click that is not allowed.'] },
         { play: { id: 'reduce', title: 'Try it: play without a page', task: 'Click 0, 1 and at once 2, without "close". What happens with the third click?', js: 'const start = cards => ({ cards, open: [], found: [], moves: 0 });\nfunction reducer(state, action) {\n  const { cards, open, found } = state;\n  switch (action.type) {\n    case \'turn\': {\n      const i = action.index;\n      if (open.length === 2 || open.includes(i) || found.includes(cards[i])) return state;\n      if (open.length === 0) return { ...state, open: [i] };\n      const next = { ...state, open: [open[0], i], moves: state.moves + 1 };\n      return cards[open[0]] === cards[i] ? { ...next, open: [], found: [...found, cards[i]] } : next;\n    }\n    case \'close\': return { ...state, open: [] };\n    default: return state;\n  }\n}\nlet s = start([\'A\', \'B\', \'A\', \'B\']);\nfor (const a of [0, 1, 2, \'close\', 0, 0, 2]) {\n  s = reducer(s, a === \'close\' ? { type: \'close\' } : { type: \'turn\', index: a });\n  console.log(a, \'open\', s.open, \'found\', s.found, \'moves\', s.moves);\n}' } },
         { think: { q: 'The second click on card 0 does nothing. What would happen without this guard?', a: 'The card would be compared with itself and found as a "pair". This is the best-known mistake in this task. Interviewers test it with a quick double click on one card.' } }
@@ -171,7 +171,7 @@
       ['How many positions can `open` hold?', 'At most two.'],
       ['When does the number of moves grow?', 'With each second card.'],
       ['Which three clicks does the reducer ignore?', 'One on a third card, on an open card and on a found card.'],
-      ['Why does the timer stand in an effect?', 'So that the cleanup stops it when the open cards change.'],
+      ['Why does the timer go in an effect?', 'So that the cleanup stops it when the open cards change.'],
       ['Is `won` stored?', 'No, it is calculated.'],
       ['Why does a card need an id if it already has a face?', 'Each face occurs twice. The id says which of the two it is, and is the key for React.']
     ],

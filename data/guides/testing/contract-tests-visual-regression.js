@@ -67,7 +67,7 @@
       {
         title: 'Pictures, and why they waver',
         body: [
-          { word: ['Visual regression', 'Now the second gap. The test finds the button and clicks it. That it lies under the picture and is invisible to people, it does not notice.'] },
+          { word: ['Visual regression', 'Now the second gap. The test finds the button and clicks it. That it is under the picture and is invisible to people, it does not notice.'] },
           { word: ['Reference picture', 'So a picture is taken once, and someone approves it. In each run a new one is made and compared, pixel by pixel.'] },
           { word: ['Noise', 'And then it is red every day, although nothing has changed: another computer draws letters a bit differently, a date is in the page, an animation is running.'] },
           { play: { id: 'percent', title: 'Try it: no percentage fits', js: "const cases = [\n  { what: 'noise: other computer', pixels: 1331 }, { what: 'noise: cursor blinks', pixels: 32 },\n  { what: 'FAULT: ₹ is missing', pixels: 578 }, { what: 'FAULT: button gone', pixels: 9400 }, { what: 'FAULT: grey too light', pixels: 210 },\n];\nconst total = 60000;\nfor (const limit of [0, 1, 2.5]) {\n  const red = cases.filter(c => c.pixels / total * 100 > limit);\n  console.log('limit', limit + ' %:', red.map(c => c.what).join(' | ') || 'nothing');\n}", task: 'Find a limit at which all faults are red and no noise. Is there one?' } },
@@ -195,7 +195,7 @@
       {
         id: 'gaps', viewBox: '0 0 360 180', title: 'Two gaps',
         desc: 'Unit tests green; server between; look; contract closes one; picture other.',
-        caption: 'The page itself is tested. What is missing lies between it and the server, and between it and the eye.',
+        caption: 'The page itself is tested. What is missing is between it and the server, and between it and the eye.',
         svg: `${B(4, 56, 90, 60, 'f-grey', 'server')}${B(134, 56, 92, 60, 'f-green', 'page', 'tests green')}${B(266, 56, 90, 60, 'f-grey', 'eye')}${A('M96 86 H130')}${A('M228 86 H262')}${T(113, 34, 'contract', 'd-bold d-mid')}${T(245, 34, 'picture', 'd-bold d-mid')}<path class="d-line d-dash" d="M113 42 V76"/><path class="d-line d-dash" d="M245 42 V76"/>${T(113, 148, 'is it still', 'd-dim d-small d-mid')}${T(113, 164, 'called price?', 'd-dim d-small d-mid')}${T(245, 148, 'can you', 'd-dim d-small d-mid')}${T(245, 164, 'see it?', 'd-dim d-small d-mid')}`
       }
     ],

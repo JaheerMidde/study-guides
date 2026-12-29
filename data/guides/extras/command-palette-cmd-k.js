@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build a search window for commands that opens with Cmd + K, forgives sloppy typing, and is used with the keyboard alone.',
     ask: ['Only commands, or also pages and people?', 'How many entries?', 'Should typing errors be forgiven?', 'Which shortcut, and does the page already use it?'],
-    plain: 'In many programs one presses Cmd + K, a field appears, you type "newf" and gets "New file". Quickly built: a field, a filter, a list. But why does "newf" find anything at all, although these four letters stand nowhere together? Which hit is on top? Where is the focus, if you type **and** walks through a list at the same time?',
+    plain: 'In many programs one presses Cmd + K, a field appears, you type "newf" and gets "New file". Quickly built: a field, a filter, a list. But why does "newf" find anything at all, although these four letters never appear together? Which hit is on top? Where is the focus, if you type **and** walks through a list at the same time?',
     start: {
       know: 'You know `<dialog>` and how a list is controlled with the arrow keys.',
       need: 'There are three separate parts: a **shortcut** for the whole page, a **search** that gives points, and a **list** that is controlled from the text field. The search is a pure function and can be built first.'
@@ -36,7 +36,7 @@
         title: 'Letters in the right order',
         body: [
           { word: ['Command palette', 'Its commands are a simple list: `{ id, name, run }`. With `includes` you would find "New file" only by typing exactly a piece of it.'] },
-          { word: ['Fuzzy search', 'People type abbreviations. So ask only: do the letters occur in **this order**? What lies in between does not matter.'] },
+          { word: ['Fuzzy search', 'People type abbreviations. So ask only: do the letters occur in **this order**? What is in between does not matter.'] },
           { play: { id: 'order', title: 'Try it: does it fit?', js: "function fits(query, name) {\n  let from = 0;\n  for (const letter of query.toLowerCase()) {\n    const at = name.toLowerCase().indexOf(letter, from);\n    if (at < 0) return false;\n    from = at + 1;                       // go on looking behind it\n  }\n  return true;\n}\nconst names = ['New file', 'New window', 'Open file', 'Save all'];\nfor (const q of ['newf', 'nw', 'of', 'fo']) console.log(q.padEnd(5), names.filter(n => fits(q, n)));", task: 'Why does "fo" find nothing, although "Open file" contains both letters?' } },
           { think: { q: 'With short inputs a great deal fits. What is missing?', a: 'An order. The best has to be on top, because most people press Enter at once.' } }
         ]
@@ -68,7 +68,7 @@
       {
         title: 'Give points',
         body: [
-          { word: ['Score', 'What would a person consider a good hit? Two things: letters at the **beginnings of words**, and letters that **stand together**. Give points for these, and take some away for gaps.'] },
+          { word: ['Score', 'What would a person consider a good hit? Two things: letters at the **beginnings of words**, and letters that **appear together**. Give points for these, and take some away for gaps.'] },
           { lines: { title: 'A simple rule', lang: 'text', rows: [
             ['+ 1', 'for each letter that was found'],
             ['+ 8', 'if it is at the beginning of a word'],

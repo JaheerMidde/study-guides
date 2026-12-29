@@ -150,7 +150,7 @@
         'A tool such as Stryker changes your code on purpose, for example `>` into `>=`. If all tests stay green, one is missing. This is called **mutation testing**.'
       ] },
       { title: 'Replacing things', body: [
-        'Replace only what lies outside: the server, the clock, chance. If you replace your own code, you only test your replacement.'
+        'Replace only what is outside: the server, the clock, chance. If you replace your own code, you only test your replacement.'
       ] },
       { title: 'Accessibility comes along', body: [
         'If you look for elements with `getByRole`, the test finds a button only if it is a real button. So you check a part of the accessibility at the same time.'
@@ -182,7 +182,7 @@
     follow: [
       ['Do you write tests before or after the code?', 'For mistakes always before. For calculations with clear rules often before. For a new surface usually after, when its form is clear.'],
       ['How do you convince a team without tests?', 'I begin with one test for the most important way, and one for each repaired mistake. The benefit shows by itself.'],
-      ['When is a mock a problem?', 'If it behaves differently from the real thing. Then the test is green and the app is broken. So replace only what lies outside.'],
+      ['When is a mock a problem?', 'If it behaves differently from the real thing. Then the test is green and the app is broken. So replace only what is outside.'],
       ['What do you do if tests are too slow?', 'Move checks down: what an end-to-end test checks can often be done by an integration test. And run them side by side.'],
       ['What is property-based testing?', 'I write a rule that must hold for all inputs, and a tool such as fast-check invents hundreds of them. If one fails, it makes the input as small as possible.']
     ],

@@ -35,7 +35,7 @@
       {
         title: 'Flexbox: one direction',
         body: [
-          { word: ['Flexbox', 'You switch it on at the **parent**. The children then stand next to each other.'] },
+          { word: ['Flexbox', 'You switch it on at the **parent**. The children then sit next to each other.'] },
           { word: ['Container', 'The element with `display: flex`.'] },
           { word: ['Item', 'Only **direct** children are arranged, not the grandchildren.'] },
           { word: ['gap', 'Space only between the items, not at the edge.'] },

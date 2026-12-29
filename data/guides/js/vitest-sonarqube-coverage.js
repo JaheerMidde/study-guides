@@ -209,7 +209,7 @@
       {
         id: 'num', viewBox: '0 0 360 170', title: 'From 86 to 61',
         desc: 'Loaded files, lines: 19 of 22, 86 percent. All files, lines: 19 of 29, 66 percent. With branches: 32 of 52, 62 percent.',
-        svg: frames([['19 of 22', 86, 'Vitest: only files that a test has loaded, only lines.'], ['19 of 29', 66, 'Now with the file nobody has tested. The same 19 hits, but more below the line.'], ['32 of 52', 62, 'SonarQube also adds the branches: 13 of 23. The result lies between the two.']].map(([s, p, t]) => [t, `${T(180, 44, s, 'd-bold d-mid')}<rect class="f-grey" x="30" y="62" width="300" height="34" rx="6"/><rect class="f-blue" x="30" y="62" width="${3 * p}" height="34" rx="6"/>${T(180, 128, p + ' percent', 'd-bold d-mid')}`]))
+        svg: frames([['19 of 22', 86, 'Vitest: only files that a test has loaded, only lines.'], ['19 of 29', 66, 'Now with the file nobody has tested. The same 19 hits, but more below the line.'], ['32 of 52', 62, 'SonarQube also adds the branches: 13 of 23. The result is between the two.']].map(([s, p, t]) => [t, `${T(180, 44, s, 'd-bold d-mid')}<rect class="f-grey" x="30" y="62" width="300" height="34" rx="6"/><rect class="f-blue" x="30" y="62" width="${3 * p}" height="34" rx="6"/>${T(180, 128, p + ' percent', 'd-bold d-mid')}`]))
       }
     ],
     demos: [

@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build the grid of a month, move in it with the keyboard, choose a range, and avoid the typical mistakes with dates.',
     ask: ['How do you build the **grid of a month** for any month?', 'Why does `new Date(\'2027-05-01\')` show **30 April** in New York?', 'Why is **adding 24 hours** not the same as "the next day"?', 'Which **keys** does a calendar need?'],
-    plain: 'A calendar looks simple: seven columns, a few rows of numbers. Where does the 1st stand, and why is the date sometimes wrong by one day?',
+    plain: 'A calendar looks simple: seven columns, a few rows of numbers. Where does the 1st go, and why is the date sometimes wrong by one day?',
     start: {
       know: 'You know arrays, the remainder `%` and roving tabindex.',
       need: 'The biggest trap is not the grid, but the type `Date`. It is a **moment**, not a **day**. So we first decide how we store a day.'
@@ -46,7 +46,7 @@
         body: [
           { word: ['Moment', '`Date` stores milliseconds since 1970: a point in time for the whole world.'] },
           { word: ['Time zone', 'Which **day** this is depends on where you are.'] },
-          { word: ['ISO date', 'So we store a day as text: `\'2027-05-01\'`. It has no time and no zone, so nothing can shift. And you can compare it: `\'2027-05-01\' < \'2027-05-12\'` is right, because the year stands at the front.'] },
+          { word: ['ISO date', 'So we store a day as text: `\'2027-05-01\'`. It has no time and no zone, so nothing can shift. And you can compare it: `\'2027-05-01\' < \'2027-05-12\'` is right, because the year is at the front.'] },
           { play: { id: 'shift', title: 'Try it: the wrong day', js: "const date = new Date('2027-05-01');         // means: midnight in UTC\n\nfor (const timeZone of ['Asia/Kolkata', 'Europe/London', 'America/New_York']) {\n  const text = date.toLocaleDateString('en-GB', { timeZone, day: 'numeric', month: 'long' });\n  console.log(timeZone, '->', text);\n}", task: 'Which places in the world see the wrong day: those east or west of London?' } },
           { think: { q: 'What do you send to the server for a booking?', a: 'The text `\'2027-05-01\'`. Not `toISOString()`, which can already be the day before or after.' } }
         ]
@@ -63,7 +63,7 @@
       {
         title: 'Build the grid',
         body: [
-          { word: ['Grid', 'Seven columns. The only question: under which weekday does the 1st stand? Before it there are empty places.'] },
+          { word: ['Grid', 'Seven columns. The only question: under which weekday does the 1st fall? Before it there are empty places.'] },
           '`getUTCDay()` returns 0 for Sunday, 1 for Monday, up to 6. If the week begins with Monday, we have to shift: `(weekday - 1 + 7) % 7`.',
           { stepper: 'build' },
           { play: { id: 'grid', title: 'Try it: monthGrid', js: "const DAY = 86400000;\nconst toNumber = day => Date.parse(day + 'T00:00:00Z');\nconst toDay = number => new Date(number).toISOString().slice(0, 10);\n\nfunction monthGrid(month, firstDay = 1) {            // '2027-05', 1 = Monday\n  const first = toNumber(month + '-01');\n  const empty = (new Date(first).getUTCDay() - firstDay + 7) % 7;\n  return Array.from({ length: 42 }, (_, i) => {      // always 6 weeks\n    const day = toDay(first + (i - empty) * DAY);\n    return day.startsWith(month) ? day : null;       // not this month: empty\n  });\n}\n\nconst grid = monthGrid('2027-05');\nconsole.log('Mo Tu We Th Fr Sa Su');\nfor (let week = 0; week < 6; week++) {\n  console.log(grid.slice(week * 7, week * 7 + 7).map(d => d ? d.slice(8) : ' .').join(' '));\n}", task: 'In India and the USA calendars often begin with Sunday. Call `monthGrid(\'2027-05\', 0)` and change the heading.' } },
@@ -116,7 +116,7 @@
           { word: ['Range', 'First click: beginning. Second click: end. If the second day is **before** the first one, simply exchange them. No error message is needed.'] },
           { code: { label: 'two clicks', lang: 'js', src: "function click(range, day) {\n  if (!range.from || range.to) return { from: day, to: null };        // begin again\n  return day < range.from ? { from: day, to: range.from } : { from: range.from, to: day };\n}\nconst isInside = day => range.to && day >= range.from && day <= range.to;" } },
           { demo: 1 },
-          { think: { q: 'Why can we compare days with `<`?', a: 'As text `2027-05-12` the year stands first, then month, then day, always with two digits. So alphabetical order is time order.' } }
+          { think: { q: 'Why can we compare days with `<`?', a: 'As text `2027-05-12` the year comes first, then month, then day, always with two digits. So alphabetical order is time order.' } }
         ]
       }
     ],

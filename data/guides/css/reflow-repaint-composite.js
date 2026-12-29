@@ -45,7 +45,7 @@
       {
         title: 'Layout, paint, composite',
         body: [
-          { word: ['Layout', '"Where does everything stand, and how large is it?" If one box becomes wider, others move. So a small change can affect the whole page.'] },
+          { word: ['Layout', '"Where is everything, and how large is it?" If one box becomes wider, others move. So a small change can affect the whole page.'] },
           { word: ['Paint', '"What does it look like?" Colours, text, shadows are drawn.'] },
           { word: ['Layer', 'Some elements get a picture of their own, for example during an animation of `transform`.'] },
           { word: ['Composite', '"Put the pictures on top of each other." This is done by another thread, often on the graphics card. It is very fast.'] },

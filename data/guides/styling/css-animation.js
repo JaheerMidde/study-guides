@@ -39,13 +39,13 @@
           { word: ['Frame', 'If a value changes a little in each frame, the eye sees a movement. CSS can calculate the values in between by itself.'] },
           { word: ['Transition', 'You say which property should slide and for how long. Whenever the value changes, it slides there:'] },
           { lines: { title: 'A transition', lang: 'css', rows: [
-            ['.box {', 'The normal state. The transition stands here so that it applies in both directions.'],
+            ['.box {', 'The normal state. The transition is here so that it applies in both directions.'],
             ['  transition: transform 200ms ease-out;', 'If `transform` changes, take 200 ms for it.'],
             ['}', 'The end of `.box`.'],
             ['.box.open { transform: translateX(120px); }', 'The new value. The way there is done by the browser.']
           ] } },
           { word: ['Animation', 'With this, a movement runs without a change of value. It can have several steps, and it can repeat, like a loading spinner.'] },
-          { word: ['@keyframes', 'Its steps have a name and stand in a block of their own.'] },
+          { word: ['@keyframes', 'Its steps have a name and live in a block of their own.'] },
           { word: ['Easing', 'Nothing in it has to run evenly. `ease-out` begins fast and brakes gently. That fits most reactions to a click, because something happens at once.'] },
           { play: { id: 'two', title: 'Try it: both ways', height: 220, html: "<style>\n  .box, .dot { width: 60px; height: 40px; background: seagreen; border-radius: 8px; margin: 12px 0; }\n  .box { transition: transform 200ms ease-out; }\n  .box.open { transform: translateX(120px); }\n\n  @keyframes breathe { 50% { transform: scale(0.7); } }\n  .dot { width: 40px; border-radius: 50%; background: steelblue; animation: breathe 1.2s ease-in-out infinite; }\n</style>\n\n<button onclick=\"document.querySelector('.box').classList.toggle('open')\">Move</button>\n<div class=\"box\"></div>\n<div class=\"dot\"></div>", task: 'Press the button quickly twice. The green box turns round on the way. Then change `200ms` to `1500ms` and try once more.' } },
           'How long? For reactions to a click, 150 to 250 milliseconds are usually good. Below that one hardly sees anything, above that one waits.',
@@ -109,7 +109,7 @@
           'A row should move from place 3 to place 1. But as soon as you change the order in the HTML, the browser puts it in its new place **at once**. There is no value between "third child" and "first child". So what could slide?',
           { word: ['FLIP', 'The trick: let the change happen, then push the row **back** to its old place with `transform`, and let this push slide to zero. The name comes from the four steps:'] },
           { stepper: 'flip' },
-          { word: ['WAAPI', 'For the last step you use `el.animate()`. It takes a list of values and a time, and hands back an object with which you can stop the movement.'] },
+          { word: ['WAAPI', 'For the last step you use `el.animate()`. It takes a list of values and a time, and hands back an object that lets you stop the movement.'] },
           { lines: { title: 'FLIP for one element', lang: 'js', rows: [
             ['const before = el.getBoundingClientRect().top;', '**First**: where is it now?'],
             ['list.prepend(el);', 'Change the order. The page is finished now.'],

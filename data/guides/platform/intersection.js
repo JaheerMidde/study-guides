@@ -144,7 +144,7 @@
       {
         title: 'Is something in front of it?',
         body: [
-          '"In view" only means: the two boxes overlap. If a cookie banner lies over your element, `isIntersecting` is still `true`. For most tasks this does not matter. For advertising, or for a "Pay" button on which nobody may be deceived, it does.',
+          '"In view" only means: the two boxes overlap. If a cookie banner is over your element, `isIntersecting` is still `true`. For most tasks this does not matter. For advertising, or for a "Pay" button on which nobody may be deceived, it does.',
           { word: ['trackVisibility', 'A setting. The browser also checks whether the element is **covered**, transparent, or changed by a filter. The answer is in `entry.isVisible`.'] },
           { lines: { title: 'the stricter question', lang: 'js', rows: [
             ['const io = new IntersectionObserver(([entry]) => {', 'One element.'],
@@ -197,7 +197,7 @@
       ['Why is it better than `scroll` with throttle?', 'I do not measure anything myself, and I am only called when something changes. Less code and no forced layout.'],
       ['What is the difference between `unobserve` and `disconnect`?', '`unobserve` stops for one element, `disconnect` for all.'],
       ['How do you make an endless list usable by keyboard?', 'With a button "Load more" in addition. And the footer must remain reachable.'],
-      ['Does it work for elements in a scrolling box?', 'Yes, then set `root` to this box. The element must lie inside it.'],
+      ['Does it work for elements in a scrolling box?', 'Yes, then set `root` to this box. The element must be inside it.'],
       ['Can the observer tell whether an element is covered?', 'Normally not. With `trackVisibility: true` and a `delay` of at least 100 there is `entry.isVisible`, but only in Chrome and its relatives.'],
       ['When is `content-visibility: auto` enough?', 'When I only want to save layout and painting in a long page. It needs no JavaScript, and the content can still be found and focused.']
     ],

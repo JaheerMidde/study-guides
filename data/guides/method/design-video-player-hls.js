@@ -126,7 +126,7 @@
             ['  onChange={e => setPreview(+e.target.value)}', 'While dragging: only the preview.'],
             ['  onPointerUp={jump} onKeyUp={jump} />', 'Only at the end does the film jump.']
           ] } },
-          'Why only at the end? Each jump throws away the buffer and loads new pieces. While dragging that would be dozens. The preview pictures lie in one large sheet that is loaded once.',
+          'Why only at the end? Each jump throws away the buffer and loads new pieces. While dragging that would be dozens. The preview pictures sit in one large sheet that is loaded once.',
           { play: { id: 'words', title: 'Try it: time in words', js: "function words(s) {\n  const parts = [[Math.floor(s / 3600), 'hour'], [Math.floor(s / 60) % 60, 'minute'], [Math.floor(s) % 60, 'second']];\n  return parts.filter(([n]) => n > 0).map(([n, w]) => n + ' ' + w + (n === 1 ? '' : 's')).join(' ') || '0 seconds';\n}\nconst clock = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60]\n  .map((n, i) => i ? String(n).padStart(2, '0') : n).join(':');\nfor (const s of [0, 61, 1265, 3725]) console.log(clock(s), '|', words(s));", task: 'Why does the visible text stay "0:21:05" anyway?' } },
           { word: ['WebVTT', 'Subtitles come as `<track>` with a text file. They are not only for people who cannot hear: very many watch without sound.'] },
           { demo: 1 },
@@ -136,7 +136,7 @@
     ],
     deeper: [
       { title: 'Live', body: [
-        'The list of pieces grows, and the player fetches it again and again. It lies about 10 to 20 seconds behind. With low-latency HLS and tiny parts, 2 to 5. For real conversations you need WebRTC.'
+        'The list of pieces grows, and the player fetches it again and again. It is about 10 to 20 seconds behind. With low-latency HLS and tiny parts, 2 to 5. For real conversations you need WebRTC.'
       ] },
       { title: 'Protection', body: [
         'The browser gets the key from a licence server and does not give it out to JavaScript (EME). There are three systems: Widevine, FairPlay, PlayReady. Buy a service for this.'
@@ -181,7 +181,7 @@
       ['What happens over the network when someone presses Play?', 'First the list of qualities, then the list of pieces for a small quality, then the first piece. After about one or two pieces the player knows the speed and goes up at the next border.']
     ],
     quiz: [
-      ['Why is a film cut into pieces?', 'So the quality can change in the middle, and each piece can lie in the CDN.'],
+      ['Why is a film cut into pieces?', 'So the quality can change in the middle, and each piece can be cached in the CDN.'],
       ['What does each piece have to begin with?', 'A keyframe, at the same time in all qualities.'],
       ['By what is the quality chosen?', 'By the speed and the buffer.'],
       ['Why begin with a small quality?', 'So the first picture is there quickly.'],

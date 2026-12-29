@@ -55,7 +55,7 @@
             ['.halves label { cursor: pointer; }', 'A hand as the cursor shows that you can click.'],
             ['.halves label:has(:focus-visible) { outline: 3px solid; }', 'If the hidden radio button in a label has the keyboard focus, the label gets a frame.'],
             ['.sr-only {', 'For things that only screen readers should notice.'],
-            ['  position: absolute; width: 1px; height: 1px; overflow: hidden;', 'The element is one pixel in size and lies outside the normal flow.'],
+            ['  position: absolute; width: 1px; height: 1px; overflow: hidden;', 'The element is one pixel in size and is outside the normal flow.'],
             ['  clip-path: inset(50%); white-space: nowrap;', 'The last pixel is cut away too. `nowrap` stops the text from being broken into single letters.'],
             ['}', '']
           ] } },

@@ -247,7 +247,7 @@
       },
       {
         id: 'p75', viewBox: '0 0 360 190', title: 'Eight visits, sorted from fast to slow',
-        desc: 'Eight bars, sorted by time. Six are short, the last two are very long. A mark stands at the sixth bar, the 75th percentile.',
+        desc: 'Eight bars, sorted by time. Six are short, the last two are very long. A mark is at the sixth bar, the 75th percentile.',
         caption: 'Six of eight visits are 75 percent. The sixth value is the p75. The average is higher than six of the eight values.',
         svg: [0.9, 1, 1, 1.1, 1.2, 1.3, 8, 9.5].map((v, i) => `<rect class="${i > 5 ? 'f-red' : i === 5 ? 'f-yellow' : 'f-green'}" x="${14 + i * 42}" y="${158 - v * 13}" width="34" height="${v * 13}" rx="3"/>` + T(31 + i * 42, 180, String(v), 'd-dim d-small d-mid')).join('') + T(241, 98, 'p75', 'd-bold d-mid') + A('M241 104 V134')
       }

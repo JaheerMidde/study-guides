@@ -62,7 +62,7 @@
         { table: { title: 'DOM or canvas?', head: ['', 'DOM with virtualisation', 'Canvas'], rows: [['speed', 'good up to some thousand cells', 'very good, everything in one picture'], ['text, selecting, fonts', 'for free', 'write it yourself'], ['accessibility', 'ARIA grid', 'needs a second, hidden structure'], ['effort', 'small', 'large']] } },
         'For this size I take the DOM: virtualise in both directions and move the cells with `transform`. Google Sheets draws on a canvas, because it must handle much larger sheets and also has the people to maintain it.',
         { word: ['Frozen row', 'Header and first column are separate layers. They follow in only one direction each. `position: sticky` does this without JavaScript.'] },
-        { word: ['Overlay', 'There is only **one** input field. It lies over the active cell and is moved. 450 input fields would be slow and would lose what is typed when scrolling.'] },
+        { word: ['Overlay', 'There is only **one** input field. It is over the active cell and is moved. 450 input fields would be slow and would lose what is typed when scrolling.'] },
         { think: { q: 'How do you find the first visible row if rows have different heights?', a: 'Store the sums of the heights: row 0 begins at 0, row 1 at 24, row 2 at 60. Then find the scroll position with a binary search, about 14 steps for 10,000 rows. If one height changes, all sums below change. For very large sheets, a Fenwick tree makes this quick too.' } }
       ] },
       { title: 'Keyboard, copying, undo', body: [

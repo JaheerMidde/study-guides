@@ -19,7 +19,7 @@
     concepts: ['react', 'css', 'timers', 'svg', 'machine coding'],
     build: { time: '30 min', needs: ['Hour, minute and second hand at the right angle', 'The hour hand moves between the hours', 'Correct after the tab was in the background', 'Readable for a screen reader'], hints: ['A full circle has 360 degrees. The second hand moves 6 degrees per second. Work out the other two in the same way.', 'Calculate all angles from the current time, and not from the previous angle.', 'Rotate around the centre: `transform: rotate(90deg)` with the origin at the end of the hand, or `rotate(angle cx cy)` in SVG.'] },
     goal: 'After this guide you can turn a time into three angles, draw the hands with SVG, and keep the clock right without counting.',
-    ask: ['How do you calculate the **angle** of each hand?', 'Why must the hour hand stand **between** 3 and 4 at half past three?', 'How often does it have to **update**, and when exactly?', 'What does a **screen reader** say about it?'],
+    ask: ['How do you calculate the **angle** of each hand?', 'Why must the hour hand point **between** 3 and 4 at half past three?', 'How often does it have to **update**, and when exactly?', 'What does a **screen reader** say about it?'],
     plain: 'A round clock with three hands. It looks like a drawing task, but it is mostly a small calculation, and a timer that must not drift.',
     start: {
       know: 'You know `useState`, `useEffect` with a cleanup, and `Date`.',
@@ -39,8 +39,8 @@
         title: 'From the time to the angles',
         body: [
         { word: ['Angle', '360 degrees divided by 60 marks are 6 degrees per mark. For the hours it is 360 / 12 = 30.'] },
-        { play: { id: 'angles', title: 'Try it: three angles', task: 'Check by hand: where does the hour hand stand at 6:00, and where at 9:45?', js: 'function angles(h, m, s) {\n  return {\n    hour: (h % 12) * 30 + m * 0.5,\n    minute: m * 6 + s * 0.1,\n    second: s * 6\n  };\n}\nconsole.log(angles(3, 0, 0));\nconsole.log(angles(15, 30, 0));\nconsole.log(angles(0, 0, 45));' } },
-        { think: { q: 'Why `m * 0.5` for the hour hand?', a: 'In one hour it moves 30 degrees. That is 0.5 degrees per minute. Without this part, the hand would stand exactly on the 3 at 3:59 and jump to the 4 one minute later. This is the detail that interviewers look at first.' } }
+        { play: { id: 'angles', title: 'Try it: three angles', task: 'Check by hand: where does the hour hand point at 6:00, and at 9:45?', js: 'function angles(h, m, s) {\n  return {\n    hour: (h % 12) * 30 + m * 0.5,\n    minute: m * 6 + s * 0.1,\n    second: s * 6\n  };\n}\nconsole.log(angles(3, 0, 0));\nconsole.log(angles(15, 30, 0));\nconsole.log(angles(0, 0, 45));' } },
+        { think: { q: 'Why `m * 0.5` for the hour hand?', a: 'In one hour it moves 30 degrees. That is 0.5 degrees per minute. Without this part, the hand would point exactly at the 3 at 3:59 and jump to the 4 one minute later. This is the detail that interviewers look at first.' } }
         ]
       },
       {
@@ -62,11 +62,11 @@
       {
         title: 'Where do the numbers go?',
         body: [
-          '`rotate` turns a finished line. But what about the **numbers** 1 to 12? If you turn them, the 6 stands on its head. You need their place as x and y.',
+          '`rotate` turns a finished line. But what about the **numbers** 1 to 12? If you turn them, the 6 is on its head. You need their place as x and y.',
           { word: ['Polar coordinates', '"In which direction, and how far?" For the clock: angle and radius. The page wants x and y. The change is made by sine and cosine.'] },
           "You do not need to remember school maths for this, only one picture: `sin` says how far to the **right**, `cos` how far **up**. At 12 o'clock: right 0, up 1. At 3 o'clock: right 1, up 0.",
           { play: { id: 'place', title: 'Try it: the twelve numbers', task: 'Which number comes out at x 100, y 180? And what if you forget the minus?', js: "function place(hour, radius = 80, centre = 100) {\n  const angle = hour * 30 * Math.PI / 180;               // degrees to radians: JavaScript calculates with these\n  return { x: Math.round(centre + radius * Math.sin(angle)), y: Math.round(centre - radius * Math.cos(angle)) };\n}\nfor (const hour of [12, 1, 3, 6, 9]) console.log(String(hour).padStart(2), place(hour));" } },
-          'Two typical traps stand in this function. `Math.sin` wants **radians**: a full circle is 2 × π and not 360. And on the page y grows **downwards**, so there is a minus in front of the cosine. Without it the clock is upside down.',
+          'This function has two typical traps. `Math.sin` wants **radians**: a full circle is 2 × π and not 360. And on the page y grows **downwards**, so there is a minus in front of the cosine. Without it the clock is upside down.',
           { lines: { title: 'The numbers in SVG', lang: 'jsx', rows: [
             ['{Array.from({ length: 12 }, (_, i) => {', '0 to 11.'],
             ['  const { x, y } = place(i + 1);', '1 to 12.'],
@@ -190,7 +190,7 @@
     ],
     quiz: [
       ['How many degrees does the minute hand move per minute?', '6.'],
-      ['Where does the hour hand stand at 6:30?', 'At 195 degrees: 180 plus 15.'],
+      ['Where does the hour hand point at 6:30?', 'At 195 degrees: 180 plus 15.'],
       ['Why wait `1000 - (Date.now() % 1000)`?', 'So that the tick falls on the change of the second.'],
       ['Around which point does a `div` rotate by default?', 'Around its own centre.'],
       ['Which value is state?', 'Only the current time.'],
@@ -204,7 +204,7 @@
       'Give the time as text too.'
     ],
     figures: [
-      { id: 'angles', viewBox: '0 0 360 190', title: 'Half past three', desc: 'Clock with the hour hand at 105 degrees, the minute hand at 180 degrees.', caption: 'At 3:30, the hour hand stands at 105 degrees, in the middle between 3 (90) and 4 (120).',
+      { id: 'angles', viewBox: '0 0 360 190', title: 'Half past three', desc: 'Clock with the hour hand at 105 degrees, the minute hand at 180 degrees.', caption: 'At 3:30, the hour hand is at 105 degrees, in the middle between 3 (90) and 4 (120).',
         svg: `<circle class="f-grey" cx="100" cy="95" r="84"/>${[['12', 100, 28], ['3', 172, 100], ['6', 100, 172], ['9', 28, 100]].map(([s, x, y]) => T(x, y, s, 'd-text d-mid')).join('')}<path class="d-line" d="M100 95 L148 108" stroke-width="6"/><path class="d-line" d="M100 95 V154" stroke-width="4"/>${B(204, 20, 150, 44, 'f-blue', 'hour: 105°', '3 * 30 + 30 * 0.5')}${B(204, 74, 150, 44, 'f-green', 'minute: 180°', '30 * 6')}${B(204, 128, 150, 44, 'f-yellow', 'second: 0°', '0 * 6')}` }
     ],
     steppers: [

@@ -17,7 +17,7 @@
     level: 'Medium',
     title: 'The debugging round: find mistakes in code you have never seen',
     concepts: ['debugging', 'javascript', 'react', 'interview rounds'],
-    build: { time: '45 min', needs: ['Repeat the problem and describe it in one sentence', 'Say an assumption and test it, before you change code', 'Find the cause, not only the place', 'Repair it with the smallest change, and check it'], hints: ['Read the error message completely, and start at the first line of the stack trace that belongs to the project.', 'Halve the way: is the value still right in the middle? Then the mistake lies behind it.', 'Look at the borders first: response of the server, state after an update, order of async answers.'] },
+    build: { time: '45 min', needs: ['Repeat the problem and describe it in one sentence', 'Say an assumption and test it, before you change code', 'Find the cause, not only the place', 'Repair it with the smallest change, and check it'], hints: ['Read the error message completely, and start at the first line of the stack trace that belongs to the project.', 'Halve the way: is the value still right in the middle? Then the mistake is behind it.', 'Look at the borders first: response of the server, state after an update, order of async answers.'] },
     goal: 'After this guide you have a fixed way through unknown code: repeat, narrow down, find the cause, repair, protect. And you know the ten mistakes that are most often hidden in such tasks.',
     ask: ['Where do you **begin** in a project with fifty files?', 'How do you find the place **without** reading everything?', 'How do you know that you found the **cause** and not a symptom?', 'What do you **say** while you search?'],
     plain: 'You get a small app that someone else has written, and a list of complaints: "The search shows old results." "The total is wrong." You have 45 minutes. How do you proceed, instead of reading around at random?',
@@ -30,7 +30,7 @@
     ],
     big: [
       { stepper: 'way' },
-      { table: { title: 'The ten usual suspects', head: ['Complaint', 'Look first at'], rows: [['"The page does not update"', 'state changed in place, same reference'], ['"It shows an old value"', 'closure with an old state, missing dependency'], ['"Old results after quick typing"', 'answers in the wrong order, no abort'], ['"It loads forever"', 'effect that sets its own dependency'], ['"The wrong row is ticked"', '`key={index}` in a list that changes'], ['"The total is wrong"', 'text plus number, `reduce` without a start value'], ['"Works, but slower and slower"', 'listener or timer without a cleanup'], ['"0 stands on the page"', '`list.length && …` in JSX'], ['"An error is never shown"', 'missing `await`, `fetch` without a check of `ok`'], ['"The sorting is strange"', '`sort()` without a function, or on the state itself']] } }
+      { table: { title: 'The ten usual suspects', head: ['Complaint', 'Look first at'], rows: [['"The page does not update"', 'state changed in place, same reference'], ['"It shows an old value"', 'closure with an old state, missing dependency'], ['"Old results after quick typing"', 'answers in the wrong order, no abort'], ['"It loads forever"', 'effect that sets its own dependency'], ['"The wrong row is ticked"', '`key={index}` in a list that changes'], ['"The total is wrong"', 'text plus number, `reduce` without a start value'], ['"Works, but slower and slower"', 'listener or timer without a cleanup'], ['"0 is on the page"', '`list.length && …` in JSX'], ['"An error is never shown"', 'missing `await`, `fetch` without a check of `ok`'], ['"The sorting is strange"', '`sort()` without a function, or on the state itself']] } }
     ],
     lesson: [
       { title: 'The first five minutes', body: [
@@ -85,7 +85,7 @@
         'If something worked last week, Git can find the commit: `git bisect start`, mark one good and one bad commit, and test what Git offers. With 1,000 commits, that takes about 10 steps, because each one halves the rest. With a script, `git bisect run npm test` does it alone.'
       ] },
       { title: 'React tools', body: [
-        'The Components panel shows props, state and hooks of the selected component, and lets you change them. The Profiler answers "Why did this render?". For a wrong value, go up in the tree until the value is right: the mistake lies between these two components.'
+        'The Components panel shows props, state and hooks of the selected component, and lets you change them. The Profiler answers "Why did this render?". For a wrong value, go up in the tree until the value is right: the mistake is between these two components.'
       ] },
       { title: 'Mistakes that disappear when you look', body: [
         'If it works with a breakpoint and fails without one, timing is the cause: a race, an animation, a debounce. Slow down the network instead of the code. Log with times: `performance.now()`. The order of the lines then shows who was first.'

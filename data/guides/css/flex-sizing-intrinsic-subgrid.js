@@ -18,8 +18,8 @@
     concepts: ['css', 'flexbox', 'flex-basis', 'intrinsic sizing', 'subgrid', 'layout algorithms'],
     verified: '2026-12-29',
     goal: 'After this guide you can calculate by hand how wide a flex item becomes, say why one refuses to shrink, and line up the insides of cards with subgrid.',
-    ask: ['Should all be **equally** wide, or as wide as their content?', 'What may shrink, and what never?', 'Should things in different boxes stand in one line?'],
-    plain: 'Three columns with `flex: 1`, and still one is wider than the others. An icon is squashed although it has `width: 24px`. And in a row of cards the buttons stand at different heights. Flexbox seems to do what it likes. In truth it calculates, always in the same steps.',
+    ask: ['Should all be **equally** wide, or as wide as their content?', 'What may shrink, and what never?', 'Should things in different boxes line up?'],
+    plain: 'Three columns with `flex: 1`, and still one is wider than the others. An icon is squashed although it has `width: 24px`. And in a row of cards the buttons are at different heights. Flexbox seems to do what it likes. In truth it calculates, always in the same steps.',
     start: {
       know: 'You know `display: flex` and that `flex: 1` makes things grow.',
       need: 'Flexbox asks each item: **How large would you like to be?** Then it compares the sum with the space. If there is something left, it hands it out. If something is missing, it takes it away. At the end it respects the limits. These are four steps, and you can do them with pencil and paper.'
@@ -35,7 +35,7 @@
       {
         title: 'The starting size',
         body: [
-          { word: ['flex-basis', 'With this size each item begins. If `auto` stands there, `width` applies, and if that is missing, the content.'] },
+          { word: ['flex-basis', 'With this size each item begins. If `auto` is there, `width` applies, and if that is missing, the content.'] },
           { word: ['Free space', 'Now the browser subtracts: width of the row, minus all starting sizes, minus the gaps. If the result is positive, something is left. If it is negative, something is missing.'] },
           'The three short forms differ exactly in the starting size:',
           { table: { title: 'flex: grow shrink basis', head: ['Short', 'Long', 'Meaning'], rows: [
@@ -74,7 +74,7 @@
           'So `flex: 1` does not give equal columns if a long word is in one. The solution is one line:',
           { code: { label: 'really equal', lang: 'css', src: ".columns > * {\n  flex: 1;\n  min-width: 0;                  /* takes the hidden limit away */\n  overflow-wrap: anywhere;       /* and the long word may break */\n}" } },
           { demo: 0 },
-          { think: { q: 'You set `min-width: 0`, and it still does not help. Where do you look next?', a: 'One level up. If the item itself lies in a flex item, that one has the hidden limit as well.' } }
+          { think: { q: 'You set `min-width: 0`, and it still does not help. Where do you look next?', a: 'One level up. If the item itself is inside a flex item, that one has the hidden limit as well.' } }
         ]
       },
       {
@@ -125,7 +125,7 @@
           ] } },
           { play: { id: 'subgrid', title: 'Try it: with and without subgrid', height: 250, html: "<style>\n  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font: 14px sans-serif; }\n  .card { border: 1px solid gray; padding: 8px; display: grid; grid-row: span 3;\n    grid-template-rows: subgrid; row-gap: 6px; }\n  .card * { margin: 0; }\n</style>\n<div class=\"cards\">\n  <div class=\"card\"><h3>Pen</h3><p>Writes blue.</p><button>Buy</button></div>\n  <div class=\"card\"><h3>Bag with two large pockets</h3><p>For school.</p><button>Buy</button></div>\n  <div class=\"card\"><h3>Book</h3><p>Has 200 pages and many pictures in it.</p><button>Buy</button></div>\n</div>", task: 'Delete `grid-template-rows: subgrid;` and look at the buttons. Then put it back.' } },
           { demo: 1 },
-          { think: { q: 'What happens if you forget `grid-row: span 3`?', a: 'The card then lies in **one** row of the outer grid. All three parts share this one row and sit on top of each other.' } }
+          { think: { q: 'What happens if you forget `grid-row: span 3`?', a: 'The card then sits in **one** row of the outer grid. All three parts share this one row and sit on top of each other.' } }
         ]
       }
     ],
@@ -159,7 +159,7 @@
       { wrong: '"`flex: 1` always gives equal columns."', right: 'Only with `min-width: 0`.' },
       { wrong: '`width: 24px` on an icon, and done.', right: 'Plus `flex: none`, otherwise it shrinks.' },
       { wrong: 'A fixed height for titles, so that the buttons are in line.', right: 'Breaks with the next long title. Subgrid.' },
-      { wrong: 'Subgrid without `grid-row: span`.', right: 'Then everything lies in one row.' },
+      { wrong: 'Subgrid without `grid-row: span`.', right: 'Then everything ends up in one row.' },
       { wrong: '`grid-template-columns: 1fr 1fr` for columns that must be exactly equal.', right: '`repeat(2, minmax(0, 1fr))`. Plain `1fr` cannot get narrower than its content.' }
     ],
     say: [

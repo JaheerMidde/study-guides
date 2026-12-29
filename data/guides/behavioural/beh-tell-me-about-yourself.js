@@ -58,7 +58,7 @@
       {
         title: 'Before: only what matters here',
         body: [
-          { word: ['Job advert', 'Read it with a pen. Underline the three things that are repeated or stand at the top.'] },
+          { word: ['Job advert', 'Read it with a pen. Underline the three things that are repeated or are at the top.'] },
           'Then choose from your past **what fits these three**. For another company it can be something else. The facts stay the same, only the choice changes.',
           { figure: 'fit' },
           { table: { title: 'Same person, two companies', head: ['The advert says …', 'You mention …'], rows: [['"Accessible for everybody"', 'The form you made usable by keyboard'], ['"You work with data"', 'The dashboard with 10,000 rows']] } },
