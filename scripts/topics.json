@@ -1,0 +1,3871 @@
+{
+ "page-load": {
+  "topics": {
+   "The 13 status codes and what each one means": [
+    "\\*\\*200\\*\\*",
+    "\\*\\*201\\*\\*",
+    "\\*\\*204\\*\\*",
+    "\\*\\*301\\*\\*",
+    "\\*\\*302\\*\\*",
+    "\\*\\*304\\*\\*",
+    "\\*\\*400\\*\\*",
+    "\\*\\*401\\*\\*",
+    "\\*\\*403\\*\\*",
+    "\\*\\*404\\*\\*",
+    "\\*\\*429\\*\\*",
+    "\\*\\*500\\*\\*",
+    "\\*\\*503\\*\\*"
+   ],
+   "HTTP methods: POST, PUT, PATCH, DELETE": [
+    "`POST`",
+    "`PUT`",
+    "`PATCH`",
+    "`DELETE`"
+   ],
+   "Request and response headers": "Accept-Language|request headers?",
+   "What HTTP itself is": "HTTP is|HTTP \\(",
+   "Port, query string and fragment": "\\bport\\b",
+   "How TLS proves who the server is (certificate)": "certificate",
+   "How DNS finds the answer (resolver, caching time)": "resolver",
+   "HTTP/2 and HTTP/3": "HTTP\\/[23]",
+   "Redirects and what they cost": "redirect",
+   "What HTTPS protects and what it does not": "scam|honest",
+   "CSSOM and render tree": "CSSOM|render tree",
+   "What goes wrong at each step (DNS, TCP, TLS, HTTP)": "certificate|refused|timeout",
+   "preconnect and dns-prefetch": "preconnect"
+  }
+ },
+ "html-basics": {
+  "topics": {
+   "srcset and sizes for images": "srcset",
+   "Width and height on images to stop layout jumps": "width=|jump",
+   "loading=\"lazy\"": "lazy",
+   "mailto, tel and #id links": "mailto|tel:",
+   "target=\"_blank\" and rel=\"noopener\"": "noopener",
+   "What the doctype switches on (standards mode)": "standards mode|quirks",
+   "section, article and div compared": "<article>|&lt;article|`article`",
+   "The meta description and social preview tags": "description\"|og:",
+   "Entities such as &amp; and &lt;": "&amp;|&lt;|entit",
+   "Block and inline elements": "\\binline\\b",
+   "video, audio and iframe": "iframe|<video"
+  }
+ },
+ "html-forms": {
+  "topics": {
+   "type on buttons (submit or button)": "type=\"button\"",
+   "pattern, min, max and maxlength": "pattern=|maxlength",
+   "novalidate and your own messages": "novalidate",
+   "Why number is wrong for card numbers and codes": "one-time|card number|leading zero",
+   "inputmode": "inputmode",
+   "disabled or readonly": "readonly",
+   "fieldset and legend": "fieldset",
+   "File inputs and enctype": "enctype|type=\"file\"",
+   "select, textarea, checkbox": "<textarea|<select",
+   "The :invalid and :user-invalid styles": ":user-invalid|:invalid"
+  },
+  "gaps": {
+   "Stopping a double submit": "double|twice"
+  }
+ },
+ "accessibility-basics": {
+  "topics": {
+   "Focus trap and giving focus back after a dialog": "focus trap|goes back|return",
+   "Contrast numbers (4.5:1 and 3:1)": "4\\.5",
+   "Touch target size": "24|target size",
+   "What automated tools can and can't find": "axe|automat",
+   "WCAG levels A, AA, AAA": "\\bAA\\b",
+   "aria-hidden": "aria-hidden",
+   "tabindex 0 and -1": "tabindex",
+   "Captions and transcripts": "caption",
+   "Accessible forms and error messages": "aria-describedby"
+  }
+ },
+ "css-basics": {
+  "topics": {
+   "Attribute selectors and pseudo-elements": "::before|::after|\\[href",
+   "Combinators (child, sibling)": "combinator|child selector| > ",
+   "Viewport units (vw, vh, dvh)": "\\bvh\\b|\\bvw\\b",
+   "Unitless line-height": "line-height",
+   "Contrast ratio": "contrast",
+   "hsl and oklch colours": "hsl|oklch",
+   "Why box-sizing: border-box": "border-box",
+   "display and visibility": "display: none|visibility",
+   "Cascade layers (@layer)": "@layer",
+   ":hover, :focus and other states": ":hover",
+   ":not(), :is() and :where()": ":where|:not\\("
+  }
+ },
+ "css-layout": {
+  "topics": {
+   "position: sticky and why it fails": "sticky",
+   "min-width: 0 when an item refuses to shrink": "min-width: 0",
+   "DOM order and visual order": "tab order|keyboard|visual order",
+   "flex-wrap": "flex-wrap|wrap",
+   "overflow": "overflow"
+  },
+  "gaps": {
+   "Main axis and cross axis": "main axis|cross axis",
+   "z-index and stacking": "z-index",
+   "Logical properties (margin-inline)": "margin-inline",
+   "clamp()": "clamp\\(",
+   "grid-template-areas": "template-areas",
+   "float and clear": "float",
+   "inline-block": "inline-block"
+  }
+ },
+ "js-basics": {
+  "topics": {
+   "Truthy and falsy values, full list": "falsy|counts? as (false|true)",
+   "Type conversion rules": "coercion|Number\\(",
+   "for...of, for...in, while": "while|for\\.\\.\\.in|for \\(const",
+   "Regular and arrow functions compared": "arrow function",
+   "Default parameters": "default (value|param)|= \\d+\\)",
+   "Template literals": "template|\\$\\{",
+   "Number.isNaN": "isNaN"
+  },
+  "gaps": {
+   "switch": "switch",
+   "Early return": "early return|return early",
+   "break and continue": "continue",
+   "Hoisting": "hoist"
+  }
+ },
+ "js-objects-arrays": {
+  "topics": {
+   "Optional chaining": "\\?\\.",
+   "What JSON drops (undefined, functions, dates)": "undefined.*JSON|date",
+   "Default and named exports": "default"
+  },
+  "gaps": {
+   "Table of methods that change the array": "splice|reverse",
+   "Object.keys, values, entries": "Object\\.(entries|keys)",
+   "find, some, every, includes": "\\bsome\\b.*every|\\.some\\(",
+   "splice and slice": "splice",
+   "flat and flatMap": "flatMap|\\.flat\\(",
+   "JSON.parse errors and try/catch": "JSON\\.parse.*catch|catch.*JSON",
+   "Rest in destructuring": "rest"
+  }
+ },
+ "dom-events": {
+  "topics": {
+   "Keyboard and pointer events": "keydown|pointer",
+   "stopPropagation and preventDefault compared": "stopPropagation",
+   "data-* attributes": "data-|dataset",
+   "Capture phase": "captur",
+   "Memory leaks from listeners": "memory|leak",
+   "textContent and innerHTML": "innerHTML",
+   "closest()": "closest\\(",
+   "once option": "once: true"
+  },
+  "gaps": {
+   "stopImmediatePropagation": "stopImmediate",
+   "DocumentFragment or adding many elements at once": "fragment",
+   "DOMContentLoaded": "DOMContentLoaded"
+  }
+ },
+ "async-js": {
+  "topics": {
+   "Promise.allSettled, race and any": "allSettled",
+   "What fetch does not treat as an error": "response\\.ok|\\.ok",
+   "finally": "finally",
+   "AbortController step by step": "AbortController",
+   "Unhandled rejections": "unhandled",
+   "Three states of a promise": "pending",
+   "Status code groups": "4xx|\\b500\\b"
+  },
+  "gaps": {
+   "How a promise is made (resolve and reject)": "the first lines|calls `resolve`",
+   "Sending data with POST": "method: 'POST'",
+   "Retry and backoff": "retry|again after",
+   "Callback hell": "nested callback|callback hell|pyramid"
+  }
+ },
+ "devtools": {
+  "topics": {
+   "Pause on exceptions, DOM and XHR breakpoints": "exception|conditional",
+   "Preserve log and Disable cache": "preserve log|disable cache",
+   "Performance colours and red corners": "long task|yellow|purple",
+   "console.table and others": "console\\.table",
+   "Stepping (over, into, out)": "step over|step into",
+   "Memory panel": "memory",
+   "Remote debugging a phone": "phone|remote"
+  },
+  "gaps": {
+   "Reading the network waterfall (waiting, download)": "waterfall|waiting",
+   "Computed styles panel": "computed",
+   "Coverage panel": "coverage",
+   "Editing requests (block, override)": "block request|override"
+  }
+ },
+ "git-basics": {
+  "topics": {
+   "What a terminal is and how to use it": "terminal is|open a terminal",
+   "\\.gitignore": "gitignore",
+   "git fetch and git pull compared": "git fetch",
+   "reset --soft, --mixed, --hard": "--hard|--soft",
+   "Good commit messages": "message",
+   "HEAD": "\\bHEAD\\b",
+   "revert": "revert"
+  },
+  "gaps": {
+   "git bisect": "bisect",
+   "git stash": "stash",
+   "What a hash is": "\\bhash\\b",
+   "cherry-pick": "cherry-pick",
+   "Tags and releases": "\\btag"
+  }
+ },
+ "npm-bundlers": {
+  "topics": {
+   "Semantic versioning (major, minor, patch)": "\\bminor\\b|\\bpatch\\b",
+   "npm scripts": "scripts",
+   "npm ci and npm install compared": "npm ci",
+   "peerDependencies": "peer",
+   "Tree shaking": "tree shak",
+   "yarn and pnpm": "pnpm|yarn",
+   "npm audit and outdated": "npm audit|npm outdated"
+  },
+  "gaps": {
+   "npx": "npx",
+   "Install scripts and their risk": "postinstall|install script",
+   "Hashed file names": "hash",
+   "Registry": "registry"
+  }
+ },
+ "ts-basics": {
+  "topics": {
+   "Exhaustive check with never": "never",
+   "as and its danger": "\\bas any|assertion",
+   "strict mode settings": "strict",
+   "Optional and readonly": "readonly|\\?:",
+   "Array types": "\\[\\]",
+   "enum": "\\benum",
+   "tsconfig.json": "tsconfig",
+   "Types vanish at run time": "run time|vanish|removed",
+   "Record, Partial, Pick, Omit": "Partial"
+  },
+  "gaps": {
+   "type and interface compared": "interface.*type",
+   "Literal types": "literal",
+   "Tuples": "tuple",
+   "Function types": "=>"
+  }
+ },
+ "react-basics": {
+  "topics": {
+   "Derived values, not extra state": "calculate|derive",
+   "Lifting state up": "parent|lift",
+   "Fragments": "fragment|<>",
+   "JSX rules (className, htmlFor)": "className|htmlFor",
+   "Conditional rendering traps (0 && )": "&&",
+   "Rules of hooks": "rules of hooks|only call|top of"
+  },
+  "gaps": {
+   "Rendering in two steps: render and commit": "\\bcommit",
+   "Error boundaries": "error boundar",
+   "children prop": "children",
+   "useRef and useContext": "useRef|useContext",
+   "Refs to elements": "\\bref\\b"
+  }
+ },
+ "testing-basics": {
+  "topics": {
+   "Mocking the network (MSW)": "MSW|network",
+   "Test-driven development": "before the code|first the test|test-driven",
+   "describe, it, beforeEach": "beforeEach|describe",
+   "Arrange, act, assert": "arrange",
+   "Snapshot tests": "snapshot",
+   "Coverage and what it hides": "coverage"
+  },
+  "gaps": {
+   "Static checks as the first layer": "TypeScript|linter|lint",
+   "Contract tests": "contract",
+   "Fake timers": "fake timer|useFakeTimers"
+  }
+ },
+ "performance-basics": {
+  "topics": {
+   "What each metric limit is (good and poor)": "2\\.5",
+   "Images: formats, srcset, lazy": "AVIF|WebP|srcset",
+   "Render-blocking files": "block",
+   "Caching": "cach",
+   "Bundle size and splitting": "split|smaller",
+   "preload and fetchpriority": "fetchpriority|preload",
+   "Lighthouse score": "lighthouse",
+   "INP parts": "input delay|three parts"
+  },
+  "gaps": {
+   "FCP": "\\bFCP\\b|first contentful",
+   "Fonts": "font",
+   "Third-party scripts": "third|foreign script"
+  }
+ },
+ "security-basics": {
+  "topics": {
+   "Content Security Policy": "\\bCSP\\b|Content Security",
+   "Cookie flags": "HttpOnly",
+   "401 and 403 compared": "\\b403\\b",
+   "Dangerous places (innerHTML, href)": "innerHTML",
+   "Checking ownership (IDOR)": "IDOR|belongs|own order"
+  },
+  "gaps": {
+   "Escaping and sanitising": "sanitis|escap",
+   "HSTS": "HSTS|Strict-Transport",
+   "Clickjacking": "clickjack|frame",
+   "CORS step by step": "preflight",
+   "Subresource integrity": "integrity",
+   "Password rules, 2-step login": "passkey|second factor|two-factor"
+  }
+ },
+ "big-o-basics": {
+  "topics": {
+   "O(n log n) and sorting": "log n\\)|n log n",
+   "Space complexity": "memory|space",
+   "Dropping constants": "constant",
+   "Recursion and the call stack": "recurs",
+   "Binary search step by step": "binary search|half",
+   "Stack and queue in real code": "undo|queue",
+   "Cost table of array methods": "unshift|shift\\("
+  },
+  "gaps": {
+   "Exponential O(2^n)": "2\\^n|2ⁿ|exponential",
+   "Linked list": "linked list",
+   "Hash table: how a Map works inside": "hash table|hash"
+  }
+ },
+ "var-let-const": {
+  "topics": {
+   "Function hoisting and variable hoisting": "function declaration|whole function",
+   "switch and block scope": "switch|case",
+   "Object.freeze": "freeze"
+  },
+  "gaps": {
+   "Shadowing": "shadow",
+   "What happens without let or const (implicit global)": "without (a )?(declar|let|const)|forgot",
+   "Lexical environment": "lexical|environment",
+   "Strict mode": "strict"
+  }
+ },
+ "equality-coercion": {
+  "topics": {
+   "The steps of == in order": "first|steps",
+   "parseInt and Number compared": "parseInt",
+   "Symbol and BigInt": "bigint|symbol",
+   "valueOf, toString, Symbol.toPrimitive": "valueOf"
+  },
+  "gaps": {
+   "SameValueZero (Map, includes)": "SameValueZero|same value",
+   "Comparing with < and >": " < |smaller than",
+   "null >= 0 surprises": "null >= 0"
+  }
+ },
+ "this-rules": {
+  "topics": {
+   "Order of the rules": "order|priority|first question",
+   "Lost this in callbacks and timers": "setTimeout|callback",
+   "call and apply compared": "apply",
+   "globalThis": "globalThis|window"
+  },
+  "gaps": {
+   "The four binding rules with their names": "implicit|explicit|new binding",
+   "Partial application with bind": "partial|prepared",
+   "this inside nested functions": "nested|inner function"
+  }
+ },
+ "closures": {
+  "topics": {
+   "Scope chain and lexical scope": "lexical|further out",
+   "once() and debounce": "debounce",
+   "Stale closure repaired in React": "updater|c => c"
+  },
+  "gaps": {
+   "Garbage collection: when variables are freed": "garbage|freed|exists too",
+   "Higher-order functions": "higher-order",
+   "Memoize written out": "memoize\\(|const cache",
+   "Module pattern": "module"
+  }
+ },
+ "prototypes-classes": {
+  "topics": {
+   "instanceof": "instanceof",
+   "Object.create": "Object\\.create",
+   "Getters and setters": "getter|get \\w+\\(\\)",
+   "Prototype pollution": "pollution|__proto__",
+   "super": "super",
+   "__proto__ and prototype compared": "__proto__"
+  },
+  "gaps": {
+   "Static methods": "static"
+  }
+ },
+ "shallow-deep-copy": {
+  "topics": {
+   "Circular references": "circular|itself|cycle",
+   "Table: what each way copies": "\\bMap\\b.*Set",
+   "Array copies (slice, concat, Array.from)": "slice\\(|Array\\.from|toSorted",
+   "Why copies matter for React": "React"
+  },
+  "gaps": {
+   "Getters, symbols and prototypes": "getter|symbol|prototype",
+   "Transferables": "transfer",
+   "How a deep copy is written": "recurs|WeakMap"
+  }
+ },
+ "js-dom-events": {
+  "topics": {
+   "composedPath": "composedPath",
+   "How React handles events": "React",
+   "once and signal": "once|signal",
+   "Outside click": "outside",
+   "Touch and pointer events": "pointer|touch",
+   "Table of events that don't bubble": "focusin|mouseenter"
+  },
+  "gaps": {
+   "eventPhase": "eventPhase"
+  }
+ },
+ "esm-vs-cjs": {
+  "topics": {
+   "Circular imports": "circular|circle|cycle",
+   "Dual package hazard": "two copies|twice|dual",
+   "Top-level await": "top-level await|await",
+   "import.meta": "import\\.meta",
+   "Import attributes for JSON": "with \\{ type|json",
+   "sideEffects flag": "sideEffects"
+  },
+  "gaps": {
+   "Import maps": "import map",
+   "Common errors (ERR_REQUIRE_ESM)": "ERR_"
+  }
+ },
+ "vite-dev-vs-prod": {
+  "topics": {
+   "Plugins": "plugin",
+   "Environment variables and VITE_": "VITE_",
+   "Asset handling and base path": "base",
+   "optimizeDeps": "optimizeDeps|pre-bundl"
+  },
+  "gaps": {
+   "esbuild, Rollup and Rolldown": "rollup|rolldown|esbuild",
+   "Code splitting": "split|chunk",
+   "Source maps": "source map",
+   "vite preview": "vite preview",
+   "Proxy in the dev server": "proxy"
+  }
+ },
+ "event-loop": {
+  "topics": {
+   "Task sources": "task source|several task queues",
+   "Run to completion": "runs? to the end|completion|finish",
+   "Starvation by microtasks": "starv|endless|never becomes empty",
+   "requestAnimationFrame order": "requestAnimationFrame",
+   "scheduler.yield and postTask": "scheduler",
+   "Node: phases, setImmediate, nextTick": "nextTick|setImmediate"
+  },
+  "gaps": {
+   "requestIdleCallback": "idle",
+   "Rendering opportunity": "render(ing)? opportunity",
+   "Web APIs / host environment": "web api|host",
+   "MutationObserver": "MutationObserver"
+  }
+ },
+ "promise-combinators": {
+  "topics": {
+   "Table of the four side by side": "\\bany\\b.*\\brace\\b",
+   "Empty lists": "empty",
+   "Iterables, not only arrays": "iterable|Set",
+   "Cancelling the others": "abort|cancel",
+   "Limit how many run": "limit|at once",
+   "Promise.withResolvers": "withResolvers"
+  },
+  "gaps": {
+   "Thenables": "thenable|`then` method",
+   "Own versions of allSettled, race, any": "function (race|any|allSettled)",
+   "Promise.try": "Promise\\.try"
+  }
+ },
+ "async-await-waterfalls": {
+  "topics": {
+   "forEach and async": "forEach",
+   "Error cause": "cause",
+   "finally": "finally",
+   "Concurrency limit": "limit",
+   "Unhandled rejection from early start": "early|unhandled"
+  },
+  "gaps": {
+   "for await": "for await",
+   "Top-level await": "top-level"
+  }
+ },
+ "debounce-throttle-full": {
+  "topics": {
+   "Debounce or throttle: which one when": "search|scroll",
+   "this and arguments": "apply|\\bthis\\b",
+   "Return value": "return value",
+   "Testing with fake timers": "fake timer|useFakeTimers",
+   "leading with trailing on one call": "one call|single call|only one"
+  },
+  "gaps": {
+   "requestAnimationFrame version": "requestAnimationFrame"
+  }
+ },
+ "map-filter-reduce-spec": {
+  "topics": {
+   "The length is read once": "length",
+   "Callback gets value, index and list": "index",
+   "thisArg": "thisArg",
+   "reduce without a start value on an empty list": "TypeError|empty",
+   "Own find, some, every, flatMap": "some|every",
+   "Species": "species|subclass",
+   "Why spread in reduce is slow": "spread|\\.\\.\\.acc"
+  }
+ },
+ "curry-compose-pipe": {
+  "topics": {
+   "Placeholders in curry": "placeholder|_",
+   "Async pipe": "async",
+   "Types for pipe": "type",
+   "Argument flipping and data-last": "last|order of the param",
+   "this in curried functions": "this"
+  },
+  "gaps": {
+   "Point-free style": "point-free|without naming"
+  }
+ },
+ "deep-equal": {
+  "topics": {
+   "RegExp and errors": "regexp|/g",
+   "Prototype check": "prototype",
+   "Key order": "order",
+   "undefined key or missing key": "missing|hasOwn",
+   "WeakMap for pairs seen": "WeakMap|seen",
+   "Class instances": "class|instance|constructor"
+  },
+  "gaps": {
+   "Typed arrays and buffers": "typed array|Uint8|buffer",
+   "Shallow equal": "shallow"
+  }
+ },
+ "typed-event-emitter": {
+  "topics": {
+   "Error isolation choices": "AggregateError|collect|report",
+   "Async listeners": "async|await",
+   "emit returns": "return",
+   "EventTarget compared": "EventTarget"
+  },
+  "gaps": {
+   "Wildcards": "wildcard",
+   "Max listener warning": "warn|limit",
+   "Listener order and priority": "order|priority"
+  }
+ },
+ "ts-generics-utility": {
+  "topics": {
+   "Extract and Exclude": "Extract|Exclude",
+   "Record": "Record<",
+   "ReturnType, Parameters, Awaited": "ReturnType",
+   "Generic defaults": "default",
+   "const type parameters": "const T"
+  },
+  "gaps": {
+   "Conditional types and infer": "infer |conditional",
+   "Mapped types": "mapped|in keyof",
+   "satisfies": "satisfies",
+   "Function overloads": "overload"
+  }
+ },
+ "find-memory-leak": {
+  "topics": {
+   "Three-snapshot method": "three|3 snapshot|second snapshot",
+   "Closures that hold data": "closure",
+   "Observers and sockets not closed": "observer|socket",
+   "Bounded caches (LRU)": "LRU|limit|oldest",
+   "FinalizationRegistry and WeakRef": "FinalizationRegistry|WeakRef",
+   "Shallow and retained size": "retained"
+  },
+  "gaps": {
+   "Allocation timeline": "allocation",
+   "Sawtooth pattern": "saw|goes down again"
+  }
+ },
+ "vitest-async-mocking": {
+  "topics": {
+   "vi.hoisted": "hoisted",
+   "MSW": "MSW",
+   "Partial module mocks": "importActual|importOriginal",
+   "Retry tests with fake timers": "retry",
+   "Test isolation": "beforeEach|afterEach"
+  },
+  "gaps": {
+   "clear, reset and restore mocks": "resetAllMocks|restoreAllMocks",
+   "expect.assertions": "assertions",
+   "Polling with waitFor": "waitFor"
+  }
+ },
+ "execution-context-tdz": {
+  "topics": {
+   "Scope chain lookup": "outward|outside|chain",
+   "What is `this` in each context": "this",
+   "Class fields and TDZ": "class",
+   "How closures keep the environment": "closure"
+  },
+  "gaps": {
+   "Environment records (lexical, variable)": "environment",
+   "Call stack of contexts": "stack",
+   "TDZ in default parameters": "parameter|default"
+  }
+ },
+ "closures-loops-sibling-leak": {
+  "topics": {
+   "IIFE as the old fix": "IIFE|function straight away|\\(i\\)",
+   "setTimeout extra arguments": "third argument|extra argument|setTimeout\\([^)]*, 0, i",
+   "Same leak in React hooks": "React|hook|useCallback|useEffect",
+   "How V8 decides what to keep": "V8|engine"
+  }
+ },
+ "optional-chaining-edge-cases": {
+  "topics": {
+   "Table of results": "\\| |undefined",
+   "Combining with ??": "\\?\\?",
+   "delete with ?.": "delete",
+   "What TypeScript or Babel turns it into": "compil|transpil"
+  },
+  "gaps": {
+   "Optional call on a wrong type (TypeError)": "TypeError"
+  }
+ },
+ "predict-event-loop-output": {
+  "topics": {
+   "Node phases (timers, poll, check)": "phase|poll",
+   "async/await turned into then": "then",
+   "await thenable cost": "three|tick|round",
+   "Idle callbacks and scheduler": "idle|scheduler",
+   "setTimeout nesting 4 ms": "4 ms|nested",
+   "Rendering between tasks": "draw|paint",
+   "Worker messages": "worker|MessageChannel"
+  }
+ },
+ "promise-internals": {
+  "topics": {
+   "then with two functions compared with catch": "second function|two functions|then\\([^)]*,",
+   "Values that are not functions": "not a function|nothing to do|passes",
+   "Promise.resolve identity": "same promise|Promise\\.resolve",
+   "async return await": "return await",
+   "Writing race and any": "race|any\\("
+  },
+  "gaps": {
+   "Unhandled then handled later": "rejectionhandled|later",
+   "Subclassing": "subclass|species"
+  }
+ },
+ "async-errors-boundaries": {
+  "topics": {
+   "Custom error classes": "class \\w+ extends Error|own error",
+   "Errors thrown in finally": "finally",
+   "window.onerror and unhandledrejection": "unhandledrejection",
+   "Errors in timers and event handlers": "setTimeout|timer|handler",
+   "Normalising unknown throws": "String\\(|not an Error|unknown",
+   "Correlation ids": "request id|trace",
+   "Retry and user message": "again|message"
+  }
+ },
+ "cancellation-abort-backpressure": {
+  "topics": {
+   "AbortSignal.any and timeout": "AbortSignal\\.(any|timeout)",
+   "Reader cancel and tee": "cancel\\(|tee",
+   "Cancelling React effects": "effect|React",
+   "Queue strategies": "highWaterMark|high water",
+   "yield* and throw()": "yield\\*|throw\\(",
+   "Event stream to async iterator": "queue|buffer"
+  }
+ },
+ "esm-cycles-tdz-prod": {
+  "topics": {
+   "import type": "import type|types",
+   "Barrel files": "barrel",
+   "Strongly connected parts / order (post-order)": "order",
+   "Tool to find cycles": "madge|dependency-cruiser|no-cycle",
+   "Dependency inversion": "interface|third file|leaf",
+   "Function hoisting surviving": "function"
+  },
+  "gaps": {
+   "class extends in a cycle": "extends"
+  }
+ },
+ "vite-dev-works-build-breaks": {
+  "topics": {
+   "Source maps in production": "source map",
+   "Case-sensitive paths": "case|capital",
+   "Chunk load errors after deploy": "old chunk|404|chunk",
+   "CJS default interop": "default"
+  },
+  "gaps": {
+   "CSS order and missing CSS": "css",
+   "Polyfills and target": "target|polyfill|older browser",
+   "process.env not defined": "process"
+  }
+ },
+ "vitest-sonarqube-coverage": {
+  "topics": {
+   "Statement, branch, function coverage": "branch|function",
+   "V8 and Istanbul": "istanbul",
+   "Merging reports": "merge|several reports",
+   "Path mapping": "path",
+   "Thresholds": "threshold|limit|rule",
+   "Excluding files": "exclu"
+  }
+ },
+ "playwright-network-mocking": {
+  "topics": {
+   "page.route and context.route": "context\\.route",
+   "abort and error simulation": "abort"
+  },
+  "gaps": {
+   "WebSocket mocking": "websocket",
+   "GraphQL mocking": "graphql",
+   "Auth state reuse": "storageState|sign in|signed in"
+  }
+ },
+ "playwright-flaky-e2e": {
+  "topics": {
+   "Test data per worker": "worker",
+   "Clock control": "clock|time",
+   "Trace viewer": "trace",
+   "Animations off": "animation",
+   "Network idle trap": "networkidle",
+   "Sharding": "shard|fewer"
+  },
+  "gaps": {
+   "toPass and poll": "toPass|poll",
+   "test.describe.serial": "serial"
+  }
+ },
+ "playwright-gitlab-ci": {
+  "topics": {
+   "Browser cache or image": "image",
+   "--fully-parallel": "fully|parallel",
+   "Retry of single jobs": "again|retry",
+   "Expiry of artefacts": "expire",
+   "Pages report link": "pages|report",
+   "Merge reports command": "merge-reports"
+  }
+ },
+ "sonarqube-quality-gates-security": {
+  "topics": {
+   "Bug, code smell, vulnerability": "smell|vulnerab",
+   "Severity": "sever",
+   "Coverage on new code": "coverage",
+   "SCA, DAST and secret scans": "secret|DAST|dependency",
+   "Pull request decoration": "merge request|comment"
+  },
+  "gaps": {
+   "OWASP Top 10": "OWASP",
+   "Duplications": "duplicat",
+   "Cognitive complexity": "complexity"
+  }
+ },
+ "gitlab-ci-mfe-pipeline": {
+  "topics": {
+   "resource_group": "resource_group|one after the other",
+   "Versioned manifest": "pointer|manifest"
+  },
+  "gaps": {
+   "Caching in CI": "cache",
+   "Preview environments": "preview|review app",
+   "Cache headers for files": "cache-control|immutable",
+   "Security scans": "scan|audit",
+   "Smoke test after deploy": "smoke|check after"
+  }
+ },
+ "debounce": {
+  "topics": {
+   "Which delay for which case": "resize|scroll",
+   "Keeping this": "apply|this",
+   "React version and cleanup": "unmount|React",
+   "Late answers still need a check": "order|late|old answer"
+  }
+ },
+ "throttle-leading-trailing": {
+  "topics": {
+   "Three ways side by side (time stamp, timer, both)": "setInterval|only one timer",
+   "Clock jumping back": "clock|performance.now",
+   "React use and unmount": "unmount|React",
+   "Testing the edges": "test"
+  }
+ },
+ "array-flat-polyfill": {
+  "topics": {
+   "Depth of 0, null and undefined": "null|undefined",
+   "reduce with concat and its cost": "concat",
+   "Flatten an object": "object"
+  },
+  "gaps": {
+   "Array-like objects": "array-like|looks like an array",
+   "Generators version": "function\\*"
+  }
+ },
+ "event-delegation-helper": {
+  "topics": {
+   "focusin and focusout": "focusin",
+   "Signal for removing": "signal",
+   "data-* attributes": "dataset|data-",
+   "Disabled buttons and text nodes": "text node|nodeType|a text",
+   "stopPropagation breaks it": "stopPropagation"
+  }
+ },
+ "custom-event-emitter": {
+  "topics": {
+   "Deleting empty names": "delete|empty",
+   "TypeScript types": "type"
+  },
+  "gaps": {
+   "listenerCount and removeAll": "listenerCount|removeAll",
+   "Compared with pub/sub": "pub|broker"
+  }
+ },
+ "promise-all-allsettled-polyfills": {
+  "topics": {
+   "Order of input and order of finishing": "order|place",
+   "Non-iterable input": "not iterable|iterable",
+   "Missing pieces: race and any": "\\brace\\b|\\bany\\(",
+   "Array.from and its trap": "Array\\.from|for \\(const"
+  }
+ },
+ "custom-modal-overlay": {
+  "topics": {
+   "overscroll and scroll lock": "scroll lock|overflow|overscroll",
+   "Portal and stacking contexts": "portal|stacking",
+   "Several modals": "several|stack",
+   "aria-labelledby": "aria-labelledby",
+   "Dynamic content in the trap": "added later|new elements|each time|querySelectorAll"
+  },
+  "gaps": {
+   "Animation when closing": "animat|transition"
+  }
+ },
+ "deep-clone-full": {
+  "topics": {
+   "Cross-realm objects": "realm|iframe",
+   "toString.call type check": "toString\\.call|\\[object",
+   "Symbols and hidden keys": "ownKeys|symbol",
+   "Sparse arrays": "hole|sparse",
+   "Performance compared": "fast|slow|ms"
+  },
+  "gaps": {
+   "Error objects": "\\bError\\b"
+  }
+ },
+ "pubsub-broker": {
+  "topics": {
+   "TTL and limit for sticky messages": "limit|oldest|TTL",
+   "Unsubscribe inside publish": "during|snapshot|copy",
+   "MQTT-style ** or #": "\\*\\*|#",
+   "once": "once",
+   "BroadcastChannel": "BroadcastChannel|tabs",
+   "TypeScript for topics": "type"
+  },
+  "gaps": {
+   "RxJS / BehaviorSubject compared": "RxJS|observable"
+  }
+ },
+ "lightweight-virtual-dom": {
+  "topics": {
+   "Longest increasing subsequence, in steps": "increasing",
+   "Fragments and text nodes": "text",
+   "Style and attribute updates": "attribute|property",
+   "Duplicate keys": "same key",
+   "Hooks in a mini version": "hook|state",
+   "Escaping text (XSS)": "textContent|createTextNode"
+  },
+  "gaps": {
+   "Fiber: work in pieces": "fiber|pieces|interrupt"
+  }
+ },
+ "props-vs-state": {
+  "topics": {
+   "Single source of truth": "source of truth|one place",
+   "Colocation": "near|close|low",
+   "children as a prop": "children"
+  },
+  "gaps": {
+   "One-way data flow": "one-way|one way|downwards",
+   "Default props": "default",
+   "Spreading props": "\\.\\.\\.props|\\.\\.\\.rest",
+   "State updates are not merged": "merge|spread|\\.\\.\\.user"
+  }
+ },
+ "virtual-dom-reconciliation-keys": {
+  "topics": {
+   "Index as key: when it is fine": "index",
+   "Key warning text": "unique \"?key|warning|warns",
+   "Why key is not a prop": "props\\.key|not a prop|cannot read",
+   "Component defined inside a component": "inside (another|a) component|new type",
+   "How children lists are compared (heuristics)": "compare"
+  }
+ },
+ "usestate-vs-useref": {
+  "topics": {
+   "Module-level variables and SSR": "outside|module",
+   "Lazy init of a ref": "=== null|only once",
+   "Previous value pattern": "previous",
+   "Callback refs": "function as a ref|callback ref",
+   "Strict Mode double refs": "strict"
+  },
+  "gaps": {
+   "useImperativeHandle": "useImperativeHandle"
+  }
+ },
+ "what-causes-rerender": {
+  "topics": {
+   "children trick": "children",
+   "useSyncExternalStore": "external|store",
+   "Batching": "batch|together",
+   "Bail out in detail": "Object\\.is",
+   "key change remounts": "key",
+   "React Compiler": "compiler"
+  },
+  "gaps": {
+   "useMemo/useCallback role": "useCallback|useMemo"
+  }
+ },
+ "controlled-vs-uncontrolled": {
+  "topics": {
+   "Reset with key": "\\bkey\\b",
+   "Radio buttons": "radio",
+   "Textarea and select": "select|textarea",
+   "File input is always uncontrolled": "file",
+   "null as value": "null",
+   "Uncontrolled default change": "defaultValue"
+  },
+  "gaps": {
+   "Validation while typing": "valid"
+  }
+ },
+ "useeffect-deps-cleanup": {
+  "topics": {
+   "Object and function dependencies": "object",
+   "useEffectEvent": "useEffectEvent",
+   "Abort in cleanup": "AbortController",
+   "Infinite loop": "endless|infinite|loop"
+  },
+  "gaps": {
+   "Order of effects parent and child": "child",
+   "useSyncExternalStore instead": "useSyncExternalStore"
+  }
+ },
+ "strictmode-double-effects": {
+  "topics": {
+   "ref callbacks twice": "ref",
+   "Module-level init": "outside|module|once",
+   "useState initialiser twice": "start function|twice",
+   "Activity and why remount matters": "Activity|hidden"
+  },
+  "gaps": {
+   "Idempotent requests": "idempot|same number"
+  }
+ },
+ "memo-usememo-usecallback": {
+  "topics": {
+   "Custom compare function": "comparison of your own|second argument",
+   "Context and memo": "context",
+   "Measuring first": "profiler|measure",
+   "Cost of memo": "cost|costs",
+   "Children break memo": "children",
+   "React Compiler": "compiler",
+   "Stable refs instead": "ref"
+  }
+ },
+ "react-context-rerenders": {
+  "topics": {
+   "Error when the provider is missing": "throw|missing|forgot",
+   "useSyncExternalStore": "useSyncExternalStore|store",
+   "Context selector libraries": "selector",
+   "Nested providers": "several|nested|inner",
+   "Testing with a provider": "test",
+   "Performance numbers": "render"
+  },
+  "gaps": {
+   "Default value": "default"
+  }
+ },
+ "core-web-vitals-lcp-inp-cls": {
+  "topics": {
+   "Four parts of LCP": "four (parts|pieces)|load delay",
+   "Three parts of INP": "three (parts|pieces)|input delay",
+   "What does not count as a shift": "500|after a click",
+   "bfcache": "back",
+   "web-vitals attribution": "attribution",
+   "TBT": "\\bTBT\\b|Total Blocking"
+  },
+  "gaps": {
+   "Session window for CLS": "window",
+   "FCP": "\\bFCP\\b|First Contentful"
+  }
+ },
+ "rules-of-hooks": {
+  "topics": {
+   "How React stores hooks (linked list)": "linked|list",
+   "Conditional use()": "\\buse\\b",
+   "useEffect inside a loop": "loop",
+   "try/catch": "try",
+   "ESLint plugin settings": "eslint|linter",
+   "Class components": "class"
+  }
+ },
+ "stale-closure-countdown": {
+  "topics": {
+   "setTimeout chain instead": "setTimeout",
+   "useReducer solution": "useReducer|dispatch",
+   "Page in the background": "background|hidden",
+   "Date-based countdown": "Date\\.now|performance|clock",
+   "Strict Mode": "strict"
+  }
+ },
+ "fix-fetch-race": {
+  "topics": {
+   "Counter of requests": "number|counter|id",
+   "React Query": "query|library",
+   "Error of an old request": "error",
+   "isLoading race": "loading",
+   "Debounce does not repair it": "debounce"
+  }
+ },
+ "custom-hooks-debounce-fetch": {
+  "topics": {
+   "Cancel on unmount": "abort|cleanup",
+   "Refetch and cache limits": "cache",
+   "useSWR/TanStack": "query|SWR|library",
+   "Generic types": "type|<T>",
+   "Sharing between components": "two|separate|own copy"
+  },
+  "gaps": {
+   "SSR": "server"
+  }
+ },
+ "refactor-form-usereducer": {
+  "topics": {
+   "Immer": "immer",
+   "Lazy initialiser": "third|start value with a function",
+   "Exhaustive switch": "switch|default",
+   "Async in reducers is forbidden": "pure|fetch",
+   "useActionState": "useActionState",
+   "Testing a reducer": "test",
+   "Validation per field": "error|valid"
+  }
+ },
+ "split-state-dispatch-context": {
+  "topics": {
+   "useContextSelector or store": "selector|store",
+   "Default value guard": "null|throw",
+   "useReducer with it": "useReducer|dispatch",
+   "Measuring with the profiler": "profiler",
+   "Nested provider order": "order|inside"
+  }
+ },
+ "tabs-compound-components": {
+  "topics": {
+   "cloneElement and its limits": "cloneElement",
+   "Polymorphic parts": "asChild|\\bas\\b",
+   "Unique ids": "useId",
+   "Slots by type": "type|slot",
+   "Focus on panel": "panel",
+   "Warning when used outside": "throw|outside",
+   "TypeScript for parts": "type"
+  }
+ },
+ "uselayouteffect-tooltip-flicker": {
+  "topics": {
+   "Anchor positioning": "anchor",
+   "SSR warning": "server",
+   "Order of layout effects": "before",
+   "Ref callback measuring": "ref",
+   "Floating UI": "floating|library"
+  },
+  "gaps": {
+   "ResizeObserver": "ResizeObserver"
+  }
+ },
+ "error-boundaries-suspense": {
+  "topics": {
+   "getDerivedStateFromError and componentDidCatch": "getDerivedStateFromError|componentDidCatch",
+   "SuspenseList or order": "order|together",
+   "Errors in events and async": "event|click",
+   "Placement levels": "whole page|around|level"
+  },
+  "gaps": {
+   "onCaughtError, onUncaughtError": "onCaughtError|onUncaughtError"
+  }
+ },
+ "react-lazy-code-splitting": {
+  "topics": {
+   "Prefetch and modulepreload": "prefetch|preload",
+   "Named exports": "default",
+   "Bundle analysis": "report|analy",
+   "Version check after release": "reload|version",
+   "CSS splitting": "css",
+   "Webpack or Vite chunk names": "chunk"
+  }
+ },
+ "virtualisation": {
+  "topics": {
+   "Windowing libraries": "TanStack Virtual|react-window|library",
+   "Dynamic height measuring": "measure|estimate",
+   "Accessibility (aria-rowcount)": "aria-",
+   "Find in page": "Ctrl|search|find",
+   "Keyboard focus": "focus",
+   "Server pagination": "page|portion"
+  },
+  "gaps": {
+   "Sticky headers": "sticky"
+  }
+ },
+ "react-profiler-slow-device-list": {
+  "topics": {
+   "Performance panel of Chrome": "performance",
+   "CPU throttling": "slow|throttl",
+   "Interactions and commits": "commit",
+   "why-did-you-render": "why",
+   "Component names in builds": "profiling"
+  }
+ },
+ "catalog-5000-dom-gpu-heap": {
+  "topics": {
+   "AVIF/WebP": "AVIF|WebP",
+   "content-visibility": "content-visibility",
+   "Tools: Layers, Memory, Performance monitor": "layers|memory",
+   "Pagination or load more": "page|portion"
+  },
+  "gaps": {
+   "Object pooling / cache limits": "limit|cache"
+  }
+ },
+ "inp-5000-filter-optimization": {
+  "topics": {
+   "Web worker": "worker",
+   "Index / trie / server search": "server|index",
+   "Input delay sources": "wait",
+   "Layout size of the list": "draw|layout",
+   "LoAF API": "long animation|LoAF|script"
+  },
+  "gaps": {
+   "content-visibility": "content-visibility"
+  }
+ },
+ "cls-regression-nextjs-catalog": {
+  "topics": {
+   "font size-adjust": "size-adjust|fallback font",
+   "min-height for ads": "reserve|height",
+   "transform animation": "transform",
+   "Layout Instability API": "layout-shift|PerformanceObserver",
+   "Bisect the release": "release|deploy|before"
+  }
+ },
+ "lcp-38s-nextjs-pdp": {
+  "topics": {
+   "Server caching": "cache",
+   "Preconnect to image host": "preconnect",
+   "image formats": "AVIF|WebP",
+   "Priority of other images": "lazy"
+  },
+  "gaps": {
+   "Fonts": "font",
+   "Speculation / prefetch": "prefetch|navigation",
+   "CDN region": "CDN|near"
+  }
+ },
+ "tame-third-party-scripts": {
+  "topics": {
+   "async, defer and dynamic load": "defer",
+   "Partytown": "partytown|worker",
+   "Consent mode": "consent",
+   "Long animation frames attribution": "long animation|LoAF",
+   "Contract / ownership list": "owner|list"
+  },
+  "gaps": {
+   "SRI and CSP": "CSP|integrity",
+   "Resource hints": "preconnect"
+  }
+ },
+ "memory-leak-8hr-retail-session": {
+  "topics": {
+   "Timers and sockets": "interval|socket",
+   "Heap limits and crash signs": "limit|crash",
+   "Restart plan": "reload|restart",
+   "Redux/Query cache growth": "cache"
+  },
+  "gaps": {
+   "measureUserAgentSpecificMemory": "measureUserAgent|performance\\.memory",
+   "DOM node count": "node"
+  }
+ },
+ "zustand-rerender-storm": {
+  "topics": {
+   "Equality function": "equal",
+   "Actions outside of the store": "action",
+   "useDeferredValue": "useDeferredValue|deferred",
+   "Batching with rAF": "requestAnimationFrame|frame"
+  },
+  "gaps": {
+   "persist and devtools middleware": "persist|devtools",
+   "Atom stores (Jotai)": "jotai|atom"
+  }
+ },
+ "zustand-cross-user-ssr-leak": {
+  "topics": {
+   "cache()": "cache",
+   "HTTP caching of personal pages": "no-store|cache",
+   "Detecting it in tests": "test",
+   "Redux and Query clients": "query|redux"
+  },
+  "gaps": {
+   "AsyncLocalStorage": "AsyncLocalStorage",
+   "persist and logout": "logout|sign"
+  }
+ },
+ "tanstack-query-mfe": {
+  "topics": {
+   "refetchOnWindowFocus": "focus",
+   "Mutations across teams": "mutation|invalidate",
+   "Version of the library": "version"
+  },
+  "gaps": {
+   "Devtools": "devtools",
+   "Persisting": "persist"
+  }
+ },
+ "hydration-mismatch-production": {
+  "topics": {
+   "useSyncExternalStore server value": "useSyncExternalStore|getServerSnapshot",
+   "next/dynamic ssr: false": "ssr: false|dynamic",
+   "HTML minifiers/CDN changes": "CDN|minif",
+   "onRecoverableError": "onRecoverableError",
+   "useId": "useId",
+   "Error text of React": "text content|did not match|message"
+  }
+ },
+ "use-client-bundle-bloat": {
+  "topics": {
+   "Bundle analyzer": "analy",
+   "next/dynamic": "dynamic",
+   "Server-only packages": "server-only",
+   "Context providers": "provider",
+   "Third-party packages without directive": "package|library",
+   "Payload size check": "payload|size"
+  }
+ },
+ "instant-back-forward": {
+  "topics": {
+   "View Transitions": "view transition|animated",
+   "scrollRestoration": "scroll",
+   "loading.tsx": "loading",
+   "Cache-Control no-store": "no-store",
+   "WebSocket reconnect": "socket",
+   "Testing in DevTools": "devtools|test"
+  },
+  "gaps": {
+   "Speculation Rules": "speculation"
+  }
+ },
+ "gssp-to-app-router": {
+  "topics": {
+   "notFound and redirect": "notFound|redirect",
+   "Middleware/proxy": "proxy|middleware",
+   "Client data fetching": "client|query"
+  },
+  "gaps": {
+   "getStaticProps, ISR and paths": "getStaticProps",
+   "Route handlers for API": "route handler|/api"
+  }
+ },
+ "optimistic-add-to-cart-server-actions": {
+  "topics": {
+   "useOptimistic details": "useOptimistic",
+   "Unique constraint / database": "database|unique",
+   "Offline": "offline|network"
+  },
+  "gaps": {
+   "Security: price on server": "price",
+   "Rate limits": "rate|limit"
+  }
+ },
+ "lighthouse-ci-pipeline": {
+  "topics": {
+   "Lighthouse user flows": "flow",
+   "Running on preview URLs": "preview|url",
+   "Server for reports": "report|server",
+   "Budgets file": "budget",
+   "Device and network profile": "throttl|slow|phone",
+   "Trend over time": "trend|history|week"
+  }
+ },
+ "state": {
+  "topics": {
+   "Closure explanation": "closure|snapshot|picture|own values",
+   "useReducer": "useReducer",
+   "State in refs": "\\bref\\b",
+   "Functions stored in state": "function",
+   "Reading after await": "await|wait",
+   "Object updates": "\\.\\.\\."
+  }
+ },
+ "use-transition-deferred": {
+  "topics": {
+   "Transition with async functions": "async|await",
+   "Suspense and transitions": "suspense",
+   "Priorities (lanes)": "lane|urgent",
+   "Time slicing": "slice|piece|5 ms",
+   "Lists and memo": "memo"
+  },
+  "gaps": {
+   "useOptimistic": "useOptimistic"
+  }
+ },
+ "use-hook-suspense": {
+  "topics": {
+   "SSR of promise data": "server",
+   "preload pattern": "start|begin",
+   "Error boundary": "error",
+   "Suspense waterfalls": "waterfall|one after",
+   "React cache()": "cache"
+  }
+ },
+ "react19-forms-actions": {
+  "topics": {
+   "useOptimistic rollback": "back|failed",
+   "Server validation": "server|valid",
+   "requestFormReset": "requestFormReset|reset",
+   "action on button (formAction)": "formAction"
+  },
+  "gaps": {
+   "permalink argument": "permalink"
+  }
+ },
+ "server-vs-client-components": {
+  "topics": {
+   "What cannot be passed": "function|serialis",
+   "Shared components": "both",
+   "Async components": "async",
+   "Third-party widgets": "library|package",
+   "Environment variables": "environment|secret|key"
+  },
+  "gaps": {
+   "client-only": "client-only"
+  }
+ },
+ "choosing-state-management": {
+  "topics": {
+   "Signals explained": "signal",
+   "XState": "xstate|state machine",
+   "SSR risk": "server",
+   "Forms": "form"
+  },
+  "gaps": {
+   "useSyncExternalStore": "useSyncExternalStore",
+   "Recoil/Jotai atoms": "jotai|atom",
+   "Persistence": "persist|storage"
+  }
+ },
+ "react-19-2-activity-compiler": {
+  "topics": {
+   "\"use no memo\"": "use no memo",
+   "ESLint rules for compiler": "eslint|linter",
+   "Ref rules during render": "ref",
+   "Batching Suspense reveals": "suspense"
+  },
+  "gaps": {
+   "cacheSignal and performance tracks": "cacheSignal|performance track",
+   "Partial pre-rendering (resume)": "resume|prerender"
+  }
+ },
+ "nextjs-from-zero": {
+  "topics": {
+   "next/link and next/image": "next/link|<Link|Image",
+   "not-found and error files": "not-found|error",
+   "route.ts API": "route\\.ts|route handler",
+   "Metadata": "metadata",
+   "Dynamic params": "\\["
+  },
+  "gaps": {
+   "generateStaticParams": "generateStaticParams",
+   "Middleware/proxy": "proxy|middleware",
+   "Catch-all and groups": "\\.\\.\\.|group",
+   "template.js": "template"
+  }
+ },
+ "rendering-modes": {
+  "topics": {
+   "Cost comparison": "cost|money",
+   "Cache headers behind it": "s-maxage|cache-control",
+   "Hydration cost": "hydrat"
+  },
+  "gaps": {
+   "TTFB and LCP effects": "TTFB|LCP",
+   "Partial Prerendering": "partial|parts|PPR",
+   "Edge or Node runtime": "edge",
+   "Draft mode": "draft|preview"
+  }
+ },
+ "app-router-rendering": {
+  "topics": {
+   "draftMode and headers()": "headers\\(|cookies\\(",
+   "unstable_noStore/connection": "connection",
+   "Route segment config": "revalidate|dynamic =",
+   "Error files": "error"
+  },
+  "gaps": {
+   "generateStaticParams": "generateStaticParams"
+  }
+ },
+ "routing-and-proxy": {
+  "topics": {
+   "useRouter, useParams, useSearchParams": "useRouter|useSearchParams|useParams",
+   "i18n routing": "language|locale",
+   "Middleware matcher": "matcher",
+   "Rewrites to other apps": "rewrite",
+   "permanentRedirect codes 307/308": "30[78]"
+  }
+ },
+ "server-actions-route-handlers": {
+  "topics": {
+   "Rate limiting": "limit",
+   "Upload size": "size|MB",
+   "Streaming a response": "stream",
+   "Caching of GET handlers": "cache",
+   "Revalidate": "revalidate",
+   "Zod validation": "zod|safeParse"
+  },
+  "gaps": {
+   "after()": "after\\("
+  }
+ },
+ "seo-metadata-assets": {
+  "topics": {
+   "robots file": "robots",
+   "JSON-LD": "json-ld|structured",
+   "next/font": "next/font",
+   "next/script strategies": "afterInteractive|strategy|beforeInteractive",
+   "Image sizes": "sizes",
+   "Pagination and canonical": "canonical"
+  },
+  "gaps": {
+   "Core Web Vitals link": "vitals|LCP"
+  }
+ },
+ "caching-revalidation-next16": {
+  "topics": {
+   "Request memoisation": "same request|memo|once per",
+   "updateTag, refresh": "updateTag|refresh",
+   "Router cache on the client": "router|browser",
+   "Cache key parts": "key|argument",
+   "Cache handlers (Redis)": "redis|common|shared",
+   "Debugging hits": "log|header|debug"
+  },
+  "gaps": {
+   "unstable_cache": "unstable_cache"
+  }
+ },
+ "auth-security-nextjs": {
+  "topics": {
+   "CSRF for route handlers": "csrf|origin",
+   "Rotation and expiry": "expire|renew|rotat",
+   "Passwords hashing": "hash",
+   "Role checks": "role"
+  },
+  "gaps": {
+   "OAuth flow": "oauth|sign-in service|google",
+   "CSP and headers": "CSP|content security",
+   "Rate limit logins": "limit|attempt"
+  }
+ },
+ "nextjs-production": {
+  "topics": {
+   "Caching with several servers": "common cache|redis|shared",
+   "Health checks": "health",
+   "Static export limits": "export",
+   "Zero-downtime steps": "two versions|rolling",
+   "Docker image steps": "docker|container"
+  },
+  "gaps": {
+   "Env variables at run time": "environment|run time",
+   "Logging and tracing (OpenTelemetry)": "opentelemetry|trace"
+  }
+ },
+ "unknown": {
+  "topics": {
+   "void compared": "\\bvoid\\b",
+   "object and {}": "\\{\\}",
+   "JSON.parse returns any": "JSON\\.parse",
+   "Zod at the border": "zod|schema",
+   "noImplicitAny": "noImplicitAny|strict"
+  },
+  "gaps": {
+   "Record<string, unknown>": "Record<string, unknown>",
+   "Assertion functions (asserts)": "asserts"
+  }
+ },
+ "ts-narrowing-unions": {
+  "topics": {
+   "instanceof and in": "instanceof",
+   "Array.isArray and filter(Boolean)": "filter",
+   "satisfies never": "satisfies",
+   "Optional discriminants": "optional",
+   "Control flow after await or callbacks": "callback|later"
+  },
+  "gaps": {
+   "Assertion functions": "asserts",
+   "Tagged errors (Result type)": "result|ok: true"
+  }
+ },
+ "ts-types-from-values": {
+  "topics": {
+   "Enum compared": "enum",
+   "const type parameters": "const T",
+   "Readonly arrays": "readonly",
+   "as const for tuples": "tuple|\\[number\\]"
+  },
+  "gaps": {
+   "Template literal types": "template",
+   "ReturnType of functions": "ReturnType",
+   "Mapped from values": "\\bin keyof|mapped|\\[K in"
+  }
+ },
+ "ts-typing-react": {
+  "topics": {
+   "Event types": "ChangeEvent|event",
+   "useRef types": "useRef",
+   "useReducer types": "useReducer|reducer",
+   "Context types": "createContext|context",
+   "Children types": "ReactNode",
+   "as const tuple": "as const",
+   "forwardRef generics": "forwardRef",
+   "Refs as props": "ref"
+  },
+  "gaps": {
+   "Styles (CSSProperties)": "CSSProperties"
+  }
+ },
+ "ts-branded-zod": {
+  "topics": {
+   "Transform, refine, preprocess": "refine|transform",
+   "Error formatting": "flatten|issues|message",
+   "Environment check": "environment|env",
+   "Form use (react-hook-form)": "form",
+   "OpenAPI codegen": "openapi|generat",
+   "Zod versions and size": "size|mini|version|valibot"
+  },
+  "gaps": {
+   "Nested and union schemas": "union"
+  }
+ },
+ "ts-conditional-mapped-types": {
+  "topics": {
+   "Awaited and recursion": "Awaited|recurs",
+   "Distribution switched off": "\\[T\\]",
+   "DeepReadonly/DeepPartial": "Deep",
+   "Variadic tuples": "tuple|\\.\\.\\.",
+   "Type-level tests": "Equal",
+   "Inference sites": "infer",
+   "Compiler limits": "deep|limit"
+  }
+ },
+ "semantic-html-landmarks": {
+  "topics": {
+   "h1 to h6 order": "heading|h1",
+   "Lists, tables, forms": "<ul|list|table",
+   "disabled buttons": "disabled",
+   "aria-label on nav": "aria-label",
+   "aside, footer, header rules": "<aside|<header"
+  },
+  "gaps": {
+   "details and dialog": "<details|<dialog",
+   "figure, time, address": "<figure|<time|<address"
+  }
+ },
+ "box-model": {
+  "topics": {
+   "box-shadow": "shadow",
+   "Inline elements and boxes": "inline",
+   "Scrollbar width": "scrollbar",
+   "Logical sizes": "inline-size|names without",
+   "aspect-ratio": "aspect-ratio",
+   "getBoundingClientRect": "getBoundingClientRect",
+   "min and max width": "max-width",
+   "Block formatting context": "formatting context|flow-root"
+  },
+  "gaps": {
+   "Negative margins": "negative"
+  }
+ },
+ "specificity": {
+  "topics": {
+   "Source order": "order|later",
+   "Inline styles": "inline|style=",
+   "Greyed-out properties": "grey|gray|pale|crossed",
+   "z-index and context": "z-index",
+   "Media query not matching": "media",
+   "Shadow DOM": "shadow",
+   "Cached old CSS": "cache|empty"
+  }
+ },
+ "specificity-calculation": {
+  "topics": {
+   "Universal selector and inheritance": "\\*|inherit",
+   "Inline style and !important": "!important",
+   "Layers": "layer",
+   "Cascade order": "cascade",
+   "Pseudo-element count": "pseudo-element|::"
+  }
+ },
+ "flexbox-grid-centering": {
+  "topics": {
+   "place-items": "place-items",
+   "grid auto-fit and minmax": "auto-fit|minmax",
+   "Inline centring (text-align)": "text-align",
+   "Absolute centring": "absolute",
+   "flex-wrap": "wrap",
+   "order property": "order"
+  },
+  "gaps": {
+   "align-content": "align-content"
+  }
+ },
+ "mobile-first-media-queries": {
+  "topics": {
+   "Range syntax": "<=|width >",
+   "prefers-reduced-motion": "reduced-motion",
+   "hover and pointer": "hover|pointer",
+   "dvh, svh": "dvh|svh",
+   "Breakpoint numbers": "48rem|breakpoint",
+   "User zoom": "zoom",
+   "resolution/DPR": "srcset|pixel"
+  },
+  "gaps": {
+   "Print styles": "print"
+  }
+ },
+ "flex-grid-overflow-debugging": {
+  "topics": {
+   "min-width: 0": "min-width: 0",
+   "overflow: clip": "clip",
+   "Sticky broken by overflow": "sticky",
+   "100vw": "100vw",
+   "DevTools badge": "badge|developer tools|outline",
+   "Images max-width": "max-width",
+   "word-break and hyphens": "overflow-wrap|hyphens",
+   "Tables and pre": "table|pre"
+  }
+ },
+ "z-index-stacking-contexts": {
+  "topics": {
+   "Portals in React": "portal",
+   "Flex and grid children": "flex|grid",
+   "Popover and dialog": "popover|dialog",
+   "3D view / layers panel": "layers|devtools|developer tools",
+   "will-change and contain": "will-change|contain",
+   "position: fixed trapped": "fixed"
+  }
+ },
+ "container-queries-product-card": {
+  "topics": {
+   "Container name": "container-name|name",
+   "Fallback for old browsers": "old|@supports|support",
+   "Height queries (size)": "size|height",
+   "Style queries": "style\\(",
+   "Container units": "cqi|cqw",
+   "Containment side effects": "contain"
+  }
+ },
+ "reflow-repaint-composite": {
+  "topics": {
+   "will-change": "will-change",
+   "requestAnimationFrame": "requestAnimationFrame",
+   "Read list of properties": "offsetHeight|offsetWidth",
+   "FLIP": "FLIP",
+   "Style recalculation": "style",
+   "INP link": "INP"
+  },
+  "gaps": {
+   "contain": "contain",
+   "Virtualising": "visible|fewer"
+  }
+ },
+ "keyboard-navigation-focus": {
+  "topics": {
+   "Focus trap in dialogs": "trap|dialog",
+   "Focus after route change": "route|page change|new page",
+   "Focus size and contrast (WCAG)": "WCAG|contrast|2 pixel|2px",
+   "scroll-padding for sticky headers": "scroll-margin|scroll-padding|cover",
+   "Hidden and inert content": "inert|hidden"
+  },
+  "gaps": {
+   "accesskey and shortcuts": "shortcut|accesskey"
+  }
+ },
+ "cascade-layers-third-party": {
+  "topics": {
+   "@import with layer()": "@import",
+   "revert-layer": "revert-layer",
+   "Anonymous layers": "name",
+   "@scope": "@scope",
+   "Tailwind and layers": "tailwind|utilit",
+   "DevTools view": "devtools|developer tools"
+  }
+ },
+ "flex-sizing-intrinsic-subgrid": {
+  "topics": {
+   "flex shorthand values": "flex: 1|flex: 0|flex: auto",
+   "auto margins": "auto",
+   "aspect-ratio and images": "image|picture",
+   "Percent sizes": "percent|%",
+   "gap in the sum": "gap",
+   "Step by step sum": "="
+  },
+  "gaps": {
+   "minmax(0, 1fr)": "minmax\\(0"
+  }
+ },
+ "fluid-typography-clamp": {
+  "topics": {
+   "Line length (ch)": "\\bch\\b|characters",
+   "line-height and spacing": "line-height|spacing",
+   "Container units": "cqi",
+   "Browser font setting": "setting|default",
+   "Tool or function to compute": "function|tool",
+   "min() and max()": "\\bmin\\(|\\bmax\\(",
+   "Testing at 200%": "200"
+  }
+ },
+ "gpu-layers-will-change-containment": {
+  "topics": {
+   "contain values one by one": "contain:",
+   "contain-intrinsic-size": "intrinsic",
+   "Texture memory sum": "MB|bytes",
+   "isolation": "isolation",
+   "Animations that never end": "always|endless|finish",
+   "Hit testing / events": "event|click"
+  },
+  "gaps": {
+   "View transitions": "view transition"
+  }
+ },
+ "accessible-modal-dialog-element": {
+  "topics": {
+   "cancel event and Escape": "cancel|Escape",
+   "closedby": "closedby",
+   "Scroll lock": "scroll",
+   "form method=\"dialog\"": "method=\"dialog\"",
+   "Autofocus": "autofocus",
+   "Nested dialogs": "several|second|two",
+   "Top layer order": "top layer"
+  },
+  "gaps": {
+   "Alertdialog role": "alertdialog"
+  }
+ },
+ "counter-quantity-stepper": {
+  "topics": {
+   "aria-valuenow and spinbutton": "aria-valuenow|spinbutton",
+   "Mobile keyboard": "inputmode",
+   "Form name and submit": "name=|form",
+   "Long press": "hold",
+   "Decimals": "decimal|0\\.1"
+  }
+ },
+ "toggle-switch": {
+  "topics": {
+   "Checkbox version": "checkbox",
+   "Loading and rollback": "back|fail",
+   "Focus style": "focus",
+   "Label placement": "label",
+   "Forms value": "form|value"
+  },
+  "gaps": {
+   "Right to left": "right to left|rtl",
+   "Indeterminate": "indeterminate|mixed"
+  }
+ },
+ "textarea-character-counter": {
+  "topics": {
+   "maxLength counts UTF-16": "code unit|UTF-16",
+   "Auto-grow (field-sizing)": "field-sizing|grow",
+   "Paste cut": "paste",
+   "Server counting rule": "server",
+   "bytes": "byte",
+   "Debounced announcement": "aria-live|live"
+  }
+ },
+ "progress-bar": {
+  "topics": {
+   "progress element": "<progress",
+   "meter compared": "<meter|meter",
+   "Upload and download progress": "upload|download",
+   "Steps progress": "step|file",
+   "Reduced motion": "reduced|motion"
+  },
+  "gaps": {
+   "aria-valuetext": "aria-valuetext"
+  }
+ },
+ "traffic-light": {
+  "topics": {
+   "Clean-up of timers": "clearTimeout|cleanup",
+   "Pause keeps rest time": "remaining|rest",
+   "useReducer or machine": "reducer|machine",
+   "Config from props": "props|config",
+   "Background tab": "background|hidden|tab",
+   "Accessibility text": "aria|text",
+   "Several lights": "two|several"
+  }
+ },
+ "password-field": {
+  "topics": {
+   "zxcvbn": "zxcvbn|strength",
+   "Autocomplete values": "new-password|current-password",
+   "HTTPS and hashing": "hash",
+   "Allow paste": "paste",
+   "Length limits": "64|15|long",
+   "Passkeys": "passkey"
+  },
+  "gaps": {
+   "Caps lock hint": "caps lock|getModifierState"
+  }
+ },
+ "accordion": {
+  "topics": {
+   "Only one open (name on details)": "name=",
+   "Deep link": "hash|link",
+   "Lazy content": "hidden=\"until-found|until-found|lazy|only when",
+   "Animating height": "height|grid-template-rows|interpolate-size",
+   "Heading levels": "heading|h3",
+   "Reusable API": "children|parent|onChange"
+  }
+ },
+ "tabs-widget": {
+  "topics": {
+   "Overflow of tabs": "scroll|too many|narrow",
+   "URL sync": "address|URL|query",
+   "Lazy panels": "lazy|only when|unmount",
+   "Vertical": "vertical|below"
+  },
+  "gaps": {
+   "Deletable tabs": "delet"
+  }
+ },
+ "todo-list": {
+  "topics": {
+   "Drag to reorder": "drag|order",
+   "Optimistic sync": "server|optimistic",
+   "Storage errors": "try|JSON",
+   "Editing keys (Enter, Escape)": "Escape",
+   "Live message": "aria-live|live",
+   "Unique ids": "randomUUID|id",
+   "Filters": "filter",
+   "storage event": "storage"
+  }
+ },
+ "stopwatch-laps": {
+  "topics": {
+   "visibilitychange": "visibility|background",
+   "Persist on reload": "reload|localStorage",
+   "Formatting with padStart": "padStart",
+   "Best and worst lap": "fast|slow|best",
+   "Keyboard shortcuts": "key|space",
+   "Live region restraint": "aria|screen reader"
+  }
+ },
+ "autocomplete-build": {
+  "topics": {
+   "Cache of answers": "remember|cache",
+   "Error and empty state": "empty|error",
+   "Highlight match": "highlight|<mark",
+   "Minimum length": "at least|2 characters|minimum",
+   "Virtual list": "thousand|10,000|virtual",
+   "IME": "composition|composing|several key"
+  },
+  "gaps": {
+   "Recent searches": "recent"
+  }
+ },
+ "dropdown-menu-button": {
+  "topics": {
+   "Collision handling": "cut off|flip",
+   "Focus returns": "back",
+   "Typing ahead": "type-ahead|letter",
+   "Submenus": "submenu",
+   "Checkbox items": "menuitemcheckbox|tick",
+   "Portal or popover": "popover"
+  },
+  "gaps": {
+   "Context menu": "right-click|context menu"
+  }
+ },
+ "tooltip": {
+  "topics": {
+   "Toggletip and touch": "touch|finger|phone",
+   "Safe triangle / hoverable": "move the mouse|onto the|hover",
+   "aria-describedby": "aria-describedby",
+   "Anchor positioning": "anchor",
+   "Hide on scroll": "scroll",
+   "Portal": "portal|top layer|popover"
+  }
+ },
+ "pagination-ellipsis": {
+  "topics": {
+   "Page size choice": "per page|size",
+   "Clamp of wrong pages": "clamp|too large|999",
+   "Loading state": "load",
+   "Total unknown": "unknown|no page numbers"
+  },
+  "gaps": {
+   "Mobile version": "phone|narrow"
+  }
+ },
+ "countdown-timer": {
+  "topics": {
+   "Pause and resume": "pause",
+   "Days and time zones": "day|zone",
+   "Server time offset": "offset|server",
+   "Notifications at the end": "notif|sound",
+   "Testing": "fake|test"
+  },
+  "gaps": {
+   "Shared ticker": "one timer|shared"
+  }
+ },
+ "otp-input": {
+  "topics": {
+   "autocomplete=\"one-time-code\"": "one-time-code",
+   "WebOTP": "WebOTP|OTPCredential",
+   "Error state and clear": "wrong|error",
+   "Letters allowed": "letter",
+   "Accessibility labels": "label|legend",
+   "Expiry timer": "expire|again|seconds"
+  },
+  "gaps": {
+   "Auto submit": "submit"
+  }
+ },
+ "tags-chips-input": {
+  "topics": {
+   "Suggestions": "suggest",
+   "Backspace rule": "backspace",
+   "Pasting many": "paste",
+   "Email check": "@",
+   "Maximum number": "at most|maximum|limit|20",
+   "Live messages": "live|role="
+  },
+  "gaps": {
+   "Drag to order": "drag"
+  }
+ },
+ "image-carousel": {
+  "topics": {
+   "aria-roledescription": "roledescription",
+   "Scroll snap version": "scroll-snap",
+   "Preload next": "next",
+   "Pause on focus/hover": "hover|focus",
+   "Dots navigation": "dot|tab",
+   "Keyboard arrows": "arrow",
+   "Reduced motion": "motion"
+  },
+  "gaps": {
+   "Lazy images": "lazy"
+  }
+ },
+ "multi-step-form-wizard": {
+  "topics": {
+   "Schema validation": "schema|zod",
+   "URL step": "address|URL",
+   "Back button": "popstate|Back",
+   "Server errors": "server",
+   "Focus on heading": "focus",
+   "Progress indicator": "step 2|of 4|progress",
+   "Leaving warning": "beforeunload|leave"
+  }
+ },
+ "nested-checkbox-tree": {
+  "topics": {
+   "Tree role and keyboard": "role=\"tree\"|arrow|treeitem",
+   "Search in tree": "search|filter",
+   "Counts per folder": "count|number",
+   "Form values": "form|name",
+   "Memo for speed": "memo|slow|large"
+  },
+  "gaps": {
+   "Lazy loaded children": "load"
+  }
+ },
+ "tic-tac-toe-nxn": {
+  "topics": {
+   "K in a row": "in a row",
+   "Computer opponent": "computer",
+   "Persist and share": "save",
+   "Test all cases": "test",
+   "Grid roles": "role=\"grid\"|grid",
+   "Reducer version": "reducer",
+   "Undo and future moves": "slice|back"
+  }
+ },
+ "star-rating": {
+  "topics": {
+   "Clear value": "take|back|0",
+   "Half star math": "half|0\\.5",
+   "Read-only version": "read|average",
+   "Required and errors": "required",
+   "Touch": "touch|finger|target",
+   "Icon rendering": "svg|★|clip|width"
+  }
+ },
+ "accessible-modal-component": {
+  "topics": {
+   "Focus return": "return|back",
+   "Route-based modal": "route|address|back button",
+   "Portal": "portal|top layer",
+   "Confirm helper": "confirm|promise",
+   "Scroll lock with scrollbar": "scrollbar|scroll",
+   "Close animation": "animat|softly|transition",
+   "Testing": "test|jsdom"
+  }
+ },
+ "toast-notification-system": {
+  "topics": {
+   "Position and stacking": "position|bottom|corner",
+   "Focus and F6 shortcut": "F6|focus",
+   "Limits and grouping": "at most|group|duplicate",
+   "SSR": "server",
+   "Exit animation": "animat|softly|disappear"
+  },
+  "gaps": {
+   "Swipe to dismiss": "swipe",
+   "Promise toasts": "promise|loading"
+  }
+ },
+ "infinite-scroll-feed": {
+  "topics": {
+   "Virtualisation": "virtual|thousand",
+   "Restoring scroll": "restor|back",
+   "Error and retry": "again|error",
+   "Abort on unmount": "abort|disconnect",
+   "Footer reachable": "footer|button",
+   "Prefetch distance": "rootMargin",
+   "Pull to refresh": "refresh|new"
+  }
+ },
+ "virtualized-list-dynamic-heights": {
+  "topics": {
+   "Fenwick tree": "fenwick|tree",
+   "scrollToIndex": "scrollTo|jump",
+   "Libraries": "TanStack|library",
+   "Resize of width": "width|resize",
+   "Sticky group headers": "sticky",
+   "content-visibility": "content-visibility"
+  },
+  "gaps": {
+   "Horizontal/grid": "horizontal|grid|column"
+  }
+ },
+ "data-table": {
+  "topics": {
+   "Column resize and order": "resize|column",
+   "Sticky header": "sticky",
+   "Virtual rows": "virtual|many rows",
+   "Export CSV": "CSV|export",
+   "Multi-sort": "second|several columns|two columns",
+   "Filter per column": "filter",
+   "Empty and loading": "empty|load"
+  },
+  "gaps": {
+   "Editable cells": "edit"
+  }
+ },
+ "nested-comments": {
+  "topics": {
+   "Pagination of replies": "load|page|more",
+   "Realtime merge": "live|socket|other people",
+   "Permissions": "right|owner|allowed",
+   "Votes": "vote|like|best",
+   "Optimistic ids": "id|key",
+   "Virtualising": "thousand|virtual"
+  },
+  "gaps": {
+   "Mentions and formatting": "mention|markdown"
+  }
+ },
+ "file-uploader": {
+  "topics": {
+   "Image previews (createObjectURL)": "createObjectURL|preview",
+   "Chunked upload": "chunk|piece|large",
+   "Retry with backoff": "again|backoff",
+   "Total progress": "total|all files"
+  },
+  "gaps": {
+   "Folder upload": "folder|webkitdirectory",
+   "Paste to upload": "paste"
+  }
+ },
+ "kanban-board": {
+  "topics": {
+   "Fractional indexing": "fraction|between",
+   "dnd-kit": "dnd-kit|dnd|library",
+   "Auto scroll near the edge": "edge|scroll",
+   "HTML5 drag API": "HTML5|draggable|dragstart",
+   "Columns move": "column",
+   "Undo": "back|undo",
+   "Limit per column": "limit"
+  }
+ },
+ "two-sum": {
+  "topics": {
+   "Space cost": "memory|space",
+   "Brute force code": "brute",
+   "Sorted + two pointers": "pointer",
+   "Duplicates": "same|twice|duplicate",
+   "Three sum": "three"
+  }
+ },
+ "lodash-style-helpers": {
+  "topics": {
+   "range and sortBy": "range|sortBy",
+   "intersection and difference": "intersection|difference",
+   "Object.groupBy": "Object\\.groupBy",
+   "Types": "type"
+  },
+  "gaps": {
+   "keyBy, partition, countBy": "keyBy|partition|countBy",
+   "pick and omit": "pick|omit"
+  }
+ },
+ "memoize": {
+  "topics": {
+   "TTL": "TTL|time limit|expire|minutes",
+   "Promise caching and errors": "promise|reject",
+   "WeakMap keys": "WeakMap",
+   "Recursion (fibonacci)": "fib|recurs",
+   "React memo tools": "React|useMemo",
+   "Clearing the cache": "clear|delete",
+   "Test with counter": "count|times"
+  }
+ },
+ "get-set-by-path": {
+  "topics": {
+   "unset and has": "unset|\\bhas\\b",
+   "Array index creation": "array|\\d\\]",
+   "Immer instead": "immer",
+   "Typed paths": "type",
+   "Default only for undefined": "undefined|null"
+  },
+  "gaps": {
+   "Quoted keys": "quote|\\[\""
+  }
+ },
+ "lru-cache": {
+  "topics": {
+   "TTL": "time limit|expire|TTL",
+   "has and peek": "peek|has",
+   "LFU": "LFU",
+   "Size by weight": "size|bytes|weight",
+   "Tests with a simple model": "test",
+   "Pointer diagram / steps": "prev|next"
+  }
+ },
+ "retry-backoff-jitter": {
+  "topics": {
+   "Full and equal jitter": "full|equal|jitter",
+   "Circuit breaker": "circuit",
+   "Retry budget": "budget|too many",
+   "Status table": "429|503",
+   "Total time limit": "total|deadline|limit",
+   "Abortable sleep": "signal",
+   "TanStack Query retry": "query|library"
+  }
+ },
+ "concurrency-promise-pool": {
+  "topics": {
+   "p-limit style": "limit\\(|createLimit",
+   "allSettled variant": "settle",
+   "Abort": "signal|abort",
+   "Progress": "progress|done",
+   "Priority queue": "priority|first",
+   "Batch compare": "group",
+   "Order of results": "order|place"
+  },
+  "gaps": {
+   "Rate limit compared": "per second|rate"
+  }
+ },
+ "calendar-date-picker": {
+  "topics": {
+   "Locale week start": "week|firstDay",
+   "Year and month jumps": "year|month",
+   "Range hover preview": "hover|preview|between",
+   "Disabled dates": "locked|disabled|min",
+   "Typing a date": "type|input",
+   "Screen reader names": "aria|label",
+   "Time zone of today": "today",
+   "Leap years / 31st": "31|leap|28"
+  }
+ },
+ "text-editor-undo-redo": {
+  "topics": {
+   "Grouping by pause": "pause|group|word",
+   "Composite commands": "several|group|together",
+   "Collaborative undo": "several people|own",
+   "Memory limit": "limit|keep",
+   "Redo cleared": "redo",
+   "contentEditable": "contentEditable|beforeinput|inputType",
+   "IME": "composition"
+  }
+ },
+ "resizable-split-pane": {
+  "topics": {
+   "Collapse on double click": "double|collapse|close",
+   "Persisted size": "localStorage|remember",
+   "Min and max": "min",
+   "iframes swallow events": "iframe",
+   "Vertical split": "above|vertical",
+   "Nested panes": "three|nested",
+   "Touch target": "wide|px|finger"
+  },
+  "gaps": {
+   "RTL": "right to left|rtl"
+  }
+ },
+ "file-explorer-tree": {
+  "topics": {
+   "Drag to move": "drag|move",
+   "Multi select": "several|shift",
+   "Cycle check on move": "cycle|into itself|inside itself|own",
+   "Create new file": "new file|create|add",
+   "Virtual rows": "thousand|virtual|visible",
+   "Lazy loading": "load",
+   "Icons and levels": "level|aria-level",
+   "Context menu": "menu"
+  }
+ },
+ "command-palette-cmd-k": {
+  "topics": {
+   "Recent commands": "recent|last used",
+   "Nested pages": "pages",
+   "Shortcuts shown": "shortcut|kbd",
+   "Async results": "server",
+   "Highlight": "highlight|<mark",
+   "Grouping": "group|section|heading",
+   "Focus return": "back|focus"
+  }
+ },
+ "chat-ui-autoscroll-optimistic": {
+  "topics": {
+   "Unread marker and pill": "new messages|button|pill",
+   "Typing indicator": "writing|typing",
+   "Read receipts": "read",
+   "Virtual list": "virtual|long",
+   "Attachments": "file|picture|image",
+   "Date separators": "date|day",
+   "Reactions/edit": "edit|react"
+  }
+ },
+ "design-method": {
+  "topics": {
+   "Rollout and monitoring at the end": "monitor|roll|measure",
+   "Security and privacy": "secur|priva",
+   "Accessibility": "accessib|keyboard",
+   "Performance budget": "budget|KB",
+   "Example answered start to end": "example|minute",
+   "State and cache model": "cache|state",
+   "API design choices": "API|endpoint"
+  }
+ },
+ "design-autocomplete-e2e": {
+  "topics": {
+   "Trie explained with a picture": "trie",
+   "Inverted index / n-gram": "inverted|n-gram|index",
+   "Personal results": "personal|own",
+   "Offensive terms list": "block|bad words|forbid|remove",
+   "Accessibility": "aria|combobox|screen reader|keyboard",
+   "Metrics": "measure|click",
+   "Rate limiting": "limit",
+   "Multi language": "language"
+  }
+ },
+ "design-chat-app": {
+  "topics": {
+   "Presence and typing": "typing|online|writes",
+   "Push notifications": "push|notif",
+   "Search in messages": "search",
+   "Storage schema on device": "IndexedDB",
+   "Media upload": "picture|upload",
+   "Encryption": "encrypt",
+   "Group size fan-out": "group|fan",
+   "Moderation": "block|report|spam"
+  }
+ },
+ "design-realtime-dashboard": {
+  "topics": {
+   "Canvas or SVG": "canvas|svg",
+   "Accessibility of charts": "screen reader|table|colour",
+   "Alerts": "alarm|alert",
+   "Permissions": "permission|allowed|right",
+   "Downsampling": "peak|bucket|sample",
+   "SSE or WebSocket": "SSE|socket"
+  }
+ },
+ "design-offline-first-app": {
+  "topics": {
+   "Background Sync": "background sync|sync event",
+   "Schema migration on device": "version|migrat",
+   "Storage limits and persist()": "persist|quota|space",
+   "Encryption / logout wipe": "sign|logout|wipe|delete",
+   "Conflict UI": "choose|both|show",
+   "Partial sync": "part|only",
+   "Clock problems": "clock|time",
+   "Testing offline": "test"
+  }
+ },
+ "design-video-player-hls": {
+  "topics": {
+   "Captions and audio tracks": "caption|WebVTT|subtitle",
+   "Keyboard shortcuts": "keyboard|space",
+   "Resume position": "resume|where|position",
+   "Thumbnails when seeking": "preview|thumbnail|sprite",
+   "Analytics (QoE)": "stall|measure|start time",
+   "DRM basics": "DRM",
+   "CMAF": "CMAF"
+  }
+ },
+ "design-system-component-library": {
+  "topics": {
+   "Contribution process": "contribut|join|suggest",
+   "Accessibility testing": "accessib|axe",
+   "Storybook docs": "storybook|docs|example",
+   "Release channels": "version|beta|canary",
+   "Visual tests": "picture|visual",
+   "Icons": "icon",
+   "Multi-brand themes": "brand|theme"
+  },
+  "gaps": {
+   "RTL and i18n": "right to left|rtl|language"
+  }
+ },
+ "design-collaborative-editor": {
+  "topics": {
+   "Permissions": "right|permission",
+   "History and versions": "version|history",
+   "Rich text": "format|bold",
+   "Scaling rooms": "reader|room|server",
+   "Yjs/Automerge": "yjs|automerge",
+   "Presence colours": "cursor|colour",
+   "Snapshots and compaction": "snapshot",
+   "Testing convergence": "test|random"
+  }
+ },
+ "critical-rendering-path": {
+  "topics": {
+   "DNS, TCP and TLS": "DNS",
+   "Preload scanner": "scanner|preload",
+   "async and defer": "async",
+   "Fonts": "font",
+   "HTTP/2 and priorities": "HTTP/2|priorit",
+   "Critical CSS": "critical|inline",
+   "Script waits for CSS": "wait|CSSOM",
+   "@import chains": "@import",
+   "Reflow triggers": "thrash|read",
+   "Layers": "compos"
+  }
+ },
+ "design-csr-ssr-ssg-isr": {
+  "topics": {
+   "Partial prerendering": "partial|part|hole",
+   "Personal data in caches": "personal|private",
+   "Islands and Server Components": "island",
+   "TTFB and LCP table": "TTFB",
+   "Build time limits": "build|long",
+   "Streaming": "stream"
+  },
+  "gaps": {
+   "Cost of server": "cost|money",
+   "Edge rendering": "edge"
+  }
+ },
+ "http-caching-etag": {
+  "topics": {
+   "immutable": "immutable",
+   "s-maxage": "s-maxage",
+   "stale-while-revalidate": "stale-while-revalidate",
+   "private and public": "private",
+   "Heuristic caching": "without a header|guess|heuristic",
+   "Memory and disk cache": "memory|disk",
+   "Cache busting mistakes": "\\?v=|query|hash"
+  },
+  "gaps": {
+   "Strong and weak ETags": "weak|W/",
+   "must-revalidate": "must-revalidate"
+  }
+ },
+ "cdn-cache-key": {
+  "topics": {
+   "Cache-Tag purge": "tag",
+   "Order of query parameters": "order|sort",
+   "Cookies": "cookie",
+   "Image optimisation at the edge": "image|picture"
+  },
+  "gaps": {
+   "stale-if-error": "stale-if-error",
+   "Origin shield": "shield",
+   "Signed URLs": "signed",
+   "Compression": "br\\b|gzip|compress",
+   "Geo and device": "country|device"
+  }
+ },
+ "same-origin-cors": {
+  "topics": {
+   "Simple requests list": "simple",
+   "Access-Control headers table": "Access-Control-Allow-Headers|Access-Control-Allow-Methods",
+   "Max-Age for preflight": "Max-Age",
+   "opaque / no-cors": "no-cors|opaque",
+   "Site or origin": "same site|site",
+   "Local development proxy": "proxy|localhost"
+  },
+  "gaps": {
+   "null origin": "\\bnull\\b",
+   "CORP, COEP, COOP": "CORP|COEP|COOP|Cross-Origin-",
+   "postMessage": "postMessage"
+  }
+ },
+ "browser-storage-options": {
+  "topics": {
+   "Cookie flags": "HttpOnly",
+   "Size limits table": "5 MB|4 KB",
+   "Storage event": "storage event|`storage`",
+   "Private mode": "private|incognito",
+   "Transactions and indexes": "transaction|index",
+   "Encryption is not there": "encrypt|XSS|read",
+   "IndexedDB wrapper": "idb|wrapper|library"
+  },
+  "gaps": {
+   "Partitioning": "partition",
+   "OPFS": "OPFS|file system"
+  }
+ },
+ "rest-vs-graphql-frontend": {
+  "topics": {
+   "Pagination in both": "page|cursor",
+   "Status codes in REST": "status|404",
+   "HTTP verbs": "\\bPOST\\b|\\bPUT\\b|\\bPATCH\\b",
+   "Batching and N+1": "N\\+1|one query|many|resolver",
+   "Subscriptions": "subscription|live",
+   "Persisted queries": "persisted",
+   "File upload": "upload|file",
+   "Security limits": "deep|limit"
+  },
+  "gaps": {
+   "Fragments": "fragment",
+   "Versioning": "version|deprecated"
+  }
+ },
+ "offset-vs-cursor-pagination": {
+  "topics": {
+   "Total counts": "total|count",
+   "Both directions": "back|before",
+   "Encoding the cursor": "base64|encode",
+   "Index use": "index",
+   "Deleted cursor row": "delet|gone",
+   "Ranked feeds": "score|likes|rank",
+   "Page size limits": "limit",
+   "SQL example": "SELECT|WHERE"
+  }
+ },
+ "realtime-polling-sse-ws": {
+  "topics": {
+   "Proxy and load balancer limits": "proxy|between|load balanc",
+   "Authentication": "cookie|token|sign",
+   "Scaling with pub/sub": "redis|pub|several servers",
+   "Webhooks and push": "push|webhook",
+   "Reconnect with last id": "Last-Event-ID|last",
+   "Shared connection in tabs": "tab",
+   "Message format": "JSON|data:",
+   "Fetch streaming": "fetch"
+  },
+  "gaps": {
+   "WebTransport, WebRTC": "WebRTC|WebTransport"
+  }
+ },
+ "lazy-loading-code-splitting": {
+  "topics": {
+   "Route-based splitting": "route|page",
+   "Bundle analyzer": "report|analy",
+   "Images lazy": "loading=\"lazy\"",
+   "Intersection-based": "IntersectionObserver|visible",
+   "Prefetch rules": "prefetch|preload|hover",
+   "Reload guard after a release": "reload|old file|release"
+  },
+  "gaps": {
+   "CSS and fonts": "css|font",
+   "sideEffects": "sideEffects|side effect",
+   "Vendor chunk": "vendor|shared|library"
+  }
+ },
+ "feed": {
+  "topics": {
+   "Cursor pagination and duplicates": "cursor|duplicate",
+   "Rendering choice (SSR or CSR)": "server|SSR",
+   "Ads and mixed cards": "advert|\\bads?\\b",
+   "Realtime new posts": "new posts",
+   "Read tracking": "seen|read",
+   "Media rules": "image|picture|video",
+   "Error states": "error|fail",
+   "Numbers and estimates": "per day|KB|MB"
+  },
+  "gaps": {
+   "Accessibility role=feed": "feed\"|screen reader|keyboard"
+  }
+ },
+ "news-feed-client-data-layer": {
+  "topics": {
+   "Garbage collection of entities": "clean|remove|garbage",
+   "Undo after a failure": "rollback|back",
+   "Pagination lists": "page|cursor|list",
+   "Offline queue": "queue|outbox|network",
+   "Library choice": "library|TanStack",
+   "Types and schema": "type|schema"
+  },
+  "gaps": {
+   "Tabs in sync": "tab"
+  }
+ },
+ "responsive-product-image-gallery": {
+  "topics": {
+   "Image CDN": "CDN|service",
+   "Pinch and zoom": "zoom",
+   "Blur preview": "blur",
+   "picture element art direction": "<picture|cut",
+   "Video in the gallery": "video",
+   "Preload next image": "next|preload",
+   "Keyboard and names": "keyboard|alt"
+  },
+  "gaps": {
+   "Scroll snap": "scroll-snap"
+  }
+ },
+ "url-driven-search-filters": {
+  "topics": {
+   "Multi-value filters": "several|getAll|append",
+   "No results state": "nothing|no results|0 results",
+   "Sort and page": "sort|page",
+   "Mobile filter panel": "panel|phone",
+   "Validation of values": "valid|check|allowed",
+   "nuqs or router helpers": "router|library"
+  },
+  "gaps": {
+   "Canonical link": "canonical",
+   "Saved searches": "save|share"
+  }
+ },
+ "frontend-api-client": {
+  "topics": {
+   "Query parameters building": "URLSearchParams|query",
+   "Typing of answers": "type|schema",
+   "Upload and download progress": "upload",
+   "Status codes table": "4xx|\\b409\\b.*\\b422\\b"
+  },
+  "gaps": {
+   "Backoff formula": "backoff|2 \\*\\*|\\* 2",
+   "Interceptors": "interceptor|middleware",
+   "Cancel or timeout difference": "AbortError|TimeoutError",
+   "Rate limit header": "Retry-After"
+  }
+ },
+ "form-autosave-drafts-conflicts": {
+  "topics": {
+   "sendBeacon/keepalive": "keepalive|sendBeacon",
+   "Status texts": "saved|saving",
+   "Restore dialog": "restore|continue|found a draft",
+   "Validation while saving a draft": "incomplete|valid",
+   "History": "history|versions",
+   "Encryption/privacy of drafts": "shared|sign|delete",
+   "beforeunload": "beforeunload"
+  },
+  "gaps": {
+   "If-Match and ETag": "If-Match|ETag"
+  }
+ },
+ "notification-bell-realtime-tabs": {
+  "topics": {
+   "Watermark for read-all": "up to|highest|mark all",
+   "Web Push": "push|closed",
+   "Preferences": "settings|mute|quiet",
+   "Paging the list": "page|older|more",
+   "Badge cap 99+": "99",
+   "Accessibility": "aria|live",
+   "Polling fallback": "ask|poll"
+  },
+  "gaps": {
+   "SharedWorker": "SharedWorker"
+  }
+ },
+ "service-worker-caching-strategies": {
+  "topics": {
+   "Background Sync": "background sync|sync",
+   "Workbox": "workbox",
+   "Scope and registration": "scope|register",
+   "Lifecycle events": "install|activate",
+   "Offline page": "offline",
+   "Cleaning old caches": "delete|clean"
+  },
+  "gaps": {
+   "Opaque responses": "opaque|status 0",
+   "Navigation preload": "navigation preload"
+  }
+ },
+ "client-feature-flags-no-flicker": {
+  "topics": {
+   "OpenFeature / vendors": "LaunchDarkly|OpenFeature|service|vendor",
+   "Sample ratio mismatch": "ratio|share|groups first",
+   "Flag types (release, ops, experiment)": "experiment|permission",
+   "Local overrides for testing": "test|override",
+   "Polling/streaming updates": "update|again|new rule",
+   "Server and client the same": "hydrat|server",
+   "Targeting rules": "rule|country"
+  }
+ },
+ "analytics-client-batching-beacon": {
+  "topics": {
+   "Schema for events": "contract|schema|allow list",
+   "Session and user ids": "session|id\\b",
+   "Clock of the client": "time|clock",
+   "Retry storage": "localStorage|keep|store",
+   "Ad blockers": "block",
+   "64 KB limit": "64",
+   "Page views in SPAs": "page|route",
+   "Consent mode states": "consent"
+  }
+ },
+ "design-frontend-i18n": {
+  "topics": {
+   "Date/time zones": "zone",
+   "Pseudolocale": "pseudo",
+   "Fallback chain": "fallback|missing",
+   "Translation workflow": "translator|export",
+   "Locale in URL": "/de|URL|address",
+   "SSR and hydration": "server",
+   "Sorting": "sort|collat"
+  },
+  "gaps": {
+   "Fonts for scripts": "font"
+  }
+ },
+ "migrate-monolith-to-mfe": {
+  "topics": {
+   "Shared state and login": "sign|login",
+   "Testing during move": "test|compare",
+   "Performance cost": "KB|slow|cost",
+   "Team structure (Conway)": "team",
+   "SEO/redirects": "search|redirect",
+   "Build-time composition": "package|build",
+   "When it is not worth it": "not|instead",
+   "Data split in the backend": "backend|database|API"
+  }
+ },
+ "mfe-remote-entry-contracts": {
+  "topics": {
+   "Type sharing": "type",
+   "Preview of a remote": "preview|try",
+   "Integrity / signing": "signature|integrity|sign",
+   "SSR": "server",
+   "Monitoring": "error|measure"
+  },
+  "gaps": {
+   "Dynamic loading code": "import\\(|loadRemote"
+  }
+ },
+ "mfe-federated-nextjs-routing": {
+  "topics": {
+   "basePath and assets": "assetPrefix|basePath",
+   "i18n paths": "language|locale",
+   "404 ownership": "404|not found",
+   "Shared header": "header|shared",
+   "Prefetch across zones": "speculation|prefetch",
+   "Trailing slash": "slash",
+   "Middleware order": "proxy|order"
+  }
+ },
+ "mfe-cross-communication": {
+  "topics": {
+   "URL as a channel": "address|URL",
+   "Type safety": "type|schema",
+   "Security of events": "security|listen|script",
+   "Debugging": "debug|mistake|console",
+   "State ownership": "owner",
+   "postMessage to iframes": "postMessage|iframe"
+  }
+ },
+ "mfe-fault-isolation-degradation": {
+  "topics": {
+   "SSR timeouts": "server|limit",
+   "CSS isolation": "style",
+   "Chaos tests": "test|practise",
+   "User messages": "message|visitor",
+   "Fallback sizes": "height|size|space",
+   "Monitoring": "measure|alarm",
+   "Shared dependencies fail": "shared|common"
+  }
+ },
+ "mfe-react-version-skew": {
+  "topics": {
+   "Hooks error message": "invalid hook",
+   "Contexts not shared": "context",
+   "Testing matrix": "both|18.*19",
+   "Eager loading error": "eager",
+   "Multiple versions cost": "KB"
+  }
+ },
+ "mfe-design-system-distribution": {
+  "topics": {
+   "Tailwind preflight": "tailwind|preflight",
+   "Fonts and icons": "icon|font",
+   "Dark mode": "dark",
+   "Visual tests": "visual|picture",
+   "Migration between majors": "version|major",
+   "Shadow DOM option": "shadow dom",
+   "Tokens contract": "token"
+  }
+ },
+ "mfe-auth-bff-step-up": {
+  "topics": {
+   "Silent renewal": "renew",
+   "Permissions and roles": "role|right",
+   "Session timeouts": "timeout|expire|minutes",
+   "CSRF for the BFF": "csrf",
+   "Mobile clients": "mobile|app",
+   "Several BFF servers": "several|redis|lock"
+  },
+  "gaps": {
+   "Token in iframe": "iframe"
+  }
+ },
+ "mfe-ssr-versions-hydration-cache": {
+  "topics": {
+   "JSON escaping": "\\\\u003c|escape",
+   "Module cache growth": "memory|module",
+   "Testing it": "test",
+   "Timeouts": "limit|ms|late"
+  },
+  "gaps": {
+   "Edge rendering": "edge",
+   "Joining pieces at the CDN (ESI)": "\\bESI\\b"
+  }
+ },
+ "mfe-cut-lcp-pdp": {
+  "topics": {
+   "Shared dependencies": "shared|twice|React",
+   "Font loading": "font",
+   "SSR of the shell": "server",
+   "INP of parts": "INP",
+   "Priority of other parts": "below|later",
+   "Edge caching": "edge|CDN|cache"
+  }
+ },
+ "mfe-concurrent-ab-experiments": {
+  "topics": {
+   "Statistics (power, length)": "long|days|sample",
+   "Analytics exposure": "exposure",
+   "Privacy": "consent|cookie",
+   "Debug tool": "preview|override|see",
+   "Bots": "bot|crawler"
+  },
+  "gaps": {
+   "Holdout group": "holdout",
+   "SPA navigation": "navigation|page change"
+  }
+ },
+ "mfe-partner-remote-checkout-sandbox": {
+  "topics": {
+   "allow attribute (Permissions Policy)": "allow=|permission",
+   "Resizing the frame": "height|size|resize",
+   "PCI": "PCI|card",
+   "Accessibility of the frame": "title=|title|keyboard",
+   "Loading fallback": "fallback|minutes|limit"
+  },
+  "gaps": {
+   "Cookie partitioning": "partition|third-party cookie",
+   "Clickjacking": "frame-ancestors|clickjack"
+  }
+ },
+ "mfe-independent-deploys-canaries": {
+  "topics": {
+   "Database and API order": "backend|API|database",
+   "Metrics to compare": "error|rate|LCP",
+   "Audit log": "log|who",
+   "Time limits/soak": "minutes|hours",
+   "Internal testers": "internal|staff|preview"
+  },
+  "gaps": {
+   "Feature flag or canary": "flag"
+  }
+ },
+ "mfe-observability-team-attribution": {
+  "topics": {
+   "traceparent": "traceparent|trace",
+   "Sampling": "sample|share",
+   "LoAF details": "long animation",
+   "Privacy": "personal|privacy|private",
+   "Dashboard per team": "dashboard|board|team"
+  },
+  "gaps": {
+   "Timing-Allow-Origin": "Timing-Allow-Origin"
+  }
+ },
+ "mfe-cross-device-upgrade-flow": {
+  "topics": {
+   "QR code security": "QR|once|expire",
+   "State machine picture": "step|state",
+   "Analytics of drop-off": "measure|share",
+   "Accessibility in store": "accessib|large|aria",
+   "Offline shop": "offline|network",
+   "Sync by SSE": "SSE|poll|event"
+  }
+ },
+ "xss": {
+  "topics": {
+   "javascript: URLs": "javascript:",
+   "JSON in script tags": "</script|\\\\u003c",
+   "HttpOnly effect": "HttpOnly",
+   "DOMPurify": "DOMPurify|setHTML"
+  },
+  "gaps": {
+   "Mutation XSS": "mutation|mXSS",
+   "SVG and file uploads": "svg|upload",
+   "postMessage and other sources": "postMessage|location|hash"
+  }
+ },
+ "cookies-samesite-csrf": {
+  "topics": {
+   "Login CSRF": "login|logging in|sign",
+   "Cookie size and Path/Domain": "Domain|Path",
+   "Max-Age and expiry": "Max-Age|expire"
+  },
+  "gaps": {
+   "Double-submit cookie": "double|cookie and|twice",
+   "Partitioned (CHIPS)": "partitioned",
+   "Preflight as protection": "preflight|own header|custom header",
+   "Logout and session fixation": "fixation|logout|new id"
+  }
+ },
+ "auth-token-storage": {
+  "topics": {
+   "JWT parts explained": "header|payload|signature",
+   "Refresh rotation": "rotat",
+   "Third-party cookies": "third|other domain",
+   "Several tabs": "tab|lock",
+   "Mobile web views": "mobile|app",
+   "CSRF consequence": "CSRF"
+  }
+ },
+ "security-headers-csp": {
+  "topics": {
+   "X-Content-Type-Options": "nosniff",
+   "Referrer-Policy": "referrer",
+   "frame-ancestors": "frame-ancestors",
+   "Hashes instead of nonces": "hash",
+   "report-to": "report-to|report-uri|Reporting",
+   "Static pages and nonce caching": "cached|static|CDN",
+   "Third-party scripts": "third|foreign|google"
+  },
+  "gaps": {
+   "Permissions-Policy": "permissions-policy",
+   "COOP/COEP/CORP": "COOP|COEP|Cross-Origin-Opener"
+  }
+ },
+ "oauth-pkce-sso-logout": {
+  "topics": {
+   "Scopes": "scope",
+   "Well-known config": "well-known|discovery",
+   "JWKS / signature check": "signature|public key",
+   "redirect_uri exact match": "redirect_uri|exact",
+   "Pushed or resource parameters": "PAR\\b|audience|\\baud\\b"
+  },
+  "gaps": {
+   "Implicit flow and why it ended": "implicit",
+   "Refresh tokens": "refresh token",
+   "SAML": "SAML"
+  }
+ },
+ "trusted-types-dom-sinks": {
+  "topics": {
+   "setHTML / Sanitizer API": "setHTML",
+   "Framework support": "React|Angular",
+   "Lint rules": "eslint|lint",
+   "Report format": "report",
+   "Browser support": "Firefox|Safari|browsers",
+   "javascript: links": "javascript:"
+  },
+  "gaps": {
+   "DOM clobbering": "clobber"
+  }
+ },
+ "supply-chain-third-party-sri": {
+  "topics": {
+   "Provenance and signatures": "provenance|proof of origin",
+   "Dependabot/Renovate": "renovate|dependabot|program",
+   "Maintainer takeover example": "stolen|takes over|account",
+   "Private registry": "private|internal",
+   "CSP for scripts": "CSP"
+  },
+  "gaps": {
+   "SBOM": "SBOM",
+   "Overrides/resolutions": "overrides|resolutions",
+   "Licences": "licen"
+  }
+ },
+ "test-what": {
+  "topics": {
+   "Test data builders": "factory|builder|make[A-Z]",
+   "Mutation testing": "mutation|break",
+   "Red/green for bugs": "red|fails first|before"
+  },
+  "gaps": {
+   "Property-based tests": "random|property"
+  }
+ },
+ "frontend-testing-strategy": {
+  "topics": {
+   "Ownership": "who|team|owner",
+   "Test data": "data",
+   "Flaky policy": "flaky",
+   "Cost and time numbers": "minutes|seconds",
+   "Monitoring in production": "live|production|monitor"
+  },
+  "gaps": {
+   "Preview environments": "preview",
+   "Accessibility and performance tests": "accessib|axe",
+   "Storybook": "storybook"
+  }
+ },
+ "rtl-jest-vitest-behaviour": {
+  "topics": {
+   "Debugging (screen.debug, logRoles)": "debug|logRoles",
+   "act() warnings": "\\bact\\b",
+   "Testing hooks (renderHook)": "renderHook",
+   "jest-dom matchers": "toBeVisible|toBeInTheDocument",
+   "Browser mode": "browser mode",
+   "Test ids": "testid"
+  },
+  "gaps": {
+   "within()": "within\\(",
+   "Custom render with providers": "wrapper|provider"
+  }
+ },
+ "mock-network-msw": {
+  "topics": {
+   "GraphQL handlers": "graphql",
+   "Delay and network errors": "delay|HttpResponse\\.error",
+   "Scenario switches": "scenario|server\\.use",
+   "Storybook/dev use": "storybook|browser",
+   "Contract with types": "type|schema",
+   "Cookies/auth": "cookie|sign"
+  },
+  "gaps": {
+   "passthrough and bypass": "passthrough|bypass",
+   "WebSocket": "websocket|\\bws\\b"
+  }
+ },
+ "accessibility-testing-ci-axe": {
+  "topics": {
+   "Zoom and reflow": "200|zoom|320",
+   "Screen reader test steps": "NVDA|VoiceOver",
+   "Rules config and tags": "withTags|tags"
+  },
+  "gaps": {
+   "WCAG levels": "\\bAA\\b|2\\.2",
+   "Forced colours": "forced|contrast mode",
+   "pa11y/Lighthouse compared": "lighthouse",
+   "Reduced motion": "motion",
+   "Focus not obscured": "hidden behind|covered|obscured"
+  }
+ },
+ "contract-tests-visual-regression": {
+  "topics": {
+   "Threshold settings": "maxDiff|threshold|tolerance",
+   "Storybook/Chromatic": "storybook|chromatic",
+   "Fonts and OS": "font|system",
+   "GraphQL/OpenAPI": "openapi",
+   "Pact broker": "broker|pact",
+   "Provider states": "state",
+   "Updating pictures": "update|approve"
+  }
+ },
+ "ai-feature-basics-frontend": {
+  "topics": {
+   "Embeddings and RAG": "RAG|retriev|own documents|embedding",
+   "Model choice": "model|small",
+   "Rate limits and caps": "limit",
+   "Tool calls": "tool",
+   "Cost per token sum": "price|cost|cent",
+   "Few-shot examples": "example"
+  },
+  "gaps": {
+   "Temperature and sampling": "temperature",
+   "Moderation": "moderat|filter",
+   "Reasoning/thinking models": "thinking|reasoning"
+  }
+ },
+ "streaming": {
+  "topics": {
+   "Backpressure": "backpressure|slow",
+   "Reconnect or resume": "resume|again|continue",
+   "Smooth rendering (rAF batching)": "requestAnimationFrame|bundle|every 50",
+   "Error in the middle": "middle|broke|halfway",
+   "HTTP headers for SSE": "text/event-stream",
+   "Accessibility": "aria|live|screen reader",
+   "Timeouts": "timeout|seconds",
+   "WebSocket compared": "websocket"
+  }
+ },
+ "ai-chat-ui-state-scroll": {
+  "topics": {
+   "Attachments": "file|picture|attach",
+   "Edit and branches": "edit|branch|version",
+   "Copy buttons": "copy",
+   "Limits on long chats": "long|limit",
+   "Offline drafts": "draft"
+  },
+  "gaps": {
+   "Feedback buttons": "thumb|feedback|rating",
+   "Citations": "citation|source"
+  }
+ },
+ "rendering-model-output-safely": {
+  "topics": {
+   "Sanitise schema": "permitted|allow|schema",
+   "LaTeX/mermaid": "formula|mermaid",
+   "Copy-paste risks": "copy|invisible",
+   "Prompt injection types": "indirect|injection",
+   "iframe sandbox for artifacts": "sandbox"
+  },
+  "gaps": {
+   "Code block highlighting": "highlight|colour",
+   "Proxy for images": "proxy|own server"
+  }
+ },
+ "structured-output-tool-calls-gen-ui": {
+  "topics": {
+   "Streaming partial JSON": "partial|half|unfinished|arriving",
+   "Tool result rendering": "result",
+   "Agent loop": "loop|several steps|again",
+   "JSON schema mode": "schema",
+   "Error/retry with the model": "again|retry",
+   "Audit log": "log",
+   "Permissions": "allowed|right|permission"
+  },
+  "gaps": {
+   "MCP": "\\bMCP\\b"
+  }
+ },
+ "ai-latency-cost-a11y-eval": {
+  "topics": {
+   "TTFT/TPS definitions": "first word|token",
+   "Model routing": "smaller model|small model|cheaper",
+   "LLM as a judge": "judge",
+   "A/B tests": "A/B|share|half of",
+   "User trust: sources, undo": "source|undo",
+   "Fallback": "fallback|down",
+   "Privacy": "personal|log"
+  }
+ },
+ "intersection": {
+  "topics": {
+   "React hook": "React|useEffect",
+   "Multiple targets": "several|each",
+   "once pattern": "unobserve",
+   "Root with overflow": "root"
+  },
+  "gaps": {
+   "trackVisibility (v2)": "trackVisibility|isVisible",
+   "Scroll margin": "scrollMargin",
+   "content-visibility": "content-visibility"
+  }
+ },
+ "observer-apis-four": {
+  "topics": {
+   "buffered flag": "buffered",
+   "LoAF and event entries": "long-animation|longtask|event",
+   "Loop error": "loop",
+   "React integration": "React|useEffect",
+   "Compared with events": "resize event|scroll event|event"
+  },
+  "gaps": {
+   "ReportingObserver": "ReportingObserver",
+   "devicePixelContentBox": "devicePixel"
+  }
+ },
+ "web-workers-offscreencanvas": {
+  "topics": {
+   "Module workers": "type: 'module'|module",
+   "Error handling": "onerror|error",
+   "Bundler syntax (new URL)": "new URL",
+   "Worker pools": "several workers|how many|hardwareConcurrency",
+   "Shared worker": "shared worker|SharedWorker"
+  },
+  "gaps": {
+   "SharedArrayBuffer and COOP/COEP": "COOP|COEP|Cross-Origin",
+   "Atomics": "Atomics",
+   "MessageChannel": "MessageChannel"
+  }
+ },
+ "streams-api-streaming-fetch": {
+  "topics": {
+   "tee": "tee\\(|twice",
+   "CompressionStream": "CompressionStream|Decompression|packed",
+   "Reading Response stream in service worker": "service worker|worker",
+   "AbortSignal": "signal|abort",
+   "Progress with Content-Length": "content-length|progress",
+   "for await": "for await"
+  }
+ },
+ "webassembly-when-it-wins": {
+  "topics": {
+   "Emscripten, Rust, wasm-pack": "rust|emscripten",
+   "instantiateStreaming": "instantiateStreaming",
+   "WASI": "WASI|outside the browser",
+   "Debugging": "debug|source map",
+   "Threads": "thread",
+   "Size reduction": "KB|size",
+   "Strings passing": "string|text",
+   "Table of wins and losses": "pays|wins|loses"
+  }
+ },
+ "staff-rfc-design-doc": {
+  "topics": {
+   "Template of sections": "section|problem|goal",
+   "Example text": "example",
+   "Review process/timebox": "days|until",
+   "Pre-reading 1:1": "talk|before",
+   "Decision log": "ADR",
+   "Diagrams": "picture|diagram",
+   "Do nothing option": "do nothing|as it is|leave it"
+  }
+ },
+ "staff-tech-debt-business": {
+  "topics": {
+   "Debt register": "list",
+   "Boy Scout rule": "scout|while you are there|on the way",
+   "20 per cent rule": "20|per cent|share",
+   "Measuring gain": "before|after",
+   "Hotspot tool commands": "git log|churn",
+   "Bundle with a feature": "with a feature|together|function"
+  }
+ },
+ "staff-mentoring-code-review": {
+  "topics": {
+   "Conventional comments": "nit|label|word",
+   "SLA and size": "hours|lines",
+   "Feedback model": "situation|behaviour",
+   "Measuring growth": "alone",
+   "Self-review": "yourself|author"
+  }
+ },
+ "staff-influence-without-authority": {
+  "topics": {
+   "RFC process": "page|write",
+   "Office hours": "hour",
+   "Metrics dashboard": "count|share|number",
+   "Deprecation policy": "old|end|date",
+   "Sponsor": "manager|boss|above"
+  }
+ },
+ "staff-estimating-roadmapping": {
+  "topics": {
+   "T-shirt sizing, story points": "t-shirt|points|velocity",
+   "Walking skeleton": "skeleton|thin|all the way",
+   "Roadmap formats (now, next, later)": "next|later|half a year",
+   "Buffer": "buffer|reserve"
+  },
+  "gaps": {
+   "Dependency map": "other team|depend",
+   "Confidence levels": "confidence|per cent"
+  }
+ },
+ "migration": {
+  "topics": {
+   "Dual-run comparison": "compare|both",
+   "Codemods": "codemod|tool",
+   "Communication plan": "tell|message|say",
+   "Deadline and enforcement": "date|forbid|lint",
+   "Data migration": "data",
+   "Pilot": "first|one page",
+   "Business case": "money|cost|number"
+  }
+ },
+ "staff-incident-blameless-postmortem": {
+  "topics": {
+   "Severity table": "severity|SEV",
+   "Runbooks": "runbook|list|checklist",
+   "Five whys": "why",
+   "On-call handover": "hand over|handover|rotate|swap",
+   "Status page": "status",
+   "Action item examples": "change|action",
+   "Timeline": "timeline|minute"
+  },
+  "gaps": {
+   "MTTR, MTTD": "MTT"
+  }
+ },
+ "beh-tell-me-about-yourself": {
+  "topics": {
+   "Example answer in full": "example|I ",
+   "Length": "seconds",
+   "Recruiter or engineer versions": "recruiter|interviewer",
+   "Layoff": "dismiss|let go|laid off|company cut",
+   "Salary question": "salary|pay"
+  },
+  "gaps": {
+   "Questions to ask back": "ask them|question for|do you have any questions"
+  }
+ },
+ "star": {
+  "topics": {
+   "Story bank table": "six stories|table",
+   "Example answer in full": "example",
+   "Numbers without exact data": "about|estimate",
+   "Weak and strong lines": "weak|better|wrong",
+   "Senior signals": "level|senior",
+   "Common question list": "conflict|failure"
+  }
+ },
+ "beh-proudest-project": {
+  "topics": {
+   "Metrics by type of project": "LCP|error|time",
+   "Diagram": "draw|picture",
+   "Example answer": "example|I ",
+   "Follow-ups": "why",
+   "Hard numbers missing": "no numbers|estimate|proxy"
+  }
+ },
+ "beh-failed-missed-deadline": {
+  "topics": {
+   "Example answer": "I ",
+   "Failure types": "estimate",
+   "Weak and strong": "wrong|better",
+   "Remorse and tone": "tone|calm",
+   "Follow-ups": "ask"
+  }
+ },
+ "beh-conflict-peer-senior": {
+  "topics": {
+   "Example answer": "I ",
+   "Data or prototype to decide": "test|measure|try",
+   "Written follow-up": "write",
+   "Third person": "third|manager"
+  }
+ },
+ "beh-disagree-and-commit": {
+  "topics": {
+   "Example answer": "I ",
+   "When not to commit": "law|safety|red line",
+   "Two-way door": "undone|door",
+   "Phrases": "say"
+  }
+ },
+ "beh-cross-team-dependency": {
+  "topics": {
+   "Example answer": "I ",
+   "Ladder of steps": "step|first|then",
+   "Contract and mock": "mock|contract",
+   "Working in their code": "pull request|their code|offer",
+   "Timeline and dates": "date"
+  }
+ },
+ "beh-mentoring-junior": {
+  "topics": {
+   "Example answer": "I ",
+   "Growth plan": "plan|week",
+   "Feedback frame (SBI)": "situation|behaviour|effect",
+   "Pairing details": "pair|together"
+  }
+ },
+ "beh-push-back-scope": {
+  "topics": {
+   "Example answer": "I ",
+   "MoSCoW": "must",
+   "Estimation numbers": "days|weeks",
+   "Written summary": "write|mail",
+   "Follow-up after launch": "after"
+  }
+ },
+ "beh-quality-vs-speed": {
+  "topics": {
+   "Example answer": "I ",
+   "Debt ticket": "ticket|date|note",
+   "Checklist of never cut": "never",
+   "Reversible or not": "back|undo",
+   "Metrics": "number|measure"
+  }
+ },
+ "beh-ambiguous-problem": {
+  "topics": {
+   "Example answer": "I ",
+   "Discovery methods": "watch|talk|data|look",
+   "Prototype": "build|small|sketch",
+   "Success metric": "number|measure",
+   "Stakeholder updates": "tell|show|week"
+  }
+ },
+ "beh-incomplete-data-decision": {
+  "topics": {
+   "Example answer": "I ",
+   "Reversible door": "door",
+   "Expected value": "cost|worse",
+   "Record of the decision": "write|note",
+   "Post-check": "afterwards|later|look back"
+  }
+ },
+ "beh-production-incident": {
+  "topics": {
+   "Example answer": "I ",
+   "Timeline": "minute",
+   "Communication": "message|told",
+   "Metrics (MTTR)": "minutes",
+   "Prevention": "test|alarm|prevent",
+   "Severity": "severity|level"
+  }
+ },
+ "redux-flow": {
+  "topics": {
+   "Rules of Redux": "rules|only|never",
+   "Async (thunks)": "thunk",
+   "DevTools time travel": "devtools|developer tools",
+   "useSelector and useDispatch": "useSelector|useDispatch",
+   "Folder structure": "folder|file|slice",
+   "Provider": "Provider",
+   "Selectors": "selector"
+  },
+  "gaps": {
+   "combineReducers": "combineReducers"
+  }
+ },
+ "redux-toolkit": {
+  "topics": {
+   "condition option": "condition",
+   "Immer limits": "return|draft",
+   "Folder and slices": "slice",
+   "configureStore defaults": "configureStore|middleware",
+   "Persist": "persist|localStorage|save"
+  },
+  "gaps": {
+   "createEntityAdapter": "createEntityAdapter",
+   "Listener middleware": "listener"
+  }
+ },
+ "redux-selectors": {
+  "topics": {
+   "useShallow/shallowEqual": "shallowEqual",
+   "Selector testing": "test",
+   "Input stability warning": "stability|warn|development",
+   "createAppSelector types": "type",
+   "Selector factories": "factory|make[A-Z]|each component"
+  },
+  "gaps": {
+   "Weak map memoize": "weakMap|WeakMap"
+  }
+ },
+ "rtk-query-vs-tanstack-query": {
+  "topics": {
+   "Websocket updates": "websocket|live|stream",
+   "Request de-duplication": "once|same request|twice|together",
+   "Error and retry": "retry|error",
+   "Selecting part of data": "select"
+  },
+  "gaps": {
+   "Code generation": "generat",
+   "Suspense": "suspense",
+   "Offline/persist": "persist|offline"
+  }
+ },
+ "react-router-v6": {
+  "topics": {
+   "useNavigate and Link": "useNavigate|<Link",
+   "defer/Await": "Await|defer",
+   "Scroll restoration": "scroll",
+   "Pending UI": "navigation\\.state|pending|loading",
+   "404 route": "path: '\\*'|not found|404",
+   "Blockers": "blocker|leave"
+  },
+  "gaps": {
+   "useSearchParams": "useSearchParams",
+   "Data mode and framework mode": "framework|mode"
+  }
+ },
+ "redux-middleware": {
+  "topics": {
+   "Typed middleware": "type",
+   "createListenerMiddleware": "listener",
+   "Enhancers": "enhancer",
+   "Order matters": "order",
+   "Ready examples (logger, crash, API)": "log|error",
+   "Testing middleware": "test"
+  }
+ },
+ "event-emitter": {
+  "topics": {
+   "Observer or pub/sub compared": "broker|pub|observer",
+   "Wildcard and replay": "wildcard|latecom|replay",
+   "Max listeners": "limit|warn",
+   "Memory": "forget|memory",
+   "Error strategy": "error",
+   "Sync and async": "async"
+  }
+ },
+ "dependency-injection": {
+  "topics": {
+   "Containers": "container",
+   "Downsides": "price|cost|too many",
+   "React context as DI": "context",
+   "Test doubles": "fake",
+   "Inversion of control": "inversion|SOLID"
+  },
+  "gaps": {
+   "Constructor injection": "constructor",
+   "Circular dependencies": "circular|circle"
+  }
+ },
+ "solid-patterns": {
+  "topics": {
+   "Observer, decorator, facade": "observer|decorator|facade",
+   "Before and after code": "before",
+   "When not to use": "stop|enough|too early"
+  },
+  "gaps": {
+   "Composition over inheritance": "composition|inherit",
+   "Singleton": "singleton",
+   "Builder/command": "command|builder"
+  }
+ },
+ "component-api-design": {
+  "topics": {
+   "Naming rules": "name",
+   "Ref and rest props": "\\.\\.\\.rest|ref",
+   "Polymorphic as/asChild": "asChild|\\bas\\b",
+   "Slots": "children|slot",
+   "Default values": "default",
+   "Documentation": "docs|example|storybook",
+   "Testing the API": "test",
+   "Versioning": "version|remove"
+  }
+ },
+ "state-store-design": {
+  "topics": {
+   "Selectors and equality": "selector|equal",
+   "Batching": "several setState|batch",
+   "Context factory": "context",
+   "Computed values": "calculat|computed|derived",
+   "SSR snapshot": "server",
+   "Persist": "localStorage|save",
+   "Middleware": "undo|middleware"
+  }
+ },
+ "plugin-pipeline": {
+  "topics": {
+   "Async order": "await",
+   "Error isolation": "try|catch|error",
+   "Versioning the plugin API": "version",
+   "Sandboxing": "worker|iframe|stranger",
+   "Priorities and dependencies": "order|sorting",
+   "Real examples (Express, Vite, Koa)": "express|koa|vite|webpack",
+   "Typing context": "type"
+  },
+  "gaps": {
+   "Hook types (waterfall, parallel, bail)": "waterfall|parallel"
+  }
+ },
+ "let-var": {
+  "topics": {
+   "Table of the three": "\\bvar\\b.*\\blet\\b.*\\bconst\\b",
+   "Global object": "window",
+   "Hoisting of functions": "function",
+   "Object.freeze": "freeze",
+   "TDZ and typeof": "typeof"
+  }
+ },
+ "html-css-browser-rapid-fire": {
+  "topics": {
+   "Accessibility questions": "accessib|name",
+   "async and defer": "defer",
+   "Reflow and repaint": "reflow|layout",
+   "CORS": "cors|origin",
+   "rem and em": "\\brem\\b",
+   "display none, visibility, opacity": "visibility",
+   "SEO/meta": "meta"
+  },
+  "gaps": {
+   "Event loop": "event loop",
+   "Flex or grid": "flex|grid",
+   "Pseudo-class or element": "pseudo",
+   "HTTP codes, caching": "cache|304"
+  }
+ },
+ "js-output-prediction": {
+  "topics": {
+   "Coercion puzzles": "\\[\\]|NaN|\\+ '",
+   "Spread and reference": "\\.\\.\\.|same object",
+   "Async/await order": "await",
+   "Class and prototype puzzles": "class|prototype",
+   "Closures in loops": "loop|for \\(var",
+   "typeof puzzles": "typeof",
+   "Sort without compare": "sort"
+  },
+  "gaps": {
+   "Default parameters": "default"
+  }
+ },
+ "js-rapid-fire": {
+  "topics": {
+   "call, apply, bind differences": "apply",
+   "== or ===": "===",
+   "Array methods": "flat|reduce|at\\(",
+   "Memoisation": "memo"
+  },
+  "gaps": {
+   "WeakRef": "WeakRef",
+   "Tagged templates": "tagged|template",
+   "Event loop": "microtask",
+   "Modules": "module|import",
+   "Debounce and throttle": "debounce|throttle",
+   "Pure functions": "pure",
+   "IIFE": "IIFE"
+  }
+ },
+ "react-rapid-fire": {
+  "topics": {
+   "Hooks rules": "rules|order",
+   "useMemo and useCallback": "useMemo|useCallback",
+   "Refs forwarding": "ref",
+   "StrictMode": "strict",
+   "Forms and Actions": "action|form"
+  },
+  "gaps": {
+   "Suspense and lazy": "suspense|lazy",
+   "Server Components": "server",
+   "Portals": "portal",
+   "Reducer": "reducer",
+   "Hydration": "hydrat"
+  }
+ },
+ "custom-properties-tokens": {
+  "topics": {
+   "@property syntax": "@property",
+   "Naming conventions": "name",
+   "Token formats (DTCG)": "JSON|DTCG|style dictionary",
+   "JS access (setProperty)": "setProperty|getPropertyValue",
+   "Calc with variables": "calc",
+   "Animation": "animat|transition",
+   "Multi-brand": "brand"
+  },
+  "gaps": {
+   "Invalid values": "invalid|nonsense"
+  }
+ },
+ "container-queries": {
+  "topics": {
+   "Container query units": "cqi",
+   "Style queries": "style\\(",
+   "Height queries": "height|size",
+   "Preference queries": "prefers",
+   "@supports fallback": "support",
+   "Print and orientation": "print|orientation",
+   "Breakpoint choice": "breakpoint"
+  }
+ },
+ "styling-approaches": {
+  "topics": {
+   "BEM": "BEM",
+   "CSS size and performance": "KB|size",
+   "SSR of CSS-in-JS": "server",
+   "Server Components": "server component",
+   "cva/variants": "variant",
+   "Critical CSS": "critical|first",
+   "@scope": "@scope",
+   "Tailwind config/theme": "theme|config"
+  }
+ },
+ "modern-colour": {
+  "topics": {
+   "Gamut and P3": "P3|gamut",
+   "Contrast tool/APCA": "APCA|contrast",
+   "Relative colour syntax": "from ",
+   "Names, hex, rgb, hsl compared": "hex|#[0-9a-f]{6}|rgb",
+   "Opacity": "alpha|transparent|/ 0",
+   "Images in dark mode": "picture|image"
+  },
+  "gaps": {
+   "contrast-color()": "contrast-color"
+  }
+ },
+ "css-animation": {
+  "topics": {
+   "Easing curves and springs": "cubic-bezier|linear\\(|spring",
+   "animation-fill-mode": "fill|forwards|both",
+   "will-change": "will-change",
+   "@starting-style": "@starting-style",
+   "Scroll-driven": "scroll",
+   "Libraries (Motion, GSAP)": "GSAP|library|motion",
+   "Performance measuring": "measure|performance|devtools|developer tools",
+   "Animating display": "display|allow-discrete"
+  }
+ },
+ "modern-css-production": {
+  "topics": {
+   "Anchor positioning": "anchor",
+   "Browser support numbers": "per cent|%",
+   "Lightning CSS/PostCSS": "lightning|postcss"
+  },
+  "gaps": {
+   "Popover": "popover",
+   "text-wrap": "text-wrap",
+   "@layer": "@layer",
+   "Subgrid": "subgrid",
+   "View transitions": "view transition"
+  }
+ },
+ "custom-element": {
+  "topics": {
+   "Lifecycle table": "disconnectedCallback",
+   "observedAttributes": "observedAttributes|attributeChangedCallback",
+   "Template element": "<template",
+   "Autonomous or customised": "extends|customised",
+   "Names with a dash": "hyphen|dash|-",
+   "Lit example": "lit",
+   "Accessibility": "aria|name|keyboard",
+   "When not to use": "rather|not worth|not"
+  }
+ },
+ "custom-element-lifecycle": {
+  "topics": {
+   "setFormValue and validity": "setFormValue|setValidity",
+   "Boolean attributes": "hasAttribute|toggleAttribute",
+   "Events: composed and bubbles": "composed",
+   ":state() custom states": ":state|states"
+  },
+  "gaps": {
+   "slotchange": "slotchange",
+   "adoptedCallback": "adopted",
+   "Upgrade order": "upgrade|whenDefined|defined"
+  }
+ },
+ "shadow-dom-slots-a11y": {
+  "topics": {
+   "delegatesFocus": "delegatesFocus",
+   "aria references across roots": "aria",
+   "Constructable stylesheets": "adoptedStyleSheets|CSSStyleSheet",
+   ":host-context": ":host-context|:host\\(",
+   "Focus order": "focus|tab",
+   "ElementInternals aria": "internals"
+  },
+  "gaps": {
+   "exportparts": "exportparts",
+   "Slot fallback content": "fallback|empty|inside the slot"
+  }
+ },
+ "web-components-production": {
+  "topics": {
+   "Lit basics": "lit",
+   "SSR (Declarative Shadow DOM)": "shadowrootmode|declarative",
+   "React 19 support": "React 19",
+   "TypeScript and docs (manifest)": "manifest|JSX|type",
+   "Versioning and registry": "registry|version",
+   "Performance numbers": "KB|ms",
+   "Styling themes": "theme|custom propert|token",
+   "Testing": "test"
+  }
+ },
+ "i18n-basics": {
+  "topics": {
+   "Script and region codes": "region|script",
+   "Accept-Language": "Accept-Language|languages",
+   "Text length": "longer",
+   "Date and number formats": "Intl",
+   "Translation keys": "key",
+   "Colours/images meaning": "picture|colour|symbol"
+  },
+  "gaps": {
+   "Keyboard and input methods": "input method|IME|keyboard",
+   "Upper/lower case (Turkish i)": "upper|Turkish",
+   "UTF-8 and code points": "UTF-8|code point"
+  }
+ },
+ "intl": {
+  "topics": {
+   "Date styles table": "dateStyle",
+   "Compact and unit": "compact|unit",
+   "Plural rules": "plural",
+   "Rounding options": "round|maximumFraction",
+   "Hour cycle": "hourCycle|hour12|12",
+   "Numbering systems": "digit|nu-",
+   "Sorting (Collator)": "collator|sort"
+  },
+  "gaps": {
+   "Ranges (formatRange)": "formatRange"
+  }
+ },
+ "intl-apis": {
+  "topics": {
+   "DisplayNames": "DisplayNames|names of",
+   "Segmenter": "segmenter",
+   "Ordinals": "ordinal|1st",
+   "formatRange": "formatRange",
+   "SupportedLocales/fallback": "supported|full|ICU"
+  },
+  "gaps": {
+   "DurationFormat": "DurationFormat",
+   "Locale object and info": "getWeekInfo|Intl\\.Locale|weekInfo"
+  }
+ },
+ "dates-time-zones": {
+  "topics": {
+   "Temporal types": "Temporal",
+   "Date object traps (month 0, parsing)": "month|parse|new Date\\(",
+   "Storing in database": "database",
+   "Recurring rules": "repeat|RRULE",
+   "Display with zone names": "timeZone",
+   "User zone detection": "resolvedOptions|guess|zone of",
+   "DST gap and overlap": "gap",
+   "Libraries": "library|date-fns|luxon"
+  }
+ },
+ "translating-react-app": {
+  "topics": {
+   "Extraction tooling": "extract",
+   "Interpolation safety": "safe|escape|<b>",
+   "Lazy namespaces": "route|page|only one language",
+   "Type-safe keys": "type",
+   "Testing translations": "test|pseudo",
+   "Libraries compared": "i18next|formatjs|react-intl",
+   "Context/gender": "select",
+   "Changing at runtime": "change|switch"
+  }
+ },
+ "rtl-layout": {
+  "topics": {
+   "dir=\"auto\"": "dir=\"auto\"",
+   "Logical properties list": "margin-inline|inset-inline",
+   ":dir()": ":dir\\(",
+   "Mirroring icons": "mirror|scaleX",
+   "Bidi isolation": "isolate|<bdi>",
+   "Vertical text": "vertical|writing-mode",
+   "Canvas/JS coordinates": "scrollLeft|coordinate|left"
+  },
+  "gaps": {
+   "Fonts and line-height": "font|line-height"
+  }
+ },
+ "i18n-at-scale": {
+  "topics": {
+   "URL structures": "folder|subdomain",
+   "x-default": "x-default",
+   "IP redirects": "IP|country",
+   "Translation memory/TMS": "TMS",
+   "Quality checks": "check|test",
+   "Pricing and currency": "currency|price",
+   "Canonical": "canonical"
+  },
+  "gaps": {
+   "CMS content": "CMS|content",
+   "Sitemaps": "sitemap"
+  }
+ },
+ "frontend-observability": {
+  "topics": {
+   "Log levels": "level|warn",
+   "Logs, metrics, traces compared": "log|trace",
+   "SLO": "SLO|goal",
+   "Tools list": "sentry|datadog|opentelemetry",
+   "Session replay": "replay|recording",
+   "Alerts": "alert|alarm|wake",
+   "Privacy": "personal|consent|PII"
+  }
+ },
+ "vitals": {
+  "topics": {
+   "TTFB fix list": "TTFB",
+   "CrUX": "CrUX|google|chrome",
+   "Budgets": "budget|limit"
+  },
+  "gaps": {
+   "INP detail (LoAF)": "long animation|input delay",
+   "FCP and TBT": "\\bFCP\\b|\\bTBT\\b",
+   "Attribution build": "attribution",
+   "Soft navigations": "without reloading|single-page|soft"
+  }
+ },
+ "real-user-monitoring": {
+  "topics": {
+   "Histogram storage": "histogram",
+   "Sampling maths": "sampl",
+   "bfcache and prerender": "back|bfcache",
+   "Alert on change": "alert|alarm",
+   "Attribution data": "attribution",
+   "Cardinality": "too many groups|cardinality|not too many"
+  },
+  "gaps": {
+   "Correlation with business": "money|sales|orders"
+  }
+ },
+ "frontend-error-monitoring": {
+  "topics": {
+   "User feedback": "feedback|ask the|describe",
+   "Grouping rules": "fingerprint",
+   "CORS and Script error": "crossorigin|Script error"
+  },
+  "gaps": {
+   "beforeSend and scrubbing": "beforeSend|personal|delete|remove",
+   "Resource errors": "image|resource|capture",
+   "Rate and budget": "rate|limit",
+   "Replay": "replay|recording"
+  }
+ },
+ "bundlers": {
+  "topics": {
+   "CJS trap": "CommonJS|require",
+   "Loaders and plugins": "plugin|loader",
+   "Source maps": "source map",
+   "Dev server/HMR": "dev|developing",
+   "Persistent cache": "cache",
+   "Duplicate packages": "twice|duplicate|two versions",
+   "Output formats": "format|umd|esm",
+   "Targets and polyfills": "target|polyfill|older"
+  },
+  "gaps": {
+   "Scope hoisting": "scope hoist|one scope|concaten",
+   "Externals": "external",
+   "Module Federation": "federation"
+  }
+ },
+ "monorepos": {
+  "topics": {
+   "pnpm, npm, yarn workspaces": "pnpm",
+   "Nx and Turborepo compared": "nx|turbo",
+   "Changesets": "changeset|version",
+   "Internal package exports": "exports|public entry|index",
+   "Circular package deps": "circle|circular|cycle",
+   "Git size and sparse checkout": "sparse|clone|git",
+   "Phantom dependencies": "strict|phantom|not declared"
+  },
+  "gaps": {
+   "Docker prune": "docker|prune",
+   "TypeScript project references": "references|tsconfig"
+  }
+ },
+ "shipping-safely": {
+  "topics": {
+   "Database order (expand/contract)": "expand|contract|field",
+   "Skew protection": "skew|old tab",
+   "Error budget policy": "budget",
+   "Automated judge": "program decide|automatic"
+  },
+  "gaps": {
+   "Blue/green": "blue|two environments",
+   "Dark launch": "dark|hidden",
+   "Trunk-based development": "trunk|small changes|main",
+   "Service worker": "service worker",
+   "DORA numbers": "DORA|how often"
+  }
+ }
+}
