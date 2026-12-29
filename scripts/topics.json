@@ -4220,5 +4220,33 @@
    "Sets in React state": "new Set\\(prev\\)",
    "Maps and JSON": "Object\\.fromEntries"
   }
+ },
+ "proxy-reflect": {
+  "topics": {
+   "new Proxy with target and handler": [
+    "new Proxy",
+    "handler"
+   ],
+   "Traps: get, set, has, deleteProperty": [
+    "`get`",
+    "`set`",
+    "`has`",
+    "deleteProperty"
+   ],
+   "set trap must return true": "return true",
+   "Reflect passes the action on": [
+    "Reflect\\.get",
+    "Reflect\\.set"
+   ],
+   "receiver keeps getters right": "receiver",
+   "Reactivity in Vue": "Vue 3",
+   "Immer drafts": "Immer",
+   "Costs: speed, identity, private fields": [
+    "Speed",
+    "Identity",
+    "Private fields"
+   ],
+   "Revocable proxies": "Proxy\\.revocable"
+  }
  }
 }

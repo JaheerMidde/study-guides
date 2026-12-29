@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Proxy and Reflect: catch every read and write on an object · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/proxy-reflect">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">proxy-reflect</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 45 of 364</span><span class="tag chip id-chip">proxy-reflect</span><span class="tag chip">About 10 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/metaprogramming">metaprogramming</a><a class="tag chip concept-chip" href="../../index.html#/tag/reactivity">reactivity</a></p>
+  <h1>Proxy and Reflect: catch every read and write on an object</h1>
+  <p class="lede">After this guide you can wrap an object in a Proxy, react to reads and writes with traps, pass the work on with Reflect, and explain how frameworks use this for reactive state.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is a <b>Proxy</b>, and what is a <b>trap</b>?</li><li>Why do traps usually call <b>Reflect</b>?</li><li>How do Vue and Immer use proxies?</li><li>What are the costs and traps of a Proxy?</li></ol></div>
+    <p>In everyday words: <em>“I want to know every time someone reads or changes a field of my object, without changing the code that uses it. Is that possible?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know objects, functions and <code>this</code>.</p><p>A Proxy is a <b>stand-in</b>. Code talks to the stand-in as if it were the object. The stand-in can watch, change or refuse each action before it reaches the real object.</p><p>It helps to read <a href="../js/this-rules.html">How this is determined: call site rules, call/apply/bind and arrow functions</a> and <a href="../js/prototypes-classes.html">Prototypal inheritance and what the class keyword really creates</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Proxy</dt><dd>An object that stands in for another object and can step into every basic action on it.</dd></div><div><dt>Target</dt><dd>The real object behind the Proxy.</dd></div><div><dt>Handler</dt><dd>A plain object whose methods decide what the Proxy does.</dd></div><div><dt>Trap</dt><dd>One method on the handler, such as <code>get</code> or <code>set</code>. It runs instead of the normal action.</dd></div><div><dt>Reflect</dt><dd>A built-in object with one function per trap. Each one does the normal action, so a trap can pass the work on.</dd></div><div><dt>Reactivity</dt><dd>Updating the screen by itself when data changes. Some frameworks build it with proxies.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-proxy-reflect-standin"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: A Proxy in front of an object"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="proxy-reflect-standin-t proxy-reflect-standin-d" preserveAspectRatio="xMidYMid meet">
+  <title id="proxy-reflect-standin-t">A Proxy in front of an object</title><desc id="proxy-reflect-standin-d">Your code talks to the Proxy. The handler can watch, change or refuse each action. Then it may pass the action on to the target.</desc><rect class="f-grey" x="10" y="50" width="90" height="60" rx="8"/><text class="d-bold d-mid" x="55" y="76">your code</text><text class="d-dim d-small d-mid" x="55" y="94">p.name</text><path class="d-arrow" d="M104 80 H126"/><rect class="f-yellow" x="130" y="30" width="110" height="100" rx="8"/><text class="d-bold d-mid" x="185" y="67">Proxy</text><text class="d-dim d-small d-mid" x="185" y="85">handler traps</text><text class="d-dim d-small d-mid" x="185" y="103">get, set, has</text><path class="d-arrow" d="M244 80 H266"/><text class="d-dim d-small d-mid" x="255" y="70">Reflect</text><rect class="f-green" x="270" y="50" width="80" height="60" rx="8"/><text class="d-bold d-mid" x="310" y="76">target</text><text class="d-dim d-small d-mid" x="310" y="94">real data</text><text class="d-dim d-small d-mid" x="180" y="160">a trap can also stop the action here</text></svg></div>
+  <figcaption>Code never notices that it talks to a stand-in.</figcaption></figure><p>Every read, write, <code>in</code> check or delete on the Proxy goes to the handler first. If the handler has no trap for it, the action goes straight to the target.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: A first Proxy</h3><div class="new-word"><p><b>Proxy:</b> <code>new Proxy(target, handler)</code> returns the stand-in. Use it exactly like the target.</p></div><div class="new-word"><p><b>Target:</b> The object that holds the real data. The Proxy does not copy it.</p></div><div class="new-word"><p><b>Handler:</b> The object with your traps. An empty handler <code>{}</code> makes a Proxy that does nothing special.</p></div><div class="play" data-play="js" id="play-proxy-reflect-log">
+  <h3>Try it: log every read</h3><p>Read <code>p.missing</code>. What does the trap print, and what is the result?</p>
+  <label for="play-proxy-reflect-log-code">Your code</label>
+  <textarea id="play-proxy-reflect-log-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const user = { name: 'Asha', role: 'admin' };
+
+const p = new Proxy(user, {
+  get(target, key) {
+    console.log('read', String(key));
+    return target[key];
+  }
+});
+
+console.log(p.name);
+console.log(p.role);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-proxy-reflect-log-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-proxy-reflect-log-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> You change <code>user.name</code> directly, not through <code>p</code>. Does the trap run?</p><details class="qa"><summary>Show the answer</summary><p>No. The trap only sees actions on the Proxy. The target itself is a normal object.</p></details></div><h3>Step 2: Traps: one per kind of action</h3><div class="new-word"><p><b>Trap:</b> Each trap has a fixed name and arguments. The common ones are below.</p></div><h4>Common traps</h4><div class="scroll" tabindex="0" role="region" aria-label="Common traps"><table>
+  <thead><tr><th scope="col">Trap</th><th scope="col">Runs for</th></tr></thead>
+  <tbody><tr><th scope="row"><code>get</code></th><td><code>p.x</code>, <code>p[key]</code></td></tr><tr><th scope="row"><code>set</code></th><td><code>p.x = 1</code></td></tr><tr><th scope="row"><code>has</code></th><td><code>'x' in p</code></td></tr><tr><th scope="row"><code>deleteProperty</code></th><td><code>delete p.x</code></td></tr><tr><th scope="row"><code>ownKeys</code></th><td><code>Object.keys(p)</code>, <code>for...in</code></td></tr><tr><th scope="row"><code>apply</code></th><td>calling a Proxy of a function</td></tr><tr><th scope="row"><code>construct</code></th><td><code>new</code> on a Proxy of a class</td></tr></tbody></table></div>
+  <div class="play" data-play="js" id="play-proxy-reflect-validate">
+  <h3>Try it: refuse bad values</h3><p>Set <code>p.age = 30</code>, then <code>p.age = -1</code>. Then remove the <code>return true</code> line and set a good value. What happens in strict code?</p>
+  <label for="play-proxy-reflect-validate-code">Your code</label>
+  <textarea id="play-proxy-reflect-validate-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">'use strict';
+const p = new Proxy({}, {
+  set(target, key, value) {
+    if (key === 'age' &amp;&amp; (!Number.isInteger(value) || value &lt; 0)) {
+      throw new TypeError('age must be a whole number from 0');
+    }
+    target[key] = value;
+    return true;              // tells JavaScript the write worked
+  }
+});
+
+p.age = 30;
+console.log(p.age);
+try { p.age = 'old'; } catch (e) { console.log(e.message); }</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-proxy-reflect-validate-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-proxy-reflect-validate-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why must a <code>set</code> trap return <code>true</code>?</p><details class="qa"><summary>Show the answer</summary><p>The return value says whether the write worked. In strict mode, a <code>false</code> or missing return makes the write throw a <code>TypeError</code>.</p></details></div><h3>Step 3: Reflect: do the normal thing</h3><div class="new-word"><p><b>Reflect:</b> For every trap there is a function with the same name and arguments: <code>Reflect.get</code>, <code>Reflect.set</code>, <code>Reflect.has</code> and so on. Each does exactly what JavaScript would do without the Proxy.</p></div><p>So a trap that only wants to watch can do its own work and then hand over to Reflect:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">watch, then pass on</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="watch, then pass on"><code><span class="k">const</span> handler = {
+  <span class="k">get</span>(target, key, receiver) {
+    console.<span class="f">log</span>(<span class="s">'read'</span>, key);
+    <span class="k">return</span> Reflect.<span class="k">get</span>(target, key, receiver);
+  },
+  <span class="k">set</span>(target, key, value, receiver) {
+    console.<span class="f">log</span>(<span class="s">'write'</span>, key, value);
+    <span class="k">return</span> Reflect.<span class="k">set</span>(target, key, value, receiver);
+  }
+};</code></pre>
+  <div class="walk-note"><p><b><code>receiver</code></b> is the Proxy itself. Passing it on keeps getters and <code>this</code> pointing at the Proxy, so their reads are watched too.</p><p><code>Reflect.set</code> already returns <code>true</code> or <code>false</code>, so the trap simply returns its result.</p></div></div><div class="think"><p><b>Stop and think.</b> Why is <code>Reflect.get(target, key, receiver)</code> safer than <code>target[key]</code>?</p><details class="qa"><summary>Show the answer</summary><p>Say the target has a getter that reads <code>this.other</code>. With <code>target[key]</code>, <code>this</code> is the target, so that inner read skips your trap. With <code>receiver</code>, <code>this</code> is the Proxy.</p></details></div><h3>Step 4: How frameworks use it</h3><div class="new-word"><p><b>Reactivity:</b> Vue 3 wraps your state in a Proxy. The <code>get</code> trap notes which component read which field. The <code>set</code> trap tells exactly those components to draw again.</p></div><div class="svg-stepper" data-stepper id="stepper-proxy-reflect-reactive">
+  <div class="stepper-head"><b>Reactivity with a Proxy</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Reactivity with a Proxy"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="proxy-reflect-reactive-t proxy-reflect-reactive-d" preserveAspectRatio="xMidYMid meet">
+  <title id="proxy-reflect-reactive-t">Reactivity with a Proxy</title><desc id="proxy-reflect-reactive-d">A component reads state.count, and the get trap notes it. Later code sets state.count, and the set trap tells that component to draw again.</desc><g class="step-frame" data-caption="The component draws and reads state.count. The get trap notes: this component needs count."><rect class="f-blue" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">component</text><text class="d-dim d-small d-mid" x="90" y="76">reads count</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-yellow" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">get trap</text><text class="d-dim d-small d-mid" x="270" y="76">notes the reader</text></g><g class="step-frame" data-caption="A click runs state.count++. The set trap writes the new value with Reflect.set."><rect class="f-grey" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">click</text><text class="d-dim d-small d-mid" x="90" y="76">count++</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-yellow" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">set trap</text><text class="d-dim d-small d-mid" x="270" y="76">writes 1</text></g><g class="step-frame is-last" data-caption="The set trap looks up who read count, and asks only that component to draw again."><rect class="f-yellow" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">set trap</text><text class="d-dim d-small d-mid" x="90" y="76">finds readers</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-green" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">component</text><text class="d-dim d-small d-mid" x="270" y="76">draws again</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The component draws and reads state.count. The get trap notes: this component needs count.</li><li>A click runs state.count++. The set trap writes the new value with Reflect.set.</li><li>The set trap looks up who read count, and asks only that component to draw again.</li></ol>
+  <div class="stepper-controls"></div></div><div class="play" data-play="js" id="play-proxy-reflect-reactive">
+  <h3>Try it: a tiny reactive store</h3><p>Add a second watcher that prints only the count. Change <code>count</code> and <code>label</code> and watch who runs.</p>
+  <label for="play-proxy-reflect-reactive-code">Your code</label>
+  <textarea id="play-proxy-reflect-reactive-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19">function reactive(obj, onChange) {
+  return new Proxy(obj, {
+    set(target, key, value, receiver) {
+      const old = target[key];
+      const ok = Reflect.set(target, key, value, receiver);
+      if (old !== value) onChange(key, value);
+      return ok;
+    }
+  });
+}
+
+const state = reactive({ count: 0, label: 'Cart' }, (key, value) =&gt; {
+  console.log('draw again, because', key, 'is now', value);
+});
+
+state.count++;
+state.count = 1;      // same value, nothing happens
+state.label = 'Basket';</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-proxy-reflect-reactive-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-proxy-reflect-reactive-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Immer uses the same idea the other way round. You &quot;change&quot; a draft Proxy, the traps record what you did, and Immer builds a new object from that record. The original stays unchanged.</p><div class="think"><p><b>Stop and think.</b> Why does <code>state.count = 1</code> print nothing the second time?</p><details class="qa"><summary>Show the answer</summary><p>The trap compares the old and the new value and only reports a real change. Frameworks do the same to avoid useless renders.</p></details></div><h3>Step 5: Costs and surprises</h3><ul><li><b>Speed:</b> every action runs a function. Fine for app state, too slow for a hot loop over millions of reads.</li><li><b>Identity:</b> <code>p === target</code> is <code>false</code>. A Set that holds the target does not find the Proxy.</li><li><b>Private fields:</b> a class method that reads <code>this.#secret</code> throws when <code>this</code> is the Proxy, because the Proxy has no such field.</li><li><b>Rules you cannot break:</b> a trap may not lie about a field that the target made fixed with <code>Object.freeze</code>, or JavaScript throws.</li></ul><div class="think"><p><b>Stop and think.</b> A team wraps a <code>Date</code> in a Proxy, and <code>p.getTime()</code> throws. Why?</p><details class="qa"><summary>Show the answer</summary><p>Built-in methods like <code>getTime</code> check that <code>this</code> is a real Date. Here <code>this</code> is the Proxy. The <code>get</code> trap must bind such methods to the target.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Revocable proxies</h3><p><code>Proxy.revocable(target, handler)</code> gives you a Proxy and a <code>revoke</code> function. After <code>revoke()</code>, every action on the Proxy throws. This is useful for giving out access that can be taken back.</p><h3>Deep watching</h3><p>A Proxy only watches its own level. To watch nested objects, the <code>get</code> trap returns a new Proxy for each object it hands out, and keeps them in a WeakMap so it makes each one only once.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>An interview favourite: an object that gives a safe default instead of <code>undefined</code>, and logs mistyped keys.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">with-defaults.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="with-defaults.js"><code><span class="k">function</span> <span class="f">withDefaults</span>(target, fallback) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Proxy</span>(target, {
+    <span class="k">get</span>(t, key, receiver) {
+      <span class="k">if</span> (<span class="k">typeof</span> key === <span class="s">'string'</span> &amp;&amp; !(key <span class="k">in</span> t)) {
+        console.<span class="f">warn</span>(<span class="s">'unknown key:'</span>, key);
+        <span class="k">return</span> fallback;
+      }
+      <span class="k">return</span> Reflect.<span class="k">get</span>(t, key, receiver);
+    }
+  });
+}
+
+<span class="k">const</span> labels = <span class="f">withDefaults</span>({ save: <span class="s">'Save'</span>, close: <span class="s">'Close'</span> }, <span class="s">'?'</span>);
+console.<span class="f">log</span>(labels.save, labels.sav);   <span class="c">// Save ?</span></code></pre>
+  <div class="walk-note"><p><b><code>typeof key === 'string'</code></b> lets symbol reads, such as the ones that <code>console.log</code> makes, pass through quietly.</p><p><b><code>key in t</code></b> checks the target, including fields inherited from its prototype.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A <code>set</code> trap that forgets to return <code>true</code>.</p><p><span class="right">Right</span> Return <code>true</code>, or the result of <code>Reflect.set</code>, or strict code throws.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Changing the target and expecting the trap to run.</p><p><span class="right">Right</span> Traps only run for actions on the Proxy.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Using <code>target[key]</code> inside traps everywhere.</p><p><span class="right">Right</span> Use <code>Reflect</code> with <code>receiver</code>, so getters see the Proxy as <code>this</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Putting a Proxy around data in a hot loop.</p><p><span class="right">Right</span> Each action costs a function call. Keep proxies for state, not for number crunching.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Expecting <code>proxy === target</code>.</p><p><span class="right">Right</span> They are two different objects. Store and compare one of them consistently.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“A Proxy is a stand-in for a target object. A handler object holds traps such as get, set, has and deleteProperty, and each trap runs instead of the normal action on the Proxy.”</p><p>“Reflect has one function per trap that does the default behaviour, so a trap usually does its own work and then returns Reflect.get or Reflect.set with the receiver, which keeps getters correct.”</p><p>“Frameworks use this: Vue tracks reads in get and triggers updates in set, and Immer records changes on a draft Proxy. The costs are speed, identity, and built-ins or private fields that expect the real object as this.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What does the <code>receiver</code> argument hold?</summary><p>The object that the action started on, usually the Proxy. Pass it to Reflect so getters run with the right <code>this</code>.</p></details><details class="qa"><summary>Can a Proxy watch nested objects?</summary><p>Only if the <code>get</code> trap wraps each nested object in its own Proxy.</p></details><details class="qa"><summary>How is this different from <code>Object.defineProperty</code> getters?</summary><p>Getters must be defined per known field. A Proxy also catches fields that do not exist yet, deletes and <code>in</code> checks.</p></details><details class="qa"><summary>Why is a Proxy of a class with private fields a problem?</summary><p>Methods run with <code>this</code> as the Proxy, and the Proxy has no private fields, so reading <code>this.#x</code> throws.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What are the two arguments of <code>new Proxy</code>?</summary><h4>Answer</h4><p>The target and the handler.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which trap runs for <code>p.x = 1</code>?</summary><h4>Answer</h4><p><code>set</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>Reflect.get</code> do?</summary><h4>Answer</h4><p>The normal read, as if there were no Proxy.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What must a <code>set</code> trap return when the write worked?</summary><h4>Answer</h4><p><code>true</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which framework tracks reads and writes with proxies?</summary><h4>Answer</h4><p>Vue 3, and also Immer for drafts.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Does changing the target directly run a trap?</summary><h4>Answer</h4><p>No.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>A Proxy stands in for a target and sends each action to a trap.</li><li>No trap means the normal action on the target.</li><li>Use Reflect with receiver to pass work on correctly.</li><li>set traps return true when the write worked.</li><li>Proxies power reactivity in Vue and drafts in Immer, at a small cost per action.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy" target="_blank" rel="noopener noreferrer">MDN: Proxy</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Reflect" target="_blank" rel="noopener noreferrer">MDN: Reflect</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Meta_programming" target="_blank" rel="noopener noreferrer">MDN: Meta programming</a></li><li><a href="https://vuejs.org/guide/extras/reactivity-in-depth.html" target="_blank" rel="noopener noreferrer">Vue: Reactivity in depth</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../js/map-set-weakmap.html">Map, Set, WeakMap and WeakSet: when a plain object or array is the wrong tool</a> <span class="tag Easy">Easy</span></li><li><a href="../redux/redux-toolkit.html">Redux Toolkit: createSlice, Immer and createAsyncThunk</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/state-store-design.html">Design a small state store: observer, singleton and testability</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/proxy-reflect">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/map-set-weakmap.html"><small>Previous</small>Map, Set, WeakMap and WeakSet: when a plain object or array is the wrong tool</a><a class="next" href="../js/execution-context-tdz.html"><small>Next</small>Execution contexts, this, the TDZ and Annex B hoisting: why a script-to-module migration broke</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>proxy-reflect</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>
