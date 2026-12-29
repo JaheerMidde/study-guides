@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'How this is determined: call site rules, call/apply/bind and arrow functions',
     concepts: ['javascript', 'this', 'bind', 'arrows'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say what `this` is in any line of code, and repair a method that has lost its `this`.',
     ask: ['How is `this` chosen for an ordinary function, and for an **arrow** function?', 'What do `call`, `apply` and `bind` do, and which rule wins when they clash?', 'Why does a method **lose** its `this` when you pass it to a timer or a listener?', 'How does `this` differ in strict mode, classes and modules?'],
     plain: 'What does the word `this` mean in JavaScript, and why is it sometimes suddenly undefined?',
@@ -23,7 +23,12 @@
       need: 'Forget the question "where is the function written?". For nearly all functions, only one question counts: **how is it called?**'
     },
     words: [
-      ['this', 'A word that stands for an object, usually the one before the dot.'], ['Method', 'A function that belongs to an object.'], ['Call', 'The place where the function runs: the name with brackets.'], ['Arrow function', 'A short function without a `this` of its own.'], ['bind', 'Makes a new function with a fixed `this`.'], ['Strict mode', 'A setting with stricter rules. It is always on in modules and classes.'], ['Class', 'A plan for creating objects of the same kind.']
+      ['this', 'A word that stands for an object, usually the one before the dot.'], ['Method', 'A function that belongs to an object.'], ['Call', 'The place where the function runs: the name with brackets.'], ['Arrow function', 'A short function without a `this` of its own.'], ['bind', 'Makes a new function with a fixed `this`.'], ['Strict mode', 'A setting with stricter rules. It is always on in modules and classes.'], ['Class', 'A plan for creating objects of the same kind.'],
+      ['Default binding', 'No object, no new, no call: this is undefined, or window in loose code.'],
+      ['Implicit binding', 'The object before the dot.'],
+      ['Explicit binding', 'The object that you pass with call, apply or bind.'],
+      ['new binding', 'The object that new has just created.'],
+      ['Partial application', 'Fixing the first arguments of a function in advance.']
     ],
     big: [
       'An object can have functions. Such a function often needs the other values of the same object. It finds them with `this`:',
@@ -81,7 +86,10 @@
           { word: ['bind', 'Useful when somebody else calls the function later.'] },
           { play: { id: 'bind', title: 'Try it', task: 'Guess the three outputs. Look closely at the last one.', js: "function hello(word) {\n  console.log(word + ', ' + this.name);\n}\n\nconst asha = { name: 'Asha' };\nconst ravi = { name: 'Ravi' };\n\nhello.call(asha, 'Hello');\n\nconst fixed = hello.bind(asha);\nfixed('Hi');\nfixed.call(ravi, 'Hey');" } },
           'The last line shows: a function that was bound once keeps its `this`. `call` cannot change it any more.',
-          { think: { q: 'When do you use `call`, and when `bind`?', a: '`call` when the function should run now. `bind` when you give the function away, and it runs later.' } }
+          { think: { q: 'When do you use `call`, and when `bind`?', a: '`call` when the function should run now. `bind` when you give the function away, and it runs later.' } },
+          { word: ['Partial application', '`bind` can fix more than `this`. The values after it are fixed too, and later calls add the rest.'] },
+          { play: { id: 'partial', title: 'Try it', task: 'Guess the two outputs. Then create a function `dollars` in the same way.', js: "function price(currency, amount) {\n  return currency + ' ' + amount.toFixed(2);\n}\n\nconst rupees = price.bind(null, 'Rs');\n\nconsole.log(rupees(20));\nconsole.log(rupees(99.5));", solution: "function price(currency, amount) {\n  return currency + ' ' + amount.toFixed(2);\n}\n\nconst rupees = price.bind(null, 'Rs');\nconst dollars = price.bind(null, '$');\n\nconsole.log(rupees(20));\nconsole.log(dollars(99.5));" } },
+          'The first argument is `null`, because this function does not use `this` at all. Today most people write `amount => price(\'Rs\', amount)`. It does the same, and everybody can read it.'
         ]
       },
       {
@@ -99,7 +107,11 @@
           'But do **not** write a method of an object as an arrow function. Around it there is no method, so `this` is not the object:',
           { play: { id: 'arrow', title: 'Try it', task: 'Which of the two methods works?', js: "'use strict';\n\nconst user = {\n  name: 'Asha',\n  good() { return this?.name; },\n  bad: () => this?.name\n};\n\nconsole.log('good:', user.good());\nconsole.log('bad:', user.bad());" } },
           'The second one shows an empty text. Outside the object, `this` is `window`, and `window.name` is empty.',
-          { think: { q: 'Can you repair an arrow function with `bind` or `call`?', a: 'No. It has no `this` of its own, so there is nothing to set. Write it as a normal method.' } }
+          { think: { q: 'Can you repair an arrow function with `bind` or `call`?', a: 'No. It has no `this` of its own, so there is nothing to set. Write it as a normal method.' } },
+          '**A function inside a method.** Before arrow functions existed, this was the most common mistake of all:',
+          { play: { id: 'nested', title: 'Try it', task: 'Run it and read the error. Then turn `function (item)` into an arrow function.', js: "'use strict';\n\nconst cart = {\n  tax: 2,\n  items: [10, 20],\n  total() {\n    return this.items.map(function (item) {\n      return item + this.tax;\n    });\n  }\n};\n\nconsole.log(cart.total());", solution: "'use strict';\n\nconst cart = {\n  tax: 2,\n  items: [10, 20],\n  total() {\n    return this.items.map(item => item + this.tax);\n  }\n};\n\nconsole.log(cart.total());" } },
+          '`total` is called with a dot, so its `this` is the cart. But the inner function is called by `map`, without any object. So **each normal function has its own** `this`, and the inner one does not inherit the outer one.',
+          'In old code you see two repairs: `const self = this;` before the inner function, or `.bind(this)` after it. `map`, `forEach` and `filter` also take the wanted `this` as a second argument. The arrow function made all of this unnecessary.'
         ]
       },
       {
@@ -128,7 +140,15 @@
           { ordered: ['Is it an **arrow function**? Then take `this` from the code around it.', 'Is it called with **`new`**? Then it is the new object.', 'Is there **`call`, `apply` or `bind`**? Then it is the object that was passed.', 'Is there an **object before the dot**? Then it is this object.'] },
           'If there is no yes, it is `undefined` in strict mode, and otherwise `window`.',
           { demo: 0 },
-          { think: { q: 'What is `this` in `[1, 2].forEach(function () { console.log(this); })`?', a: '`forEach` calls the function without an object. So it is `undefined` in strict mode, and otherwise `window`.' } }
+          { think: { q: 'What is `this` in `[1, 2].forEach(function () { console.log(this); })`?', a: '`forEach` calls the function without an object. So it is `undefined` in strict mode, and otherwise `window`.' } },
+          '**The names of the rules.** In interviews and books, the four rules for normal functions have names. You know them all already:',
+          { table: { title: 'The four binding rules, strongest first', head: ['Name', 'How it is called', '`this` is'], rows: [['`new` binding', '`new User()`', 'the new object'], ['Explicit binding', '`f.call(user)`, `f.apply(user)`, `f.bind(user)`', 'the object that you passed'], ['Implicit binding', '`user.f()`', 'the object before the dot'], ['Default binding', '`f()`', '`undefined`, or `window` in loose code']] } },
+          { word: ['new binding', 'The strongest rule. Even a function made with `bind` gets the new object, if you call it with `new`.'] },
+          { word: ['Explicit binding', 'You say it yourself. It wins against the dot: `a.f.call(b)` uses `b`.'] },
+          { word: ['Implicit binding', 'Only the last object before the dot counts. In `a.b.f()`, `this` is `b`.'] },
+          { word: ['Default binding', 'What is left if no other rule fits.'] },
+          'Arrow functions are outside this table. They have no binding of their own.',
+          { play: { id: 'order', title: 'Try it', task: 'Guess who wins in each line. The table above has the answer.', js: "function who() { return this.name; }\n\nconst a = { name: 'a', who };\nconst b = { name: 'b' };\n\nconsole.log(a.who());\nconsole.log(a.who.call(b));\n\nconst fixed = who.bind(a);\nb.who = fixed;\nconsole.log(b.who());\n\nfunction User() { this.kind = 'new object'; }\nconst Bound = User.bind(a);\nconsole.log(new Bound().kind, a.kind);" } }
         ]
       }
     ],
@@ -161,7 +181,8 @@
       { wrong: '`setTimeout(user.hello, 1000)`', right: 'The object is lost. Write `setTimeout(() => user.hello(), 1000)`.' },
       { wrong: 'Writing a method of an object as an arrow function.', right: 'Then `this` is not the object. Use `hello() { … }`.' },
       { wrong: '`button.addEventListener(\'click\', this.add())`', right: 'The brackets call it at once. Pass a function.' },
-      { wrong: 'Removing a listener with a new `bind`.', right: '`bind` creates a new function. Store it, and use the same one for removing.' }
+      { wrong: 'Removing a listener with a new `bind`.', right: '`bind` creates a new function. Store it, and use the same one for removing.' },
+      { wrong: 'A function inside a method has the same `this` as the method.', right: 'Every normal function gets its own `this` at its own call. Only an arrow function takes it from outside.' }
     ],
     say: [
       'For a normal function, this depends on how it is called. The order is: new, then call, apply and bind, then the object before the dot. Without any of these it is undefined in strict mode, and otherwise the global object.',
@@ -172,7 +193,10 @@
       ['Why does `const { hello } = user; hello()` not work?', 'Destructuring copies only the function into a variable. At the call there is no object before the dot.'],
       ['What is the difference between `call` and `apply`?', 'Only the form of the arguments: `call` takes them one by one, `apply` takes an array.'],
       ['Can you use `new` with an arrow function?', 'No, this gives a `TypeError`. An arrow function has no `this` that `new` could fill.'],
-      ['What is `this` in a module, outside of functions?', '`undefined`. In a normal script it is `window`.']
+      ['What is `this` in a module, outside of functions?', '`undefined`. In a normal script it is `window`.'],
+      ['Name the four binding rules and their order.', '`new` binding, explicit binding with `call`, `apply` or `bind`, implicit binding with the dot, and default binding. The first one that fits wins. Arrow functions follow none of them.'],
+      ['What is partial application with `bind`?', '`f.bind(null, 1)` gives a function whose first argument is always 1. The arguments of the later call come after it.'],
+      ['Which is stronger, `bind` or `new`?', '`new`. A bound function that is called with `new` works on the new object. The fixed arguments stay.']
     ],
     quiz: [
       ['What decides the `this` of a normal function?', 'The call, usually the object before the dot.'],
@@ -180,7 +204,9 @@
       ['`const f = user.hello; f();` What is `this` in strict mode?', '`undefined`.'],
       ['Which method gives you a new function with a fixed `this`?', '`bind`.'],
       ['What is `this` in a constructor that is called with `new`?', 'The new object.'],
-      ['How do you pass `user.hello` to `setTimeout` safely?', '`setTimeout(() => user.hello(), 1000)`.']
+      ['How do you pass `user.hello` to `setTimeout` safely?', '`setTimeout(() => user.hello(), 1000)`.'],
+      ['What is `this` in `shop.cart.add()`?', '`shop.cart`. Only the last object before the dot counts.'],
+      ['What does `add.bind(null, 5)(3)` calculate, if `add` adds two numbers?', '8.']
     ],
     takeaways: [
       'Ask how the function is called, not where it is written.',
@@ -188,7 +214,9 @@
       'A method that is passed on loses its object.',
       '`call` and `apply` call it now, `bind` makes a function for later.',
       'Arrow functions take `this` from around them.',
-      'Repair a lost `this` with `() => user.hello()`.'
+      'Repair a lost `this` with `() => user.hello()`.',
+      'The order is: new, explicit, implicit, default.',
+      'A normal function inside a method has its own `this`. Use an arrow function there.'
     ],
     figures: [
       {

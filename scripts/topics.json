@@ -312,9 +312,7 @@
   "topics": {
    "Function hoisting and variable hoisting": "function declaration|whole function",
    "switch and block scope": "switch|case",
-   "Object.freeze": "freeze"
-  },
-  "gaps": {
+   "Object.freeze": "freeze",
    "Shadowing": "shadow",
    "What happens without let or const (implicit global)": "without (a )?(declar|let|const)|forgot",
    "Lexical environment": "lexical|environment",
@@ -326,9 +324,7 @@
    "The steps of == in order": "first|steps",
    "parseInt and Number compared": "parseInt",
    "Symbol and BigInt": "bigint|symbol",
-   "valueOf, toString, Symbol.toPrimitive": "valueOf"
-  },
-  "gaps": {
+   "valueOf, toString, Symbol.toPrimitive": "valueOf",
    "SameValueZero (Map, includes)": "SameValueZero|same value",
    "Comparing with < and >": " < |smaller than",
    "null >= 0 surprises": "null >= 0"
@@ -339,9 +335,7 @@
    "Order of the rules": "order|priority|first question",
    "Lost this in callbacks and timers": "setTimeout|callback",
    "call and apply compared": "apply",
-   "globalThis": "globalThis|window"
-  },
-  "gaps": {
+   "globalThis": "globalThis|window",
    "The four binding rules with their names": "implicit|explicit|new binding",
    "Partial application with bind": "partial|prepared",
    "this inside nested functions": "nested|inner function"
@@ -351,9 +345,7 @@
   "topics": {
    "Scope chain and lexical scope": "lexical|further out",
    "once() and debounce": "debounce",
-   "Stale closure repaired in React": "updater|c => c"
-  },
-  "gaps": {
+   "Stale closure repaired in React": "updater|c => c",
    "Garbage collection: when variables are freed": "garbage|freed|exists too",
    "Higher-order functions": "higher-order",
    "Memoize written out": "memoize\\(|const cache",
@@ -367,9 +359,7 @@
    "Getters and setters": "getter|get \\w+\\(\\)",
    "Prototype pollution": "pollution|__proto__",
    "super": "super",
-   "__proto__ and prototype compared": "__proto__"
-  },
-  "gaps": {
+   "__proto__ and prototype compared": "__proto__",
    "Static methods": "static"
   }
  },
@@ -378,9 +368,7 @@
    "Circular references": "circular|itself|cycle",
    "Table: what each way copies": "\\bMap\\b.*Set",
    "Array copies (slice, concat, Array.from)": "slice\\(|Array\\.from|toSorted",
-   "Why copies matter for React": "React"
-  },
-  "gaps": {
+   "Why copies matter for React": "React",
    "Getters, symbols and prototypes": "getter|symbol|prototype",
    "Transferables": "transfer",
    "How a deep copy is written": "recurs|WeakMap"
@@ -393,9 +381,7 @@
    "once and signal": "once|signal",
    "Outside click": "outside",
    "Touch and pointer events": "pointer|touch",
-   "Table of events that don't bubble": "focusin|mouseenter"
-  },
-  "gaps": {
+   "Table of events that don't bubble": "focusin|mouseenter",
    "eventPhase": "eventPhase"
   }
  },
@@ -406,9 +392,7 @@
    "Top-level await": "top-level await|await",
    "import.meta": "import\\.meta",
    "Import attributes for JSON": "with \\{ type|json",
-   "sideEffects flag": "sideEffects"
-  },
-  "gaps": {
+   "sideEffects flag": "sideEffects",
    "Import maps": "import map",
    "Common errors (ERR_REQUIRE_ESM)": "ERR_"
   }
@@ -418,9 +402,7 @@
    "Plugins": "plugin",
    "Environment variables and VITE_": "VITE_",
    "Asset handling and base path": "base",
-   "optimizeDeps": "optimizeDeps|pre-bundl"
-  },
-  "gaps": {
+   "optimizeDeps": "optimizeDeps|pre-bundl",
    "esbuild, Rollup and Rolldown": "rollup|rolldown|esbuild",
    "Code splitting": "split|chunk",
    "Source maps": "source map",
@@ -435,9 +417,7 @@
    "Starvation by microtasks": "starv|endless|never becomes empty",
    "requestAnimationFrame order": "requestAnimationFrame",
    "scheduler.yield and postTask": "scheduler",
-   "Node: phases, setImmediate, nextTick": "nextTick|setImmediate"
-  },
-  "gaps": {
+   "Node: phases, setImmediate, nextTick": "nextTick|setImmediate",
    "requestIdleCallback": "idle",
    "Rendering opportunity": "render(ing)? opportunity",
    "Web APIs / host environment": "web api|host",
@@ -451,9 +431,7 @@
    "Iterables, not only arrays": "iterable|Set",
    "Cancelling the others": "abort|cancel",
    "Limit how many run": "limit|at once",
-   "Promise.withResolvers": "withResolvers"
-  },
-  "gaps": {
+   "Promise.withResolvers": "withResolvers",
    "Thenables": "thenable|`then` method",
    "Own versions of allSettled, race, any": "function (race|any|allSettled)",
    "Promise.try": "Promise\\.try"
@@ -465,9 +443,7 @@
    "Error cause": "cause",
    "finally": "finally",
    "Concurrency limit": "limit",
-   "Unhandled rejection from early start": "early|unhandled"
-  },
-  "gaps": {
+   "Unhandled rejection from early start": "early|unhandled",
    "for await": "for await",
    "Top-level await": "top-level"
   }
@@ -478,9 +454,7 @@
    "this and arguments": "apply|\\bthis\\b",
    "Return value": "return value",
    "Testing with fake timers": "fake timer|useFakeTimers",
-   "leading with trailing on one call": "one call|single call|only one"
-  },
-  "gaps": {
+   "leading with trailing on one call": "one call|single call|only one",
    "requestAnimationFrame version": "requestAnimationFrame"
   }
  },
@@ -501,9 +475,7 @@
    "Async pipe": "async",
    "Types for pipe": "type",
    "Argument flipping and data-last": "last|order of the param",
-   "this in curried functions": "this"
-  },
-  "gaps": {
+   "this in curried functions": "this",
    "Point-free style": "point-free|without naming"
   }
  },
@@ -514,9 +486,7 @@
    "Key order": "order",
    "undefined key or missing key": "missing|hasOwn",
    "WeakMap for pairs seen": "WeakMap|seen",
-   "Class instances": "class|instance|constructor"
-  },
-  "gaps": {
+   "Class instances": "class|instance|constructor",
    "Typed arrays and buffers": "typed array|Uint8|buffer",
    "Shallow equal": "shallow"
   }
@@ -526,9 +496,7 @@
    "Error isolation choices": "AggregateError|collect|report",
    "Async listeners": "async|await",
    "emit returns": "return",
-   "EventTarget compared": "EventTarget"
-  },
-  "gaps": {
+   "EventTarget compared": "EventTarget",
    "Wildcards": "wildcard",
    "Max listener warning": "warn|limit",
    "Listener order and priority": "order|priority"
@@ -540,9 +508,7 @@
    "Record": "Record<",
    "ReturnType, Parameters, Awaited": "ReturnType",
    "Generic defaults": "default",
-   "const type parameters": "const T"
-  },
-  "gaps": {
+   "const type parameters": "const T",
    "Conditional types and infer": "infer |conditional",
    "Mapped types": "mapped|in keyof",
    "satisfies": "satisfies",
@@ -556,9 +522,7 @@
    "Observers and sockets not closed": "observer|socket",
    "Bounded caches (LRU)": "LRU|limit|oldest",
    "FinalizationRegistry and WeakRef": "FinalizationRegistry|WeakRef",
-   "Shallow and retained size": "retained"
-  },
-  "gaps": {
+   "Shallow and retained size": "retained",
    "Allocation timeline": "allocation",
    "Sawtooth pattern": "saw|goes down again"
   }
@@ -569,9 +533,7 @@
    "MSW": "MSW",
    "Partial module mocks": "importActual|importOriginal",
    "Retry tests with fake timers": "retry",
-   "Test isolation": "beforeEach|afterEach"
-  },
-  "gaps": {
+   "Test isolation": "beforeEach|afterEach",
    "clear, reset and restore mocks": "resetAllMocks|restoreAllMocks",
    "expect.assertions": "assertions",
    "Polling with waitFor": "waitFor"
@@ -772,9 +734,7 @@
   "topics": {
    "Depth of 0, null and undefined": "null|undefined",
    "reduce with concat and its cost": "concat",
-   "Flatten an object": "object"
-  },
-  "gaps": {
+   "Flatten an object": "object",
    "Array-like objects": "array-like|looks like an array",
    "Generators version": "function\\*"
   }
@@ -1471,9 +1431,7 @@
    "object and {}": "\\{\\}",
    "JSON.parse returns any": "JSON\\.parse",
    "Zod at the border": "zod|schema",
-   "noImplicitAny": "noImplicitAny|strict"
-  },
-  "gaps": {
+   "noImplicitAny": "noImplicitAny|strict",
    "Record<string, unknown>": "Record<string, unknown>",
    "Assertion functions (asserts)": "asserts"
   }

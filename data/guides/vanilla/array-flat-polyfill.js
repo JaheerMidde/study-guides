@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Array.prototype.flat polyfill',
     concepts: ['js', 'arrays', 'recursion', 'polyfills'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write your own `flat`, first with recursion and then with a loop, and explain what a polyfill is.',
     ask: ['What does `flat` do with its **depth**, and with **holes** and things that are not arrays?', 'Write it with **recursion**, and then with a **loop** and your own stack.', 'What happens with **very deep**, **circular** and **huge** arrays?', 'How do you turn it into a **polyfill** that does no harm?'],
     plain: 'I have arrays inside an array. How do I get one simple list?',
@@ -23,7 +23,9 @@
       need: 'The new idea in this guide is recursion: a function that calls itself. Go through step 2 slowly, with a pencil. Then it is easy.'
     },
     words: [
-      ['Nested', 'An array inside an array.'], ['Flatten', 'Taking the items out of the inner arrays.'], ['Depth', 'How many levels are opened.'], ['Recursion', 'A function that calls itself.'], ['Base case', 'The case in which the function does not call itself again.'], ['Call stack', 'The list of functions that are not finished yet.'], ['Hole', 'A position in an array that was never filled.'], ['Polyfill', 'Code that adds a missing function to old browsers.']
+      ['Nested', 'An array inside an array.'], ['Flatten', 'Taking the items out of the inner arrays.'], ['Depth', 'How many levels are opened.'], ['Recursion', 'A function that calls itself.'], ['Base case', 'The case in which the function does not call itself again.'], ['Call stack', 'The list of functions that are not finished yet.'], ['Hole', 'A position in an array that was never filled.'], ['Polyfill', 'Code that adds a missing function to old browsers.'],
+      ['Array-like', 'An object with a length and numbered keys that is not a real array.'],
+      ['Generator', 'A function that hands out values one by one and pauses in between.']
     ],
     big: [
       'JavaScript has a method that takes items out of inner arrays:',
@@ -75,7 +77,12 @@
           { word: ['Hole', '`[1, , 3]` has the length 3, but there is nothing at position 1. It is different from `undefined`, which is a value.'] },
           '`for…of` visits holes too and gives you `undefined`. `forEach` skips them. So with `forEach`, your function works exactly like the original:',
           { play: { id: 'holes', title: 'Try it', task: 'Compare the two loops. Which one behaves like `flat`?', js: "const list = [1, , 3];\n\nconst a = [];\nfor (const item of list) a.push(item);\nconsole.log(a);\n\nconst b = [];\nlist.forEach(item => b.push(item));\nconsole.log(b);\n\nconsole.log(list.flat());" } },
-          { think: { q: 'Why `Array.isArray(item)` and not `item instanceof Array`?', a: '`instanceof` says false for an array from another frame. `Array.isArray` recognises every real array.' } }
+          { think: { q: 'Why `Array.isArray(item)` and not `item instanceof Array`?', a: '`instanceof` says false for an array from another frame. `Array.isArray` recognises every real array.' } },
+          { word: ['Array-like', 'It has a `length` and the keys 0, 1, 2, but it is not an array. Examples: a text, `arguments`, a list of elements from `querySelectorAll`.'] },
+          'As an **inner** value, such a thing is not opened. `flat` asks `Array.isArray`, and the answer is false. This is good: otherwise every text would fall apart into letters.',
+          'As the **outer** value it works, because the method only needs `length` and the numbers:',
+          { play: { id: 'like', title: 'Try it', task: 'Guess the three results. Then use `Array.from(like).flat()` for the second one. What stays the same?', js: "const like = { length: 2, 0: 'a', 1: ['b'] };\n\nconsole.log([like].flat().length);\nconsole.log(Array.prototype.flat.call(like));\nconsole.log([['ab', 'c'], 'de'].flat());" } },
+          'So if a list of elements should be flattened too, turn it into an array first: `[...document.querySelectorAll(\'li\')]`.'
         ]
       },
       {
@@ -97,6 +104,27 @@
           ] } },
           { play: { id: 'loop', title: 'Try it', task: 'Run it. Then remove `.reverse()` and look at the order.', js: "function flattenAll(list) {\n  const todo = [...list];\n  const result = [];\n  while (todo.length > 0) {\n    const item = todo.pop();\n    if (Array.isArray(item)) todo.push(...item);\n    else result.push(item);\n  }\n  return result.reverse();\n}\n\nconsole.log(flattenAll([1, [2, [3, [4]]], 5]));" } },
           { think: { q: 'Why not take the first item with `shift()`? Then you would not have to turn it round.', a: '`shift` has to move all other items one place forward each time. With a long list this is slow. `pop` and one `reverse` at the end are faster.' } }
+        ]
+      },
+      {
+        title: 'One value at a time: a generator',
+        body: [
+          'Both versions build the complete result. What if you only want the first three values of a very large list? Then most of the work is for nothing.',
+          { word: ['Generator', 'A function with a star, `function*`. At each `yield` it hands out a value and pauses, until somebody asks for the next one.'] },
+          { lines: { lang: 'js', rows: [
+            ['function* flatValues(list, depth = 1) {', 'The star makes it a generator.'],
+            ['  for (const item of list) {', 'The same loop as before.'],
+            ['    if (Array.isArray(item) && depth > 0) {', 'The same question.'],
+            ['      yield* flatValues(item, depth - 1);', '`yield*` hands out everything that the inner generator hands out.'],
+            ['    } else {', 'Otherwise:'],
+            ['      yield item;', 'Hand out this one value and pause.'],
+            ['    }', 'The end of the decision.'],
+            ['  }', 'The end of the loop.'],
+            ['}', 'The end.']
+          ] } },
+          { play: { id: 'gen', title: 'Try it', task: 'How many items are looked at before the loop stops? Remove the `break` and compare.', js: "function* flatValues(list, depth = 1) {\n  for (const item of list) {\n    console.log('look at', JSON.stringify(item));\n    if (Array.isArray(item) && depth > 0) yield* flatValues(item, depth - 1);\n    else yield item;\n  }\n}\n\nconst list = [1, [2, [3, 4]], 5, 6];\nlet n = 0;\n\nfor (const value of flatValues(list, Infinity)) {\n  console.log('value', value);\n  if (++n === 2) break;\n}\n\nconsole.log([...flatValues([1, [2, [3]]])].length);" } },
+          'With `[...flatValues(list)]` you get a normal array again. The generator needs no memory for the result, but it is still recursive, so very deep data stays a problem.',
+          { think: { q: 'This version uses `for…of`. What happens with a hole such as `[1, , 3]`?', a: 'It hands out `undefined` for the hole. The original leaves holes out. If that matters, check with `i in list`.' } }
         ]
       },
       {
@@ -145,7 +173,8 @@
       { wrong: 'Forgetting `depth - 1`.', right: 'Then the function opens all levels every time.' },
       { wrong: 'Changing the original with `list.shift()`.', right: 'Work with a copy, or only read.' },
       { wrong: 'Replacing the method also in browsers that have it.', right: 'Check first: `if (!Array.prototype.flat)`.' },
-      { wrong: '`list.toString().split(\',\')` as a quick trick.', right: 'All numbers become texts, and texts with a comma are divided.' }
+      { wrong: '`list.toString().split(\',\')` as a quick trick.', right: 'All numbers become texts, and texts with a comma are divided.' },
+      { wrong: 'Expecting that `flat` opens a list of elements inside an array.', right: 'It opens only real arrays. Convert it first with the spread or `Array.from`.' }
     ],
     say: [
       'flat opens inner arrays to a certain depth, by default 1, and returns a new array. It skips holes, and it opens only real arrays.',
@@ -164,7 +193,9 @@
       ['What is the base case in `flatten`?', 'The item is not an array, or the depth is 0.'],
       ['Which loop skips holes: `for…of` or `forEach`?', '`forEach`.'],
       ['When does recursion become a problem?', 'With very deep nesting. Then the call stack overflows.'],
-      ['What does a good polyfill check first?', 'Whether the browser already has the method.']
+      ['What does a good polyfill check first?', 'Whether the browser already has the method.'],
+      ["What does `['ab', ['c']].flat()` give?", "`['ab', 'c']`. The text is array-like but not an array, so it stays whole."],
+      ['What does `yield*` do?', 'It hands out all values of another generator, one after the other.']
     ],
     takeaways: [
       '`flat` opens one level by default and gives a new array.',
@@ -172,7 +203,9 @@
       'Every recursion needs a base case.',
       'Use `depth - 1` for the inner call.',
       'For very deep data, use a loop with your own list.',
-      'A polyfill never replaces something that exists.'
+      'A polyfill never replaces something that exists.',
+      'Only real arrays are opened. Texts and other array-like things stay whole.',
+      'A generator gives the values one by one, so you can stop early.'
     ],
     figures: [
       {
@@ -216,7 +249,8 @@
       ['ECMAScript specification: Array.prototype.flat', 'https://tc39.es/ecma262/multipage/indexed-collections.html#sec-array.prototype.flat'],
       ['MDN: Array.prototype.flat', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat'],
       ['MDN: Array.prototype.flatMap', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flatMap'],
-      ['Chrome for Developers: SmooshGate FAQ', 'https://developer.chrome.com/blog/smooshgate']
+      ['Chrome for Developers: SmooshGate FAQ', 'https://developer.chrome.com/blog/smooshgate'],
+      ['MDN: Generator functions', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function*']
     ],
     portal: { good: ['For each existing position: if it is an array and depth is above 0, recurse with depth minus 1, else push. Default depth is 1.', 'For deep or unknown input use your own stack. As a polyfill, test first and add it non-enumerable.'], code: { lang: 'js', tags: ['js-core', 'recursion', 'polyfills'], src: 'function flatten(input, depth = 1) {\n  const result = [];\n  input.forEach(item => {\n    if (Array.isArray(item) && depth > 0) {\n      for (const x of flatten(item, depth - 1)) result.push(x);\n    } else result.push(item);\n  });\n  return result;\n}' } },
   });

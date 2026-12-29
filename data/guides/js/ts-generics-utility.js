@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'TypeScript generics and utility types for everyday frontend code',
     concepts: ['typescript', 'generics', 'utility-types', 'react'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can read and write generics, and derive new types from existing ones with `Pick`, `Omit`, `Partial` and `Record`.',
     ask: ['Write `pluck(items, key)` so that a wrong key is an error and the result has the right type.', 'When is a type parameter **not** needed?', 'Type an update function that takes only the changed fields. What can still go wrong?', 'What does `Omit` do to a **union**, and to a key that does not exist?'],
     plain: 'How does one function fit many types, without TypeScript forgetting which type it was?',
@@ -25,7 +25,12 @@
       need: 'Here types get **parameters** of their own, like a function. This looks strange at first: `<T>`. Read `T` as "some type that I do not know yet".'
     },
     words: [
-      ['Generic', 'A function or type with a placeholder for a type.'], ['Type parameter', 'The placeholder itself, mostly called `T`.'], ['Inference', 'TypeScript finds out the type by itself.'], ['Constraint', 'A condition for the placeholder: `T extends …`.'], ['keyof', 'All keys of a type, as a union.'], ['Indexed access', '`T[K]`: the type of the field `K`.'], ['Utility type', 'A ready-made type that makes a new one out of yours.'], ['Union', 'Either this or that: `A | B`.'], ['Patch', 'An object with only the changed fields.']
+      ['Generic', 'A function or type with a placeholder for a type.'], ['Type parameter', 'The placeholder itself, mostly called `T`.'], ['Inference', 'TypeScript finds out the type by itself.'], ['Constraint', 'A condition for the placeholder: `T extends …`.'], ['keyof', 'All keys of a type, as a union.'], ['Indexed access', '`T[K]`: the type of the field `K`.'], ['Utility type', 'A ready-made type that makes a new one out of yours.'], ['Union', 'Either this or that: `A | B`.'], ['Patch', 'An object with only the changed fields.'],
+      ['Conditional type', 'A type with a question: A extends B ? X : Y.'],
+      ['infer', 'Give a name to a part of a type, inside a condition.'],
+      ['Mapped type', 'A type that goes through all keys of another one.'],
+      ['satisfies', 'Checks a value against a type, but keeps its more exact type.'],
+      ['Overload', 'Several signatures for one function.']
     ],
     big: [
       { figure: 'box' },
@@ -75,6 +80,58 @@
           { demo: 1 },
           'All of them work only on the **first level**. `Partial` does not make the fields of an inner object optional.',
           { think: { q: 'For data that you send to others: `Pick` or `Omit`?', a: '`Pick`. If somebody later adds a secret field, it does not automatically go out with it. And remember: types do not remove any fields. You must also build the object that way.' } }
+        ]
+      },
+      {
+        title: 'How the ready-made types are built',
+        body: [
+          '`Partial`, `Pick` and `ReturnType` look like magic. In truth each is one line. There are only two tools behind them.',
+          { word: ['Mapped type', 'A loop over keys: `{ [K in keyof T]: … }`. For each key of `T`, you say which type the field gets.'] },
+          { lines: { title: 'Three ready-made types, written by hand', lang: 'ts', rows: [
+            ['type MyPartial<T> = { [K in keyof T]?: T[K] };', 'Every key, the same type, and `?` makes it optional.'],
+            ['type MyReadonly<T> = { readonly [K in keyof T]: T[K] };', 'Every key, but only for reading.'],
+            ['type MyPick<T, K extends keyof T> = { [P in K]: T[P] };', 'Only the keys in `K`.'],
+            ['type Flags<T> = { [K in keyof T]: boolean };', 'Your own: the same keys, but each is true or false. Good for "which fields were touched?".']
+          ] } },
+          'With a minus you remove something: `{ [K in keyof T]-?: T[K] }` makes all fields required. That is `Required<T>`.',
+          { word: ['Conditional type', '`T extends string ? A : B` is a question about a type. If `T` fits into `string`, the answer is `A`, otherwise `B`.'] },
+          { word: ['infer', 'Inside the question, `infer X` means: whatever stands here, call it `X`.'] },
+          { lines: { title: 'Looking inside a type', lang: 'ts', rows: [
+            ['type ItemOf<T> = T extends (infer X)[] ? X : never;', 'Is `T` a list? Then give me the type of its items.'],
+            ['type A = ItemOf<string[]>;', '`string`.'],
+            ['type MyReturnType<F> = F extends (...args: never[]) => infer R ? R : never;', 'Is `F` a function? Then give me what it returns.'],
+            ['type B = MyReturnType<() => number>;', '`number`.']
+          ] } },
+          'In daily work you rarely write such types yourself. But you read them in libraries, and "write `Pick` yourself" is a common interview task.',
+          { think: { q: 'What does `{ [K in keyof T]: T[K] | null }` do?', a: 'It takes over all fields and allows `null` in each of them. Useful for a form that is still empty.' } }
+        ]
+      },
+      {
+        title: 'satisfies: checked, but still exact',
+        body: [
+          'You have a fixed object with settings. You want two things: TypeScript should find mistakes, and it should still know each single value exactly.',
+          { word: ['satisfies', '`value satisfies Type` checks that the value fits the type. The variable keeps the type that TypeScript found by itself.'] },
+          { code: { label: 'three ways to write the same object', lang: 'ts', src: "type Colours = Record<string, string | number[]>;\n\n// 1. with a type: checked, but the exact knowledge is lost\nconst a: Colours = { red: '#f00', blue: [0, 0, 255] };\na.red.toUpperCase();      // error: could be a list\na.gren;                   // no error: any key is allowed\n\n// 2. without a type: exact, but nobody checks\nconst b = { red: '#f00', blue: true };\n\n// 3. with satisfies: both\nconst c = { red: '#f00', blue: [0, 0, 255] } satisfies Colours;\nc.red.toUpperCase();      // fine: a string\nc.gren;                   // error: no such key", notes: ['**1** is right when the variable may change later to another value of this type.', '**3** is right for fixed settings: routes, colours, texts.', '**`as Colours`** would be the worst choice: it would hide a wrong value.'] } },
+          { think: { q: 'Does `satisfies` change anything when the program runs?', a: 'No. Like all types, it disappears during the build.' } }
+        ]
+      },
+      {
+        title: 'Overloads: one function, several forms',
+        body: [
+          'Sometimes the type of the result depends on the arguments. `find(1)` should give one product, and `find([1, 2])` a list.',
+          { word: ['Overload', 'You write several signatures without a body, one above the other. After them comes one real function that handles all cases.'] },
+          { lines: { lang: 'ts', rows: [
+            ['function find(id: number): Product;', 'First form: one id, one product.'],
+            ['function find(ids: number[]): Product[];', 'Second form: a list of ids, a list of products.'],
+            ['function find(x: number | number[]) {', 'The real function. Callers do **not** see this line.'],
+            ['  return Array.isArray(x) ? x.map(load) : load(x);', 'Decide while running, with a normal check.'],
+            ['}', 'The end.'],
+            ['find(1).name;', 'Fine, one product.'],
+            ['find([1, 2]).length;', 'Fine, a list.']
+          ] } },
+          'TypeScript goes through the forms from top to bottom and takes the first one that fits. So write the more exact ones first.',
+          '**The limit:** a value that could be **both** fits none of the forms. With `const x: number | number[]`, the call `find(x)` is an error, although the function could handle it. So the rule is: if the result has the same type in all cases, use a union for the parameter and no overloads.',
+          { think: { q: '`function len(x: string): number; function len(x: unknown[]): number;` Are these overloads useful?', a: 'No. The result is always a number. `function len(x: string | unknown[]): number` is shorter and also accepts a value that could be both.' } }
         ]
       },
       {
@@ -132,7 +189,9 @@
       { wrong: '`load<Product>(url)` is safe.', right: 'It is only a wish. Pass a checking function.' },
       { wrong: '`Omit` reports a misspelled key.', right: 'No, only `Pick` does.' },
       { wrong: '`Partial` means: missing or correct.', right: 'It can also be `undefined`, and the spread copies that.' },
-      { wrong: 'A type removes fields from the object.', right: 'Types disappear when building. You must build the object yourself.' }
+      { wrong: 'A type removes fields from the object.', right: 'Types disappear when building. You must build the object yourself.' },
+      { wrong: 'Overloads for every function that accepts two types.', right: 'Only if the **result** depends on the argument. Otherwise a union is simpler.' },
+      { wrong: 'A type annotation on a fixed settings object.', right: '`satisfies` checks as well, and keeps the exact keys and values.' }
     ],
     say: [
       'A type parameter connects two places. In pluck, T comes from the list, K must be a key of it, and the result is a list of T at K. If a parameter appears only once, I leave it out.',
@@ -143,7 +202,10 @@
       ['What is the difference between `unknown` and `any`?', 'Both accept everything. With `unknown` you must check before you use it, with `any` nobody helps you any more.'],
       ['Is there a deep `Partial`?', 'Not built in. You can write one, but a spread also merges only one level.'],
       ['Why does `make<T extends Product>(): T` give an error if I return a product?', 'Because the caller chooses `T`, perhaps with more fields. The function cannot keep this promise. So return simply `Product`.'],
-      ['`Record` or `Map`?', '`Record` for a few fixed keys, because TypeScript checks that none is missing. `Map` if entries come and go.']
+      ['`Record` or `Map`?', '`Record` for a few fixed keys, because TypeScript checks that none is missing. `Map` if entries come and go.'],
+      ['Write `Pick` yourself.', '`type MyPick<T, K extends keyof T> = { [P in K]: T[P] }`. It is a mapped type: a loop over the wanted keys.'],
+      ['What does `infer` do?', 'In a conditional type it gives a name to a part of the type. `T extends (infer X)[] ? X : never` gives the type of the items of a list.'],
+      ['What is the difference between `: Type`, `as Type` and `satisfies Type`?', 'The first checks, and the variable then has only this wider type. `as` hardly checks. `satisfies` checks and keeps the exact type.']
     ],
     quiz: [
       ['What is `keyof { a: 1; b: 2 }`?', "`'a' | 'b'`"],
@@ -151,14 +213,19 @@
       ['How often should a type parameter appear?', 'At least twice.'],
       ['Which utility type would you use for a patch without the id?', "`Partial<Omit<Product, 'id'>>`"],
       ['Which one complains about a wrong key: `Pick` or `Omit`?', '`Pick`.'],
-      ['Does `as Product` check the data?', 'No.']
+      ['Does `as Product` check the data?', 'No.'],
+      ['How do you make every field of `T` optional with a mapped type?', '`{ [K in keyof T]?: T[K] }`.'],
+      ['Which line of an overloaded function do callers not see?', 'The real function with the body.'],
+      ['Which word checks an object and keeps its exact type?', '`satisfies`.']
     ],
     takeaways: [
       '`T` is a placeholder that connects two places.',
       '`K extends keyof T` and `T[K]`: the key must exist, and the type stays exact.',
       'One source, everything else derived.',
       '`Omit`: careful with unions and typos.',
-      'Data from outside: `unknown` and a checking function.'
+      'Data from outside: `unknown` and a checking function.',
+      'Mapped types loop over keys, conditional types ask a question, and `infer` names the answer.',
+      '`satisfies` for fixed objects. Overloads only if the result depends on the argument.'
     ],
     figures: [
       {
@@ -232,7 +299,9 @@
       ['TypeScript 5.0: const type parameters', 'https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html#const-type-parameters'],
       ['TypeScript 5.4: the NoInfer utility type', 'https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-4.html#the-noinfer-utility-type'],
       ['TSConfig: exactOptionalPropertyTypes', 'https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html'],
-      ['TSConfig: noUncheckedIndexedAccess', 'https://www.typescriptlang.org/tsconfig/noUncheckedIndexedAccess.html']
+      ['TSConfig: noUncheckedIndexedAccess', 'https://www.typescriptlang.org/tsconfig/noUncheckedIndexedAccess.html'],
+      ['TypeScript Handbook: Mapped types', 'https://www.typescriptlang.org/docs/handbook/2/mapped-types.html'],
+      ['TypeScript Handbook: Function overloads', 'https://www.typescriptlang.org/docs/handbook/2/functions.html']
     ],
     portal: {
       good: ['A type parameter connects two places: `pluck<T, K extends keyof T>(items: readonly T[], key: K): T[K][]`. If it appears once, leave it out.', '`Omit` flattens a union and accepts wrong keys. `as T` after `response.json()` checks nothing: take `parse: (data: unknown) => T` instead.'],

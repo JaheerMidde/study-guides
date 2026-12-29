@@ -14,7 +14,7 @@
     level: 'Medium',
     title: 'async/await: accidental waterfalls, parallel work, and error handling that does not swallow failures',
     concepts: ['javascript', 'async', 'promises', 'errors'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you see at a glance when requests wait for each other without need, and you handle errors so that none disappears.',
     ask: ['How does an accidental **waterfall** arise, and how do you remove it if some requests **do** depend on each other?', 'Why does `forEach` with an `async` function not wait?', 'What is the difference between **`return`** and **`return await`** inside `try`?', 'How do you handle errors without **swallowing** them?'],
     plain: 'Your page loads four things, one after the other. Each takes half a second. Must the user really wait for two seconds?',
@@ -23,7 +23,9 @@
       need: 'Before each `await`, ask one question: **does the next line need this value?** If not, you are waiting for nothing.'
     },
     words: [
-      ['Waterfall', 'Requests that run one after the other, like steps.'], ['Dependent', 'Needs the result of another request.'], ['Independent', 'Needs nothing from the others.'], ['Chain', 'Several dependent steps in a function of their own.'], ['Floating promise', 'A promise that nobody waits for.'], ['Swallow', 'To catch an error and tell nobody about it.'], ['Rethrow', 'To pass a caught error on.'], ['cause', 'The place in an error where the original error stands.']
+      ['Waterfall', 'Requests that run one after the other, like steps.'], ['Dependent', 'Needs the result of another request.'], ['Independent', 'Needs nothing from the others.'], ['Chain', 'Several dependent steps in a function of their own.'], ['Floating promise', 'A promise that nobody waits for.'], ['Swallow', 'To catch an error and tell nobody about it.'], ['Rethrow', 'To pass a caught error on.'], ['cause', 'The place in an error where the original error stands.'],
+      ['for await', 'A loop that waits for each value before it takes the next one.'],
+      ['Async iterable', 'Something that hands out its values one by one, each a little later.']
     ],
     big: [
       { figure: 'fall' },
@@ -59,6 +61,19 @@
           { word: ['Floating promise', '`forEach` ignores what the function returns. So nobody waits for the promises, and nobody hears their errors.'] },
           { table: { title: 'Which loop?', head: ['Situation', 'Take'], rows: [['Entries are independent', '`await Promise.all(list.map(…))`'], ['Each step needs the one before, or the order matters', '`for (const x of list) await …`'], ['Very many entries', 'With a limit, for example 5 at a time'], ['With `async`', '**Never** `forEach`']] } },
           { think: { q: 'Is `await` in a loop always a mistake?', a: 'No. If page 2 needs the mark from page 1, it is exactly right. It is a mistake only if the rounds are independent.' } }
+        ]
+      },
+      {
+        title: 'Values that arrive one by one: for await',
+        body: [
+          'Sometimes you do not know in advance how many answers there will be. A list comes in pages: page 1 tells you whether there is a page 2. Or a long answer arrives in pieces.',
+          { word: ['Async iterable', 'It hands out values one after the other, and each may take time. You create one with `async function*`.'] },
+          { word: ['for await', '`for await (const x of source)` gets a value, waits for it, runs the body, and only then asks for the next one.'] },
+          { play: { id: 'pages', title: 'Try it: all pages', wait: 600, task: 'Run it. Then stop after the first page with `break`. How many pages are loaded now?', js: "const pages = {\n  1: { items: ['a', 'b'], next: 2 },\n  2: { items: ['c'], next: 3 },\n  3: { items: ['d'], next: null }\n};\nconst load = n => new Promise(done => setTimeout(() => {\n  console.log('loaded page', n);\n  done(pages[n]);\n}, 50));\n\nasync function* allPages() {\n  let n = 1;\n  while (n) {\n    const page = await load(n);\n    yield page.items;\n    n = page.next;\n  }\n}\n\nasync function main() {\n  for await (const items of allPages()) {\n    console.log('show', items.join(' '));\n  }\n}\nmain();" } },
+          '**What do the new signs mean?** `function*` is a generator: a function that can pause. `yield` hands out a value and pauses there. The loop asks for more, and the function goes on after the `yield`. With `async` in front, it may also use `await`.',
+          'The advantage: the loading and the showing are separate, and nothing is loaded that nobody asks for. With `break`, the remaining pages are never requested.',
+          '**Careful:** `for await` works one by one. For a list of independent requests that you already have, it is the wrong tool. If one of them fails while the loop is waiting for another, nobody is listening. Use `Promise.all` there.',
+          { think: { q: 'Page 2 needs the mark from page 1. Is this loop a waterfall that you should remove?', a: 'It is a waterfall, but a necessary one. You could only remove it if the server accepted page numbers, because then you could ask for several pages at once.' } }
         ]
       },
       {
@@ -100,6 +115,11 @@
       { title: 'Starting early and awaiting later', body: [
         '`const p = load(); … await p;` also avoids a waterfall. But if `p` fails while you are still waiting for something else, nobody is listening, and it counts as "unhandled". So hand it over to `Promise.all` at once.'
       ] },
+      { title: 'await outside of a function', body: [
+        { word: ['Top-level await', 'In a module you may write `await` directly in the file: `const config = await loadConfig();`.'] },
+        'It is practical for settings that everything needs. But all files that import this module wait until it is finished. So one slow request can delay the start of the whole program. And two such files can form a waterfall that you see nowhere in the code.',
+        'It does not work in normal scripts and not in CommonJS. A file with it cannot be loaded with `require`.'
+      ] },
       { title: 'finally', body: [
         '`finally` is for tidying up, for example removing "Loading…". Never write `return` there: it would replace every error and every result.'
       ] },
@@ -125,7 +145,8 @@
       { wrong: 'There is a `Promise.all`, so there is no waterfall.', right: 'Look whether something waits for a stranger afterwards.' },
       { wrong: '`list.forEach(async …)`', right: '`Promise.all(list.map(…))`, or `for…of`.' },
       { wrong: '`return promise` inside `try`.', right: '`return await promise`, otherwise `catch` hears nothing.' },
-      { wrong: '`catch { return []; }`', right: 'Then a failure looks like "no entries". Show the gap and note the error.' }
+      { wrong: '`catch { return []; }`', right: 'Then a failure looks like "no entries". Show the gap and note the error.' },
+      { wrong: '`for await` over a list of requests that have already started.', right: 'If one fails early, nobody hears it. Use `Promise.all`.' }
     ],
     say: [
       'A waterfall arises when I wait for something that the next line does not need. I draw what depends on what. Dependent steps become a small function, and Promise.all runs these functions side by side.',
@@ -136,7 +157,9 @@
       ['Should one failure cancel the other requests?', 'If the page cannot do without it, yes, with an `AbortController`. If the parts are independent, no.'],
       ['Is `return await` slower?', 'No, not measurably in modern engines. Inside `try` it is even necessary.'],
       ['How do you avoid the waterfall in Next.js?', 'Start the requests in the Server Component together, and put slow parts into `Suspense`, so that they do not hold up the rest.'],
-      ['What happens to an error in a floating promise?', 'It becomes an "unhandled rejection". In the browser you see it in the console, in Node.js the program ends.']
+      ['What happens to an error in a floating promise?', 'It becomes an "unhandled rejection". In the browser you see it in the console, in Node.js the program ends.'],
+      ['When do you use `for await`?', 'When values arrive one by one, for example pages of a list or pieces of a long answer. With `break` I stop, and the rest is not loaded.'],
+      ['What is the danger of `await` at the top level of a module?', 'Every file that imports it must wait. A slow request there delays the start of the program.']
     ],
     quiz: [
       ['What starts a request: the call or `await`?', 'The call.'],
@@ -144,14 +167,17 @@
       ['Why not `forEach` with `async`?', 'It does not wait, and errors are lost.'],
       ['What must you write in `try` when returning a promise?', '`return await`.'],
       ['Which three things may a `catch` do?', 'Repair, translate, tell the user.'],
-      ['Where do you see a waterfall?', 'In the Network tab, at the left edges.']
+      ['Where do you see a waterfall?', 'In the Network tab, at the left edges.'],
+      ['What does `yield` do?', 'It hands out a value and pauses the function until the next one is asked for.'],
+      ['Where is `await` allowed outside of a function?', 'At the top level of an ES module.']
     ],
     takeaways: [
       'Before each `await`: does the next line need it?',
       'Chains into small functions, then side by side.',
       '`map` + `Promise.all` or `for…of`, never `forEach`.',
       '`return await` in `try`.',
-      'A `catch` never says nothing.'
+      'A `catch` never says nothing.',
+      '`for await` is for values that arrive one by one, not for requests that already run.'
     ],
     figures: [
       {
@@ -211,7 +237,8 @@
       ['ESLint: no-return-await (deprecated)', 'https://eslint.org/docs/latest/rules/no-return-await'],
       ['typescript-eslint: no-misused-promises', 'https://typescript-eslint.io/rules/no-misused-promises/'],
       ['typescript-eslint: no-floating-promises', 'https://typescript-eslint.io/rules/no-floating-promises/'],
-      ['Chrome DevTools: Network features reference', 'https://developer.chrome.com/docs/devtools/network/reference']
+      ['Chrome DevTools: Network features reference', 'https://developer.chrome.com/docs/devtools/network/reference'],
+      ['MDN: for await...of', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for-await...of']
     ],
     portal: {
       good: ['Before each `await`: does the next line need this value? Put dependent requests into a chain of their own and run it beside the others with `Promise.all`.', 'Inside `try` write `return await`, never `return` from `finally`, and let each `catch` repair, translate with `cause`, or pass on.'],

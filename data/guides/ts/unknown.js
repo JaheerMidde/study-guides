@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'What is the difference between any, unknown and never?',
     concepts: ['typescript', 'types', 'any', 'unknown', 'never', 'type safety'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain three special types of TypeScript, and you handle data from outside safely.',
     ask: ['What does `any` switch off, and how does it **spread**?', 'Why is `unknown` safer for data from outside, and how do you **narrow** it?', 'Where does `never` appear, and how does it check that you handled **every case**?', 'Which of these types can be **assigned** to which?'],
     plain: 'Three types in TypeScript do not describe a normal value: any, unknown and never. What does each one mean?',
@@ -23,7 +23,9 @@
       need: 'Remember these three sentences. The rest of the guide explains them. **any:** do not check. **unknown:** check first. **never:** this cannot exist.'
     },
     words: [
-      ['any', 'TypeScript does not check this value any more.'], ['unknown', 'It could be anything. You must check it before you use it.'], ['never', 'A type to which no value belongs.'], ['Narrowing', 'A check after which TypeScript knows the type more exactly.'], ['Type guard', 'A function that checks a type: `value is User`.'], ['Union', 'One of several types: `\'a\' | \'b\'`.'], ['Assertion', 'You claim a type with `as`. Nothing is checked.'], ['Exhaustive', 'All cases have been handled.']
+      ['any', 'TypeScript does not check this value any more.'], ['unknown', 'It could be anything. You must check it before you use it.'], ['never', 'A type to which no value belongs.'], ['Narrowing', 'A check after which TypeScript knows the type more exactly.'], ['Type guard', 'A function that checks a type: `value is User`.'], ['Union', 'One of several types: `\'a\' | \'b\'`.'], ['Assertion', 'You claim a type with `as`. Nothing is checked.'], ['Exhaustive', 'All cases have been handled.'],
+      ['Assertion function', 'A function that throws an error if the type is wrong. After it, the type is known.'],
+      ['Record', 'An object type: which keys, and which type of values.']
     ],
     big: [
       'TypeScript checks your code before it runs. But some values are not known at that time, for example the answer of a server. For them there are two types, and one of them is dangerous:',
@@ -91,6 +93,36 @@
           { word: ['Assertion', '`data as User` checks nothing at all. You only say "trust me". At runtime, the value stays what it is.'] },
           'For larger objects, use a library such as Zod. You describe the form once and get the check and the type from it.',
           { think: { q: 'What happens with `(data as User).name.toUpperCase()` if the server sends an error object without a name?', a: 'The editor shows nothing, and the program crashes with "Cannot read properties of undefined".' } }
+        ]
+      },
+      {
+        title: 'Two more tools: a safe object, and an assertion function',
+        body: [
+          'Between "I know nothing" and "it is a User" there is a useful middle step. **It is an object, and I do not know its values yet.**',
+          { word: ['Record', '`Record<string, unknown>` means: an object with any keys. Each value is `unknown`, so you must check each one before you use it.'] },
+          { lines: { lang: 'ts', rows: [
+            ['function isObject(value: unknown): value is Record<string, unknown> {', 'A guard that you write once and use everywhere.'],
+            ["  return typeof value === 'object' && value !== null && !Array.isArray(value);", 'An object, not `null`, and not a list.'],
+            ['}', 'The end.'],
+            ['if (isObject(data)) {', 'Now you may read any key.'],
+            ['  data.name;', 'Its type is `unknown`. Reading is allowed, using is not.'],
+            ["  if (typeof data.name === 'string') data.name.toUpperCase();", 'Checked, so it is a string.'],
+            ['}', 'The end of the check.']
+          ] } },
+          'Compare it with `Record<string, any>`, which you often see. With it, `data.name.first.letter` is allowed without a check. That is the old danger, only one level deeper.',
+          '**If it is wrong, stop at once.** A guard gives `true` or `false`, and you need an `if`. Sometimes you want something else: go on only if the data is right, otherwise throw an error.',
+          { word: ['Assertion function', 'Its return type is `asserts value is User`. If it comes back without an error, TypeScript treats the value as a `User` from this line on.'] },
+          { lines: { lang: 'ts', rows: [
+            ['function assertUser(value: unknown): asserts value is User {', 'The word `asserts` makes the difference.'],
+            ["  if (!isUser(value)) throw new Error('This is not a user');", 'Wrong data stops the program here, with a clear message.'],
+            ['}', 'It returns nothing.'],
+            ['const data: unknown = JSON.parse(text);', 'Unknown data.'],
+            ['assertUser(data);', 'No `if`. After this line …'],
+            ['data.name.toUpperCase();', '… `data` is a `User`.']
+          ] } },
+          'One rule surprises people: the function must have an explicit type. With `function` you write it as above. With `const assertUser = (value: unknown): asserts value is User => …` you get an error at the call, because the variable itself also needs a type.',
+          { table: { title: 'Guard or assertion function?', head: ['Situation', 'Take'], rows: [['Both cases are normal, for example text or number', 'A guard with `if`'], ['Wrong data is a mistake, and you cannot go on', 'An assertion function'], ['In a test', 'An assertion function: `assert(user)`']] } },
+          { think: { q: 'What is the difference between `assertUser(data)` and `data as User`?', a: 'The function really checks when the program runs, and throws an error. `as` checks nothing and only silences TypeScript.' } }
         ]
       },
       {
@@ -168,7 +200,8 @@
       { wrong: '`res.json() as User`', right: 'Nothing is checked. The server can send something else. Use a type guard or a schema.' },
       { wrong: "`typeof value === 'object'` alone.", right: '`null` is an object there too. Add `value !== null`.' },
       { wrong: '`never` is the same as `void`.', right: '`void` means: returns nothing useful. `never` means: never returns.' },
-      { wrong: 'TypeScript checks the data from the server.', right: 'At runtime there are no types any more. You must check yourself.' }
+      { wrong: 'TypeScript checks the data from the server.', right: 'At runtime there are no types any more. You must check yourself.' },
+      { wrong: '`Record<string, any>` for unknown objects.', right: 'Then each value is unchecked again. Use `Record<string, unknown>`.' }
     ],
     say: [
       'any switches the check off, and it spreads to everything that I take out of it. unknown also accepts every value, but I must check it before I use it. never is a type without values.',
@@ -179,7 +212,9 @@
       ['When is `any` acceptable?', 'For a short time while moving old code, or around a package with wrong types. Then in one place only, with a comment.'],
       ['Is a type guard as good as Zod?', 'For a few fields, yes. But the guard and the type can drift apart. With Zod, both come from one description.'],
       ['Why does `never` disappear from a union?', 'A union means "one of these". `never` has no value, so it adds no possibility.'],
-      ['What is the difference between `unknown` and `object`?', '`object` does not contain texts, numbers and so on. `unknown` contains everything.']
+      ['What is the difference between `unknown` and `object`?', '`object` does not contain texts, numbers and so on. `unknown` contains everything.'],
+      ['What does `asserts value is User` mean?', 'The function throws an error if the value is not a `User`. If it returns normally, TypeScript knows the type for the rest of the block, without an `if`.'],
+      ['Why `Record<string, unknown>` and not `object`?', 'With `object` I may not read any key. With the record I may read every key, but I must check the value first.']
     ],
     quiz: [
       ['Which type allows everything without a check?', '`any`.'],
@@ -187,14 +222,18 @@
       ['`const x: unknown = 5; const y: number = x;` Is this allowed?', 'No. Check first: `typeof x === \'number\'`.'],
       ['Which type does a function return that always throws?', '`never`.'],
       ['What does `value is User` mean?', 'If the function returns true, TypeScript treats the value as a `User`.'],
-      ['How do you let TypeScript check that a `switch` handles all cases?', 'In `default`: `const rest: never = value;`.']
+      ['How do you let TypeScript check that a `switch` handles all cases?', 'In `default`: `const rest: never = value;`.'],
+      ['Which type has `data.name` if `data` is `Record<string, unknown>`?', '`unknown`.'],
+      ['How does an assertion function report wrong data?', 'It throws an error.']
     ],
     takeaways: [
       '`any`: not checked. It spreads.',
       '`unknown`: check first, then use.',
       '`never`: no value. Good for finding forgotten cases.',
       'Data from outside is always `unknown`.',
-      '`as` checks nothing. A type guard does.'
+      '`as` checks nothing. A type guard does.',
+      '`Record<string, unknown>`: you may read each key, but must check each value.',
+      'An assertion function throws, and after it the type is known.'
     ],
     figures: [
       {

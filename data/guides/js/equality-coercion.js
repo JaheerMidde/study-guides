@@ -14,7 +14,7 @@
     level: 'Easy',
     title: '== vs ===, type coercion, and the equality results that surprise people',
     concepts: ['javascript', 'equality', 'coercion', 'types'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain what `==` does behind the scenes, avoid the usual traps, and turn text into numbers safely.',
     ask: ['What is the difference between `==`, `===` and `Object.is`?', 'Which steps does `==` follow, and why is `[] == false` true?', 'Why is `NaN` not equal to itself, and why are two equal-looking objects not equal?', 'How do you turn **text from a form** into a number safely?'],
     plain: 'Why does JavaScript sometimes say that two different things are equal?',
@@ -23,7 +23,8 @@
       need: 'Guess every result before you press **Run**. You will be wrong sometimes, and that is exactly how you learn this topic.'
     },
     words: [
-      ['Primitive', 'A simple value: a text, a number, true or false, `null`, `undefined`.'], ['Coercion', 'JavaScript changes the type of a value by itself.'], ['Strict equality', '`===` compares without changing the types.'], ['Loose equality', '`==` changes the types first, if they are different.'], ['NaN', 'The result of a calculation that makes no sense.'], ['Truthy', 'A value that counts as true in an `if`.'], ['Falsy', 'A value that counts as false in an `if`.']
+      ['Primitive', 'A simple value: a text, a number, true or false, `null`, `undefined`.'], ['Coercion', 'JavaScript changes the type of a value by itself.'], ['Strict equality', '`===` compares without changing the types.'], ['Loose equality', '`==` changes the types first, if they are different.'], ['NaN', 'The result of a calculation that makes no sense.'], ['Truthy', 'A value that counts as true in an `if`.'], ['Falsy', 'A value that counts as false in an `if`.'],
+      ['SameValueZero', 'The comparison that Map, Set and includes use. It is like ===, but NaN equals NaN.']
     ],
     big: [
       'JavaScript wants to be helpful. If the types do not fit, it often does not report an error. It changes one of the values and goes on. This is called **coercion**.',
@@ -79,6 +80,21 @@
         ]
       },
       {
+        title: 'Comparing with < and >',
+        body: [
+          'There is no strict version of `<`, `>`, `<=` and `>=`. They always change types. So here `===` thinking does not help you, and you need the rule:',
+          { ordered: ['If both sides are objects or other things, they first become simple values.', 'If **both** are texts, they are compared letter by letter, as in a dictionary.', 'In all other cases, both become numbers.', 'If one of them is `NaN`, the answer is always false.'] },
+          { table: { title: 'What comes out', head: ['Comparison', 'Result', 'Why'], rows: [["`'10' < '9'`", '**true**', 'Two texts. The first letter `1` comes before `9`.'], ["`'10' < 9`", 'false', 'One number, so both are numbers: 10 and 9.'], ["`'b' > 'a'`", 'true', 'Dictionary order'], ["`'a' > 'B'`", '**true**', 'Capital letters come before small ones in the code table.'], ['`undefined > 0`', 'false', '`undefined` becomes `NaN`.'], ['`null >= 0`', '**true**', '`null` becomes 0.']] } },
+          '**The strange case of null.** `null == 0` is false, and `null > 0` is false. But `null >= 0` is **true**. How can that be?',
+          'The two signs follow different rules. `==` has the special rule: `null` equals only `undefined`. It never makes a number out of `null`. But `>=` makes a number, and `null` becomes 0. And 0 >= 0 is true.',
+          { play: { id: 'less', title: 'Try it', task: 'Guess all six. Then repair the sorting by converting to numbers.', js: "console.log('10' < '9');\nconsole.log('10' < 9);\nconsole.log(null == 0, null > 0, null >= 0);\nconsole.log(undefined == 0, undefined >= 0);\n\nconst sizes = ['10', '9', '100'];\nconsole.log(sizes.toSorted((a, b) => (a < b ? -1 : 1)));", solution: "console.log('10' < '9');\nconsole.log('10' < 9);\nconsole.log(null == 0, null > 0, null >= 0);\nconsole.log(undefined == 0, undefined >= 0);\n\nconst sizes = ['10', '9', '100'];\nconsole.log(sizes.toSorted((a, b) => Number(a) - Number(b)));" } },
+          'In practice this hurts with values from forms: `if (age < limit)` compares two texts, and `\'9\'` is then larger than `\'18\'`. Convert first, then compare.',
+          'Dates are a nice exception. Two `Date` objects can be compared with `<`, because each becomes a number, the milliseconds since 1970. But `===` between two dates is false, because they are two objects. Use `a.getTime() === b.getTime()`.',
+          { think: { q: 'A price is `undefined`, because the server did not send it. What does `if (price < 100) showOffer()` do?', a: 'Nothing. `undefined` becomes `NaN`, and every comparison with `NaN` is false. But `if (!(price >= 100))` would show the offer. So check for the missing value first.' } },
+          { word: ['SameValueZero', 'One more rule with a name. `Map`, `Set` and `includes` compare like `===`, but there `NaN` is equal to itself. You find the details under "Going deeper".'] }
+        ]
+      },
+      {
         title: 'The plus sign is special',
         body: [
           'All other signs, such as `-`, `*` and `/`, always calculate. They turn both sides into numbers. The `+` has two jobs: it adds, and it puts texts together.',
@@ -121,6 +137,11 @@
       { title: 'Object.is', body: [
         'It compares like `===`, with two differences: `NaN` is equal to itself, and `0` and `-0` are different. React uses `Object.is` to find out whether a state has changed.'
       ] },
+      { title: 'Which comparison do Map and includes use?', body: [
+        'The rule is called SameValueZero. `[NaN].includes(NaN)` is true, but `[NaN].indexOf(NaN)` gives -1, because `indexOf` uses `===`. `Map` and `Set` use the same rule as `includes`. So a `Set` keeps only one `NaN`.',
+        'With this you know all four ways to compare: `==`, `===`, `Object.is` and SameValueZero. They differ only in changing types, in `NaN`, and in `0` and `-0`.',
+        { table: { title: 'The four ways', head: ['', "`'5'` and `5`", '`NaN` and `NaN`', '`0` and `-0`'], rows: [['`==`', 'equal', 'not equal', 'equal'], ['`===`', 'not equal', 'not equal', 'equal'], ['`Object.is`', 'not equal', 'equal', '**not equal**'], ['SameValueZero', 'not equal', 'equal', 'equal']] } }
+      ] },
       { title: 'The one good use of ==', body: [
         '`value == null` is true for `null` **and** for `undefined`. Many teams allow exactly this one case, because it is short and clear. The long form is `value === null || value === undefined`.'
       ] },
@@ -145,7 +166,9 @@
       { wrong: '`value === NaN`', right: 'This is always false. Use `Number.isNaN(value)`.' },
       { wrong: '`if (count)` to check whether there is a number.', right: '0 counts as false. Write `count !== undefined`.' },
       { wrong: 'Comparing two objects with `===` by content.', right: 'It only checks whether it is the same object. Compare the properties.' },
-      { wrong: 'Adding the values of input fields directly.', right: 'They are texts. Convert them with `Number` first, and check for an empty field.' }
+      { wrong: 'Adding the values of input fields directly.', right: 'They are texts. Convert them with `Number` first, and check for an empty field.' },
+      { wrong: "`'10' < '9'` is false, because 10 is larger.", right: 'Two texts are compared letter by letter, so it is true. Convert to numbers first.' },
+      { wrong: 'Looking for `NaN` with `indexOf`.', right: '`indexOf` uses `===` and never finds it. Use `includes`, or `findIndex(Number.isNaN)`.' }
     ],
     say: [
       'Three equal signs compare without a conversion. Two equal signs convert first when the types are different, mostly to numbers. null and undefined are equal only to each other. I use three signs, and at most value == null as a short check for both.',
@@ -156,7 +179,9 @@
       ['Why is `[] == false` true?', '`false` becomes 0. The array becomes an empty text, and the empty text becomes 0. Then 0 equals 0.'],
       ['Is `typeof null === \'object\'` correct?', 'It is an old mistake that must stay for old websites. I check with `value === null`.'],
       ['When do you use `Object.is`?', 'When `NaN` should be equal to itself. React does it this way for the state.'],
-      ['What is the difference between `Number` and `parseInt`?', '`Number` wants the whole text to be a number. `parseInt` reads the beginning and drops the rest, and it gives only whole numbers.']
+      ['What is the difference between `Number` and `parseInt`?', '`Number` wants the whole text to be a number. `parseInt` reads the beginning and drops the rest, and it gives only whole numbers.'],
+      ['Why is `null >= 0` true, but `null == 0` false?', '`>=` turns both sides into numbers, and `null` becomes 0. `==` has its own rule: `null` is equal only to `null` and `undefined`.'],
+      ['How do `includes` and `indexOf` differ with `NaN`?', '`includes` uses SameValueZero, so it finds `NaN`. `indexOf` uses `===`, and `NaN` is not equal to itself there.']
     ],
     quiz: [
       ["What does `'5' - 2` give?", '3. The minus always calculates.'],
@@ -164,7 +189,9 @@
       ['Is `null == undefined`? And `null === undefined`?', 'The first is true, the second is false, because the types are different.'],
       ['Which of these are falsy: `0`, `\'0\'`, `[]`, `\'\'`?', "`0` and `''`."],
       ["What is `Number('')`?", '0. That is a trap for empty fields.'],
-      ['How do you check for `NaN`?', '`Number.isNaN(value)`.']
+      ['How do you check for `NaN`?', '`Number.isNaN(value)`.'],
+      ["What is `'2' > '12'`?", 'true. Both are texts, and `2` comes after `1`.'],
+      ['How many items does `new Set([NaN, NaN, 0, -0])` have?', 'Two: one `NaN` and one 0.']
     ],
     takeaways: [
       'Use `===`. It never changes the types.',
@@ -172,7 +199,9 @@
       '`NaN` is not equal to itself, and objects are compared by reference.',
       '`+` puts texts together when one side is a text.',
       'Only a few values are falsy. Think of 0 and the empty text.',
-      'Convert values from forms yourself, at one place.'
+      'Convert values from forms yourself, at one place.',
+      '`<` and `>` always change types. Two texts are compared like words in a dictionary.',
+      '`Map`, `Set` and `includes` treat `NaN` as equal to itself.'
     ],
     figures: [
       {

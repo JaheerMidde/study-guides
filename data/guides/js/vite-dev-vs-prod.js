@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'What Vite does in development vs production, and why dev starts so fast',
     concepts: ['vite', 'bundlers', 'esm', 'tooling'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain why Vite starts so quickly, what the build does differently, and how to find mistakes that appear only in the build.',
     ask: ['What does the **dev server** do with your files, and why does it start so quickly?', 'What does **`vite build`** do that the dev server does not?', 'Which **faults** appear only in the production build?', 'How do you **find** a fault that you cannot reproduce in development?'],
     plain: 'My project works while I am developing. Why can it be broken after the build?',
@@ -23,7 +23,12 @@
       need: 'Create a project with `npm create vite@latest` if you can. Then open the panel **Network** in the DevTools and look at the files while you read.'
     },
     words: [
-      ['Vite', 'A tool that runs your project during development and builds it for users.'], ['Dev server', 'The program that you start with `npm run dev`.'], ['On demand', 'Only when somebody asks for it.'], ['Pre-bundling', 'Vite prepares the npm packages once in advance.'], ['HMR', 'A changed file is exchanged without loading the page again.'], ['Build', 'Making the finished files for users.'], ['Environment variable', 'A setting that comes from outside of the code.'], ['Base path', 'The folder of the domain in which your website is.']
+      ['Vite', 'A tool that runs your project during development and builds it for users.'], ['Dev server', 'The program that you start with `npm run dev`.'], ['On demand', 'Only when somebody asks for it.'], ['Pre-bundling', 'Vite prepares the npm packages once in advance.'], ['HMR', 'A changed file is exchanged without loading the page again.'], ['Build', 'Making the finished files for users.'], ['Environment variable', 'A setting that comes from outside of the code.'], ['Base path', 'The folder of the domain in which your website is.'],
+      ['Rolldown', 'The bundler inside newer versions of Vite. Older ones used esbuild and Rollup.'],
+      ['Source map', 'A file that connects the shortened code with your original code.'],
+      ['Code splitting', 'Dividing the finished code into files that are loaded only when needed.'],
+      ['Proxy', 'A server that passes requests on to another server.'],
+      ['vite preview', 'Shows the finished build on your computer.']
     ],
     big: [
       'Vite has two jobs, and it does them in two different ways:',
@@ -55,7 +60,11 @@
           ] } },
           { word: ['Pre-bundling', 'Some packages consist of hundreds of files, or are written in CommonJS. Vite makes one file out of each, one time, and stores it.'] },
           { callout: { kind: 'warn', title: 'Vite does not check types', paras: ['Your code can have type errors, and the page still runs. Your editor shows them. For the whole project, use `tsc --noEmit`.'] } },
-          { think: { q: 'Why does Vite not check the types too?', a: 'It would have to read the whole project for that. Then the quick start would be gone. So this is a separate step.' } }
+          { think: { q: 'Why does Vite not check the types too?', a: 'It would have to read the whole project for that. Then the quick start would be gone. So this is a separate step.' } },
+          '**Which tools do this work?** Vite itself is mostly an organiser. The heavy work is done by other tools, and their names come up in interviews:',
+          { table: { title: 'The tools behind Vite', head: ['Name', 'What it does'], rows: [['**esbuild**', 'Very quick translation, written in Go. Older versions used it in development and for the pre-bundling.'], ['**Rollup**', 'A bundler with thorough tree shaking. Older versions used it for the build.'], ['**Rolldown**', 'A newer bundler, written in Rust. It does both jobs, with a tool named Oxc for translating and shortening.']] } },
+          { word: ['Rolldown', 'Since version 8, Vite uses it for development and for the build. The settings are similar to those of Rollup.'] },
+          'Why was this changed? With two different tools, the same code could behave a little differently in development and in the build. One tool for both makes such surprises rarer. The number of files is still different, so this guide stays important.'
         ]
       },
       {
@@ -75,7 +84,12 @@
           { figure: 'both' },
           'Why are the files put together now? On your computer, 40 requests are no problem. Over a mobile network, each one takes time. And the browser finds the next file only after it has read the one before.',
           'The names get a part that comes from the content, for example `app-B3x9.js`. So the browser can store the file for a year. When the content changes, the name changes too.',
-          { think: { q: 'Where do you look at the result of the build on your own computer?', a: 'With `npm run preview`. It shows the folder `dist`. If you only open `index.html` with a double click, it usually does not work.' } }
+          { think: { q: 'Where do you look at the result of the build on your own computer?', a: 'With `npm run preview`. It shows the folder `dist`. If you only open `index.html` with a double click, it usually does not work.' } },
+          { word: ['Code splitting', 'Not everything has to be in one file. Each `await import(\'./Chart.js\')` makes a file of its own, which is loaded only when this line runs.'] },
+          'For a website with many pages, this helps the most. The visitor of the start page does not load the code of the settings page. Vite also does the same for the CSS of such a part.',
+          { word: ['vite preview', '`npm run preview` starts a small server for the folder `dist`. It is made for looking at the result and not for real visitors.'] },
+          { word: ['Source map', 'The build has names such as `t` and `n` in one long line. A `.map` file next to it says which original line each piece comes from.'] },
+          '`build.sourcemap` has three useful values: `true` creates the files and links them. `\'hidden\'` creates them without the link, so that you can give them to your tool for error reports. `false` creates none. Remember: with a public source map, everybody can read your original code.'
         ]
       },
       {
@@ -90,6 +104,27 @@
           'In the build, Vite **replaces** this expression with the value. After that, the address is a fixed text in the file. Two things follow from this:',
           { list: ['If you change the value, you must build again.', 'Everybody can read it. So never put a secret there.'] },
           { think: { q: 'The variable `API_KEY` is `undefined` in your code. Why?', a: 'The name does not begin with `VITE_`. Vite does this on purpose, so that you do not publish a secret by mistake.' } }
+        ]
+      },
+      {
+        title: 'Talking to your server: the proxy',
+        body: [
+          'During development, your page is on `http://localhost:5173`, and your server is on `http://localhost:3000`. Different ports are different origins, so the browser blocks the answers. You know this from the guide on security: it is CORS.',
+          'On the real website, both are often on the same domain: the page on `/`, and the server on `/api`. Then there is no CORS at all. So you want the same in development:',
+          { word: ['Proxy', 'The dev server receives your request, asks the real server, and gives you the answer. For the browser, everything comes from one origin.'] },
+          { lines: { title: 'vite.config.js', lang: 'js', rows: [
+            ['server: {', 'Settings for the dev server only.'],
+            ['  proxy: {', 'Which addresses are passed on?'],
+            ["    '/api': {", 'Everything that begins with `/api`.'],
+            ["      target: 'http://localhost:3000',", 'To this server.'],
+            ['      changeOrigin: true', 'Also changes the header `Host` to that of the target. Some servers need this.'],
+            ['    }', 'The end of the rule.'],
+            ['  }', 'The end of the proxy.'],
+            ['}', 'The end of the settings.']
+          ] } },
+          'In your code you now write `fetch(\'/api/orders\')`, without a domain. This works in both worlds.',
+          '**The trap:** the proxy exists only in the dev server. After the build there are only files. If `/api` gives 404 on the real website, nobody has told the web server to pass these requests on. You have to set this up there too.',
+          { think: { q: 'Why does the request from the dev server to `localhost:3000` not fail because of CORS?', a: 'CORS is a rule of the browser. The dev server is a normal program and asks nobody for permission.' } }
         ]
       },
       {
@@ -143,7 +178,9 @@
       { wrong: 'Vite reports type errors.', right: 'It only removes the types. Use `tsc --noEmit`.' },
       { wrong: 'A secret key in `VITE_KEY`.', right: 'The value is in the finished file, and everybody can read it.' },
       { wrong: 'Writing the path to a picture as a text.', right: 'Import the picture, or put it into the folder `public`.' },
-      { wrong: 'Changing a variable on the server and expecting an effect.', right: 'The value was put in during the build. Build again.' }
+      { wrong: 'Changing a variable on the server and expecting an effect.', right: 'The value was put in during the build. Build again.' },
+      { wrong: 'The proxy from `vite.config.js` also works on the real website.', right: 'It belongs to the dev server. Set up the same rule on your web server.' },
+      { wrong: 'Using `vite preview` as a real web server.', right: 'It is only for looking at the build on your own computer.' }
     ],
     say: [
       'In development, Vite does not bundle my code. It serves single ES modules, and translates each file only when the browser asks for it. Packages from npm are prepared once. That is why it starts so quickly.',
@@ -154,7 +191,10 @@
       ['Why does Vite prepare the npm packages in advance?', 'Some are in CommonJS, which the browser does not understand. Others consist of hundreds of files. One file for each package is faster.'],
       ['A variable is `undefined` only on the real website. What do you check?', 'Whether it begins with `VITE_`, whether it is set for the production mode, and whether I have built again.'],
       ['How do you prevent such mistakes?', 'A server runs `tsc`, the build and a few end-to-end tests on the finished files for each pull request.'],
-      ['What is the difference between the folders `src/assets` and `public`?', 'Files in `public` are copied as they are, with the same name. Files that I import get a hash in the name and can be stored longer.']
+      ['What is the difference between the folders `src/assets` and `public`?', 'Files in `public` are copied as they are, with the same name. Files that I import get a hash in the name and can be stored longer.'],
+      ['What are esbuild, Rollup and Rolldown in connection with Vite?', 'Older versions used esbuild for quick translation in development and Rollup for the build. Since version 8, Rolldown does both, so development and build are closer to each other.'],
+      ['How do you avoid CORS problems in development?', 'With `server.proxy`. The dev server passes `/api` on to my server, so the browser sees only one origin. In production, the web server needs the same rule.'],
+      ['Would you publish source maps?', 'I create them, because errors are not readable without them. With `hidden` they are not linked in the public files, and I give them only to the tool for error reports.']
     ],
     quiz: [
       ['Why does the dev server start so quickly?', 'It prepares a file only when the browser asks for it.'],
@@ -162,7 +202,9 @@
       ['How must an environment variable begin?', 'With `VITE_`.'],
       ['Which command shows the finished build on your computer?', '`npm run preview`.'],
       ['The scripts give 404 because the website is in `/shop/`. What do you set?', '`base: \'/shop/\'` in the configuration.'],
-      ['What does HMR do?', 'It exchanges a changed file without loading the page again.']
+      ['What does HMR do?', 'It exchanges a changed file without loading the page again.'],
+      ['What makes an own file in the build out of a part of your code?', 'A dynamic import, `await import(…)`.'],
+      ['Does `server.proxy` work after `vite build`?', 'No. It is only for the dev server.']
     ],
     takeaways: [
       'Development: single files, prepared on demand.',
@@ -170,7 +212,9 @@
       'Vite removes types and does not check them.',
       'Variables with `VITE_` end up as text in the file.',
       'Test with `build` and `preview` before you publish.',
-      'A white page is often a wrong `base`.'
+      'A white page is often a wrong `base`.',
+      'The proxy avoids CORS in development, and exists only there.',
+      '`await import()` divides the build into parts that load when they are needed.'
     ],
     figures: [
       {
@@ -236,7 +280,8 @@
       ['Vite Docs: Env Variables and Modes', 'https://vite.dev/guide/env-and-mode'],
       ['Vite Docs: Building for Production', 'https://vite.dev/guide/build'],
       ['Vite Docs: Features (TypeScript, CSS)', 'https://vite.dev/guide/features'],
-      ['Vite Docs: Deploying a Static Site', 'https://vite.dev/guide/static-deploy']
+      ['Vite Docs: Deploying a Static Site', 'https://vite.dev/guide/static-deploy'],
+      ['Vite Docs: Server Options (proxy)', 'https://vite.dev/config/server-options']
     ],
     portal: {
       good: ['Dev serves native ES modules and transforms on request, with pre-bundled dependencies and HMR. The build bundles with Rolldown, minifies, splits and hashes.', 'Build-only faults: env variables, base path, string paths, letter case, side effects and renamed code. Check with `vite preview` and run `tsc --noEmit`.'],

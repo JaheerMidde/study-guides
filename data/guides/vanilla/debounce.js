@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Implement debounce',
     concepts: ['async', 'performance', 'closures'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write `debounce` from an empty file, explain every line of it, and answer the usual follow-up questions.',
     ask: ['Write `debounce` from scratch, and explain what each line does.', 'How do you pass **`this` and the arguments** on to `fn`?', 'How would you add **`cancel`**, **`flush`**, the **leading** and **trailing** edge, and **`maxWait`**?', 'How is debounce different from **throttle**, and what does debounce **not** solve?'],
     plain: 'A function is called very often in a short time. How do I run it only once, when it gets quiet again?',
@@ -23,7 +23,8 @@
       need: 'This is one of the most frequent coding questions. Do not learn it by heart. Build it step by step, and at the end you can write it without help.'
     },
     words: [
-      ['Debounce', 'Wait until the calls have stopped, and then run once.'], ['Timer', 'A function that is planned for later with `setTimeout`.'], ['Wait time', 'How long it must be quiet.'], ['Rest parameters', '`...args` collects all arguments in one array.'], ['cancel', 'Forget the planned call.'], ['flush', 'Run the planned call now.'], ['Leading edge', 'The beginning of a series of calls.'], ['Trailing edge', 'The end of a series of calls.'], ['Throttle', 'Run at most once in each period.']
+      ['Debounce', 'Wait until the calls have stopped, and then run once.'], ['Timer', 'A function that is planned for later with `setTimeout`.'], ['Wait time', 'How long it must be quiet.'], ['Rest parameters', '`...args` collects all arguments in one array.'], ['cancel', 'Forget the planned call.'], ['flush', 'Run the planned call now.'], ['Leading edge', 'The beginning of a series of calls.'], ['Trailing edge', 'The end of a series of calls.'], ['Throttle', 'Run at most once in each period.'],
+      ['maxWait', 'The longest time that a series of calls may delay the function.']
     ],
     big: [
       'A user types "react" into a search field. The event `input` fires five times. Without protection you send five requests, although only the last one matters.',
@@ -91,7 +92,7 @@
             ['};', 'The end.'],
             ['return debounced;', 'Return the function with its additions.']
           ] } },
-          'For `flush` you must also remember the last arguments. You see the complete version in section 6.',
+          'For `flush` you must also remember the last arguments. You see the complete version in the section with the complete example.',
           { think: { q: 'A component disappears from the page, but its debounced function still has a plan. What can go wrong?', a: 'It runs later and wants to change something that no longer exists. So call `cancel()` when you clean up.' } }
         ]
       },
@@ -105,6 +106,19 @@
           { word: ['Throttle', 'Something different: the function runs **regularly**, for example every 100 ms, as long as calls arrive.'] },
           { table: { title: 'Debounce or throttle?', head: ['Situation', 'Choose', 'Why'], rows: [['Search while typing', 'debounce', 'Only the finished text counts'], ['Saving a text automatically', 'debounce', 'Save after a pause'], ['Showing the scroll position', 'throttle', 'It should move along during the scrolling'], ['Dragging something', 'throttle', 'Regular updates']] } },
           { think: { q: 'A user types without a pause for a minute. How often does debounce save the text?', a: 'Not once, until there is a pause. For this case, lodash has the option `maxWait`: after this time it runs at the latest.' } }
+        ]
+      },
+      {
+        title: 'Adding leading, trailing and maxWait',
+        body: [
+          'This is the usual second part of the interview. Do not begin with the code. Say first which cases there are:',
+          { ordered: ['**The first call of a series.** With `leading`, run now.', '**Every further call.** Remember the arguments, and start the timer again.', '**The pause is over.** With `trailing`, run with the last arguments. But only if there was a call that has not run yet.'] },
+          'The second half of the third point is the trap. With `leading` **and** `trailing`, a single call must not run twice. So we need a memory for "something is still open": `lastArgs`.',
+          { word: ['maxWait', 'If calls keep coming without a pause, run after this time at the latest.'] },
+          { play: { id: 'options', wait: 900, title: 'Try it', task: 'Predict each output first. Then set `maxWait: 150` in the second line of `save` and look at the difference.', js: "function debounce(fn, wait, { leading = false, trailing = true, maxWait } = {}) {\n  let timer;\n  let maxTimer;\n  let lastThis;\n  let lastArgs;\n\n  function run() {\n    const args = lastArgs;\n    lastArgs = undefined;\n    fn.apply(lastThis, args);\n  }\n\n  function finish() {\n    clearTimeout(timer);\n    clearTimeout(maxTimer);\n    timer = maxTimer = undefined;\n    if (trailing && lastArgs) run();\n    lastArgs = undefined;\n  }\n\n  return function (...args) {\n    const isFirst = timer === undefined;\n    lastThis = this;\n    lastArgs = args;\n    if (isFirst && leading) run();\n\n    clearTimeout(timer);\n    timer = setTimeout(finish, wait);\n    if (maxWait !== undefined && maxTimer === undefined) {\n      maxTimer = setTimeout(finish, maxWait);\n    }\n  };\n}\n\nconst click = debounce(n => console.log('click', n), 100, { leading: true, trailing: false });\nclick(1);\nclick(2);\n\nconst save = debounce(n => console.log('save', n), 100, {});\n[0, 60, 120, 180, 240].forEach(t => setTimeout(() => save(t), t));", solution: "function debounce(fn, wait, { leading = false, trailing = true, maxWait } = {}) {\n  let timer;\n  let maxTimer;\n  let lastThis;\n  let lastArgs;\n\n  function run() {\n    const args = lastArgs;\n    lastArgs = undefined;\n    fn.apply(lastThis, args);\n  }\n\n  function finish() {\n    clearTimeout(timer);\n    clearTimeout(maxTimer);\n    timer = maxTimer = undefined;\n    if (trailing && lastArgs) run();\n    lastArgs = undefined;\n  }\n\n  return function (...args) {\n    const isFirst = timer === undefined;\n    lastThis = this;\n    lastArgs = args;\n    if (isFirst && leading) run();\n\n    clearTimeout(timer);\n    timer = setTimeout(finish, wait);\n    if (maxWait !== undefined && maxTimer === undefined) {\n      maxTimer = setTimeout(finish, maxWait);\n    }\n  };\n}\n\nconst click = debounce(n => console.log('click', n), 100, { leading: true, trailing: false });\nclick(1);\nclick(2);\n\nconst save = debounce(n => console.log('save', n), 100, { maxWait: 150 });\n[0, 60, 120, 180, 240].forEach(t => setTimeout(() => save(t), t));" } },
+          '**Read it in three parts.** `run` calls your function and marks the call as done. `finish` ends a series. The returned function handles each call: remember, perhaps run at once, start the timer again.',
+          '**Why is `maxTimer` not started again at each call?** That is exactly its purpose. It begins at the first call of a series and does not care about the others.',
+          { think: { q: 'What happens with `{ leading: false, trailing: false }`?', a: 'The function never runs. That makes no sense, so a good version reports it as an error.' } }
         ]
       },
       {
@@ -169,7 +183,8 @@
       ['Why an arrow function inside `setTimeout`?', 'It takes `this` from the function around it.'],
       ['Which is right for a search field: leading or trailing?', 'Trailing. Only then is the text complete.'],
       ['Which is right for showing the scroll position?', 'Throttle.'],
-      ['What is `cancel` for?', 'So that a planned call does not happen any more, for example when the component disappears.']
+      ['What is `cancel` for?', 'So that a planned call does not happen any more, for example when the component disappears.'],
+      ['With `leading` and `trailing`, there is only one call. How often does the function run?', 'Once, at the beginning. For the end, there must have been a further call.']
     ],
     takeaways: [
       'Debounce waits for a pause and then runs once.',
@@ -177,7 +192,8 @@
       'The timer lives in a closure, outside of the returned function.',
       'Pass on `this` and the arguments with `fn.apply(this, args)`.',
       'Create the debounced function once.',
-      'Debounce for the end of typing, throttle for regular updates.'
+      'Debounce for the end of typing, throttle for regular updates.',
+      'With options: remember the last arguments, so that a single call never runs twice.'
     ],
     figures: [
       {

@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'var, let and const: scope, hoisting and the temporal dead zone',
     concepts: ['javascript', 'scope', 'hoisting', 'tdz'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can say where a variable is valid, explain what hoisting is, and choose between `const`, `let` and `var`.',
     ask: ['What is the difference between **function scope** and **block scope**?', 'Are `let` and `const` **hoisted**, and what is the temporal dead zone?', 'Why does a `for` loop with `var` and `setTimeout` print the same number three times?', 'Does `const` make an object **unchangeable**?'],
     plain: 'There are three words for creating a variable. What is the difference, and which one do I use?',
@@ -23,7 +23,11 @@
       need: 'Many boxes in this guide show an error on purpose. Read the message. You will meet the same ones in your work.'
     },
     words: [
-      ['Declaration', 'The line that creates a variable.'], ['Assignment', 'Giving a variable a value.'], ['Scope', 'The part of the code in which a variable is valid.'], ['Block', 'The code between `{` and `}`.'], ['Hoisting', 'JavaScript knows all variables of a scope before the first line runs.'], ['Temporal dead zone', 'The time in which a variable exists but must not be used yet.'], ['Reassignment', 'Giving a variable a second value.']
+      ['Declaration', 'The line that creates a variable.'], ['Assignment', 'Giving a variable a value.'], ['Scope', 'The part of the code in which a variable is valid.'], ['Block', 'The code between `{` and `}`.'], ['Hoisting', 'JavaScript knows all variables of a scope before the first line runs.'], ['Temporal dead zone', 'The time in which a variable exists but must not be used yet.'], ['Reassignment', 'Giving a variable a second value.'],
+      ['Lexical environment', 'The list of names and values that the engine keeps for one scope.'],
+      ['Shadowing', 'An inner variable hides an outer one with the same name.'],
+      ['Implicit global', 'A global variable that appears because the declaration was forgotten.'],
+      ['Strict mode', 'Stricter rules that turn silent mistakes into errors.']
     ],
     big: [
       'JavaScript first had only `var`. It has some rules that surprise people and lead to mistakes. In 2015, `let` and `const` were added to make this better. `var` still exists, because old websites need it.',
@@ -46,7 +50,14 @@
           ] } },
           { figure: 'scope' },
           { play: { id: 'scope', title: 'Try it', task: 'Run it. Then change `var` to `let` and run it again.', js: "function test() {\n  if (true) {\n    var message = 'hello';\n  }\n  console.log(message);\n}\n\ntest();", solution: "function test() {\n  if (true) {\n    let message = 'hello';\n  }\n  console.log(message);\n}\n\ntest();" } },
-          { think: { q: 'Why is it good that `let` is valid only in the block?', a: 'You can use the same name in another block without changing the first one by mistake. And you do not have to search the whole function to see who uses it.' } }
+          { think: { q: 'Why is it good that `let` is valid only in the block?', a: 'You can use the same name in another block without changing the first one by mistake. And you do not have to search the whole function to see who uses it.' } },
+          '**How does the engine do this?** For each scope it keeps a small list.',
+          { word: ['Lexical environment', 'The list of one scope: each name with its value, and a link to the list of the scope around it.'] },
+          '"Lexical" means: it depends on where the code is **written**. When the engine needs a name, it looks in the list of the current scope. If the name is not there, it follows the link outwards. At the last list, the global one, it stops. If the name is not there either, you get `ReferenceError: x is not defined`.',
+          'Each `{ … }` with a `let` or `const` in it gets its own list. A `var` is written into the list of the **function**, not into that of the block. That is the whole difference.',
+          { word: ['Shadowing', 'You declare a name that exists outside too. The search finds the inner one first, so the outer one is hidden.'] },
+          { play: { id: 'shadow', title: 'Try it', task: 'Guess the three lines. Then delete the word `let` inside the block and run it again. Which line changes, and why?', js: "let colour = 'red';\n\nif (true) {\n  let colour = 'blue';\n  console.log('inside', colour);\n}\n\nconsole.log('outside', colour);\n\nfunction show(colour) {\n  console.log('parameter', colour);\n}\nshow('green');", solution: "let colour = 'red';\n\nif (true) {\n  colour = 'blue';\n  console.log('inside', colour);\n}\n\nconsole.log('outside', colour);\n\nfunction show(colour) {\n  console.log('parameter', colour);\n}\nshow('green');" } },
+          'Shadowing is allowed, and with short parameter names it happens often. But if you **wanted** to change the outer variable, the extra `let` is a mistake that gives no message. A linter can warn you with the rule `no-shadow`.'
         ]
       },
       {
@@ -63,6 +74,25 @@
           'Functions written with the word `function` are hoisted **completely**. So you can call them above the place where they are written:',
           { play: { id: 'hoist', title: 'Try it', task: 'Guess the three outputs. Then change the function to `const hello = () => console.log(\'Hello\');` and run it again.', js: "hello();\nconsole.log(a);\n\nvar a = 5;\nconsole.log(a);\n\nfunction hello() {\n  console.log('Hello');\n}" } },
           { think: { q: 'Why is `undefined` worse here than an error?', a: 'With an error you know the place at once. With `undefined` the program goes on, and the mistake shows up somewhere else.' } }
+        ]
+      },
+      {
+        title: 'What happens without any of the three words',
+        body: [
+          'You forget the declaration and write only `total = 5`. What does JavaScript do? It searches for `total` in all scopes and finds nothing. In old, loose code it then does something surprising: it **creates a global variable**.',
+          { word: ['Implicit global', 'A variable that you never declared. It becomes a property of `window` and is visible in the whole page.'] },
+          { lines: { lang: 'js', rows: [
+            ['function sum(list) {', 'A function that should keep its variables to itself.'],
+            ['  total = 0;', 'The `let` is missing. Now `window.total` exists.'],
+            ['  for (const n of list) total += n;', 'Works as if nothing were wrong.'],
+            ['  return total;', 'The result is even correct.'],
+            ['}', 'But `total` stays, and every other script can change it.']
+          ] } },
+          'The danger: two functions that both forget the `let` share one variable. Each works alone, and together they give wrong results.',
+          { word: ['Strict mode', 'With `\'use strict\'` at the top of a script, such mistakes become errors: here `ReferenceError: total is not defined`.'] },
+          'In modules and in classes, strict mode is always on. So in modern projects this trap is closed. You still meet it in old scripts, in the console and in interview questions.',
+          { play: { id: 'implicit', title: 'Try it', task: 'Guess what the last line shows. Then write `\'use strict\';` into the first line and run it again.', js: "function sum(list) {\n  total = 0;\n  for (const n of list) total += n;\n  return total;\n}\n\nconsole.log(sum([1, 2, 3]));\nconsole.log('outside:', total);", solution: "'use strict';\n\nfunction sum(list) {\n  let total = 0;\n  for (const n of list) total += n;\n  return total;\n}\n\nconsole.log(sum([1, 2, 3]));\nconsole.log(typeof total);" } },
+          { think: { q: 'In `let a = b = 5;`, which variable is not declared?', a: '`b`. JavaScript reads it as `let a = (b = 5)`. So `a` is a local variable, and `b` becomes global, or gives an error in strict mode.' } }
         ]
       },
       {
@@ -150,7 +180,9 @@
       { wrong: 'With `const`, an object cannot change.', right: 'Only the name is fixed. The properties can change.' },
       { wrong: '`var` in an `if` is valid only there.', right: 'It is valid in the whole function.' },
       { wrong: 'The loop shows 3 three times because of the time.', right: 'The reason is the one shared `i`. With `let`, each round has its own.' },
-      { wrong: 'Writing `let` everywhere, just to be safe.', right: 'Use `const` first. Then the reader sees which values really change.' }
+      { wrong: 'Writing `let` everywhere, just to be safe.', right: 'Use `const` first. Then the reader sees which values really change.' },
+      { wrong: 'Without `let`, a variable is simply local.', right: 'In loose code it becomes global. In strict mode it is an error.' },
+      { wrong: 'Writing `let` again inside a block to change the outer variable.', right: 'That creates a second variable and hides the first one. Leave the `let` out.' }
     ],
     say: [
       'var is valid in the whole function, let and const only in their block. All three are hoisted. But var starts with undefined, while let and const give an error until their line has run. That time is called the temporal dead zone.',
@@ -161,7 +193,10 @@
       ['Why do some people say that `let` is not hoisted?', 'Because you cannot use it before its line. But an outer variable with the same name is hidden from the start of the block. So the name is known.'],
       ['Are functions hoisted?', 'Functions with the word `function` completely, so you can call them earlier. Arrow functions in a `const` only like a `const`.'],
       ['Why does `const` work in `for…of` but not in a normal `for`?', 'In `for…of`, each round gets a new variable. In a normal `for`, `i++` gives the same variable a new value.'],
-      ['What is the difference between a `ReferenceError` and a `TypeError` here?', '`ReferenceError`: the name cannot be used. `TypeError`: the name is fine, but the action is not allowed, such as a new value for a `const`.']
+      ['What is the difference between a `ReferenceError` and a `TypeError` here?', '`ReferenceError`: the name cannot be used. `TypeError`: the name is fine, but the action is not allowed, such as a new value for a `const`.'],
+      ['What is a lexical environment?', 'The list that the engine keeps for a scope: names, values and a link to the scope around it. A name is searched from the inside to the outside along these links.'],
+      ['What is shadowing?', 'An inner variable has the same name as an outer one and hides it. The outer one keeps its value.'],
+      ['What happens if you assign a value to a name that was never declared?', 'In loose code, a property of the global object is created. In strict mode, and so in every module, it is a `ReferenceError`.']
     ],
     quiz: [
       ['Where is a `var` valid that stands in an `if` inside a function?', 'In the whole function.'],
@@ -169,14 +204,18 @@
       ['And `console.log(a); let a = 1;`?', 'A `ReferenceError`, because of the temporal dead zone.'],
       ['`const a = []; a.push(1);` Is that allowed?', 'Yes. The array changes, but the name points to the same one.'],
       ['What does the loop with `let i` and `setTimeout` show?', '0, 1 and 2.'],
-      ['Which word do you try first?', '`const`.']
+      ['Which word do you try first?', '`const`.'],
+      ['`function f() { x = 1; } f(); console.log(x);` What does it show without strict mode?', '1. The variable became global.'],
+      ['`let a = 1; { let a = 2; } console.log(a);`', '1. The inner variable only hid the outer one inside the block.']
     ],
     takeaways: [
       '`let` and `const` are valid in the block, `var` in the whole function.',
       'All declarations are hoisted. `var` starts as `undefined`, and `let` and `const` give an error before their line.',
       '`const` protects the name, not the content.',
       'In a loop with `let`, each round has its own variable.',
-      'Use `const`, then `let`, and never `var`.'
+      'Use `const`, then `let`, and never `var`.',
+      'Every scope has its own list of names, with a link to the scope around it.',
+      'Without a declaration, loose code creates a global variable. Strict mode reports an error.'
     ],
     figures: [
       {
@@ -229,7 +268,9 @@
       ['MDN: function declaration', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function'],
       ['MDN: class declaration', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/class'],
       ['ECMAScript: the for statement and its per-iteration bindings', 'https://tc39.es/ecma262/#sec-forbodyevaluation'],
-      ['MDN: window.name', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/name']
+      ['MDN: window.name', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/name'],
+      ['MDN: Strict mode', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode'],
+      ['MDN: Closures and lexical scoping', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures']
     ],
     portal: { good: ['`var` is function-scoped and starts as `undefined`. `let` and `const` are block-scoped, hoisted, and unusable until their line runs.', '`const` blocks reassignment, not mutation, and `let` in a `for` loop gives each turn its own variable.'], code: { lang: 'js', tags: ['javascript', 'scope', 'tdz'], src: 'for (var i = 0; i < 3; i++) setTimeout(() => console.log(i)); // 3 3 3\nfor (let j = 0; j < 3; j++) setTimeout(() => console.log(j)); // 0 1 2' } },
   });

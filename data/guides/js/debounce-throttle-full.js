@@ -14,7 +14,7 @@
     level: 'Medium',
     title: 'Implement debounce and throttle, with cancel, flush and leading/trailing options',
     concepts: ['javascript', 'debounce', 'throttle', 'closures'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write the complete debounce and throttle that interviewers ask for, with all options, and use them in React.',
     ask: ['Write `debounce(fn, wait, { leading, trailing, maxWait })` with **`cancel`**, **`flush`** and **`pending`**.', 'Write `throttle(fn, wait, { leading, trailing })`. Can it **share the code**?', 'What happens with **one single call** when both edges are on?', 'How do you use it in **React** so that the last input is not lost?'],
     plain: 'You know the short debounce with one timer. What is missing in it for real use?',
@@ -23,7 +23,8 @@
       need: 'We extend this small function step by step. Each option answers one question: run at the **beginning**? at the **end**? at the **latest** when? And: how do I stop it?'
     },
     words: [
-      ['Debounce', 'Wait until it has been quiet for a while, then run once.'], ['Throttle', 'Run at most once in each period.'], ['Burst', 'Many calls shortly after each other.'], ['Leading edge', 'The beginning of a burst.'], ['Trailing edge', 'The end of a burst.'], ['maxWait', 'At the latest after this time it runs, even if it is not quiet.'], ['cancel', 'Forget what is waiting.'], ['flush', 'Run now what is waiting.'], ['pending', 'Is something waiting?']
+      ['Debounce', 'Wait until it has been quiet for a while, then run once.'], ['Throttle', 'Run at most once in each period.'], ['Burst', 'Many calls shortly after each other.'], ['Leading edge', 'The beginning of a burst.'], ['Trailing edge', 'The end of a burst.'], ['maxWait', 'At the latest after this time it runs, even if it is not quiet.'], ['cancel', 'Forget what is waiting.'], ['flush', 'Run now what is waiting.'], ['pending', 'Is something waiting?'],
+      ['Frame throttle', 'A throttle that runs once per picture on the screen.']
     ],
     big: [
       { figure: 'edges' },
@@ -89,6 +90,32 @@
         ]
       },
       {
+        title: 'Once per picture: throttle with requestAnimationFrame',
+        body: [
+          'Which `wait` is right for something that moves on the screen? With 100 ms it jumps. With 5 ms you calculate several positions that nobody ever sees, because the screen shows only about 60 pictures per second.',
+          { word: ['Frame throttle', 'Do not guess a number. Let the browser say when the next picture comes, with `requestAnimationFrame`.'] },
+          { lines: { lang: 'js', rows: [
+            ['function onFrame(fn) {', 'No `wait` is needed.'],
+            ['  let id, args;', 'The planned picture, and the last arguments.'],
+            ['  function run() {', 'Called directly before the next picture.'],
+            ['    id = undefined;', 'Nothing is planned any more.'],
+            ['    fn(...args);', 'Run with the **newest** values.'],
+            ['  }', 'The end of run.'],
+            ['  function throttled(...list) {', 'Called as often as events arrive.'],
+            ['    args = list;', 'Always remember the newest.'],
+            ['    id ??= requestAnimationFrame(run);', 'Plan only if nothing is planned yet.'],
+            ['  }', 'The end.'],
+            ['  throttled.cancel = () => { cancelAnimationFrame(id); id = undefined; };', 'For the cleanup.'],
+            ['  return throttled;', 'The new function.'],
+            ['}', 'The end.']
+          ] } },
+          { play: { id: 'raf', title: 'Try it', run: true, height: 190, task: 'Move the pointer over the box. Compare the two numbers. On a mouse with many reports per second, the difference is large.', html: "<div id=\"box\" style=\"height:120px;border:2px solid gray;position:relative;touch-action:none\">\n  <b id=\"dot\" style=\"position:absolute\">o</b>\n</div>\n<p id=\"out\">move here</p>\n\n<script>\nfunction onFrame(fn) {\n  let id, args;\n  function run() { id = undefined; fn(...args); }\n  return (...list) => { args = list; id ??= requestAnimationFrame(run); };\n}\n\nlet events = 0;\nlet runs = 0;\n\nconst move = onFrame((x, y) => {\n  runs++;\n  dot.style.transform = `translate(${x}px, ${y}px)`;\n  out.textContent = `${events} events, ${runs} runs`;\n});\n\nbox.addEventListener('pointermove', event => {\n  events++;\n  move(event.offsetX, event.offsetY);\n});\n</script>" } },
+          '**What does this do better than a timer?** It fits every screen: 60, 90 or 120 pictures per second. It runs at the right moment, before style and layout. And it rests in a hidden tab.',
+          '**What does it not do?** It does not limit work that takes long. If `fn` needs 40 ms, every picture is late. And for requests to a server, 60 times per second is far too often. Use a normal throttle there.',
+          { think: { q: 'Why do we store the arguments, and not simply ignore all calls until the picture comes?', a: 'Then the **first** position would be shown, and it is already old. The user expects the newest one.' } }
+        ]
+      },
+      {
         title: 'In React',
         body: [
           'The typical mistake: creating the function in the component. At **each** render a new one arises with a timer of its own, and nothing is held back:',
@@ -139,7 +166,8 @@
       ['Why not simply take lodash?', 'In a product, gladly, if it is already there. In the interview they want to see whether you understand it. And I should know what `flush` and `maxWait` do.'],
       ['How do you test it without waiting?', 'With fake timers: `vi.useFakeTimers()` and `vi.advanceTimersByTime(500)`.'],
       ['What if both edges are switched off?', 'Then it never runs. I would throw an error, because it is surely a mistake.'],
-      ['How do you prevent an old search answer from overwriting a new one?', 'Debounce does not solve that. For this I cancel the old request with an `AbortController`.']
+      ['How do you prevent an old search answer from overwriting a new one?', 'Debounce does not solve that. For this I cancel the old request with an `AbortController`.'],
+      ['When do you use `requestAnimationFrame` in place of a throttle with a time?', 'For everything that changes the picture: position, size, drawing. It runs once per picture, with the newest values. For requests or saving I use a time.']
     ],
     quiz: [
       ['Which edge for a search while typing?', 'The trailing one.'],
@@ -147,14 +175,16 @@
       ['Which timer is set again at each call: `wait` or `maxWait`?', 'Only that of `wait`.'],
       ['What does `flush` do?', 'It runs at once what is waiting.'],
       ['What does the timer mean in throttle?', 'A pause in which nothing runs.'],
-      ['Where do you create the function in React?', 'Once, not at each render.']
+      ['Where do you create the function in React?', 'Once, not at each render.'],
+      ['How often does a frame throttle run on a screen with 120 pictures per second?', 'At most 120 times per second, once per picture.']
     ],
     takeaways: [
       'Debounce: "was it quiet?" Throttle: "long enough ago?"',
       'First take out the arguments, then run.',
       '`maxWait` is a second timer that is not set again.',
       '`cancel` for a search, `flush` for a draft.',
-      'In React only one function for the whole time.'
+      'In React only one function for the whole time.',
+      'For movements: `requestAnimationFrame` with the newest arguments, and no guessed time.'
     ],
     figures: [
       {

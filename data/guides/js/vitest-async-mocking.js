@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Test async code with Vitest: fake timers, mocked fetch, and module mocks',
     concepts: ['testing', 'vitest', 'async', 'mocking'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can test code with promises, timers and requests, quickly and without a real network.',
     ask: ['How do you test a **retry** or a **debounce** without waiting for real time?', 'How do you test that a promise **rejects**, and how can such a test pass by mistake?', 'How do you replace `fetch` or a whole module?', 'What is the difference between **clear**, **reset** and **restore**?'],
     plain: 'How do you test something that happens only later, or depends on a server?',
@@ -25,7 +25,9 @@
       need: '**Vitest** is a tool that runs tests. Real time and a real server make tests slow and unreliable. So we replace both.'
     },
     words: [
-      ['Vitest', 'A test tool that fits Vite. Very similar to Jest.'], ['Assertion', 'A line with `expect` that must be true.'], ['Fake timers', 'A clock that you turn forward yourself.'], ['Mock', 'A replacement for a function. It remembers its calls.'], ['Spy', 'It watches a real function of an object.'], ['Module mock', 'A replacement for a whole imported file.'], ['Hoisting', 'A line is moved to the very top before the program runs.'], ['Reject', 'A promise ends with an error.']
+      ['Vitest', 'A test tool that fits Vite. Very similar to Jest.'], ['Assertion', 'A line with `expect` that must be true.'], ['Fake timers', 'A clock that you turn forward yourself.'], ['Mock', 'A replacement for a function. It remembers its calls.'], ['Spy', 'It watches a real function of an object.'], ['Module mock', 'A replacement for a whole imported file.'], ['Hoisting', 'A line is moved to the very top before the program runs.'], ['Reject', 'A promise ends with an error.'],
+      ['expect.assertions', 'Says how many assertions must run in this test.'],
+      ['Polling', 'Asking again and again in short intervals until something is true.']
     ],
     big: [
       { figure: 'edges' },
@@ -54,7 +56,10 @@
             ['.toThrow(\'Wrong password\')', 'And the message must contain this text.'],
             ['await expect(…)', 'The whole line needs the `await`.']
           ] } },
-          { think: { q: 'Why does the first version pass if `login` suddenly accepts every password?', a: 'No error comes, so `catch` is skipped, and with it the only `expect`. A test without a checked line is green.' } }
+          { think: { q: 'Why does the first version pass if `login` suddenly accepts every password?', a: 'No error comes, so `catch` is skipped, and with it the only `expect`. A test without a checked line is green.' } },
+          '**If you cannot avoid the `try`,** for example because you want to check several things about the error, say how many checks must run:',
+          { word: ['expect.assertions', '`expect.assertions(2)` at the beginning of the test. If fewer or more than two `expect` lines were reached at the end, the test fails.'] },
+          { code: { label: 'login.test.js', lang: 'js', src: "test('wrong password', async () => {\n  expect.assertions(2);\n  try {\n    await login('asha', 'wrong');\n  } catch (error) {\n    expect(error.message).toBe('Wrong password');\n    expect(error.status).toBe(401);\n  }\n});", notes: ['If `login` accepts the password, no `expect` runs. Zero is not two, so the test fails. That is what we want.', '**`expect.hasAssertions()`** is the weaker form: at least one must run.'] } }
         ]
       },
       {
@@ -102,8 +107,37 @@
           { code: { label: 'cart.test.js', lang: 'js', src: "const { track } = vi.hoisted(() => ({ track: vi.fn() }));\nvi.mock('./analytics.js', () => ({ track }));\n\nimport { addToCart } from './cart.js';\n\ntest('reports the product', () => {\n  addToCart('Pen');\n  expect(track).toHaveBeenCalledWith('added', 'Pen');\n});" } },
           '`vi.hoisted` moves up too. So `track` already exists when the factory needs it.',
           { table: { title: 'Tidy up between the tests', head: ['Function', 'What it does'], rows: [['`mockClear`', 'forgets the calls'], ['`mockReset`', 'forgets the calls **and** your prepared answers'], ['`mockRestore`', 'puts the real method back (for spies)']] } },
-          'Simplest: put `clearMocks: true` or `restoreMocks: true` into the configuration. Then nobody can forget it.',
+          'Simplest: put `clearMocks: true` and `restoreMocks: true` into the configuration. Then nobody can forget it.',
           { think: { q: 'A test needs six mocks before it can start. What does this tell you?', a: 'The code does too much at once. Take the calculation out into a function of its own. It can then be tested without a mock.' } }
+        ]
+      },
+      {
+        title: 'Clear, reset, restore: what is left over?',
+        body: [
+          'A mock remembers things. If you do not tidy up, the second test sees the calls of the first one. Then a test passes alone but fails together with the others.',
+          'A mock has three layers: the list of its **calls**, its prepared **behaviour**, and, for a spy, the **real method** that it covers. Each of the three functions goes one layer deeper:',
+          { table: { title: 'What is gone afterwards?', head: ['', 'Calls', 'Behaviour', 'Real method back?'], rows: [['`mockClear`', 'forgotten', 'stays', 'no'], ['`mockReset`', 'forgotten', 'back to the beginning', 'no'], ['`mockRestore`', 'forgotten', 'back to the beginning', '**yes**, for `vi.spyOn`']] } },
+          '**What is "the beginning"?** With `vi.fn()` it is an empty function that returns `undefined`. With `vi.fn(add)` it is `add` again. This was different in older versions and is still different in Jest, so look at your version.',
+          { play: { id: 'layers', title: 'Try it: the three layers, rebuilt', wait: 100, task: 'This is a small copy of the idea in plain JavaScript. Replace `mockClear` with `mockReset` and look at the last line.', js: "function fn(original = () => undefined) {\n  let now = original;\n  const mock = (...args) => {\n    mock.calls.push(args);\n    return now(...args);\n  };\n  mock.calls = [];\n  mock.mockReturnValue = value => { now = () => value; };\n  mock.mockClear = () => { mock.calls = []; };\n  mock.mockReset = () => { mock.mockClear(); now = original; };\n  return mock;\n}\n\nconst price = fn();\nprice.mockReturnValue(20);\nconsole.log(price('Pen'), 'calls:', price.calls.length);\n\nprice.mockClear();\nconsole.log('calls:', price.calls.length);\nconsole.log('answer:', price('Pen'));", solution: "function fn(original = () => undefined) {\n  let now = original;\n  const mock = (...args) => {\n    mock.calls.push(args);\n    return now(...args);\n  };\n  mock.calls = [];\n  mock.mockReturnValue = value => { now = () => value; };\n  mock.mockClear = () => { mock.calls = []; };\n  mock.mockReset = () => { mock.mockClear(); now = original; };\n  return mock;\n}\n\nconst price = fn();\nprice.mockReturnValue(20);\nconsole.log(price('Pen'), 'calls:', price.calls.length);\n\nprice.mockReset();\nconsole.log('calls:', price.calls.length);\nconsole.log('answer:', price('Pen'));" } },
+          'There is one version of each for **all** mocks: `vi.clearAllMocks()`, `vi.resetAllMocks()` and `vi.restoreAllMocks()`. **Careful:** in newer versions of Vitest, `vi.restoreAllMocks()` only puts back the real methods of spies. It no longer clears the calls of a normal `vi.fn()`.',
+          { think: { q: 'You spy on `console.error` to keep the output quiet, and forget to restore it. What can happen?', a: 'In all later tests of this file, real errors are swallowed as well. You search for a long time, because nothing is printed.' } }
+        ]
+      },
+      {
+        title: 'Waiting for something without knowing when',
+        body: [
+          'Sometimes there is no promise that you could wait for. You start something, and at some time a value changes. How long should the test wait?',
+          'A fixed pause of 500 ms is the worst answer. On a slow computer it is too short, and the test fails now and then. On a quick one, every run wastes time.',
+          { word: ['Polling', 'Try the check every 50 ms. As soon as it succeeds, go on. If it has not succeeded after one second, the test fails.'] },
+          { lines: { title: 'vi.waitFor', lang: 'js', rows: [
+            ["startUpload(file);", 'Returns no promise.'],
+            ['await vi.waitFor(() => {', 'Runs this function again and again.'],
+            ["  expect(status()).toBe('finished');", 'As long as this line throws an error, it goes on trying.'],
+            ['}, { timeout: 2000, interval: 50 });', 'The longest time and the pause between two attempts. Without this: 1000 and 50.']
+          ] } },
+          '`expect.poll(() => status()).toBe(\'finished\')` does the same for a single value. Testing Library has `waitFor` and `findBy…` for elements on the page, and they work in the same way.',
+          '**Two rules.** Put only checks into the function and no actions, because it runs several times: a click in it would click several times. And if you **can** wait for a promise, do that. It is quicker, and the error message is better.',
+          { think: { q: 'With fake timers, no real time passes. Does `vi.waitFor` then wait for ever?', a: 'No. Vitest notices the fake clock and moves it forward by the interval at each attempt.' } }
         ]
       }
     ],
@@ -136,7 +170,9 @@
       { wrong: 'Checking an error only in `catch`.', right: '`await expect(promise).rejects.toThrow(…)`.' },
       { wrong: '`advanceTimersByTime` for code with `await`.', right: 'Use the version with `Async`.' },
       { wrong: 'The same `Response` for several calls.', right: 'Its body can be read only once. Make a new one each time.' },
-      { wrong: 'A normal variable inside the factory of `vi.mock`.', right: '`vi.mock` runs first. Create the variable with `vi.hoisted`.' }
+      { wrong: 'A normal variable inside the factory of `vi.mock`.', right: '`vi.mock` runs first. Create the variable with `vi.hoisted`.' },
+      { wrong: 'A fixed pause, `await sleep(500)`, before the check.', right: 'Too short on slow computers, too long on quick ones. Use `vi.waitFor`, or wait for the promise.' },
+      { wrong: 'A click inside `waitFor`.', right: 'The function runs several times. Click before it, and only check inside.' }
     ],
     say: [
       'First I make sure that the test waits, and that it fails when I break the code. For errors I use rejects and not a catch block.',
@@ -147,7 +183,9 @@
       ['When `vi.spyOn`, when `vi.mock`?', '`spyOn` if I have the object in my hand and want to change one method. `vi.mock` if the tested file imports the function itself.'],
       ['Is `toHaveBeenCalledTimes` good?', 'Yes, if the number is part of the requirement, such as "three tries". Otherwise the test breaks with every small rebuild.'],
       ['How do you test random waiting times?', 'Fix `Math.random`, and test the smallest and the largest value.'],
-      ['How do you replace only one function of a module?', 'In the factory, load the original with `await importOriginal()`, spread it, and overwrite the one function.']
+      ['How do you replace only one function of a module?', 'In the factory, load the original with `await importOriginal()`, spread it, and overwrite the one function.'],
+      ['What is `expect.assertions(n)` for?', 'It makes sure that exactly n checks have run. So a test cannot pass only because the `catch` was never reached.'],
+      ['How do you wait for something that gives you no promise?', 'With `vi.waitFor`. It repeats the check in short intervals until it succeeds or the time is over.']
     ],
     quiz: [
       ['When does a test pass?', 'When its function ends without an error.'],
@@ -155,14 +193,18 @@
       ['What does the fake clock not move?', 'Promises. For that you need the `Async` versions.'],
       ['Why must `rejects` be attached before the clock runs?', 'Otherwise the promise fails while nobody is listening.'],
       ['Which function forgets calls and prepared answers?', '`mockReset`.'],
-      ['What should you never mock?', 'The code that you want to test.']
+      ['What should you never mock?', 'The code that you want to test.'],
+      ['What stays after `mockClear`?', 'The prepared behaviour. Only the calls are forgotten.'],
+      ['How often may the function in `vi.waitFor` run?', 'Many times. So it must contain only checks.']
     ],
     takeaways: [
       '`async` test, and `await` before everything that takes time.',
       '`rejects` instead of `try` and `catch`.',
       'Fake timers: one millisecond before, and at the limit.',
       'With promises: `advanceTimersByTimeAsync`.',
-      'Replace only the edges, and tidy up after each test.'
+      'Replace only the edges, and tidy up after each test.',
+      'Clear forgets calls, reset also the behaviour, restore also puts the real method back.',
+      'No fixed pauses: wait for the promise, or repeat the check with `vi.waitFor`.'
     ],
     figures: [
       {

@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'Prototypal inheritance and what the class keyword really creates',
     concepts: ['javascript', 'prototypes', 'classes', 'inheritance'],
-    verified: '2026-12-24',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a class, explain how JavaScript finds a method, and say what `new` and `extends` do behind the scenes.',
     ask: ['How does JavaScript find a property that an object does **not have itself**?', 'What does **`new`** do, step by step, and what is the difference between `prototype` and `[[Prototype]]`?', 'What does **`class`** really create, and how is it different from a plain function?', 'When would you use **composition** instead of `extends`?'],
     plain: 'Why does an array have a method `map`, although I never wrote one?',
@@ -25,7 +25,9 @@
       need: 'First learn to use classes. Then look at what is behind them. This guide goes in exactly this order.'
     },
     words: [
-      ['Class', 'A plan for creating objects of the same kind.'], ['Instance', 'An object that was created from a class.'], ['Constructor', 'The function that sets up a new object.'], ['Prototype', 'Another object in which JavaScript looks when a property is missing.'], ['Prototype chain', 'The way from one prototype to the next.'], ['Inheritance', 'A class takes over the methods of another one.'], ['Private field', 'A field with `#` that only the class itself can use.'], ['Composition', 'Building an object from small parts, without inheritance.']
+      ['Class', 'A plan for creating objects of the same kind.'], ['Instance', 'An object that was created from a class.'], ['Constructor', 'The function that sets up a new object.'], ['Prototype', 'Another object in which JavaScript looks when a property is missing.'], ['Prototype chain', 'The way from one prototype to the next.'], ['Inheritance', 'A class takes over the methods of another one.'], ['Private field', 'A field with `#` that only the class itself can use.'], ['Composition', 'Building an object from small parts, without inheritance.'],
+      ['Static method', 'A method that belongs to the class itself and not to its instances.'],
+      ['Setter', 'A method that runs when somebody assigns a value to a property.']
     ],
     big: [
       'You write `[1, 2].map(…)`. The array has the items 1 and 2, but where does `map` come from? JavaScript looks in the array and finds nothing. Then it looks in a **second object** that is connected to the array. There it finds `map`.',
@@ -82,7 +84,11 @@
           { ordered: ['A new, empty object is created.', 'Its prototype is set to `User.prototype`.', 'The constructor runs, and `this` is the new object.', 'The new object is returned.'] },
           'Two names are easy to mix up here. `User.prototype` is a property of the **class**: the object with the methods. `[[Prototype]]` is the hidden connection of each **instance**. You read it with `Object.getPrototypeOf(asha)`.',
           { figure: 'names' },
-          { think: { q: 'What if the constructor returns an object of its own with `return { … }`?', a: 'Then you get this object and not the new one. This is hardly ever useful, but it is asked in interviews.' } }
+          { think: { q: 'What if the constructor returns an object of its own with `return { … }`?', a: 'Then you get this object and not the new one. This is hardly ever useful, but it is asked in interviews.' } },
+          'You really understand these steps when you write them yourself. This is a popular task:',
+          { play: { id: 'mynew', title: 'Try it', task: 'Read the function and find the four steps. Then delete the line with `Object.create` and use `const obj = {};`. What is missing now?', js: "function User(name) {\n  this.name = name;\n}\nUser.prototype.hello = function () {\n  return 'I am ' + this.name;\n};\n\nfunction myNew(Class, ...args) {\n  const obj = Object.create(Class.prototype);\n  const result = Class.apply(obj, args);\n  const isObject = result !== null && typeof result === 'object';\n  return isObject ? result : obj;\n}\n\nconst asha = myNew(User, 'Asha');\nconsole.log(asha.hello?.());\nconsole.log(asha instanceof User);" } },
+          '`Object.create(x)` makes an empty object whose prototype is `x`. That is step 1 and step 2 together. `apply` runs the constructor with `this = obj`. The last lines handle the rare case that the constructor returns an object itself.',
+          'It works only with functions of the old kind. A `class` refuses to be called without the real `new`.'
         ]
       },
       {
@@ -111,7 +117,33 @@
           { play: { id: 'private', title: 'Try it', task: 'Run it. Then add `console.log(account.#balance);` as the last line. What happens?', js: "class Account {\n  #balance = 0;\n\n  add(amount) {\n    if (amount > 0) this.#balance += amount;\n  }\n  get balance() {\n    return this.#balance;\n  }\n}\n\nconst account = new Account();\naccount.add(50);\naccount.add(-500);\nconsole.log(account.balance);" } },
           '`get balance()` is a **getter**. You read it like a property, without brackets. There is no setter here, so nobody can change the balance from outside.',
           'In older code you see a name with an underscore, such as `_balance`. That is only a request: please do not touch. Nothing prevents it.',
-          { think: { q: 'Why did nothing at all run after you added the line?', a: 'It is a syntax error. The browser finds it while reading the code, before the first line runs.' } }
+          { think: { q: 'Why did nothing at all run after you added the line?', a: 'It is a syntax error. The browser finds it while reading the code, before the first line runs.' } },
+          { word: ['Setter', '`set balance(value) { … }` runs at `account.balance = 5`. There you can check the value first.'] },
+          'Getters and setters are methods too, so they stand in the prototype. A getter without a setter makes a property read-only: in strict mode, assigning to it is a `TypeError`.'
+        ]
+      },
+      {
+        title: 'Static methods: they belong to the class',
+        body: [
+          'Some functions have to do with users, but not with **one** user. For example: create a user from the data of the server. For whom would you call this method? There is no user yet.',
+          { word: ['Static method', 'It is written with `static` and is called on the class: `User.fromJson(…)`. An instance does not have it.'] },
+          { lines: { lang: 'js', rows: [
+            ['class User {', 'The class.'],
+            ['  static count = 0;', 'A static field. It exists once, not once per user.'],
+            ['  constructor(name) {', 'Runs for each new user.'],
+            ['    this.name = name;', 'Belongs to this user.'],
+            ['    User.count++;', 'Belongs to the class. You use its name and not `this`.'],
+            ['  }', 'The end of the constructor.'],
+            ['  static fromJson(text) {', 'A second way to create a user.'],
+            ['    return new this(JSON.parse(text).name);', 'In a static method, `this` is the **class**.'],
+            ['  }', 'The end of the method.'],
+            ['}', 'The end of the class.']
+          ] } },
+          { play: { id: 'static', title: 'Try it', task: 'Guess the three outputs. Then call `ravi.fromJson` and read the error.', js: "class User {\n  static count = 0;\n  constructor(name) {\n    this.name = name;\n    User.count++;\n  }\n  static fromJson(text) {\n    return new this(JSON.parse(text).name);\n  }\n}\n\nconst asha = new User('Asha');\nconst ravi = User.fromJson('{\"name\":\"Ravi\"}');\n\nconsole.log(ravi.name);\nconsole.log(User.count);\nconsole.log(ravi.count);" } },
+          '**Where are they stored?** A class is a function, and a function is an object. Static members are simply its own properties. Instances are connected to `User.prototype` and not to `User`. That is why `ravi.count` is `undefined`.',
+          'With `extends`, static methods are inherited too. `Admin.fromJson(…)` works, and because of `new this(…)` it creates an `Admin`.',
+          'You use static methods of the language every day: `Object.keys`, `Array.from`, `Number.isNaN`, `Promise.all`. Compare them with methods of an instance, such as `list.map`.',
+          { think: { q: 'Should a function `formatPrice(n)` be a static method of a class `Tools`?', a: 'Not necessarily. If the class has no instances and only collects functions, a normal file with exports is simpler. And a bundler can leave out what nobody uses.' } }
         ]
       },
       {
@@ -159,7 +191,8 @@
       { wrong: 'Using `this` before `super()`.', right: 'In a class with `extends`, `super()` must come first.' },
       { wrong: '`User.prototype` is the prototype of `User`.', right: 'It is the prototype of the **instances** of `User`.' },
       { wrong: 'A name with an underscore is private.', right: 'It is only an agreement. Really private is `#name`.' },
-      { wrong: 'Inheriting over many levels to share code.', right: 'Put small functions together. That is easier to change.' }
+      { wrong: 'Inheriting over many levels to share code.', right: 'Put small functions together. That is easier to change.' },
+      { wrong: 'Calling a static method on an instance: `asha.fromJson(…)`.', right: 'It belongs to the class: `User.fromJson(…)`.' }
     ],
     say: [
       'When an object does not have a property itself, JavaScript looks in its prototype, then in the prototype of that one, until it finds it or the chain ends. Writing always creates the property on the object itself.',
@@ -170,7 +203,9 @@
       ['How do you find out whether a property belongs to the object itself?', 'With `Object.hasOwn(obj, key)`. The operator `in` is also true for inherited properties.'],
       ['Can `instanceof` be wrong?', 'It only checks the chain. For an array from another frame it says false. So use `Array.isArray` for arrays.'],
       ['When do you use a function with a closure in place of a class?', 'When I need only a few objects and want to pass the functions on without thinking about `this`.'],
-      ['Is `class` only a nicer form of prototypes?', 'The mechanism is the same. But a class also has its own rules, for example private fields, and it does not work without `new`.']
+      ['Is `class` only a nicer form of prototypes?', 'The mechanism is the same. But a class also has its own rules, for example private fields, and it does not work without `new`.'],
+      ['What is a static method?', 'A method of the class itself, for example `Array.from`. It is called without an instance, and `this` in it is the class. I use it for creating objects and for things that all instances share.'],
+      ['How would you write `new` yourself?', '`Object.create(Class.prototype)`, then `Class.apply(obj, args)`, and return the object, unless the constructor returned one of its own.']
     ],
     quiz: [
       ['Where are the methods of a class stored?', 'Once, in the `prototype` of the class.'],
@@ -178,7 +213,9 @@
       ['What does `super(name)` do?', 'It calls the constructor of the parent class.'],
       ['`asha.role = \'admin\'` when `role` is in the prototype. What changes?', 'Only Asha. She gets a property of her own, and the prototype stays the same.'],
       ['How do you write a private field?', 'With a hash: `#balance`.'],
-      ['What is composition?', 'Building an object from small abilities, without inheritance.']
+      ['What is composition?', 'Building an object from small abilities, without inheritance.'],
+      ['On what do you call a static method?', 'On the class: `User.fromJson(…)`.'],
+      ['What does `Object.create(User.prototype)` give you?', 'An empty object whose prototype is `User.prototype`. The constructor does not run.']
     ],
     takeaways: [
       'If a property is missing, JavaScript looks in the prototype.',
@@ -186,7 +223,8 @@
       'Reading searches the chain, writing stays in the object.',
       '`new` creates, connects, runs the constructor and returns.',
       '`extends` inherits, and `super` calls the parent.',
-      'Prefer composition over many levels of inheritance.'
+      'Prefer composition over many levels of inheritance.',
+      'Static members belong to the class, and instances do not have them.'
     ],
     figures: [
       {
@@ -245,7 +283,9 @@
       ['MDN: Classes', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes'],
       ['MDN: Private elements', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_elements'],
       ['MDN: JavaScript prototype pollution', 'https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Prototype_pollution'],
-      ['ECMAScript specification: class definitions', 'https://tc39.es/ecma262/#sec-class-definitions']
+      ['ECMAScript specification: class definitions', 'https://tc39.es/ecma262/#sec-class-definitions'],
+      ['MDN: static', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/static'],
+      ['MDN: new operator', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/new']
     ],
     portal: {
       good: ['Property reads walk the prototype chain to null; writes usually create own properties.', 'A class is built on constructor functions and prototypes, but is strict, needs new, has non-enumerable methods and a temporal dead zone.'],
