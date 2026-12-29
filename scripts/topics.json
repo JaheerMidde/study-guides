@@ -2661,9 +2661,7 @@
   "topics": {
    "Test data builders": "factory|builder|make[A-Z]",
    "Mutation testing": "mutation|break",
-   "Red/green for bugs": "red|fails first|before"
-  },
-  "gaps": {
+   "Red/green for bugs": "red|fails first|before",
    "Property-based tests": "random|property"
   }
  },
@@ -2673,9 +2671,7 @@
    "Test data": "data",
    "Flaky policy": "flaky",
    "Cost and time numbers": "minutes|seconds",
-   "Monitoring in production": "live|production|monitor"
-  },
-  "gaps": {
+   "Monitoring in production": "live|production|monitor",
    "Preview environments": "preview",
    "Accessibility and performance tests": "accessib|axe",
    "Storybook": "storybook"
@@ -2688,9 +2684,7 @@
    "Testing hooks (renderHook)": "renderHook",
    "jest-dom matchers": "toBeVisible|toBeInTheDocument",
    "Browser mode": "browser mode",
-   "Test ids": "testid"
-  },
-  "gaps": {
+   "Test ids": "testid",
    "within()": "within\\(",
    "Custom render with providers": "wrapper|provider"
   }
@@ -2702,9 +2696,7 @@
    "Scenario switches": "scenario|server\\.use",
    "Storybook/dev use": "storybook|browser",
    "Contract with types": "type|schema",
-   "Cookies/auth": "cookie|sign"
-  },
-  "gaps": {
+   "Cookies/auth": "cookie|sign",
    "passthrough and bypass": "passthrough|bypass",
    "WebSocket": "websocket|\\bws\\b"
   }
@@ -2713,9 +2705,7 @@
   "topics": {
    "Zoom and reflow": "200|zoom|320",
    "Screen reader test steps": "NVDA|VoiceOver",
-   "Rules config and tags": "withTags|tags"
-  },
-  "gaps": {
+   "Rules config and tags": "withTags|tags",
    "WCAG levels": "\\bAA\\b|2\\.2",
    "Forced colours": "forced|contrast mode",
    "pa11y/Lighthouse compared": "lighthouse",
@@ -3526,9 +3516,7 @@
    "TTFB fix list": "TTFB",
    "CrUX": "CrUX|google|chrome",
    "Budgets": "budget|limit",
-   "INP detail (LoAF)": "long animation|input delay"
-  },
-  "gaps": {
+   "INP detail (LoAF)": "long animation|input delay",
    "FCP and TBT": "\\bFCP\\b|\\bTBT\\b",
    "Attribution build": "attribution",
    "Soft navigations": "without reloading|single-page|soft"
@@ -3541,9 +3529,7 @@
    "bfcache and prerender": "back|bfcache",
    "Alert on change": "alert|alarm",
    "Attribution data": "attribution",
-   "Cardinality": "too many groups|cardinality|not too many"
-  },
-  "gaps": {
+   "Cardinality": "too many groups|cardinality|not too many",
    "Correlation with business": "money|sales|orders"
   }
  },
@@ -3551,9 +3537,7 @@
   "topics": {
    "User feedback": "feedback|ask the|describe",
    "Grouping rules": "fingerprint",
-   "CORS and Script error": "crossorigin|Script error"
-  },
-  "gaps": {
+   "CORS and Script error": "crossorigin|Script error",
    "beforeSend and scrubbing": "beforeSend|personal|delete|remove",
    "Resource errors": "image|resource|capture",
    "Rate and budget": "rate|limit",

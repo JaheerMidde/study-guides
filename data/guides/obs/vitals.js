@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'What are Core Web Vitals?',
     concepts: ['performance', 'monitoring'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can say what the three Core Web Vitals measure, take a bad number apart into its pieces, and repair the right piece.',
     ask: ['Do the numbers come from **real visits** or from a test?', 'Which **page**, and which devices?', 'Is it the 75th percentile or an average?', 'Is it an app that changes pages without loading?', 'What has changed since the number was still good?'],
     plain: '"Our LCP is 4.1 seconds. What do you do?" Many people begin at once with smaller pictures. A good answer begins with a question: **where** do these 4.1 seconds go?',
@@ -26,7 +26,10 @@
     },
     words: [
       ['LCP', 'When the largest thing in the window is visible.'], ['INP', 'How long the page needs to react to a click.'], ['CLS', 'How much the page jumps.'], ['75th percentile', 'Three out of four visits are at least this good.'], ['Field data', 'Measured with real visitors.'], ['Lab data', 'Measured in a test, for example with Lighthouse.'], ['TTFB', 'Time until the first byte from the server.'], ['Long task', 'Work that blocks the page for more than 50 milliseconds.'], ['Preload scanner', 'The part of the browser that searches the HTML for files in advance.'], ['Session window', 'A group of jumps shortly after one another.'],
-      ['Input delay', 'The waiting time between the click and the start of the handler.'], ['Presentation delay', 'The time between the end of the handler and the next frame.']
+      ['Input delay', 'The waiting time between the click and the start of the handler.'], ['Presentation delay', 'The time between the end of the handler and the next frame.'],
+      ['FCP', 'The time until the **first** thing is visible, for example a text.'],
+      ['TBT', 'How long the main thread was blocked in the lab.'],
+      ['Soft navigation', 'A new page in an app without a reload.']
     ],
     big: [
       { figure: 'three' },
@@ -42,6 +45,26 @@
           { word: ['75th percentile', 'Sort all visits from fast to slow. The value at three quarters is the one that is compared with the limit. Not the average: it hides those who wait long.'] },
           { play: { id: 'p75', title: 'Try it: average and p75', js: "const lcp = [1.1, 1.2, 1.2, 1.3, 1.3, 1.4, 1.5, 1.6, 4.8, 5.2, 5.9, 6.4];   // seconds\n\nconst average = lcp.reduce((a, b) => a + b) / lcp.length;\nconst p = (list, share) => [...list].sort((a, b) => a - b)[Math.ceil(list.length * share) - 1];\n\nconsole.log('average', average.toFixed(1));\nconsole.log('p50', p(lcp, 0.5), '| p75', p(lcp, 0.75), '| p95', p(lcp, 0.95));", task: 'A third of the visitors wait about five seconds. Which of the numbers shows it?' } },
           { think: { q: 'Lighthouse says 98 points, but the field data say "poor". Who is right?', a: 'Both have measured something different. The field data decide. Probably the visitors have slower phones, or the slow page is another one than the one you tested.' } }
+        ]
+      },
+      {
+        title: 'The helpers: FCP, TTFB and TBT',
+        body: [
+          'There are only three Core Web Vitals. But in every report you find more abbreviations. They are not goals in themselves. They help you **find the cause**.',
+          { table: { title: 'Five numbers in the order of time', head: ['Name', 'Question', 'Good', 'Field or lab?'], rows: [
+            ['TTFB', 'when does the first byte arrive?', 'up to 0.8 s', 'both'],
+            ['FCP', 'when is **anything** to be seen?', 'up to 1.8 s', 'both'],
+            ['**LCP**', 'when is the **main thing** to be seen?', 'up to 2.5 s', 'both'],
+            ['TBT', 'how long was the page deaf while loading?', 'up to 200 ms', '**only in the lab**'],
+            ['**INP**', 'how quickly does it answer to people?', 'up to 200 ms', '**only in the field**']
+          ] } },
+          { word: ['FCP', 'First Contentful Paint. The white page ends. Often it is only a heading or a menu.'] },
+          { word: ['TBT', 'Total Blocking Time. Every piece of work above 50 ms counts with the part **above** 50. All parts together are the TBT.'] },
+          { play: { id: 'tbt', title: 'Try it: calculate TBT', task: 'Cut the 240 into five pieces of 48. What is TBT now? Has the work become less?', js: "const tasks = [30, 120, 45, 240, 70];                          // pieces of work on the main thread, in ms\nconst parts = tasks.map(t => Math.max(0, t - 50));             // only what is above 50 counts\nconsole.log('work altogether:', tasks.reduce((a, b) => a + b), 'ms');\nconsole.log('above 50:       ', parts.join(' + '));\nconsole.log('TBT:            ', parts.reduce((a, b) => a + b), 'ms');" } },
+          'Why is there TBT if there is INP? In the lab nobody clicks, so INP cannot be measured. TBT is the replacement: if the thread is often blocked, a click would have had to wait.',
+          'How do the numbers help together? Subtract them:',
+          { list: ['TTFB large: the server or the way to it. Everything else is late too.', 'FCP far behind TTFB: CSS or JavaScript blocks the first picture.', 'LCP far behind FCP: the main picture is found late or is too large.'] },
+          { think: { q: 'FCP is 0.9 seconds and LCP is 5. What has the visitor seen in the meantime?', a: 'The frame of the page: menu, heading, perhaps grey areas. The main thing came four seconds later. Look at the picture: when was it found, and how large is it?' } }
         ]
       },
       {
@@ -72,7 +95,7 @@
         body: [
           { word: ['CLS', 'A jump counts by two things: how much of the window is **affected**, and how far it was **moved**. Both as a share, multiplied.'] },
           { lines: { title: 'An example', lang: 'text', rows: [
-            ['An advertisement pushes the text down.', ''],
+            ['An advertisement pushes the text down.', 'It appears above the text, and everything below it moves.'],
             ['affected: 0.75', 'Three quarters of the window have moved.'],
             ['moved: 0.25', 'By a quarter of the height.'],
             ['0.75 × 0.25 = 0.19', 'Already above the limit of 0.1.']
@@ -93,12 +116,52 @@
         ]
       },
       {
+        title: 'Which element, which click? Ask the visitors',
+        body: [
+          '"INP is 480 ms" does not say what to do. **Which** button? The library `web-vitals` has a second version that sends the cause along. It is called the **attribution build**:',
+          { lines: { title: 'with the cause', lang: 'js', rows: [
+            ["import { onINP, onLCP, onCLS } from 'web-vitals/attribution';", 'Another address, the same functions. About 2 kB more.'],
+            ['onINP(({ value, attribution }) => {', 'Runs with the slowest interaction.'],
+            ['  send({ inp: value,', 'The number.'],
+            ['    element: attribution.interactionTarget,', '**Which** element: for example `button#add-to-cart`.'],
+            ['    waiting: attribution.inputDelay,', 'The three pieces that you know: waiting …'],
+            ['    working: attribution.processingDuration,', '… working …'],
+            ['    drawing: attribution.presentationDelay });', '… and drawing.'],
+            ['});', 'The end.'],
+            ['onLCP(({ attribution }) => send({ lcpElement: attribution.target }));', 'Which element was the largest?'],
+            ['onCLS(({ attribution }) => send({ moved: attribution.largestShiftTarget }));', 'What has moved the furthest?']
+          ] } },
+          'Now you can group. For example: 60 percent of all bad INP values come from `button#filter`. The piece "working" is the longest one there. From this follows directly what is to be done.',
+          { table: { title: 'From the longest piece to the repair', head: ['Longest piece', 'Meaning', 'First step'], rows: [
+            ['waiting', 'something else was running', 'which script? Load it later or cut it up.'],
+            ['working', 'your handler does too much', 'show the answer first, calculate afterwards'],
+            ['drawing', 'the page is large, or much changes', 'fewer elements, `content-visibility`']
+          ] } },
+          { think: { q: 'Lighthouse finds nothing, but visitors have a bad INP. How does the attribution build help?', a: 'It names the element and the piece from real visits. Then I press exactly this button on a slowed-down computer and look at it in the developer tools.' } }
+        ]
+      },
+      {
         title: 'What the numbers do not see',
         body: [
           'Three limits that you should know:',
           { list: ['**Page changes without loading:** in an app with one page, LCP mostly counts only for the first one. The change after a click has to be measured separately.', '**After the first drawing:** INP ends when something changes. If a loading wheel appears quickly and the result only after 6 seconds, INP is good.', '**Who left:** whoever gives up after 5 seconds may not send any number at all.'] },
           'So the vitals are a good beginning, but no replacement for the question: can people do what they came for?',
           { think: { q: 'Are good vitals enough for a good place in the search?', a: 'They are one signal among many, and the content counts far more. The better reason for them is that people stay.' } }
+        ]
+      },
+      {
+        title: 'Pages that change without loading',
+        body: [
+          'In an app with a router, the page is loaded **once**. After that only parts are exchanged. For the classic measurement this whole visit is one single page. The slow page "Orders" is hidden in it.',
+          { word: ['Soft navigation', 'A person presses something, the **address** changes, and something new is drawn. Only if all three come together, the browser counts it as a new page.'] },
+          'Chrome and Edge can report this since version 151, other browsers not yet. The library helps from version 6 on:',
+          { lines: { title: 'each page on its own', lang: 'js', rows: [
+            ["import { onLCP, onINP } from 'web-vitals';", 'Version 6 or newer.'],
+            ['onLCP(({ value, navigationURL }) => send({ lcp: value, page: navigationURL }), { reportSoftNavs: true });', 'Called for each new address. `navigationURL` says which one it belongs to.']
+          ] } },
+          'Three things to know. TTFB is always 0 there, because no page is requested. The numbers of real loading and of changing must be kept **apart**, otherwise the many quick changes make the slow first page look good.',
+          'In Safari and Firefox measure it yourself. Note the time at the click, and once more when the main thing of the new page is there. `performance.mark` and `performance.measure` are made for this.',
+          { think: { q: 'After changing to a router, the LCP of the website is suddenly better. Has the site become faster?', a: 'Not necessarily. Most page views no longer count, because they are changes without loading. The remaining ones are other pages with other visitors.' } }
         ]
       }
     ],
@@ -138,7 +201,8 @@
       { wrong: '`loading="lazy"` on the main picture.', right: '`fetchpriority="high"`.' },
       { wrong: 'A Lighthouse score as proof.', right: 'Real visits, 75th percentile.' },
       { wrong: 'Taking an average.', right: 'It hides those who wait long.' },
-      { wrong: 'Five changes in one release.', right: 'One, and then look.' }
+      { wrong: 'Five changes in one release.', right: 'One, and then look.' },
+      { wrong: 'Mixing first loads and page changes in one number.', right: 'Send along which kind it was, and look at both separately.' }
     ],
     say: [
       'Three questions: is it there, does it answer, does it stay still? LCP 2.5 seconds, INP 200 milliseconds, CLS 0.1. All at the 75th percentile of real visits.',
@@ -150,7 +214,10 @@
       ['Why the 75th percentile and not the 95th?', 'It is a compromise: most people are covered, and a few very slow networks do not decide everything. I myself also look at p95.'],
       ['How do you repair an INP that is caused by a foreign script?', 'Load it later, only on a click, or in an iframe. If that is not possible, talk to those who need it, with the number in hand.'],
       ['What was FID?', 'The predecessor of INP. It only measured the waiting before the **first** click. INP looks at all of them, and until something is drawn.'],
-      ['How do you measure this in an app with one page?', 'I set a mark at the click on the link and one when the content is there: `performance.mark` and `performance.measure`.']
+      ['How do you measure this in an app with one page?', 'I set a mark at the click on the link and one when the content is there: `performance.mark` and `performance.measure`.'],
+      ['What are FCP and TBT for, if they are not Core Web Vitals?', 'They show where the time is lost. FCP: when does anything appear? TBT: in the lab, a replacement for INP.'],
+      ['How do you find out which button has the bad INP?', 'With the attribution build of `web-vitals`. It sends the element and the three pieces waiting, working and drawing.'],
+      ['How do you measure page changes in an app with a router?', 'Chrome and Edge know soft navigations, with `reportSoftNavs` in `web-vitals`. For the others I measure with `performance.measure`.']
     ],
     quiz: [
       ['What does each of the three measure?', 'LCP: is it there. INP: does it answer. CLS: does it stay still.'],
@@ -158,7 +225,8 @@
       ['Which four pieces does LCP have?', 'Server, waiting, downloading, painting.'],
       ['Which three pieces does INP have?', 'Waiting, working, drawing.'],
       ['How is one jump calculated?', 'Affected share times moved share.'],
-      ['Which picture must not be lazy?', 'The largest one that is visible at once.']
+      ['Which picture must not be lazy?', 'The largest one that is visible at once.'],
+      ['Tasks of 30, 120 and 70 ms. How large is TBT?', '90 ms: 0 + 70 + 20. Only the part above 50 counts.']
     ],
     takeaways: [
       'Real visits decide, the lab explains.',
@@ -222,7 +290,8 @@
       ['web.dev: improving INP', 'https://web.dev/articles/optimize-inp'],
       ['web.dev: Cumulative Layout Shift', 'https://web.dev/articles/cls'],
       ['web.dev: LCP and INP are now Baseline', 'https://web.dev/blog/lcp-and-inp-are-now-baseline-newly-available'],
-      ['web.dev: soft navigations in CrUX', 'https://web.dev/blog/crux-experimental-soft-navs/']
+      ['web.dev: soft navigations in CrUX', 'https://web.dev/blog/crux-experimental-soft-navs/'],
+      ['Chrome: Soft navigations', 'https://developer.chrome.com/docs/web-platform/soft-navigations']
     ],
     portal: {
       good: ['LCP (there) 2.5 s / 4 s, INP (answers) 200 / 500 ms, CLS (still) 0.1 / 0.25, at p75 of real visits. LCP = server + waiting + downloading + painting. INP = waiting + working + drawing, roughly the slowest interaction. CLS = affected × moved, worst window (1 s pause, 5 s).', 'Repairs: main image in HTML with fetchpriority high, never lazy; answer first, then scheduler.yield; width, height, min-height. Lab explains, field decides. CLS is measured only by Chromium.'],

@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Contract tests and visual regression: catching what unit tests miss',
     concepts: ['testing', 'api', 'css', 'devops'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can close two gaps that ordinary tests leave open: an interface that has quietly changed, and a page that suddenly looks different.',
     ask: ['Who builds the API, and when do they release?', 'Who else uses it?', 'Is there a design system?', 'How often do your end-to-end tests waver?'],
     plain: 'All 800 tests are green. Then the release: the prices are missing on the page. The team of the server has renamed `price` to `amount`. Your tests noticed nothing, since they use a **pretended** answer in which it is still called `price`. In the same week the "Buy" button slips behind the picture. This, too, was not noticed: to the test it is there and can be clicked. Two gaps, two kinds of test.',
@@ -103,6 +103,22 @@
           { demo: 1 },
           { think: { q: 'With contracts and pictures, do you still need end-to-end tests?', a: 'A few: signing in, buying, paying. They check that everything really works together. But five instead of fifty.' } }
         ]
+      },
+      {
+        title: 'Where do both belong in the pipeline?',
+        body: [
+          'You now know the two tools. When do they run, and who gets the bad news? If this is unclear, they are soon switched off.',
+          { table: { title: 'Who, when, what?', head: ['Test', 'Runs at', 'Is red when', 'Who acts?'], rows: [
+            ['contract, side of the page', 'each pull request of the page', 'the page asks for something that the contract does not contain', 'the page team'],
+            ['contract, side of the server', 'each pull request of the server', 'an answer no longer fits', '**the server team, before the release**'],
+            ['"may I release?"', 'directly before a release', 'the other side does not have the fitting version yet', 'the one who releases'],
+            ['pictures', 'each pull request of the page', 'something looks different', 'a person looks at it']
+          ] } },
+          'The third line is often forgotten. Both sides are green, each with the **newest** contract. But the server that is running today is from last week. So before releasing, ask: "Does my version fit the one that is running there **now**?" With Pact this question is called `can-i-deploy`.',
+          { play: { id: 'deploy', title: 'Try it: may I release?', task: 'The server goes live with version 13. What does the second line say now?', js: "const checked = [                                              // which versions were tested together?\n  { shop: 41, server: 12, ok: true },\n  { shop: 42, server: 12, ok: false },                         // 42 needs `amount`, the old server only has `price`\n  { shop: 42, server: 13, ok: true },\n];\nconst live = { server: 12 };                                   // what is running at the moment\nfunction mayRelease(shop) {\n  const hit = checked.find(c => c.shop === shop && c.server === live.server);\n  if (!hit) return 'NO: never tested together';\n  return hit.ok ? 'yes' : 'NO: does not fit server ' + live.server + '. Release the server first.';\n}\nfor (const v of [41, 42, 43]) console.log('shop', v, '->', mayRelease(v));" } },
+          'So the order of releases is no longer a matter of luck or of memory.',
+          { think: { q: 'Which side is released first if a new field is added?', a: 'The server. It then delivers the old and the new field. The page follows and uses the new one. When removing, it is the other way round.' } }
+        ]
       }
     ],
     deeper: [
@@ -147,7 +163,8 @@
       ['Is TypeScript not enough?', 'It checks your code against your types. But nobody checks at run time whether the server keeps to them. Zod does this in the page, though only when the fault has already reached the visitor.'],
       ['How do you begin with the server team?', 'With one single request, the one that broke last time. Show the message that would have appeared. Mostly the next contracts are then wanted.'],
       ['How many pictures?', 'Each component of the design system in its states, light and dark, and about ten whole pages. More than a few hundred nobody looks at any more.'],
-      ['Can an AI judge the pictures?', 'For sorting beforehand, yes. The approval stays with a person, since only they know whether the change is intended.']
+      ['Can an AI judge the pictures?', 'For sorting beforehand, yes. The approval stays with a person, since only they know whether the change is intended.'],
+      ['When do contract tests run?', 'At each pull request on both sides, and once more before a release: does my version fit the one that is running at the moment?']
     ],
     quiz: [
       ['Why does a mock not notice a renamed field?', 'It is only your idea of the answer.'],
@@ -155,7 +172,8 @@
       ['Which fields belong in it?', 'Only those that the page reads.'],
       ['How do you rename a field safely?', 'Add the new one, move everybody over, remove the old one.'],
       ['Why does no percentage help with pictures?', 'Some faults are smaller than the noise.'],
-      ['What is dangerous about `--update-snapshots`?', 'The fault becomes the reference.']
+      ['What is dangerous about `--update-snapshots`?', 'The fault becomes the reference.'],
+      ['A new field is needed. Who goes live first, page or server?', 'The server. The page can only use what is already there.']
     ],
     takeaways: [
       'A mock is only an idea.',

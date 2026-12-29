@@ -41,15 +41,29 @@
           { word: ['Route', 'With `page.route(address, handler)` you say: "If the page asks this address, come to me first."'] },
           { word: ['Mock', 'And then you give the answer that you need:'] },
           { lines: { title: 'orders.spec.js', lang: 'js', rows: [
-            ["test('shows a message on an error', async ({ page }) => {", ''],
+            ["test('shows a message on an error', async ({ page }) => {", '`page` is one tab of the browser. Playwright opens a new one for each test.'],
             ["  await page.route('**/api/orders', route =>", '**Before** opening the page.'],
             ["    route.fulfill({ status: 503, json: { error: 'busy' } }));", 'Your own answer. The server is never asked.'],
-            ["  await page.goto('/orders');", ''],
+            ["  await page.goto('/orders');", 'Only now open the page. From here on requests can come.'],
             ["  await expect(page.getByRole('alert')).toHaveText('Please try again later.');", 'What does the visitor see?'],
-            ['});', '']
+            ['});', 'The end of the test. The tab is closed, and all rules of this page are gone.']
           ] } },
           { word: ['fulfill', 'With this you decide about status, content and headers. So errors, empty lists or very long names are easy to produce.'] },
           { think: { q: 'Why must `route` stand before `goto`?', a: 'The page asks immediately while loading. A rule that is set up only afterwards comes too late for this request.' } }
+        ]
+      },
+      {
+        title: 'Which place should you catch it at?',
+        body: [
+          'You now know three places where a test can put pretended answers. In the interview you should be able to say when which one is right:',
+          { table: { title: 'Three places', head: ['Place', 'Tool', 'What still runs for real?', 'Good for'], rows: [
+            ['your own function', '`vi.fn()`', 'nothing of the network', 'a pure calculation that gets data'],
+            ['under `fetch` in Node', 'MSW', 'your whole data code', 'component tests, thousands of them'],
+            ['at the door of a real browser', '`page.route`', '**everything**: browser, layout, service worker, cookies', 'the few important journeys']
+          ] } },
+          'And the fourth possibility is: do not pretend at all. At least one journey per important part should go to a real test server. Otherwise nobody notices when both sides no longer fit together.',
+          'How many of which? A usual picture for a shop: 300 component tests with MSW, 30 browser tests with pretended answers, 5 with the real server. The five are slow and sometimes red. But they are the only ones that prove that it fits together.',
+          { think: { q: 'A colleague wants to write all browser tests against the real server, "because it is more honest". What do you answer?', a: 'Errors such as 503 or an empty list can hardly be made there on purpose, and the data of the tests disturb each other. So a few real ones, and the rest with fixed answers.' } }
         ]
       },
       {
@@ -163,7 +177,7 @@
           'Therefore: **first** begin to wait, **then** click, then fetch the result:',
           { lines: { title: 'The right order', lang: 'js', rows: [
             ["const answer = page.waitForResponse('**/api/orders');", 'No `await`! Only begin to listen.'],
-            ["await page.getByRole('button', { name: 'Buy' }).click();", ''],
+            ["await page.getByRole('button', { name: 'Buy' }).click();", 'Now press. The waiting has already begun, so the answer cannot be missed.'],
             ['expect((await answer).status()).toBe(201);', 'Now wait for it.']
           ] } },
           'But ask yourself whether you need this at all. Mostly it is better to wait for what the **visitor** sees: `await expect(page.getByText(\'Thank you\')).toBeVisible()`. This looks again and again until it is true.',
@@ -218,7 +232,8 @@
       ['Where do you keep the usual answers?', 'In a fixture on the context, with small functions like `anOrder({ price: 0 })`, so that each test names only what matters to it.'],
       ['How do you mock GraphQL when everything goes to one address?', 'I read the content of the request with `postDataJSON()` and decide by `operationName`. Everything I do not know goes on with `fallback()`.'],
       ['How do you test a live display with WebSockets?', 'With `page.routeWebSocket`. My test plays the server, sends messages when I want, and also closes the connection once.'],
-      ['How do you avoid signing in for each test?', 'One setup test signs in and saves the `storageState`. The other tests start with this file. Only the sign-in tests start empty.']
+      ['How do you avoid signing in for each test?', 'One setup test signs in and saves the `storageState`. The other tests start with this file. Only the sign-in tests start empty.'],
+      ['MSW or `page.route`?', 'MSW for component tests without a browser. `page.route` for journeys in a real browser. And a few tests with the real server, because the others cannot notice that both sides have drifted apart.']
     ],
     quiz: [
       ['Which rule is asked first?', 'The newest of the page, then those of the context.'],
@@ -229,7 +244,8 @@
       ['What do mocked tests not prove?', 'That the real server answers like this.'],
       ['Does `page.route` see the messages of a WebSocket?', 'No. For this there is `page.routeWebSocket`.'],
       ['By what do you distinguish two GraphQL requests?', 'By `operationName` in the content, because the address is the same.'],
-      ['What is in the file of `storageState`?', 'Cookies and local storage of the signed-in user.']
+      ['What is in the file of `storageState`?', 'Cookies and local storage of the signed-in user.'],
+      ['Which tests prove that page and server fit together?', 'Only those that talk to a real server, or contract tests. Pretended answers never do.']
     ],
     takeaways: [
       'Set up the rule before opening the page.',

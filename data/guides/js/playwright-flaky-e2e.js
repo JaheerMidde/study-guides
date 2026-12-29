@@ -130,6 +130,16 @@
           { word: ['Quarantine', 'If a test disturbs everybody and the cause is not clear yet, set it aside: it still runs, but does not stop anybody. With a **name** and a **date** by which it is repaired or deleted.'] },
           { think: { q: 'What do people do if the tests are often red without a reason?', a: 'They stop looking. Then the real mistake passes as well. That is the actual damage of flaky tests.' } }
         ]
+      },
+      {
+        title: 'What do you do with a red test? A plan',
+        body: [
+          'In the interview comes the question: "A test is sometimes red. What do you do, step by step?" Answer with an order, not with a tool:',
+          { ordered: ['**Look before you repeat.** Open the trace: at which step, what was visible, what did the network say?', '**Measure.** `--repeat-each=50`. Does it fail 1 in 50 or 1 in 5? Without this number you do not know later whether the repair helped.', '**Find the cause.** Not waited, shared data, other surroundings, or a real mistake?', '**Provoke it.** Slow down the answer, turn round the order, run it with many workers. As soon as it is red every time, it is easy.', '**Repair, and measure again**, with the same number as before or higher.'] },
+          { play: { id: 'triage', title: 'Try it: sort the reports', task: 'A test fails only when it runs together with others. Which line catches it?', js: "const reports = [\n  { name: 'search shows hits',   alone: 0.00, together: 0.06, slowNetwork: 0.00 },\n  { name: 'buy with card',       alone: 0.04, together: 0.04, slowNetwork: 0.90 },\n  { name: 'date in the invoice', alone: 0.00, together: 0.00, slowNetwork: 0.00, night: 1.00 },\n  { name: 'open the menu',       alone: 0.05, together: 0.05, slowNetwork: 0.05 },\n];\nfunction suspicion(r) {                                        // compare the failure rates\n  if (r.night > 0) return 'other surroundings: date or time zone';\n  if (r.together > r.alone + 0.02) return 'shared data';\n  if (r.slowNetwork > r.alone + 0.2) return 'not waited, or a real race in the page';\n  return 'look at the trace: hydration, animation?';\n}\nfor (const r of reports) console.log(r.name.padEnd(21), '->', suspicion(r));" } },
+          'The idea behind it: change **one** condition and look whether the failure rate changes. This is quicker than staring at the code.',
+          { think: { q: 'You have found nothing after half a day. What then?', a: 'Quarantine with an owner and a date, and a cheaper test for the same rule, for example a component test. A test that nobody believes any more protects nothing.' } }
+        ]
       }
     ],
     deeper: [
@@ -178,7 +188,8 @@
       ['How do you deal with a foreign widget?', 'I replace it in the tests with `page.route`. We do not test other people\'s servers.'],
       ['How do you convince the team to spend time on it?', 'With numbers: so many red runs a week without a reason, times the waiting time. And one real mistake that got through because of it.'],
       ['`expect.poll` or `toPass`?', '`poll` for one value that comes from somewhere else, such as an API. `toPass` for a block of several steps. For elements neither, because locator checks wait by themselves.'],
-      ['When would you use serial mode?', 'Hardly ever. One mistake skips the rest, and no test can run alone. I write one test with steps instead.']
+      ['When would you use serial mode?', 'Hardly ever. One mistake skips the rest, and no test can run alone. I write one test with steps instead.'],
+      ['A test is sometimes red. How do you go about it?', 'Trace first, then measure the rate with `--repeat-each`. Change one condition at a time until it is red every time. Then repair, and measure again.']
     ],
     quiz: [
       ['Which four causes are there?', 'Not waited, shared data, other surroundings, a real mistake.'],
@@ -189,7 +200,8 @@
       ['What belongs to a quarantine?', 'A name and a date.'],
       ['What does `toPass` repeat?', 'The whole block, with all steps in it.'],
       ['Which limit does `toPass` have by default?', 'None of its own. So always set `timeout`.'],
-      ['What happens in serial mode after a failed test?', 'The following ones are skipped.']
+      ['What happens in serial mode after a failed test?', 'The following ones are skipped.'],
+      ['A test is only red when others run at the same time. What is the likely cause?', 'Shared data: the same user, the same order, the same shopping basket.']
     ],
     takeaways: [
       'First ask: percent of what?',

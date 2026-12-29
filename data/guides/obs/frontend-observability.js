@@ -16,7 +16,7 @@
     level: 'Easy',
     title: 'What observability means for a frontend: logs, errors, metrics and traces, and why users cannot tell you what broke',
     concepts: ['observability', 'monitoring', 'production'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you know how to find out what goes wrong in the browsers of your users, although you never see them.',
     ask: ['How is **observability** different from **monitoring**?', 'What are **logs**, **errors**, **metrics** and **traces**, and what is each good for?', 'A user says "it does not work". How do you find out **why**?', 'What would you watch **first**, and what must you **not** collect?'],
     plain: 'Your app runs on thousands of foreign phones. On your computer everything works. How do you learn that it is broken somewhere?',
@@ -93,6 +93,23 @@
         ]
       },
       {
+        title: 'An alarm that people believe',
+        body: [
+          'A number falls. When should a phone ring? If it rings too rarely, customers notice it first. If it rings too often, people switch it off. Both happen all the time.',
+          { table: { title: 'Is it worth an alarm?', head: ['Situation', 'Alarm?'], rows: [
+            ['payments per minute at zero, normally 40', '**at once**, day and night'],
+            ['errors doubled since the last release', 'a message to the team, during the day'],
+            ['one browser from 2019 fails', 'a ticket'],
+            ['a single error', 'nothing, it goes into the list']
+          ] } },
+          'A fixed limit is rarely good. 5 orders per hour are normal at 4 am and a catastrophe at 8 pm. So compare with **the same hour last week**. And demand that it lasts, for example three minutes in a row, so that a short flicker does not wake anybody.',
+          { play: { id: 'alarm', title: 'Try it: ring or not?', task: 'Remove the rule "three in a row". How often does it ring then?', js: "const usual = [40, 42, 41, 39, 40, 43, 41, 40, 42, 41];        // the same minutes last week\nconst today = [39, 12, 41, 38, 40, 11, 9, 8, 7, 9];\nlet bad = 0;\ntoday.forEach((n, i) => {\n  bad = n < usual[i] * 0.5 ? bad + 1 : 0;                      // less than half: suspicious\n  const what = bad === 3 ? 'RING' : bad > 0 ? 'watch (' + bad + ')' : 'fine';\n  console.log('minute', i + 1, '| orders', String(n).padStart(2), '|', what);\n});" } },
+          'In minute 2 it was only a flicker. From minute 6 on it is serious, and in minute 8 it rings. So you lose two minutes, and gain the trust of the people who are woken.',
+          'And each alarm needs three sentences with it: **what** is broken, **how** bad it is for users, and **what to do first**. For example a link to "go back to the last version". At 3 am nobody wants to begin thinking.',
+          { think: { q: 'The alarm rang, and it was nothing. What do you do the next day?', a: 'Change the rule or delete it. An alarm that was wrong three times is ignored the fourth time, and then it is right.' } }
+        ]
+      },
+      {
         title: '"It does not work": the search',
         body: [
           { word: ['Trace', 'The browser gives each request a number, and the server writes it into its logs too.'] },
@@ -143,7 +160,8 @@
       ['What would you set up first?', 'Errors with the release, and the success of the most important action. Then Core Web Vitals. Traces come later.'],
       ['Why not only logs?', 'Counting from logs is slow and expensive. A metric is cheap, but does not tell you the line. Each has its own task.'],
       ['How do you find the error of one certain user?', 'With the error message I show a short number that is also in the report. With it I find exactly this case.'],
-      ['How do you deal with errors from browser extensions?', 'The stack trace shows addresses that begin with `chrome-extension://`. I filter them out with a written rule.']
+      ['How do you deal with errors from browser extensions?', 'The stack trace shows addresses that begin with `chrome-extension://`. I filter them out with a written rule.'],
+      ['When does an alarm ring in your project?', 'Only for things that users feel, for example completed payments. Compared with the same hour last week, and only if it lasts some minutes. Everything else is a ticket.']
     ],
     quiz: [
       ['Which signal says how many are affected?', 'A metric.'],
@@ -151,7 +169,8 @@
       ['Which event catches promises without `catch`?', '`unhandledrejection`.'],
       ['Is a 500 an error for `fetch`?', 'No, you have to check `res.ok`.'],
       ['How do you send when the page is being closed?', '`navigator.sendBeacon`.'],
-      ['What must never be in a report?', 'Personal data.']
+      ['What must never be in a report?', 'Personal data.'],
+      ['Why compare with last week and not with a fixed number?', 'Because the normal number is different at night and at the weekend.']
     ],
     takeaways: [
       'You do not see the console of your users. The page must report.',

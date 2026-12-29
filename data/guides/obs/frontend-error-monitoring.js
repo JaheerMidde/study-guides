@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Frontend error monitoring: global handlers, error boundaries, source maps, release tagging and noise control',
     concepts: ['monitoring', 'error handling', 'react', 'source maps'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can catch every kind of error in a frontend, make the reports readable, and prevent anybody from drowning in them.',
     ask: ['Is there already a tool, such as Sentry or Datadog?', 'Which framework? React catches some errors itself.', 'How often do we release?', 'May the source maps be public?', 'Who looks at the reports, and **who** repairs?'],
     plain: 'If something breaks on the server, it is in the log there. If something breaks in the browser of a customer, nobody finds out, unless the page reports it itself. How do you build this so that the reports really help?',
@@ -25,7 +25,9 @@
       need: 'There is not **one** place in which all errors arrive. There are several, and each one misses something. So we put up several nets.'
     },
     words: [
-      ['Uncaught error', 'An error that nobody has caught.'], ['Global handler', 'A listener on `window` for such errors.'], ['Unhandled rejection', 'A failed promise without a `catch`.'], ['Error boundary', 'A React component that catches errors while drawing.'], ['Stack trace', 'The way through the functions to the place of the error.'], ['Minified', 'Code shortened for the browser.'], ['Source map', 'Translates shortened code back into yours.'], ['Release', 'The version that is live.'], ['Fingerprint', 'By what one recognises that two reports are the same.'], ['Breadcrumbs', 'What happened shortly before.'], ['Regression', 'A repaired error that comes back.']
+      ['Uncaught error', 'An error that nobody has caught.'], ['Global handler', 'A listener on `window` for such errors.'], ['Unhandled rejection', 'A failed promise without a `catch`.'], ['Error boundary', 'A React component that catches errors while drawing.'], ['Stack trace', 'The way through the functions to the place of the error.'], ['Minified', 'Code shortened for the browser.'], ['Source map', 'Translates shortened code back into yours.'], ['Release', 'The version that is live.'], ['Fingerprint', 'By what one recognises that two reports are the same.'], ['Breadcrumbs', 'What happened shortly before.'], ['Regression', 'A repaired error that comes back.'],
+      ['beforeSend', 'A function that sees each report before it goes out, and may change it or stop it.'],
+      ['Session replay', 'A recording of what happened on the page before the error.']
     ],
     big: [
       { figure: 'nets' },
@@ -47,16 +49,38 @@
         body: [
           { word: ['Error boundary', 'React catches errors while drawing and shows your replacement. But the error is then no longer "uncaught", so it does not necessarily reach the window. That is why React 19 has callbacks of its own:'] },
           { lines: { title: 'main.jsx', lang: 'jsx', rows: [
-            ["createRoot(element, {", ''],
+            ["createRoot(element, {", 'Options of React 19, once for the whole app.'],
             ["  onCaughtError: (error, info) => report(error, 'boundary', info),", 'A boundary has caught it.'],
             ["  onUncaughtError: (error, info) => report(error, 'react', info),", 'No boundary was there: the page is empty.'],
-            ['}).render(<App />);', '']
+            ['}).render(<App />);', 'Draw the app. From now on both functions are called on errors.']
           ] } },
           'A boundary sees only drawing and effects. A broken click handler leaves the page as it is, with a button that does nothing.',
           'And the fourth net: for `fetch`, an answer with status 500 is **no error**. You have to look yourself:',
           { code: { label: 'request.js', lang: 'js', src: "export async function request(url, options) {\n  const answer = await fetch(url, options);\n  if (!answer.ok) throw new Error((options?.method ?? 'GET') + ' ' + url.replace(/\\d+/g, ':id') + ' answered ' + answer.status);\n  return answer;\n}" } },
           { demo: 0 },
           { think: { q: 'Why `replace(/\\d+/g, \':id\')`?', a: 'Otherwise `/orders/17` and `/orders/18` would be two different errors. So they become one: `/orders/:id`.' } }
+        ]
+      },
+      {
+        title: 'The fifth net: pictures and scripts that do not load',
+        body: [
+          "A script from another server is missing. Is there a report? Look at the first net: `window.addEventListener('error', …)`. It hears nothing. Why?",
+          'If an `<img>` or `<script>` fails to load, the event `error` appears **at this element**, and it does not bubble up. But every event first goes from the top **down** to its element. This is the capture phase. There one can catch it:',
+          { lines: { title: 'with `true` at the end', lang: 'js', rows: [
+            ["window.addEventListener('error', event => {", 'The same event name.'],
+            ['  const el = event.target;', 'At a real script error this is `window`. Here it is an element.'],
+            ['  if (el === window || !(el instanceof Element)) return;', 'Ordinary error: another net does it.'],
+            ["  report({ kind: 'resource', tag: el.tagName, url: el.src || el.href });", 'For example `SCRIPT` and its address.'],
+            ['}, true);', '**`true`: on the way down.** Without it nothing arrives.']
+          ] } },
+          { play: { id: 'res', title: 'Try it: catch a missing picture', task: 'Replace `true` by `false`. Which line is missing now?', html: "<p id=\"out\"></p>\n<script>\n  const say = t => { out.append(t, document.createElement('br')); };\n  window.addEventListener('error', e => {\n    if (e.target instanceof Element) say('resource missing: ' + e.target.tagName);\n    else say('error in the code: ' + e.message);\n  }, true);\n  const img = new Image(); img.alt = 'a picture that does not exist'; img.src = 'data:image/png;base64,broken';\n  document.body.append(img);\n  setTimeout(() => { throw new Error('a real error'); }, 100);\n</script>" } },
+          { table: { title: 'What does it mean if it is missing?', head: ['Missing', 'Meaning', 'Urgent?'], rows: [
+            ['one of your own scripts', 'part of the app is dead. Often an old page after a release.', '**yes**'],
+            ['a style file', 'the page is without a design', 'yes'],
+            ['a picture of a product', 'annoying', 'count it, look once a day'],
+            ['advertising, statistics', 'often an ad blocker', 'no, throw it away']
+          ] } },
+          { think: { q: 'A visitor uses an ad blocker. What do you see without a filter?', a: 'Thousands of "resource missing" for statistics scripts. They hide the one that matters. So report only addresses of your own.' } }
         ]
       },
       {
@@ -82,6 +106,18 @@
         ]
       },
       {
+        title: 'The last gate: clean before sending',
+        body: [
+          '"No private data in the reports" is easily said. But an error text can contain it by accident: `Could not find user asha@example.com`. Or the address: `/reset?token=8f3a…`. So one needs a gate through which **everything** must pass.',
+          { word: ['beforeSend', 'In tools like Sentry, a function that you write. It gets the finished report. If it returns the report, it is sent. If it returns `null`, it is thrown away.'] },
+          { play: { id: 'scrub', title: 'Try it: a gate', task: 'Add a telephone number to the text. Write a pattern for it. What else could look like one?', js: "function clean(text) {\n  return text\n    .replace(/[^\\s@]+@[^\\s@]+\\.[^\\s@]+/g, '[email]')           // mail addresses\n    .replace(/\\b(?:\\d[ -]?){13,19}\\b/g, '[card?]')             // 13 to 19 digits: may be a card\n    .replace(/([?&][^=&\\s]+)=[^&\\s]+/g, '$1=[removed]');       // all values after the question mark\n}\nfunction beforeSend(report) {\n  if (/extension:\\/\\//.test(report.stack)) return null;        // comes from a browser extension: throw away\n  return { ...report, message: clean(report.message), url: clean(report.url), headers: undefined };\n}\nconsole.log(beforeSend({ message: 'No user asha@example.com', url: '/reset?token=8f3a&lang=en', stack: 'app.js:1', headers: { cookie: 'sid=1' } }));\nconsole.log(beforeSend({ message: 'x is undefined', url: '/', stack: 'chrome-extension://abc/x.js' }));" } },
+          'Patterns never find everything. So there are two lines of defence:',
+          { ordered: ['**Collect only what is on a list** of allowed fields. This is the strong one.', '**Clean with patterns**, for what slipped through in texts.'] },
+          'Many tools can clean once more on their server. Switch it on, but do not rely on it: then the data have already left the house.',
+          { think: { q: 'Why are the names of the parameters kept, and only the values removed?', a: '`?token=[removed]` tells you that this page was opened with a token. That helps when looking for the cause, and gives nothing away.' } }
+        ]
+      },
+      {
         title: 'One entry instead of a thousand',
         body: [
           { word: ['Fingerprint', 'The same error with a thousand people should be **one** entry with a counter. By what do you recognise it? By the kind, the message without numbers, and the first line of your own code:'] },
@@ -89,6 +125,24 @@
           'Sort by **people** and not by reports. One single browser in an endless loop can send ten thousand reports.',
           'Throw away what you cannot repair: errors from browser extensions, "ResizeObserver loop", very old browsers.',
           { think: { q: 'After each release there are errors such as "Failed to fetch dynamically imported module". What is this?', a: 'Somebody still has the old page open and wants a file that no longer exists on the server. Remedy: keep old files for a few days, and offer to reload.' } }
+        ]
+      },
+      {
+        title: 'Not all reports: rate, budget, recording',
+        body: [
+          'Tools cost money per report. A single mistake in a loop can use up the amount for a whole month in one night. So one decides beforehand what is sent.',
+          { table: { title: 'Three brakes', head: ['Brake', 'Where?', 'Example'], rows: [
+            ['limit per visit', 'in your code', 'at most 20 reports per visit'],
+            ['**sampling**', 'in the settings', 'all errors, but only 5 percent of the ordinary visits'],
+            ['limit per day', 'in the tool', 'above 100,000 a day: throw away, and send a warning']
+          ] } },
+          'Do **not** sample errors at first. The rare ones are often the interesting ones. If you must, then keep every **new** error completely, and only a part of the well-known ones.',
+          { play: { id: 'brake', title: 'Try it: known and unknown errors', task: 'Set `keepKnown` to 0.1. What must you remember when counting?', js: "let seed = 3; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;\nconst seen = new Map(), keepKnown = 0.01;\nlet sent = 0;\nfunction shouldSend(fingerprint) {\n  const n = (seen.get(fingerprint) ?? 0) + 1;\n  seen.set(fingerprint, n);\n  return n <= 50 || random() < keepKnown;                       // the first 50 all, then 1 percent\n}\nfor (let i = 0; i < 10_000; i++) if (shouldSend('loop in the chart')) sent++;\nconst rare = shouldSend('payment failed on Safari');\nconsole.log('of 10,000 equal ones were sent:', sent, '| the rare one:', rare);\nconsole.log('counted altogether:', [...seen.values()].reduce((a, b) => a + b));" } },
+          '**A recording of the visit.** Some tools offer to show what happened before the error, like a film:',
+          { word: ['Session replay', 'It is no video. The tool records the changes of the page and plays them again later. So one sees: the person pressed three times on the button that did nothing.'] },
+          'This is extremely helpful, and dangerous. In this film stands everything that was on the page. So follow these rules:',
+          { list: ['**Mask everything**, text and fields, and allow only single harmless parts. Not the other way round.', 'Record only when there is an **error**: the last minute is kept in the browser and only sent if something goes wrong.', 'Ask for consent where it is necessary, and delete after some weeks.', 'Measure the costs: the script is large, and recording takes time on slow phones.'] },
+          { think: { q: 'Support asks for recordings of all visits. What do you answer?', a: 'Too much data about people, too expensive, and nobody looks at them. With errors and a small share of normal visits, masked, one gets nearly the same benefit.' } }
         ]
       },
       {
@@ -133,7 +187,9 @@
       { wrong: 'Source maps on the public server, or none at all.', right: 'Upload them to the tool, per release.' },
       { wrong: 'An alarm for every error.', right: 'New, growing, back again.' },
       { wrong: 'Counting reports.', right: 'Counting people.' },
-      { wrong: '`catch {}`', right: 'Report it, or write down why it does not matter.' }
+      { wrong: '`catch {}`', right: 'Report it, or write down why it does not matter.' },
+      { wrong: 'Listening to `error` on the window without capture.', right: 'Missing scripts and pictures do not bubble. Write `true` as the third argument.' },
+      { wrong: 'Recording everything and masking single fields.', right: 'Mask everything and allow single parts. Then a new field is safe by itself.' }
     ],
     say: [
       'I put up four nets: the callbacks of React, `error`, `unhandledrejection`, and a check of `answer.ok` for requests.',
@@ -145,7 +201,10 @@
       ['Who should be woken at night?', 'Only if many people cannot do the most important thing, for example pay. Everything else waits until the morning.'],
       ['How do you deal with a hundred open errors?', 'Do not work through all of them. Sort by people and by how much it disturbs. Take the first three, close what nobody will ever repair, and from then on watch only new ones.'],
       ['Build it yourself or take a tool?', 'A tool. Grouping, source maps and alarms are a lot of work. The code here shows what happens in it.'],
-      ['How do you reproduce an error that you do not see?', 'With the breadcrumbs, the browser and the release. If this is not enough, I add a crumb at the suspicious place and wait for the next report.']
+      ['How do you reproduce an error that you do not see?', 'With the breadcrumbs, the browser and the release. If this is not enough, I add a crumb at the suspicious place and wait for the next report.'],
+      ['How do you keep private data out of the reports?', 'I collect only fields from a list. In addition a `beforeSend` cleans texts and addresses, and throws away foreign errors.'],
+      ['How do you notice that a script was not loaded?', 'With an `error` listener on the window in the capture phase. `event.target` is then the element.'],
+      ['What do you think of session replay?', 'Very helpful for errors that nobody can reproduce. But only masked, only around errors, with consent, and deleted after a short time.']
     ],
     quiz: [
       ['Which event reports a failed promise?', '`unhandledrejection`.'],
@@ -153,7 +212,8 @@
       ['Does `fetch` throw with a 500?', 'No. You have to check `answer.ok`.'],
       ['What does a source map do?', 'It translates the shortened code back into yours.'],
       ['By what do you sort errors?', 'By the number of people affected.'],
-      ['When is an alarm worth it?', 'New, growing quickly, or back again.']
+      ['When is an alarm worth it?', 'New, growing quickly, or back again.'],
+      ['What happens if `beforeSend` returns `null`?', 'The report is thrown away.']
     ],
     takeaways: [
       'Four nets, each one misses something.',

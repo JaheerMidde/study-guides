@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'What should you test?',
     concepts: ['testing', 'architecture', 'quality'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can decide what is worth a test, which kind of test you take, and what you can leave out.',
     ask: ['How do you decide **what** to test, and at which **level**?', 'What should you **not** test?', 'Why is **100% code coverage** not a proof?', 'What makes a test **flaky**, and what do you do about it?'],
     plain: 'You cannot test everything. So where do you begin?',
@@ -23,7 +23,9 @@
       need: 'A test costs time: to write, to run and to maintain. It pays only if it would **find a mistake that hurts**. Remember this one sentence.'
     },
     words: [
-      ['Unit test', 'Tests one small part alone, for example a function.'], ['Integration test', 'Tests several parts together, for example a form.'], ['End-to-end test', 'Clicks through the real app in a real browser.'], ['Risk', 'How bad is a mistake, and how likely?'], ['Boundary', 'The place where the result changes, for example exactly 18.'], ['Implementation detail', 'How something is built inside. The user does not see it.'], ['Coverage', 'How much of the code has run during the tests.'], ['Flaky test', 'A test that sometimes fails without a change.'], ['Regression', 'Something that used to work is broken.']
+      ['Unit test', 'Tests one small part alone, for example a function.'], ['Integration test', 'Tests several parts together, for example a form.'], ['End-to-end test', 'Clicks through the real app in a real browser.'], ['Risk', 'How bad is a mistake, and how likely?'], ['Boundary', 'The place where the result changes, for example exactly 18.'], ['Implementation detail', 'How something is built inside. The user does not see it.'], ['Coverage', 'How much of the code has run during the tests.'], ['Flaky test', 'A test that sometimes fails without a change.'], ['Regression', 'Something that used to work is broken.'],
+      ['Property-based test', 'A test with a rule that must hold for very many random inputs.'],
+      ['Shrinking', 'Making the failing input as small as possible.']
     ],
     big: [
       'Two questions, always in this order:',
@@ -64,6 +66,28 @@
         ]
       },
       {
+        title: 'Let the computer look for cases',
+        body: [
+          'You think of five cases. But mistakes like to hide where nobody has thought of. There is a kind of test that invents hundreds of inputs itself:',
+          { word: ['Property-based test', 'You do not write "input 3 gives 6" but a **rule** that must hold for **all** inputs: "sorting never loses an entry". The tool invents 100 or more random inputs and checks the rule for each.'] },
+          'Which rules can one find? Four questions help nearly always:',
+          { table: { title: 'Four kinds of rules', head: ['Question', 'Example'], rows: [
+            ['does something stay the same?', 'sorting: as many entries as before'],
+            ['is there and back the beginning again?', '`decode(encode(x))` is `x`'],
+            ['does doing it twice change anything?', '`clean(clean(x))` is `clean(x)`'],
+            ['is a slow but simple version equal?', 'the quick search finds the same as going through everything']
+          ] } },
+          { play: { id: 'property', title: 'Try it: find the hidden mistake', task: 'Repair `chunk`, and run it again. How many rounds are tested then?', js: "function chunk(list, size) {                      // cut a list into pieces\n  const out = [];\n  for (let i = 0; i + size <= list.length; i += size) out.push(list.slice(i, i + size));\n  return out;\n}\nconsole.log('my own example:', JSON.stringify(chunk([1, 2, 3, 4], 2)));       // looks right\n\nconst random = n => Math.floor(Math.random() * n);\nlet rounds = 0, failure = null;\nwhile (rounds < 200 && !failure) {\n  rounds++;\n  const list = Array.from({ length: random(8) }, () => random(10)), size = 1 + random(4);\n  const back = chunk(list, size).flat();                                      // the rule: put together, it is the same list\n  if (JSON.stringify(back) !== JSON.stringify(list)) failure = { list, size, back };\n}\nconsole.log(failure ? 'the rule is broken, for example with ' + JSON.stringify(failure) : rounds + ' rounds, all right');" } },
+          'The own example was green. The rule shows at once: with 5 entries and size 2, the last one is missing.',
+          'In real projects take the library **fast-check**. It can do two more things that you do not want to write yourself:',
+          { word: ['Shrinking', 'If a list with 37 entries fails, the tool makes it smaller and smaller, as long as it still fails. In the end it says: "`[0]` with size 2". That is much easier to understand.'] },
+          'And it prints a number, the **seed**. With it you can repeat exactly the same random run. Without it, such a test would be flaky.',
+          { code: { label: 'with fast-check', lang: 'js', src: "import fc from 'fast-check';\n\ntest('chunk loses nothing', () => {\n  fc.assert(fc.property(fc.array(fc.integer()), fc.integer({ min: 1, max: 10 }), (list, size) => {\n    expect(chunk(list, size).flat()).toEqual(list);\n  }));\n});", notes: ['`fc.array(fc.integer())` means: invent lists of whole numbers, also the empty one.'] } },
+          'Use it for functions with many possible inputs: reading text, dates, money, sorting. For a button that opens a menu it brings nothing.',
+          { think: { q: 'Why not only such tests, and no examples at all?', a: 'An example also explains: "2 times 90 is 180". One reads it and understands the function. A rule finds mistakes, but it often does not say what the result should be. Take both.' } }
+        ]
+      },
+      {
         title: 'Test what the user sees',
         body: [
           { word: ['Implementation detail', 'For example the name of a state variable, or which function was called inside.'] },
@@ -94,6 +118,27 @@
           { table: { title: 'Causes', head: ['Cause', 'Repair'], rows: [['Waiting for a fixed time', 'Wait for something visible: `findByText`'], ['The real time or date', 'Set the clock in the test'], ['One test leaves something behind for the next', 'Clean up after each one'], ['The real network', 'Use a pretend answer']] } },
           { demo: 1 },
           { think: { q: 'A colleague says: "It is always red the first time, just run it again." What do you answer?', a: 'Then soon nobody believes red tests any more, not even the real ones. It has to be repaired, or taken out until somebody repairs it.' } }
+        ]
+      },
+      {
+        title: 'What does a good test look like?',
+        body: [
+          'A test is read when it is **red**, often by somebody who did not write it, at an inconvenient moment. So it must explain itself. The usual shape has three parts:',
+          { lines: { title: 'three parts', lang: 'js', rows: [
+            ["test('gives 10 percent from three pieces on', () => {", 'The name says the rule, not the name of the function. If it is red, one already knows what is broken.'],
+            ['  const cart = { price: 100, count: 3 };', '**Prepare:** only what matters for this rule.'],
+            ['  const result = total(cart);', '**Do:** exactly one thing.'],
+            ['  expect(result).toBe(270);', '**Check:** a fixed number, not a calculation.'],
+            ['});', 'The end.']
+          ] } },
+          'Why a fixed number? If you write `expect(result).toBe(100 * 3 * 0.9)`, you repeat the code in the test. If the rule in your head is wrong, both are wrong in the same way, and the test is green.',
+          { table: { title: 'Bad and good names', head: ['Bad', 'Good'], rows: [
+            ["`test('total')`", '`gives 10 percent from three pieces on`'],
+            ["`test('works')`", '`an empty cart costs nothing`'],
+            ["`test('bug 412')`", '`a voucher never makes the price negative (412)`']
+          ] } },
+          'And **one** reason to fail per test. If a test checks ten things, the first mistake hides the other nine.',
+          { think: { q: 'A test contains `if` and a loop. What do you say?', a: 'A test with logic can itself be wrong. Better use `test.each` with a table of inputs and results.' } }
         ]
       }
     ],
@@ -126,7 +171,8 @@
       { wrong: 'Testing everything in the real browser.', right: 'The cheapest kind that finds the mistake.' },
       { wrong: 'Checking state variables.', right: 'Check what the user sees and does.' },
       { wrong: '100 percent coverage as a goal.', right: 'It only shows what has run.' },
-      { wrong: 'Simply repeating flaky tests.', right: 'Find the cause.' }
+      { wrong: 'Simply repeating flaky tests.', right: 'Find the cause.' },
+      { wrong: 'Calculating the expected value with the same formula as the code.', right: 'Write the finished number. Otherwise both make the same mistake.' }
     ],
     say: [
       'I do not test everything. I ask where a mistake would hurt most, and how likely it is. Money, login and code that changes often come first.',
@@ -137,7 +183,8 @@
       ['Do you write tests before or after the code?', 'For mistakes always before. For calculations with clear rules often before. For a new surface usually after, when its form is clear.'],
       ['How do you convince a team without tests?', 'I begin with one test for the most important way, and one for each repaired mistake. The benefit shows by itself.'],
       ['When is a mock a problem?', 'If it behaves differently from the real thing. Then the test is green and the app is broken. So replace only what lies outside.'],
-      ['What do you do if tests are too slow?', 'Move checks down: what an end-to-end test checks can often be done by an integration test. And run them side by side.']
+      ['What do you do if tests are too slow?', 'Move checks down: what an end-to-end test checks can often be done by an integration test. And run them side by side.'],
+      ['What is property-based testing?', 'I write a rule that must hold for all inputs, and a tool such as fast-check invents hundreds of them. If one fails, it makes the input as small as possible.']
     ],
     quiz: [
       ['What are the two factors of risk?', 'Damage and probability.'],
@@ -145,7 +192,8 @@
       ['The rule is "from 500". Which three values?', '499, 500 and 501.'],
       ['What does coverage show?', 'Which lines have run, not whether the result is right.'],
       ['What do you do first with a mistake: repair or test?', 'Write a failing test.'],
-      ['What is a frequent cause of flaky tests?', 'Waiting for a fixed time.']
+      ['What is a frequent cause of flaky tests?', 'Waiting for a fixed time.'],
+      ['Why does a property-based test print a seed?', 'With it the same random inputs can be made again. So a failure can be repeated.']
     ],
     takeaways: [
       'Test first what would hurt most.',

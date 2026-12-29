@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Mock the network with MSW instead of mocking fetch',
     concepts: ['testing', 'api', 'http', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can test components that load data, without a real server and without replacing your own code.',
     ask: ['What is wrong with replacing **`fetch`** by a mock function?', 'How does **MSW** work in tests, and how in the browser?', 'How do you test a **500** in one test, without disturbing the others?', 'What happens to a request for which **nobody** has prepared an answer?'],
     plain: 'Your component loads products from a server. In a test there is no server, and it should not matter whether the internet works. Where do the products come from then?',
@@ -25,7 +25,9 @@
       need: 'Something must pretend to be the server. The question is **where** you step in: at your own function, at `fetch`, or at the network. The further out, the more of your real code is tested.'
     },
     words: [
-      ['Mock', 'A stand-in for something real.'], ['MSW', 'Mock Service Worker: a library that answers requests in the place of the server.'], ['Handler', 'A rule: "for this address, give this answer".'], ['setupServer', 'Switches MSW on in tests.'], ['HttpResponse', 'With it you build the answer.'], ['Override', 'An answer that only counts in one test.'], ['Unhandled request', 'A request for which there is no handler.'], ['Drift', 'The pretended server and the real one become different over time.']
+      ['Mock', 'A stand-in for something real.'], ['MSW', 'Mock Service Worker: a library that answers requests in the place of the server.'], ['Handler', 'A rule: "for this address, give this answer".'], ['setupServer', 'Switches MSW on in tests.'], ['HttpResponse', 'With it you build the answer.'], ['Override', 'An answer that only counts in one test.'], ['Unhandled request', 'A request for which there is no handler.'], ['Drift', 'The pretended server and the real one become different over time.'],
+      ['passthrough', 'Lets the request go on to the real server.'],
+      ['bypass', 'Marks an own request so that MSW does not catch it.']
     ],
     big: [
       { figure: 'where' },
@@ -92,6 +94,63 @@
           { demo: 1 },
           { think: { q: 'Which check is more important: what was sent, or what is visible?', a: 'What is visible. What was sent is worth it where a mistake would not be seen, for example a wrong amount.' } }
         ]
+      },
+      {
+        title: 'Let some requests through',
+        body: [
+          'Not every request should be answered by you. Pictures, or a server that is already finished, may be real. And sometimes you want the **real** answer, but with one changed field. For this there are two tools that are often confused:',
+          { table: { title: 'Two ways past MSW', head: ['', '`passthrough()`', '`bypass()`'], rows: [
+            ['question', '"Let **this** request go on"', '"I want to ask the real server **myself**"'],
+            ['where?', 'returned by a handler', 'around an own `fetch` in a handler'],
+            ['the answer', 'goes directly to the app', 'you hold it in your hands and can change it']
+          ] } },
+          { word: ['passthrough', 'The handler answers nothing itself. The request goes to the real server as if MSW were not there.'] },
+          { word: ['bypass', 'A normal `fetch` in a handler would be caught by MSW again, and the handler would call itself for ever. `bypass` puts a mark on the request, so that it goes straight through.'] },
+          { lines: { title: 'both', lang: 'js', rows: [
+            ["import { http, HttpResponse } from 'msw/http';", "Version 3. In version 2 everything came from `'msw'`."],
+            ["import { passthrough } from 'msw/utils/passthrough';", 'The helpers have their own places.'],
+            ["import { bypass } from 'msw/utils/bypass';", 'The second one.'],
+            ["http.get('*/images/*', () => passthrough()),", 'Real pictures.'],
+            ["http.get('*/api/user', async ({ request }) => {", 'The real user, but …'],
+            ['  const answer = await fetch(bypass(request));', '… first ask the real server. Without `bypass` this would be an endless loop.'],
+            ['  const user = await answer.json();', 'Its real answer.'],
+            ["  return HttpResponse.json({ ...user, plan: 'pro' });", 'Change one field, and give it to the app.'],
+            ['}),', 'So you see how the page looks for a paying customer.']
+          ] } },
+          'In **automatic tests** avoid both. A real server makes them slow, and they fail when it has a bad day. They are useful in the browser while developing: half of the server is ready, the other half is pretended.',
+          { play: { id: 'chain', title: 'Try it: who answers?', task: 'Which entry must you remove so that `/api/new` also goes to the real server?', js: "const handlers = [\n  { fits: url => url.startsWith('/images/'), answer: () => 'passthrough' },\n  { fits: url => url === '/api/new', answer: () => 'pretended: { ready: false }' },\n];\nfunction ask(url) {\n  const hit = handlers.find(h => h.fits(url));\n  if (!hit) return 'nobody responsible -> warning or error (unhandled request)';\n  const result = hit.answer();\n  return result === 'passthrough' ? 'goes to the real server, on purpose' : result;\n}\nfor (const url of ['/images/pen.webp', '/api/new', '/api/forgotten']) console.log(url.padEnd(17), ask(url));" } },
+          'Note the difference between the first and the third line. Both would end at the real server. But the first one is **intended** and written down, and the third one was forgotten.',
+          { think: { q: 'Why not simply leave out the handler for the pictures?', a: 'Then each picture is an unhandled request, and with the strict setting the test fails. `passthrough` says: I know about it.' } }
+        ]
+      },
+      {
+        title: 'Chats and live prices: WebSocket',
+        body: [
+          'A chat does not ask. It keeps a line open, and messages come at any time. MSW can pretend this as well, with the namespace `ws`:',
+          { lines: { title: 'a pretended chat server', lang: 'js', rows: [
+            ["import { ws } from 'msw/ws';", 'For WebSockets.'],
+            ["const chat = ws.link('wss://example.com/chat');", 'Which address?'],
+            ['const handlers = [', 'They stand together with the others.'],
+            ["  chat.addEventListener('connection', ({ client }) => {", 'Somebody connects. `client` is the page.'],
+            ["    client.send(JSON.stringify({ text: 'Hello!' }));", 'A message to the page, as if it came from the server.'],
+            ["    client.addEventListener('message', event => {", 'The page has sent something.'],
+            ['      const { text } = JSON.parse(event.data);', 'Read it.'],
+            ['      chat.broadcast(JSON.stringify({ text }));', 'To **all** connected pages, like a real chat.'],
+            ['    });', 'The end.'],
+            ['  }),', 'The end.'],
+            ['];', 'The end.']
+          ] } },
+          "In the test you check what is visible, as always: `expect(await screen.findByText('Hello!')).toBeVisible()`.",
+          'The most important case is again the bad one. `client.close()` ends the connection. Does the page show "Connection lost"? Does it try again, with longer and longer pauses? Hardly anybody tests this, and in real life it happens every day in every lift.',
+          { table: { title: 'Which cases for a live connection?', head: ['Case', 'How to pretend it'], rows: [
+            ['a message comes', '`client.send(…)`'],
+            ['the page sends something', 'listen to `message`, and compare'],
+            ['the connection breaks', '`client.close()`'],
+            ['messages arrive in the wrong order', 'send number 3 before number 2'],
+            ['nobody answers', 'connect, and send nothing']
+          ] } },
+          { think: { q: 'Your page uses a library that opens the WebSocket. Must you replace this library?', a: "No. MSW takes the place of the browser's `WebSocket`. So the library really runs, exactly as with `fetch`." } }
+        ]
       }
     ],
     deeper: [
@@ -120,7 +179,8 @@
       { wrong: 'Replacing your own API client.', right: 'Then no test ever runs it.' },
       { wrong: 'Forgetting `resetHandlers()`.', right: 'The error of one test lands in the next one.' },
       { wrong: '`expect` inside the handler.', right: 'Collect what was sent, and check in the test.' },
-      { wrong: 'All tests with MSW are green, so the API fits.', right: 'They fit your examples. Check these against the real API.' }
+      { wrong: 'All tests with MSW are green, so the API fits.', right: 'They fit your examples. Check these against the real API.' },
+      { wrong: 'A plain `fetch` to the same address inside of a handler.', right: 'MSW catches it again, and it never ends. Write `fetch(bypass(request))`.' }
     ],
     say: [
       'I step in at the outermost edge, the network, not at fetch or my own client. So address, method, headers and handling errors are tested as well.',
@@ -131,7 +191,9 @@
       ['Playwright can also answer requests. Why MSW?', 'In browser tests Playwright alone is enough. MSW is worth it if component tests, Storybook and local development should use the same answers.'],
       ['How do you deal with a login in the tests?', 'A handler for `/api/me` returns a person. In a test for "not logged in" it returns 401.'],
       ['And with GraphQL?', 'All requests go to one address there. So the handler goes by the name of the operation: `graphql.query(\'Products\', …)`.'],
-      ['Tests influence each other although you reset. Why?', 'Perhaps through a cache, for example that of TanStack Query. Create a new one for each test.']
+      ['Tests influence each other although you reset. Why?', 'Perhaps through a cache, for example that of TanStack Query. Create a new one for each test.'],
+      ['What is the difference between `passthrough` and `bypass`?', '`passthrough` is returned by a handler: the caught request goes on to the server. `bypass` is for a request of my own inside of a handler, whose answer I want to change.'],
+      ['How do you test a chat?', 'With `ws.link` from MSW. I send messages, look at what is visible, and above all I close the connection.']
     ],
     quiz: [
       ['Where does MSW step in?', 'At the network.'],
@@ -139,7 +201,8 @@
       ['How do you change an answer for one test?', '`server.use(…)`'],
       ['What belongs in `afterEach`?', '`server.resetHandlers()`'],
       ['How do you pretend that there is no network?', '`HttpResponse.error()`'],
-      ['What does MSW not notice?', 'That the real API has changed.']
+      ['What does MSW not notice?', 'That the real API has changed.'],
+      ['Do you want real servers in automatic tests?', 'No. `passthrough` is for developing in the browser. Tests must run without a network.']
     ],
     takeaways: [
       'Step in as far out as possible.',
@@ -205,7 +268,9 @@
       ['MSW: Life-cycle events', 'https://mswjs.io/docs/api/life-cycle-events'],
       ['Kent C. Dodds: Stop mocking fetch', 'https://kentcdodds.com/blog/stop-mocking-fetch'],
       ['MDN: Service Worker API', 'https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API'],
-      ['Playwright: Mock APIs', 'https://playwright.dev/docs/mock']
+      ['Playwright: Mock APIs', 'https://playwright.dev/docs/mock'],
+      ['MSW Docs: passthrough', 'https://mswjs.io/docs/api/passthrough'],
+      ['MSW Docs: ws', 'https://mswjs.io/docs/api/ws']
     ],
     portal: {
       good: ['Pretend at the network, not at `fetch` or your own client: a replaced `fetch` stays green with a wrong address or method, and red after changing to axios. One handlers file for the good day, `server.use` for one bad day, `resetHandlers` in `afterEach`.', 'MSW 3: imports from `msw/http`, and `onUnhandledRequest` became `onUnhandledFrame`; the old name is ignored without a message. Handlers can drift from the real API: generated types or a contract test.'],

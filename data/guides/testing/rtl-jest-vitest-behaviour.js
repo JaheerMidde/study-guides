@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'React Testing Library and Jest or Vitest: test behaviour the way a user sees it',
     concepts: ['testing', 'react', 'accessibility', 'js'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can test a React component the way a person uses it, and avoid tests that hang or break for no reason.',
     ask: ['Which **query** do you use first, and why?', 'What is the difference between **`getBy`**, **`queryBy`** and **`findBy`**?', 'Why **`userEvent`** and not `fireEvent`?', 'A test with **fake timers** hangs for ever. What is wrong?'],
     plain: 'You have written a form in React. A test should check whether it works, without you having to click through it by hand. How do you find the button in the test, how do you press it, and how do you check the result?',
@@ -25,7 +25,9 @@
       need: 'We use two tools. **Vitest** (or Jest) runs the tests. **React Testing Library** shows the component and helps to find things. The most important rule: test what a person **sees**, not how it is built inside.'
     },
     words: [
-      ['Vitest, Jest', 'Programs that run tests. They are used almost in the same way.'], ['React Testing Library', 'Shows components in a test and finds elements.'], ['jsdom', 'A pretend browser without a picture. In it the tests run.'], ['Query', 'A function that looks for an element, for example `getByRole`.'], ['Role', 'What an element is: `button`, `textbox`, `heading`.'], ['Accessible name', 'How it is called: the text of the button, the label of the field.'], ['userEvent', 'Types and clicks like a person.'], ['waitFor', 'Repeats a check until it is right.'], ['Mock function', 'A pretend function that remembers its calls: `vi.fn()`.'], ['Fake timers', 'A clock that you move forward yourself.']
+      ['Vitest, Jest', 'Programs that run tests. They are used almost in the same way.'], ['React Testing Library', 'Shows components in a test and finds elements.'], ['jsdom', 'A pretend browser without a picture. In it the tests run.'], ['Query', 'A function that looks for an element, for example `getByRole`.'], ['Role', 'What an element is: `button`, `textbox`, `heading`.'], ['Accessible name', 'How it is called: the text of the button, the label of the field.'], ['userEvent', 'Types and clicks like a person.'], ['waitFor', 'Repeats a check until it is right.'], ['Mock function', 'A pretend function that remembers its calls: `vi.fn()`.'], ['Fake timers', 'A clock that you move forward yourself.'],
+      ['within', 'Search only inside of one element.'],
+      ['Wrapper', 'Components around the one that is tested, for example providers.']
     ],
     big: [
       { figure: 'three' },
@@ -64,6 +66,28 @@
         ]
       },
       {
+        title: 'Ten rows, ten "Delete" buttons',
+        body: [
+          "In a table, each row has a button \"Delete\". `getByRole('button', { name: 'Delete' })` now stops with an error: \"Found multiple elements\". How do you get the one of order 8?",
+          { word: ['within', '`within(element)` gives you the same queries, but they search only **inside** of this element.'] },
+          { lines: { title: 'first the row, then the button', lang: 'js', rows: [
+            ["const row = screen.getByRole('row', { name: /order 8/i });", 'The row whose text contains "order 8". The `i` means: ignore capital letters.'],
+            ["await user.click(within(row).getByRole('button', { name: 'Delete' }));", 'Search only in this row.'],
+            ["expect(screen.queryByRole('row', { name: /order 8/i })).not.toBeInTheDocument();", 'The row is gone.'],
+            ["expect(screen.getAllByRole('row')).toHaveLength(3);", '`getAll` gives a list. Here: the heading and two orders.']
+          ] } },
+          'This is how a person does it too: first find the line, then the button in it.',
+          "What you should **not** do: `getAllByRole('button')[7]`. If somebody adds a column with another button, the test presses the wrong one, and nobody sees why.",
+          'And think about it for a moment: if ten buttons are all called "Delete", a blind person hears "Delete, Delete, Delete …". With `aria-label="Delete order 8"` both are solved, and you do not even need `within`.',
+          { table: { title: 'Which one, if there are several?', head: ['You want', 'Use'], rows: [
+            ['exactly one in a part of the page', '`within(part).getByRole(…)`'],
+            ['to count them', '`getAllByRole(…)` with `toHaveLength`'],
+            ['the names of all', "`getAllByRole('listitem').map(x => x.textContent)`"]
+          ] } },
+          { think: { q: "When is `getByRole('dialog')` with `within` useful?", a: "When \"Save\" exists on the page and in the dialog. `within(screen.getByRole('dialog'))` finds the one in the dialog." } }
+        ]
+      },
+      {
         title: 'Operate like a person',
         body: [
           { word: ['userEvent', 'A real click consists of many events: move, press, focus, release, click. `userEvent` produces all of them. `fireEvent.click` produces only the last one.'] },
@@ -83,6 +107,31 @@
           'So inside `waitFor` there are **only checks**, never clicks.',
           { demo: 1 },
           { think: { q: 'After a click you check: "there is no error message". Is this a good test?', a: 'Not by itself. At this moment nothing could be there yet. First wait for the success, then check that there is no error.' } }
+        ]
+      },
+      {
+        title: 'The component needs its surroundings',
+        body: [
+          'You render `<OrderList />`, and the test stops: "No QueryClient set". Of course: in the app there are providers around it, for the data, the language, the route. In the test nothing is there.',
+          { word: ['Wrapper', 'A component that `render` puts around yours. In it stand the providers.'] },
+          'Do not write it into each test. Make your own `render` once, and use it everywhere:',
+          { lines: { title: 'test-utils.jsx', lang: 'jsx', rows: [
+            ["import { render } from '@testing-library/react';", 'The original.'],
+            ["export function renderApp(ui, { route = '/', user = null } = {}) {", 'What a test may choose: the address and who is logged in.'],
+            ['  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });', '**A new one for each test.** Otherwise the second test sees the data of the first. And no repeating, so that errors come at once.'],
+            ['  return render(ui, { wrapper: ({ children }) => (', 'This is put around the component.'],
+            ['    <QueryClientProvider client={client}>', 'For the data.'],
+            ['      <UserContext value={user}>', 'Who is logged in?'],
+            ['        <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>', 'A router that keeps its address in memory, not in the browser.'],
+            ['      </UserContext>', 'The end.'],
+            ['    </QueryClientProvider>', 'The end.'],
+            ['  ) });', 'The end of `render`.'],
+            ['}', 'The end.']
+          ] } },
+          "A test is now short and says only what is special about it: `renderApp(<OrderList />, { route: '/orders', user: asha })`.",
+          { play: { id: 'leak', title: 'Try it: why a new one each time?', task: 'Create the client inside of `runTest`. What does the second line say then?', js: "const createClient = () => ({ cache: new Map() });\nconst client = createClient();                                  // ONE for all tests\n\nfunction runTest(name, serverAnswer) {\n  if (!client.cache.has('orders')) client.cache.set('orders', serverAnswer);   // like a query: ask only once\n  console.log(name.padEnd(22), 'sees', client.cache.get('orders'));\n}\nrunTest('test 1: two orders', ['Pen', 'Bag']);\nrunTest('test 2: empty list', []);" } },
+          'Test 2 sees the orders of test 1. Alone it would be green, together with the other it is red. Such mistakes cost hours, and the reason is always the same: something is shared that should be new.',
+          { think: { q: 'Should the providers be real or pretended?', a: 'Real, if they are quick and need no network. Only what lies outside is replaced: the network with MSW, the clock, chance.' } }
         ]
       },
       {
@@ -126,7 +175,9 @@
       { wrong: 'A click inside `waitFor`.', right: 'It is repeated. Only checks belong in there.' },
       { wrong: '`await new Promise(r => setTimeout(r, 500))`', right: '`await screen.findBy…`: wait for the thing, not for time.' },
       { wrong: 'After the click only: "there is no error".', right: 'First wait for the success.' },
-      { wrong: 'Fake timers without letting them run along.', right: '`vi.useFakeTimers({ shouldAdvanceTime: true })`' }
+      { wrong: 'Fake timers without letting them run along.', right: '`vi.useFakeTimers({ shouldAdvanceTime: true })`' },
+      { wrong: "Pressing `getAllByRole('button')[7]`.", right: 'Find the row first, then search in it with `within(row)`. Or give each button its own name.' },
+      { wrong: 'One `QueryClient` for all tests.', right: 'Make a new one per test. Otherwise the cache of the first test appears in the second.' }
     ],
     say: [
       'I test a component as a person uses it. I look for things by role and name. So the test at the same time proves that keyboard and screen reader can find them.',
@@ -137,7 +188,9 @@
       ['How do you test a hook of your own?', 'Best through a component that uses it. For a general hook there is `renderHook`.'],
       ['The text of the button often changes. Do the tests break?', 'Yes, and that is right: somebody has changed what people read. Put frequent names in one place, so there is little to change.'],
       ['How do you find out why a test fails?', '`screen.debug()` prints the HTML. And the error message of `getByRole` lists all roles with their names.'],
-      ['A test only fails on the server. Why?', 'Often time or time zone, a slow computer with a fixed waiting time, or tests that depend on each other.']
+      ['A test only fails on the server. Why?', 'Often time or time zone, a slow computer with a fixed waiting time, or tests that depend on each other.'],
+      ['How do you press the button of a certain row?', "I find the row by its text and search in it: `within(row).getByRole('button', { name: 'Delete' })`."],
+      ['How do you test components that need providers?', 'With my own `render` function that puts the real providers around it, with a new `QueryClient` each time and a router in memory.']
     ],
     quiz: [
       ['Which query do you try first?', '`getByRole` with a name.'],
@@ -145,7 +198,8 @@
       ['Which one if something comes later?', '`findBy…` with `await`.'],
       ['What belongs in `waitFor`?', 'Only checks.'],
       ['Why `userEvent`?', 'It behaves like a person, with all events.'],
-      ['What does jsdom not have?', 'A layout.']
+      ['What does jsdom not have?', 'A layout.'],
+      ['Two tests are green alone, and red together. What do you look for?', 'Something shared: a cache, `localStorage`, a pretended clock, or handlers that were not reset.']
     ],
     takeaways: [
       'Test what a person sees.',

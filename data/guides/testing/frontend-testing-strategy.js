@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'A testing strategy for a frontend: pyramid, trophy and what to test where',
     concepts: ['testing', 'architecture', 'devops', 'quality'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can plan which tests a frontend needs, what each kind finds, and what runs when.',
     ask: ['What is the difference between the **pyramid** and the **trophy**? Which one do you follow?', 'Which faults does **no** test with a pretended API find?', 'What runs for each **pull request**, what at night, and what after the release?', 'The team has 400 slow browser tests, and nobody trusts them. What do you do **first**?'],
     plain: 'You can test a small function, a whole component, or the complete website in a real browser. Where should most of the tests be, and why not simply test everything in the browser?',
@@ -25,7 +25,9 @@
       need: 'There are several kinds of tests. Each finds other faults and costs a different amount. A strategy only means: for each kind of fault, choose the **cheapest** test that finds it.'
     },
     words: [
-      ['Static check', 'Types and lint rules: they find faults without running the program.'], ['Unit test', 'Tests one small function on its own.'], ['Component test', 'Shows a part of the page and operates it like a person.'], ['End-to-end test', 'Operates the complete website in a real browser. Short: E2E.'], ['Contract test', 'Checks whether the API really answers as we assume.'], ['Mock', 'A stand-in, for example a pretended API.'], ['Flaky test', 'Sometimes green, sometimes red, although nothing has changed.'], ['Pipeline', 'The checks that run automatically for each change.'], ['Smoke test', 'A few quick checks after the release: is it alive?']
+      ['Static check', 'Types and lint rules: they find faults without running the program.'], ['Unit test', 'Tests one small function on its own.'], ['Component test', 'Shows a part of the page and operates it like a person.'], ['End-to-end test', 'Operates the complete website in a real browser. Short: E2E.'], ['Contract test', 'Checks whether the API really answers as we assume.'], ['Mock', 'A stand-in, for example a pretended API.'], ['Flaky test', 'Sometimes green, sometimes red, although nothing has changed.'], ['Pipeline', 'The checks that run automatically for each change.'], ['Smoke test', 'A few quick checks after the release: is it alive?'],
+      ['Storybook', 'A workshop: each component alone, in all its states.'],
+      ['Preview environment', 'A copy of the website for one pull request, with its own address.']
     ],
     big: [
       { figure: 'trophy' },
@@ -63,6 +65,24 @@
         ]
       },
       {
+        title: 'See each state: Storybook',
+        body: [
+          'A button has normal, pressed, disabled and loading. An order list has empty, one, a thousand and an error. How do you look at all of them without clicking through the whole app each time?',
+          { word: ['Storybook', 'A program that shows your components **alone**, outside of the app. For each state you write a small example, a "story".'] },
+          { code: { label: 'OrderList.stories.jsx', lang: 'jsx', src: "import { OrderList } from './OrderList';\n\nexport default { component: OrderList };                                  // which component?\n\nexport const Empty = { args: { orders: [] } };                            // each export is one state\nexport const One = { args: { orders: [{ id: 1, name: 'Pen' }] } };\nexport const LongName = { args: { orders: [{ id: 2, name: 'A very long name '.repeat(8) }] } };", notes: ['`args` are the props. In Storybook you can change them with the mouse and see the result at once.'] } },
+          'At first this is only for looking. But the same stories can do more:',
+          { table: { title: 'One story, four uses', head: ['Use', 'What happens'], rows: [
+            ['looking', 'designers see all states without starting the app'],
+            ['component test', 'the story is drawn, and a `play` function clicks and checks'],
+            ['picture test', 'each story is photographed and compared'],
+            ['accessibility', 'axe runs over each story']
+          ] } },
+          'So you describe a state **once**. That is the reason why many teams use it: not for the pretty catalogue but because nobody has to prepare the data four times.',
+          'The price: another tool with its own settings and updates. For an app with ten components it is not worth it. For a design system it nearly always is.',
+          { think: { q: 'Which story do people forget most often?', a: 'The unpleasant ones: empty, very long text, error, and everything from right to left. Exactly these break in real life.' } }
+        ]
+      },
+      {
         title: 'Two blind spots',
         body: [
           'All component tests are green, and the page is still broken. How can that be?',
@@ -71,6 +91,20 @@
           { play: { id: 'contract', title: 'Try it: compare the shape', js: "const example = { id: 1, name: 'Pen', price: 20 };        // from our component tests\nconst real = { id: 7, name: 'Bag', amount: 900 };          // from the real API\n\nfunction differences(ours, theirs) {\n  const found = [];\n  for (const key of Object.keys(ours)) {\n    if (!(key in theirs)) found.push(key + ' is missing');\n    else if (typeof ours[key] !== typeof theirs[key]) found.push(key + ' has another type');\n  }\n  return found;\n}\n\nconsole.log(differences(example, real));", task: 'What if the API only adds a new field? Is this a fault for us?' } },
           'Against the second: a few **pictures** of important pages, compared automatically with the last version, and the E2E tests from the next step.',
           { think: { q: 'If the API is described with types, do you still need the contract test?', a: 'If the types are generated automatically from the description of the server, it does the work. Types written by hand are only an assumption.' } }
+        ]
+      },
+      {
+        title: 'Speed and accessibility are tests too',
+        body: [
+          '"It works" is not enough. The page can work and take nine seconds, or be impossible to use with a keyboard. Both can be measured automatically, and both slowly get worse if nobody looks.',
+          { table: { title: 'Three automatic guards', head: ['Guard', 'What does it stop?', 'Where?'], rows: [
+            ['axe', 'a button without a name, too little contrast', 'in component tests and in the important journeys'],
+            ['limit for the bundle', 'somebody adds a library of 300 kB for one function', 'at each pull request, in seconds'],
+            ['Lighthouse CI', 'the page becomes slower', 'at the preview of the pull request']
+          ] } },
+          { play: { id: 'budget', title: 'Try it: a limit for the size', task: 'Somebody adds 60 kB. Which message would you like to read?', js: "const limits = { 'checkout.js': 120, 'home.js': 90 };                 // kB, compressed\nconst now = { 'checkout.js': 128, 'home.js': 74 };\nconst before = { 'checkout.js': 97, 'home.js': 75 };\n\nfor (const [file, max] of Object.entries(limits)) {\n  const grown = now[file] - before[file];\n  const text = `${file}: ${now[file]} of ${max} kB (${grown >= 0 ? '+' : ''}${grown})`;\n  console.log(now[file] > max ? 'RED   ' + text + '. What came in? Look at the bundle report.' : 'green ' + text);\n}" } },
+          'A measured **time** wavers: today 2.1 seconds, tomorrow 2.4, with the same code. A **size** in kB is always the same. So let the size stop the pull request, and let the time only warn. Otherwise you have built a flaky test.',
+          { think: { q: 'Lighthouse gives 96 points for accessibility. Is this enough as a test?', a: 'No. It checks only a part, and only the page as it is after loading. It does not open the menu and does not press a single key.' } }
         ]
       },
       {
@@ -92,6 +126,23 @@
           { word: ['Smoke test', 'After the release: does the start page load, does the login work? Wrong settings only show themselves in the real environment.'] },
           { demo: 1 },
           { think: { q: 'Why is a run of 47 minutes a problem?', a: 'Nobody waits. People start something else, collect changes, and put in large pieces at once, which are harder to check.' } }
+        ]
+      },
+      {
+        title: 'A copy for each pull request',
+        body: [
+          'Reading code is good. **Trying it out** is better. Many services build a complete copy of the website for each pull request:',
+          { word: ['Preview environment', 'A copy under its own address, for example `pr-412.example.dev`. It is made at each push and disappears when the pull request is closed.'] },
+          'What is it good for?',
+          { ordered: ['The designer looks at the real thing and not at a picture.', 'The E2E tests run against it. So they test exactly what will be released, with a real build.', 'The support team can say: "Yes, this was the problem."'] },
+          'The difficult part is the **server**. Three possibilities:',
+          { table: { title: 'Which server does the preview use?', head: ['Way', 'Good', 'Not so good'], rows: [
+            ['the shared test server', 'simple', 'all previews share the data. Tests disturb each other.'],
+            ['an own server with an own database', 'real and separate', 'expensive, slow to start'],
+            ['pretended answers (MSW)', 'quick, always the same', 'does not test the server']
+          ] } },
+          'Two rules for safety: a preview never talks to the **real** database. And it is protected by a login or at least forbidden for search engines, because unfinished prices and names can be seen there.',
+          { think: { q: 'The preview is green, the release is broken. How can this be?', a: 'The settings differ: other environment variables, another CDN, real data with strange content. So the smoke tests after the release stay necessary.' } }
         ]
       }
     ],
@@ -121,7 +172,8 @@
       { wrong: 'All component tests are green, so the API fits.', right: 'They use your example. Only a contract test compares it.' },
       { wrong: 'Repeating flaky tests until they are green.', right: 'Take them out, repair or delete them.' },
       { wrong: '85 percent coverage, so we are safe.', right: 'Coverage does not say whether anybody looked at the result.' },
-      { wrong: 'Everything runs with every pull request.', right: 'What is quick and reliable stops a change. The rest runs at night.' }
+      { wrong: 'Everything runs with every pull request.', right: 'What is quick and reliable stops a change. The rest runs at night.' },
+      { wrong: 'A measured loading time as a hard limit in the pipeline.', right: 'It wavers and turns red without a reason. Limit the size in kB, and let the time only warn.' }
     ],
     say: [
       'I start with the faults that we really have, and choose the cheapest kind of test for each. For most frontends this gives the trophy: strict types, unit tests for rules, most of all component tests, and few browser tests.',
@@ -132,7 +184,9 @@
       ['400 slow browser tests that nobody trusts. What do you do first?', 'Take the flaky ones out, so that red means something again. Then keep the 15 most important journeys, and replace the others one after the other by component tests.'],
       ['Who writes the tests?', 'Whoever writes the code. A separate team notices faults too late and does not know the code.'],
       ['How do you convince somebody who says there is no time for tests?', 'With the faults of the last month: what did they cost, and which test would have found them? Start with one important place.'],
-      ['Do you test components from a library again?', 'No. Only what you do with them.']
+      ['Do you test components from a library again?', 'No. Only what you do with them.'],
+      ['What is Storybook good for in tests?', 'Each state of a component is described once. From this come the catalogue, component tests, pictures and accessibility checks.'],
+      ['What do you test on a preview environment?', 'The most important journeys against the real build, and people look at it. It never uses real customer data.']
     ],
     quiz: [
       ['By what do you choose the kind of test?', 'The cheapest one that finds the fault.'],
@@ -140,7 +194,8 @@
       ['Which two things does a component test not see?', 'The real API and the real look.'],
       ['How many E2E tests are sensible?', 'About 5 to 15 important journeys.'],
       ['What do you do with a flaky test?', 'Take it out, repair or delete it.'],
-      ['What does coverage not say?', 'Whether the result was checked.']
+      ['What does coverage not say?', 'Whether the result was checked.'],
+      ['Why does the bundle size make a better limit than the loading time?', 'It is the same at each run. A time wavers.']
     ],
     takeaways: [
       'Think from the fault.',

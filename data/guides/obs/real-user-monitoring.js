@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Real-user monitoring and performance telemetry: collecting Web Vitals, percentiles and sampling',
     concepts: ['performance', 'monitoring', 'web vitals', 'statistics'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can collect Web Vitals from real visitors, read percentiles correctly, and avoid the traps of statistics.',
     ask: ['How many visits a day? That decides about **sampling**.', 'Is there already a tool, or shall we build it?', 'Which **groups** do we want to compare: page, device, country, release?', 'What do the lawyers say about consent and storing?', 'Who looks at the numbers, and what do they do then?'],
     plain: 'On your computer the page is fast. But how is it for the visitors? To know this, the page itself has to report. How do you collect these numbers, and how do you read them without fooling yourself?',
@@ -38,10 +38,10 @@
           { word: ['RUM', 'You could measure it yourself, but there are many special cases (tabs in the background, going back). The small library `web-vitals` from Google knows them.'] },
           { word: ['Attribution', 'Import from `web-vitals/attribution`. Then the cause comes along: which element was the LCP, which button was slow.'] },
           { lines: { title: 'Collect', lang: 'js', rows: [
-            ["import { onLCP, onINP, onCLS } from 'web-vitals/attribution';", ''],
+            ["import { onLCP, onINP, onCLS } from 'web-vitals/attribution';", 'The library from Google. The version with "attribution" also says the cause.'],
             ['const latest = new Map();', 'One entry for each number.'],
             ['const keep = metric => latest.set(metric.name, metric);', 'A newer value replaces the older one.'],
-            ['onLCP(keep); onINP(keep); onCLS(keep);', '']
+            ['onLCP(keep); onINP(keep); onCLS(keep);', 'Register for all three. Each time a value changes, `keep` stores the newest one.']
           ] } },
           'Why does the newer one replace the older one? INP and CLS can get worse during the visit. Only at the end is it certain how they turned out.',
           { think: { q: 'Which details would you send along, and which not?', a: 'Type of page, class of device, release, country. No names, no mail addresses, and not the full address of the page: it can contain order numbers or search words.' } }
@@ -95,6 +95,23 @@
           { demo: 1 },
           { think: { q: 'After an improvement p75 rises from 2.4 to 2.6, and there are 15 percent more visits from old phones. Is this bad?', a: 'Probably good news: people who used to give up now stay. Look at each group on its own.' } }
         ]
+      },
+      {
+        title: 'Does speed bring money?',
+        body: [
+          'Your boss asks: "Why should we spend three weeks on it?" The answer "LCP is 3.8 seconds" convinces nobody. "Slow visits buy half as often" does.',
+          'For this you put two things together that you already have: the measured speed of a visit, and whether something was **bought** in it. Both reports carry the same visit number.',
+          { play: { id: 'money', title: 'Try it: sales by speed', task: 'Which question should you ask before you promise your boss anything?', js: "const visits = [];\nlet seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;\nfor (let i = 0; i < 20_000; i++) {\n  const lcp = 1 + random() ** 2 * 6;                                     // between 1 and 7 seconds\n  visits.push({ lcp, bought: random() < 0.05 - lcp * 0.005 });\n}\nconst groups = Object.groupBy(visits, v => v.lcp <= 2.5 ? 'good (to 2.5 s) ' : v.lcp <= 4 ? 'medium (to 4 s) ' : 'poor (above 4 s)');\nfor (const [name, list] of Object.entries(groups)) {\n  const share = list.filter(v => v.bought).length / list.length * 100;\n  console.log(name, '| visits', String(list.length).padStart(5), '| bought', share.toFixed(1) + ' %');\n}" } },
+          'That looks like a proof. But be careful, and say so yourself before somebody else does: **slow visits differ in other things too**. They come from old phones, from poor networks, from other countries. Perhaps these people would buy less anyway.',
+          'How do you find out what is really due to speed? Two honest ways:',
+          { ordered: ['**Compare like with like.** Only phones, only one country, only the product page. If the difference remains there, it is more credible.', '**Try it out.** Half of the visitors get the quick version, the others the old one, by chance. Then both groups are equal, apart from the speed. This is an A/B test.'] },
+          { table: { title: 'From a number to a sentence for the boss', head: ['Bad', 'Good'], rows: [
+            ['"LCP is 3.8 s"', '"One in four people waits longer than 3.8 seconds for the picture."'],
+            ['"INP is poor"', '"The button "Buy" reacts after half a second. Many press twice."'],
+            ['"we should improve it"', '"The quick version sold 2 percent more in the test, that is about 400 orders a month."']
+          ] } },
+          { think: { q: 'Can one also slow the page down on purpose to measure the damage?', a: 'Yes, some companies have done it for a small part of the visitors. It is the cheapest proof, because one does not have to repair anything first. But it needs a clear agreement, because real people wait longer.' } }
+        ]
       }
     ],
     deeper: [
@@ -128,7 +145,8 @@
       { wrong: 'Sending at `unload`.', right: '`visibilitychange` to `hidden`, with `sendBeacon`.' },
       { wrong: 'Drawing lots for each number.', right: 'Once per visit, and store the rate.' },
       { wrong: 'Averaging the p75 of the days.', right: 'Add up counts per range.' },
-      { wrong: 'Judging a group with 30 visits.', right: 'Wait for a few hundred, better a thousand.' }
+      { wrong: 'Judging a group with 30 visits.', right: 'Wait for a few hundred, better a thousand.' },
+      { wrong: '"Slow visits buy less, so speed brings so and so much money."', right: 'Slow visits also come from other devices and countries. Compare equal groups, or make an A/B test.' }
     ],
     say: [
       'The lab tells me why, real visits tell me whether. For the second I collect LCP, INP and CLS with web-vitals, with the cause.',
@@ -140,7 +158,8 @@
       ['How do you find the cause of a bad INP in these data?', 'I group by the reported element. Mostly three or four buttons make up most of the slow clicks. Then I repeat one of them in the lab, with a slowed-down processor.'],
       ['How do you compare two releases?', 'Same days of the week, same groups, enough visits. Or better: both at the same time, each for a part of the visitors.'],
       ['When do you raise an alarm?', 'If p75 of an important page is above the limit for some hours **and** there are enough visits. A single peak is mostly chance.'],
-      ['Does the measuring itself slow the page down?', 'The library is about two kilobytes in size and sends once. I load it after everything important.']
+      ['Does the measuring itself slow the page down?', 'The library is about two kilobytes in size and sends once. I load it after everything important.'],
+      ['How do you show that speed matters for the business?', 'I put the speed and the result of each visit together and compare groups. Because groups differ in other things too, I prove it with an A/B test.']
     ],
     quiz: [
       ['When do you send the values?', 'When the page becomes hidden, with `sendBeacon`.'],
@@ -148,7 +167,8 @@
       ['What does p95 = 6 seconds mean?', 'One in twenty visits is even slower than 6 seconds.'],
       ['How do you get the p75 of a week?', 'From all values, or from added-up counts. Not from the average of the days.'],
       ['Why can a better page have a worse p75?', 'Because people with slow devices no longer give up.'],
-      ['What belongs beside each number?', 'The number of visits.']
+      ['What belongs beside each number?', 'The number of visits.'],
+      ['Why is an A/B test better than comparing slow and fast visits?', 'Chance divides the visitors. So both groups are equal, apart from the speed.']
     ],
     takeaways: [
       'Collect with the library, with the cause.',
