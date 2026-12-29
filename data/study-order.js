@@ -129,7 +129,7 @@ const STUDY_ORDER = [
     'staff-incident-blameless-postmortem', 'beh-proudest-project', 'beh-failed-missed-deadline',
     'beh-conflict-peer-senior', 'beh-disagree-and-commit', 'beh-cross-team-dependency', 'beh-mentoring-junior',
     'beh-push-back-scope', 'beh-quality-vs-speed', 'beh-ambiguous-problem', 'beh-incomplete-data-decision',
-    'beh-production-incident'
+    'beh-production-incident', 'beh-strengths-weaknesses', 'beh-questions-to-ask', 'beh-hr-salary-round'
   ], 'for every interview'],
   ['Rapid fire', [
     'let-var', 'html-css-browser-rapid-fire', 'js-output-prediction', 'js-rapid-fire', 'react-rapid-fire',

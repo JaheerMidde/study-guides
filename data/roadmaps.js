@@ -842,11 +842,14 @@ const TRACK_ROADMAPS = {
   behavioural: {
     code: 'bh',
     headline: 'Behavioural story bank, explained from zero',
-    intro: '13 prompts covering the full "tell me about a time…" loop. Learn the STAR structure first, then draft your own stories in the My notes box on each question.',
+    intro: '16 prompts covering the full "tell me about a time…" loop. Learn the STAR structure first, then draft your own stories in the My notes box on each question.',
     cols: { Easy: 'Easy: framing & intro', Medium: 'Medium: core stories', Hard: 'Hard: high-stakes calls' },
     sections: { Easy: 'Easy: your intro and the STAR format', Medium: 'Medium: everyday leadership stories', Hard: 'Hard: ambiguity and production incidents' },
     caption: 'Each arrow means "read this one first". Master your intro and STAR format first—every story prompt below uses the same concise Situation-Task-Action-Result structure.',
     labels: {
+      'beh-hr-salary-round': "HR and salary round",
+      'beh-questions-to-ask': "Questions to ask",
+      'beh-strengths-weaknesses': "Strengths and weaknesses",
       'beh-tell-me-about-yourself': 'Tell me about yourself',
       'star': 'STAR answer format',
       'beh-proudest-project': 'Proudest project',
@@ -862,6 +865,12 @@ const TRACK_ROADMAPS = {
       'beh-production-incident': 'Production incident'
     },
     edges: [
+      ['beh-questions-to-ask', 'beh-hr-salary-round'],
+
+      ['beh-strengths-weaknesses', 'beh-questions-to-ask'],
+
+      ['beh-tell-me-about-yourself', 'beh-strengths-weaknesses'],
+
       ['beh-tell-me-about-yourself', 'beh-proudest-project'],
       ['star', 'beh-proudest-project'],
       ['star', 'beh-failed-missed-deadline'],

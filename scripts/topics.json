@@ -4754,5 +4754,47 @@
    ],
    "Conflicts with versions": "version"
   }
+ },
+ "beh-strengths-weaknesses": {
+  "topics": {
+   "Strength with proof": "Strength with proof",
+   "Choosing a real weakness": "Real weakness",
+   "Avoiding the humble brag": "Humble brag",
+   "Mitigation habit": "Mitigation",
+   "Evidence of change": "Evidence of change",
+   "Follow-up questions about feedback": "manager say",
+   "Answer length": "under a minute"
+  }
+ },
+ "beh-questions-to-ask": {
+  "topics": {
+   "Never say no questions": "no questions",
+   "Decision questions": "Decision question",
+   "Follow-up questions": "Follow-up question",
+   "Questions per interviewer": [
+    "Hiring manager",
+    "Recruiter"
+   ],
+   "Questions to avoid": "website",
+   "Listening for red flags": "Red flag",
+   "Closing with next steps": "Closing question"
+  }
+ },
+ "beh-hr-salary-round": {
+  "topics": {
+   "Why are you leaving": "moving towards|Moving towards",
+   "CTC and pay parts": [
+    "CTC",
+    "Fixed and variable pay"
+   ],
+   "Salary range with a reason": "Range",
+   "Comparing offers by full value": [
+    "year 1",
+    "Equity"
+   ],
+   "Notice period": "Notice period",
+   "Counter-offer": "Counter-offer",
+   "Written offer before resigning": "written offer"
+  }
  }
 }
