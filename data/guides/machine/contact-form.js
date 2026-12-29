@@ -26,14 +26,18 @@
       need: 'Build it in this order: HTML first, then the check, then sending, then the messages. After each step you have something that works. This is the safest way in a timed round.'
     },
     words: [
-      ['FormData', 'An object of the browser that collects all named fields of a form.'], ['Uncontrolled field', 'The browser keeps the text. React does not know it until you ask.'], ['Validation', 'Checking whether the input is acceptable.'], ['aria-invalid', 'Tells a screen reader that a field contains a mistake.'], ['aria-describedby', 'Connects a field with a text that explains it, by its id.'], ['Live region', 'A part of the page whose changes are read aloud, for example with `role="status"`.'], ['Status machine', 'One variable with a few named states, instead of several booleans that can contradict each other.']
+      ['FormData', 'An object of the browser that collects all named fields of a form.'], ['Uncontrolled field', 'The browser keeps the text. React does not know it until you ask.'], ['Validation', 'Checking whether the input is acceptable.'], ['aria-invalid', 'Tells a screen reader that a field contains a mistake.'], ['aria-describedby', 'Connects a field with a text that explains it, by its id.'], ['Live region', 'A part of the page whose changes are read aloud, for example with `role="status"`.'], ['Status machine', 'One variable with a few named states, instead of several booleans that can contradict each other.'],
+      ['Constraint validation', 'The checks that the browser itself has for form fields.'],
+      ['Autocomplete token', 'A fixed word that says what belongs in a field, for example `email`.']
     ],
     big: [
       { stepper: 'states' },
       'The form has two kinds of state: the **errors** and the **status** of the request. The text in the fields does not have to be React state. The browser keeps it already, and you read it on submit.'
     ],
     lesson: [
-      { title: 'HTML first', body: [
+      {
+        title: 'HTML first',
+        body: [
         { lines: { title: 'One field', lang: 'jsx', rows: [
           ['<label htmlFor="email">Email</label>', 'A click on the text sets the cursor into the field. A screen reader reads the label.'],
           ['<input', 'The field itself.'],
@@ -44,25 +48,72 @@
         ] } },
         { word: ['Uncontrolled field', 'There is no `value` and no `onChange`. For a form that is only read on submit, this is less code and no render per key press.'] },
         { think: { q: 'When do you need a controlled field?', a: 'If something on the page depends on the text **while typing**: a counter, a live search, a button that appears. Then the text must be state. In an interview, say which one you choose and why.' } }
-      ] },
-      { title: 'Reading the values', body: [
+        ]
+      },
+      {
+        title: 'What the browser already gives you',
+        body: [
+          'Before you write a check, remember that the browser already has one. It is free, translated into every language, and works without JavaScript.',
+          { table: { title: 'Attributes that do something', head: ['Attribute', 'Effect'], rows: [
+            ['`required`', 'must not be empty'],
+            ['`type="email"`', 'must look like an email, and phones show the @ key'],
+            ['`minlength="10"`, `maxlength="500"`', 'length. `maxlength` simply stops the typing'],
+            ['`autocomplete="email"`', 'the browser fills it in'],
+            ['`inputmode="numeric"`', 'keyboard with digits, without the disadvantages of `type="number"`'],
+            ['`enterkeyhint="send"`', 'writes "Send" on the Enter key of the phone']
+          ] } },
+          { word: ['Constraint validation', 'Each field has an object `validity`. It says what is wrong: `valueMissing`, `typeMismatch`, `tooShort`. `form.checkValidity()` asks all fields at once.'] },
+          { play: { id: 'native', title: 'Try it: ask the browser', task: 'Enter "asha" as an email. What does each line say? Then remove `novalidate` and press Send.', html: "<form novalidate>\n  <label>Email <input name=\"email\" type=\"email\" required></label>\n  <button>Send</button>\n</form>\n<pre id=\"out\"></pre>\n<script>\n  const form = document.querySelector('form'), out = document.querySelector('#out');\n  form.addEventListener('submit', event => {\n    event.preventDefault();\n    const { validity } = form.elements.email;\n    const wrong = ['valueMissing', 'typeMismatch'].filter(key => validity[key]);\n    out.textContent = form.checkValidity() ? 'all fine' : 'wrong: ' + wrong.join(', ');\n  });\n</script>" } },
+          'Then why do we write our own? The speech bubbles of the browser cannot be styled, disappear after a few seconds, and show only one mistake at a time. So the usual mixture is: leave the attributes in, switch off the **bubbles** with `noValidate` on the form, and show your own texts.',
+          { word: ['Autocomplete token', 'A fixed list of words: `name`, `email`, `tel`, `street-address`. With them the browser and password managers fill in the right thing. This saves people on phones the most time of all.'] },
+          { think: { q: 'Why does `maxlength` disturb with pasted text?', a: 'The browser silently cuts it off, and nobody notices that the end is missing. Better allow more, count along, and say how many are too many.' } }
+        ]
+      },
+      {
+        title: 'Reading the values',
+        body: [
         { word: ['FormData', '`new FormData(form)` contains every field that has a `name`. `Object.fromEntries` makes a normal object out of it.'] },
         { play: { id: 'read', title: 'Try it: read a form', run: true, height: 330, task: 'Remove the `name` of the first field and send again. What is missing?', html: '<form>\n  <p><label>Name <input name="name" value="Asha"></label></p>\n  <p><label>Topic <select name="topic"><option>Order</option><option>Other</option></select></label></p>\n  <p><label><input type="checkbox" name="copy" checked> Send me a copy</label></p>\n  <button>Send</button>\n</form>\n<script>\ndocument.querySelector(\'form\').addEventListener(\'submit\', event => {\n  event.preventDefault();\n  console.log(Object.fromEntries(new FormData(event.target)));\n});\n</script>' } },
         { think: { q: 'Why `preventDefault()`?', a: 'Without it, the browser does what forms have always done: it sends the values to the address in `action` and loads a new page. Our JavaScript state would be lost. We want to send the request ourselves.' } }
-      ] },
-      { title: 'The check', body: [
+        ]
+      },
+      {
+        title: 'The check',
+        body: [
         { word: ['Validation', 'It is a pure function: values in, errors out. So you can test it without a page.'] },
         { play: { id: 'check', title: 'Try it: check', task: 'Add a rule: the message may have 500 characters at most. The text should say how many are too many.', js: 'function check({ name, email, message }) {\n  const errors = {};\n  if (!name.trim()) errors.name = \'Enter your name.\';\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) errors.email = \'Enter an email address such as name@example.com.\';\n  if (message.trim().length < 10) errors.message = \'Write at least 10 characters.\';\n  return errors;\n}\nconsole.log(check({ name: \' \', email: \'asha@\', message: \'Hi\' }));\nconsole.log(check({ name: \'Asha\', email: \'asha@example.com\', message: \'Where is my order?\' }));' } },
         'The texts say **what to do**, not what is wrong: "Enter your name" instead of "Invalid input".',
         { think: { q: 'Why is the pattern for the email so simple?', a: 'The real rules for addresses are very long, and a strict pattern rejects valid ones. The pattern should only find typing mistakes. Whether the address exists, only an email to it can show.' } }
-      ] },
-      { title: 'Showing errors', body: [
+        ]
+      },
+      {
+        title: 'Showing errors',
+        body: [
         { word: ['aria-invalid', 'Set it only if there is an error. It also serves as a hook for the red border in CSS.'] },
         { word: ['aria-describedby', 'So the error is read aloud together with the label when the field gets the focus.'] },
         { ordered: ['On submit: show all errors, and move the focus to the first wrong field.', 'Afterwards, check a field again when it loses the focus, so that a repaired error disappears.', 'Never complain while somebody is typing for the first time.'] },
         { think: { q: 'Why not disable the button as long as there are errors?', a: 'Then nobody finds out why it does not work. A disabled button cannot get the focus and gives no explanation. Let people press it, and show them what is missing.' } }
-      ] },
-      { title: 'Sending', body: [
+        ]
+      },
+      {
+        title: 'When exactly does an error appear?',
+        body: [
+          '"Reward early, punish late" is the rule. An error appears **late**, only when someone has finished. It disappears **early**, as soon as it is repaired. This gives a small table:',
+          { table: { title: 'When do you check?', head: ['The field …', 'While typing', 'When leaving'], rows: [
+            ['has never been left', 'nothing', 'check'],
+            ['shows an error', '**check at once**, so that it disappears', 'check'],
+            ['is fine', 'nothing', 'check']
+          ] } },
+          { play: { id: 'when', title: 'Try it: reward early, punish late', task: 'Type only "a" and leave the field. Then complete it. When does the message come and go?', js: "const check = v => /^\\S+@\\S+\\.\\S+$/.test(v) ? '' : 'Enter an email such as name@example.com';\nlet value = '', error = '';\nconst events = [['type', 'as'], ['type', 'asha'], ['leave'], ['type', 'asha@'], ['type', 'asha@mail.in'], ['leave']];\nfor (const [kind, text] of events) {\n  if (kind === 'type') { value = text; if (error) error = check(value); }     // only check if there is already an error\n  else error = check(value);                                                  // on leaving always\n  console.log(kind.padEnd(6), value.padEnd(14), '->', error || '(quiet)');\n}" } },
+          'Why not check while typing from the beginning? After the first letter it would say "wrong", although nobody has done anything wrong yet. That feels like being interrupted in the middle of a sentence.',
+          'On sending, all fields are checked. Then the focus jumps to the first wrong one. For longer forms put a summary at the top as well: "2 things are missing", with links to the fields.',
+          'And colour alone is not enough. A red frame is invisible to some people. A text and a small icon belong to it.',
+          { think: { q: 'A field is empty and someone only tabs through it. Should "required" appear?', a: 'Rather not. They may just be looking around. Many teams only check on leaving if something was entered, and the empty ones on sending.' } }
+        ]
+      },
+      {
+        title: 'Sending',
+        body: [
         { word: ['Status machine', '`status` is one of "idle", "sending", "done", "failed". With `isLoading`, `isError` and `isDone` there would be eight combinations, and most of them make no sense.'] },
         { lines: { title: 'The request', lang: 'jsx', rows: [
           ["if (status === 'sending') return;", 'A second click during the request does nothing.'],
@@ -73,7 +124,26 @@
         ] } },
         { word: ['Live region', '`role="status"` is read aloud when its content changes, politely, after the current sentence. The element must be on the page **before** the text comes in.'] },
         { think: { q: 'The first request arrived, but the answer got lost. The person presses "Send" again. What happens?', a: 'The message arrives twice. To prevent it, create an id when the form is filled in, and send the same one with every attempt. The server ignores an id that it already knows. For a payment this is essential, for a contact form it is a good remark.' } }
-      ] }
+        ]
+      },
+      {
+        title: 'After sending',
+        body: [
+          '"Thank you!" and that is it? A few small decisions make the difference here:',
+          { table: { title: 'Afterwards', head: ['Question', 'A good default'], rows: [
+            ['Does the form disappear?', 'yes, replaced by a message. Otherwise people press again.'],
+            ['Where does the focus go?', 'to the heading of the message, with `tabIndex={-1}`. The button on which it was is gone.'],
+            ['What does it say?', 'what happens now: "We will answer within two days to asha@mail.in."'],
+            ['And if it fails?', 'all entries stay. Message above the button, "Try again".'],
+            ['And after reloading?', 'the text would be gone. For long texts keep a draft.']
+          ] } },
+          'The draft is five lines, and people are grateful for it. Store it while typing, with a small delay, and delete it after success:',
+          { play: { id: 'draft', title: 'Try it: keep the text', task: 'Let reading fail, as in a private window. Does the form still work?', js: "const storage = new Map();\nconst save = form => { try { storage.set('contact-draft', JSON.stringify({ at: Date.now(), ...form })); } catch {} };\nfunction load(maxAge = 24 * 3600_000) {\n  try {\n    const d = JSON.parse(storage.get('contact-draft') ?? 'null');\n    if (!d || Date.now() - d.at > maxAge) return { message: '' };\n    return { message: typeof d.message === 'string' ? d.message : '' };\n  } catch { return { message: '' }; }\n}\nsave({ message: 'Hello, my order …' });\nconsole.log(load());\nstorage.set('contact-draft', '{broken');\nconsole.log(load());" } },
+          'Do not store everything: no passwords, no card numbers, and on shared computers better nothing at all. `sessionStorage` is a good middle way, since it ends with the tab.',
+          'Warn before leaving with `beforeunload` only if something would really be lost. Whoever warns always is ignored.',
+          { think: { q: 'Double-click on "Send": which protections are there, and which one is the real one?', a: 'The status `sending` in the browser stops the second click. The real one is on the server: a key for each message, so that the same one is not stored twice.' } }
+        ]
+      }
     ],
     deeper: [
       { title: 'With React 19 Actions', body: [
@@ -98,7 +168,8 @@
       { wrong: 'A `<div>` with a click handler instead of a form.', right: '`<form onSubmit>`. Then Enter and the button of the phone keyboard work.' },
       { wrong: 'Three booleans for the request.', right: 'One status with four values.' },
       { wrong: 'Clearing the fields before the answer is there.', right: 'Only after success. After a failure, the text must stay.' },
-      { wrong: '"Error" as the only message.', right: 'Say what to do, directly beside the field.' }
+      { wrong: '"Error" as the only message.', right: 'Say what to do, directly beside the field.' },
+      { wrong: 'Complaining after the first letter.', right: 'Check when leaving the field. While typing only check if an error is already shown.' }
     ],
     say: [
       'I start with semantic HTML: a form, labels and names. The fields are uncontrolled, because nothing depends on the text while typing, and I read them with FormData on submit.',
@@ -110,14 +181,17 @@
       ['How would you test it?', 'With Testing Library: type into the fields by their label, click "Send", and check what the `send` function received. Then one test with wrong input, and one with a `send` that rejects.'],
       ['How do you handle errors from the server?', 'I agree on a shape such as `{ errors: { email: "…" } }` with status 422, and put it into the same `errors` state. Other failures lead to the general message.'],
       ['What if somebody closes the tab with a half-written message?', 'I would store the draft in `sessionStorage` on input, and remove it after success. A `beforeunload` warning is the more annoying alternative.'],
-      ['Why not use `required` and the messages of the browser?', 'It is a good start and costs nothing. But you cannot style the messages, they disappear quickly, and only the first one is shown. For an internal tool I would take it.']
+      ['Why not use `required` and the messages of the browser?', 'It is a good start and costs nothing. But you cannot style the messages, they disappear quickly, and only the first one is shown. For an internal tool I would take it.'],
+      ['Do you use the checks of the browser?', 'I leave the attributes in, because of keyboards, autofill and the case without JavaScript. The bubbles I switch off with `noValidate` and show my own texts.'],
+      ['When does an error appear and when does it disappear?', 'It appears when leaving the field or sending. It disappears while typing, as soon as the input is right.']
     ],
     quiz: [
       ['Which attribute decides whether a field appears in `FormData`?', '`name`.'],
       ['Which element makes Enter send the form?', 'A real `<form>` with a submit button.'],
       ['When is a repaired error removed?', 'When the field loses the focus, or at the next submit.'],
       ['What happens with the text after a failed request?', 'It stays in the fields.'],
-      ['Why must the status region exist from the beginning?', 'Many screen readers announce only changes in a region that they already know.']
+      ['Why must the status region exist from the beginning?', 'Many screen readers announce only changes in a region that they already know.'],
+      ['What does `noValidate` on the form switch off?', 'The automatic check with bubbles when sending. `validity` and `checkValidity()` still work.']
     ],
     takeaways: [
       'HTML, check, send, messages: in this order.',

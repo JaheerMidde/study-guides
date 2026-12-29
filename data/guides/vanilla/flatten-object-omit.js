@@ -26,14 +26,17 @@
       need: 'All three functions are the same walk over nested data. They differ only in what they do at a leaf and at a branch. Learn the walk once.'
     },
     words: [
-      ['Leaf', 'A value that is not opened any further, for example a string or a date.'], ['Branch', 'A value with parts in it: an object or an array.'], ['Path', 'The keys from the outside to a value, for example `user.address.city`.'], ['Plain object', 'An object from `{}` or from JSON, and not a `Date`, a `Map` or an instance of a class.'], ['Accumulator', 'An object that is handed through all calls and collects the result.'], ['Prototype pollution', 'An attack in which a key such as `__proto__` changes the prototype of all objects.']
+      ['Leaf', 'A value that is not opened any further, for example a string or a date.'], ['Branch', 'A value with parts in it: an object or an array.'], ['Path', 'The keys from the outside to a value, for example `user.address.city`.'], ['Plain object', 'An object from `{}` or from JSON, and not a `Date`, a `Map` or an instance of a class.'], ['Accumulator', 'An object that is handed through all calls and collects the result.'], ['Prototype pollution', 'An attack in which a key such as `__proto__` changes the prototype of all objects.'],
+      ['Call stack', 'The list of functions that are running at the moment, one inside the other.']
     ],
     big: [
       { figure: 'forms' },
       { table: { title: 'Where do you need this?', head: ['Function', 'Use'], rows: [['`flatten`', 'form fields, translation files, CSV tables, comparing two objects'], ['`unflatten`', 'form values back into the shape of the server'], ['`deepOmit`', 'removing passwords and tokens before logging, removing `__typename` from GraphQL data']] } }
     ],
     lesson: [
-      { title: 'Leaf or branch?', body: [
+      {
+        title: 'Leaf or branch?',
+        body: [
         { word: ['Leaf', 'The recursion stops here.'] },
         { word: ['Branch', 'The recursion goes on into each part.'] },
         { word: ['Plain object', '`typeof` says "object" for a `Date` too. If we opened it, we would find no keys, and the date would be lost.'] },
@@ -44,15 +47,32 @@
           ['  return proto === Object.prototype || proto === null;', 'Directly to `Object.prototype`, or to nothing. A `Date` is linked to `Date.prototype`.']
         ] } },
         { think: { q: 'Is an empty object `{}` a leaf or a branch?', a: 'Treat it as a leaf. As a branch, it would have no parts, and nothing would appear in the result. Then the way back could not restore it. The same holds for `[]`.' } }
-      ] },
-      { title: 'flatten', body: [
+        ]
+      },
+      {
+        title: 'flatten',
+        body: [
         { word: ['Path', 'Each call knows how it got here. It adds its own key and hands the longer path down.'] },
         { word: ['Accumulator', 'All calls write into the same `out` object. So nothing has to be merged on the way back.'] },
         { play: { id: 'flat', title: 'Try it: flatten', task: 'Add `when: new Date(0)` and `none: {}` to the user. Do they survive?', js: 'const isPlain = v => v !== null && typeof v === \'object\' &&\n  [Object.prototype, null].includes(Object.getPrototypeOf(v));\n\nfunction flatten(value, prefix = \'\', out = {}) {\n  for (const [key, part] of Object.entries(value)) {\n    const path = prefix ? prefix + \'.\' + key : key;\n    const isBranch = (isPlain(part) || Array.isArray(part)) && Object.keys(part).length > 0;\n    if (isBranch) flatten(part, path, out);\n    else out[path] = part;\n  }\n  return out;\n}\nconsole.log(flatten({ user: { name: \'Asha\', tags: [\'a\', \'b\'] }, ok: true, x: null }));' } },
         { stepper: 'path' },
         { think: { q: 'Why does the same code work for arrays?', a: '`Object.entries(["a", "b"])` gives `["0", "a"]` and `["1", "b"]`. The positions are keys. So "user.tags.0" comes out by itself.' } }
-      ] },
-      { title: 'unflatten', body: [
+        ]
+      },
+      {
+        title: 'Follow the recursion',
+        body: [
+          'Recursion is easier if you do not try to keep all levels in your head. Read it as one sentence: "For each key: if the value is a branch, let **the same function** do it, otherwise write it down."',
+          { play: { id: 'steps', title: 'Try it: see each call', task: 'Add another level under `city`. How many calls are there?', js: "const isPlain = v => v !== null && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;\nlet calls = 0;\nfunction flatten(value, path = '', out = {}, depth = 0) {\n  calls++;\n  console.log('  '.repeat(depth) + 'flatten at \"' + path + '\"');\n  for (const key of Object.keys(value)) {\n    const next = path ? path + '.' + key : key;\n    if (isPlain(value[key]) && Object.keys(value[key]).length) flatten(value[key], next, out, depth + 1);\n    else { out[next] = value[key]; console.log('  '.repeat(depth + 1) + next, '=', value[key]); }\n  }\n  return out;\n}\nflatten({ name: 'Asha', address: { city: { name: 'Pune' }, zip: 411001 } });\nconsole.log('calls:', calls);" } },
+          { word: ['Call stack', 'While the inner call runs, the outer one waits. It remembers its own `path` and its own `key`. When the inner one is finished, the outer one goes on exactly where it stopped.'] },
+          'Why is `out` passed along? All calls write into **the same** object. The other way is that each call returns its own small object and the outer one joins them with `Object.assign`. This is also right, but copies the same entries again and again.',
+          'How long does it take? Each key is visited once, so O(n). How much memory? As many waiting calls as the data is **deep**, usually five or six. At some ten thousand levels the call stack would be full.',
+          { think: { q: "Someone writes `path + '.' + key` without the check. What does the first key look like?", a: '".name", with a dot in front. That is why there is the question `path ? … : key`.' } }
+        ]
+      },
+      {
+        title: 'unflatten',
+        body: [
         'For each path, walk down from the root. Create every missing level, and write the value at the last key.',
         { lines: { title: 'One path', lang: 'js', rows: [
           ["const keys = path.split('.');", '`"user.tags.0"` becomes `["user", "tags", "0"]`.'],
@@ -64,17 +84,40 @@
         ] } },
         { play: { id: 'unflat', title: 'Try it: there and back', task: 'Flatten `{ 2025: "a" }` inside another object, and go back. What goes wrong?', js: 'function unflatten(flat) {\n  const root = {};\n  for (const [path, value] of Object.entries(flat)) {\n    const keys = path.split(\'.\');\n    let at = root;\n    keys.forEach((key, i) => {\n      if (i === keys.length - 1) { at[key] = value; return; }\n      at[key] ??= /^\\d+$/.test(keys[i + 1]) ? [] : {};\n      at = at[key];\n    });\n  }\n  return root;\n}\nconsole.log(unflatten({ \'user.name\': \'Asha\', \'user.tags.0\': \'a\', \'user.tags.1\': \'b\' }));\nconsole.log(unflatten({ \'rows.0.id\': 1, \'rows.1.id\': 2 }));' } },
         { think: { q: 'When is the way back not possible?', a: 'If a key itself contains a dot: `{ "a.b": 1 }` and `{ a: { b: 1 } }` give the same flat object. And an object with only numbers as keys becomes an array. So agree on the format, or write arrays as `tags[0]`.' } }
-      ] },
-      { title: 'Dangerous keys', body: [
+        ]
+      },
+      {
+        title: 'When a key contains a dot',
+        body: [
+          'Translation files have keys such as `"error.404"`, and data have keys such as `"v1.2"`. After flattening, nobody knows any more which dots were part of a key:',
+          { play: { id: 'dots', title: 'Try it: the same path twice', task: 'Change `join` to use `/`. When does this break as well?', js: "const flat = (o, p = []) => Object.entries(o).flatMap(([k, v]) => v && typeof v === 'object' ? flat(v, [...p, k]) : [[[...p, k], v]]);\nconst join = path => path.join('.');\nconst escape = path => path.map(k => k.replaceAll('\\\\', '\\\\\\\\').replaceAll('.', '\\\\.')).join('.');\nconst data = { 'a.b': 1, a: { b: 2 } };\nconsole.log('simple: ', flat(data).map(([p, v]) => join(p) + ' = ' + v));\nconsole.log('escaped:', flat(data).map(([p, v]) => escape(p) + ' = ' + v));" } },
+          'Two different values, one path: with the simple version the second one overwrites the first. There are three ways out:',
+          { table: { title: 'Three solutions', head: ['Way', 'Good', 'Price'], rows: [
+            ['escape the dot: `a\\.b`', 'everything can be restored', 'the reader has to know the rule'],
+            ["return the path as a list: `['a', 'b']`", 'no confusion possible', 'not usable as a key of an object'],
+            ['forbid dots in keys', 'simple', 'throw a clear error, do not lose data silently']
+          ] } },
+          'In the interview, ask: "Can keys contain a dot?" The answer is usually no. But the question shows that you think about the way back.',
+          "Arrays have a similar problem. `{ 0: 'a' }` and `['a']` both give the path `0`. Many libraries write arrays as `tags[0]` for this reason. Then `unflatten` knows what it has to build.",
+          { think: { q: 'Which of the three do you choose for a translation file?', a: 'Forbid dots inside a key and check it when building. Translators see simple paths, and nobody needs to learn an escaping rule.' } }
+        ]
+      },
+      {
+        title: 'Dangerous keys',
+        body: [
         { word: ['Prototype pollution', 'If the paths come from outside, somebody can send `__proto__.isAdmin`. Our loop would walk to `Object.prototype` and write there. Then **every** object has `isAdmin`.'] },
         { play: { id: 'pollute', title: 'Try it: the attack', task: 'Add a check that skips the three keys `__proto__`, `constructor` and `prototype`.', js: 'function set(root, path, value) {\n  const keys = path.split(\'.\');\n  let at = root;\n  for (const key of keys.slice(0, -1)) { at[key] ??= {}; at = at[key]; }\n  at[keys.at(-1)] = value;\n}\nset({}, \'__proto__.isAdmin\', true);\nconst visitor = { name: \'guest\' };\nconsole.log(visitor.isAdmin);\ndelete Object.prototype.isAdmin;' } },
         { think: { q: 'Which two defences are there?', a: 'Refuse the three keys, or build with objects that have no prototype: `Object.create(null)`. The first one is easier to explain. Several popular libraries had exactly this hole, so an interviewer likes to hear it.' } }
-      ] },
-      { title: 'deepOmit', body: [
+        ]
+      },
+      {
+        title: 'deepOmit',
+        body: [
         'The third function returns a **copy** without certain keys. At a leaf it returns the value, at a branch it builds a new object or array.',
         { play: { id: 'omit', title: 'Try it: deepOmit', task: 'Which objects of the result are new, and which are shared with the original?', js: 'function deepOmit(value, keys) {\n  const drop = new Set(keys);\n  const copy = v => {\n    if (Array.isArray(v)) return v.map(copy);\n    if (v === null || typeof v !== \'object\' || Object.getPrototypeOf(v) !== Object.prototype) return v;\n    return Object.fromEntries(\n      Object.entries(v).filter(([key]) => !drop.has(key)).map(([key, part]) => [key, copy(part)])\n    );\n  };\n  return copy(value);\n}\nconst data = { id: 1, password: \'x\', friends: [{ id: 2, password: \'y\', since: new Date(0) }] };\nconst safe = deepOmit(data, [\'password\']);\nconsole.log(safe);\nconsole.log(data.friends[0].password);' } },
         { think: { q: 'Why a `Set` for the keys?', a: '`set.has(key)` takes the same time for 3 and for 300 keys. `array.includes` looks at each entry, and this happens for every key of the data. With three keys nobody notices it. It is a cheap habit, and it shows that you think about cost.' } }
-      ] }
+        ]
+      }
     ],
     deeper: [
       { title: 'Comparing with flatten', body: [
@@ -99,7 +142,8 @@
       { wrong: 'Opening everything with `typeof "object"`.', right: '`null` throws, and a `Date` disappears. Open only plain objects and arrays.' },
       { wrong: 'Losing empty objects.', right: 'Treat them as leaves.' },
       { wrong: '`delete` on the original data.', right: 'Build a copy. Somebody else may still use the original.' },
-      { wrong: 'Writing to a path from outside without a check.', right: 'Refuse `__proto__`, `constructor` and `prototype`.' }
+      { wrong: 'Writing to a path from outside without a check.', right: 'Refuse `__proto__`, `constructor` and `prototype`.' },
+      { wrong: 'Ignoring that a key may contain a dot.', right: 'Two values can get the same path, and one is lost. Ask, then escape or throw an error.' }
     ],
     say: [
       'All three functions are a recursive walk over nested data. I first define what a branch is: a plain object or an array that is not empty. Everything else is a leaf, including null and dates.',
@@ -111,14 +155,17 @@
       ['How would you handle a different separator?', 'As an option with "." as the default. In `unflatten`, the same one must be used. If keys can contain the separator, it has to be escaped.'],
       ['How do you remove keys by a condition, for example all `null` values?', 'I take a function instead of a list: `(key, value) => boolean`. `deepOmit(keys)` is then a special case of it.'],
       ['What about circular data?', 'The recursion would not end. I keep the current path of objects and throw an error, as `JSON.stringify` does. For data from a server it cannot happen, because JSON has no circles.'],
-      ['Why not use `JSON.stringify` with a replacer for `deepOmit`?', 'It works for pure JSON data and is very short. But dates become strings, and `undefined`, `Map` and `Set` are lost. For a log this is fine, for data that I go on using it is not.']
+      ['Why not use `JSON.stringify` with a replacer for `deepOmit`?', 'It works for pure JSON data and is very short. But dates become strings, and `undefined`, `Map` and `Set` are lost. For a log this is fine, for data that I go on using it is not.'],
+      ['Why can `flatten` not always be reversed?', 'Empty objects, keys with dots, and the difference between an array and an object with numbers as keys can get lost, depending on how the path is written.'],
+      ['What does your recursion cost?', 'Each value is visited once, so O(n) time. The memory for waiting calls grows with the depth.']
     ],
     quiz: [
       ['`flatten({ a: { b: [5] } })` gives?', '`{ "a.b.0": 5 }`.'],
       ['Why is `{}` a leaf?', 'Otherwise it would disappear from the result.'],
       ['How does `unflatten` recognise an array?', 'The next part of the path is a number.'],
       ['Which key is dangerous in a path from outside?', '`__proto__`, and also `constructor` and `prototype`.'],
-      ['What does `Object.fromEntries` do?', 'It builds an object from pairs of key and value.']
+      ['What does `Object.fromEntries` do?', 'It builds an object from pairs of key and value.'],
+      ['How many waiting calls are there at most in `flatten`?', 'As many as the data is deep.']
     ],
     takeaways: [
       'First decide: leaf or branch.',

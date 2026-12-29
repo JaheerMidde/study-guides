@@ -26,14 +26,17 @@
       need: 'Keep apart what the **server** knows and what **you** have just done. Then an optimistic update is a simple addition, and taking it back is a simple removal.'
     },
     words: [
-      ['Radio group', 'Several options of which exactly one can be chosen.'], ['Optimistic update', 'Show the expected result before the server has confirmed it.'], ['Rollback', 'Take the optimistic change back when the request has failed.'], ['Derived value', 'Calculated from the state in each render, for example the percentages.'], ['Largest remainder', 'A method to round percentages so that the sum is exactly 100.'], ['Widget', 'A small independent part that is built into pages that you do not control.'], ['Idempotent', 'Sending the same request twice has the same effect as once.']
+      ['Radio group', 'Several options of which exactly one can be chosen.'], ['Optimistic update', 'Show the expected result before the server has confirmed it.'], ['Rollback', 'Take the optimistic change back when the request has failed.'], ['Derived value', 'Calculated from the state in each render, for example the percentages.'], ['Largest remainder', 'A method to round percentages so that the sum is exactly 100.'], ['Widget', 'A small independent part that is built into pages that you do not control.'], ['Idempotent', 'Sending the same request twice has the same effect as once.'],
+      ['Controlled radio', 'React decides which option is chosen: `checked` and `onChange` belong together.']
     ],
     big: [
       { figure: 'parts' },
       { stepper: 'vote' }
     ],
     lesson: [
-      { title: 'Data and state', body: [
+      {
+        title: 'Data and state',
+        body: [
         { word: ['Derived value', 'Sum, percentages and the winner follow from the counts. They are not stored.'] },
         { lines: { title: 'What we get and what we keep', lang: 'js', rows: [
           ["{ id: 'p1', question: '…', options: [{ id: 'a', text: 'Tabs', votes: 12 }, …] }", 'From the server. We never change it ourselves.'],
@@ -43,13 +46,39 @@
         ] } },
         { play: { id: 'derive', title: 'Try it: counts plus my vote', task: 'Set `myVote` to `null`. Which numbers appear, and what had to be repaired?', js: 'const poll = { options: [{ id: \'a\', text: \'Tabs\', votes: 12 }, { id: \'b\', text: \'Spaces\', votes: 7 }] };\nfunction results(poll, myVote) {\n  const rows = poll.options.map(o => ({ ...o, votes: o.votes + (o.id === myVote ? 1 : 0) }));\n  const total = rows.reduce((sum, o) => sum + o.votes, 0);\n  return rows.map(o => ({ text: o.text, votes: o.votes, share: total ? o.votes / total : 0 }));\n}\nconsole.log(results(poll, \'b\'));' } },
         { think: { q: 'Why `total ? … : 0`?', a: 'Without any votes, it would be 0 divided by 0, which is `NaN`. Then the page shows "NaN %", and the bar has no valid width. The first visitor of a new poll would see exactly this.' } }
-      ] },
-      { title: 'The options', body: [
+        ]
+      },
+      {
+        title: 'The options',
+        body: [
         { word: ['Radio group', '`fieldset` with the question as `legend`, and radio buttons with the same `name`. The arrow keys work by themselves.'] },
         { word: ['Widget', 'Two polls on one page must not have the same `name`. Otherwise a choice in the first one removes the choice in the second. `useId()` gives a unique name.'] },
         { think: { q: 'Would you vote directly on a click on an option, without a button?', a: 'With radio buttons no: with the keyboard, each arrow key already changes the choice, so somebody would vote by mistake. With a button per option it is possible. Then one click votes, and there should be a way to undo it.' } }
-      ] },
-      { title: 'Voting at once', body: [
+        ]
+      },
+      {
+        title: 'What does the browser do by itself?',
+        body: [
+          'You use real radio buttons. What do you get for that without writing a line? It is worth knowing, because interviewers like to ask "And if you built it with `div`?".',
+          { table: { title: 'For free with `<input type="radio">`', head: ['What', 'How it works'], rows: [
+            ['only one can be chosen', 'all with the same `name` belong together'],
+            ['arrow keys', 'move to the next option and choose it'],
+            ['one Tab for the whole group', 'the browser jumps to the chosen one'],
+            ['"Tabs, radio button, 1 of 3, not checked"', 'the screen reader gets all of this'],
+            ['a click on the text also chooses', 'because of the `<label>`'],
+            ['it is sent along with a form', 'with `name` and `value`'],
+            ['`required`', 'the browser asks for a choice']
+          ] } },
+          'All of these you would have to write yourself with `div`: `role`, `aria-checked`, roving tabindex, four arrow keys, the space bar. That is about sixty lines, and each forgotten one is a fault.',
+          { word: ['Controlled radio', '`checked={selected === option.id}` and `onChange={() => setSelected(option.id)}`. React decides, and the browser shows it. If you give `checked` without `onChange`, nobody can choose anything any more.'] },
+          { play: { id: 'radio', title: 'Try it: the browser helps', task: 'Click the first one, then use the arrow keys. Then give the third another `name`. What breaks?', html: "<fieldset>\n  <legend>Tabs or spaces?</legend>\n  <label><input type=\"radio\" name=\"p1\" value=\"a\"> Tabs</label><br>\n  <label><input type=\"radio\" name=\"p1\" value=\"b\"> Spaces</label><br>\n  <label><input type=\"radio\" name=\"p1\" value=\"c\"> Whatever the formatter does</label>\n</fieldset>\n<p id=\"out\">nothing chosen</p>\n<script>\n  document.querySelector('fieldset').addEventListener('change', e => { document.querySelector('#out').textContent = 'chosen: ' + e.target.value; });\n</script>" } },
+          'How do you style them nicely nevertheless? `accent-color: seagreen` changes the colour with one line. For cards, hide the circle **visually** (not with `display: none`!) and style the label with `label:has(input:checked)`.',
+          { think: { q: 'Two polls stand on one page, both with `name="option"`. What happens?', a: 'They become one group. Choosing in one clears the other. So take a name from `useId()`.' } }
+        ]
+      },
+      {
+        title: 'Voting at once',
+        body: [
         { word: ['Optimistic update', 'We set `myVote` first and send the request afterwards. The page reacts in the same moment.'] },
         { word: ['Rollback', 'In the `catch` we set `myVote` to `null`. The form comes back, with the selection still in it.'] },
         { lines: { title: 'vote', lang: 'jsx', rows: [
@@ -60,18 +89,53 @@
           ["catch { setMyVote(null); setStatus('failed'); }", 'Take it back and say so.']
         ] } },
         { think: { q: 'When would you **not** do this optimistically?', a: 'If a failure is likely or has consequences: a payment, a booking of the last seat. There, wait and show that it is running. A vote nearly always succeeds, and a wrong display for one second harms nobody.' } }
-      ] },
-      { title: 'Percentages that add up to 100', body: [
+        ]
+      },
+      {
+        title: 'What if the network is slow?',
+        body: [
+          'Between the click and the answer a lot can happen. Go through the cases in order, because this is exactly what the interviewer will do:',
+          { table: { title: 'What if …?', head: ['Case', 'Without care', 'Solution'], rows: [
+            ['someone clicks twice', 'two votes are sent', "the guard `if (status === 'sending') return`"],
+            ['the server refuses', 'the page shows a vote that does not exist', 'take it back, message, choice remains'],
+            ['the answer comes after 20 seconds', 'nobody knows what is going on', 'time limit, then as with a failure'],
+            ['the widget has been removed by then', 'the answer arrives for nobody', 'harmless in React, but do not move the focus any more'],
+            ['new numbers arrive in between', 'the own vote counts double', 'the server says whether it is included']
+          ] } },
+          'The last case is the most difficult one. You add 1 to the numbers of the server. If the server already sends numbers **with** your vote, it counts twice:',
+          { play: { id: 'twice', title: 'Try it: count the own vote once', task: 'The server now sends `votes: 13` but `myVote: null`. What does that mean?', js: "function shown(poll, pending) {\n  // pending: what I have chosen and the server has not confirmed yet\n  return poll.options.map(o => ({ id: o.id, votes: o.votes + (pending === o.id && poll.myVote !== o.id ? 1 : 0) }));\n}\nconst before = { myVote: null, options: [{ id: 'a', votes: 12 }, { id: 'b', votes: 7 }] };\nconst after = { myVote: 'a', options: [{ id: 'a', votes: 13 }, { id: 'b', votes: 7 }] };\nconsole.log('before the click:   ', JSON.stringify(shown(before, null)));\nconsole.log('sent, no answer yet:', JSON.stringify(shown(before, 'a')));\nconsole.log('confirmed:          ', JSON.stringify(shown(after, 'a')));" } },
+          'The rule: the server says in its answer **which vote it has counted**. As long as this differs from yours, you add one. As soon as it is the same, you do not. So it does not matter in which order things arrive.',
+          { think: { q: 'After a failure: do you delete the choice as well?', a: 'No. Only the vote is taken back. The chosen option stays, so that one press on "Try again" is enough.' } }
+        ]
+      },
+      {
+        title: 'Percentages that add up to 100',
+        body: [
         { word: ['Largest remainder', 'Round everything down. Then give the missing points to the options with the largest rest.'] },
         { play: { id: 'round', title: 'Try it: 33 + 33 + 33', task: 'What comes out for `[2, 2, 2, 1]`? Check the sum.', js: 'function percentages(votes) {\n  const total = votes.reduce((a, b) => a + b, 0);\n  if (!total) return votes.map(() => 0);\n  const exact = votes.map(v => v / total * 100);\n  const down = exact.map(Math.floor);\n  let missing = 100 - down.reduce((a, b) => a + b, 0);\n  exact.map((x, i) => [x - down[i], i]).sort((a, b) => b[0] - a[0])\n    .slice(0, missing).forEach(([, i]) => down[i]++);\n  return down;\n}\nconsole.log([1, 1, 1].map(v => Math.round(v / 3 * 100)));\nconsole.log(percentages([1, 1, 1]));\nconsole.log(percentages([5, 3, 1]));' } },
         { think: { q: 'Is it fair that one of three equal options shows 34?', a: 'It looks odd if the counts are visible beside it. Many polls accept a sum of 99 and stay simple. Mention both possibilities, and choose the simple one unless the interviewer asks. The width of the bar should always use the exact value.' } }
-      ] },
-      { title: 'The results', body: [
+        ]
+      },
+      {
+        title: 'The results',
+        body: [
         'After voting, a list replaces the form. Each row shows text, percentage and a bar.',
         { ordered: ['The bar is decoration. The numbers stand beside it as text, so the bar gets `aria-hidden`.', 'Mark your own choice in words: "Your vote", and not only with a colour.', 'The form disappears together with the focus. So move the focus to the heading of the results.'] },
         { word: ['Idempotent', 'Design the request as "my vote in poll p1 is b" and not as "add one". Sent twice, it has the same result. It also allows changing the vote.'] },
         { think: { q: 'How does the bar grow smoothly?', a: 'With `transform: scaleX(share)`, `transform-origin: left` and a transition. Changing the `width` would make the browser calculate the layout in each frame. For the first appearance, `@starting-style` gives the start value 0.' } }
-      ] }
+        ]
+      },
+      {
+        title: 'Draw the bar well',
+        body: [
+          'A bar with `width: 34%` is quickly written. Three things make the difference between "works" and "good":',
+          { ordered: ['**Do not animate `width`.** It makes the browser calculate the layout at each frame. Take `transform: scaleX(0.34)` with `transform-origin: left`. This only moves a finished picture.', '**A bar of 0 percent** should still be visible as a line. Give the track a colour of its own.', '**Compare with the same scale.** All bars have the same full width. Do not blow up the largest one to 100 percent, unless you say so.'] },
+          { play: { id: 'bar', title: 'Try it: a bar that grows', task: 'Replace `scale` by `width`. You see the same, but look at what has to be done for each frame.', html: "<style>\n  .track { background: #ccc; height: 14px; border-radius: 7px; overflow: hidden; margin-bottom: 10px; }\n  .fill { height: 100%; background: seagreen; transform-origin: left; transform: scaleX(var(--part)); animation: grow 600ms ease-out; }\n  @keyframes grow { from { transform: scaleX(0); } }\n  @media (prefers-reduced-motion: reduce) { .fill { animation: none; } }\n</style>\n<div>Tabs: <b>63%</b> (12 votes)</div><div class=\"track\" aria-hidden=\"true\"><div class=\"fill\" style=\"--part: 0.63\"></div></div>\n<div>Spaces: <b>37%</b> (7 votes)</div><div class=\"track\" aria-hidden=\"true\"><div class=\"fill\" style=\"--part: 0.37\"></div></div>" } },
+          'Show the number of votes as well. "100 %" with one vote is something quite different from "100 %" with a thousand.',
+          "And the order? Leave the options in the order in which they stood in the question. If the list is sorted after voting, everything jumps, and one looks for one's own vote.",
+          { think: { q: 'Should one see the results before voting?', a: 'Better not. People tend to follow the majority, and then the poll measures itself. Offer a link "See results without voting" if necessary.' } }
+        ]
+      }
     ],
     deeper: [
       { title: 'Voting only once', body: [
@@ -95,7 +159,8 @@
       { wrong: 'Increasing `votes` in the data after a click.', right: 'Keep your vote separately and add it while rendering. Then taking it back is one line.' },
       { wrong: 'The same `name` for all polls.', right: '`useId()` for each one.' },
       { wrong: '`votes / total` without thinking of 0.', right: 'Handle the empty poll.' },
-      { wrong: 'Only a coloured bar for the result.', right: 'Percentage and text, the bar in addition.' }
+      { wrong: 'Only a coloured bar for the result.', right: 'Percentage and text, the bar in addition.' },
+      { wrong: 'Adding the own vote although the server has already counted it.', right: 'Let the answer say which vote is included, and only add one if yours is missing.' }
     ],
     say: [
       'I separate server data from local state. The counts come from the server and are never mutated. My own vote is a separate value, and the displayed numbers are derived from both.',
@@ -107,14 +172,17 @@
       ['How would you use `useOptimistic` here?', '`const [vote, setVote] = useOptimistic(myVote)` inside an Action. React shows the optimistic value while the Action runs and drops it by itself afterwards. If it succeeded, I set the real state in the Action, otherwise the old value is back.'],
       ['How do you allow changing the vote?', 'A button "Change vote" sets `myVote` to `null` and keeps `selected`. The request says "my vote is b", so the server replaces the old one.'],
       ['How do you test the failure?', 'I pass an `onVote` that rejects. Then I check that the results are shown first, and that afterwards the form is back with the message and the old choice.'],
-      ['What if there are 50 options?', 'Then it is no longer a poll but a search problem. I would sort the results by votes, show the first ten and offer the rest behind a button.']
+      ['What if there are 50 options?', 'Then it is no longer a poll but a search problem. I would sort the results by votes, show the first ten and offer the rest behind a button.'],
+      ['Why real radio buttons and not `div`?', 'I get the group, the arrow keys, one tab stop, the names for screen readers and sending for free. The look can be changed completely with CSS.'],
+      ['New numbers arrive while my vote is on its way. What do you show?', 'The numbers of the server, plus one only if its answer does not yet contain my vote.']
     ],
     quiz: [
       ['What is stored separately from the server data?', 'My own vote.'],
       ['How is an optimistic vote taken back?', '`setMyVote(null)`.'],
       ['Why `useId` for the radio buttons?', 'So that several polls do not share one group.'],
       ['What is 0 divided by 0 in JavaScript?', '`NaN`.'],
-      ['Where does the focus go after voting?', 'To the heading of the results.']
+      ['Where does the focus go after voting?', 'To the heading of the results.'],
+      ['What does the shared `name` of radio buttons do?', 'It makes them one group: only one can be chosen, and the arrow keys move inside it.']
     ],
     takeaways: [
       'Server data and own vote separately.',

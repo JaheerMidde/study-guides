@@ -26,14 +26,17 @@
       need: 'Everything rests on one property: a promise is settled **once**. All later calls of `resolve` or `reject` are ignored. So nobody has to check who was first.'
     },
     words: [
-      ['Combinator', 'A function that makes one promise out of several.'], ['Settled', 'Fulfilled or rejected. It is final.'], ['Iterable', 'Something that `for...of` can walk through: an array, a `Set`, a generator.'], ['Promise.resolve', 'Turns any value into a promise. A promise is returned as it is.'], ['AggregateError', 'An error that holds a list of errors in its property `errors`.'], ['Timeout', 'A limit in time, after which we stop waiting.'], ['AbortController', 'An object with which you can cancel a request that is running.']
+      ['Combinator', 'A function that makes one promise out of several.'], ['Settled', 'Fulfilled or rejected. It is final.'], ['Iterable', 'Something that `for...of` can walk through: an array, a `Set`, a generator.'], ['Promise.resolve', 'Turns any value into a promise. A promise is returned as it is.'], ['AggregateError', 'An error that holds a list of errors in its property `errors`.'], ['Timeout', 'A limit in time, after which we stop waiting.'], ['AbortController', 'An object with which you can cancel a request that is running.'],
+      ['Unhandled rejection', 'A promise fails, and nobody has registered a handler for it.']
     ],
     big: [
       { table: { title: 'The four combinators', head: ['Function', 'Fulfils when', 'Rejects when', 'Empty list'], rows: [['`all`', 'all are fulfilled', 'the first one rejects', '`[]`, at once'], ['`allSettled`', 'all are settled', 'never', '`[]`, at once'], ['`race`', 'the first settled one is fulfilled', 'the first settled one is rejected', 'waits for ever'], ['`any`', 'the first one is fulfilled', 'all are rejected', 'rejects at once']] } },
       { stepper: 'three' }
     ],
     lesson: [
-      { title: 'race: the first one decides', body: [
+      {
+        title: 'race: the first one decides',
+        body: [
         { word: ['Combinator', 'It creates a new promise and passes the results of the others on to it.'] },
         { word: ['Settled', 'If ten promises call `resolve` of the same new promise, only the first call has an effect.'] },
         { word: ['Promise.resolve', 'The list may also contain normal values such as 5. `Promise.resolve(5)` makes a fulfilled promise out of it, so that `then` exists.'] },
@@ -45,8 +48,11 @@
         ] } },
         { play: { id: 'race', title: 'Try it: race', wait: 500, task: 'Give the second one 10 ms. What is printed? And what if the list is empty?', js: 'const race = iterable => new Promise((resolve, reject) => {\n  for (const item of iterable) Promise.resolve(item).then(resolve, reject);\n});\nconst wait = (ms, value) => new Promise(r => setTimeout(r, ms, value));\nconst fail = (ms, text) => wait(ms).then(() => { throw new Error(text); });\n\nrace([wait(60, \'slow\'), wait(20, \'fast\')]).then(v => console.log(v));\nrace([wait(60, \'slow\'), fail(20, \'broken\')]).catch(e => console.log(e.message));\nrace([wait(20, \'later\'), 5]).then(v => console.log(v));' } },
         { think: { q: 'Why `then(resolve, reject)` and not `then(resolve).catch(reject)`?', a: 'Both work here. The first form registers both callbacks on the same promise, so a rejection arrives one microtask earlier. In a race of promises that are already settled, this can decide the winner. The built-in version uses the first form.' } }
-      ] },
-      { title: 'race for a timeout', body: [
+        ]
+      },
+      {
+        title: 'race for a timeout',
+        body: [
         { word: ['Timeout', 'A `fetch` has no limit of its own. If the server never answers, the page waits for minutes.'] },
         { play: { id: 'time', title: 'Try it: withTimeout', wait: 500, task: 'Raise the limit to 200 ms. Which line changes?', js: 'const wait = (ms, value) => new Promise(r => setTimeout(r, ms, value));\n\nfunction withTimeout(promise, ms) {\n  let timer;\n  const limit = new Promise((_, reject) => {\n    timer = setTimeout(() => reject(new Error(\'timeout after \' + ms + \' ms\')), ms);\n  });\n  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));\n}\n\nwithTimeout(wait(20, \'data\'), 50).then(v => console.log(v));\nwithTimeout(wait(100, \'data\'), 50).catch(e => console.log(e.message));' } },
         { word: ['AbortController', 'The loser of a race is **not** stopped. The request goes on, and its answer is thrown away. To really cancel it, give `fetch` a signal.'] },
@@ -56,23 +62,72 @@
           ['});', 'No race and no timer of your own are needed.']
         ] } },
         { think: { q: 'Why clear the timer, if its rejection has no effect any more?', a: 'It would go on running and keep its closure in memory until it fires. In a test or in a Node script, an open timer also keeps the process alive. Cleaning up what you have started is a good habit.' } }
-      ] },
-      { title: 'any: the first success', body: [
+        ]
+      },
+      {
+        title: 'Who is still running?',
+        body: [
+          'A frequent wrong idea: "`race` stops the losers." It does not. Look at what is still going on after the race has been decided:',
+          { play: { id: 'losers', title: 'Try it: the race is over, the work is not', task: 'Pass on a signal and check it before "downloaded". What changes?', js: "const download = (name, ms) => new Promise(resolve => setTimeout(() => { console.log('   ', name, 'downloaded, although', ms > 20 ? 'nobody needs it' : 'it was the first'); resolve(name); }, ms));\n(async () => {\n  const winner = await Promise.race([download('small.jpg', 10), download('large.jpg', 40)]);\n  console.log('winner:', winner);\n})();" } },
+          'The large picture is still loaded completely. On a phone this costs data and battery. If you want to stop the losers, you have to do it yourself:',
+          { lines: { title: 'Stop the others', lang: 'js', rows: [
+            ['async function first(urls) {', 'Several addresses with the same file.'],
+            ['  const controller = new AbortController();', 'One controller for all of them.'],
+            ['  try {', 'So that `finally` runs in any case.'],
+            ['    return await Promise.any(urls.map(async url => {', '`any`: the first **success**.'],
+            ['      const response = await fetch(url, { signal: controller.signal });', 'Each request gets the signal.'],
+            ["      if (!response.ok) throw new Error(url + ': ' + response.status);", 'A 404 is no failure for `fetch`. So turn it into one ourselves.'],
+            ['      return response.blob();', 'Read the content completely, before the others are stopped.'],
+            ['    }));', 'The end of `return await Promise.any(urls.map(async ur …`.'],
+            ['  } finally { controller.abort(); }', 'Stop everything that is still running. The winner is already finished.'],
+            ['}', 'The end of `async function first(urls)`.']
+          ] } },
+          'Look at the line with `return response.blob()`. Suppose you stopped the others as soon as the **headers** had arrived. Then you would also cut off the winner in the middle of its content. So the reading has to be part of the race.',
+          { word: ['Unhandled rejection', 'The stopped requests reject with an `AbortError`. Does the console complain now? No: `any` has registered a handler on each of its promises. It just does nothing with the late ones.'] },
+          { think: { q: 'Why the check `if (!response.ok)`?', a: '`fetch` only rejects if there was no answer at all. A quick 500 would otherwise win the race against a slower, correct answer.' } }
+        ]
+      },
+      {
+        title: 'any: the first success',
+        body: [
         '`any` ignores failures as long as there is hope. Only when **all** have failed does it reject. So we have to count.',
         { word: ['AggregateError', 'It carries all reasons: `error.errors` is an array in the order of the **list**, not in the order in which they failed.'] },
         { play: { id: 'any', title: 'Try it: any', wait: 500, task: 'Why does the third call reject at once?', js: 'function any(iterable) {\n  return new Promise((resolve, reject) => {\n    const items = [...iterable];\n    const errors = new Array(items.length);\n    let left = items.length;\n    const giveUp = () => reject(new AggregateError(errors, \'All promises were rejected\'));\n    if (left === 0) return giveUp();\n    items.forEach((item, i) => {\n      Promise.resolve(item).then(resolve, error => {\n        errors[i] = error;\n        if (--left === 0) giveUp();\n      });\n    });\n  });\n}\nconst wait = (ms, value) => new Promise(r => setTimeout(r, ms, value));\nconst fail = (ms, text) => wait(ms).then(() => { throw text; });\n\nany([fail(10, \'x\'), wait(40, \'good\'), wait(80, \'late\')]).then(v => console.log(v));\nany([fail(60, \'first\'), fail(20, \'second\')]).catch(e => console.log(e.name, e.errors));\nany([]).catch(e => console.log(e.errors.length));' } },
         { think: { q: 'Why store with `errors[i]` and not with `errors.push`?', a: '`push` would sort the reasons by time. With the index, each reason stands at the place of its promise. So the caller can say which server gave which error. `Promise.all` does the same with its values.' } }
-      ] },
-      { title: 'Which one do I take?', body: [
+        ]
+      },
+      {
+        title: 'Now all four, with one idea',
+        body: [
+          'Interviewers like to go on: "And `all`? And `allSettled`?" You do not have to learn four functions. They are one function with different answers to two questions: **When am I finished? What do I collect?**',
+          { table: { title: 'Two questions', head: ['Function', 'On success of one', 'On failure of one'], rows: [
+            ['`all`', 'store, finished when all are there', '**finished**: reject'],
+            ['`allSettled`', 'store, finished when all are there', 'store as well, the same counter'],
+            ['`any`', '**finished**: resolve', 'store, finished when all have failed'],
+            ['`race`', '**finished**', '**finished**']
+          ] } },
+          { play: { id: 'four', title: 'Try it: one frame for all', task: 'Write `all` with `any`, by exchanging success and failure. Which argument would you swap?', js: "function combine(list, { onValue, onError, whenEmpty }) {\n  return new Promise((resolve, reject) => {\n    const items = [...list], store = new Array(items.length);\n    let open = items.length;\n    if (!open) return whenEmpty(resolve, reject);\n    const keep = (i, v, done) => { store[i] = v; if (--open === 0) done(store); };\n    items.forEach((p, i) => Promise.resolve(p).then(v => onValue({ i, v, keep, resolve, reject }), e => onError({ i, e, keep, resolve, reject })));\n  });\n}\nconst all = l => combine(l, { onValue: ({ i, v, keep, resolve }) => keep(i, v, resolve), onError: ({ e, reject }) => reject(e), whenEmpty: r => r([]) });\nconst any = l => combine(l, { onValue: ({ v, resolve }) => resolve(v), onError: ({ i, e, keep, reject }) => keep(i, e, s => reject(new AggregateError(s, 'all failed'))), whenEmpty: (_, r) => r(new AggregateError([], 'empty')) });\nconst no = m => Promise.reject(new Error(m));\n(async () => {\n  console.log('all ', await all([1, Promise.resolve(2)]));\n  console.log('all ', await all([1, no('x')]).catch(e => 'rejected: ' + e.message));\n  console.log('any ', await any([no('x'), 2]));\n  console.log('any ', await any([no('x'), no('y')]).catch(e => e.errors.map(x => x.message)));\n})();" } },
+          'You see it best in the table: `all` and `any` are mirror images. What is "success" for one is "failure" for the other. If you know this, you only have to remember one of them.',
+          'In the interview, write them separately all the same. The common frame is clever, but harder to read. Mention it in one sentence.',
+          { think: { q: 'What must `allSettled` return for each item?', a: "An object: `{ status: 'fulfilled', value }` or `{ status: 'rejected', reason }`. So the caller sees for each one how it went." } }
+        ]
+      },
+      {
+        title: 'Which one do I take?',
+        body: [
         { figure: 'choose' },
         { table: { title: 'Typical cases', head: ['Case', 'Choice'], rows: [['Load user, orders and settings, and show the page when all are there', '`all`'], ['Load six independent widgets, and show an error in the ones that failed', '`allSettled`'], ['The same file lies on three servers', '`any`'], ['Stop waiting after five seconds', '`race`, or better `AbortSignal.timeout`']] } },
         { think: { q: 'Somebody uses `race` to ask three servers for the same file. What is wrong?', a: 'If the fastest answer is an error, `race` rejects, although two good servers are still working. A broken server often fails very quickly, so this is not a rare case. `any` is right here.' } }
-      ] },
-      { title: 'Every list, and no list', body: [
+        ]
+      },
+      {
+        title: 'Every list, and no list',
+        body: [
         { word: ['Iterable', 'The built-in functions accept any iterable, not only arrays. So `iterable.length` is a mistake: a `Set` or a generator has none.'] },
         'For `any` we therefore first copy with `[...iterable]`. For `race`, `for...of` is enough.',
         { think: { q: 'Why does `race([])` never settle? Is that a mistake?', a: 'No, the specification says so. Nobody is there who could be first. The practical result is an `await` that never ends. So check for an empty list before you call it, if the list comes from outside.' } }
-      ] }
+        ]
+      }
     ],
     deeper: [
       { title: 'What happens to late rejections?', body: [
@@ -97,7 +152,8 @@
       { wrong: 'A variable `done` to remember the winner.', right: 'Not needed. A promise ignores every call after the first one.' },
       { wrong: '`await` in the loop over the list.', right: 'Register all handlers at once. With `await`, you would wait for them one after another.' },
       { wrong: '`race` for several servers with the same file.', right: '`any`, because a quick error must not win.' },
-      { wrong: 'Thinking that the losers are cancelled.', right: 'They go on. Cancel them with an `AbortController`.' }
+      { wrong: 'Thinking that the losers are cancelled.', right: 'They go on. Cancel them with an `AbortController`.' },
+      { wrong: 'Believing that `race` or `any` stops the other promises.', right: 'They go on running. Pass on an `AbortSignal` and abort when the winner is known.' }
     ],
     say: [
       'Both rely on the fact that a promise settles only once. For race I pass resolve and reject to every item, and the first call wins.',
@@ -109,7 +165,9 @@
       ['How would you write `Promise.all` with the same pattern?', 'I store each value at its index and count down the fulfilled ones. At zero I resolve with the array. Any rejection calls `reject` directly. For an empty list I resolve at once.'],
       ['Which HTTP errors reject a `fetch`?', 'None. A status of 404 or 500 fulfils the promise. Only network errors and an abort reject it. So before I use `any` with servers, I must throw for `!response.ok`.'],
       ['How do you limit the number of requests at the same time?', 'With a promise pool: a fixed number of workers takes the next task as soon as one is finished. The combinators start nothing, they only wait for what is already running.'],
-      ['What would you do in the interface after a timeout?', 'Show that it takes longer than expected and offer a way to try again. For a safe request such as a GET, one automatic retry is fine. For a payment I would never retry without an idempotency key.']
+      ['What would you do in the interface after a timeout?', 'Show that it takes longer than expected and offer a way to try again. For a safe request such as a GET, one automatic retry is fine. For a payment I would never retry without an idempotency key.'],
+      ['Does `race` cancel the losers?', 'No. Only the result is decided. For requests I pass on a signal and abort it after the winner has been read completely.'],
+      ['How are `all` and `any` related?', 'They are mirror images: `all` ends at the first failure and collects successes, `any` ends at the first success and collects failures.']
     ],
     quiz: [
       ['`race([fail(10), ok(20)])`. What is the result?', 'It rejects, because the failure settles first.'],
@@ -117,7 +175,8 @@
       ['In which order are the errors in an `AggregateError`?', 'In the order of the list.'],
       ['What does `race([])` do?', 'It stays pending for ever.'],
       ['Does the loser of a race stop?', 'No. It needs an abort signal.'],
-      ['Why `[...iterable]` in `any`?', 'We need the number of items, and not every iterable has a `length`.']
+      ['Why `[...iterable]` in `any`?', 'We need the number of items, and not every iterable has a `length`.'],
+      ['Does `fetch` reject with a status of 500?', 'No, only if no answer came at all. So check `response.ok` yourself.']
     ],
     takeaways: [
       'A promise settles once. That is the whole trick.',

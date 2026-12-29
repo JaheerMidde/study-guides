@@ -26,7 +26,9 @@
       need: 'Ask the recruiter for the rules in writing. They differ a lot: some companies expect AI, many forbid it unless they say otherwise, and a few change it from round to round. Using it secretly is a reason for rejection.'
     },
     words: [
-      ['Prompt', 'The text with which you give the assistant a task.'], ['Context', 'What the assistant knows about your code: the files and texts that you have given it.'], ['Acceptance criteria', 'A list of checks that decide whether something is finished.'], ['Hallucination', 'Something the model invents, such as a function that does not exist, and presents as a fact.'], ['Diff', 'The view of what a change adds and removes.'], ['Verification', 'Checking by running and testing that code does what it should.']
+      ['Prompt', 'The text with which you give the assistant a task.'], ['Context', 'What the assistant knows about your code: the files and texts that you have given it.'], ['Acceptance criteria', 'A list of checks that decide whether something is finished.'], ['Hallucination', 'Something the model invents, such as a function that does not exist, and presents as a fact.'], ['Diff', 'The view of what a change adds and removes.'], ['Verification', 'Checking by running and testing that code does what it should.'],
+      ['Edge case', 'An unusual input at which code often breaks, for example an empty list.'],
+      ['Debugging', 'Finding out step by step why something does not work.']
     ],
     big: [
       { figure: 'who' },
@@ -34,13 +36,36 @@
       'These points come from what companies such as Canva have published, and from reports about rounds at Meta and Google. Nobody publishes an exact scoring sheet, so treat the table as a guide and not as a rule.'
     ],
     lesson: [
-      { title: 'Before the first prompt', body: [
+      {
+        title: 'Before the first prompt',
+        body: [
         'The tasks are built so that one prompt does not solve them. "Build a booking tool for meeting rooms" leaves out nearly everything.',
         { word: ['Acceptance criteria', 'Write them as short sentences: "Two bookings must not overlap." "9 to 10 and 10 to 11 is allowed."'] },
         { ordered: ['Ask three questions: who uses it, what is the most important case, what may be left out?', 'Write the data on a piece of paper: which objects, which states?', 'Divide it: overlap check, list, form, saving.', 'Say in which order you build, and what you hand over.'] },
         { think: { q: 'Why is this part so important, although no code is written?', a: 'It is the part that the assistant cannot do for you. If you give it an unclear task, it silently makes decisions. You find them only later, perhaps when the interviewer asks "Why can one book in the past?".' } }
-      ] },
-      { title: 'Small tasks for the assistant', body: [
+        ]
+      },
+      {
+        title: 'One task from the beginning to the end',
+        body: [
+          'Let us go through a real task: "Build a booking tool for meeting rooms. You have 60 minutes and may use AI." What do you say and do in the first ten minutes?',
+          { lines: { title: 'Your side of the conversation', lang: 'text', rows: [
+            ['"Before I start: is it for one room or several? Can people edit bookings, or only add and delete?"', 'Two questions that change the data. Not ten questions about colours.'],
+            ['"Then I will do this: list the bookings of a day, add one, refuse it if it overlaps. Editing only if there is time."', 'The scope, said aloud. Now the interviewer can correct you.'],
+            ['"A booking has a room, a start and an end. I store times as minutes since midnight, so comparing is easy."', "The most important decision. It is yours, not the assistant's."],
+            ['"The overlap check is the heart. I will write it myself, with test cases. The form I will let the assistant build."', 'Says who does what, and why.'],
+            ['"First the check, then the list, then the form. After each step I run it."', 'The order. The risky thing first.']
+          ] } },
+          'Then comes the first prompt, and not earlier. You notice how small it is now, because you have already made all the decisions.',
+          { play: { id: 'overlap', title: 'Try it: the heart, by hand', task: 'Two bookings: 9:00 to 10:00 and 10:00 to 11:00. Why must this be allowed?', js: "const overlaps = (a, b) => a.room === b.room && a.start < b.end && b.start < a.end;\nconst t = (h, m = 0) => h * 60 + m;\nconst taken = { room: 'A', start: t(9), end: t(10) };\nconst cases = [\n  ['directly afterwards', { room: 'A', start: t(10), end: t(11) }, false],\n  ['one minute too early', { room: 'A', start: t(9, 59), end: t(11) }, true],\n  ['completely inside', { room: 'A', start: t(9, 15), end: t(9, 45) }, true],\n  ['surrounds it', { room: 'A', start: t(8), end: t(12) }, true],\n  ['another room', { room: 'B', start: t(9), end: t(10) }, false],\n];\nfor (const [name, booking, want] of cases) console.log(overlaps(taken, booking) === want ? 'ok   ' : 'WRONG', name);" } },
+          { word: ['Edge case', 'An input at the border of what is allowed: directly afterwards, one minute too early, surrounding. Mistakes nearly always sit there, in generated code too.'] },
+          'With this table in your hand you can judge any code that the assistant writes. You no longer have to trust it.',
+          { think: { q: 'The interviewer does not react to your plan. Do you go on?', a: 'Ask once: "Does this fit what you expect, or is another part more important to you?" Then go on. Silence is often just writing.' } }
+        ]
+      },
+      {
+        title: 'Small tasks for the assistant',
+        body: [
         { word: ['Prompt', 'A good one contains the signature, the rules, one or two examples, and what must not be used.'] },
         { word: ['Context', 'Give the types and the function that will call it. Without them, the assistant invents names that do not fit.'] },
         { lines: { title: 'A prompt that leaves little open', lang: 'text', rows: [
@@ -50,24 +75,52 @@
           ['No libraries. Then five test cases as a table.', 'The limits, and something for checking.']
         ] } },
         { think: { q: 'Which parts do you better write yourself?', a: 'The heart: the state and the rules that you have to explain. Typing them yourself shows your thinking and is often as quick as a prompt. Hand over what is clear and laborious: test data, a table of cases, CSS for a grid, a formatting function.' } }
-      ] },
-      { title: 'Read before you accept', body: [
+        ]
+      },
+      {
+        title: 'Read before you accept',
+        body: [
         { word: ['Diff', 'Look at every changed line. If the assistant has changed something that you did not ask for, take it back.'] },
         { word: ['Hallucination', 'It is most dangerous where it sounds plausible: an option that does not exist, an old version of a library.'] },
         { play: { id: 'review', title: 'Try it: review generated code', task: 'This is a typical answer. It looks fine. Find the two cases in which it is wrong, and repair it.', js: '// "Returns true if the two bookings overlap"\nfunction overlaps(a, b) {\n  return (a.start >= b.start && a.start <= b.end) || (a.end >= b.start && a.end <= b.end);\n}\nconst nine = { start: 540, end: 600 }, ten = { start: 600, end: 660 };\nconst long = { start: 480, end: 720 };\nconsole.log(\'9-10 and 10-11:\', overlaps(nine, ten), \'expected false\');\nconsole.log(\'8-12 and 9-10:\', overlaps(long, nine), \'expected true\');', solution: '// Two intervals overlap if each one starts before the other one ends.\nfunction overlaps(a, b) {\n  return a.start < b.end && b.start < a.end;\n}\nconst nine = { start: 540, end: 600 }, ten = { start: 600, end: 660 };\nconst long = { start: 480, end: 720 };\nconsole.log(\'9-10 and 10-11:\', overlaps(nine, ten), \'expected false\');\nconsole.log(\'8-12 and 9-10:\', overlaps(long, nine), \'expected true\');' } },
         { think: { q: 'How could you find both mistakes without running the code?', a: 'By going through the possible positions of two intervals: before, touching, partly over each other, one inside the other. Four sketches take one minute. The generated code forgot "one contains the other", which is a classic. Whoever knows the cases needs no luck.' } }
-      ] },
-      { title: 'Check it by running it', body: [
+        ]
+      },
+      {
+        title: 'Check it by running it',
+        body: [
         { word: ['Verification', 'Say what you expect **before** you press Run. Otherwise everybody believes whatever appears.'] },
         { play: { id: 'verify', title: 'Try it: a table of cases', task: 'Add two cases that a tester would think of: the same booking twice, and a booking of zero length.', js: 'const overlaps = (a, b) => a[0] < b[1] && b[0] < a[1];\nconst cases = [\n  [\'before\',   [540, 600], [660, 720], false],\n  [\'touching\', [540, 600], [600, 660], false],\n  [\'partly\',   [540, 630], [600, 660], true],\n  [\'inside\',   [480, 720], [540, 600], true]\n];\nfor (const [name, a, b, want] of cases) {\n  const got = overlaps(a, b), back = overlaps(b, a);\n  console.log(name.padEnd(9), got === want && back === want ? \'ok\' : \'WRONG\');\n}' } },
         { stepper: 'loop' },
         { think: { q: 'The assistant wrote both the function and its tests. Is that enough?', a: 'No. If it has misunderstood the rule, both contain the same misunderstanding, and everything is green. The expected values must come from you or from the acceptance criteria. Letting it write the frame of the test is fine.' } }
-      ] },
-      { title: 'What generated frontend code often gets wrong', body: [
+        ]
+      },
+      {
+        title: 'When the generated code does not work',
+        body: [
+          'It happens in every round: you run it, and the page stays empty. Many people now write "It does not work, repair it" to the assistant. It guesses, changes ten lines, and three rounds later nobody understands the code any more. Do this instead:',
+          { ordered: ['**Read the error message aloud**, the first line and the place in your own code.', '**Say your guess** before you look: "I think `bookings` is still empty when it is drawn."', '**Check exactly this**, with one `console.log` or a breakpoint.', '**Only now** decide: repair it yourself in one line, or give the assistant a precise order.'] },
+          { word: ['Debugging', 'Halve the problem at each step. Is the data there? Yes: then the mistake is in the drawing. No: then in the loading. After three questions you usually stand in front of the right line.'] },
+          { table: { title: 'Two prompts for the same mistake', head: ['Prompt', 'What happens'], rows: [
+            ['"The list is empty, fix it."', 'the assistant guesses and rebuilds half of the file'],
+            ['"`load()` returns a promise, but line 12 uses it like an array. Change only line 12 so that it waits."', 'one line changes, and you know why']
+          ] } },
+          { play: { id: 'halve', title: 'Try it: find it in three questions', task: 'Repair the mistake in one place. Then say which question found it.', js: "const api = { list: async () => ({ items: [{ start: 540, end: 600 }] }) };\nasync function show() {\n  const data = await api.list();\n  console.log('1. did data arrive?     ', data !== undefined);\n  console.log('2. does it have entries?', data.length > 0, '<- here! It is', JSON.stringify(data).slice(0, 40));\n  const rows = Array.isArray(data) ? data : [];\n  console.log('3. what is drawn?       ', rows.length, 'rows');\n}\nshow();" } },
+          'The interviewer watches this part most closely. Finding a mistake calmly shows more than ten features. And if the assistant has gone wrong twice, take over: "I will write this part myself now." Nobody will think less of you.',
+          'Commit whenever something works. Then you can throw away a bad change with one command, instead of talking the assistant into undoing it.',
+          { think: { q: 'The assistant suggests replacing the library because of the error. What do you do?', a: 'First understand the error. Replacing something is hardly ever the answer to an unknown cause, and it costs the time you need for the rest.' } }
+        ]
+      },
+      {
+        title: 'What generated frontend code often gets wrong',
+        body: [
         { table: { title: 'Your checklist', head: ['Look for', 'Typical sign'], rows: [['Effects that are not needed', '`useEffect` that calculates a state from another one'], ['Missing cleanup', 'timer, listener or request without a `return`'], ['Races', '`await` and then `setState` without checking whether it is still current'], ['Accessibility', '`div` with `onClick`, field without a label'], ['Empty, loading, error', 'only the good case is there'], ['Old patterns', '`forwardRef`, `defaultProps`, old names of a library'], ['Too much', 'a new package for ten lines, five files for one button'], ['Security', '`dangerouslySetInnerHTML`, a key in the code']] } },
         { think: { q: 'You see a `useEffect` that filters a list and stores the result in a second state. What do you say?', a: '"This can be calculated while rendering. The effect causes a second render and a moment with an old list." Then change it yourself. A correction with a reason is worth more in this round than code that was right from the start.' } }
-      ] },
-      { title: 'Talk while it works', body: [
+        ]
+      },
+      {
+        title: 'Talk while it works',
+        body: [
         'While the assistant is writing, there is silence. Use it: say what you expect, or prepare the next part.',
         { lines: { title: 'Sentences that show control', lang: 'text', rows: [
           ['"I let it write the test table, because the rules are clear."', 'Why this part.'],
@@ -76,7 +129,8 @@
           ['"I do not know this function. I look it up first."', 'You do not trust blindly.']
         ] } },
         { think: { q: 'The interviewer points at a line and asks what it does. You are not sure. What now?', a: 'Do not guess. "I took this over and have not checked it. Let me look." Then read it, and simplify it if you still would not write it yourself. From now on, accept only what you can explain. One such moment is not bad, a second one is.' } }
-      ] }
+        ]
+      }
     ],
     deeper: [
       { title: 'Three kinds of rounds', body: [
@@ -102,7 +156,8 @@
       { wrong: 'Accepting code that you cannot explain.', right: 'Read it, simplify it, or throw it away.' },
       { wrong: 'Letting the assistant invent both code and expected results.', right: 'The expected values come from you.' },
       { wrong: 'Not using it at all, although it is expected.', right: 'Hand over clear routine parts, and say why.' },
-      { wrong: 'Using it secretly where it is not allowed.', right: 'Ask for the rules, and keep to them.' }
+      { wrong: 'Using it secretly where it is not allowed.', right: 'Ask for the rules, and keep to them.' },
+      { wrong: 'Writing "it does not work, fix it" to the assistant.', right: 'Find the place yourself first. Then give a precise order for one line.' }
     ],
     say: [
       'Before I use the assistant, I clarify the requirements and write down the data model and acceptance criteria. Those decisions are mine.',
@@ -114,14 +169,17 @@
       ['How do you use AI in your daily work?', 'Give one honest, concrete example: what you hand over, how you check it, and one case in which it was wrong and you noticed it. General praise says nothing.'],
       ['How do you make sure that a team does not lose quality?', 'The person who opens the pull request is responsible for every line, whoever wrote it. Small pull requests, tests with values from the requirements, and lint rules help more than any ban.'],
       ['When is the assistant slower than you?', 'When the task is unclear, when it needs much knowledge of the project, or when it is ten lines long. Describing it then takes longer than writing it.'],
-      ['What if the assistant is not available in the round?', 'I go on as before. My plan and the core do not depend on it. That is also why I write them first.']
+      ['What if the assistant is not available in the round?', 'I go on as before. My plan and the core do not depend on it. That is also why I write them first.'],
+      ['The generated code does not work. How do you go on?', 'I read the message, say my guess, and check it with one log. When I know the place, I repair it or give a precise order. After two failed attempts I write it myself.'],
+      ['Which part would you not hand over?', 'The core rule, here the overlap check, and the shape of the data. Everything else depends on them, and I have to be able to explain them.']
     ],
     quiz: [
       ['What do you ask the recruiter first?', 'Whether AI is allowed, which tool, and in which round.'],
       ['Where do the expected values of a test come from?', 'From you, that is from the requirements.'],
       ['Which part should you write by hand?', 'State and core rules.'],
       ['When do two intervals overlap?', 'If each one starts before the other one ends.'],
-      ['What do you do with code that you cannot explain?', 'Read and simplify it, or leave it out.']
+      ['What do you do with code that you cannot explain?', 'Read and simplify it, or leave it out.'],
+      ['Which two comparisons does an overlap check need?', '`a.start < b.end` and `b.start < a.end`, with the end not included.']
     ],
     takeaways: [
       'Rules first: is it allowed?',

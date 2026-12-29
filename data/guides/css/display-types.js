@@ -25,46 +25,100 @@
       need: '`display` answers two questions at once. How does this element behave among its **neighbours**? And how are its **children** arranged? Always ask both.'
     },
     words: [
-      ['Normal flow', 'How the browser arranges elements if you say nothing else: blocks from top to bottom, text in lines.'], ['Block', 'Takes a line of its own and, without a width, the whole available width.'], ['Inline', 'Flows in a line like a word. It has no width and no height of its own.'], ['Inline-block', 'Stands in a line like a word, but has a box with width and height.'], ['Line box', 'The invisible rectangle around one line of text.'], ['Outer and inner display type', 'Outside: block or inline. Inside: how the children are arranged, for example `flow`, `flex` or `grid`.'], ['Accessibility tree', 'What the browser tells a screen reader about the page.']
+      ['Normal flow', 'How the browser arranges elements if you say nothing else: blocks from top to bottom, text in lines.'], ['Block', 'Takes a line of its own and, without a width, the whole available width.'], ['Inline', 'Flows in a line like a word. It has no width and no height of its own.'], ['Inline-block', 'Stands in a line like a word, but has a box with width and height.'], ['Line box', 'The invisible rectangle around one line of text.'], ['Outer and inner display type', 'Outside: block or inline. Inside: how the children are arranged, for example `flow`, `flex` or `grid`.'], ['Accessibility tree', 'What the browser tells a screen reader about the page.'],
+      ['Anonymous box', 'A box that the browser adds itself, for example around loose text.'],
+      ['Baseline', 'The line on which letters stand. Inline elements are lined up on it.']
     ],
     big: [
       { figure: 'three' },
       { table: { title: 'The three classic values', head: ['', 'block', 'inline', 'inline-block'], rows: [['Starts a new line', 'yes', 'no', 'no'], ['`width` and `height`', 'work', 'are ignored', 'work'], ['Margin and padding above and below', 'push others away', 'push nobody away', 'push others away'], ['Examples', '`div`, `p`, `h1`, `ul`', '`span`, `a`, `strong`', '`button`, by default']] } }
     ],
     lesson: [
-      { title: 'Block', body: [
+      {
+        title: 'Block',
+        body: [
         { word: ['Normal flow', 'Without any layout CSS, a page is already readable. That is the normal flow.'] },
         { word: ['Block', 'It fills the width of its parent. So two blocks never stand side by side, even if both are narrow.'] },
         { play: { id: 'block', title: 'Try it: narrow, and still alone', task: 'Change `display` of `.a` to `inline-block`, and do the same for `.b`.', html: '<style>\n  .a, .b { background: #dbeafe; border: 1px solid #1d4ed8; padding: 8px; }\n  .a { width: 80px; }\n  .b { width: 80px; }\n</style>\n<div class="a">one</div>\n<div class="b">two</div>' } },
         { think: { q: 'Do you need `width: 100%` for a block?', a: 'No, and it can do harm. `auto` means: take the available width **including** padding and border. With `width: 100%` and `box-sizing: content-box`, padding and border are added, and the element sticks out of its parent.' } }
-      ] },
-      { title: 'Inline', body: [
+        ]
+      },
+      {
+        title: 'Inline',
+        body: [
         { word: ['Inline', 'It belongs to the text. A long link breaks over two lines and then consists of two pieces. What should its "width" be? That is why the browser ignores it.'] },
         { word: ['Line box', 'Its height comes from the `line-height`. Padding of an inline element is painted above and below, but it does not change the height of the line.'] },
         { play: { id: 'inline', title: 'Try it: padding that covers the neighbours', task: 'Why does the yellow colour cover the line above? Repair it with `inline-block`.', html: '<style>\n  p { width: 220px; line-height: 1.5; }\n  span { background: #fde68a; padding: 14px 6px; width: 300px; height: 80px; margin: 30px 4px; }\n</style>\n<p>This is a line of text, and here is <span>a span with padding</span> in the middle of the paragraph.</p>' } },
         { think: { q: 'Which three declarations of the span have no effect on the layout?', a: '`width` and `height` are ignored. The margin of 30px above and below also has no effect, while the 4px on the left and right do. The padding is visible, but it pushes nobody away vertically.' } }
-      ] },
-      { title: 'Inline-block, and the strange gap', body: [
+        ]
+      },
+      {
+        title: 'Inline-block, and the strange gap',
+        body: [
         { word: ['Inline-block', 'From outside it is one large word. From inside it is a block. It does not break over two lines.'] },
         { play: { id: 'gap', title: 'Try it: where does the gap come from?', task: 'Remove the line break between the two `<i>` in the HTML. Then try `display: flex` on the `div` instead.', html: '<style>\n  div { width: 200px; border: 1px solid #999; font-size: 16px; }\n  i { display: inline-block; width: 50%; box-sizing: border-box; background: #bbf7d0; border: 1px solid #15803d; }\n</style>\n<div>\n  <i>one</i>\n  <i>two</i>\n</div>' } },
         { think: { q: 'Why do two boxes with 50% each not fit into one line?', a: 'The line break in the HTML counts as a space, as it does between two words. This space is about 4px wide, so the sum is more than 100%. It is one reason why Flexbox replaced this technique: between flex items, white space has no effect.' } }
-      ] },
-      { title: 'Outside and inside', body: [
+        ]
+      },
+      {
+        title: 'The gap under a picture',
+        body: [
+          'Another classic: you put a picture into a box, and below it there are four or five pixels of nothing. No margin, no padding. Where does it come from?',
+          { word: ['Baseline', 'Letters stand on an invisible line. Some of them, such as g and p, reach below it. An `<img>` is **inline**, so it stands on this line like a large letter. The place for the lower parts of the letters stays free below it.'] },
+          { play: { id: 'picture', title: 'Try it: the gap below', task: 'Try each of the three solutions on the picture: `display: block`, `vertical-align: bottom`, or `line-height: 0` on the box.', html: "<style>\n  .box { background: gold; width: 160px; }\n  .box img { width: 160px; height: 60px; background: seagreen; }\n</style>\n<div class=\"box\"><img alt=\"\"></div>\n<p>The yellow strip below the picture is the space for g, p and y.</p>" } },
+          'The usual solution is `img { display: block; }`. Many projects have this line in their basic CSS. The picture is then no longer part of a line, so there is no baseline.',
+          'If the picture should stay in a line of text, for example a small icon, use `vertical-align: middle`. Or better: make the parent a flex container with `align-items: center`.',
+          { table: { title: 'Two gaps, two reasons', head: ['Gap', 'Reason', 'Solution'], rows: [
+            ['**between** two inline-blocks', 'the line break in the HTML becomes a space', 'flex with `gap`'],
+            ['**below** a picture', 'room for g, p and y', '`display: block`']
+          ] } },
+          { think: { q: 'Why does `vertical-align: middle` do nothing on a `<div>`?', a: 'It only works for inline elements and table cells, that is, for things that stand in a line. For a block use flex or grid.' } }
+        ]
+      },
+      {
+        title: 'Outside and inside',
+        body: [
         { word: ['Outer and inner display type', '`display: flex` is short for `display: block flex`. Outside it is a block, inside its children are flex items.'] },
         { table: { title: 'The short form and what it means', head: ['You write', 'Outside', 'Inside'], rows: [['`block`', 'block', 'normal flow'], ['`inline`', 'inline', 'normal flow'], ['`inline-block`', 'inline', 'a separate flow (`flow-root`)'], ['`flex`', 'block', 'flex'], ['`inline-flex`', 'inline', 'flex'], ['`grid`', 'block', 'grid']] } },
         { think: { q: 'A `<span>` is a child of a flex container. Does `width` work on it?', a: 'Yes. Children of a flex or grid container become blocks from outside, whatever they were before. In the DevTools you see `display: block` as the computed value. The same happens with `position: absolute` and with `float`.' } }
-      ] },
-      { title: 'Hiding', body: [
+        ]
+      },
+      {
+        title: 'What happens when a block is inside a span?',
+        body: [
+          '`<span>Hello <div>World</div></span>`: is this allowed? The HTML rules say no, but the browser shows it anyway. What does it do?',
+          { word: ['Anonymous box', 'The browser needs clean lines and blocks. So it breaks the span into pieces and puts invisible boxes around the loose text. You cannot select these boxes in CSS.'] },
+          { play: { id: 'anon', title: 'Try it: one element, three pieces', task: 'Give the span `display: block`. How many borders do you see now?', html: "<style>\n  span { border: 2px solid crimson; }\n  div { background: #8ecae6; }\n</style>\n<span>Hello <div>World, I am a block</div> and more text</span>" } },
+          'You see the border torn apart: the span has two pieces, and the block stands between them without a border on the sides. If you ever see such a broken frame, look for a block inside an inline element.',
+          'You see the same in flex. Loose text directly in a flex container becomes an item of its own, although there is no element around it. That is why `gap` also works between an icon and text.',
+          'And a rule for HTML: `<p>` may not contain a `<div>`. Here the browser is even stricter. It **closes** the paragraph before the div. The tree in the developer tools then looks different from your file. In React this leads to a warning about invalid nesting, and to a hydration mismatch.',
+          { table: { title: 'Which `display` for which need?', head: ['You want …', 'Take'], rows: [
+            ['a whole row for itself', '`block`'],
+            ['part of a sentence', '`inline`'],
+            ['a button or a label with padding within a text', '`inline-block`, or `inline-flex` if there is an icon in it'],
+            ['children side by side or one below the other with even distances', '`flex`'],
+            ['rows **and** columns', '`grid`']
+          ] } },
+          { think: { q: 'A link should be a large click area with padding above and below. What do you set?', a: '`inline-block`, or `block` in a menu. With `inline` the padding is painted, but it does not push the lines apart and covers the neighbours.' } }
+        ]
+      },
+      {
+        title: 'Hiding',
+        body: [
         { word: ['Accessibility tree', 'Hiding something for the eyes does not always hide it for a screen reader, and the other way round.'] },
         { table: { title: 'Four ways to hide something', head: ['', 'Takes space', 'Can be clicked or focused', 'Read aloud'], rows: [['`display: none`, `hidden`', 'no', 'no', 'no'], ['`visibility: hidden`', 'yes', 'no', 'no'], ['`opacity: 0`', 'yes', '**yes**', '**yes**'], ['a class "visually hidden"', 'almost none', 'yes', 'yes']] } },
         { stepper: 'hide' },
         { think: { q: 'A menu is closed with `opacity: 0`. What goes wrong?', a: 'Its links are still in the Tab order. The keyboard focus disappears somewhere for a while, and a click on the empty area may hit a link. Add `visibility: hidden`, which can also be animated, or use `display: none`.' } }
-      ] },
-      { title: 'contents', body: [
+        ]
+      },
+      {
+        title: 'contents',
+        body: [
         '`display: contents` removes the box of an element, but not its children. They take part in the layout of the grandparent as if the element were not there.',
         { play: { id: 'contents', title: 'Try it: a wrapper that disturbs the grid', task: 'Give `.wrap` the declaration `display: contents`. How many columns are filled now?', html: '<style>\n  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }\n  .grid span { background: #e9d5ff; padding: 8px; }\n  .wrap { }\n</style>\n<div class="grid">\n  <span>1</span>\n  <div class="wrap"><span>2</span><span>3</span></div>\n</div>' } },
         { think: { q: 'What is the risk with a `<button>` or a `<ul>`?', a: 'Without a box there is no focus ring, and several browser versions could not focus such a button at all, or dropped the role of a list or table for screen readers. Use `contents` only on elements without a meaning, such as a `div`. Often `subgrid` is the better solution.' } }
-      ] }
+        ]
+      }
     ],
     deeper: [
       { title: 'Replaced elements', body: [
@@ -89,7 +143,8 @@
       { wrong: '`width` on a `<span>` or `<a>`.', right: 'Set `display: inline-block` or `block` first.' },
       { wrong: '`opacity: 0` to close a menu.', right: '`display: none`, or additionally `visibility: hidden`.' },
       { wrong: 'A negative margin against the gap between inline-blocks.', right: 'Flexbox with `gap`.' },
-      { wrong: '`display: contents` on a button or a list.', right: 'Only on elements without a meaning of their own.' }
+      { wrong: '`display: contents` on a button or a list.', right: 'Only on elements without a meaning of their own.' },
+      { wrong: 'Looking for a margin that causes the gap below a picture.', right: 'It is the space for letters below the baseline. Set `display: block` on the picture.' }
     ],
     say: [
       'Display has an outer and an inner part. The outer part says how the element behaves among its siblings, block or inline. The inner part says how its children are laid out, for example flow, flex or grid.',
@@ -100,7 +155,9 @@
       ['How do you hide a text only from the eyes?', 'With a "visually hidden" class: position absolute, a size of 1px, `overflow: hidden` and `clip-path: inset(50%)`. A screen reader still reads it. I use it for labels of icon buttons.'],
       ['Which display does an unknown element have, for example `<my-card>`?', '`inline`. So custom elements usually need `:host { display: block }`, or they do not take a width.'],
       ['Does `display: none` prevent an image from loading?', 'For an `<img>`, no: it is loaded anyway, unless it has `loading="lazy"`. A CSS background image on an element with a hidden parent is usually not loaded.'],
-      ['Why does a `<button>` accept a width?', 'Browsers style it as `inline-block`. So it stands in the text and still has a box.']
+      ['Why does a `<button>` accept a width?', 'Browsers style it as `inline-block`. So it stands in the text and still has a box.'],
+      ['Why is there a small gap under an image?', 'The image is inline and stands on the baseline of the line. The room for letters such as g and p stays free below it. `display: block` removes it.'],
+      ['What happens with a `<div>` inside a `<span>`?', 'The browser breaks the span into pieces and puts the block between them. In a `<p>` it even closes the paragraph beforehand.']
     ],
     quiz: [
       ['Which value ignores `width`?', '`inline`.'],
@@ -108,7 +165,8 @@
       ['What is `display: grid` from outside?', 'A block.'],
       ['Does `visibility: hidden` keep the space?', 'Yes.'],
       ['Can an element with `opacity: 0` get the focus?', 'Yes.'],
-      ['What does `display: contents` remove?', 'The box of the element, not its children.']
+      ['What does `display: contents` remove?', 'The box of the element, not its children.'],
+      ['For which elements does `vertical-align` work?', 'For inline elements and table cells, not for blocks.']
     ],
     takeaways: [
       'Two questions: outside and inside.',

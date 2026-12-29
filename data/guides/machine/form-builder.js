@@ -26,7 +26,8 @@
       need: 'Divide the task into three parts from the beginning: the **description** (data), the **editor** that changes it, and the **renderer** that makes a form out of it. In 75 minutes you can finish all three, if you begin with the first.'
     },
     words: [
-      ['Schema', 'A description of data by data: which fields exist, which type they have, which rules apply.'], ['Schema-driven form', 'The form is generated from the schema and not written by hand.'], ['Registry', 'A table from a type to its component and its default values.'], ['Renderer', 'The component that turns the schema into real fields.'], ['Discriminated union', 'Several shapes of an object that differ in one field, here `type`.'], ['Migration', 'Converting stored data from an old form into the new one.'], ['Stable id', 'An id that a field keeps for its whole life, whatever happens to its label or position.']
+      ['Schema', 'A description of data by data: which fields exist, which type they have, which rules apply.'], ['Schema-driven form', 'The form is generated from the schema and not written by hand.'], ['Registry', 'A table from a type to its component and its default values.'], ['Renderer', 'The component that turns the schema into real fields.'], ['Discriminated union', 'Several shapes of an object that differ in one field, here `type`.'], ['Migration', 'Converting stored data from an old form into the new one.'], ['Stable id', 'An id that a field keeps for its whole life, whatever happens to its label or position.'],
+      ['Undo stack', 'A list of earlier states. Undo goes one back.']
     ],
     big: [
       { figure: 'parts' },
@@ -41,13 +42,18 @@
       ] } }
     ],
     lesson: [
-      { title: 'The schema', body: [
+      {
+        title: 'The schema',
+        body: [
         { word: ['Schema', 'It must survive JSON: no functions, no components, no `Date`. Then you can save it, send it and compare two versions.'] },
         { word: ['Stable id', 'If the answers were stored under the label, every correction of a typing mistake would lose them.'] },
         { word: ['Discriminated union', 'In TypeScript: `type Field = TextField | ChoiceField | CheckField`. After `if (field.type === "choice")`, the compiler knows that `options` exists.'] },
         { think: { q: 'Why not give the options ids as well?', a: 'For a real product you should: if "Large" becomes "L", old answers still say "Large". In the interview, plain texts save time. Say that you know the problem, and go on.' } }
-      ] },
-      { title: 'The registry', body: [
+        ]
+      },
+      {
+        title: 'The registry',
+        body: [
         { word: ['Registry', 'One object, `TYPES`. Whoever wants to add a type "date" adds one entry, and changes nothing else.'] },
         { lines: { title: 'One entry', lang: 'jsx', rows: [
           ['choice: {', 'The key is the `type` of the schema.'],
@@ -57,29 +63,81 @@
           ['    <select {...props}>…</select>', 'It gets `id`, `name` and `required` like every other one.']
         ] } },
         { think: { q: 'What would the code look like without the table?', a: 'A `switch (field.type)` in the preview, another one in the editor, a third one for the default values and a fourth one for the check. With each new type you have to find all four. If you forget one, you notice it only on the page.' } }
-      ] },
-      { title: 'The reducer', body: [
+        ]
+      },
+      {
+        title: 'Adding a new field type',
+        body: [
+          'How do you notice that your design is good? The interviewer says: "Now add a rating with stars." Count the places that you have to touch.',
+          { play: { id: 'extend', title: 'Try it: add a type', task: 'Add a type `yesno`. Which lines outside the table did you have to change?', js: "const TYPES = {\n  text:   { name: 'Text',   create: () => ({ maxLength: 200 }), check: (f, v) => v.length <= f.maxLength ? '' : `At most ${f.maxLength} characters` },\n  choice: { name: 'Choice', create: () => ({ options: ['Option 1', 'Option 2'] }), check: (f, v) => f.options.includes(v) ? '' : 'Choose one of the options' },\n};\n// the new type: ONE entry, nothing else\nTYPES.rating = { name: 'Rating', create: () => ({ max: 5 }), check: (f, v) => Number.isInteger(v) && v >= 1 && v <= f.max ? '' : `1 to ${f.max}` };\n\nlet id = 0;\nconst add = type => ({ id: 'f' + ++id, type, label: TYPES[type].name, required: false, ...TYPES[type].create() });\nconst checkField = (f, v) => v === undefined || v === '' ? (f.required ? 'Please fill in' : '') : TYPES[f.type].check(f, v);\nconst fields = Object.keys(TYPES).map(add);\nconsole.log(fields);\nconsole.log(checkField(fields[2], 7), '|', checkField(fields[2], 4) || 'fine');\nconsole.log('menu:', Object.values(TYPES).map(t => t.name).join(', '));" } },
+          "One entry, and the menu, the editor, the preview and the check all know the new type. If you find `if (field.type === 'choice')` in five files instead, the design is wrong.",
+          'What belongs in an entry? Everything that differs from type to type: name, start values, the input, the special settings in the editor, the check. What is the same for all (label, required, id) stays **outside**.',
+          { table: { title: 'What happens with an unknown type?', head: ['Where', 'Reaction'], rows: [
+            ['preview', 'show a grey box "This field needs a newer version", do not crash'],
+            ['editor', 'keep it, allow moving and deleting, but no editing'],
+            ['saving', 'write it back **unchanged**. Never throw away what you do not understand']
+          ] } },
+          'The last line saves data. A colleague with a newer version adds a rating. You open the form in an old tab and save. If your program dropped unknown fields, the rating would be gone.',
+          { think: { q: 'Registry or `switch`?', a: 'With three types that never change, a `switch` is fine and easy to read. As soon as types are added, or several places depend on the type, the table wins.' } }
+        ]
+      },
+      {
+        title: 'The reducer',
+        body: [
         'All changes of the schema are pure functions of an array.',
         { play: { id: 'reduce', title: 'Try it: move', task: 'Move `b` down twice. What happens at the end of the list? Then add an action `duplicate`.', js: 'function reducer(fields, action) {\n  const i = fields.findIndex(f => f.id === action.id);\n  switch (action.type) {\n    case \'add\': return [...fields, action.field];\n    case \'change\': return fields.map(f => f.id === action.id ? { ...f, ...action.patch } : f);\n    case \'remove\': return fields.filter(f => f.id !== action.id);\n    case \'move\': {\n      const to = i + action.by;\n      if (i < 0 || to < 0 || to >= fields.length) return fields;\n      const next = [...fields];\n      next.splice(to, 0, ...next.splice(i, 1));\n      return next;\n    }\n    default: return fields;\n  }\n}\nlet f = [\'a\', \'b\', \'c\'].map(id => ({ id, label: id.toUpperCase() }));\nf = reducer(f, { type: \'move\', id: \'c\', by: -1 });\nconsole.log(f.map(x => x.id));\nf = reducer(f, { type: \'move\', id: \'a\', by: -1 });\nconsole.log(f.map(x => x.id));\nf = reducer(f, { type: \'change\', id: \'b\', patch: { label: \'New\' } });\nconsole.log(f.map(x => x.label));' } },
         { think: { q: 'How does the line with two `splice` calls work?', a: 'The inner one removes one element at `i` and returns it in an array. The outer one inserts it at `to`. JavaScript evaluates the arguments first, so the removal happens before the insertion. `next` is a copy, so the state is not changed.' } }
-      ] },
-      { title: 'The editor', body: [
+        ]
+      },
+      {
+        title: 'The editor',
+        body: [
         'One card per field: label, a checkbox "Required", for choices the options as a text with one option per line, and the buttons "Up", "Down" and "Delete".',
         { ordered: ['**`key={field.id}`**, never the index. Otherwise the cursor jumps into another field after moving.', '**Names for the buttons:** "Move Size up", because there are ten buttons with an arrow.', '**After moving**, the focus stays on the button, since React moves the DOM node with the same key.', '**After deleting**, set the focus on the next card or on the heading.'] },
         { think: { q: 'The options are edited in a textarea, one per line. When do you turn the text into an array?', a: 'If you remove empty lines with each key press, nobody can begin a new line: the line break disappears at once. So store the text split at line breaks as it is, and remove empty options only when rendering the preview and when saving.' } }
-      ] },
-      { title: 'The preview', body: [
+        ]
+      },
+      {
+        title: 'Undo',
+        body: [
+          'Someone deletes a field with twelve options by mistake. A question "Are you sure?" annoys each time. **Undo** is better: act at once, but offer the way back.',
+          { word: ['Undo stack', 'Three parts: `past` (list of earlier states), `present`, `future` (what was undone). Each change puts the present onto the past and empties the future.'] },
+          { play: { id: 'undo', title: 'Try it: past, present, future', task: 'After an undo, make a new change. Why must "redo" then be empty?', js: "const start = present => ({ past: [], present, future: [] });\nconst change = (h, next) => next === h.present ? h : { past: [...h.past.slice(-49), h.present], present: next, future: [] };\nconst undo = h => h.past.length ? { past: h.past.slice(0, -1), present: h.past.at(-1), future: [h.present, ...h.future] } : h;\nconst redo = h => h.future.length ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) } : h;\nlet h = start(['name']);\nh = change(h, [...h.present, 'email']);\nh = change(h, h.present.filter(f => f !== 'name'));\nconsole.log('now:   ', h.present);\nh = undo(h); console.log('undo:  ', h.present);\nh = undo(h); console.log('undo:  ', h.present);\nh = redo(h); console.log('redo:  ', h.present);" } },
+          'This works for **any** reducer without a change to it. You only wrap it. That is the reward for changing nothing in place: each old state is still there, whole, and unchanged fields are shared.',
+          'Two details decide whether it feels good. Typing in a label makes a state for each letter. Nobody wants to press undo thirty times. So combine changes to the same field within a second into one step. And `slice(-49)` limits the list, otherwise it grows all day.',
+          'Which keys? `Ctrl + Z`, on a Mac `Cmd + Z`. But not if the focus is in a text field: there the browser has its own undo.',
+          { think: { q: 'Instead of whole states you could store the actions and calculate backwards. When is this worth it?', a: 'With very large documents or if several people work at the same time. For a form with a hundred fields, whole states are simpler and small, because most of them is shared.' } }
+        ]
+      },
+      {
+        title: 'The preview',
+        body: [
         { word: ['Renderer', 'It gets only the schema. It does not know the editor, so the published form can use the same component.'] },
         { word: ['Schema-driven form', 'For each field it looks up `TYPES[field.type].Input`, and wraps it with a label and an error.'] },
         { play: { id: 'validate', title: 'Try it: check answers with the schema', task: 'Add a rule `maxLength` for texts to the schema and to the check.', js: 'const schema = [\n  { id: \'f1\', type: \'text\', label: \'Name\', required: true },\n  { id: \'f2\', type: \'choice\', label: \'Size\', required: true, options: [\'S\', \'M\'] },\n  { id: \'f3\', type: \'check\', label: \'News\', required: false }\n];\nfunction validate(schema, answers) {\n  const errors = {};\n  for (const field of schema) {\n    const value = answers[field.id];\n    if (field.required && (value === undefined || value.trim() === \'\')) errors[field.id] = \'Fill in "\' + field.label + \'".\';\n    else if (field.type === \'choice\' && value && !field.options.includes(value)) errors[field.id] = \'Choose one of the options.\';\n  }\n  return errors;\n}\nconsole.log(validate(schema, { f1: \' \', f2: \'XL\' }));\nconsole.log(validate(schema, { f1: \'Asha\', f2: \'M\' }));' } },
         { think: { q: 'Which part of the program should also run this check?', a: 'The server. It has the same schema and can run the same function. This is a great advantage of describing the rules as data: browser and server cannot disagree.' } }
-      ] },
-      { title: 'Saving, and old versions', body: [
+        ]
+      },
+      {
+        title: 'Moving fields, with and without dragging',
+        body: [
+          'Two buttons "Up" and "Down" are enough and work for everybody. If the interviewer wants dragging, you need to know three things: what is being dragged, where it is now, and where it will land.',
+          { play: { id: 'drop', title: 'Try it: where does it land?', task: 'Drag from 0 to 3. Why is a correction needed when moving down?', js: "function move(list, from, to) {\n  const next = [...list];\n  const [item] = next.splice(from, 1);          // take out: everything behind it moves up by one\n  next.splice(to, 0, item);                     // put in\n  return next;\n}\nfunction landing(tops, height, y, from) {       // y: middle of the dragged card\n  let to = tops.filter(top => top + height / 2 < y).length;       // so many cards lie above it\n  return to > from ? to - 1 : to;                                 // its own old place does not count\n}\nconst fields = ['Name', 'Email', 'Size', 'Message'];\nconst tops = [0, 60, 120, 180];\nfor (const [from, y] of [[0, 100], [3, 20], [1, 95]]) {\n  const to = landing(tops, 60, y, from);\n  console.log(fields[from], 'dropped at', y, '-> place', to, move(fields, from, to).join(', '));\n}" } },
+          'The old HTML way (`draggable`, `dragover`) does not work on phones. So take pointer events, or a library such as dnd-kit, which also brings along the keyboard. In the interview, say which one you would take and why.',
+          "Whatever you take: the result is always the same action, `{ type: 'move', id, to }`. The buttons, the dragging and a test all send the same one. So the rules stand in one place.",
+          'And say what has happened, for those who do not see it: "Size moved to place 2 of 4", in a `role="status"`.',
+          { think: { q: 'The person drags a card and presses Escape. What should happen?', a: 'Nothing is changed: the card goes back. So during dragging only the **display** changes. The action is sent when letting go.' } }
+        ]
+      },
+      {
+        title: 'Saving, and old versions',
+        body: [
         { word: ['Migration', 'Next year, `required` becomes `rules: { required }`. Forms that were saved before must still open.'] },
         { stepper: 'version' },
         'So store the version together with the fields: `{ version: 1, fields: […] }`. When loading, run one function per step until the newest version is reached.',
         { think: { q: 'Somebody deletes a field that already has 200 answers. What do you do?', a: 'Never delete the answers silently. Mark the field as archived: it disappears from the form, but not from the results. Changing the type is the same case: treat it as a new field with a new id, because old answers do not fit the new type.' } }
-      ] }
+        ]
+      }
     ],
     deeper: [
       { title: 'Undo', body: [
@@ -104,7 +162,8 @@
       { wrong: 'The label or the index as the key for answers.', right: 'A stable id.' },
       { wrong: 'A `switch` over the type in every component.', right: 'One registry.' },
       { wrong: 'Only dragging for sorting.', right: 'Buttons up and down first, dragging in addition.' },
-      { wrong: 'Beginning with drag and drop.', right: 'Schema, reducer, preview, editor. Dragging last, if there is time.' }
+      { wrong: 'Beginning with drag and drop.', right: 'Schema, reducer, preview, editor. Dragging last, if there is time.' },
+      { wrong: 'Dropping fields of an unknown type when saving.', right: 'Write them back unchanged. They may come from a newer version.' }
     ],
     say: [
       'I split it into three parts: a schema that is plain JSON, an editor that changes it, and a renderer that turns it into a real form.',
@@ -116,7 +175,9 @@
       ['How do you save?', 'Automatically, about a second after the last change, with the version number that I loaded. If the server has a newer one, it answers 409, and I show both versions instead of overwriting.'],
       ['How would several people edit at the same time?', 'Then a move by index is dangerous. I would describe changes as "field a after field b", and send single operations. A library such as Yjs does the merging.'],
       ['How do you test the renderer?', 'With one schema that contains every type. I fill in the fields by their labels, send, and compare the answers. A second test uses an unknown type: it must show a notice and not crash.'],
-      ['Would you use JSON Schema?', 'If other systems have to read the description, yes, because it is a standard with ready-made validators. It describes data and not the look, so I would still need a second part for order and labels.']
+      ['Would you use JSON Schema?', 'If other systems have to read the description, yes, because it is a standard with ready-made validators. It describes data and not the look, so I would still need a second part for order and labels.'],
+      ['How do you add a new field type?', 'One entry in the table: name, start values, input, check. Menu, editor, preview and check read this table.'],
+      ['How do you build undo?', 'I wrap the reducer: past, present, future. Each change puts the present onto the past. This is cheap because unchanged parts are shared. Quick typing is combined into one step.']
     ],
     quiz: [
       ['Which three parts does the program have?', 'Schema, editor and renderer.'],
@@ -124,7 +185,8 @@
       ['What does a new type need?', 'One entry in the registry.'],
       ['Why are empty options kept while typing?', 'Otherwise nobody could begin a new line.'],
       ['Why does the saved form carry a version?', 'So that old forms can be converted later.'],
-      ['Which component holds the answers?', 'The preview, not the editor.']
+      ['Which component holds the answers?', 'The preview, not the editor.'],
+      ['What happens to `future` when a new change is made after an undo?', 'It is emptied. The undone steps no longer fit the new state.']
     ],
     takeaways: [
       'First the data, then the page.',

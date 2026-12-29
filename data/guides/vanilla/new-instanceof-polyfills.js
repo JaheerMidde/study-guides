@@ -26,14 +26,18 @@
       need: 'Keep two things apart. `User.prototype` is an ordinary object that belongs to the **function**. The hidden link of an **object** points to it. `new` creates this link, and `instanceof` follows it.'
     },
     words: [
-      ['Constructor', 'A function that sets up a new object, and is called with `new`.'], ['Prototype', 'The object to which another object is linked. Missing properties are searched there.'], ['Prototype chain', 'The links from object to object, up to `null`.'], ['Object.create', 'Creates an empty object with a prototype of your choice.'], ['instanceof', 'Asks whether `Constructor.prototype` occurs in the prototype chain of a value.'], ['Reflect.construct', 'The built-in function that does what `new` does.']
+      ['Constructor', 'A function that sets up a new object, and is called with `new`.'], ['Prototype', 'The object to which another object is linked. Missing properties are searched there.'], ['Prototype chain', 'The links from object to object, up to `null`.'], ['Object.create', 'Creates an empty object with a prototype of your choice.'], ['instanceof', 'Asks whether `Constructor.prototype` occurs in the prototype chain of a value.'], ['Reflect.construct', 'The built-in function that does what `new` does.'],
+      ['Method lookup', 'The way in which JavaScript finds a property: first in the object, then up the chain.'],
+      ['new.target', 'Inside a function: the constructor that was called with `new`, or `undefined`.']
     ],
     big: [
       { stepper: 'four' },
       { table: { title: 'Two properties that are often mixed up', head: ['What you write', 'What it is'], rows: [['`User.prototype`', 'the object that all users will be linked to'], ['`Object.getPrototypeOf(asha)`', 'the object that `asha` **is** linked to'], ['`User.prototype.constructor`', 'points back to `User`'], ['`Object.getPrototypeOf(User)`', '`Function.prototype`, because `User` itself is a function']] } }
     ],
     lesson: [
-      { title: 'The four steps of new', body: [
+      {
+        title: 'The four steps of new',
+        body: [
         { word: ['Constructor', 'It returns nothing itself. It only fills `this`.'] },
         { word: ['Object.create', '`Object.create(proto)` does the first two steps at once: a new object, linked to `proto`.'] },
         { lines: { title: 'new as a function', lang: 'js', rows: [
@@ -44,8 +48,23 @@
         ] } },
         { play: { id: 'first', title: 'Try it: create instead of new', task: 'Add a method `bye` to `User.prototype` **after** `asha` was created. Does `asha` have it?', js: 'function create(Constructor, ...args) {\n  const obj = Object.create(Constructor.prototype);\n  Constructor.apply(obj, args);\n  return obj;\n}\nfunction User(name) { this.name = name; }\nUser.prototype.hi = function () { return \'Hi, \' + this.name; };\n\nconst asha = create(User, \'Asha\');\nconsole.log(asha.hi());\nconsole.log(Object.keys(asha), asha.constructor === User);' } },
         { think: { q: 'Where does `asha.constructor` come from? It is not in the keys.', a: 'From the prototype. Every function gets a `prototype` object with a property `constructor` that points back to the function. `asha` has no own `constructor`, so the search goes on along the chain.' } }
-      ] },
-      { title: 'A constructor that returns something', body: [
+        ]
+      },
+      {
+        title: 'What does the link do? Finding a method',
+        body: [
+          'Step 2 links the new object to `Constructor.prototype`. Why is this link so important? Look at what happens when you write `asha.hello()`:',
+          { ordered: ['Does `asha` itself have a property `hello`? No.', 'Go to the object that `asha` is linked to, `User.prototype`. Is it there? Yes, take it.', 'If not, go one further, to `Object.prototype`. After that comes `null`, and the answer is `undefined`.'] },
+          { word: ['Method lookup', 'JavaScript walks up the links until it finds the name. It does this at **every** access. So methods exist only once, no matter how many objects there are.'] },
+          { play: { id: 'lookup', title: 'Try it: walk by hand', task: 'Give `asha` a property `hello` of her own. Which one is found now?', js: "function User(name) { this.name = name; }\nUser.prototype.hello = function () { return 'I am ' + this.name; };\nconst asha = new User('Asha'), ravi = new User('Ravi');\nfunction find(obj, key) {\n  let at = obj, steps = 0;\n  while (at !== null) {\n    if (Object.hasOwn(at, key)) return `${key}: found after ${steps} step(s)`;\n    at = Object.getPrototypeOf(at); steps++;\n  }\n  return `${key}: not found after ${steps} steps`;\n}\nfor (const key of ['name', 'hello', 'toString', 'age']) console.log(find(asha, key));\nconsole.log('one function for both:', asha.hello === ravi.hello, '|', asha.hello(), '|', ravi.hello());" } },
+          'There is one function `hello`, and it still says two different names. That is because of `this`: it is the object **before the dot**, `asha` or `ravi`, and not the place where the function was found.',
+          'Writing works differently from reading. `asha.hello = …` never changes the prototype. It creates a property on `asha`, which then covers the one above.',
+          { think: { q: 'You write `this.hello = function () { … }` in the constructor instead. What is the difference?', a: 'Each object gets a function of its own. With 10,000 users there are 10,000 functions. On the prototype there is one.' } }
+        ]
+      },
+      {
+        title: 'A constructor that returns something',
+        body: [
         'There is a special rule. If the constructor returns an **object**, `new` gives you this object, and the new one is dropped. Any other return value is ignored.',
         { lines: { title: 'The missing check', lang: 'js', rows: [
           ['const result = Constructor.apply(obj, args);', 'Keep what the function returns.'],
@@ -53,15 +72,21 @@
           ["return isObject || typeof result === 'function' ? result : obj;", 'Functions are objects too. Otherwise return the new object.']
         ] } },
         { think: { q: 'Where is this rule useful?', a: 'For a singleton or a cache: the constructor returns an object that exists already. It is rare, and it surprises readers. A normal function with a clear name is better. But interviewers like to ask about it, because many solutions forget it.' } }
-      ] },
-      { title: 'instanceof walks the chain', body: [
+        ]
+      },
+      {
+        title: 'instanceof walks the chain',
+        body: [
         { word: ['Prototype', '`Object.getPrototypeOf(value)` gives the next object of the chain.'] },
         { word: ['Prototype chain', 'It always ends with `null`, so the loop ends for sure.'] },
         { word: ['instanceof', 'It does not ask who created the object. It only compares objects in the chain with `Constructor.prototype`.'] },
         { play: { id: 'inst', title: 'Try it: isInstance', task: 'Which objects are compared for `isInstance([], Object)`? Print `proto` in the loop.', js: 'function isInstance(value, Constructor) {\n  const isObject = value !== null && (typeof value === \'object\' || typeof value === \'function\');\n  if (!isObject) return false;\n  let proto = Object.getPrototypeOf(value);\n  while (proto !== null) {\n    if (proto === Constructor.prototype) return true;\n    proto = Object.getPrototypeOf(proto);\n  }\n  return false;\n}\nclass Animal {}\nclass Dog extends Animal {}\nconst rex = new Dog();\nconsole.log(isInstance(rex, Dog), isInstance(rex, Animal), isInstance(rex, Object));\nconsole.log(isInstance([], Array), isInstance({}, Array));\nconsole.log(isInstance(\'text\', String), isInstance(Object.create(null), Object));' } },
         { think: { q: 'Why is `"text" instanceof String` false?', a: 'A string value is a primitive. It has no prototype chain of its own. JavaScript wraps it in an object only for a moment when you read a property such as `length`. Use `typeof x === "string"` for primitives.' } }
-      ] },
-      { title: 'Object.create without Object.create', body: [
+        ]
+      },
+      {
+        title: 'Object.create without Object.create',
+        body: [
         'The interviewer may forbid `Object.create` as well. There are two ways:',
         { lines: { title: 'Two ways to link an object', lang: 'js', rows: [
           ['function objectCreate(proto) {', 'The old way, from before 2009.'],
@@ -71,13 +96,34 @@
           ['Object.setPrototypeOf({}, proto)', 'The short way. It also accepts `null`. It changes an object that exists already, and engines optimise such objects less well.']
         ] } },
         { think: { q: 'What happens with `Object.create(null)` and `instanceof Object`?', a: 'The object has no prototype, so its chain is empty, and the result is false. It also has no `toString`. People used it as a safe dictionary. Today a `Map` is usually better.' } }
-      ] },
-      { title: 'What a class does differently', body: [
+        ]
+      },
+      {
+        title: 'What a class does differently',
+        body: [
         '`create(Dog)` fails if `Dog` is a class: "Class constructor Dog cannot be invoked without \'new\'". A class refuses a normal call, and `apply` is one.',
         { word: ['Reflect.construct', '`Reflect.construct(Dog, args)` is the way out. It runs the real construction, as `new` does, and also works for classes.'] },
         { play: { id: 'cls', title: 'Try it: classes', task: 'Replace `Reflect.construct` by our `create` from step 1. Which message do you get?', js: 'class Dog {\n  constructor(name) { this.name = name; }\n}\ntry { Dog.apply({}, [\'Rex\']); } catch (error) { console.log(error.name); }\nconst rex = Reflect.construct(Dog, [\'Rex\']);\nconsole.log(rex.name, rex instanceof Dog);' } },
         { think: { q: 'Why does a class refuse a normal call?', a: 'A forgotten `new` was a common mistake with constructor functions: `this` became the global object, and properties landed on `window`. The language prevents it for classes. For functions you can check it yourself with `if (!new.target) throw …`.' } }
-      ] }
+        ]
+      },
+      {
+        title: 'Forgetting new',
+        body: [
+          "What happens if someone writes `User('Asha')` without `new`? None of the four steps happens. `this` is then not a new object:",
+          { table: { title: 'Without `new`', head: ['Code', '`this` is', 'Result'], rows: [
+            ['ordinary script', '`window`', 'a global variable `name` appears, and the result is `undefined`'],
+            ['strict mode, modules', '`undefined`', '"Cannot set properties of undefined"'],
+            ['class', '(is not run at all)', "\"Class constructor cannot be invoked without 'new'\""]
+          ] } },
+          'The second and third are better, because you notice the mistake at once. How can a function find out whether it was called with `new`?',
+          { word: ['new.target', 'With `new User()` it is `User`. In a normal call it is `undefined`.'] },
+          { play: { id: 'target', title: 'Try it: protect a constructor', task: 'Remove the first line of `User`. What does the second call give now?', js: "function User(name) {\n  'use strict';\n  if (!new.target) return new User(name);        // called without new: do it properly\n  this.name = name;\n}\nconsole.log(new User('Asha'));\nconsole.log(User('Ravi'));\nfunction Shape() { if (new.target === Shape) throw new TypeError('Shape is only a base. Use Circle.'); }\nclass Circle { }\ntry { new Shape(); } catch (e) { console.log(e.message); }" } },
+          'With `new.target` you can also build an "abstract" base: a class that nobody may create directly, only through a child class. In TypeScript there is a word for this, `abstract`. In JavaScript you check it yourself.',
+          'And our `create` function? It calls the constructor with `apply`, so `new.target` is `undefined` inside. `Reflect.construct(User, args)` sets it correctly. This is one more reason why the real `new` cannot be copied completely by hand. Say this in the interview: it shows that you know the limit of your own solution.',
+          { think: { q: 'How does an old library behave the same with and without `new`, for example `Date` or `Array`?', a: '`Array(3)` and `new Array(3)` give the same. `Date()` without `new` gives a **text** instead of an object. So always write `new`.' } }
+        ]
+      }
     ],
     after: [{ figure: 'links' }],
     deeper: [
@@ -103,7 +149,8 @@
       { wrong: 'Copying the methods from the prototype to the new object.', right: 'Link the object to the prototype. The methods exist only once.' },
       { wrong: 'Ignoring the return value of the constructor.', right: 'If it is an object, it is the result.' },
       { wrong: 'Forgetting that `typeof null` is "object".', right: 'Check `value !== null` first.' },
-      { wrong: 'Comparing `value.constructor === Constructor` for `instanceof`.', right: 'Walk the chain. `constructor` finds no parent classes and can be overwritten.' }
+      { wrong: 'Comparing `value.constructor === Constructor` for `instanceof`.', right: 'Walk the chain. `constructor` finds no parent classes and can be overwritten.' },
+      { wrong: 'Putting methods into the constructor with `this.hello = …`.', right: 'Each object then gets its own copy. Put them on the prototype, or write a class.' }
     ],
     say: [
       'New does four things: it creates an object, links it to the constructor’s prototype, runs the constructor with this set to that object, and returns it. If the constructor returns an object itself, that one wins.',
@@ -114,14 +161,17 @@
       ['What happens if somebody forgets `new` with a constructor function?', 'It is a normal call. In strict mode `this` is `undefined`, and the first assignment throws. Without strict mode the properties land on `window`. A class always throws, so I prefer classes.'],
       ['Can `instanceof` give a different answer later?', 'Yes. If somebody assigns a new object to `Constructor.prototype`, old objects still point to the previous one and are no longer instances.'],
       ['How do you check a type without `instanceof`?', '`typeof` for primitives, `Array.isArray` for arrays. For my own data I check the shape or a `type` field, because objects from a server have no class anyway.'],
-      ['What is the difference between `Object.create(proto)` and `{ __proto__: proto }`?', 'Both create a linked object. `Object.create` also accepts property descriptors as a second argument. `__proto__` in a literal is standard, but fewer people know it.']
+      ['What is the difference between `Object.create(proto)` and `{ __proto__: proto }`?', 'Both create a linked object. `Object.create` also accepts property descriptors as a second argument. `__proto__` in a literal is standard, but fewer people know it.'],
+      ['How does JavaScript find a method?', 'First in the object itself, then in the object it is linked to, and so on until `null`. `this` stays the object before the dot.'],
+      ['What is `new.target`?', 'The constructor that was called with `new`. In a normal call it is `undefined`. So a function can find out how it was called.']
     ],
     quiz: [
       ['To what is a new object linked?', 'To `Constructor.prototype`.'],
       ['`function F() { return 7; }`. What is `new F()`?', 'The new empty object. The 7 is ignored.'],
       ['Where does the prototype chain end?', 'At `null`, usually after `Object.prototype`.'],
       ['Why does `Dog.apply(obj)` fail for a class?', 'A class can only be called with `new`.'],
-      ['Which check for arrays works across iframes?', '`Array.isArray`.']
+      ['Which check for arrays works across iframes?', '`Array.isArray`.'],
+      ['Does `asha.hello = fn` change `User.prototype`?', 'No. It creates a property on `asha`, which covers the one on the prototype.']
     ],
     takeaways: [
       'Create, link, run, return.',
